@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:comparator",
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot"
+  },
+  "pattern": [
+    "MCM",
+    "E E"
+  ],
+  "result": {
+    "id": "mcu:mark42_boots"
+  }
+}

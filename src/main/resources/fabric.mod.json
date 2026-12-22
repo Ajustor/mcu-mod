@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "mcu",
+	"version": "${version}",
+	"name": "MCU Chronological Mod",
+	"description": "Private MCU-themed mod. One major version per MCU Phase. NOT FOR PUBLIC DISTRIBUTION.",
+	"authors": [
+		"mcu-mod"
+	],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/mcu/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.mcumod.McuMod"
+		],
+		"client": [
+			"com.mcumod.client.McuModClient"
+		],
+		"fabric-datagen": [
+			"com.mcumod.client.datagen.McuDataGenerator"
+		]
+	},
+	"accessWidener": "mcu.accesswidener",
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"mixins": [
+		"mcu.mixins.json",
+		{
+			"config": "mcu.client.mixins.json",
+			"environment": "client"
+		}
+	]
+}

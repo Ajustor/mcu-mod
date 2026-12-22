@@ -1,0 +1,13 @@
+accessWidener v2 official
+# Chunks seen through a portal, outside the client's own ring (ClientChunkCacheMixin).
+accessible class net/minecraft/client/multiplayer/ClientChunkCache$Storage
+accessible field net/minecraft/client/multiplayer/ClientChunkCache storage Lnet/minecraft/client/multiplayer/ClientChunkCache$Storage;
+accessible field net/minecraft/client/multiplayer/ClientChunkCache$Storage chunks Ljava/util/concurrent/atomic/AtomicReferenceArray;
+accessible field net/minecraft/client/multiplayer/ClientChunkCache$Storage chunkCount I
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage inRange (II)Z
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage getIndex (II)I
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage onChunkRemoved (Lnet/minecraft/world/level/chunk/LevelChunk;)V
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage onChunkAdded (Lnet/minecraft/world/level/chunk/LevelChunk;)V
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage refreshEmptySections (Lnet/minecraft/world/level/chunk/LevelChunk;)V
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage markSectionEmpty (J)V
+accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage markSectionNotEmpty (J)V

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "P": "mcu:palladium_ingot",
+    "R": "minecraft:redstone",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "CTC",
+    "RPR",
+    "CTC"
+  ],
+  "result": {
+    "id": "mcu:widow_bite"
+  }
+}

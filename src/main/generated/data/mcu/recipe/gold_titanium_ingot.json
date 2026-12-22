@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:gold_ingot",
+    "minecraft:gold_ingot",
+    "mcu:titanium_ingot",
+    "mcu:titanium_ingot"
+  ],
+  "result": {
+    "count": 2,
+    "id": "mcu:gold_titanium_ingot"
+  }
+}

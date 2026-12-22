@@ -1,0 +1,23 @@
+{
+	"required": true,
+	"package": "com.mcumod.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AvatarRendererMixin",
+		"LightCoordsUtilMixin",
+		"EntityRendererMixin",
+		"ClientLevelMixin",
+		"EntityRenderDispatcherMixin",
+		"GameRendererMixin",
+		"LevelRendererAccessor",
+		"LevelExtractorMixin",
+		"ClientChunkCacheMixin",
+		"RenderTypeInvoker",
+		"RenderPipelinesInvoker",
+		"LevelExtractorAccessor",
+		"CameraMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

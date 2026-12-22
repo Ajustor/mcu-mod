@@ -1,0 +1,63 @@
+package com.mcumod.phases.phase1.ability;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.progression.HeroPowers;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+/**
+ * Bodies changed by science: attribute bonuses derived from the hero profile. Modifiers are transient (never saved)
+ * and recomputed from the profile, so removing the mod or losing a power leaves nothing behind.
+ */
+public final class HeroStats {
+
+	private static final Identifier SOLDIER = McuMod.id("super_soldier");
+	private static final Identifier HULK = McuMod.id("hulk");
+	private static final Identifier ASGARD = McuMod.id("asgardian_might");
+
+	private HeroStats() {
+	}
+
+	public static void update(ServerPlayer player) {
+		boolean hulk = HulkAbilities.isHulk(player);
+		boolean soldier = HeroPowers.has(player, SoldierAbilities.PATH) && !hulk;
+		set(player, Attributes.MOVEMENT_SPEED, SOLDIER, soldier, 0.2, Operation.ADD_MULTIPLIED_BASE);
+		set(player, Attributes.ATTACK_DAMAGE, SOLDIER, soldier, 3, Operation.ADD_VALUE);
+		set(player, Attributes.JUMP_STRENGTH, SOLDIER, soldier, 0.1, Operation.ADD_VALUE);
+		set(player, Attributes.SAFE_FALL_DISTANCE, SOLDIER, soldier, 6, Operation.ADD_VALUE);
+		set(player, Attributes.MAX_HEALTH, SOLDIER, soldier, 4, Operation.ADD_VALUE);
+
+		int might = ThorAbilities.wields(player) ? HeroPowers.rank(player, "asgardian_might") : 0;
+		set(player, Attributes.MAX_HEALTH, ASGARD, might > 0, 4 * might, Operation.ADD_VALUE);
+		set(player, Attributes.KNOCKBACK_RESISTANCE, ASGARD, might > 0, 0.25 * might, Operation.ADD_VALUE);
+
+		set(player, Attributes.SCALE, HULK, hulk, 0.55, Operation.ADD_VALUE);
+		set(player, Attributes.MAX_HEALTH, HULK, hulk, 30, Operation.ADD_VALUE);
+		set(player, Attributes.ARMOR, HULK, hulk, 14, Operation.ADD_VALUE);
+		set(player, Attributes.ATTACK_DAMAGE, HULK, hulk, 9, Operation.ADD_VALUE);
+		set(player, Attributes.ATTACK_KNOCKBACK, HULK, hulk, 1.5, Operation.ADD_VALUE);
+		set(player, Attributes.KNOCKBACK_RESISTANCE, HULK, hulk, 1, Operation.ADD_VALUE);
+		set(player, Attributes.MOVEMENT_SPEED, HULK, hulk, 0.3, Operation.ADD_MULTIPLIED_BASE);
+		set(player, Attributes.STEP_HEIGHT, HULK, hulk, 0.6, Operation.ADD_VALUE);
+		set(player, Attributes.BLOCK_BREAK_SPEED, HULK, hulk, 6, Operation.ADD_VALUE);
+		set(player, Attributes.ENTITY_INTERACTION_RANGE, HULK, hulk, 1, Operation.ADD_VALUE);
+		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+	}
+
+	private static void set(ServerPlayer player, Holder<Attribute> attribute, Identifier id, boolean on, double amount, Operation op) {
+		AttributeInstance instance = player.getAttribute(attribute);
+		if (instance == null) return;
+		AttributeModifier current = instance.getModifier(id);
+		if (!on) {
+			if (current != null) instance.removeModifier(id);
+		} else if (current == null || current.amount() != amount) {
+			instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, op));
+		}
+	}
+}

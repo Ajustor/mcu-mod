@@ -1,0 +1,55 @@
+package com.mcumod.core.abilities;
+
+import com.mcumod.core.McuCore;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.network.CastEventPayload;
+import com.mcumod.core.progression.HeroExperience;
+import com.mcumod.core.progression.HeroPowers;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+
+/** {@link AbilityCaster} backed by a server player and its attachments. */
+public final class ServerPlayerCaster extends PlayerCaster {
+
+	private final ServerPlayer player;
+
+	public ServerPlayerCaster(ServerPlayer player) {
+		super(player);
+		this.player = player;
+	}
+
+	@Override
+	public void setResources(ResourcePool pool) {
+		player.setAttached(McuAttachments.RESOURCES, pool);
+	}
+
+	@Override
+	public void setCooldowns(CooldownTracker cooldowns) {
+		player.setAttached(McuAttachments.COOLDOWNS, cooldowns);
+	}
+
+	@Override
+	public void emitCastEvent(AbilityId ability, ActionSlot slot) {
+		CastEventPayload payload = new CastEventPayload(player.getId(), ability.toString(), slot.ordinal());
+		ServerPlayNetworking.send(player, payload);
+		for (ServerPlayer other : PlayerLookup.tracking(player)) {
+			if (other != player) ServerPlayNetworking.send(other, payload);
+		}
+	}
+
+	@Override
+	public void channelChanged(AbilityId ability) {
+		player.setAttached(McuAttachments.CHANNEL,
+				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime()));
+	}
+
+	@Override
+	public void onCast(Ability ability) {
+		HeroExperience.used(player, ability.path());
+		HeroPowers.addXp(player, ability.path(), 1);
+		McuCore.COMBOS.cast(key(), ability.id(), gameTime()).ifPresent(result ->
+				McuCore.PIPELINE.triggerCombo(result, this));
+	}
+}

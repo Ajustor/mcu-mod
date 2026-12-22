@@ -1,0 +1,839 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** Phase 2 through its keys: spells, portals, Mirror Dimension; then suits, gadgets, stones and ruins. */
+final class Phase2Scenes extends HeroScenes {
+
+	Phase2Scenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		super(ctx, sp, y);
+	}
+
+	private void start() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+	}
+
+	private void hold(Item main, Item off) {
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, main == null ? ItemStack.EMPTY : new ItemStack(main));
+			p.setItemInHand(InteractionHand.OFF_HAND, off == null ? ItemStack.EMPTY : new ItemStack(off));
+		});
+	}
+
+	private void keep(int key, int ticks) {
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(ticks);
+	}
+
+	private void release(int key) {
+		ctx.getInput().releaseKey(key);
+		ctx.waitTicks(2);
+	}
+
+	private int count(EntityType<?> type) {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (var level : s.getAllLevels()) for (Entity e : level.getAllEntities()) if (e.getType() == type) n++;
+			return n;
+		});
+	}
+
+	private Vec3 position() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
+	}
+
+	private float mana() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()
+				.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.MYSTIC_MANA));
+	}
+
+	/** z of the only arrow, or NaN. */
+	private double arrowZ() {
+		return sp.getServer().computeOnServer(s -> {
+			for (Entity e : s.overworld().getAllEntities()) if (e.getType() == EntityTypes.ARROW) return e.getZ();
+			return Double.NaN;
+		});
+	}
+
+	/** Combat spells alone: quick loop. */
+	void spells() {
+		start();
+		server(this::reset);
+		hold(Phase2Items.SLING_RING, null);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(5);
+		check("sling ring opens the mystic path", test(p -> HeroPowers.has(p, "mystic")));
+		server(p -> maxOut(p, "mystic"));
+		refill();
+		ctx.waitTicks(12);
+		check("mana gauge on", mana() > 0);
+
+		target(-8);
+		float hp = health();
+		tap(InputConstants.KEY_R, 2);
+		shot("20a_bolt");
+		check("bolt hurts", health() < hp);
+		float bolt = hp - health();
+		ctx.waitTicks(12);
+
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		target(-5);
+		tap(InputConstants.KEY_B, 2);
+		shot("20b_whip");
+		ctx.waitTicks(18);
+		tap(InputConstants.KEY_B, 18);
+		tap(InputConstants.KEY_R, 3);
+		shot("20c_crimson_bands");
+		check("whip whip bolt binds", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM,
+				e -> e.hasEffect(MobEffects.SLOWNESS)).size() == 1));
+
+		// Mandala: hits from the front cost mana, hits from behind go through.
+		view(CameraType.THIRD_PERSON_FRONT, 180, 0);
+		target(-5);
+		refill();
+		ctx.waitTicks(20);
+		keep(InputConstants.KEY_G, 8);
+		shot("20d_mandala");
+		float own = ownHealth(), mana = mana();
+		strike(-3);
+		ctx.waitTicks(2);
+		check("mandala blocks the front", ownHealth() == own && mana() < mana);
+		ctx.waitTicks(22); // damage immunity
+		strike(3);
+		ctx.waitTicks(2);
+		check("mandala leaves the back open", ownHealth() < own);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(2);
+		shot("20e_mandala_first_person");
+		server(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, e -> true).getFirst().setPos(p.getX(), p.getY(), p.getZ() - 3));
+		ctx.waitTicks(3);
+		hp = health();
+		release(InputConstants.KEY_G);
+		tap(InputConstants.KEY_R, 4);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		shot("20f_nova");
+		check("shield then bolt bursts, on top of the bolt (" + bolt + " alone, " + (hp - health()) + " together)", health() < hp - bolt - 5);
+	}
+
+	void mystic() {
+		spells();
+		portals();
+		mirror();
+		mirrorExits();
+		timeStop();
+		cloak();
+		skills("mystic", "24_skills_mystic");
+		command("effect clear @a");
+		command("tp @a 60.5 " + y + " 0.5 180 0");
+		settle();
+		server(MirrorDimension::enter);
+		settle();
+		check("inside before leaving the game", inMirror());
+	}
+
+	/** Second half, once the world has been closed inside the Mirror Dimension and opened again. */
+	void afterReopening() {
+		settle();
+		check("still in the mirror with a way back after reopening", inMirror() && test(p -> p.hasAttached(McuAttachments.MIRROR_ANCHOR)));
+		command("execute as @a run mcu return");
+		cameBack("after reopening");
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private boolean inMirror() {
+		return test(p -> MirrorDimension.isMirror(p.level()));
+	}
+
+	private void cameBack(String how) {
+		ctx.waitTicks(30);
+		settle();
+		check("out of the mirror: " + how, !inMirror() && position().distanceTo(new Vec3(60.5, y, 0.5)) < 2);
+	}
+
+	/** Every other way out. */
+	private void mirrorExits() {
+		command("tp @a 60.5 " + y + " 0.5 180 5");
+		refill();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		ctx.waitTicks(30);
+		keep(InputConstants.KEY_Z, 10);
+		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1f));
+		ctx.waitTicks(30);
+		check("a hit breaks the incantation", !inMirror()
+				&& test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().isEmpty()));
+		release(InputConstants.KEY_Z);
+
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		refill();
+		ctx.waitTicks(3);
+		keep(InputConstants.KEY_Z, 32);
+		release(InputConstants.KEY_Z);
+		settle();
+		check("in again", inMirror());
+		tap(InputConstants.KEY_Z, 2);
+		cameBack("pressing the key again");
+
+		server(MirrorDimension::enter);
+		settle();
+		server(p -> {
+			var a = p.getAttached(McuAttachments.MIRROR_ANCHOR);
+			p.setAttached(McuAttachments.MIRROR_ANCHOR, new com.mcumod.core.dimension.ReturnAnchor(a.dimension(), a.x(), a.y(), a.z(), a.yRot(), a.xRot(), 0));
+		});
+		cameBack("time is up");
+
+		server(MirrorDimension::enter);
+		settle();
+		command("execute as @a at @s run tp @s ~70 ~ ~");
+		cameBack("straying too far");
+
+		server(MirrorDimension::enter);
+		settle();
+		command("execute as @a at @s run tp @s ~ -200 ~");
+		cameBack("falling into the void");
+	}
+
+	/** Hit coming from a point dz blocks along z (the player faces -z). */
+	private void strike(double dz) {
+		server(p -> {
+			LivingEntity golem = p.level().getEntities(EntityTypes.IRON_GOLEM, e -> true).getFirst();
+			golem.setPos(p.getX(), p.getY(), p.getZ() + dz);
+			p.hurtServer(p.level(), p.level().damageSources().mobAttack(golem), 3f);
+		});
+	}
+
+	/** What lies beyond a portal: a yard the player never looked at, 45 blocks to the side, behind a wall. */
+	void liveView() {
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command("tp @a 106 " + y + " 40 180 0"); // blocks can only be placed in loaded chunks
+		settle();
+		command("fill 101 " + y + " 30 101 " + (y + 7) + " 50 minecraft:obsidian");
+		command("fill 112 " + y + " 30 112 " + (y + 5) + " 50 minecraft:lime_wool");
+		command("fill 112 " + (y + 1) + " 40 112 " + (y + 3) + " 40 minecraft:diamond_block");
+		command("summon minecraft:cow 107.5 " + y + " 39.2 {NoAI:1b,Rotation:[90f,0f]}");
+		command("summon minecraft:creeper 108.5 " + y + " 42.5 {NoAI:1b,Rotation:[90f,0f]}");
+		command("setblock 106 " + y + " 37 minecraft:campfire");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(20);
+		shot("31a_before");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
+				p.level(), new BlockPos(102, y, 40), -90f));
+		ctx.waitTicks(4);
+		shot("31b_opening");
+		ctx.waitTicks(30);
+		shot("31c_open");
+		command("setblock 110 " + (y + 1) + " 40 minecraft:gold_block");
+		command("execute as @e[type=minecraft:cow] at @s run tp @s ~ ~1 ~");
+		ctx.waitTicks(12);
+		shot("31d_blocks_and_mobs_move");
+		view(CameraType.FIRST_PERSON, 57.5, -145, 3);
+		ctx.waitTicks(10);
+		shot("31e_from_the_left");
+		view(CameraType.THIRD_PERSON_BACK, 180, 3);
+		ctx.waitTicks(10);
+		shot("31f_third_person");
+		command("tp @a 75.5 " + y + " -8 0 0");
+		settle();
+		command("tp @a 60.5 " + y + " -8 0 0");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		settle();
+		shot("31g_from_behind");
+
+		// Walking through, one picture per tick around the crossing.
+		command("tp @a 75.5 " + y + " -1.6 180 0");
+		settle();
+		command("tp @a 60.5 " + y + " -1.6 180 0");
+		settle();
+		ctx.waitTicks(10);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(4);
+		for (int i = 0; i < 10; i++) {
+			ctx.waitTicks(1);
+			shot("32" + (char) ('a' + i) + "_walking_x" + Math.round(position().x * 10) / 10.0);
+		}
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(10);
+		check("walked out of the other end (" + position() + ")", position().x > 102.5 && Math.abs(position().z - 40.5) < 0.5);
+		check("the server agrees with the player's game", test(p -> p.position().distanceTo(position()) < 0.05
+				&& Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() + 90)) < 1));
+		ctx.runOnClient(mc -> mc.player.setYRot(90));
+		ctx.waitTicks(1);
+		shot("33a_looking_back_at_once");
+		view3(CameraType.THIRD_PERSON_BACK);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 40 && position().x > 80; i++) ctx.waitTicks(1);
+		look("33b_third_person_just_through");
+		ctx.waitTicks(1);
+		look("33c_a_tick_later");
+		ctx.waitTicks(20);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(4);
+		check("walked back (" + position() + ")", position().z > -3.5 && Math.abs(position().x - 60.5) < 0.5);
+		for (int round = 0; round < 3; round++) {
+			int start = round;
+			command("tp @a 75.5 " + y + " -1.6 180 0");
+			settle();
+			command("tp @a 60.5 " + y + " " + (-1.6 + start * 0.07) + " 180 0");
+			settle();
+			ctx.getInput().holdKey(options -> options.keyUp);
+			for (int i = 0; i < 40 && position().x < 80; i++) ctx.waitTicks(1);
+			look("34_round" + round + "a");
+			ctx.waitTicks(1);
+			look("34_round" + round + "b");
+			ctx.waitTicks(1);
+			look("34_round" + round + "c");
+			ctx.waitTicks(4);
+			look("34_round" + round + "d");
+			ctx.getInput().releaseKey(options -> options.keyUp);
+		}
+		view3(CameraType.FIRST_PERSON);
+	}
+
+	/** Same thing 3000 blocks away: the client has to be sent a place its player is not in. */
+	void distantView() {
+		int far = 3000;
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command("forceload add " + (far - 16) + " 16 " + (far + 32) + " 64");
+		ctx.waitTicks(40);
+		command("fill " + (far - 1) + " " + y + " 30 " + (far - 1) + " " + (y + 7) + " 50 minecraft:obsidian");
+		command("fill " + (far + 10) + " " + y + " 30 " + (far + 10) + " " + (y + 5) + " 50 minecraft:orange_wool");
+		command("summon minecraft:cow " + (far + 5.5) + " " + y + " 39.2 {NoAI:1b,Rotation:[90f,0f],PersistenceRequired:1b}");
+		command("setblock " + (far + 4) + " " + y + " 37 minecraft:campfire");
+		ctx.waitTicks(5);
+		command("forceload remove all");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		command("summon minecraft:pig 58.5 " + y + " 1.5 {NoAI:1b,Rotation:[180f,0f]}");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
+				p.level(), new BlockPos(far, y, 40), -90f));
+		for (int i = 0; i < 5; i++) {
+			ctx.waitTicks(i == 0 ? 6 : 12);
+			shot("41" + (char) ('a' + i) + "_far_away");
+		}
+		check("the client knows the far cow", clientSees(EntityTypes.COW) == 1);
+		check("far chunks came", farChunks(far) > 80);
+		long[] costs = new long[40];
+		for (int i = 0; i < costs.length; i++) {
+			ctx.waitTicks(1);
+			costs[i] = ctx.computeOnClient(mc -> com.mcumod.client.render.portal.LivePortals.lastCost());
+		}
+		java.util.Arrays.sort(costs);
+		check("processor time of a view: median " + costs[20] / 1000 + " us, worst " + costs[39] / 1000 + " us", costs[20] < 8_000_000);
+		command("tp @a 60.5 " + y + " -1.6 180 0");
+		settle();
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 40 && position().x < 2000; i++) ctx.waitTicks(1);
+		shot("42a_just_through");
+		ctx.waitTicks(1);
+		shot("42b_a_tick_later");
+		ctx.waitTicks(8);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(10);
+		shot("42c_later");
+		check("walked 3000 blocks away (" + position() + ")", position().x > far && test(p -> p.position().distanceTo(position()) < 0.05));
+		ctx.runOnClient(mc -> mc.player.setYRot(90));
+		ctx.waitTicks(1);
+		shot("42d_looking_back_at_once");
+		check("the client still knows the pig left behind", clientSees(EntityTypes.PIG) == 1);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 60 && position().x > 2000; i++) ctx.waitTicks(1);
+		shot("42e_back_just_through");
+		ctx.waitTicks(3);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(10);
+		check("walked back (" + position() + ")", position().x < 70 && test(p -> p.position().distanceTo(position()) < 0.05));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		ctx.waitTicks(30);
+		check("far chunks are given back (" + farChunks(far) + ")", farChunks(far) == 0);
+		check("near chunks are all there", ctx.computeOnClient(mc -> mc.level.hasChunk(3, 0) && mc.level.hasChunk(6, 3) && mc.level.hasChunk(0, -3)));
+		shot("42f_closed");
+	}
+
+	/** The destinations screen, from an apprentice's list to a master's coordinates, Nether included. */
+	void places() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		server(p -> {
+			HeroPowers.grantPath(p, "mystic");
+			p.getInventory().add(new ItemStack(Phase2Items.SLING_RING));
+			p.setAttached(McuAttachments.HERO_PROGRESS, new com.mcumod.core.progression.HeroProgress(java.util.Map.of("mystic", 9000),
+					java.util.Map.of("sling_mark", 1), java.util.List.of()));
+			// A place remembered by an older version of the mod.
+			p.setAttached(McuAttachments.PORTAL_MARK, new com.mcumod.core.portal.PortalMark(
+					net.minecraft.core.GlobalPos.of(p.level().dimension(), new BlockPos(12, y, 80)), 0f));
+		});
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(20);
+		tap(InputConstants.KEY_N, 8);
+		check("N opens the destinations", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
+		check("the place of the old version is there", places(p -> p.places().size() == 1 && p.places().getFirst().at().place().pos().getX() == 12));
+		type(0, "Sanctum");
+		ctx.clickScreenButton("screen.mcu.save_place");
+		ctx.waitTicks(6);
+		shot("51a_places");
+		check("place saved under its name and chosen", places(p -> p.places().size() == 2 && p.places().get(1).name().equals("Sanctum") && p.chosen() == 1));
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.aim(
+				new BlockPos(5, 64, 5), net.minecraft.world.level.Level.NETHER.identifier())));
+		check("coordinates are refused to apprentices", places(p -> p.coordinates().isEmpty()));
+		ctx.setScreen(() -> null);
+
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, new com.mcumod.core.progression.HeroProgress(java.util.Map.of("mystic", 9000),
+				java.util.Map.of("sling_mark", 1, "mirror_dimension", 1, "portal_coordinates", 1), java.util.List.of())));
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_N, 8);
+		type(1, "-2500");
+		type(2, "oops");
+		type(3, "1800");
+		ctx.clickScreenButton("screen.mcu.aim");
+		ctx.waitTicks(4);
+		check("nonsense is not sent", places(p -> p.coordinates().isEmpty()));
+		type(2, String.valueOf(y + 20));
+		ctx.clickScreenButton("screen.mcu.aim");
+		ctx.waitTicks(4);
+		shot("51b_coordinates");
+		check("coordinates chosen", places(p -> p.target().map(m -> m.place().pos().getX()).orElse(0) == -2500));
+		ctx.setScreen(() -> null);
+		float before = mana();
+		openRemote("51c_to_coordinates");
+		check("portal to unexplored coordinates, set on the ground", exitIs(-2500, y, 1800));
+		check("the distance is paid (" + before + " -> " + manaOnceOpen + ")", before - manaOnceOpen > 110);
+
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.aim(
+				new BlockPos(30, 60, 30), net.minecraft.world.level.Level.NETHER.identifier())));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		refill();
+		ctx.waitTicks(70);
+		before = mana();
+		keep(InputConstants.KEY_LSHIFT, 3);
+		keep(InputConstants.KEY_V, 5);
+		release(InputConstants.KEY_V);
+		release(InputConstants.KEY_LSHIFT);
+		check("letting go early does not cost the distance (" + before + " -> " + mana() + ")", before - mana() < 70);
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		refill();
+		ctx.waitTicks(5);
+		openRemote("51d_to_the_nether");
+		check("a portal to the Nether opens", count(Phase2Entities.SLING_PORTAL) == 2);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 60 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		check("walked into the Nether", test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
+		settle();
+		ctx.waitTicks(20);
+		shot("51e_in_the_nether");
+		check("standing free, not in lava", test(p -> !p.isInWall() && !p.isInLava() && p.isAlive()));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+	}
+
+	private void openRemote(String name) {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		for (int i = 0; i < 230 && count(Phase2Entities.SLING_PORTAL) == 0; i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		manaOnceOpen = mana();
+		ctx.waitTicks(45);
+		shot(name);
+	}
+
+	/** Before it regenerates. */
+	private float manaOnceOpen;
+
+	private boolean exitIs(int x, int height, int z) {
+		return test(p -> com.mcumod.phases.phase2.entity.SlingPortal.exitsNear(p, 20).stream()
+				.anyMatch(at -> Math.abs(at.x - x) < 2.5 && at.y == height && Math.abs(at.z - z) < 2.5));
+	}
+
+	private boolean places(java.util.function.Predicate<com.mcumod.core.portal.Destinations> what) {
+		return test(p -> what.test(p.getAttachedOrElse(McuAttachments.DESTINATIONS, com.mcumod.core.portal.Destinations.NONE)));
+	}
+
+	private void type(int box, String text) {
+		ctx.runOnClient(mc -> mc.gui.screen().children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox)
+				.map(c -> (net.minecraft.client.gui.components.EditBox) c).skip(box).findFirst().orElseThrow().setValue(text));
+	}
+
+	private int farChunks(int x) {
+		return ctx.computeOnClient(mc -> {
+			int[] n = {0};
+			((com.mcumod.client.render.portal.LoadedChunks) mc.level.getChunkSource()).mcu$forEachChunk(c -> {
+				if (Math.abs(c.getPos().x() - (x >> 4)) < 20) n[0]++;
+			});
+			return n[0];
+		});
+	}
+
+	private int clientSees(net.minecraft.world.entity.EntityType<?> type) {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == type) n++;
+			return n;
+		});
+	}
+
+	private void look(String name) {
+		com.mcumod.McuMod.LOGGER.info("[check] ok {}: {}", name, ctx.<String, RuntimeException>computeOnClient(mc -> mc.player.getYRot()
+				+ " head " + mc.player.yHeadRotO + ">" + mc.player.yHeadRot + " body " + mc.player.yBodyRotO + ">" + mc.player.yBodyRot
+				+ " pos " + mc.player.position() + " camera " + mc.gameRenderer.mainCamera().position() + " " + mc.gameRenderer.mainCamera().yRot()));
+		shot(name);
+	}
+
+	private void view3(CameraType camera) {
+		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
+		ctx.waitTicks(3);
+	}
+
+	private void portals() {
+		clearTargets();
+		command("fill 50 " + y + " -31 71 " + (y + 8) + " -31 minecraft:red_wool");
+		command("fill 56 " + y + " -30 58 " + (y + 3) + " -30 minecraft:gold_block");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		refill();
+		ctx.waitTicks(20);
+		keep(InputConstants.KEY_V, 12);
+		shot("21a_portal_drawing");
+		ctx.waitTicks(10);
+		release(InputConstants.KEY_V);
+		check("portal has two ends", count(Phase2Entities.SLING_PORTAL) == 2);
+		ctx.waitTicks(14);
+		shot("21b_portal_open");
+		view(CameraType.FIRST_PERSON, 59.5, 160, 3);
+		ctx.waitTicks(8);
+		shot("21c_portal_from_the_side");
+
+		command("summon minecraft:arrow 60.5 " + (y + 1.4) + " 0.0 {Motion:[0.0,0.05,-1.2],pickup:0b}");
+		ctx.waitTicks(12);
+		double arrow = arrowZ();
+		check("arrows go through (z " + arrow + ")", arrow < -20);
+		command("kill @e[type=minecraft:arrow]");
+
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(22);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(4);
+		check("walking through leads to the target (z " + position().z + ")", position().z < -20);
+		shot("21d_other_side");
+		command("execute as @a at @s run tp @s ~ ~ ~ 0 5");
+		ctx.waitTicks(10);
+		shot("21e_looking_back");
+
+		// Marked place, reached from far away.
+		command("tp @a 60.5 " + y + " 0.5 90 0");
+		settle();
+		tap(InputConstants.KEY_N, 6);
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("Here")));
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(3);
+		command("tp @a 60.5 " + y + " 90.5 180 0");
+		settle();
+		refill();
+		ctx.waitTicks(60);
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		keep(InputConstants.KEY_V, 24);
+		release(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(12);
+		shot("21f_portal_to_mark");
+		command("summon minecraft:arrow 60.5 " + (y + 1.4) + " 90.0 {Motion:[0.0,0.05,-1.2],pickup:0b}");
+		ctx.waitTicks(10);
+		double arrowX = sp.getServer().computeOnServer(s -> {
+			for (Entity e : s.overworld().getAllEntities()) if (e.getType() == EntityTypes.ARROW) return e.getX();
+			return Double.NaN;
+		});
+		check("the arrow's flight turns with the exit (x " + arrowX + ")", arrowX < 57 && Math.abs(arrowZ()) < 2);
+		command("kill @e[type=minecraft:arrow]");
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.waitTicks(22);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(4);
+		check("crouching portal leads to the mark (z " + position().z + ")", Math.abs(position().z) < 2);
+		check("walk and look turn with the exit (x " + position().x + ")", position().x < 60.8
+				&& test(p -> Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - 90)) < 1));
+		tap(InputConstants.KEY_V, 4);
+		check("pressing the key next to it closes the portal", count(Phase2Entities.SLING_PORTAL) == 0);
+	}
+
+	private void mirror() {
+		view(CameraType.FIRST_PERSON, 180, 5);
+		refill();
+		command("setblock 60 " + y + " -4 minecraft:diamond_block");
+		command("setblock 62 " + y + " -4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:64}]}");
+		command("summon minecraft:zombie 63.5 " + y + " -2.5 {NoAI:1b,PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1}}}");
+		ctx.waitTicks(4);
+		keep(InputConstants.KEY_Z, 14);
+		shot("22a_mirror_cast");
+		ctx.waitTicks(16);
+		release(InputConstants.KEY_Z);
+		ctx.waitTicks(20);
+		settle();
+		check("in the Mirror Dimension", test(p -> MirrorDimension.isMirror(p.level())));
+		check("the monster came along", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));
+		check("blocks are copied", test(p -> p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
+		check("chests are copied empty", test(p -> p.level().getBlockEntity(new BlockPos(62, y, -4)) instanceof net.minecraft.world.Container c && c.isEmpty()));
+		shot("22b_mirror_dimension");
+		server(p -> {
+			p.level().destroyBlock(new BlockPos(60, y, -4), true, p);
+			p.drop(new ItemStack(net.minecraft.world.item.Items.STICK), true, net.minecraft.util.Prediction.SERVER_ONLY);
+		});
+		ctx.waitTicks(4);
+		check("mirror blocks give nothing, own items stay", test(p -> {
+			var items = p.level().getEntities(EntityTypes.ITEM, e -> true);
+			return items.size() == 1 && items.getFirst().getItem().is(net.minecraft.world.item.Items.STICK);
+		}));
+		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1000f));
+		ctx.waitTicks(20);
+		settle();
+		check("dying in the mirror brings back alive", test(p -> p.isAlive() && !MirrorDimension.isMirror(p.level())));
+		check("back where one left", position().distanceTo(new Vec3(60.5, y, 0.5)) < 2);
+		check("the real block is intact", test(p -> p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
+		check("the monster came back", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));
+		command("kill @e[type=minecraft:zombie]");
+	}
+
+	private void timeStop() {
+		server(p -> p.setHealth(p.getMaxHealth()));
+		hold(Phase2Items.EYE_OF_AGAMOTTO, null);
+		command("kill @e[type=mcu:sling_portal]");
+		view(CameraType.THIRD_PERSON_BACK, 180, 15);
+		refill();
+		ctx.waitTicks(5);
+		tap(InputConstants.KEY_Z, 10);
+		command("summon minecraft:arrow 58.5 " + (y + 2) + " -4.5 {Motion:[0.0,0.2,-1.0],pickup:0b}");
+		ctx.waitTicks(5);
+		double before = arrowZ();
+		shot("23a_time_stop");
+		ctx.waitTicks(20);
+		check("arrows hang in the air", arrowZ() == before);
+		ctx.waitTicks(110);
+		check("time flows again", arrowZ() != before);
+		command("kill @e[type=minecraft:arrow]");
+	}
+
+	private void cloak() {
+		hold(null, null);
+		command("kill @e[type=mcu:sling_portal]");
+		server(p -> p.setItemSlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST), new ItemStack(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST))));
+		refill();
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.waitTicks(15);
+		check("the cloak lets a sorcerer fly", test(p -> p.getAbilities().mayfly));
+		shot("23b_cloak_back");
+		view(CameraType.THIRD_PERSON_FRONT, 215, 0);
+		shot("23c_cloak_front");
+	}
+
+	private void skills(String path, String name) {
+		ctx.setScreen(() -> {
+			SkillScreen screen = new SkillScreen();
+			screen.select(path);
+			return screen;
+		});
+		ctx.waitTicks(5);
+		shot(name);
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(3);
+	}
+
+	// ---------------------------------------------------------------------------------------------- suits and gear
+
+	private boolean wears(SuitDefinition suit) {
+		return test(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				if (!p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(suit, piece))) return false;
+			}
+			return true;
+		});
+	}
+
+	private int stored(SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (p.getInventory().contains(new ItemStack(Phase1Items.piece(suit, piece)))) n++;
+			return n;
+		});
+	}
+
+	void gear() {
+		start();
+		suits();
+		agent();
+		stones();
+		ruin("sanctum", 220, Phase2Items.SLING_RING);
+		ruin("morag_vault", 260, Phase2Items.POWER_ORB);
+		ruin("dark_monolith", 300, Phase2Items.REALITY_STONE);
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private void ruin(String feature, int x, Item treasure) {
+		structure(feature, x, Blocks.CHEST);
+		check(feature + " holds its treasure", test(p -> BlockPos.betweenClosedStream(x - 8, y - 3, -8, x + 8, y + 8, 8).anyMatch(pos -> {
+			if (!(p.level().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest)) return false;
+			chest.unpackLootTable(p);
+			return chest.hasAnyMatching(stack -> stack.is(treasure));
+		})));
+	}
+
+	private void suits() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			for (SuitPiece piece : SuitPiece.values()) p.getInventory().add(new ItemStack(Phase1Items.piece(Phase2Suits.MARK_42, piece)));
+		});
+		view(CameraType.THIRD_PERSON_FRONT, 200, 5);
+		tap(InputConstants.KEY_B, 9);
+		shot("30a_mark42_incoming");
+		ctx.waitTicks(10);
+		shot("30b_mark42_assembling");
+		ctx.waitTicks(40);
+		check("Mark 42 assembled", wears(Phase2Suits.MARK_42));
+		shot("30c_mark42_worn");
+		view(CameraType.THIRD_PERSON_BACK, 200, 5);
+		shot("30d_mark42_back");
+		refill();
+		ctx.waitTicks(20);
+		tap(InputConstants.KEY_B, 8);
+		shot("30e_mark42_apart");
+		ctx.waitTicks(50);
+		check("Mark 42 taken off, nothing lost", stored(Phase2Suits.MARK_42) == 4);
+
+		server(p -> {
+			p.getInventory().clearContent();
+			for (SuitPiece piece : SuitPiece.values()) {
+				p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, piece)));
+			}
+		});
+		view(CameraType.THIRD_PERSON_FRONT, 200, 5);
+		shot("31a_mark43_worn");
+		refill();
+		ctx.waitTicks(15);
+		tap(InputConstants.KEY_B, 5);
+		check("sentry left behind", count(Phase2Entities.SUIT_SENTRY) == 1 && !wears(Phase2Suits.MARK_43));
+		command("summon minecraft:husk 60.5 " + y + " -9.5 {NoAI:1b,PersistenceRequired:1b}");
+		view(CameraType.FIRST_PERSON, 63.5, 125, 5);
+		ctx.waitTicks(50);
+		shot("31b_mark43_sentry");
+		check("sentry shoots monsters", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> e.getHealth() >= e.getMaxHealth()).isEmpty()));
+		command("kill @e[type=minecraft:husk]");
+		command("execute as @a at @s run tp @s ~12 ~ ~");
+		refill();
+		ctx.waitTicks(15);
+		tap(InputConstants.KEY_B, 70);
+		check("sentry comes when called", sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return s.overworld().getEntities(Phase2Entities.SUIT_SENTRY, e -> e.distanceTo(p) < 4).size() == 1;
+		}));
+		server(p -> {
+			SuitSentry sentry = p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst();
+			p.interactOn(sentry, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		});
+		ctx.waitTicks(5);
+		check("stepping into the sentry", wears(Phase2Suits.MARK_43) && count(Phase2Entities.SUIT_SENTRY) == 0);
+	}
+
+	private void agent() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "agent");
+			maxOut(p, "agent");
+		});
+		hold(Phase2Items.WIDOW_BITE, Phase2Items.GRAPPLE_GUN);
+		target(-6);
+		view(CameraType.FIRST_PERSON, 180, 3);
+		refill();
+		float hp = health();
+		tap(InputConstants.KEY_R, 2);
+		shot("32a_widow_bite");
+		check("widow's bite hurts", health() < hp);
+		ctx.waitTicks(10);
+		tap(InputConstants.KEY_H, 5);
+		check("stealth on", test(AgentAbilities::isHidden));
+		check("mobs cannot see the agent", test(p -> !p.canBeSeenAsEnemy()));
+		view(CameraType.THIRD_PERSON_BACK, 180, 3);
+		shot("32b_stealth_seen_by_oneself");
+		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1f));
+		ctx.waitTicks(3);
+		check("a hit breaks stealth", test(p -> !AgentAbilities.isHidden(p)));
+
+		clearTargets();
+		command("fill 55 " + y + " -20 66 " + (y + 14) + " -20 minecraft:stone_bricks");
+		view(CameraType.THIRD_PERSON_BACK, 180, -28);
+		refill();
+		ctx.waitTicks(10);
+		double z = position().z;
+		tap(InputConstants.KEY_V, 5);
+		shot("32c_grapple");
+		ctx.waitTicks(12);
+		check("grapple pulls", position().z < z - 6);
+		skills("agent", "32d_skills_agent");
+		skills("iron_man", "32e_skills_iron_man");
+	}
+
+	private void stones() {
+		server(this::reset);
+		hold(null, Phase2Items.POWER_ORB);
+		target(-10);
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(5);
+		float hp = health();
+		tap(InputConstants.KEY_G, 3);
+		shot("33a_power_blast");
+		check("power blast hurts", health() < hp);
+		ctx.waitTicks(10);
+		check("sealed stone: only strain from use", ownHealth() >= 20f);
+		hold(null, Phase2Items.AETHER_VESSEL);
+		target(-6);
+		view(CameraType.THIRD_PERSON_BACK, 180, 10);
+		tap(InputConstants.KEY_G, 6);
+		shot("33b_reality_warp");
+		check("reality warp lifts", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM,
+				e -> e.hasEffect(MobEffects.LEVITATION)).size() == 1));
+		clearTargets();
+		refill();
+		hold(null, Phase2Items.POWER_STONE);
+		ctx.waitTicks(45);
+		shot("33c_bare_stone_overload");
+		check("a bare stone burns", ownHealth() >= 20f);
+		ctx.waitTicks(60);
+		check("then bursts on its bearer", ownHealth() < 20f);
+		server(this::reset);
+	}
+}

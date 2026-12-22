@@ -1,0 +1,16 @@
+// 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Tags for minecraft:item
+07c004a168b6fff31034d2407ff976664ffbf078 data/c/tags/item/ingots.json
+efc4bc4a705342c92e92a9565bc4b905aea6f385 data/c/tags/item/ingots/palladium.json
+d04d33e3dc4b189873ac8224b4a1c314b42b5f14 data/c/tags/item/ingots/titanium.json
+1620656b3b7646046a3585d82c54a595eaea7ef2 data/c/tags/item/ingots/vibranium.json
+94eb9ee9492e8bf58045ae0a141c4aea62096df6 data/c/tags/item/raw_materials.json
+4df211ca2ce6c18a3a9098cd229412269df5640d data/c/tags/item/raw_materials/palladium.json
+e5a693675c16bb3090354967a4b7c69fe4060478 data/c/tags/item/raw_materials/titanium.json
+8ca7cd0e9ca4035ba81fa13d91216a387020a06d data/c/tags/item/raw_materials/vibranium.json
+64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_cloak_of_levitation_armor.json
+736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_mark1_armor.json
+d04d33e3dc4b189873ac8224b4a1c314b42b5f14 data/mcu/tags/item/repairs_mark2_armor.json
+d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark3_armor.json
+d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark42_armor.json
+d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark43_armor.json
+736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_prototype_rig_armor.json

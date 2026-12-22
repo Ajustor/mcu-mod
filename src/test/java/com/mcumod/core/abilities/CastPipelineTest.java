@@ -1,0 +1,124 @@
+package com.mcumod.core.abilities;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class CastPipelineTest {
+
+	static final class FakeCaster implements AbilityCaster {
+		ResourcePool pool = ResourcePool.createDefault();
+		CooldownTracker cooldowns = CooldownTracker.EMPTY;
+		long time = 100;
+		final List<AbilityId> events = new ArrayList<>();
+
+		@Override public ResourcePool resources() { return pool; }
+		@Override public void setResources(ResourcePool p) { pool = p; }
+		@Override public CooldownTracker cooldowns() { return cooldowns; }
+		@Override public void setCooldowns(CooldownTracker c) { cooldowns = c; }
+		@Override public long gameTime() { return time; }
+		@Override public void emitCastEvent(AbilityId a, ActionSlot s) { events.add(a); }
+		@Override public <T> Optional<T> handle(Class<T> type) { return Optional.empty(); }
+	}
+
+	static final AbilityId SHOT = AbilityId.mcu("test_shot");
+	static final AbilityCost COST = new AbilityCost(ResourceType.ARC_ENERGY, 100f, 30f, 10);
+
+	FakeCaster caster;
+	CastPipeline pipeline;
+	boolean executeResult;
+	int executions;
+	boolean endsPrevious;
+
+	@BeforeEach
+	void setUp() {
+		executeResult = true;
+		executions = 0;
+		endsPrevious = false;
+		AbilityRegistry registry = new AbilityRegistry();
+		registry.register(new Ability() {
+			@Override public AbilityId id() { return SHOT; }
+			@Override public AbilityCost cost() { return COST; }
+			@Override public boolean endPrevious(AbilityContext ctx) { return endsPrevious; }
+			@Override public boolean execute(AbilityContext ctx) { executions++; return executeResult; }
+		});
+		InputRouter router = new InputRouter();
+		router.register(0, (c, slot) -> slot == ActionSlot.PRIMARY
+				? Optional.of(new AbilityProvider.Grant(SHOT, AbilitySource.SUIT, 1)) : Optional.empty());
+		pipeline = new CastPipeline(registry, router);
+		caster = new FakeCaster();
+	}
+
+	@Test
+	void endingWhatWasStartedIsFreeEvenWithNothingLeft() {
+		endsPrevious = true;
+		caster.pool = caster.pool.add(ResourceType.ARC_ENERGY, -100000f);
+		caster.cooldowns = caster.cooldowns.start(SHOT.toString(), caster.time, 50);
+		ResourcePool before = caster.pool;
+		assertEquals(CastResult.SUCCESS, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+		assertEquals(before, caster.pool);
+		assertEquals(0, executions);
+	}
+
+	@Test
+	void successConsumesHeatsCoolsAndEmits() {
+		assertEquals(CastResult.SUCCESS, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+		assertEquals(900f, caster.pool.get(ResourceType.ARC_ENERGY));
+		assertEquals(30f, caster.pool.get(ResourceType.OVERHEAT));
+		assertEquals(List.of(SHOT), caster.events);
+		assertEquals(10, caster.cooldowns.remaining(SHOT.toString(), caster.time));
+	}
+
+	@Test
+	void cooldownBlocksUntilExpired() {
+		pipeline.castSlot(caster, ActionSlot.PRIMARY);
+		assertEquals(CastResult.ON_COOLDOWN, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+		caster.time += 10;
+		assertEquals(CastResult.SUCCESS, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+	}
+
+	@Test
+	void notEnoughEnergyDoesNotExecute() {
+		caster.pool = caster.pool.with(ResourceType.ARC_ENERGY, 50f);
+		assertEquals(CastResult.NOT_ENOUGH_RESOURCE, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+		assertEquals(0, executions);
+	}
+
+	@Test
+	void overheatBlocks() {
+		caster.pool = caster.pool.with(ResourceType.OVERHEAT, ResourceType.OVERHEAT.max());
+		assertEquals(CastResult.OVERHEATED, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+	}
+
+	@Test
+	void failedExecutionCostsNothing() {
+		executeResult = false;
+		assertEquals(CastResult.EXECUTION_FAILED, pipeline.castSlot(caster, ActionSlot.PRIMARY));
+		assertEquals(ResourceType.ARC_ENERGY.max(), caster.pool.get(ResourceType.ARC_ENERGY));
+		assertTrue(caster.cooldowns.isReady(SHOT.toString(), caster.time));
+		assertTrue(caster.events.isEmpty());
+	}
+
+	@Test
+	void unmappedSlotIsUnknown() {
+		assertEquals(CastResult.UNKNOWN_ABILITY, pipeline.castSlot(caster, ActionSlot.ULTIMATE));
+	}
+
+	@Test
+	void disabledResourceIsRefused() {
+		AbilityRegistry registry = new AbilityRegistry();
+		AbilityId spell = AbilityId.mcu("p2_test_spell");
+		registry.register(new Ability() {
+			@Override public AbilityId id() { return spell; }
+			@Override public AbilityCost cost() { return new AbilityCost(ResourceType.MYSTIC_MANA, 1f, 0f, 0); }
+			@Override public boolean execute(AbilityContext ctx) { return true; }
+		});
+		CastPipeline p = new CastPipeline(registry, new InputRouter());
+		assertEquals(CastResult.RESOURCE_DISABLED,
+				p.cast(spell, new AbilityContext(caster, ActionSlot.PRIMARY, AbilitySource.SPELL, 1)));
+	}
+}

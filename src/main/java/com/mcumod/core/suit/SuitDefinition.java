@@ -1,0 +1,35 @@
+package com.mcumod.core.suit;
+
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.ActionSlot;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Declarative description of a suit (Mark I, Mark II, prototype rig...). Items reference their definition; ability
+ * providers read it to know what the worn pieces grant. Adding a suit = adding a definition, no new logic.
+ *
+ * @param id        stable id, also the item id prefix and the equipment asset name ({@code mark2} → {@code mcu:mark2_helmet})
+ * @param equipMode how the pieces get on the wearer
+ * @param pieces    pieces this suit has (the prototype rig only has CHEST + BOOTS)
+ * @param abilities what each key does by default. UTILITY comes from the BOOTS (jets), the rest from the CHEST
+ */
+public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities) {
+
+	public SuitDefinition {
+		pieces = Set.copyOf(pieces);
+		abilities = Map.copyOf(abilities);
+	}
+
+	/** Pieces are locked on the wearer: only a gantry puts them on or takes them off. */
+	public boolean isStationOnly() {
+		return equipMode == SuitEquipMode.STATION_ONLY;
+	}
+
+	/** Ability this piece grants on this key, if any. */
+	public Optional<AbilityId> grant(SuitPiece piece, ActionSlot slot) {
+		SuitPiece owner = slot == ActionSlot.UTILITY ? SuitPiece.BOOTS : SuitPiece.CHEST;
+		return piece == owner ? Optional.ofNullable(abilities.get(slot)) : Optional.empty();
+	}
+}

@@ -1,0 +1,59 @@
+package com.mcumod.client.datagen;
+
+import com.mcumod.McuMod;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import java.util.List;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.world.item.Item;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import net.minecraft.world.level.block.Block;
+
+/**
+ * Block states + item models. Flat sprites for materials; 3D models come from the generators in {@code tools/}.
+ */
+public class McuModelProvider extends FabricModelProvider {
+
+	public McuModelProvider(FabricPackOutput output) {
+		super(output);
+	}
+
+	@Override
+	public void generateBlockStateModels(BlockModelGenerators blocks) {
+		blocks.createTrivialCube(Phase1Blocks.ARMOR_GANTRY);
+		// Models written by tools/gen_hero_assets.py.
+		for (Block ore : Phase1Blocks.ores()) existing(blocks, ore);
+		existing(blocks, Phase1Blocks.TESSERACT);
+		existing(blocks, Phase1Blocks.MJOLNIR_ROCK);
+	}
+
+	private static void existing(BlockModelGenerators blocks, Block block) {
+		blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
+				BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block))));
+	}
+
+	@Override
+	public void generateItemModels(ItemModelGenerators items) {
+		items.generateFlatItem(Phase1Items.ARC_REACTOR, ModelTemplates.FLAT_ITEM);
+		// 3D models written by tools/gen_shield_model.py; only the resting/guarding switch is generated here.
+		items.itemModelOutput.accept(Phase1Items.VIBRANIUM_SHIELD, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
+				ItemModelUtils.plainModel(McuMod.id("item/vibranium_shield_blocking")),
+				ItemModelUtils.plainModel(McuMod.id("item/vibranium_shield"))));
+		for (Item flat : List.of(Phase1Items.RAW_PALLADIUM, Phase1Items.PALLADIUM_INGOT, Phase1Items.RAW_TITANIUM,
+				Phase1Items.TITANIUM_INGOT, Phase1Items.GOLD_TITANIUM_INGOT, Phase1Items.RAW_VIBRANIUM,
+				Phase1Items.VIBRANIUM_INGOT, Phase1Items.REPULSOR_EMITTER, Phase1Items.SUPER_SOLDIER_SERUM, Phase1Items.GAMMA_SERUM)) {
+			items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		}
+		for (Item flat : Phase2Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(Phase1Items.MJOLNIR, ItemModelUtils.plainModel(McuMod.id("item/mjolnir")));
+		for (Item piece : Phase1Items.allSuitPieces()) {
+			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
+		}
+	}
+}

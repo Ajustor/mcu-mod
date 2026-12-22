@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mark2",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:mark3_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mark3.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:mark3_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.mark3.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

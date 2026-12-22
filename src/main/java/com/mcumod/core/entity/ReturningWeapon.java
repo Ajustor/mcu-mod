@@ -1,0 +1,203 @@
+package com.mcumod.core.entity;
+
+import com.mcumod.core.abilities.hooks.TrajectorySolver;
+import com.mcumod.core.combat.Combat;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A thrown hero weapon that comes back (vibranium shield, Mjolnir). Outbound: a gravity-less projectile that may
+ * bounce to new targets or off walls. Then it homes back through walls to its thrower's hand. The thrown stack itself
+ * is carried (enchantments, name...), and dropped on the spot if the thrower is gone.
+ */
+public abstract class ReturningWeapon extends ThrowableItemProjectile {
+
+	private static final EntityDataAccessor<Boolean> RETURNING =
+			SynchedEntityData.defineId(ReturningWeapon.class, EntityDataSerializers.BOOLEAN);
+
+	private static final int MAX_RETURN_TICKS = 200;
+	private static final double RETURN_SPEED = 1.4;
+	private static final double CATCH_RADIUS = 1.6;
+	private static final double BOUNCE_RANGE = 9.0;
+
+	private final Set<UUID> alreadyHit = new HashSet<>();
+	private int flightTicks;
+	private int bounces;
+	private float damage = 7f;
+
+	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, Level level) {
+		super(type, level);
+	}
+
+	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, ServerLevel level, LivingEntity owner, ItemStack stack) {
+		super(type, owner, level, stack);
+	}
+
+	/** @param bounces extra targets or walls it may hit before coming back */
+	public void configure(float damage, int bounces) {
+		this.damage = damage;
+		this.bounces = bounces;
+	}
+
+	protected abstract int maxOutboundTicks();
+
+	protected abstract void onStrike(ServerLevel level, LivingEntity target);
+
+	protected abstract void impactSound(boolean onEntity);
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(RETURNING, false);
+	}
+
+	@Override
+	protected double getDefaultGravity() {
+		return 0.0;
+	}
+
+	public boolean isReturning() {
+		return entityData.get(RETURNING);
+	}
+
+	@Override
+	public void tick() {
+		flightTicks++;
+		if (!isReturning()) {
+			super.tick();
+			if (!level().isClientSide() && !isRemoved() && flightTicks > maxOutboundTicks()) startReturn();
+			return;
+		}
+		Entity owner = getOwner();
+		if (!level().isClientSide() && owner instanceof Player player && player.isAlive() && player.level() != level()) {
+			catchBy(player); // left through a portal or the Mirror Dimension: the weapon goes along
+			return;
+		}
+		if (level() instanceof ServerLevel server
+				&& (owner == null || !owner.isAlive() || owner.level() != level() || flightTicks > MAX_RETURN_TICKS)) {
+			spawnAtLocation(server, getItem());
+			discard();
+			return;
+		}
+		if (owner == null) return;
+		Vec3 target = owner.getEyePosition().subtract(0, 0.5, 0);
+		Vec3 velocity = TrajectorySolver.homing(position(), target, RETURN_SPEED);
+		setDeltaMovement(velocity);
+		setPos(position().add(velocity));
+		updateRotation();
+		if (!level().isClientSide() && TrajectorySolver.reached(position(), target, CATCH_RADIUS)) catchBy(owner);
+	}
+
+	@Override
+	protected boolean canHitEntity(Entity entity) {
+		return !isReturning() && super.canHitEntity(entity) && entity != getOwner() && !alreadyHit.contains(entity.getUUID());
+	}
+
+	@Override
+	protected void onHitEntity(EntityHitResult hit) {
+		super.onHitEntity(hit);
+		if (!(level() instanceof ServerLevel server)) return;
+		Entity target = hit.getEntity();
+		alreadyHit.add(target.getUUID());
+		target.hurtServer(server, damageSources().thrown(this, getOwner()), damage);
+		target.push(getDeltaMovement().normalize().scale(0.5));
+		if (target instanceof LivingEntity living) onStrike(server, living);
+		impactSound(true);
+		if (!bounceToNextTarget()) startReturn();
+	}
+
+	@Override
+	protected void onHitBlock(BlockHitResult hit) {
+		super.onHitBlock(hit);
+		if (level().isClientSide()) return;
+		impactSound(false);
+		if (bounces <= 0) {
+			startReturn();
+			return;
+		}
+		if (bounceToNextTarget()) return;
+		bounces--;
+		flightTicks = Math.max(0, flightTicks - 6);
+		Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
+		redirect(TrajectorySolver.reflect(getDeltaMovement(), normal));
+	}
+
+	/** Ricochet towards the nearest visible enemy that was not hit yet. */
+	private boolean bounceToNextTarget() {
+		if (bounces <= 0 || !(getOwner() instanceof LivingEntity owner)) return false;
+		List<LivingEntity> near = Combat.inRadius(owner, position(), BOUNCE_RANGE);
+		for (LivingEntity next : near) {
+			if (alreadyHit.contains(next.getUUID()) || !(next instanceof net.minecraft.world.entity.monster.Enemy)
+					|| !next.hasLineOfSight(this)) continue;
+			bounces--;
+			flightTicks = 0;
+			Vec3 to = next.getBoundingBox().getCenter().subtract(position()).normalize();
+			redirect(to.scale(Math.max(1.2, getDeltaMovement().length())));
+			return true;
+		}
+		return false;
+	}
+
+	private void redirect(Vec3 velocity) {
+		setDeltaMovement(velocity);
+		needsSync = true;
+	}
+
+	private void startReturn() {
+		if (isReturning()) return;
+		entityData.set(RETURNING, true);
+		noPhysics = true;
+		flightTicks = 0;
+	}
+
+	private void catchBy(Entity owner) {
+		ItemStack stack = getItem();
+		if (owner instanceof Player player) {
+			if (player.getMainHandItem().isEmpty()) {
+				player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			} else if (player.getOffhandItem().isEmpty()) {
+				player.setItemInHand(InteractionHand.OFF_HAND, stack);
+			} else if (!player.getInventory().add(stack)) {
+				player.spawnAtLocation((ServerLevel) level(), stack);
+			}
+			player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0f, 1.2f);
+		} else if (level() instanceof ServerLevel server) {
+			spawnAtLocation(server, stack);
+		}
+		discard();
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("returning", isReturning());
+	}
+
+	/** A reloaded weapon always comes back: its bounce state is not saved. */
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		if (input.getBooleanOr("returning", false)) startReturn();
+	}
+}

@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "mcu:prototype_rig" } ],
+    "humanoid_leggings": [ { "texture": "mcu:prototype_rig" } ]
+  }
+}

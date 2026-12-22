@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:glass_pane",
+    "M": "mcu:gold_titanium_ingot",
+    "X": "minecraft:red_dye"
+  },
+  "pattern": [
+    "MXM",
+    "MLM"
+  ],
+  "result": {
+    "id": "mcu:mark3_helmet"
+  }
+}

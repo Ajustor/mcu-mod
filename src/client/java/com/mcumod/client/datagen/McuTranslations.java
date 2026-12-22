@@ -1,0 +1,270 @@
+package com.mcumod.client.datagen;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Every translation of the mod, English and French side by side so that neither can be forgotten. */
+final class McuTranslations {
+
+	record Text(String en, String fr) {
+	}
+
+	static final Map<String, Text> ALL = new LinkedHashMap<>();
+
+	private McuTranslations() {
+	}
+
+	static void add(String key, String en, String fr) {
+		if (ALL.put(key, new Text(en, fr)) != null) throw new IllegalStateException("Duplicate translation " + key);
+	}
+
+	private static void item(String id, String en, String fr) {
+		add("item.mcu." + id, en, fr);
+	}
+
+	private static void block(String id, String en, String fr) {
+		add("block.mcu." + id, en, fr);
+	}
+
+	private static void suit(String id, String en, String fr) {
+		item(id + "_helmet", en + " Helmet", "Casque " + fr);
+		item(id + "_chestplate", en + " Chestplate", "Plastron " + fr);
+		item(id + "_leggings", en + " Leggings", "Jambières " + fr);
+		item(id + "_boots", en + " Boots", "Bottes " + fr);
+	}
+
+	static void skill(String id, String en, String fr, String enDescription, String frDescription) {
+		add("skill.mcu." + id, en, fr);
+		add("skill.mcu." + id + ".desc", enDescription, frDescription);
+	}
+
+	private static void path(String id, String en, String fr) {
+		add("hero_path.mcu." + id, en, fr);
+	}
+
+	static void advancement(String id, String en, String fr, String enDescription, String frDescription) {
+		add("advancements.mcu." + id + ".title", en, fr);
+		add("advancements.mcu." + id + ".description", enDescription, frDescription);
+	}
+
+	static {
+		interfaceTexts();
+		phase1Content();
+		phase1Skills();
+		phase1Advancements();
+		phase2Content();
+		phase2Skills();
+		phase2Advancements();
+	}
+
+	private static void interfaceTexts() {
+		add("key.category.mcu.abilities", "MCU Abilities", "Capacités MCU");
+		add("key.mcu.primary", "Ability slot 1", "Emplacement de capacité 1");
+		add("key.mcu.secondary", "Ability slot 2", "Emplacement de capacité 2");
+		add("key.mcu.utility", "Ability slot 3", "Emplacement de capacité 3");
+		add("key.mcu.ultimate", "Ability slot 4", "Emplacement de capacité 4");
+		for (int i = 5; i <= 8; i++) add("key.mcu.slot_" + i, "Ability slot " + i, "Emplacement de capacité " + i);
+		add("key.mcu.skills", "Skills screen", "Écran des compétences");
+
+		add("screen.mcu.skills", "Skills", "Compétences");
+		add("screen.mcu.human", "You are an ordinary human", "Vous êtes un simple humain");
+		add("screen.mcu.human_hint", "Find what will make you a hero", "Trouvez ce qui fera de vous un héros");
+		add("screen.mcu.level", "Level %s — %s point(s)", "Niveau %s — %s point(s)");
+		add("screen.mcu.respec", "Reset", "Réinitialiser");
+		add("screen.mcu.cost", "Cost: %s point(s) — level %s", "Coût : %s point(s) — niveau %s");
+		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
+		add("screen.mcu.assign_tip", "Press a key to assign it", "Appuyez sur une touche pour l'y mettre");
+		add("screen.mcu.assign_hint", "Click a skill then a slot — right-click to clear", "Cliquez une compétence puis une case — clic droit pour vider");
+		add("screen.mcu.slot_auto", "Automatic: follows your equipment", "Automatique : suit votre équipement");
+
+		add("message.mcu.path_unlocked", "New path: %s", "Nouvelle voie : %s");
+		add("message.mcu.level_up", "%s — level %s! One skill point gained", "%s — niveau %s ! Un point de compétence gagné");
+		add("message.mcu.unknown_path", "Unknown path: %s", "Voie inconnue : %s");
+		add("message.mcu.worthy", "You are worthy.", "Vous en êtes digne.");
+		add("message.mcu.unworthy", "You are no longer worthy.", "Vous n'êtes plus digne.");
+		add("message.mcu.not_worthy", "It will not move. Prove your worth by fighting monsters", "Il ne bouge pas. Prouvez votre valeur en combattant des monstres");
+		add("message.mcu.hulk_armor", "No armour can hold this", "Aucune armure ne résisterait");
+		add("message.mcu.hulk_calm", "Not angry enough", "Pas assez en colère");
+		add("message.mcu.cast.locked", "Skill not learned yet", "Compétence pas encore apprise");
+		add("message.mcu.cast.not_enough_resource", "Not enough energy", "Énergie insuffisante");
+		add("message.mcu.cast.overheated", "Overheating!", "Surchauffe !");
+		add("message.mcu.cast.resource_disabled", "No power source", "Aucune source d'énergie");
+	}
+
+	private static void phase1Content() {
+		item("arc_reactor", "Arc Reactor", "Réacteur Arc");
+		item("vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
+		item("prototype_rig_chestplate", "Prototype Repulsor Harness", "Harnais répulseur prototype");
+		item("prototype_rig_boots", "Prototype Flight Boots", "Bottes de vol prototypes");
+		suit("mark1", "Mark I", "Mark I");
+		suit("mark2", "Mark II", "Mark II");
+		suit("mark3", "Mark III", "Mark III");
+		item("raw_palladium", "Raw Palladium", "Palladium brut");
+		item("palladium_ingot", "Palladium Ingot", "Lingot de palladium");
+		item("raw_titanium", "Raw Titanium", "Titane brut");
+		item("titanium_ingot", "Titanium Ingot", "Lingot de titane");
+		item("gold_titanium_ingot", "Gold-Titanium Alloy Ingot", "Lingot d'alliage or-titane");
+		item("raw_vibranium", "Raw Vibranium", "Vibranium brut");
+		item("vibranium_ingot", "Vibranium Ingot", "Lingot de vibranium");
+		item("repulsor_emitter", "Repulsor Emitter", "Émetteur répulseur");
+		item("super_soldier_serum", "Super Soldier Serum", "Sérum du super-soldat");
+		item("gamma_serum", "Gamma Serum", "Sérum gamma");
+		item("mjolnir", "Mjolnir", "Mjolnir");
+
+		block("armor_gantry", "Armor Gantry", "Station d'enfilage");
+		block("palladium_ore", "Palladium Ore", "Minerai de palladium");
+		block("deepslate_palladium_ore", "Deepslate Palladium Ore", "Minerai de palladium des abîmes");
+		block("titanium_ore", "Titanium Ore", "Minerai de titane");
+		block("deepslate_titanium_ore", "Deepslate Titanium Ore", "Minerai de titane des abîmes");
+		block("vibranium_ore", "Vibranium Ore", "Minerai de vibranium");
+		block("mjolnir_rock", "Mjolnir in the Rock", "Mjolnir dans la roche");
+		block("tesseract", "Tesseract", "Tesseract");
+
+		add("entity.mcu.thrown_vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
+		add("entity.mcu.thrown_mjolnir", "Mjolnir", "Mjolnir");
+		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
+	}
+
+	private static void phase1Skills() {
+		path("iron_man", "Iron Man", "Iron Man");
+		path("soldier", "Super Soldier", "Super-soldat");
+		path("thor", "Thor", "Thor");
+		path("hulk", "Hulk", "Hulk");
+
+		skill("repulsor_shot", "Repulsor", "Répulseur", "Instant beam from the palm", "Rayon instantané tiré de la paume");
+		skill("hover_assist", "Hover", "Vol stationnaire", "Boots hold you in the air", "Les bottes vous maintiennent en l'air");
+		skill("flamethrower", "Flamethrower", "Lance-flammes", "Hold: burns everything in front of you", "Maintenir : brûle tout devant vous");
+		skill("repulsor_power", "Repulsor Power", "Puissance des répulseurs", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("suit_cooling", "Suit Cooling", "Refroidissement", "-15% heat per rank", "-15 % de chaleur par rang");
+		skill("rocket_jump", "Rocket Jump", "Saut-fusée", "Boot rockets throw you skywards", "Les fusées des bottes vous propulsent vers le ciel");
+		skill("micro_missiles", "Micro-missiles", "Micro-missiles", "Homing salvo", "Salve à tête chercheuse");
+		skill("arc_efficiency", "Arc Efficiency", "Rendement du réacteur", "-10% energy cost per rank", "-10 % de coût en énergie par rang");
+		skill("unibeam", "Unibeam", "Unibeam", "Hold: charges, then fires the chest reactor", "Maintenir : charge puis tire avec le réacteur du torse");
+		skill("combat_systems", "Combat Systems", "Systèmes de combat", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
+
+		skill("shield_throw_basic", "Shield Throw", "Lancer de bouclier", "Throws the shield; it comes back", "Lance le bouclier, qui revient");
+		skill("soldier_charge", "Charge", "Charge", "Hold: rush forward and knock enemies aside", "Maintenir : foncez et renversez les ennemis");
+		skill("shield_ricochet", "Ricochet", "Ricochet", "+1 bounce per rank", "+1 rebond par rang");
+		skill("soldier_endurance", "Endurance", "Endurance", "-10% stamina cost per rank", "-10 % de coût en endurance par rang");
+		skill("shield_slam", "Shield Slam", "Frappe au sol", "Shockwave around you", "Onde de choc autour de vous");
+		skill("soldier_strength", "Strength", "Force", "+15% damage per rank", "+15 % de dégâts par rang");
+
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir; press again to recall it", "Lance Mjolnir ; réappuyez pour le rappeler");
+		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
+		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The hammer pulls you along", "Le marteau vous entraîne");
+		skill("chain_lightning", "Chain Lightning", "Éclair en chaîne", "+1 extra target per rank", "+1 cible supplémentaire par rang");
+		skill("asgardian_might", "Asgardian Might", "Puissance asgardienne", "More health and strength", "Plus de vie et de force");
+		skill("thunderstorm", "Thunderstorm", "Orage", "Hold: lightning rains around you", "Maintenir : la foudre pleut autour de vous");
+		skill("storm_lord", "Storm Lord", "Seigneur de l'orage", "+15% damage per rank", "+15 % de dégâts par rang");
+
+		skill("hulk_transform", "Transform", "Transformation", "Needs rage: fight to build it", "Demande de la rage : battez-vous pour en gagner");
+		skill("thunderclap", "Thunderclap", "Claquement de mains", "Blast that throws everything back", "Onde qui repousse tout devant vous");
+		skill("hulk_leap", "Leap", "Bond", "Giant leap, crushing landing", "Bond géant, atterrissage dévastateur");
+		skill("ground_smash", "Smash", "Écrasement", "Smashes the ground around you", "Fracasse le sol autour de vous");
+		skill("rage_control", "Rage Control", "Maîtrise de la rage", "-12% rage cost per rank", "-12 % de coût en rage par rang");
+		skill("hulk_might", "Hulk Might", "Puissance de Hulk", "+15% damage per rank", "+15 % de dégâts par rang");
+
+		skill("tesseract_blink", "Tesseract Blink", "Saut du Tesseract", "Teleports you where you look", "Vous téléporte où vous regardez");
+	}
+
+	private static void phase1Advancements() {
+		advancement("root", "MCU Chronicles", "Chroniques du MCU", "Dig up palladium or titanium", "Déterrez du palladium ou du titane");
+		advancement("arc_reactor", "Proof of a Heart", "La preuve d'un cœur", "Build an arc reactor", "Fabriquez un réacteur Arc");
+		advancement("prototype_rig", "Test Flight", "Vol d'essai", "Build the prototype repulsor harness", "Fabriquez le harnais répulseur prototype");
+		advancement("mark1", "In a Cave, With Scraps", "Dans une grotte, avec des débris", "Build the Mark I chestplate", "Fabriquez le plastron Mark I");
+		advancement("mark2", "Icing Problem", "Un problème de givre", "Build the Mark II chestplate", "Fabriquez le plastron Mark II");
+		advancement("mark3", "I Am Iron Man", "Je suis Iron Man", "Build the Mark III chestplate", "Fabriquez le plastron Mark III");
+		advancement("vibranium", "Strongest Metal on Earth", "Le métal le plus solide sur Terre", "Find raw vibranium", "Trouvez du vibranium brut");
+		advancement("shield", "The First Avenger", "Le premier Avenger", "Forge the vibranium shield", "Forgez le bouclier en vibranium");
+		advancement("serum", "Project Rebirth", "Projet Renaissance", "Drink the Super Soldier Serum", "Buvez le sérum du super-soldat");
+		advancement("gamma", "Always Angry", "Toujours en colère", "Drink the Gamma Serum", "Buvez le sérum gamma");
+		advancement("mjolnir", "Whosoever Holds This Hammer", "Quiconque tient ce marteau", "Lift Mjolnir", "Soulevez Mjolnir");
+		advancement("tesseract", "A Door to the Other End of Space", "Une porte vers l'autre bout de l'espace", "Find the Tesseract", "Trouvez le Tesseract");
+	}
+
+	private static void phase2Content() {
+		suit("mark42", "Mark XLII", "Mark XLII");
+		suit("mark43", "Mark XLIII", "Mark XLIII");
+		item("cloak_of_levitation_chestplate", "Cloak of Levitation", "Cape de lévitation");
+		item("sling_ring", "Sling Ring", "Anneau de lancement");
+		item("eye_of_agamotto", "Eye of Agamotto", "Œil d'Agamotto");
+		item("shield_badge", "S.H.I.E.L.D. Badge", "Insigne du S.H.I.E.L.D.");
+		item("widow_bite", "Widow's Bite", "Morsure de la Veuve");
+		item("grapple_gun", "Grapple Gun", "Pistolet-grappin");
+		item("containment_orb", "Containment Orb", "Orbe de confinement");
+		item("power_stone", "Power Stone", "Pierre du Pouvoir");
+		item("power_orb", "The Orb", "L'Orbe");
+		item("reality_stone", "Reality Stone", "Pierre de Réalité");
+		item("aether_vessel", "Contained Aether", "Éther confiné");
+		add("entity.mcu.sling_portal", "Sling Ring Portal", "Portail");
+		add("entity.mcu.flying_suit_piece", "Flying Armour Piece", "Pièce d'armure volante");
+		add("entity.mcu.suit_sentry", "Mark XLIII (sentry)", "Mark XLIII (sentinelle)");
+
+		add("message.mcu.portal_reaching", "Reaching that far place... keep holding", "Le lieu est lointain... maintenez la touche");
+		add("message.mcu.portal_unreachable", "That place is out of reach for now", "Ce lieu reste hors de portée pour l'instant");
+		add("message.mcu.portal_no_room", "No room for a portal there", "Pas de place pour un portail là-bas");
+		add("message.mcu.not_here", "Not from here", "Impossible d'ici");
+		add("message.mcu.too_many_places", "Too many places: forget one first", "Trop de lieux : oubliez-en un d'abord");
+		add("message.mcu.out_of_world", "There is nothing there", "Il n'y a rien là-bas");
+		add("screen.mcu.destinations", "Destinations", "Destinations");
+		add("screen.mcu.place_name", "Name of this place", "Nom de ce lieu");
+		add("screen.mcu.save_place", "Remember here", "Mémoriser ici");
+		add("screen.mcu.no_place", "No remembered place yet", "Aucun lieu mémorisé");
+		add("screen.mcu.coordinates", "Coordinates (X, Y, Z)", "Coordonnées (X, Y, Z)");
+		add("screen.mcu.coordinates_locked", "Learn Cosmic Coordinates to open portals anywhere", "Apprenez Coordonnées cosmiques pour ouvrir un portail n'importe où");
+		add("screen.mcu.aimed_at", "Next portal: %s", "Prochain portail : %s");
+		add("screen.mcu.aim", "Aim", "Viser");
+		add("screen.mcu.destination_hint", "Click a place, then crouch and open a portal", "Cliquez un lieu, puis ouvrez un portail accroupi");
+		add("dimension.mcu.minecraft.overworld", "Overworld", "Surface");
+		add("dimension.mcu.minecraft.the_nether", "Nether", "Nether");
+		add("dimension.mcu.minecraft.the_end", "The End", "End");
+		add("message.mcu.no_mark", "Choose a destination first", "Choisissez d'abord une destination");
+		add("message.mcu.portal_too_close", "Look further away", "Regardez plus loin");
+		add("message.mcu.mirror_shattered", "The Mirror Dimension throws you out", "La Dimension Miroir vous rejette");
+		add("message.mcu.stone_burns", "The stone is tearing you apart! Seal it in a containment orb", "La pierre vous consume ! Enfermez-la dans une orbe de confinement");
+		add("message.mcu.no_suit", "No suit answers", "Aucune armure ne répond");
+	}
+
+	private static void phase2Skills() {
+		path("mystic", "Mystic Arts", "Arts mystiques");
+		path("agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
+
+		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark XLII or XLIII, or takes it off", "Appelle la Mark XLII ou XLIII, ou la retire");
+		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
+		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
+		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");
+		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; crouch: to the chosen destination. Press next to it to close it", "Maintenir : portail vers le point visé ; accroupi : vers la destination choisie. Appuyer à côté pour le fermer");
+		skill("sling_mark", "Destinations", "Destinations", "Your remembered places: save, name and choose where crouching portals lead", "Vos lieux mémorisés : enregistrer, nommer et choisir où mènent vos portails accroupis");
+		skill("portal_coordinates", "Cosmic Coordinates", "Coordonnées cosmiques", "Portals to any coordinates, in any dimension. The further, the more mana", "Des portails vers n'importe quelles coordonnées, dans toute dimension. Plus c'est loin, plus cela coûte de mana");
+		skill("mirror_dimension", "Mirror Dimension", "Dimension Miroir", "Hold: enter, taking nearby monsters along. Press again to leave", "Maintenir : y entrer, avec les monstres proches. Appuyer de nouveau pour en sortir");
+		skill("spell_weaving", "Spell Weaving", "Tissage de sorts", "1: shield then bolt = nova. 2: whip, whip, bolt = Crimson Bands", "1 : bouclier puis trait = nova. 2 : fouet, fouet, trait = Bandes cramoisies");
+		skill("rune_nova", "Rune Nova", "Nova runique", "The shield bursts outwards", "Le bouclier éclate vers l'extérieur");
+		skill("crimson_bands", "Crimson Bands of Cyttorak", "Bandes cramoisies de Cyttorak", "Binds everyone in front of you", "Entrave tout le monde devant vous");
+		skill("inner_focus", "Inner Focus", "Concentration", "-10% mana cost per rank", "-10 % de coût en mana par rang");
+		skill("quick_gestures", "Quick Gestures", "Gestes rapides", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
+		skill("eldritch_mastery", "Eldritch Mastery", "Maîtrise mystique", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("time_stop", "Stop Time", "Arrêt du temps", "Freezes everything around you but players", "Fige tout autour de vous, sauf les joueurs");
+
+		skill("widow_bite", "Widow's Bite", "Morsure de la Veuve", "Electric shock that stuns", "Décharge électrique qui étourdit");
+		skill("grapple", "Grapple", "Grappin", "Pulls you to where you aim", "Vous tire vers le point visé");
+		skill("stealth", "Stealth", "Furtivité", "Invisible to all until you strike or are hit", "Invisible pour tous jusqu'à ce que vous frappiez ou soyez touché");
+		skill("ambush", "Ambush", "Embuscade", "+4 damage per rank when striking from stealth", "+4 dégâts par rang en frappant depuis la furtivité");
+		skill("field_training", "Field Training", "Entraînement de terrain", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("combat_training", "Combat Training", "Entraînement au combat", "+15% damage per rank", "+15 % de dégâts par rang");
+
+		skill("power_blast", "Power Blast", "Onde de pouvoir", "Devastating wave, overloads your body", "Onde dévastatrice, surcharge votre corps");
+		skill("reality_warp", "Reality Warp", "Distorsion de la réalité", "Lifts and weakens enemies, overloads your body", "Soulève et affaiblit les ennemis, surcharge votre corps");
+	}
+
+	private static void phase2Advancements() {
+		advancement("mark42", "The Prodigal Son", "Le fils prodigue", "Build the Mark XLII chestplate", "Fabriquez le plastron Mark XLII");
+		advancement("mark43", "Peace in Our Time", "La paix à notre époque", "Build the Mark XLIII chestplate", "Fabriquez le plastron Mark XLIII");
+		advancement("shield_badge", "Trust the System", "Faites confiance au système", "Get a S.H.I.E.L.D. badge", "Obtenez un insigne du S.H.I.E.L.D.");
+		advancement("sling_ring", "Forget Everything You Know", "Oubliez tout ce que vous savez", "Get a sling ring", "Obtenez un anneau de lancement");
+		advancement("eye_of_agamotto", "Dormammu, I've Come to Bargain", "Dormammu, je suis venu négocier", "Find the Eye of Agamotto", "Trouvez l'Œil d'Agamotto");
+		advancement("cloak_of_levitation", "It's a Fickle Thing", "Un caractère bien à elle", "Be chosen by the Cloak of Levitation", "Soyez choisi par la cape de lévitation");
+		advancement("mirror_dimension", "Ever Present, Undetected", "Omniprésente, indétectable", "Enter the Mirror Dimension", "Entrez dans la Dimension Miroir");
+		advancement("power_orb", "Twelve Percent of a Plan", "Douze pour cent d'un plan", "Get hold of the Orb", "Mettez la main sur l'Orbe");
+		advancement("aether", "Older Than the Universe", "Plus ancien que l'univers", "Seal the Aether", "Confinez l'Éther");
+	}
+}

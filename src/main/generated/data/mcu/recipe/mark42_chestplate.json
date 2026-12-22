@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:comparator",
+    "D": "minecraft:diamond",
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot"
+  },
+  "pattern": [
+    "MCM",
+    "EDE",
+    "MMM"
+  ],
+  "result": {
+    "id": "mcu:mark42_chestplate"
+  }
+}

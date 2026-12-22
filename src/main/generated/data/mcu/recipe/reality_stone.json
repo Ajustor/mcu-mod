@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:aether_vessel"
+  ],
+  "result": {
+    "id": "mcu:reality_stone"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "E": "mcu:repulsor_emitter",
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "L L",
+    "ECE",
+    "I I"
+  ],
+  "result": {
+    "id": "mcu:prototype_rig_chestplate"
+  }
+}

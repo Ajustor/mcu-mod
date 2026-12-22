@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.8,
+  "group": "titanium_ingot",
+  "ingredient": "mcu:raw_titanium",
+  "result": {
+    "id": "mcu:titanium_ingot"
+  }
+}

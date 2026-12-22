@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:tesseract"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.tesseract.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:tesseract"
+    },
+    "title": {
+      "translate": "advancements.mcu.tesseract.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

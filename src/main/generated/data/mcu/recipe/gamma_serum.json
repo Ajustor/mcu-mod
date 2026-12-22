@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:super_soldier_serum",
+    "minecraft:emerald",
+    "minecraft:glowstone_dust",
+    "minecraft:fermented_spider_eye"
+  ],
+  "result": {
+    "id": "mcu:gamma_serum"
+  }
+}

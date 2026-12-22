@@ -1,0 +1,114 @@
+package com.mcumod.phases.phase2.ability;
+
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityCombo;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SkillNode;
+import com.mcumod.core.progression.SkillNode.Passive;
+import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import java.util.List;
+import java.util.function.BiFunction;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+
+/** Phase 2 abilities, default keys, combos and skill trees. */
+public final class Phase2Abilities {
+
+	private static final int HELD_PRIORITY = 210;
+	private static final int INNATE_PRIORITY = 40;
+	private static final int COMBO_WINDOW = 60;
+
+	private Phase2Abilities() {
+	}
+
+	public static void register() {
+		var registry = McuCore.ABILITIES;
+		MysticAbilities.register(registry);
+		AgentAbilities.register(registry);
+		StoneAbilities.register(registry);
+		registry.register(new SuitCall());
+
+		// The mandala is held for a while before the bolt: its window is longer.
+		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.MANDALA, MysticAbilities.BOLT), 100, MysticAbilities.NOVA));
+		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.WHIP, MysticAbilities.WHIP, MysticAbilities.BOLT),
+				COMBO_WINDOW, MysticAbilities.BANDS));
+
+		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> {
+			if (slot == ActionSlot.SECONDARY && holds(player, Phase2Items.POWER_ORB, Phase2Items.POWER_STONE)) return StoneAbilities.POWER_BLAST;
+			if (slot == ActionSlot.SECONDARY && holds(player, Phase2Items.AETHER_VESSEL, Phase2Items.REALITY_STONE)) return StoneAbilities.REALITY_WARP;
+			if (slot == ActionSlot.ULTIMATE && holds(player, Phase2Items.EYE_OF_AGAMOTTO)) return MysticAbilities.TIME_STOP;
+			return null;
+		});
+		// The sling ring in hand turns the main keys into spells, whatever else the player is.
+		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> holds(player, Phase2Items.SLING_RING) ? spell(player, slot) : null);
+		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> {
+			if (slot == ActionSlot.PRIMARY && holds(player, Phase2Items.WIDOW_BITE)) return AgentAbilities.BITE;
+			if (slot == ActionSlot.UTILITY && holds(player, Phase2Items.GRAPPLE_GUN)) return AgentAbilities.GRAPPLE;
+			return null;
+		});
+		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_5
+				&& HeroPowers.has(player, IronManAbilities.PATH) ? SuitCall.ID : null);
+		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, Phase2Abilities::spell);
+		provide(INNATE_PRIORITY - 2, AbilitySource.INNATE, (player, slot) -> {
+			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;
+			return slot == ActionSlot.SLOT_7 ? AgentAbilities.STEALTH : null;
+		});
+		skillTrees();
+	}
+
+	private static AbilityId spell(Player player, ActionSlot slot) {
+		if (!HeroPowers.has(player, MysticAbilities.PATH)) return null;
+		return switch (slot) {
+			case PRIMARY -> MysticAbilities.BOLT;
+			case SECONDARY -> MysticAbilities.MANDALA;
+			case UTILITY -> MysticAbilities.PORTAL;
+			case ULTIMATE -> MysticAbilities.MIRROR;
+			case SLOT_5 -> MysticAbilities.WHIP;
+			case SLOT_6 -> MysticAbilities.MARK;
+			default -> null;
+		};
+	}
+
+	private static boolean holds(Player player, Item... items) {
+		for (Item item : items) if (SoldierAbilities.handHolding(player, item) != null) return true;
+		return false;
+	}
+
+	private static void provide(int priority, AbilitySource source, BiFunction<Player, ActionSlot, AbilityId> rule) {
+		McuCore.INPUT_ROUTER.register(priority, (caster, slot) -> caster.handle(Player.class)
+				.map(player -> rule.apply(player, slot)).map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	private static void skillTrees() {
+		SkillTree.register(SkillNode.ability(SuitCall.ID, IronManAbilities.PATH, 2, 2, 0, 1));
+
+		String mystic = HeroPath.register(new HeroPath(MysticAbilities.PATH, 0xFFFF9A3D)).id();
+		SkillTree.register(SkillNode.ability(MysticAbilities.BOLT, mystic, 0, 0, 0, 1));
+		SkillTree.register(SkillNode.ability(MysticAbilities.MANDALA, mystic, 0, 1, 0, 1));
+		SkillTree.register(SkillNode.ability(MysticAbilities.PORTAL, mystic, 0, 2, 0, 1));
+		SkillTree.register(SkillNode.ability(MysticAbilities.WHIP, mystic, 1, 0, 1, 2, "eldritch_bolt"));
+		SkillTree.register(SkillNode.passive("inner_focus", mystic, 1, 1, 2, 3, Passive.COST, 0.1f, "mandala_shield"));
+		SkillTree.register(SkillNode.ability(MysticAbilities.MARK, mystic, 1, 2, 1, 2, "sling_portal"));
+		SkillTree.register(SkillNode.passive(MysticAbilities.COMBOS, mystic, 2, 0, 3, 2, Passive.SPECIAL, 1f, "eldritch_whip"));
+		SkillTree.register(SkillNode.passive("quick_gestures", mystic, 2, 1, 5, 3, Passive.COOLDOWN, 0.1f, "inner_focus"));
+		SkillTree.register(SkillNode.ability(MysticAbilities.MIRROR, mystic, 2, 2, 2, 4, "sling_mark"));
+		SkillTree.register(new SkillNode(PortalPlaces.COORDINATES, mystic, 3, 2, 3, 6, 1, java.util.List.of("mirror_dimension"), null, Passive.SPECIAL, 1f));
+		SkillTree.register(SkillNode.passive("eldritch_mastery", mystic, 3, 0, 6, 3, Passive.DAMAGE, 0.15f, MysticAbilities.COMBOS));
+
+		String agent = HeroPath.register(new HeroPath(AgentAbilities.PATH, 0xFF9AA7B5)).id();
+		SkillTree.register(SkillNode.ability(AgentAbilities.BITE, agent, 0, 0, 0, 1));
+		SkillTree.register(SkillNode.ability(AgentAbilities.GRAPPLE, agent, 0, 1, 0, 1));
+		SkillTree.register(SkillNode.ability(AgentAbilities.STEALTH, agent, 1, 0, 1, 1, "widow_bite"));
+		SkillTree.register(SkillNode.passive("field_training", agent, 1, 1, 2, 3, Passive.COST, 0.12f, "grapple"));
+		SkillTree.register(SkillNode.passive(AgentAbilities.AMBUSH, agent, 2, 0, 3, 3, Passive.SPECIAL, 1f, "stealth"));
+		SkillTree.register(SkillNode.passive("combat_training", agent, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, "field_training"));
+	}
+}

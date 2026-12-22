@@ -1,0 +1,52 @@
+package com.mcumod.client;
+
+import com.mcumod.client.fx.CastFxHandler;
+import com.mcumod.client.fx.BeamRenderer;
+import com.mcumod.client.fx.ChannelFx;
+import com.mcumod.client.hud.HeroHud;
+import com.mcumod.client.light.DynamicLights;
+import com.mcumod.client.render.ThrownMjolnirRenderer;
+import com.mcumod.core.suit.SuitDefinition;
+import java.util.List;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.client.render.ArcReactorLayer;
+import com.mcumod.client.render.ArmorGantryRenderer;
+import com.mcumod.client.render.SuitArmorRenderer;
+import com.mcumod.client.render.ThrownShieldRenderer;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import net.fabricmc.api.ClientModInitializer;
+import com.mcumod.phases.phase1.entity.Phase1Entities;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+
+/** Client entrypoint: rendering, HUD, input, FX. No gameplay state lives here. */
+public final class McuModClient implements ClientModInitializer {
+
+	@Override
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public void onInitializeClient() {
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof AvatarRenderer avatar) {
+				helper.register(new ArcReactorLayer(avatar));
+			}
+		});
+		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
+		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
+		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);
+		EntityRendererRegistry.register(Phase1Entities.MICRO_MISSILE, context -> new ThrownItemRenderer<>(context, 0.5f, true));
+		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III)) {
+			SuitArmorRenderer.register(suit);
+		}
+		HeroHud.register();
+		Phase2Client.register();
+		McuKeyMappings.register();
+		CastFxHandler.register();
+		ChannelFx.register();
+		BeamRenderer.register();
+		DynamicLights.register();
+	}
+}

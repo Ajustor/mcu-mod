@@ -1,0 +1,50 @@
+package com.mcumod.core.portal;
+
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * An upright round opening: its centre and the direction one faces when walking out of it. Pure maths shared by the
+ * server (crossing) and the client (view through the portal), so that what is seen is exactly where one arrives.
+ *
+ * @param yaw Minecraft yaw of the exit direction, in degrees
+ */
+public record PortalFrame(Vec3 center, float yaw, double radius) {
+
+	/** Direction of someone walking OUT of this opening. */
+	public Vec3 normal() {
+		double a = Math.toRadians(yaw);
+		return new Vec3(-Math.sin(a), 0, Math.cos(a));
+	}
+
+	/** Yaw difference applied to whoever goes in here and comes out of {@code exit}. */
+	public float turn(PortalFrame exit) {
+		return exit.yaw - yaw + 180f;
+	}
+
+	public Vec3 rotate(Vec3 v, PortalFrame exit) {
+		double a = Math.toRadians(turn(exit));
+		double cos = Math.cos(a), sin = Math.sin(a);
+		return new Vec3(v.x * cos - v.z * sin, v.y, v.x * sin + v.z * cos);
+	}
+
+	/** Where a world position near this opening ends up near {@code exit}. */
+	public Vec3 map(Vec3 position, PortalFrame exit) {
+		return exit.center.add(rotate(position.subtract(center), exit));
+	}
+
+	/** Signed distance to the plane: positive on the side one walks out to. */
+	public double side(Vec3 position) {
+		return position.subtract(center).dot(normal());
+	}
+
+	/**
+	 * True if moving from {@code from} to {@code to} goes through the disc, front to back. The back of a portal is
+	 * not an entrance, so whoever just came out is not sucked back in.
+	 */
+	public boolean crossed(Vec3 from, Vec3 to) {
+		double a = side(from), b = side(to);
+		if (a <= 0 || b > 0) return false;
+		Vec3 hit = from.lerp(to, a / (a - b));
+		return hit.distanceToSqr(center) <= radius * radius;
+	}
+}

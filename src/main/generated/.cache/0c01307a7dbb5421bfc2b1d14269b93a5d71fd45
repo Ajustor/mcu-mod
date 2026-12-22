@@ -1,0 +1,22 @@
+// 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Advancements
+730314c0ed08de5100894e553dcb80aa37be73c5 data/mcu/advancement/aether.json
+4140af2add667665a6004d84ee2b5d3d3424d11b data/mcu/advancement/arc_reactor.json
+bec2258f3cf0e07765ee3ead3c89df19271849f5 data/mcu/advancement/cloak_of_levitation.json
+9c89b4870cf05bcacd65efb5795e4c2445a9ff88 data/mcu/advancement/eye_of_agamotto.json
+8abd834e9159969608e583ecbc86fc73cf586a76 data/mcu/advancement/gamma.json
+2a929c9c7b88255099af3c85a286fee4369f0583 data/mcu/advancement/mark1.json
+8d666c192af4a2274dabbb39a37f6596033e8f37 data/mcu/advancement/mark2.json
+5b9eb63a73969c37ca351f1d26a5705523fd1b20 data/mcu/advancement/mark3.json
+78b4b6de07ae764ce6b2a78e5394daa4d4bd9624 data/mcu/advancement/mark42.json
+8791f1b7d1e729b6224c2f821e5ef7e2f54b3c83 data/mcu/advancement/mark43.json
+d63be944b9630eb5b7c0d897e3b40615aa0da797 data/mcu/advancement/mirror_dimension.json
+16114a8f119aae0852e8141e48538e6dbd678c67 data/mcu/advancement/mjolnir.json
+0bfdf4d7343e88e708b473ce8fef283f17924379 data/mcu/advancement/power_orb.json
+75d8555f0fe3ff8729dc3cae7531874aa5c94ac1 data/mcu/advancement/prototype_rig.json
+749cd0cfede1f0f74b0099467d2036038b64f451 data/mcu/advancement/root.json
+e24b97a140a007124eff474d3d80fa4563e81fa7 data/mcu/advancement/serum.json
+b85f6b4a1b9e29b302927e384309ce172194e54a data/mcu/advancement/shield.json
+b45a99ef8c93a87ead2420af66163ad5961efe39 data/mcu/advancement/shield_badge.json
+fbfb8faeda3309fc734b62a1ca2604a8bbee3657 data/mcu/advancement/sling_ring.json
+49d5b53f30b43701bdec9804b92a96668070db32 data/mcu/advancement/tesseract.json
+f59f88c07705cf2a1d27b46b39b7b51169bbd77f data/mcu/advancement/vibranium.json

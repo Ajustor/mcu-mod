@@ -1,0 +1,73 @@
+package com.mcumod.client.render;
+
+import com.mcumod.McuMod;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+
+/**
+ * Arc reactor in the chest ({@code ArcReactorLayerRenderer} of the brief). Drawn on every player whose synced
+ * {@code HeroProfile.ironMan} is true — so other players see it in multiplayer — in third person and in the
+ * inventory preview.
+ *
+ * <ul>
+ *   <li>Anchored to the body part: follows sneaking, swimming, elytra poses.</li>
+ *   <li>Fullbright emissive render type: glows in the dark, unaffected by world light.</li>
+ *   <li>Pushed out in front of the chestplate when one is worn (no Z-fighting with the armour layer).</li>
+ *   <li>Pulse amplitude/brightness follow ARC_ENERGY; flicker when overheating.</li>
+ * </ul>
+ */
+public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+
+	public static final Identifier TEXTURE = McuMod.id("textures/entity/p1_arc_reactor_layer_emissive.png");
+	private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucentEmissive(TEXTURE);
+
+	/** Reactor half-size in blocks (3x3 px on the 8 px wide torso). */
+	private static final float HALF = 1.5f / 16f;
+	/** Centre of the reactor below the neck pivot, in blocks (model space: +Y points down). */
+	private static final float CENTER_Y = 3.5f / 16f;
+	/** Torso front face is at z = -2 px; chestplate layer is inflated by 1 px. Small epsilon avoids Z-fighting. */
+	private static final float Z_BARE = -2.05f / 16f;
+	private static final float Z_ARMORED = -3.08f / 16f;
+
+	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+		super(parent);
+	}
+
+	@Override
+	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, AvatarRenderState state,
+			float yRot, float xRot) {
+		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.IRON_MAN))) return;
+
+		float arc = state.getDataOrDefault(McuRenderData.ARC_RATIO, 1f);
+		float heat = state.getDataOrDefault(McuRenderData.HEAT_RATIO, 0f);
+		int argb = pulseColor(state.ageInTicks, arc, heat);
+		float z = state.chestEquipment.isEmpty() ? Z_BARE : Z_ARMORED;
+
+		poseStack.pushPose();
+		getParentModel().body.translateAndRotate(poseStack);
+		collector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, vc) ->
+				GeometryUtil.quadXY(pose, vc, -HALF, CENTER_Y - HALF, HALF, CENTER_Y + HALF, z, argb, LightCoordsUtil.FULL_BRIGHT));
+		poseStack.popPose();
+	}
+
+	/**
+	 * Ice-cyan core. Brightness: 35% when empty → 100% when full, with a slow breathing pulse; random-ish
+	 * flicker above 80% heat.
+	 */
+	static int pulseColor(float ageInTicks, float arcRatio, float heatRatio) {
+		float breathe = 0.85f + 0.15f * Mth.sin(ageInTicks * 0.12f);
+		float level = (0.35f + 0.65f * Mth.clamp(arcRatio, 0f, 1f)) * breathe;
+		if (heatRatio > 0.8f && Mth.sin(ageInTicks * 2.7f) > 0.4f) level *= 0.55f;
+		int a = (int) (255 * Mth.clamp(level, 0.2f, 1f));
+		return (a << 24) | 0x00BFF6FF & 0x00FFFFFF; // #BFF6FF ice cyan (docs/palette.json: iron_man.arc_core)
+	}
+}

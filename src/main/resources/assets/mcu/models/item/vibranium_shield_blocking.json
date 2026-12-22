@@ -1,0 +1,90 @@
+{
+ "parent": "mcu:item/vibranium_shield",
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    -144,
+    30,
+    180
+   ],
+   "translation": [
+    -2,
+    3.6,
+    0.2
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    172,
+    0
+   ],
+   "translation": [
+    -5,
+    1.8,
+    -1
+   ],
+   "scale": [
+    0.7,
+    0.7,
+    0.7
+   ]
+  },
+  "gui": {
+   "rotation": [
+    12,
+    -22,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.98,
+    0.98,
+    0.98
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.55,
+    0.55,
+    0.55
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

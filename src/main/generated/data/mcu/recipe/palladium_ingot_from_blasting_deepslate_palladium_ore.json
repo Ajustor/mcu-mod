@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "cookingtime": 100,
+  "experience": 1.0,
+  "group": "palladium_ingot",
+  "ingredient": "mcu:deepslate_palladium_ore",
+  "result": {
+    "id": "mcu:palladium_ingot"
+  }
+}

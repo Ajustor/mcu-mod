@@ -1,0 +1,105 @@
+package com.mcumod.phases.phase2;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.phase.ModPhase;
+import com.mcumod.core.phase.PhaseModule;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.Phase1SuitRules;
+import com.mcumod.phases.phase1.ability.HoverFlight;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.Phase2Abilities;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.core.portal.PortalSight;
+import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.world.DarkMonolithFeature;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase2.world.MoragVaultFeature;
+import com.mcumod.phases.phase2.world.SanctumFeature;
+import com.mcumod.core.suit.SuitPiece;
+import com.mojang.serialization.MapCodec;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
+import net.minecraft.world.level.levelgen.feature.Feature;
+
+/** Phase 2 — Expansion, magic, portals and threats (mod v2.x). */
+public final class Phase2Module implements PhaseModule {
+
+	@Override
+	public ModPhase phase() {
+		return ModPhase.PHASE_2;
+	}
+
+	@Override
+	public void register() {
+		Phase2Items.bootstrap();
+		Phase2Entities.bootstrap();
+		Phase2Abilities.register();
+		MirrorDimension.register();
+		structures();
+
+		HoverFlight.addSource(new HoverFlight.Source(player -> HeroPowers.has(player, MysticAbilities.PATH)
+				&& player.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST)),
+				ResourceType.MYSTIC_MANA, 1.1f));
+		ServerLifecycleEvents.SERVER_STOPPED.register(SlingPortal::clear);
+		PortalSight.register();
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % Phase1SuitRules.PERIOD != 0) return;
+			// Copied: leaving the Mirror Dimension changes a player's level.
+			for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) update(player);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase2Items.all()
+				.forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
+	}
+
+	private static void update(ServerPlayer player) {
+		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		boolean mystic = HeroPowers.has(player, MysticAbilities.PATH);
+		if (pool.isEnabled(ResourceType.MYSTIC_MANA) != mystic) {
+			player.setAttached(McuAttachments.RESOURCES, pool.setEnabled(ResourceType.MYSTIC_MANA, mystic));
+		}
+		AgentAbilities.update(player, Phase1SuitRules.PERIOD);
+		StoneAbilities.update(player, Phase1SuitRules.PERIOD);
+		MirrorDimension.update(player);
+	}
+
+	private static void structures() {
+		type("sanctum", SanctumFeature.CODEC);
+		type("morag_vault", MoragVaultFeature.CODEC);
+		type("dark_monolith", DarkMonolithFeature.CODEC);
+		// Himalaya, the shores of a flooded world, and the dark woods.
+		place("sanctum", BiomeSelectors.tag(BiomeTags.IS_MOUNTAIN).or(BiomeSelectors.includeByKey(Biomes.CHERRY_GROVE, Biomes.BAMBOO_JUNGLE)));
+		place("morag_vault", BiomeSelectors.tag(BiomeTags.IS_BEACH).or(BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP)));
+		place("dark_monolith", BiomeSelectors.includeByKey(Biomes.DARK_FOREST, Biomes.PALE_GARDEN, Biomes.OLD_GROWTH_SPRUCE_TAIGA));
+	}
+
+	private static void type(String name, MapCodec<? extends Feature> codec) {
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, McuMod.id(name), codec);
+	}
+
+	private static void place(String name, java.util.function.Predicate<net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext> biomes) {
+		BiomeModifications.addFeature(biomes, Decoration.SURFACE_STRUCTURES, ResourceKey.create(Registries.PLACED_FEATURE, McuMod.id(name)));
+	}
+}

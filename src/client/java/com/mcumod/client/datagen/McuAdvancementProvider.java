@@ -1,0 +1,102 @@
+package com.mcumod.client.datagen;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
+import net.minecraft.world.item.Items;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementRequirements;
+import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.triggers.ConsumeItemTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+
+/** The advancement tab doubles as a guide: it follows the film order and says what to look for next. */
+public class McuAdvancementProvider extends FabricAdvancementProvider {
+
+	private HolderLookup.Provider registries;
+	private Consumer<AdvancementHolder> out;
+
+	public McuAdvancementProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries);
+	}
+
+	@Override
+	public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> out) {
+		this.registries = registries;
+		this.out = out;
+		AdvancementHolder root = Advancement.Builder.advancement()
+				.rootDisplay(Phase1Items.ARC_REACTOR, text("root", "title"), text("root", "description"),
+						Identifier.withDefaultNamespace("gui/advancements/backgrounds/stone"), AdvancementType.TASK, true, false, false)
+				.addCriterion("palladium", has(Phase1Items.RAW_PALLADIUM))
+				.addCriterion("titanium", has(Phase1Items.RAW_TITANIUM))
+				.requirements(AdvancementRequirements.Strategy.OR)
+				.build(McuMod.id("root"));
+		out.accept(root);
+
+		AdvancementHolder reactor = task("arc_reactor", root, Phase1Items.ARC_REACTOR);
+		task("mark1", reactor, Phase1Items.piece(Phase1Suits.MARK_I, SuitPiece.CHEST));
+		AdvancementHolder rig = task("prototype_rig", reactor, Phase1Items.piece(Phase1Suits.PROTOTYPE_RIG, SuitPiece.CHEST));
+		AdvancementHolder mark2 = task("mark2", rig, Phase1Items.piece(Phase1Suits.MARK_II, SuitPiece.CHEST));
+		AdvancementHolder mark3 = add("mark3", mark2, Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.CHEST), AdvancementType.GOAL,
+				has(Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.CHEST)));
+		AdvancementHolder vibranium = task("vibranium", root, Phase1Items.RAW_VIBRANIUM);
+		task("shield", vibranium, Phase1Items.VIBRANIUM_SHIELD);
+		AdvancementHolder serum = add("serum", root, Phase1Items.SUPER_SOLDIER_SERUM, AdvancementType.TASK, drank(Phase1Items.SUPER_SOLDIER_SERUM));
+		add("gamma", serum, Phase1Items.GAMMA_SERUM, AdvancementType.GOAL, drank(Phase1Items.GAMMA_SERUM));
+		add("mjolnir", root, Phase1Items.MJOLNIR, AdvancementType.GOAL, has(Phase1Items.MJOLNIR));
+		add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
+
+		AdvancementHolder mark42 = task("mark42", mark3, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
+		add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
+				has(Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST)));
+		task("shield_badge", root, Phase2Items.SHIELD_BADGE);
+		AdvancementHolder ring = task("sling_ring", root, Phase2Items.SLING_RING);
+		add("eye_of_agamotto", ring, Phase2Items.EYE_OF_AGAMOTTO, AdvancementType.GOAL, has(Phase2Items.EYE_OF_AGAMOTTO));
+		task("cloak_of_levitation", ring, Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST));
+		add("mirror_dimension", ring, Items.AMETHYST_SHARD, AdvancementType.GOAL,
+				ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(MirrorDimension.KEY));
+		add("power_orb", vibranium, Phase2Items.POWER_ORB, AdvancementType.GOAL, has(Phase2Items.POWER_ORB));
+		add("aether", vibranium, Phase2Items.AETHER_VESSEL, AdvancementType.GOAL, has(Phase2Items.AETHER_VESSEL));
+	}
+
+	private AdvancementHolder task(String id, AdvancementHolder parent, Item icon) {
+		return add(id, parent, icon, AdvancementType.TASK, has(icon));
+	}
+
+	private AdvancementHolder add(String id, AdvancementHolder parent, Item icon, AdvancementType type, Criterion<?> criterion) {
+		AdvancementHolder holder = Advancement.Builder.advancement().parent(parent)
+				.display(icon, text(id, "title"), text(id, "description"), type, true, true, false)
+				.addCriterion("done", criterion).build(McuMod.id(id));
+		out.accept(holder);
+		return holder;
+	}
+
+	private Criterion<?> has(Item item) {
+		return InventoryChangeTrigger.TriggerInstance.hasItems(item);
+	}
+
+	private Criterion<?> drank(Item item) {
+		return ConsumeItemTrigger.TriggerInstance.usedItem(registries.lookupOrThrow(Registries.ITEM), item);
+	}
+
+	private static Component text(String id, String part) {
+		return Component.translatable("advancements.mcu." + id + "." + part);
+	}
+}

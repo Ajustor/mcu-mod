@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "minecraft:glass_pane",
+    "P": "mcu:palladium_ingot",
+    "R": "minecraft:redstone_block"
+  },
+  "pattern": [
+    "CLC",
+    "PRP",
+    "CLC"
+  ],
+  "result": {
+    "id": "mcu:arc_reactor"
+  }
+}

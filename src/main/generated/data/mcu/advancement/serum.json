@@ -1,0 +1,30 @@
+{
+  "parent": "mcu:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "item": {
+          "items": "mcu:super_soldier_serum"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.serum.description"
+    },
+    "icon": {
+      "id": "mcu:super_soldier_serum"
+    },
+    "title": {
+      "translate": "advancements.mcu.serum.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

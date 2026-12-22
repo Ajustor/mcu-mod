@@ -1,0 +1,34 @@
+package com.mcumod.phases.phase2.entity;
+
+import com.mcumod.McuMod;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+/** Phase 2 entity types. Ids are frozen. */
+public final class Phase2Entities {
+
+	public static final EntityType<SlingPortal> SLING_PORTAL = register("sling_portal",
+			EntityType.Builder.of(SlingPortal::new, MobCategory.MISC).sized(2.7f, 2.7f).clientTrackingRange(8).updateInterval(20).fireImmune());
+	public static final EntityType<FlyingSuitPiece> FLYING_SUIT_PIECE = register("flying_suit_piece",
+			EntityType.Builder.of(FlyingSuitPiece::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(6).updateInterval(1).fireImmune());
+	public static final EntityType<SuitSentry> SUIT_SENTRY = register("suit_sentry",
+			EntityType.Builder.of(SuitSentry::new, MobCategory.MISC).sized(0.7f, 1.95f).eyeHeight(1.7f).clientTrackingRange(8).fireImmune());
+
+	private Phase2Entities() {
+	}
+
+	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+	}
+
+	public static void bootstrap() {
+		FabricDefaultAttributeRegistry.register(SUIT_SENTRY, SuitSentry.attributes());
+	}
+}

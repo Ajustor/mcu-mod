@@ -1,0 +1,77 @@
+{
+  "_comment": "Reference palette (brief §10). Single source of truth for textures, HUD and dynamic light colours. Base colours are slightly desaturated for vanilla integration; *_emissive values are reserved for emissive layers and particles.",
+  "iron_man": {
+    "crimson": "#840C18",
+    "crimson_shade": "#600C0C",
+    "gold": "#E4C078",
+    "gold_shade": "#B8924E",
+    "titanium": "#6E7479",
+    "arc_core": "#BFF6FF",
+    "arc_emissive": "#5FE6FF"
+  },
+  "mark1": {
+    "scrap_iron": "#3C3C3C",
+    "scrap_shade": "#242424",
+    "rust": "#4A2E18",
+    "rivet": "#484848",
+    "chest_light": "#E8E8E8"
+  },
+  "mark2": {
+    "silver": "#A8A8A8",
+    "silver_shade": "#787878",
+    "seam": "#606060"
+  },
+  "prototype_rig": {
+    "frame": "#6E7479",
+    "frame_shade": "#474C50",
+    "copper": "#B0643A"
+  },
+  "mark42": {
+    "gold": "#C9A45E",
+    "red": "#7A141C"
+  },
+  "mark43": {
+    "red": "#A01620",
+    "gold": "#D8B46C"
+  },
+  "cloak_of_levitation": {
+    "cloth": "#8E1B22",
+    "lining": "#5A1016",
+    "trim": "#C79A45"
+  },
+  "captain_america": {
+    "cobalt": "#1F3A68",
+    "brick_red": "#A8322D",
+    "silver_white": "#D9D9D6"
+  },
+  "thor": {
+    "cast_iron": "#3E4246",
+    "leather": "#4A3426",
+    "lightning_emissive": "#DDEBFF"
+  },
+  "hulk": {
+    "olive": "#4F6B3A",
+    "indigo": "#3B2F66",
+    "gamma_emissive": "#7CFF4F"
+  },
+  "infinity_stones": {
+    "space": "#2D6BFF",
+    "mind": "#FFC23D",
+    "reality": "#C0122C",
+    "power": "#7B2BBF",
+    "time": "#1FA35B",
+    "soul": "#FF7A3D"
+  },
+  "mystic_arts": {
+    "mandala_emissive": "#FFB12E",
+    "agamotto_emissive": "#38E8B0",
+    "mirror_dimension": "#8FA3B8"
+  },
+  "gantry": {
+    "titanium": "#5A6066",
+    "titanium_shade": "#3E4347",
+    "status_cyan": "#5FE6FF",
+    "status_amber": "#FFB347"
+  },
+  "_reference": "Suit hues aligned (2026-12-22) on the Satsu Iron Man addon previews (trello.com/b/55Z0xxj9) — colour reference only, no asset copied."
+}

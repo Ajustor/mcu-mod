@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:vibranium_shield"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.shield.description"
+    },
+    "icon": {
+      "id": "mcu:vibranium_shield"
+    },
+    "title": {
+      "translate": "advancements.mcu.shield.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,89 @@
+package com.mcumod.core.attachment;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.dimension.ReturnAnchor;
+import com.mcumod.core.portal.Destinations;
+import com.mcumod.core.portal.PortalMark;
+import net.minecraft.network.codec.ByteBufCodecs;
+import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.progression.HeroProgress;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+
+/**
+ * Per-entity persistent state, stored by Fabric's Data Attachment API inside the entity NBT
+ * (saved with the player file — no custom save files, no migration needed when phases add fields).
+ *
+ * <p>All values are immutable records: call {@code setAttached} with a new value to persist and sync.
+ */
+public final class McuAttachments {
+
+	private McuAttachments() {
+	}
+
+	/** Gauges. Synced to everyone: other players see the reactor pulse driven by ARC_ENERGY. */
+	public static final AttachmentType<ResourcePool> RESOURCES = AttachmentRegistry.create(McuMod.id("resources"),
+			b -> b
+					.persistent(McuCodecs.RESOURCE_POOL)
+					.initializer(ResourcePool::createDefault)
+					.copyOnDeath()
+					.syncWith(McuCodecs.RESOURCE_POOL_STREAM, AttachmentSyncPredicate.all()));
+
+	/** Cooldowns, absolute game time. Only the owner needs them (HUD). */
+	public static final AttachmentType<CooldownTracker> COOLDOWNS = AttachmentRegistry.create(McuMod.id("cooldowns"),
+			b -> b
+					.persistent(McuCodecs.COOLDOWNS)
+					.initializer(() -> CooldownTracker.EMPTY)
+					.syncWith(McuCodecs.COOLDOWNS_STREAM, AttachmentSyncPredicate.targetOnly()));
+
+	/** Chosen paths (Iron Man...). Synced to everyone (arc reactor layer). Survives death. */
+	public static final AttachmentType<HeroProfile> HERO_PROFILE = AttachmentRegistry.create(McuMod.id("hero_profile"),
+			b -> b
+					.persistent(HeroProfile.CODEC)
+					.initializer(() -> HeroProfile.NONE)
+					.copyOnDeath()
+					.syncWith(HeroProfile.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
+	/** Levels, learned skills and key loadout. Only the owner needs them. Survives death. */
+	public static final AttachmentType<HeroProgress> HERO_PROGRESS = AttachmentRegistry.create(McuMod.id("hero_progress"),
+			b -> b
+					.persistent(McuCodecs.HERO_PROGRESS)
+					.initializer(() -> HeroProgress.NEW)
+					.copyOnDeath()
+					.syncWith(McuCodecs.HERO_PROGRESS_STREAM, AttachmentSyncPredicate.targetOnly()));
+
+	/** Held ability in progress, for every client to draw. Never saved. */
+	public static final AttachmentType<ChannelState> CHANNEL = AttachmentRegistry.create(McuMod.id("channel"),
+			b -> b
+					.initializer(() -> ChannelState.NONE)
+					.syncWith(ChannelState.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
+	/** Which armour slots were sealed by a gantry. Server-only. */
+	public static final AttachmentType<SuitLock> SUIT_LOCK = AttachmentRegistry.create(McuMod.id("suit_lock"),
+			b -> b
+					.persistent(SuitLock.CODEC)
+					.initializer(() -> SuitLock.NONE));
+
+	/** Way back from the Mirror Dimension, for players and the mobs dragged along. Saved, server-only. */
+	public static final AttachmentType<ReturnAnchor> MIRROR_ANCHOR = AttachmentRegistry.create(McuMod.id("mirror_anchor"),
+			b -> b.persistent(ReturnAnchor.CODEC));
+
+	/** A sorcerer's portal destinations. Survive death, only they know them. */
+	public static final AttachmentType<Destinations> DESTINATIONS = AttachmentRegistry.create(McuMod.id("destinations"),
+			b -> b.persistent(Destinations.CODEC).copyOnDeath()
+					.syncWith(Destinations.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+	/** The single place remembered by the first versions; read once into {@link #DESTINATIONS}. */
+	public static final AttachmentType<PortalMark> PORTAL_MARK = AttachmentRegistry.create(McuMod.id("portal_mark"),
+			b -> b.persistent(PortalMark.CODEC).copyOnDeath());
+
+	/** Cloaked right now. Synced to everyone (others must not draw this player). Never saved. */
+	public static final AttachmentType<Boolean> STEALTH = AttachmentRegistry.create(McuMod.id("stealth"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
+	/** Forces class loading from the mod initializer. */
+	public static void bootstrap() {
+	}
+}

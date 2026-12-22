@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:glass_bottle",
+    "minecraft:golden_apple",
+    "minecraft:blaze_powder",
+    "minecraft:glowstone_dust",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "mcu:super_soldier_serum"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "mcu:titanium_ingot",
+    "P": "mcu:prototype_rig_chestplate",
+    "X": "minecraft:redstone"
+  },
+  "pattern": [
+    "M M",
+    "MPM",
+    "XMX"
+  ],
+  "result": {
+    "id": "mcu:mark2_chestplate"
+  }
+}

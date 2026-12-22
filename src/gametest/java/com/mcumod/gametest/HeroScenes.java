@@ -1,0 +1,503 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.attachment.SuitLock;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SkillNode;
+import com.mcumod.core.progression.SkillTree;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+/** Plays every hero ability through its key and checks its effect on the server ({@code [check] ok/FAIL} in the log). */
+class HeroScenes {
+
+	final ClientGameTestContext ctx;
+	final TestSingleplayerContext sp;
+	final int y;
+	int failures;
+
+	HeroScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		this.ctx = ctx;
+		this.sp = sp;
+		this.y = y;
+	}
+
+	void run() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		ironMan();
+		skillScreen();
+		captain();
+		thor();
+		hulk();
+		tesseract();
+		structures();
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	// ---------------------------------------------------------------------------------------------- scenes
+
+	private void ironMan() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			p.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));
+			for (SuitPiece piece : SuitPiece.values()) {
+				p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
+			}
+		});
+		target(-6);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		ctx.waitTicks(30);
+		shot("10a_gauntlet_first_person");
+
+		float hp = health();
+		tap(InputConstants.KEY_R, 2);
+		shot("10b_repulsor_beam");
+		ctx.waitTicks(3);
+		check("repulsor hurts", health() < hp);
+
+		target(-10);
+		hp = health();
+		tap(InputConstants.KEY_G, 6);
+		shot("10c_missiles");
+		ctx.waitTicks(50);
+		check("missiles hurt", health() < hp);
+
+		target(-8);
+		view(CameraType.THIRD_PERSON_BACK, 200, 0);
+		command("time set midnight");
+		refill();
+		view(CameraType.THIRD_PERSON_BACK, 180, 2);
+		hp = health();
+		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.waitTicks(12);
+		shot("10d_unibeam_charge");
+		check("unibeam waits for its charge", health() == hp);
+		ctx.waitTicks(17);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT)); // from behind, the body hides the beam
+		ctx.waitTicks(4);
+		shot("10e_unibeam_fire_night_light");
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.waitTicks(5);
+		check("unibeam hurts at every pulse (" + (hp - health()) + ")", health() < hp - 12);
+		check("channel ends on release", !channelling());
+		command("time set noon");
+
+		// Mark I flamethrower, reached through the loadout.
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_I, piece)));
+			}
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_8, IronManAbilities.FLAMETHROWER.toString()));
+		});
+		refill();
+		target(-4);
+		view(CameraType.THIRD_PERSON_BACK, 180, 4);
+		hp = health();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(16);
+		shot("10f_flamethrower_assigned_to_J");
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(5);
+		check("flamethrower on an assigned key hurts at every pulse (" + (hp - health()) + ")", health() < hp - 7);
+	}
+
+	/** Only the heroes one is: nobody, then Iron Man, then a super soldier too, then without the reactor. */
+	void skillScreen() {
+		server(this::reset);
+		tabs("11a_skills_human", "");
+		server(p -> HeroPowers.grantPath(p, "iron_man"));
+		tabs("11b_skills_iron_man", "iron_man");
+		server(p -> HeroPowers.grantPath(p, "soldier"));
+		tabs("11c_skills_iron_man_and_soldier", "iron_man,soldier");
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS,
+				HeroPowers.progress(p).assign(ActionSlot.SLOT_8, IronManAbilities.REPULSOR.toString())));
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("soldier")));
+		tabs("11d_skills_soldier", "soldier");
+		check("keys of a lost path are ignored", test(p -> new com.mcumod.core.abilities.PlayerCaster(p).assigned(ActionSlot.SLOT_8).isEmpty()));
+		tap(InputConstants.KEY_K, 3);
+		check("K opens the skill screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
+		ctx.setScreen(() -> null);
+	}
+
+	private void tabs(String shot, String expected) {
+		ctx.waitTicks(3);
+		ctx.setScreen(SkillScreen::new);
+		ctx.waitTicks(4);
+		shot(shot);
+		String shown = ctx.computeOnClient(mc -> ((SkillScreen) mc.gui.screen()).paths().stream()
+				.map(com.mcumod.core.progression.HeroPath::id).collect(java.util.stream.Collectors.joining(",")));
+		check("skill screen shows only [" + expected + "]", shown.equals(expected));
+		ctx.setScreen(() -> null);
+	}
+
+	private void captain() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "soldier");
+			maxOut(p, "soldier");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
+		});
+		clearTargets();
+		for (int x = -2; x <= 2; x += 2) golem(60.5 + x, -4 + Math.abs(x) * 0.3);
+		view(CameraType.THIRD_PERSON_BACK, 180, 10);
+		float total = health();
+		tap(InputConstants.KEY_G, 6);
+		shot("12a_shield_slam");
+		check("shield slam hurts", health() < total);
+
+		clearTargets();
+		golem(60.5, -8);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		double z = playerZ();
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(10);
+		shot("12b_charge");
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		check("charge moves forward", playerZ() < z - 2);
+	}
+
+	private void thor() {
+		server(p -> {
+			reset(p);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
+		});
+		ctx.waitTicks(30);
+		check("the unworthy cannot hold Mjolnir", !holds(Phase1Items.MJOLNIR));
+
+		server(p -> {
+			reset(p);
+			p.level().getEntities(EntityTypes.ITEM, e -> true).forEach(Entity::discard);
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
+			HeroPowers.grantPath(p, "thor");
+			maxOut(p, "thor");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
+		});
+		clearTargets();
+		golem(60.5, -9);
+		golem(62.5, -10);
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(30);
+		check("the worthy can hold Mjolnir", holds(Phase1Items.MJOLNIR));
+		shot("13a_mjolnir_first_person");
+		view(CameraType.THIRD_PERSON_FRONT, 180, 3);
+		shot("13a_mjolnir_third_person");
+		view(CameraType.THIRD_PERSON_BACK, 180, 3);
+		float hp = health();
+		tap(InputConstants.KEY_R, 4);
+		shot("13b_lightning");
+		ctx.waitTicks(6);
+		check("lightning hurts", health() < hp);
+		refill();
+		hp = health();
+		tap(InputConstants.KEY_G, 4);
+		ctx.runOnClient(mc -> mc.player.setYRot(150f));
+		ctx.waitTicks(1);
+		shot("13c_hammer_throw");
+		ctx.waitTicks(50);
+		check("hammer hurts", health() < hp);
+		check("hammer comes back", holds(Phase1Items.MJOLNIR));
+		refill();
+		view(CameraType.THIRD_PERSON_BACK, 180, 3);
+		// The storm spares neutral mobs: only monsters count.
+		command("summon minecraft:ravager 60.5 " + y + " -9 {NoAI:1b,Tags:[storm]}");
+		ctx.waitTicks(2);
+		hp = ravagerHealth();
+		float golems = health();
+		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.waitTicks(45);
+		shot("13d_storm");
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.waitTicks(5);
+		check("storm hurts monsters", ravagerHealth() < hp);
+		check("storm spares neutral mobs", health() == golems);
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.RAVAGER, e -> true).forEach(Entity::discard));
+		refill();
+		view(CameraType.THIRD_PERSON_BACK, 180, -40);
+		double before = playerY();
+		float own = ownHealth();
+		tap(InputConstants.KEY_V, 8);
+		shot("13e_hammer_flight");
+		check("hammer flight lifts", playerY() > before + 2);
+		ctx.waitTicks(60);
+		check("no fall damage after hammer flight", ownHealth() >= own);
+	}
+
+	private void hulk() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "hulk");
+			maxOut(p, "hulk");
+		});
+		ctx.waitTicks(30);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		tap(InputConstants.KEY_Z, 5);
+		check("no transformation without rage", !transformed());
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(HulkAbilities.RAGE, 100f)));
+		ctx.waitTicks(45);
+		tap(InputConstants.KEY_Z, 25);
+		check("transformation", transformed());
+		shot("14a_hulk_front");
+		view(CameraType.FIRST_PERSON, 180, 5);
+		shot("14b_hulk_fist_first_person");
+		clearTargets();
+		golem(60.5, -4);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		float hp = health();
+		tap(InputConstants.KEY_R, 4);
+		shot("14c_thunderclap");
+		check("thunderclap hurts", health() < hp);
+		target(-3);
+		hp = health();
+		tap(InputConstants.KEY_G, 6);
+		shot("14d_smash");
+		check("smash hurts", health() < hp);
+		double before = playerY();
+		tap(InputConstants.KEY_V, 10);
+		shot("14e_leap");
+		check("leap", playerY() > before + 3);
+		ctx.waitTicks(60);
+		server(HulkAbilities::calm);
+		ctx.waitTicks(5);
+	}
+
+	private void tesseract() {
+		server(p -> {
+			reset(p);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Blocks.TESSERACT_ITEM));
+		});
+		clearTargets();
+		command("time set midnight");
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.waitTicks(10);
+		shot("15a_tesseract_held_dynamic_light");
+		view(CameraType.FIRST_PERSON, 180, 5);
+		shot("15b_tesseract_first_person");
+		double z = playerZ();
+		tap(InputConstants.KEY_V, 5);
+		check("tesseract blink", playerZ() < z - 5);
+		command("time set noon");
+	}
+
+	private void structures() {
+		server(this::reset);
+		command("time set noon");
+		structure("mjolnir_crater", 200, Phase1Blocks.MJOLNIR_ROCK);
+		structure("tesseract_shrine", 240, Phase1Blocks.TESSERACT);
+		structure("vibranium_meteorite", 280, Phase1Blocks.VIBRANIUM_ORE);
+		server(p -> {
+			Block[] row = {Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE, Phase1Blocks.TITANIUM_ORE,
+					Phase1Blocks.DEEPSLATE_TITANIUM_ORE, Phase1Blocks.VIBRANIUM_ORE, Phase1Blocks.TESSERACT, Phase1Blocks.MJOLNIR_ROCK};
+			for (int i = 0; i < row.length; i++) p.level().setBlockAndUpdate(new BlockPos(117 + i, y, -4), row[i].defaultBlockState());
+			p.teleportTo(120.5, y, 0.5);
+		});
+		view(CameraType.FIRST_PERSON, 120.5, 180, 15);
+		ctx.waitTicks(20);
+		shot("16_blocks");
+	}
+
+	void structure(String feature, int x, Block marker) {
+		command("tp @a " + x + ".5 " + (y + 14) + " 14.5 180 45");
+		command("gamemode creative @a");
+		settle();
+		server(p -> {
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		command("execute in minecraft:overworld run place feature mcu:" + feature + " " + x + " " + y + " 0");
+		command("tp @a " + x + ".5 " + (y + 9) + " 11.5 180 42");
+		settle();
+		ctx.waitTicks(10);
+		shot("16_" + feature);
+		boolean found = sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(x - 10, y - 12, -10, x + 10, y + 10, 10)
+				.anyMatch(pos -> s.overworld().getBlockState(pos).is(marker)));
+		check("structure " + feature, found);
+		command("gamemode survival @a");
+	}
+
+	/** Counts what really generates in a normal world. */
+	static void worldgen(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		int radius = 5;
+		int[] counts = sp.getServer().computeOnServer(s -> {
+			int[] n = new int[5];
+			for (int cx = -radius; cx <= radius; cx++) {
+				for (int cz = -radius; cz <= radius; cz++) {
+					for (var section : s.overworld().getChunk(cx, cz).getSections()) {
+						for (int i = 0; i < 5; i++) {
+							Block ore = Phase1Blocks.ores().get(i);
+							if (!section.maybeHas(state -> state.is(ore))) continue;
+							for (int b = 0; b < 4096; b++) if (section.getBlockState(b & 15, b >> 8, b >> 4 & 15).is(ore)) n[i]++;
+						}
+					}
+				}
+			}
+			return n;
+		});
+		// Ruins are too rare to be met in a few chunks: at least make sure that biomes know them.
+		for (String ruin : java.util.List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith")) {
+			var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, McuMod.id(ruin));
+			long biomes = sp.getServer().computeOnServer(s -> s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+					.listElements().filter(b -> b.value().getGenerationSettings().features().stream()
+							.anyMatch(step -> step.stream().anyMatch(f -> f.is(key)))).count());
+			McuMod.LOGGER.info("[check] {} {} generates in {} biomes", biomes > 0 ? "ok" : "FAIL", ruin, biomes);
+		}
+		float chunks = (2 * radius + 1) * (2 * radius + 1);
+		for (int i = 0; i < 5; i++) {
+			McuMod.LOGGER.info("[check] worldgen {}: {} per chunk", Phase1Blocks.ores().get(i), counts[i] / chunks);
+		}
+		McuMod.LOGGER.info("[check] {} ores generate", counts[0] + counts[1] > 0 && counts[2] + counts[3] > 0 ? "ok" : "FAIL");
+	}
+
+	// ---------------------------------------------------------------------------------------------- helpers
+
+	void check(String what, boolean ok) {
+		if (!ok) failures++;
+		McuMod.LOGGER.info("[check] {} {}", ok ? "ok" : "FAIL", what);
+	}
+
+	void command(String command) {
+		sp.getServer().runCommand(command);
+	}
+
+	void server(Consumer<ServerPlayer> action) {
+		sp.getServer().runOnServer(s -> action.accept(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	boolean test(Predicate<ServerPlayer> predicate) {
+		return sp.getServer().computeOnServer(s -> predicate.test(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	void reset(ServerPlayer p) {
+		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
+		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+		p.getInventory().clearContent();
+		p.setHealth(p.getMaxHealth());
+		fill(p);
+	}
+
+	void refill() {
+		server(this::fill);
+	}
+
+	void fill(ServerPlayer p) {
+		var pool = p.getAttachedOrCreate(McuAttachments.RESOURCES);
+		pool = pool.add(com.mcumod.core.abilities.ResourceType.ARC_ENERGY, 100000f)
+				.add(com.mcumod.core.abilities.ResourceType.STAMINA, 100000f)
+				.add(com.mcumod.core.abilities.ResourceType.OVERHEAT, -100000f)
+				.add(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA, 100000f)
+				.add(com.mcumod.phases.phase2.ability.StoneAbilities.OVERLOAD, -100000f);
+		p.setAttached(McuAttachments.RESOURCES, pool);
+	}
+
+	static void maxOut(ServerPlayer p, String path) {
+		HeroPowers.addXp(p, path, 1_000_000);
+		var progress = HeroPowers.progress(p);
+		for (int pass = 0; pass < 4; pass++) for (SkillNode node : SkillTree.ofPath(path)) progress = progress.buy(node);
+		p.setAttached(McuAttachments.HERO_PROGRESS, progress);
+	}
+
+	void clearTargets() {
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).forEach(Entity::discard));
+	}
+
+	void golem(double x, double z) {
+		command("summon minecraft:iron_golem " + x + " " + y + " " + z + " {NoAI:1b}");
+	}
+
+	void target(double z) {
+		clearTargets();
+		golem(60.5, z);
+	}
+
+	float health() {
+		return sp.getServer().computeOnServer(s -> {
+			float sum = 0;
+			for (LivingEntity e : s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true)) sum += e.getHealth();
+			return sum;
+		});
+	}
+
+	boolean holds(net.minecraft.world.item.Item item) {
+		return test(p -> p.getMainHandItem().is(item));
+	}
+
+	boolean transformed() {
+		return test(HulkAbilities::isHulk);
+	}
+
+	float ownHealth() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getHealth());
+	}
+
+	float ravagerHealth() {
+		return sp.getServer().computeOnServer(s -> {
+			float sum = 0;
+			for (LivingEntity e : s.overworld().getEntities(EntityTypes.RAVAGER, e -> true)) sum += e.getHealth();
+			return sum;
+		});
+	}
+
+	boolean channelling() {
+		return test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).isActive());
+	}
+
+	double playerY() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getY());
+	}
+
+	double playerZ() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getZ());
+	}
+
+	void tap(int key, int waitAfter) {
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(key);
+		ctx.waitTicks(waitAfter);
+	}
+
+	void view(CameraType camera, float yaw, float pitch) {
+		view(camera, 60.5, yaw, pitch);
+	}
+
+	void view(CameraType camera, double x, float yaw, float pitch) {
+		command("tp @a " + x + " " + y + " 0.5 " + yaw + " " + pitch);
+		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
+		settle();
+	}
+
+	void settle() {
+		sp.getConnection().waitForChunksRender();
+		ctx.waitTicks(6);
+	}
+
+	void shot(String name) {
+		ctx.takeScreenshot(name);
+	}
+}

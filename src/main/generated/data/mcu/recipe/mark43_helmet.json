@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark42_helmet",
+    "R": "minecraft:red_dye"
+  },
+  "pattern": [
+    "RMR",
+    "DPD",
+    "RMR"
+  ],
+  "result": {
+    "id": "mcu:mark43_helmet"
+  }
+}

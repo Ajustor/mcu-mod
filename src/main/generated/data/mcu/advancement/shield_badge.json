@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:shield_badge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.shield_badge.description"
+    },
+    "icon": {
+      "id": "mcu:shield_badge"
+    },
+    "title": {
+      "translate": "advancements.mcu.shield_badge.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

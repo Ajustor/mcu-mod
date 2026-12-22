@@ -1,0 +1,44 @@
+{
+  "criteria": {
+    "palladium": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:raw_palladium"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "titanium": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:raw_titanium"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "description": {
+      "translate": "advancements.mcu.root.description"
+    },
+    "icon": {
+      "id": "mcu:arc_reactor"
+    },
+    "title": {
+      "translate": "advancements.mcu.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "palladium",
+      "titanium"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

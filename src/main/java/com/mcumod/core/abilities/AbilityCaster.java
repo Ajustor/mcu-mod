@@ -1,0 +1,58 @@
+package com.mcumod.core.abilities;
+
+import java.util.Optional;
+
+/**
+ * Whoever casts: a player today, a boss/NPC tomorrow. Server-side only. The pipeline talks to this
+ * interface so it stays engine-agnostic (and unit-testable).
+ */
+public interface AbilityCaster {
+
+	ResourcePool resources();
+
+	void setResources(ResourcePool pool);
+
+	CooldownTracker cooldowns();
+
+	void setCooldowns(CooldownTracker cooldowns);
+
+	/** Absolute server game time, in ticks. */
+	long gameTime();
+
+	/**
+	 * Step 4 of the pipeline: broadcast a visual/audio event to every client tracking this caster
+	 * (and the caster itself).
+	 */
+	void emitCastEvent(AbilityId ability, ActionSlot slot);
+
+	/** Stable identity of the caster (channels are tracked by it). */
+	default Object key() {
+		return this;
+	}
+
+	/** Skill tree gate: false while the skill unlocking this ability has not been learned. */
+	default boolean isUnlocked(AbilityId ability) {
+		return true;
+	}
+
+	/** Applies the caster's passives (cheaper, cooler, faster). */
+	default AbilityCost adjustCost(Ability ability, AbilityCost cost) {
+		return cost;
+	}
+
+	/** Ability the player put on this key, if any. */
+	default Optional<AbilityId> assigned(ActionSlot slot) {
+		return Optional.empty();
+	}
+
+	/** A channel started ({@code ability}) or ended (null). */
+	default void channelChanged(AbilityId ability) {
+	}
+
+	/** After every successful cast. */
+	default void onCast(Ability ability) {
+	}
+
+	/** Underlying game object (e.g. {@code ServerPlayer}), for ability implementations. */
+	<T> Optional<T> handle(Class<T> type);
+}

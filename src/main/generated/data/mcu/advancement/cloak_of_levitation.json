@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:sling_ring",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:cloak_of_levitation_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.cloak_of_levitation.description"
+    },
+    "icon": {
+      "id": "mcu:cloak_of_levitation_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.cloak_of_levitation.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

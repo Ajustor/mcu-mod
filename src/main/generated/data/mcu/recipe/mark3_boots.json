@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:prototype_rig_boots",
+    "X": "minecraft:red_dye"
+  },
+  "pattern": [
+    "MPM",
+    "X X"
+  ],
+  "result": {
+    "id": "mcu:mark3_boots"
+  }
+}

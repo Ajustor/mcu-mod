@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "mcu:mark3" } ],
+    "humanoid_leggings": [ { "texture": "mcu:mark3" } ]
+  }
+}

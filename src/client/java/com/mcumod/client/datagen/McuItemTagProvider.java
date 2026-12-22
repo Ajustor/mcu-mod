@@ -1,0 +1,51 @@
+package com.mcumod.client.datagen;
+
+import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.concurrent.CompletableFuture;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+/** Repair ingredients per suit ({@code mcu:repairs_<suit>_armor}) — referenced by each ArmorMaterial. */
+public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
+
+	public McuItemTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries);
+	}
+
+	@Override
+	protected void addTags(HolderLookup.Provider registries) {
+		builder(Phase1Items.repairTag("prototype_rig")).add(key(Items.IRON_INGOT));
+		builder(Phase1Items.repairTag("mark1")).add(key(Items.IRON_INGOT));
+		builder(Phase1Items.repairTag("mark2")).add(key(Phase1Items.TITANIUM_INGOT));
+		builder(Phase1Items.repairTag("mark3")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		builder(Phase1Items.repairTag("mark42")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		builder(Phase1Items.repairTag("mark43")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		builder(Phase1Items.repairTag("cloak_of_levitation")).add(key(Items.LEATHER));
+		// Conventional tags, so that other mods' machines and recipes recognise our metals.
+		ingredient("ingots", "palladium", Phase1Items.PALLADIUM_INGOT);
+		ingredient("ingots", "titanium", Phase1Items.TITANIUM_INGOT);
+		ingredient("ingots", "vibranium", Phase1Items.VIBRANIUM_INGOT);
+		ingredient("raw_materials", "palladium", Phase1Items.RAW_PALLADIUM);
+		ingredient("raw_materials", "titanium", Phase1Items.RAW_TITANIUM);
+		ingredient("raw_materials", "vibranium", Phase1Items.RAW_VIBRANIUM);
+	}
+
+	private void ingredient(String kind, String metal, Item item) {
+		TagKey<Item> all = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", kind));
+		TagKey<Item> one = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", kind + "/" + metal));
+		builder(one).add(key(item));
+		builder(all).add(key(item));
+	}
+
+	private static ResourceKey<Item> key(Item item) {
+		return BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow();
+	}
+}

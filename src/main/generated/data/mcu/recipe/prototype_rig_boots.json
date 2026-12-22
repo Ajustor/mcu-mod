@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "E": "mcu:repulsor_emitter",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "C C",
+    "I I",
+    "E E"
+  ],
+  "result": {
+    "id": "mcu:prototype_rig_boots"
+  }
+}

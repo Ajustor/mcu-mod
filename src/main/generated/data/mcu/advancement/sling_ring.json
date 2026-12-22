@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:sling_ring"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.sling_ring.description"
+    },
+    "icon": {
+      "id": "mcu:sling_ring"
+    },
+    "title": {
+      "translate": "advancements.mcu.sling_ring.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

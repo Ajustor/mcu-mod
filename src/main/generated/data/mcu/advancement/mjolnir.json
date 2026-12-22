@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:mjolnir"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mjolnir.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:mjolnir"
+    },
+    "title": {
+      "translate": "advancements.mcu.mjolnir.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,59 @@
+package com.mcumod.client;
+
+import com.mcumod.client.fx.MysticFx;
+import com.mcumod.client.fx.Phase2Fx;
+import com.mcumod.client.hud.HeroHud;
+import com.mcumod.client.light.DynamicLights;
+import com.mcumod.client.render.FlyingSuitPieceRenderer;
+import com.mcumod.client.render.SuitArmorRenderer;
+import com.mcumod.client.render.SuitSentryRenderer;
+import com.mcumod.client.gui.DestinationScreen;
+import com.mcumod.client.render.portal.LivePortals;
+import com.mcumod.core.network.OpenDestinationsPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.mcumod.client.render.portal.PortalView;
+import com.mcumod.client.render.portal.SlingPortalRenderer;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.network.ZonesPayload;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+
+/** Client side of Phase 2. */
+final class Phase2Client {
+
+	private Phase2Client() {
+	}
+
+	static void register() {
+		EntityRendererRegistry.register(Phase2Entities.SLING_PORTAL, SlingPortalRenderer::new);
+		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
+		EntityRendererRegistry.register(Phase2Entities.SUIT_SENTRY, SuitSentryRenderer::new);
+		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
+
+		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) ->
+				pool.ratio(ResourceType.MYSTIC_MANA) < 1f || p.isHolding(Phase2Items.SLING_RING)));
+		HeroHud.gauge(new HeroHud.Gauge(StoneAbilities.OVERLOAD, 0xFFB45CFF, 0xFFB45CFF, 0f, (p, pool) ->
+				pool.ratio(StoneAbilities.OVERLOAD) > 0f));
+
+		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof FlyingSuitPiece ? 7 : 0);
+
+		ClientPlayNetworking.registerGlobalReceiver(ZonesPayload.TYPE, (payload, context) -> FrozenZones.receive(payload.zones()));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> FrozenZones.receive(List.of())));
+		MysticFx.register();
+		Phase2Fx.register();
+		PortalView.register();
+		LivePortals.register();
+		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
+				context.client().setScreenAndShow(new DestinationScreen()));
+	}
+}

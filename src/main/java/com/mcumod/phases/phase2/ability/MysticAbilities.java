@@ -1,0 +1,406 @@
+package com.mcumod.phases.phase2.ability;
+
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilityCost;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilityRegistry;
+import com.mcumod.core.abilities.PlayerAbility;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.abilities.hooks.BarrierComponent;
+import com.mcumod.core.abilities.hooks.ProjectionZone;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.combat.Combat;
+import com.mcumod.core.network.OpenDestinationsPayload;
+import com.mcumod.core.portal.PortalMark;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
+
+/** Spells of the Masters of the Mystic Arts, fed by MYSTIC_MANA. */
+public final class MysticAbilities {
+
+	public static final String PATH = "mystic";
+
+	public static final AbilityId BOLT = AbilityId.mcu("eldritch_bolt");
+	public static final AbilityId WHIP = AbilityId.mcu("eldritch_whip");
+	public static final AbilityId MANDALA = AbilityId.mcu("mandala_shield");
+	public static final AbilityId MARK = AbilityId.mcu("sling_mark");
+	public static final AbilityId PORTAL = AbilityId.mcu("sling_portal");
+	public static final AbilityId MIRROR = AbilityId.mcu("mirror_dimension");
+	public static final AbilityId TIME_STOP = AbilityId.mcu("time_stop");
+	/** Skill teaching the combos: one per rank. */
+	public static final String COMBOS = "spell_weaving";
+	/** Combo results: never on a key. */
+	public static final AbilityId NOVA = AbilityId.mcu("rune_nova");
+	public static final AbilityId BANDS = AbilityId.mcu("crimson_bands");
+
+	public static final double BOLT_RANGE = 28;
+	private static final double PORTAL_RANGE = 96;
+	private static final double CLOSE_RANGE = 6;
+	private static final BarrierComponent RUNES = new BarrierComponent(BarrierComponent.Shape.DIRECTIONAL, 80, 1f, 7f);
+	private static final double TIME_RADIUS = 10;
+	private static final int TIME_TICKS = 120;
+
+	private MysticAbilities() {
+	}
+
+	public static void register(AbilityRegistry registry) {
+		registry.register(new Bolt());
+		registry.register(new Whip());
+		registry.register(new Mandala());
+		registry.register(new Mark());
+		registry.register(new Portal());
+		registry.register(new Mirror());
+		registry.register(new TimeStop());
+		registry.register(new Nova());
+		registry.register(new Bands());
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(entity instanceof ServerPlayer player && blockedByRunes(player, source)));
+	}
+
+	private static AbilityCost mana(float amount, int cooldown) {
+		return new AbilityCost(ResourceType.MYSTIC_MANA, amount, 0f, cooldown);
+	}
+
+	private static boolean initiated(Player player) {
+		return HeroPowers.has(player, PATH);
+	}
+
+	public static boolean carries(Player player, Item item) {
+		return player.getInventory().contains(stack -> stack.is(item));
+	}
+
+	private static boolean blockedByRunes(ServerPlayer player, DamageSource source) {
+		ChannelState channel = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
+		if (!channel.ability().equals(MANDALA.toString()) || source.is(DamageTypeTags.BYPASSES_SHIELD)) return false;
+		Vec3 from = source.getSourcePosition();
+		if (from == null || !RUNES.covers(player.getLookAngle(), from.subtract(player.position()))) return false;
+		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		if (!pool.canAfford(ResourceType.MYSTIC_MANA, RUNES.costPerHit())) return false;
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.MYSTIC_MANA, -RUNES.costPerHit()));
+		player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.8f);
+		return true;
+	}
+
+	private abstract static class Spell extends PlayerAbility {
+		Spell(AbilityId id, AbilityCost cost) {
+			super(id, PATH, cost);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player);
+		}
+	}
+
+	private static final class Bolt extends Spell {
+		Bolt() {
+			super(BOLT, mana(12f, 9));
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			List<LivingEntity> hit = Combat.alongBeam(player, Combat.lookEnd(player, BOLT_RANGE), 0.45);
+			if (!hit.isEmpty()) {
+				Combat.burn(hit.getFirst(), level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, PATH, 5.5f));
+				Combat.knock(hit.getFirst(), player.getLookAngle(), 0.35, 0.1);
+			}
+			return true;
+		}
+	}
+
+	/** Whip of light: strikes everyone in front and pulls them in. */
+	private static final class Whip extends Spell {
+		Whip() {
+			super(WHIP, mana(18f, 16));
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			for (LivingEntity e : Combat.inCone(player, 7, 35)) {
+				Combat.burn(e, level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, PATH, 4f));
+				Combat.knock(e, player.position().subtract(e.position()), 0.8, 0.25);
+			}
+			return true;
+		}
+	}
+
+	/** Hold: discs of runes in front of both hands. Hits from the front cost mana instead of health. */
+	private static final class Mandala extends PlayerAbility.Channeled {
+		Mandala() {
+			super(MANDALA, PATH, mana(8f, 15), mana(0.9f, 0), 0, 400);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player);
+		}
+
+		@Override
+		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
+			return true;
+		}
+	}
+
+	/** Remembers where one stands, for a later portal from anywhere, any dimension. */
+	private static final class Mark extends Spell {
+		Mark() {
+			super(MARK, mana(0f, 5));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player) && carries(player, Phase2Items.SLING_RING);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			if (MirrorDimension.isMirror(level)) return false;
+			PortalPlaces.of(player);
+			ServerPlayNetworking.send(player, new OpenDestinationsPayload());
+			return true;
+		}
+	}
+
+	/** Hold to draw the circle. Opens towards what one looks at, or towards the mark while crouching. */
+	private static final class Portal extends PlayerAbility.Channeled {
+		/** Time left to the far end to load once the gesture is complete. */
+		private static final int PATIENCE = 200;
+		/** Chosen when the gesture started: standing up or walking meanwhile changes nothing. */
+		private final Map<UUID, PortalMark> remote = new HashMap<>();
+
+		Portal() {
+			super(PORTAL, PATH, mana(60f, 60), mana(0f, 0), 18, 18 + PATIENCE);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player) && carries(player, Phase2Items.SLING_RING);
+		}
+
+		@Override
+		public boolean brokenByDamage() {
+			return true;
+		}
+
+		/** Pressed next to one's open portal: closes it. */
+		@Override
+		public boolean endPrevious(AbilityContext ctx) {
+			return ctx.caster().handle(ServerPlayer.class).map(p -> SlingPortal.closeNear(p, CLOSE_RANGE)).orElse(false);
+		}
+
+		/** Refused before anything is paid if it could not open. */
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			remote.remove(player.getUUID());
+			if (!player.isShiftKeyDown()) return aim(player, level) != null;
+			PortalMark mark = PortalPlaces.of(player).target().orElse(null);
+			ServerLevel there = mark == null ? null : level.getServer().getLevel(mark.place().dimension());
+			if (there == null || MirrorDimension.isMirror(level)) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.no_mark"));
+				return false;
+			}
+			if (!PortalPlaces.canPay(player, ctx.caster().adjustCost(this, cost()).amount()
+					+ PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
+				return false;
+			}
+			PortalPlaces.prepare(there, mark.place().pos());
+			remote.put(player.getUUID(), mark);
+			return true;
+		}
+
+		@Override
+		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
+			PortalMark mark = remote.get(player.getUUID());
+			Exit exit;
+			if (mark == null) {
+				exit = aim(player, level);
+			} else {
+				ServerLevel there = level.getServer().getLevel(mark.place().dimension());
+				if (there == null) return false;
+				if (!PortalPlaces.isLoaded(there, mark.place().pos())) {
+					if (tick % 20 == 1) player.sendOverlayMessage(Component.translatable("message.mcu.portal_reaching"));
+					if (tick < PATIENCE - 1) return true;
+					player.sendOverlayMessage(Component.translatable("message.mcu.portal_unreachable"));
+					return false;
+				}
+				exit = arrive(player, there, mark);
+				// The distance is only paid once the way is open: letting go early costs no more than an ordinary portal.
+				if (exit != null && !PortalPlaces.pay(player, PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
+					player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
+					exit = null;
+				}
+			}
+			remote.remove(player.getUUID());
+			if (exit == null) return false;
+			BlockPos entry = floor(level, BlockPos.containing(player.position().add(ahead(player).scale(2.6))));
+			SlingPortal.open(player.getUUID(), level, entry, Mth.wrapDegrees(player.getYRot() + 180f), exit.level(), exit.pos(), Mth.wrapDegrees(exit.yaw()));
+			level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.7f);
+			return false;
+		}
+
+		private record Exit(ServerLevel level, BlockPos pos, float yaw) {
+		}
+
+		private static Vec3 ahead(Player player) {
+			return Vec3.directionFromRotation(0f, player.getYRot());
+		}
+
+		private static Exit arrive(ServerPlayer player, ServerLevel there, PortalMark mark) {
+			BlockPos pos = PortalPlaces.landing(there, mark.place().pos()).orElse(null);
+			if (pos == null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.portal_no_room"));
+				return null;
+			}
+			// One step behind the place when there is room, so that crossing brings one exactly there.
+			BlockPos behind = BlockPos.containing(Vec3.atBottomCenterOf(pos).subtract(Vec3.directionFromRotation(0f, mark.yaw())));
+			boolean room = PortalPlaces.landing(there, behind).filter(behind::equals).isPresent();
+			return new Exit(there, room ? behind : pos, mark.yaw());
+		}
+
+		/** Where the far end would be, or null after telling the player why not. */
+		private static Exit aim(ServerPlayer player, ServerLevel level) {
+			Vec3 end = Combat.lookEnd(player, PORTAL_RANGE);
+			if (end.distanceTo(player.getEyePosition()) < 6) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.portal_too_close"));
+				return null;
+			}
+			return new Exit(level, floor(level, BlockPos.containing(end.subtract(ahead(player).scale(1.5)))), player.getYRot());
+		}
+
+		/** Climbs out of the ground, or settles down onto it when it is close. */
+		private static BlockPos floor(ServerLevel level, BlockPos pos) {
+			for (int i = 0; i < 4 && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty(); i++) pos = pos.above();
+			for (int i = 0; i < 3 && level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty(); i++) pos = pos.below();
+			return pos;
+		}
+	}
+
+	/** Hold to shatter reality and enter the Mirror Dimension. Inside, one press leads out: free, so nobody is stuck there without mana. */
+	private static final class Mirror extends PlayerAbility.Channeled {
+		Mirror() {
+			super(MIRROR, PATH, mana(120f, 400), mana(0f, 0), 25, 40);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			MirrorDimension.prepare(player);
+			return true;
+		}
+
+		@Override
+		public boolean brokenByDamage() {
+			return true;
+		}
+
+		@Override
+		public boolean endPrevious(AbilityContext ctx) {
+			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
+			if (player == null || !MirrorDimension.isMirror(player.level())) return false;
+			MirrorDimension.exit(player);
+			return true;
+		}
+
+		@Override
+		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
+			MirrorDimension.enter(player);
+			return false;
+		}
+	}
+
+	/** Eye of Agamotto: time stops all around, except for players. */
+	private static final class TimeStop extends PlayerAbility {
+		TimeStop() {
+			super(TIME_STOP, null, mana(150f, 900));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return initiated(player) && carries(player, Phase2Items.EYE_OF_AGAMOTTO);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			FrozenZones.add(level.getServer(), new ProjectionZone(UUID.randomUUID(), player.getUUID(),
+					level.dimension().identifier().toString(), player.position(), TIME_RADIUS,
+					level.getServer().overworld().getGameTime() + TIME_TICKS));
+			level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.6f);
+			return true;
+		}
+	}
+
+	/** Combo mandala → bolt: the shield bursts outwards. */
+	private static final class Nova extends Spell {
+		Nova() {
+			super(NOVA, mana(0f, 0));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return HeroPowers.rank(player, COMBOS) >= 1;
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			// The bolt that sets it off must not shield its own target from the burst.
+			for (LivingEntity e : Combat.inRadius(player, player.position(), 7)) e.damageCooldownTime = 0;
+			Combat.shockwave(player, player.damageSources().indirectMagic(player, player), player.position(), 7,
+					HeroPowers.damage(player, PATH, 9f), 1.4, e -> { });
+			return true;
+		}
+	}
+
+	/** Combo whip, whip → bolt: the Crimson Bands of Cyttorak bind everyone in front. */
+	private static final class Bands extends Spell {
+		Bands() {
+			super(BANDS, mana(0f, 0));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return HeroPowers.rank(player, COMBOS) >= 2;
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			for (LivingEntity e : Combat.inCone(player, 14, 40)) {
+				e.setDeltaMovement(Vec3.ZERO);
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 9, false, true));
+				e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 3, false, true));
+				Combat.burn(e, level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, PATH, 5f));
+			}
+			return true;
+		}
+	}
+}

@@ -1,0 +1,28 @@
+# MCU Chronological Mod (Fabric 26.3) — usage privé
+
+Mod Minecraft **privé** (ne pas redistribuer) reprenant l'univers MCU, une version majeure par Phase (`1.x` = Phase 1).
+Spécification : [`BRIEF.md`](BRIEF.md).
+
+## Docs
+1. [`docs/01-audit-26.3.md`](docs/01-audit-26.3.md) — versions verrouillées, changements 26.x, portails/shaders, plan de vérification
+2. [`docs/02-blueprint.md`](docs/02-blueprint.md) — arborescence, classes clés, armures Phase 1, réseau, sauvegarde, reste à faire
+3. [`docs/03-blockbench-datagen-checklist.md`](docs/03-blockbench-datagen-checklist.md) — assets, émissifs, datagen, recette de test
+4. [`docs/palette.json`](docs/palette.json) — charte couleurs
+
+## Build
+Prérequis : JDK **25+** (Minecraft 26.3 exige Java 25).
+
+```bash
+# si JAVA_HOME système < 25 :
+JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew build        # compile + tests unitaires
+JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew runDatagen    # régénère src/main/generated (démarre un env. client)
+cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_worldgen.py   # assets dessinés en code
+```
+
+## Contenu
+- **Phase 1** : prototype de vol, Mark I à III et station d'enfilage, Réacteur Arc, bouclier en vibranium, Mjolnir, Hulk, Tesseract, minerais et structures.
+- **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres du Pouvoir et de Réalité, Mark 42 et 43.
+- **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J). On ne voit que les voies que l'on possède.
+- **Portails** : on voit et on traverse en direct, même à des milliers de blocs ; destinations personnelles (**N**), puis coordonnées libres.
+
+Détail des capacités : [`docs/02-blueprint.md`](docs/02-blueprint.md) §7 et §8.

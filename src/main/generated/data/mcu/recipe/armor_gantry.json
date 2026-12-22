@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone_block",
+    "T": "minecraft:piston"
+  },
+  "pattern": [
+    "TIT",
+    "IRI",
+    "BBB"
+  ],
+  "result": {
+    "id": "mcu:armor_gantry"
+  }
+}

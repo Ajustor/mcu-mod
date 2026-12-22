@@ -1,0 +1,193 @@
+# 02 — Blueprint du dépôt
+
+## 1. Principes
+
+1. **Un seul projet Gradle**, deux *source sets* séparés par Loom (`splitEnvironmentSourceSets`) :
+   - `src/main` : commun + serveur (gameplay, états, réseau). Ne référence **jamais** une classe client.
+   - `src/client` : rendu, HUD, input, FX, datagen. Le compilateur garantit la séparation client/serveur.
+2. **Tout pouvoir passe par `CastPipeline`.** Items/armures ne contiennent aucun effet : ils *donnent accès* à une ability via un `AbilityProvider`.
+3. **États serveur → client uniquement par attachments synchronisés et block entities.** Les paquets S2C sont purement cosmétiques.
+4. **Records immuables** pour tous les états : une modification = un `setAttached` = une synchro garantie.
+5. **Ids figés** : un id enregistré n'est jamais renommé (sinon perte d'items dans les sauvegardes).
+
+## 2. Arborescence
+
+```
+mcu-mod/
+├── BRIEF.md
+├── build.gradle · settings.gradle · gradle.properties · gradle/ (wrapper 9.9.4)
+├── docs/
+│   ├── 01-audit-26.3.md            audit cible + plan de vérification
+│   ├── 02-blueprint.md             ce document
+│   ├── 03-blockbench-datagen-checklist.md
+│   ├── palette.json                charte couleurs MCU (source unique)
+│   └── superpowers/plans/…         plan d'implémentation
+├── tools/                          générateurs Python : textures, modèles 3D, icônes, worldgen, butins
+└── src/
+    ├── main/java/com/mcumod/
+    │   ├── McuMod.java                         entrypoint commun
+    │   ├── core/
+    │   │   ├── McuCore.java                    ABILITIES / INPUT_ROUTER / PIPELINE
+    │   │   ├── abilities/                      moteur unifié (Mécas, Pouvoirs, Magie)
+    │   │   │   ├── AbilityId, Ability, AbilityCost, AbilityContext, AbilitySource
+    │   │   │   ├── ResourceType, ResourcePool, CooldownTracker
+    │   │   │   ├── ActionSlot, AbilityProvider, InputRouter
+    │   │   │   ├── CastPipeline, CastResult, AbilityCaster, ServerPlayerCaster
+    │   │   │   └── hooks/ BarrierComponent, ProjectionZone, TrajectorySolver
+    │   │   ├── attachment/  McuAttachments, McuCodecs, HeroProfile, SuitLock
+    │   │   ├── network/     McuNetworking, ActivateSlotPayload (C2S), CastEventPayload (S2C)
+    │   │   ├── phase/       ModPhase, PhaseModule, ModPhases
+    │   │   ├── suit/        SuitDefinition, SuitEquipMode, SuitPiece, GantrySequence
+    │   │   ├── progression/ HeroPath, SkillTree, SkillNode, HeroProgress, HeroPowers, HeroExperience
+    │   │   ├── combat/ entity/   Combat, FallGuard, ReturningWeapon (bouclier, Mjolnir)
+    │   │   ├── portal/      PortalFrame (géométrie pure), PortalMark, Destinations, PortalSight
+    │   │   ├── dimension/   ReturnAnchor
+    │   │   └── zone/        FrozenZones (temps arrêté)
+    │   ├── phases/phase2/   Phase2Module + item/ entity/ ability/ world/
+    │   └── phases/phase1/
+    │       ├── Phase1Module.java, Phase1SuitRules.java
+    │       ├── item/    Phase1Suits, Phase1Items, MarkSuitPieceItem, ArcReactorItem
+    │       ├── block/   Phase1Blocks, ArmorGantryBlock, ArmorGantryBlockEntity
+    │       └── ability/ Phase1Abilities, RepulsorShotAbility
+    ├── main/resources/  fabric.mod.json, assets/mcu/{equipment,textures}
+    ├── main/generated/  sortie datagen (versionnée, ne pas éditer à la main)
+    ├── client/java/com/mcumod/client/
+    │   ├── McuModClient.java
+    │   ├── mixin/   AvatarRendererMixin (attachments → render state)
+    │   ├── render/  ArcReactorLayer, ArmorGantryRenderer(+State), GeometryUtil, McuRenderData
+    │   │   └── portal/ SlingPortalRenderer, LivePortals, WorldView (second rendu), PortalCrossing, PortalView (repli peint)
+    │   ├── hud/ gui/ HeroHud (jauges + barre de capacités), SkillScreen (touche K)
+    │   ├── light/   DynamicLights
+    │   ├── input/   McuKeyMappings
+    │   ├── fx/      CastFxHandler
+    │   └── datagen/ McuDataGenerator + providers (modèles, recettes, tags, loot, lang fr/en)
+    └── test/java/…  tests unitaires du core (sans démarrer le jeu)
+```
+
+Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce sont des **packages**. `datagen/` vit dans le source set client parce que la génération des modèles Fabric exige l'environnement client.
+
+## 3. Classes clés
+
+| Classe | Rôle |
+|---|---|
+| `AbilityId` | Identifiant `namespace:path` sans dépendance Minecraft (testable). Convention : `mcu:<nom>`, sans préfixe de phase (les ids `p2_…` du brief n'ont pas été repris). |
+| `ResourceType` | Jauge déclarée par **id texte** (`arc_energy`, `stamina`, `overheat`, `mystic_mana`). Extensible : une phase peut en enregistrer d'autres. `MYSTIC_MANA` est enregistré mais `activeByDefault = false`. |
+| `ResourcePool` | Record immuable `values{id→float}` + `enabled{id}`. Les ids inconnus sont conservés (une sauvegarde v2 rouverte en v1 ne perd rien). `tick(n)` régénère par lots. |
+| `CooldownTracker` | `id → gameTime de disponibilité`. Pas de décompte par tick → pas de synchro pendant le refroidissement. |
+| `CastPipeline` | 1) prérequis → 2) ressources/surchauffe/cooldown (sans rien consommer) → 3) `execute` serveur → 4) commit coûts + cooldown + `emitCastEvent`. Un échec d'exécution ne coûte rien. |
+| `InputRouter` / `AbilityProvider` | Slot générique (`PRIMARY/SECONDARY/UTILITY/ULTIMATE`) → ability selon l'équipement. Priorité : une phase ultérieure peut surcharger une précédente. |
+| `BarrierComponent` | Garde directionnelle (cône) ou sphérique ; réduction + coût par coup. Bouclier v1 → mandalas v2. |
+| `ProjectionZone` | Zone/ancre temporaire (centre, rayon, expiration). Champs de confinement → Dimension Miroir. |
+| `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
+| `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
+| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–III), `WALK_IN`, `MODULAR_ASSEMBLY` (phases suivantes). |
+| `GantrySequence` | Machine à états pure de la station (IDLE / ASSEMBLING / DISASSEMBLING), testée unitairement. |
+| `ArmorGantryBlockEntity` | Rack 4 emplacements + séquence + opérateur. Serveur autoritaire, client interpolé. |
+| `SuitController` *(brief)* | Réparti entre `ArmorGantryBlockEntity.transfer` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
+| `ArcReactorLayer` | `ArcReactorLayerRenderer` du brief : layer joueur émissive, ancrée au torse, décalée devant le plastron. |
+| `SlingPortal` / `PortalFrame` | Paire d'entités : franchissement, élan et projectiles, chunks chargés aux deux bouts. `PortalFrame` est le calcul pur partagé avec le client. |
+| `PortalView` | Vue à travers le portail, peinte par lancer de rayons dans une petite texture (voir §8). Tourbillon si la destination n'est pas visible. |
+| `MirrorDimension` | Copie des chunks autour du lanceur, ancre de retour persistée **avant** le transfert, sorties de secours. |
+| `AbilityCombo` / `ComboTracker` | Suites de sorts reconnues par le serveur ; le résultat repasse par `CastPipeline`. |
+| `HeroPath` / `SkillTree` | Voies, niveaux, points, nœuds (capacités et passifs) ; touches assignables dans `HeroProgress`. |
+| `ModPhases` / `PhaseModule` | Enregistrement par phase, dans l'ordre chronologique. |
+
+## 4. Armures de la Phase 1 (ordre du film *Iron Man*, 2008)
+
+| Suit | Id | Pièces | Enfilage | PRIMARY (gantelets) | UTILITY (bottes) |
+|---|---|---|---|---|---|
+| Prototype de vol (armature répulseurs) | `prototype_rig` | plastron (harnais + gantelets), bottes | `MANUAL` | `repulsor_shot` | `hover_assist`* |
+| Mark I (grotte, ferraille) | `mark1` | 4 | `STATION_ONLY` | `flamethrower` | `rocket_jump` |
+| Mark II (argent) | `mark2` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
+| Mark III (rouge & or) | `mark3` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
+
+\* vol : double espace, ou touche UTILITY.
+
+**Crafts** : le plastron et les bottes de la **Mark II** et de la **Mark III** consomment respectivement le **harnais** et les **bottes du prototype**. Le Réacteur Arc est le point d'entrée (il débloque la voie Iron Man, nécessaire pour la station et les répulseurs).
+
+**Réacteur Arc — pose / retrait**
+- *Pose* : clic droit avec l'item « Réacteur Arc » en main → consommé, `HeroProfile.ironMan = true` (persiste à la mort, visible par tous).
+- *Retrait* : **accroupi + clic droit main vide sur la station d'armure** → l'item est rendu, `ironMan = false`. Refusé pendant une séquence d'assemblage ou si une pièce de Mark / du prototype est portée (il faut d'abord se faire désassembler).
+**Armures en 3D** : `tools/gen_suit_models.py` décrit chaque armure en boîtes et génère géométrie (`suit_models/<suit>.json`), texture et texture lumineuse. `SuitModelLoader` les charge, `SuitArmorRenderer` les dessine à la place de l'armure vanilla. Ajouter une armure = une fonction dans le script + `SuitArmorRenderer.register(...)`. Essai rapide : `MCU_SHOWCASE=mark3`.
+
+**Bouclier en 3D** : `tools/gen_shield_model.py` génère les textures et les modèles (porté / en garde) ; en vol, `ThrownShieldRenderer` le fait tourner à plat. Essai rapide de cette seule scène : `MCU_SHOWCASE=shield ./gradlew runClientGameTest`.
+
+**Capacités v1.0**
+
+| Capacité | Déclenchement | Coût / règles |
+|---|---|---|
+| `repulsor_shot` | **R** (PRIMARY), gantelets à répulseurs (prototype, Mk II, Mk III) + réacteur | 60 ARC, +12 chaleur, cd 12 t |
+| `hover_assist` (vol) | **double espace** comme en créatif, ou **V** (UTILITY) ; bottes à répulseurs + réacteur, survie/aventure | 2,5 ARC/t et +0,55 chaleur/t en vol ; plus d'énergie ou surchauffe ⇒ propulseurs coupés + chute lente 4 s. Pas de dégâts de chute tant que le vol est autorisé. |
+| `shield_guard` | clic droit maintenu avec le bouclier (blocage vanilla via `blocks_attacks`, arc 120°, non désactivable à la hache) | 1,2 endurance/t ; à 0 la garde casse (bouclier inutilisable 2 s) ; 10 d'endurance mini pour lever la garde |
+| `shield_throw_basic` | **Shift + clic droit** bouclier en main, n'importe quel joueur (règle commune aux armes lancées : `ThrowableWeapon`, futur marteau inclus) | 25 endurance, cd 20 t ; 7 dégâts au premier impact (entité ou bloc), puis retour en tête chercheuse à la main du lanceur (lâché au sol s'il a disparu) |
+
+- Textures portées : `tools/gen_suit_textures.py` (originales, 128×64, inspirées des films ; aperçus dans `docs/previews/`).
+
+## 5. Protocole réseau
+
+| Canal | Sens | Contenu | Règle |
+|---|---|---|---|
+| `mcu:activate_slot` | C2S | `ActionSlot` (varint) | Intention seulement. Le serveur résout et valide tout. |
+| `mcu:cast_event` | S2C | `casterId`, `abilityId`, `slot` | Envoyé au lanceur + joueurs qui le *trackent*. Cosmétique (particules, son, recul). |
+| Attachment `mcu:resources` | S2C auto | `ResourcePool` | Synchro **à tous** (les autres voient la pulsation du réacteur). Régénération groupée toutes les 10 ticks. |
+| Attachment `mcu:cooldowns` | S2C auto | `CooldownTracker` | Synchro **au propriétaire** seulement (HUD). |
+| Attachment `mcu:hero_profile` | S2C auto | `HeroProfile` | Synchro **à tous** (layer du réacteur). |
+| Attachment `mcu:suit_lock` | — | masque de slots scellés | Serveur seulement. |
+| BE `armor_gantry` | S2C | rack + phase + ticks | Paquet BE vanilla à chaque transfert et toutes les 5 ticks pendant une séquence ; le client interpole entre les deux. |
+
+Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/network`, enregistré dans `McuNetworking`. Ne jamais réutiliser un id de canal pour un autre format.
+
+## 6. Stratégie de sauvegarde
+
+- **Joueur** : Fabric Data Attachments (`persistent(codec)`) dans le NBT du joueur → aucun fichier maison. `RESOURCES`, `HERO_PROFILE` survivent à la mort (`copyOnDeath`).
+- **Formats tolérants** : clés texte, champs `optionalFieldOf(..., défaut)` → ajouter un champ en Phase N ne casse pas les mondes existants ; les ids de jauges inconnus sont conservés.
+- **Station** : `ValueOutput` (rack via `ContainerHelper`, phase, ticks, UUID opérateur). Une séquence restaurée sans opérateur connecté est **annulée** au premier tick.
+- **Anti-duplication** (critère 2) : une pièce est **déplacée**, jamais copiée, une seule à la fois ; le slot est scellé *avant* de recevoir la pièce. Interruption (dégâts, déconnexion, distance) → annulation ; bloc détruit → contenu du rack lâché. Chaque pièce est toujours exactement à un endroit.
+- **Verrou `STATION_ONLY`** : une pièce Mark trouvée dans un slot non scellé est remise dans l'inventaire (ou lâchée), **jamais détruite**. Créatif exempté (override debug).
+
+## 7. Phase 1 : voies et compétences
+
+Voies : `iron_man` (Réacteur Arc), `soldier` (sérum), `thor` (soulever Mjolnir), `hulk` (sérum gamma). Chaque capacité lancée ou monstre tué
+donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Huit emplacements de touches : R G V Z B N H J (réassignables).
+Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>`, `/mcu xp <voie> <quantité>`.
+
+## 8. Phase 2 (v2.0)
+
+| Élément | Comment l'obtenir | Capacités |
+|---|---|---|
+| Arts mystiques (`mystic`) | utiliser l'anneau de lancement (sanctuaire en montagne, ou fabriqué) | trait R, mandala G, portail V, Dimension Miroir Z, fouet B, destinations N |
+| Combinaisons (compétence *Tissage de sorts*) | rang 1 / rang 2 | mandala → trait = nova ; fouet, fouet, trait = Bandes cramoisies |
+| Œil d'Agamotto | sanctuaire (une chance sur deux) | arrêt du temps (Z, œil en main) : rien ne bouge dans la zone, sauf les joueurs |
+| Cape de lévitation | sanctuaire (une chance sur deux) | vol au mana (double espace) |
+| Agent (`agent`) | insigne du S.H.I.E.L.D. (fabriqué) | morsure R, grappin V, furtivité H |
+| Orbe / Pierre du Pouvoir | caveau de Morag (plages, marais) | onde de pouvoir G |
+| Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
+| Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire ou un porte-armure |
+| Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
+
+**Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage.
+
+**Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).
+Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule paire par joueur ; jamais sauvegardés.
+
+*Vue.* Dans la même dimension, `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
+deux vues au plus, à moins de 48 blocs. Entre dimensions, ou si ce rendu échoue : vue peinte (`PortalView`) ou tourbillon.
+*Loin.* `PortalSight` fait envoyer au joueur 6 chunks autour de l'autre bout, avec leurs entités (`ChunkMapMixin`, `TrackedEntityMixin`) ;
+le client les garde à part de son anneau de chunks (`ClientChunkCacheMixin`) et les échange en traversant, sans rechargement.
+*Traversée.* `PortalCrossing` déplace le joueur dans l'image même du passage, puis `SlingPortal.stepThrough` vérifie côté serveur.
+
+*Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
+permet n'importe quelles coordonnées. Surcoût en mana : 1 par 40 blocs (160 au plus), 100 pour une autre dimension, payé à l'ouverture.
+L'autre bout se pose sur le premier sol sûr à 48 blocs près en hauteur, sinon le portail est refusé.
+
+**Dimension Miroir.** Les 9×9 chunks autour du lanceur sont recopiés (blocs et lumière) ; coffres vides, aucun butin. On y emmène les monstres
+à moins de 8 blocs et les joueurs accroupis à moins de 4. Un coup reçu interrompt l'incantation (portail aussi). Sortie : réappuyer sur la touche (gratuit), 3 min, plus de 64 blocs du centre, chute dans le vide, mort (retour vivant),
+ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à la prochaine copie. Ni butin, ni expérience, ni seau vide ; de petits gains hors tables de butin
+(vider un pot de fleurs, par exemple) restent possibles.
+
+**Réseau** : `mcu:zones` (S2C) envoie les zones de temps arrêté ; attachments `stealth` (synchro à tous), `mirror_anchor` (serveur) et `destinations` (synchro au joueur seul). `mcu:portal_step` et `mcu:destination` (C2S, revérifiés par le serveur), `mcu:open_destinations` (S2C).
+
+## 9. Scènes de test en jeu
+
+`MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
+`heroes` (Phase 1), `mystic` et `gear2` (Phase 2), `worldgen`, `lineup`, `mark3`, `shield`.

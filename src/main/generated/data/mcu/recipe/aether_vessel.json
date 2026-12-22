@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "mcu:containment_orb",
+    "mcu:reality_stone"
+  ],
+  "result": {
+    "id": "mcu:aether_vessel"
+  }
+}

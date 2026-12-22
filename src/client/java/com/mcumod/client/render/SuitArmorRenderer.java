@@ -1,0 +1,109 @@
+package com.mcumod.client.render;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
+
+/**
+ * Draws a suit with its own 3D model instead of the flat vanilla armour texture, on anything humanoid (players,
+ * mannequins, armour stands, zombies...). A second fullbright pass makes eyes and repulsors glow in the dark.
+ */
+public final class SuitArmorRenderer implements ArmorRenderer {
+
+	/** Current renderer of each suit, rebuilt on every resource reload. */
+	private static final Map<String, SuitArmorRenderer> CURRENT = new HashMap<>();
+
+	private final Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>> models = new EnumMap<>(EquipmentSlot.class);
+	private final Identifier texture;
+	private final RenderType emissive;
+
+	private SuitArmorRenderer(SuitDefinition suit, EntityRendererProvider.Context context) {
+		String suitId = suit.id();
+		this.texture = McuMod.id("textures/entity/suit/" + suitId + ".png");
+		this.emissive = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/suit/" + suitId + "_emissive.png"));
+		for (SuitPiece piece : suit.pieces()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			models.put(slot, new HumanoidModel<>(context.bakeLayer(layer(suitId, slot))));
+		}
+		CURRENT.put(suitId, this);
+	}
+
+	/** Registers the 3D model of a full suit (needs {@code suit_models/<id>.json} and its two textures). */
+	public static void register(SuitDefinition suit) {
+		for (SuitPiece piece : suit.pieces()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			ModelLayerRegistry.registerModelLayer(layer(suit.id(), slot), () -> SuitModelLoader.load(suit.id(), slot.getName()));
+		}
+		ArmorRenderer.register(context -> new SuitArmorRenderer(suit, context),
+				Phase1Items.SUITS.get(suit.id()).values().toArray(ItemLike[]::new));
+	}
+
+	private static ModelLayerLocation layer(String suitId, EquipmentSlot slot) {
+		return new ModelLayerLocation(McuMod.id("suit_" + suitId), slot.getName());
+	}
+
+	private static SuitArmorRenderer of(ItemStack stack) {
+		return stack.getItem() instanceof MarkSuitPieceItem piece ? CURRENT.get(piece.suit().id()) : null;
+	}
+
+	/** Gauntlet over the first-person arm. {@code arm} is the vanilla arm, already posed. */
+	public static void renderHand(ItemStack chest, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
+		SuitArmorRenderer suit = of(chest);
+		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(EquipmentSlot.CHEST);
+		if (model == null) return;
+		ModelPart sleeve = right ? model.rightArm : model.leftArm;
+		sleeve.loadPose(arm.storePose());
+		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(suit.texture), light, OverlayTexture.NO_OVERLAY, null);
+		collector.order(1).submitModelPart(sleeve, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+	}
+
+	/** An empty suit piece standing upright, feet at the origin (gantry rack). */
+	public static void renderEmpty(ItemStack stack, EquipmentSlot slot, PoseStack pose, SubmitNodeCollector collector, int light) {
+		SuitArmorRenderer suit = of(stack);
+		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(slot);
+		if (model == null) return;
+		HumanoidRenderState still = new HumanoidRenderState();
+		pose.pushPose();
+		pose.scale(-1f, -1f, 1f);
+		pose.translate(0f, -1.501f, 0f);
+		collector.submitModel(model, still, pose, RenderTypes.entityCutout(suit.texture), light, OverlayTexture.NO_OVERLAY, 0);
+		collector.order(1).submitModel(model, still, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+		pose.popPose();
+	}
+
+	@Override
+	public void render(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state,
+			EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		HumanoidModel<HumanoidRenderState> model = models.get(slot);
+		if (model == null) return;
+		// Not armorCutoutNoCull: it is nudged towards the camera and would hide the glow pass (same geometry).
+		RenderType solid = stack.hasFoil() ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.entityCutout(texture);
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, solid,
+				light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, emissive,
+				LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+	}
+}

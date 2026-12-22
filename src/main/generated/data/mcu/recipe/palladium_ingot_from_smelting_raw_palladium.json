@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 1.0,
+  "group": "palladium_ingot",
+  "ingredient": "mcu:raw_palladium",
+  "result": {
+    "id": "mcu:palladium_ingot"
+  }
+}

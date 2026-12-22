@@ -1,0 +1,62 @@
+package com.mcumod.core.suit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class GantrySequenceTest {
+
+	private static List<SuitPiece> runToEnd(GantrySequence seq) {
+		List<SuitPiece> transferred = new ArrayList<>();
+		for (int i = 0; i < 10_000 && !seq.isComplete(); i++) {
+			if (seq.tick() == GantrySequence.Step.TRANSFER) transferred.add(seq.currentPiece());
+		}
+		return transferred;
+	}
+
+	@Test
+	void assemblyTransfersEachPieceOnceInOrder() {
+		GantrySequence seq = new GantrySequence();
+		assertTrue(seq.start(GantrySequence.Phase.ASSEMBLING));
+		assertEquals(List.of(SuitPiece.BOOTS, SuitPiece.LEGS, SuitPiece.CHEST, SuitPiece.HELMET), runToEnd(seq));
+		assertTrue(seq.isComplete());
+		assertEquals(1f, seq.progress());
+	}
+
+	@Test
+	void disassemblyRunsInReverse() {
+		GantrySequence seq = new GantrySequence();
+		seq.start(GantrySequence.Phase.DISASSEMBLING);
+		assertEquals(List.of(SuitPiece.HELMET, SuitPiece.CHEST, SuitPiece.LEGS, SuitPiece.BOOTS), runToEnd(seq));
+	}
+
+	@Test
+	void cannotStartWhileRunningAndStopResets() {
+		GantrySequence seq = new GantrySequence();
+		seq.start(GantrySequence.Phase.ASSEMBLING);
+		assertFalse(seq.start(GantrySequence.Phase.DISASSEMBLING));
+		seq.tick();
+		seq.stop();
+		assertEquals(GantrySequence.Phase.IDLE, seq.phase());
+		assertEquals(GantrySequence.Step.NONE, seq.tick());
+	}
+
+	@Test
+	void noTransferAfterCompletion() {
+		GantrySequence seq = new GantrySequence();
+		seq.start(GantrySequence.Phase.ASSEMBLING);
+		runToEnd(seq);
+		assertEquals(GantrySequence.Step.NONE, seq.tick());
+	}
+
+	@Test
+	void restoreClampsTicks() {
+		GantrySequence seq = new GantrySequence();
+		seq.restore(GantrySequence.Phase.ASSEMBLING, 99_999);
+		assertEquals(seq.totalTicks(), seq.ticks());
+		seq.restore(GantrySequence.Phase.IDLE, 50);
+		assertEquals(0, seq.ticks());
+	}
+}

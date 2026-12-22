@@ -1,0 +1,280 @@
+package com.mcumod.client.render.portal;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.mixin.LevelExtractorAccessor;
+import com.mcumod.client.mixin.LevelRendererAccessor;
+import com.mcumod.client.mixin.RenderTypeInvoker;
+import com.mcumod.core.portal.PortalFrame;
+import com.mcumod.core.portal.PortalSight;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.TextureFilteringMethod;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.extract.LevelExtractor;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.OptionsRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.ChunkLoadingRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.core.SectionPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+/**
+ * A second, complete rendering of the level from the far end of a portal: terrain, entities, particles, weather and
+ * sky, into a picture the size of the screen. It owns a level renderer, hence its own compiled terrain.
+ */
+final class WorldView implements AutoCloseable {
+
+	private static int count;
+
+	private final Minecraft minecraft = Minecraft.getInstance();
+	private final ClientLevel level;
+	private final LevelRenderState state = new LevelRenderState();
+	private final TextureTarget target;
+	private final LevelRenderer renderer;
+	private final LevelExtractor extractor;
+	private final PortalCamera camera = new PortalCamera();
+	private final GlobalSettingsUniform globals = new GlobalSettingsUniform();
+	private final ProjectionMatrixBuffer projection = new ProjectionMatrixBuffer("mcu portal");
+	private final FogRenderer fog = new FogRenderer();
+	private final Identifier textureId;
+	private final RenderType surface;
+	/** Chunks that came and went since this view was last drawn. */
+	private final ChunkLoadingRenderState chunks = new ChunkLoadingRenderState();
+	private int drawn;
+
+	int portalId;
+	int idleFrames;
+
+	WorldView(ClientLevel level, int width, int height) {
+		this.level = level;
+		target = new TextureTarget("mcu portal view", width, height, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+		renderer = new LevelRenderer(minecraft.getEntityRenderDispatcher(), minecraft.getBlockEntityRenderDispatcher(),
+				minecraft.getModelManager(), minecraft.getTextureManager(), minecraft.getAtlasManager(),
+				minecraft.getShaderManager(), minecraft.gameRenderer, width, height);
+		((LevelRendererAccessor) renderer).mcu$setLevelRenderState(state);
+		extractor = new LevelExtractor(minecraft, state, renderer);
+		extractor.setLevel(level);
+		textureId = McuMod.id("portal_world/" + count++);
+		minecraft.getTextureManager().register(textureId, new Picture());
+		surface = RenderTypeInvoker.mcu$create("mcu_portal_view", RenderSetup.builder(LivePortals.PIPELINE)
+				.withTexture("Sampler0", textureId).createRenderSetup());
+		seedChunks();
+	}
+
+	private final class Picture extends AbstractTexture {
+		Picture() {
+			sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+			follow();
+		}
+
+		void follow() {
+			texture = target.getColorTexture();
+			textureView = target.getColorTextureView();
+		}
+
+		@Override
+		public void close() {
+			// The render target owns the texture.
+		}
+	}
+
+	/** True if its terrain is what the main view would need from there right now. */
+	boolean ready() {
+		return drawn > 2 && idleFrames == 0;
+	}
+
+	/** The player steps through: this view's terrain becomes the main one, and the other way round. */
+	void trade() {
+		LevelRendererAccessor mine = (LevelRendererAccessor) renderer, main = (LevelRendererAccessor) minecraft.levelRenderer;
+		var area = main.mcu$viewArea();
+		main.mcu$setViewArea(mine.mcu$viewArea());
+		mine.mcu$setViewArea(area);
+		var dispatcher = main.mcu$dispatcher();
+		main.mcu$setDispatcher(mine.mcu$dispatcher());
+		mine.mcu$setDispatcher(dispatcher);
+		var graph = main.mcu$graph();
+		main.mcu$setGraph(mine.mcu$graph());
+		mine.mcu$setGraph(graph);
+		var visible = main.mcu$visible();
+		main.mcu$setVisible(mine.mcu$visible());
+		mine.mcu$setVisible(visible);
+		var nearby = main.mcu$nearby();
+		main.mcu$setNearby(mine.mcu$nearby());
+		mine.mcu$setNearby(nearby);
+		LevelExtractorAccessor myExtractor = (LevelExtractorAccessor) extractor, mainExtractor = (LevelExtractorAccessor) minecraft.levelExtractor;
+		var tracker = mainExtractor.mcu$tracker();
+		mainExtractor.mcu$setTracker(myExtractor.mcu$tracker());
+		myExtractor.mcu$setTracker(tracker);
+		for (LevelRendererAccessor side : new LevelRendererAccessor[]{mine, main}) side.mcu$setLastSort(null);
+		for (LevelExtractorAccessor side : new LevelExtractorAccessor[]{myExtractor, mainExtractor}) side.mcu$setLastPitch(Double.NaN);
+	}
+
+	/** What to paint the opening with, or null until the other side is ready to be seen. */
+	RenderType surface() {
+		return drawn > 2 ? surface : null;
+	}
+
+	RenderTarget target() {
+		return target;
+	}
+
+	LevelExtractor extractor() {
+		return extractor;
+	}
+
+	ClientLevel level() {
+		return level;
+	}
+
+	/** The main view has been hearing about chunks since the level started; this one starts from what is there. */
+	private void seedChunks() {
+		chunks.reset();
+		((LoadedChunks) level.getChunkSource()).mcu$forEachChunk(chunk -> {
+			int x = chunk.getPos().x(), z = chunk.getPos().z();
+			chunks.addedLoadedChunks.add(ChunkPos.pack(x, z));
+			LevelChunkSection[] sections = chunk.getSections();
+			for (int i = 0; i < sections.length; i++) {
+				if (sections[i].hasOnlyAir()) chunks.addedEmptySections.add(SectionPos.asLong(x, level.getSectionYFromSectionIndex(i), z));
+			}
+		});
+	}
+
+	/** Called every frame, drawn or not, with what the main view just learnt. */
+	void hear(ChunkLoadingRenderState news) {
+		merge(chunks.addedLoadedChunks, chunks.removedLoadedChunks, news.addedLoadedChunks, news.removedLoadedChunks);
+		merge(chunks.addedEmptySections, chunks.removedEmptySections, news.addedEmptySections, news.removedEmptySections);
+	}
+
+	private static void merge(LongOpenHashSet added, LongOpenHashSet removed, LongOpenHashSet newlyAdded, LongOpenHashSet newlyRemoved) {
+		added.removeAll(newlyRemoved);
+		removed.addAll(newlyRemoved);
+		added.addAll(newlyAdded);
+		removed.removeAll(newlyAdded);
+	}
+
+	void draw(GraphicsResourceAllocator pool, CameraRenderState eye, LevelRenderState main, OptionsRenderState options,
+			PortalFrame here, PortalFrame there, Matrix4fc lens) {
+		int width = minecraft.gameRenderer.mainRenderTarget().width, height = minecraft.gameRenderer.mainRenderTarget().height;
+		if (target.width != width || target.height != height) {
+			target.resize(width, height);
+			renderer.resize(width, height);
+			((Picture) minecraft.getTextureManager().getTexture(textureId)).follow();
+		}
+		Camera mainCamera = minecraft.gameRenderer.mainCamera();
+		float partial = main.worldPartialTicks;
+		camera.place(level, minecraft.player, mainCamera, here, there, (float) width / height, eye.depthFar);
+		look(options, there);
+
+		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
+		RenderSystem.backupProjectionMatrix();
+		LivePortals.begin(target);
+		try {
+			extractor.extract(minecraft.getDeltaTracker(), camera, partial);
+			state.playerCompiledSectionCallback = null;
+			state.blockOutlineRenderState = null;
+			state.shouldShowEntityOutlines = false;
+			ChunkLoadingRenderState loading = state.chunkLoadingRenderState;
+			loading.addedLoadedChunks = new LongOpenHashSet(chunks.addedLoadedChunks);
+			loading.removedLoadedChunks = new LongOpenHashSet(chunks.removedLoadedChunks);
+			loading.addedEmptySections = new LongOpenHashSet(chunks.addedEmptySections);
+			loading.removedEmptySections = new LongOpenHashSet(chunks.removedEmptySections);
+			chunks.reset();
+
+			globals.update(width, height, options.glintStrength, state.gameTime, partial, options.menuBackgroundBlurriness,
+					state.cameraRenderState.pos, options.textureFiltering == TextureFilteringMethod.RGSS);
+			fog.updateBuffer(state.cameraRenderState.fogData);
+			RenderSystem.setProjectionMatrix(projection.getBuffer(PortalLens.clip(lens, exitPlane(there),
+					RenderSystem.getDevice().getDeviceInfo().isZZeroToOne())), ProjectionType.PERSPECTIVE);
+			renderer.render(pool, false, state.cameraRenderState, fog.getBuffer(FogRenderer.FogMode.WORLD),
+					state.cameraRenderState.fogData.color, true, false);
+			renderer.endFrame();
+			fog.endFrame();
+			drawn++;
+		} finally {
+			LivePortals.end();
+			RenderSystem.restoreProjectionMatrix();
+			RenderSystem.setGlobalSettingsUniform(mainGlobals);
+			restoreShared(main, mainCamera, partial);
+		}
+	}
+
+	private void look(OptionsRenderState options, PortalFrame there) {
+		CameraRenderState mine = state.cameraRenderState;
+		minecraft.gameRenderer.mainCamera().extractRenderState(mine, minecraft.getDeltaTracker());
+		mine.pos = camera.position();
+		mine.blockPos = camera.blockPosition().immutable();
+		mine.xRot = camera.xRot();
+		mine.yRot = camera.yRot();
+		mine.orientation.set(camera.rotation());
+		camera.getViewRotationMatrix(mine.viewRotationMatrix);
+		mine.cullFrustum.set(camera.getCullFrustum());
+		mine.isFirstPerson = false;
+		mine.isFrustumCaptured = false;
+		// The eye stands behind the exit, often inside a wall: seen from there, everything would be hidden.
+		mine.smartCull = false;
+		mine.fogType = camera.getFluidInCamera();
+		mine.fogData = fog.setupFog(camera, loadedAround(there, options.renderDistance), minecraft.getDeltaTracker(), 0f, level);
+	}
+
+	/** How far the land goes on around the exit, in chunks: fog hides where it stops. */
+	private int loadedAround(PortalFrame there, int renderDistance) {
+		SectionPos player = SectionPos.of(minecraft.player.position()), exit = SectionPos.of(there.center());
+		int away = Math.max(Math.abs(player.x() - exit.x()), Math.abs(player.z() - exit.z()));
+		return Math.min(renderDistance, Math.max(PortalSight.RADIUS, renderDistance - away));
+	}
+
+	/**
+	 * The plane stands a little behind the exit, as far as the eye allows: whoever is just coming out would otherwise
+	 * be cut in half.
+	 */
+	private Vector4f exitPlane(PortalFrame there) {
+		Vec3 normal = there.normal();
+		Vector3f seen = state.cameraRenderState.viewRotationMatrix.transformDirection(normal.toVector3f());
+		double behind = -there.side(camera.position());
+		return new Vector4f(seen, (float) (Math.clamp(behind - 0.06, 0, 0.45) - behind));
+	}
+
+	/** Dispatchers and particle lists exist once for all views: hand them back as the main view left them. */
+	private void restoreShared(LevelRenderState main, Camera mainCamera, float partial) {
+		minecraft.getEntityRenderDispatcher().prepare(mainCamera, minecraft.crosshairPickEntity);
+		minecraft.getBlockEntityRenderDispatcher().prepare(mainCamera.position());
+		state.particlesRenderState.reset();
+		main.particlesRenderState.reset();
+		minecraft.particleEngine.extract(main.particlesRenderState,
+				new net.minecraft.client.renderer.culling.Frustum(mainCamera.getCullFrustum()).offset(-3f), mainCamera, partial);
+	}
+
+	@Override
+	public void close() {
+		renderer.resetLevelRenderData();
+		renderer.close();
+		minecraft.getTextureManager().release(textureId);
+		target.destroyBuffers();
+		globals.close();
+		projection.close();
+		fog.close();
+	}
+}

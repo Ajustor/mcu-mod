@@ -1,0 +1,116 @@
+package com.mcumod.client.fx;
+
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.ChanneledAbility;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** Draws held abilities every tick for every player, from the synced {@link ChannelState}. */
+public final class ChannelFx {
+
+	/** @param tick negative while charging (counts up to 0), then 1, 2, 3... */
+	@FunctionalInterface
+	public interface Effect {
+		void tick(ClientLevel level, Player player, int tick);
+	}
+
+	private static final Map<String, Effect> EFFECTS = new HashMap<>();
+
+	private ChannelFx() {
+	}
+
+	public static void add(AbilityId ability, Effect effect) {
+		EFFECTS.put(ability.toString(), effect);
+	}
+
+	public static void register() {
+		add(IronManAbilities.FLAMETHROWER, ChannelFx::flames);
+		add(IronManAbilities.UNIBEAM, ChannelFx::unibeam);
+		add(ThorAbilities.STORM, ChannelFx::storm);
+		add(SoldierAbilities.CHARGE, (level, p, tick) ->
+				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
+		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			for (Player player : level.players()) {
+				ChannelState state = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
+				if (!state.isActive()) continue;
+				Effect effect = EFFECTS.get(state.ability());
+				if (effect != null) effect.tick(level, player, ticksSinceCharged(state, level.getGameTime()));
+			}
+		});
+	}
+
+	public static int ticksSinceCharged(ChannelState state, long now) {
+		int charge = McuCore.ABILITIES.get(AbilityId.parse(state.ability()))
+				.map(a -> a instanceof ChanneledAbility c ? c.chargeTicks() : 0).orElse(0);
+		return (int) (now - state.start()) - charge;
+	}
+
+	/** Point on the right arm side, in front of the body. */
+	public static Vec3 hand(Player player, double forward) {
+		Vec3 look = player.getLookAngle();
+		Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
+		double scale = player.getScale();
+		return player.getEyePosition().add(look.scale(forward * scale)).add(right.scale(0.35 * scale)).add(0, -0.35 * scale, 0);
+	}
+
+	private static void flames(ClientLevel level, Player player, int tick) {
+		RandomSource random = level.getRandom();
+		Vec3 from = hand(player, 0.7);
+		Vec3 look = player.getLookAngle();
+		for (int i = 0; i < 10; i++) {
+			Vec3 v = look.add((random.nextDouble() - 0.5) * 0.45, (random.nextDouble() - 0.5) * 0.4, (random.nextDouble() - 0.5) * 0.45)
+					.scale(0.35 + random.nextDouble() * 0.25);
+			level.addParticle(i % 5 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, from.x, from.y, from.z, v.x, v.y, v.z);
+		}
+		if (tick % 4 == 0) sound(level, player, SoundEvents.FIRECHARGE_USE, 0.6f, 0.6f);
+	}
+
+	private static void unibeam(ClientLevel level, Player player, int tick) {
+		Vec3 chest = player.position().add(0, player.getBbHeight() * 0.72, 0).add(player.getLookAngle().scale(0.35));
+		if (tick <= 0) {
+			RandomSource random = level.getRandom();
+			for (int i = 0; i < 3; i++) {
+				Vec3 off = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9);
+				level.addParticle(ParticleTypes.ELECTRIC_SPARK, chest.x + off.x, chest.y + off.y, chest.z + off.z,
+						-off.x * 0.12, -off.y * 0.12, -off.z * 0.12);
+			}
+			if (tick % 8 == 0) sound(level, player, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.6f + tick * 0.01f);
+			return;
+		}
+		Vec3 end = Combat.lookEnd(player, IronManAbilities.UNIBEAM_RANGE);
+		BeamRenderer.add(chest, end, 0x5FE6FF, 0.42f, 3);
+		level.addParticle(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 0, 0, 0);
+		if (tick % 5 == 1) sound(level, player, SoundEvents.BEACON_POWER_SELECT, 0.9f, 1.9f);
+	}
+
+	private static void storm(ClientLevel level, Player player, int tick) {
+		RandomSource random = level.getRandom();
+		for (int i = 0; i < 6; i++) {
+			double a = random.nextDouble() * Math.PI * 2;
+			double r = 0.6 + random.nextDouble() * 1.6;
+			level.addParticle(ParticleTypes.ELECTRIC_SPARK, player.getX() + Math.cos(a) * r, player.getY() + random.nextDouble() * 2.4,
+					player.getZ() + Math.sin(a) * r, -Math.sin(a) * 0.3, 0.1, Math.cos(a) * 0.3);
+		}
+		if (tick % 6 == 0) BeamRenderer.add(hand(player, 0.2).add(0, 0.8, 0),
+				player.position().add(random.nextGaussian() * 2, 14, random.nextGaussian() * 2), 0xBFD8FF, 0.12f, 3);
+	}
+
+	private static void sound(ClientLevel level, Player player, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+		level.playLocalSound(player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch, false);
+	}
+}

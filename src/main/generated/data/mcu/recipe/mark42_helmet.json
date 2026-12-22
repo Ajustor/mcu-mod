@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:comparator",
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot"
+  },
+  "pattern": [
+    "MMM",
+    "MEM",
+    " C "
+  ],
+  "result": {
+    "id": "mcu:mark42_helmet"
+  }
+}

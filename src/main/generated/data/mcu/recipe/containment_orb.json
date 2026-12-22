@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "O": "minecraft:obsidian",
+    "T": "mcu:titanium_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "TOT",
+    "OVO",
+    "TOT"
+  ],
+  "result": {
+    "id": "mcu:containment_orb"
+  }
+}

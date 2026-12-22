@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "E": "minecraft:ender_eye",
+    "G": "minecraft:gold_ingot",
+    "P": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "GAG",
+    "PEP"
+  ],
+  "result": {
+    "id": "mcu:sling_ring"
+  }
+}

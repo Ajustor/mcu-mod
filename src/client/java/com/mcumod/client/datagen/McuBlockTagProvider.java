@@ -1,0 +1,33 @@
+package com.mcumod.client.datagen;
+
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import java.util.concurrent.CompletableFuture;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+
+public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
+
+	public McuBlockTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries);
+	}
+
+	@Override
+	protected void addTags(HolderLookup.Provider registries) {
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(Phase1Blocks.ARMOR_GANTRY_KEY);
+		builder(BlockTags.NEEDS_IRON_TOOL).add(Phase1Blocks.ARMOR_GANTRY_KEY);
+		for (Block ore : Phase1Blocks.ores()) {
+			builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ore));
+			builder(ore == Phase1Blocks.VIBRANIUM_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
+		}
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT));
+	}
+
+	private static ResourceKey<Block> key(Block block) {
+		return BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow();
+	}
+}

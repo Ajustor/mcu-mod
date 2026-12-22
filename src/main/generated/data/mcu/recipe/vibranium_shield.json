@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_dye",
+    "R": "minecraft:red_dye",
+    "V": "mcu:vibranium_ingot",
+    "W": "minecraft:white_dye"
+  },
+  "pattern": [
+    "RVR",
+    "VWV",
+    "BVB"
+  ],
+  "result": {
+    "id": "mcu:vibranium_shield"
+  }
+}

@@ -1,0 +1,34 @@
+package com.mcumod.phases.phase1.entity;
+
+import com.mcumod.McuMod;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+/** Phase 1 entity types. Ids are frozen. */
+public final class Phase1Entities {
+
+	public static final EntityType<ThrownShield> THROWN_SHIELD =
+			projectile("thrown_vibranium_shield", ThrownShield::new, 0.7f, 0.25f);
+	public static final EntityType<ThrownMjolnir> THROWN_MJOLNIR =
+			projectile("thrown_mjolnir", ThrownMjolnir::new, 0.5f, 0.5f);
+	public static final EntityType<MicroMissile> MICRO_MISSILE =
+			projectile("micro_missile", MicroMissile::new, 0.25f, 0.25f);
+
+	private Phase1Entities() {
+	}
+
+	private static <T extends Entity> EntityType<T> projectile(String name, EntityType.EntityFactory<T> factory, float width, float height) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
+				EntityType.Builder.of(factory, MobCategory.MISC).sized(width, height)
+						.clientTrackingRange(6).updateInterval(2).build(key));
+	}
+
+	public static void bootstrap() {
+	}
+}

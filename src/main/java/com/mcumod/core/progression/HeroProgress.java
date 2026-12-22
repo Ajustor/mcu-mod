@@ -1,0 +1,125 @@
+package com.mcumod.core.progression;
+
+import com.mcumod.core.abilities.ActionSlot;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A player's progression: experience per path, ranks bought in the skill trees, and which ability sits on which key.
+ * Immutable. Unknown ids (written by a newer phase) are kept untouched.
+ *
+ * @param xp      total experience by path id
+ * @param ranks   bought ranks by skill id
+ * @param loadout ability id per {@link ActionSlot} ordinal, "" = follow the worn equipment
+ */
+public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout) {
+
+	public static final int MAX_LEVEL = 20;
+	public static final HeroProgress NEW = new HeroProgress(Map.of(), Map.of(), List.of());
+
+	public HeroProgress {
+		xp = Collections.unmodifiableMap(new LinkedHashMap<>(xp));
+		ranks = Collections.unmodifiableMap(new LinkedHashMap<>(ranks));
+		List<String> slots = new ArrayList<>(loadout);
+		while (slots.size() < ActionSlot.values().length) slots.add("");
+		loadout = Collections.unmodifiableList(slots);
+	}
+
+	/** Total experience needed to reach {@code level}: 0, 40, 120, 240, 400... */
+	public static int xpForLevel(int level) {
+		return 20 * level * (level - 1);
+	}
+
+	public int xp(String path) {
+		return xp.getOrDefault(path, 0);
+	}
+
+	public int level(String path) {
+		int total = xp(path);
+		int level = 1;
+		while (level < MAX_LEVEL && total >= xpForLevel(level + 1)) level++;
+		return level;
+	}
+
+	/** 0..1 towards the next level (1 at max level). */
+	public float levelProgress(String path) {
+		int level = level(path);
+		if (level >= MAX_LEVEL) return 1f;
+		int from = xpForLevel(level);
+		return (xp(path) - from) / (float) (xpForLevel(level + 1) - from);
+	}
+
+	/** One point per level, minus what was spent in this path's tree. */
+	public int points(String path) {
+		int spent = 0;
+		for (SkillNode node : SkillTree.ofPath(path)) spent += node.cost() * ranks.getOrDefault(node.id(), 0);
+		return level(path) - spent;
+	}
+
+	public int rank(String skillId) {
+		SkillNode node = SkillTree.get(skillId);
+		if (node == null) return 0;
+		if (node.isInnate()) return node.maxRank();
+		return Math.min(ranks.getOrDefault(skillId, 0), node.maxRank());
+	}
+
+	/** Sum of the ranks of every passive of this kind in the path (0.3 = 30 %). */
+	public float bonus(String path, SkillNode.Passive kind) {
+		float sum = 0f;
+		for (SkillNode node : SkillTree.ofPath(path)) {
+			if (node.passive() == kind) sum += rank(node.id()) * node.perRank();
+		}
+		return sum;
+	}
+
+	/** Level needed for the next rank of {@code node}. */
+	public int nextRankLevel(SkillNode node) {
+		return node.requiredLevel() + rank(node.id());
+	}
+
+	/** Everything except owning the path, which the caller checks. */
+	public boolean canBuy(SkillNode node) {
+		if (node.isInnate() || rank(node.id()) >= node.maxRank()) return false;
+		if (level(node.path()) < nextRankLevel(node) || points(node.path()) < node.cost()) return false;
+		return node.requires().stream().allMatch(id -> rank(id) > 0);
+	}
+
+	public HeroProgress buy(SkillNode node) {
+		if (!canBuy(node)) return this;
+		Map<String, Integer> next = new LinkedHashMap<>(ranks);
+		next.merge(node.id(), 1, Integer::sum);
+		return new HeroProgress(xp, next, loadout);
+	}
+
+	/** Gives back every point of a path; keys holding a now-locked ability are freed. */
+	public HeroProgress respec(String path) {
+		Map<String, Integer> next = new LinkedHashMap<>(ranks);
+		List<String> slots = new ArrayList<>(loadout);
+		for (SkillNode node : SkillTree.ofPath(path)) {
+			next.remove(node.id());
+			if (node.ability() != null && !node.isInnate()) slots.replaceAll(s -> s.equals(node.ability().toString()) ? "" : s);
+		}
+		return new HeroProgress(xp, next, slots);
+	}
+
+	public HeroProgress addXp(String path, int amount) {
+		Map<String, Integer> next = new LinkedHashMap<>(xp);
+		next.put(path, Math.clamp((long) xp(path) + amount, 0, xpForLevel(MAX_LEVEL)));
+		return new HeroProgress(next, ranks, loadout);
+	}
+
+	public String assigned(ActionSlot slot) {
+		return loadout.get(slot.ordinal());
+	}
+
+	/** An ability sits on one key only: assigning it elsewhere moves it. Empty id clears the key. */
+	public HeroProgress assign(ActionSlot slot, String abilityId) {
+		List<String> slots = new ArrayList<>(loadout);
+		if (!abilityId.isEmpty()) slots.replaceAll(s -> s.equals(abilityId) ? "" : s);
+		slots.set(slot.ordinal(), abilityId);
+		return new HeroProgress(xp, ranks, slots);
+	}
+}

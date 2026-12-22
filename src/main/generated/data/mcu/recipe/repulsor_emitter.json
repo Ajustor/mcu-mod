@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "minecraft:glass_pane",
+    "P": "mcu:palladium_ingot",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "CLC",
+    "RPR",
+    "CQC"
+  ],
+  "result": {
+    "count": 2,
+    "id": "mcu:repulsor_emitter"
+  }
+}

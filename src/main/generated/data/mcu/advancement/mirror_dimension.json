@@ -1,0 +1,29 @@
+{
+  "parent": "mcu:sling_ring",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "to": "mcu:mirror"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mirror_dimension.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.mcu.mirror_dimension.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

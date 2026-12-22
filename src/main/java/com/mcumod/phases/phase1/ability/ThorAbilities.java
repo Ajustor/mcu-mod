@@ -1,0 +1,190 @@
+package com.mcumod.phases.phase1.ability;
+
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilityCost;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilityRegistry;
+import com.mcumod.core.abilities.PlayerAbility;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.combat.Combat;
+import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.entity.ThrownMjolnir;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/** Thor's powers: all need Mjolnir in hand, hence to be worthy (see {@link Worthiness}). */
+public final class ThorAbilities {
+
+	public static final String PATH = "thor";
+
+	public static final AbilityId THROW = AbilityId.mcu("mjolnir_throw");
+	public static final AbilityId STRIKE = AbilityId.mcu("lightning_strike");
+	public static final AbilityId FLIGHT = AbilityId.mcu("hammer_flight");
+	public static final AbilityId STORM = AbilityId.mcu("thunderstorm");
+	/** Passive: lightning jumps to more enemies. */
+	public static final String CHAIN = "chain_lightning";
+
+	private static final double STRIKE_RANGE = 40;
+
+	private ThorAbilities() {
+	}
+
+	public static void register(AbilityRegistry registry) {
+		registry.register(new Throw());
+		registry.register(new Strike());
+		registry.register(new Flight());
+		registry.register(new Storm());
+	}
+
+	public static boolean wields(Player player) {
+		return SoldierAbilities.handHolding(player, Phase1Items.MJOLNIR) != null && Worthiness.isWorthy(player);
+	}
+
+	private static AbilityCost stamina(float amount, int cooldown) {
+		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
+	}
+
+	/** A bolt from the sky: only visual, so it neither burns the scenery nor turns villagers into witches. */
+	private static void bolt(ServerPlayer player, ServerLevel level, Vec3 at, float damage, Predicate<LivingEntity> spare) {
+		LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+		if (bolt != null) {
+			bolt.snapTo(at);
+			bolt.setCause(player);
+			bolt.setVisualOnly(true);
+			level.addFreshEntity(bolt);
+		}
+		List<LivingEntity> hit = Combat.inRadius(player, at, 2.5).stream().filter(spare.negate()).toList();
+		for (LivingEntity e : hit) {
+			Combat.burn(e, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage));
+		}
+		if (!hit.isEmpty()) chain(player, level, hit.getFirst(), damage * 0.5f, spare);
+	}
+
+	/** Lightning jumping from {@code from} to the nearest enemies: one per rank of Chain Lightning. */
+	public static void chain(ServerPlayer player, ServerLevel level, LivingEntity from, float damage, Predicate<LivingEntity> spare) {
+		int jumps = HeroPowers.rank(player, CHAIN);
+		sparks(level, from.getBoundingBox().getCenter());
+		for (LivingEntity next : Combat.inRadius(player, from.position(), 7)) {
+			if (jumps <= 0) return;
+			if (next == from || spare.test(next)) continue;
+			jumps--;
+			Vec3 a = from.getBoundingBox().getCenter();
+			Vec3 b = next.getBoundingBox().getCenter();
+			for (double t = 0; t <= 1; t += 0.08) sparks(level, a.lerp(b, t));
+			Combat.burn(next, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage));
+		}
+	}
+
+	private static void sparks(ServerLevel level, Vec3 at) {
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0.02);
+	}
+
+	private static final class Throw extends PlayerAbility {
+		Throw() {
+			super(THROW, PATH, stamina(20f, 20));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return wields(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			InteractionHand hand = SoldierAbilities.handHolding(player, Phase1Items.MJOLNIR);
+			ThrownMjolnir thrown = new ThrownMjolnir(level, player, player.getItemInHand(hand).copy());
+			thrown.configure(HeroPowers.damage(player, PATH, 10f), 0);
+			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.8f, 0.1f);
+			player.setItemInHand(hand, ItemStack.EMPTY);
+			level.addFreshEntity(thrown);
+			return true;
+		}
+	}
+
+	/** Calls lightning on the block or enemy looked at. */
+	private static final class Strike extends PlayerAbility {
+		Strike() {
+			super(STRIKE, PATH, stamina(30f, 50));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return wields(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			Vec3 end = Combat.lookEnd(player, STRIKE_RANGE);
+			List<LivingEntity> aimed = Combat.alongBeam(player, end, 0.6);
+			bolt(player, level, aimed.isEmpty() ? end : aimed.getFirst().position(), 10f, e -> false);
+			return true;
+		}
+	}
+
+	/** Spin the hammer, let go, hold on. */
+	private static final class Flight extends PlayerAbility {
+		Flight() {
+			super(FLIGHT, PATH, stamina(25f, 25));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return wields(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			player.setDeltaMovement(player.getLookAngle().scale(1.9).add(0, 0.35, 0));
+			player.syncVelocity = true; // also tells the player himself, who owns his own movement
+			FallGuard.protect(player, 100);
+			return true;
+		}
+	}
+
+	/** Hold to gather the storm (1 s), then a bolt on a nearby enemy every quarter second. */
+	private static final class Storm extends PlayerAbility.Channeled {
+		private static final double RADIUS = 18;
+
+		Storm() {
+			super(STORM, PATH, stamina(30f, 400), stamina(0.9f, 0), 20, 90);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return wields(player);
+		}
+
+		@Override
+		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
+			if (tick % 5 != 1) return true;
+			List<LivingEntity> near = Combat.inRadius(player, player.position(), RADIUS).stream()
+					.filter(e -> e instanceof net.minecraft.world.entity.monster.Enemy).toList();
+			Vec3 at;
+			if (near.isEmpty()) {
+				double angle = level.getRandom().nextDouble() * Math.PI * 2;
+				double distance = 5 + level.getRandom().nextDouble() * (RADIUS - 6);
+				int x = (int) Math.floor(player.getX() + Math.cos(angle) * distance);
+				int z = (int) Math.floor(player.getZ() + Math.sin(angle) * distance);
+				at = new Vec3(x + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
+			} else {
+				at = near.get(level.getRandom().nextInt(near.size())).position();
+			}
+			// Nobody aims a storm: villagers, golems and pets are spared.
+			bolt(player, level, at, 8f, e -> !(e instanceof net.minecraft.world.entity.monster.Enemy));
+			return true;
+		}
+	}
+}

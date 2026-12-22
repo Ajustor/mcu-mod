@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:power_orb"
+  ],
+  "result": {
+    "id": "mcu:power_stone"
+  }
+}

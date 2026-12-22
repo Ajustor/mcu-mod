@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.mcumod.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ArmorSlotMixin",
+		"EquippableMixin",
+		"ItemEntityMixin",
+		"LivingEntityMixin",
+		"ServerLevelMixin",
+		"ChunkMapMixin",
+		"TrackedEntityMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

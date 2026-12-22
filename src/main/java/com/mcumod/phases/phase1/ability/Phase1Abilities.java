@@ -1,0 +1,134 @@
+package com.mcumod.phases.phase1.ability;
+
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityCaster;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SkillNode;
+import com.mcumod.core.progression.SkillNode.Passive;
+import com.mcumod.core.progression.SkillTree;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * Phase 1 abilities, their skill trees, and what each key does by default (when the player assigned nothing to it):
+ * Hulk &gt; item in hand &gt; worn suit &gt; innate powers.
+ */
+public final class Phase1Abilities {
+
+	/** Priority of Phase 1 suit providers. Later phases use higher numbers to override. */
+	public static final int SUIT_PRIORITY = 100;
+	private static final int INNATE_PRIORITY = 50;
+	private static final int HELD_PRIORITY = 200;
+	private static final int TRANSFORMED_PRIORITY = 1000;
+
+	private Phase1Abilities() {
+	}
+
+	public static void register() {
+		var registry = McuCore.ABILITIES;
+		IronManAbilities.register(registry);
+		SoldierAbilities.register(registry);
+		ThorAbilities.register(registry);
+		HulkAbilities.register(registry);
+		registry.register(new TesseractBlink());
+
+		provide(TRANSFORMED_PRIORITY, AbilitySource.INNATE, slot -> player -> !HulkAbilities.isHulk(player) ? null : switch (slot) {
+			case PRIMARY -> HulkAbilities.CLAP;
+			case SECONDARY -> HulkAbilities.SMASH;
+			case UTILITY -> HulkAbilities.LEAP;
+			case ULTIMATE -> HulkAbilities.TRANSFORM;
+			default -> null;
+		});
+		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player -> !ThorAbilities.wields(player) ? null : switch (slot) {
+			case PRIMARY -> ThorAbilities.STRIKE;
+			case SECONDARY -> ThorAbilities.THROW;
+			case UTILITY -> ThorAbilities.FLIGHT;
+			case ULTIMATE -> ThorAbilities.STORM;
+			default -> null;
+		});
+		provide(HELD_PRIORITY, AbilitySource.RELIC, slot -> player -> slot == ActionSlot.UTILITY
+				&& SoldierAbilities.handHolding(player, Phase1Blocks.TESSERACT_ITEM) != null ? TesseractBlink.ID : null);
+		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player ->
+				SoldierAbilities.handHolding(player, Phase1Items.VIBRANIUM_SHIELD) == null ? null : switch (slot) {
+					case SECONDARY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.SLAM : null;
+					default -> null;
+				});
+		provide(SUIT_PRIORITY, AbilitySource.SUIT, slot -> player -> suitGrant(player, slot).orElse(null));
+		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
+			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
+			case ULTIMATE -> HeroPowers.has(player, HulkAbilities.PATH) ? HulkAbilities.TRANSFORM : null;
+			default -> null;
+		});
+		skillTrees();
+	}
+
+	private static void provide(int priority, AbilitySource source, Function<ActionSlot, Function<Player, AbilityId>> rule) {
+		McuCore.INPUT_ROUTER.register(priority, (AbilityCaster caster, ActionSlot slot) -> caster.handle(Player.class)
+				.map(player -> rule.apply(slot).apply(player))
+				.map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	/** What the worn suit pieces put on this key. */
+	private static Optional<AbilityId> suitGrant(Player player, ActionSlot slot) {
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (!(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn)) continue;
+			Optional<AbilityId> grant = worn.suit().grant(piece, slot);
+			if (grant.isPresent()) return grant;
+		}
+		return Optional.empty();
+	}
+
+	private static void skillTrees() {
+		String iron = HeroPath.register(new HeroPath(IronManAbilities.PATH, 0xFFE4C078)).id();
+		add(SkillNode.ability(IronManAbilities.REPULSOR, iron, 0, 0, 0, 1));
+		add(SkillNode.ability(IronManAbilities.HOVER, iron, 0, 1, 0, 1));
+		add(SkillNode.ability(IronManAbilities.FLAMETHROWER, iron, 0, 2, 0, 1));
+		add(SkillNode.passive("repulsor_power", iron, 1, 0, 2, 3, Passive.DAMAGE, 0.15f, "repulsor_shot"));
+		add(SkillNode.passive("suit_cooling", iron, 1, 1, 2, 3, Passive.HEAT, 0.15f, "hover_assist"));
+		add(SkillNode.ability(IronManAbilities.ROCKET_JUMP, iron, 1, 2, 1, 2, "flamethrower"));
+		add(SkillNode.ability(IronManAbilities.MISSILES, iron, 2, 0, 1, 3, "repulsor_power"));
+		add(SkillNode.passive("arc_efficiency", iron, 2, 1, 4, 3, Passive.COST, 0.1f, "suit_cooling"));
+		add(SkillNode.ability(IronManAbilities.UNIBEAM, iron, 3, 0, 2, 5, "micro_missiles"));
+		add(SkillNode.passive("combat_systems", iron, 3, 1, 6, 3, Passive.COOLDOWN, 0.1f, "arc_efficiency"));
+
+		String soldier = HeroPath.register(new HeroPath(SoldierAbilities.PATH, 0xFF5B86C9)).id();
+		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1));
+		add(SkillNode.ability(SoldierAbilities.CHARGE, soldier, 0, 1, 1, 1));
+		add(SkillNode.passive(SoldierAbilities.RICOCHET, soldier, 1, 0, 2, 3, Passive.SPECIAL, 1f, "shield_throw_basic"));
+		add(SkillNode.passive("soldier_endurance", soldier, 1, 1, 3, 3, Passive.COST, 0.1f, "soldier_charge"));
+		add(SkillNode.ability(SoldierAbilities.SLAM, soldier, 2, 0, 2, 4, SoldierAbilities.RICOCHET));
+		add(SkillNode.passive("soldier_strength", soldier, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "soldier_endurance"));
+
+		String thor = HeroPath.register(new HeroPath(ThorAbilities.PATH, 0xFFBFD8FF)).id();
+		add(SkillNode.ability(ThorAbilities.THROW, thor, 0, 0, 0, 1));
+		add(SkillNode.ability(ThorAbilities.STRIKE, thor, 0, 1, 0, 1));
+		add(SkillNode.ability(ThorAbilities.FLIGHT, thor, 1, 0, 1, 2, "mjolnir_throw"));
+		add(SkillNode.passive(ThorAbilities.CHAIN, thor, 1, 1, 2, 3, Passive.SPECIAL, 1f, "lightning_strike"));
+		add(SkillNode.passive("asgardian_might", thor, 2, 0, 4, 2, Passive.SPECIAL, 1f, "hammer_flight"));
+		add(SkillNode.ability(ThorAbilities.STORM, thor, 2, 1, 2, 5, ThorAbilities.CHAIN));
+		add(SkillNode.passive("storm_lord", thor, 3, 1, 6, 3, Passive.DAMAGE, 0.15f, "thunderstorm"));
+
+		String hulk = HeroPath.register(new HeroPath(HulkAbilities.PATH, 0xFF7CC25A)).id();
+		add(SkillNode.ability(HulkAbilities.TRANSFORM, hulk, 0, 0, 0, 1));
+		add(SkillNode.ability(HulkAbilities.CLAP, hulk, 0, 1, 0, 1));
+		add(SkillNode.ability(HulkAbilities.LEAP, hulk, 1, 0, 1, 1, "hulk_transform"));
+		add(SkillNode.ability(HulkAbilities.SMASH, hulk, 1, 1, 2, 4, "thunderclap"));
+		add(SkillNode.passive("rage_control", hulk, 2, 0, 3, 3, Passive.COST, 0.12f, "hulk_leap"));
+		add(SkillNode.passive("hulk_might", hulk, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "ground_smash"));
+	}
+
+	private static void add(SkillNode node) {
+		SkillTree.register(node);
+	}
+}

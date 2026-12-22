@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:power_orb"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.power_orb.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:power_orb"
+    },
+    "title": {
+      "translate": "advancements.mcu.power_orb.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

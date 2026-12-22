@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mcu:block/vibranium_ore"
+    }
+  }
+}
