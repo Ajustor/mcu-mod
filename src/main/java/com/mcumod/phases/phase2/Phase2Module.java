@@ -21,6 +21,7 @@ import com.mcumod.core.portal.PortalWorlds;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.DarkMonolithFeature;
@@ -59,6 +60,7 @@ public final class Phase2Module implements PhaseModule {
 	@Override
 	public void register() {
 		Phase2Items.bootstrap();
+		Gear.register();
 		Phase2Entities.bootstrap();
 		Phase2Abilities.register();
 		MirrorDimension.register();

@@ -100,6 +100,19 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> HERO_FLIGHT = AttachmentRegistry.create(McuMod.id("hero_flight"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** Hammers standing somewhere, kept on the overworld for the whole server. Saved, server-only. */
+	public static final AttachmentType<HammerPlaces> HAMMERS = AttachmentRegistry.create(McuMod.id("hammers"),
+			b -> b.persistent(HammerPlaces.CODEC));
+
+	/** The player's hammer is out of their hands and would come if called. For their own keys; never saved. */
+	public static final AttachmentType<Boolean> HAMMER_AWAY = AttachmentRegistry.create(McuMod.id("hammer_away"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+
+	/** Hero equipment slots, without the reactor (that one is the Iron Man path). Only their owner needs them. */
+	public static final AttachmentType<GearContents> GEAR = AttachmentRegistry.create(McuMod.id("gear"),
+			b -> b.persistent(GearContents.CODEC).copyOnDeath()
+					.syncWith(GearContents.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

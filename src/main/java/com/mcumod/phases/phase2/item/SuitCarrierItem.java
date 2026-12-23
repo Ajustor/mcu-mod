@@ -9,6 +9,7 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.phases.phase2.gear.Gear;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -47,12 +48,14 @@ public class SuitCarrierItem extends Item {
 		return carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().findAny().isPresent();
 	}
 
-	/** First carrier like that: in the hands, then anywhere in the inventory. */
+	/** First carrier like that: in the hands, worn, then anywhere in the inventory. */
 	public static ItemStack find(Player player, Predicate<ItemStack> which) {
 		for (InteractionHand hand : InteractionHand.values()) {
 			ItemStack held = player.getItemInHand(hand);
 			if (held.getItem() instanceof SuitCarrierItem && which.test(held)) return held;
 		}
+		ItemStack worn = Gear.find(player, s -> s.getItem() instanceof SuitCarrierItem && which.test(s));
+		if (!worn.isEmpty()) return worn;
 		return player.getInventory().getNonEquipmentItems().stream()
 				.filter(s -> s.getItem() instanceof SuitCarrierItem && which.test(s)).findFirst().orElse(ItemStack.EMPTY);
 	}
@@ -66,7 +69,10 @@ public class SuitCarrierItem extends Item {
 	/** Puts the suit on or stores it. False, with a word to the player, when neither can be done. */
 	public static boolean toggle(ServerPlayer player, ItemStack carrier) {
 		if (!(carrier.getItem() instanceof SuitCarrierItem item) || player.getCooldowns().isOnCooldown(carrier)) return false;
+		ItemStack before = carrier.copy();
+		boolean isWorn = !player.getInventory().contains(s -> s == carrier);
 		boolean done = isLoaded(carrier) ? item.deploy(player, carrier) : item.store(player, carrier);
+		if (done && isWorn) Gear.replace(player, before, carrier);
 		if (done) player.getCooldowns().addCooldown(carrier, COOLDOWN);
 		return done;
 	}

@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase1.entity;
 
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.ability.HammerCall;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.ability.Worthiness;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -56,6 +57,7 @@ public class RestingMjolnir extends Entity {
 		hammer.setDeltaMovement(item.getDeltaMovement());
 		item.discard();
 		level.addFreshEntity(hammer);
+		HammerCall.rests(hammer, level);
 	}
 
 	public ItemStack getItem() {
@@ -81,6 +83,8 @@ public class RestingMjolnir extends Entity {
 			}
 			return;
 		}
+		if (tickCount % 20 == 1) HammerCall.rests(this, (ServerLevel) level());
+		if (getY() < level().getMinY() - 60) return; // lost in the void, where its owner can still call it
 		double fall = getDeltaMovement().y;
 		setDeltaMovement(getDeltaMovement().add(0, -0.08, 0));
 		move(MoverType.SELF, getDeltaMovement());
@@ -106,6 +110,7 @@ public class RestingMjolnir extends Entity {
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		ItemStack hammer = getItem().copy();
+		HammerCall.claim(hammer, player);
 		discard();
 		if (player.getItemInHand(hand).isEmpty()) player.setItemInHand(hand, hammer);
 		else player.getInventory().placeItemBackInInventory(hammer, Prediction.SERVER_ONLY);
@@ -124,6 +129,16 @@ public class RestingMjolnir extends Entity {
 	@Override
 	public boolean isPickable() {
 		return !isRemoved();
+	}
+
+	@Override
+	protected void onBelowWorld() {
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		super.remove(reason);
+		if (reason.shouldDestroy() && level() instanceof ServerLevel level) HammerCall.gone(getUUID(), level.getServer());
 	}
 
 	/** Blows go through: nothing moves it, nothing breaks it. */

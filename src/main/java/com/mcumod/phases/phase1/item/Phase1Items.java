@@ -113,6 +113,11 @@ public final class Phase1Items {
 	public static final DataComponentType<Boolean> SPENT_LASERS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			McuMod.id("spent_lasers"), DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+	/** The last worthy player who carried this Mjolnir: they can call it. */
+	public static final DataComponentType<java.util.UUID> HAMMER_OWNER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			McuMod.id("hammer_owner"), DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC)
+					.networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
+
 	static {
 		SuitParts.register();
 	}

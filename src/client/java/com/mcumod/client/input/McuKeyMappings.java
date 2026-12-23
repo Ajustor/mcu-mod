@@ -1,5 +1,6 @@
 package com.mcumod.client.input;
 
+import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -25,7 +26,7 @@ import net.minecraft.client.KeyMapping;
 
 /**
  * One key per {@link ActionSlot}, plus the skill screen. Keys only send intent (pressed / released); the server
- * decides which ability that means. Defaults: R G V Z, then B N H J, and K for the skills (rebindable in Controls).
+ * decides which ability that means. Defaults: R G V Z, then B N H J, K for the skills and I for the equipment (rebindable in Controls).
  */
 public final class McuKeyMappings {
 
@@ -33,6 +34,7 @@ public final class McuKeyMappings {
 	private static final Map<ActionSlot, KeyMapping> KEYS = new EnumMap<>(ActionSlot.class);
 	private static final Set<ActionSlot> HELD = EnumSet.noneOf(ActionSlot.class);
 	private static KeyMapping skills;
+	private static KeyMapping gear;
 
 	private McuKeyMappings() {
 	}
@@ -47,6 +49,7 @@ public final class McuKeyMappings {
 		bind(ActionSlot.SLOT_7, InputConstants.KEY_H);
 		bind(ActionSlot.SLOT_8, InputConstants.KEY_J);
 		skills = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.skills", InputConstants.KEY_K, CATEGORY));
+		gear = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.gear", InputConstants.KEY_I, CATEGORY));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) {
@@ -65,6 +68,7 @@ public final class McuKeyMappings {
 				if (!key.isDown() && HELD.remove(slot)) ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
 			});
 			while (skills.consumeClick()) client.setScreenAndShow(new SkillScreen());
+			while (gear.consumeClick()) GearScreen.open();
 		});
 	}
 
@@ -72,7 +76,7 @@ public final class McuKeyMappings {
 	private static boolean opensParts(Player player, ActionSlot slot) {
 		if (!player.isShiftKeyDown() || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
 		PlayerCaster caster = new PlayerCaster(player);
-		return caster.assigned(slot).or(() -> McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability)).filter(SuitCall.ID::equals).isPresent()
+		return McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).filter(SuitCall.ID::equals).isPresent()
 				&& !(ModularSuit.worn(player).isEmpty() && ModularSuit.near(player).isEmpty() && ModularSuit.coming(player).isEmpty());
 	}
 
@@ -82,6 +86,10 @@ public final class McuKeyMappings {
 
 	public static KeyMapping skillsKey() {
 		return skills;
+	}
+
+	public static KeyMapping gearKey() {
+		return gear;
 	}
 
 	private static void bind(ActionSlot slot, int key) {

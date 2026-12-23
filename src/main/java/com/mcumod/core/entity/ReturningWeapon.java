@@ -164,6 +164,11 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		needsSync = true;
 	}
 
+	/** Called back by its owner: from here, straight to their hand. */
+	public void comeBack() {
+		startReturn();
+	}
+
 	private void startReturn() {
 		if (isReturning()) return;
 		entityData.set(RETURNING, true);

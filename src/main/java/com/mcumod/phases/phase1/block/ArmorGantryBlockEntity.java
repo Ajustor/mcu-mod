@@ -122,6 +122,14 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	/** Wears something the reactor powers. */
+	public static boolean needsReactor(Player player) {
+		for (SuitPiece p : SuitPiece.values()) {
+			if (player.getItemBySlot(slotOf(p)).getItem() instanceof MarkSuitPieceItem) return true;
+		}
+		return false;
+	}
+
 	/**
 	 * Takes the arc reactor out of the player's chest and gives the item back. Refused while a sequence runs or
 	 * while the player wears any suit piece that depends on it (Mark pieces or the prototype harness).
@@ -129,9 +137,7 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 	public boolean tryRemoveReactor(ServerPlayer player) {
 		if (sequence.isRunning()) return false;
 		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) return false;
-		for (SuitPiece p : SuitPiece.values()) {
-			if (player.getItemBySlot(slotOf(p)).getItem() instanceof MarkSuitPieceItem) return false;
-		}
+		if (needsReactor(player)) return false;
 		player.setAttached(McuAttachments.HERO_PROFILE,
 				player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).without(HeroProfile.IRON_MAN));
 		player.getInventory().placeItemBackInInventory(new ItemStack(Phase1Items.ARC_REACTOR), Prediction.SERVER_ONLY);

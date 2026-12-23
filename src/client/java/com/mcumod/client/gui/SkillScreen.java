@@ -11,11 +11,13 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -29,8 +31,9 @@ import net.minecraft.sounds.SoundEvents;
 
 /**
  * Skill trees and key assignment. One tab per path the player has: nothing is shown of the other heroes, and someone
- * without any power is told they are an ordinary human. Click a node to learn it. To put an ability on a key: hover
- * it and press the key, or click it then click one of the eight slots. Right-click a slot to free it.
+ * without any power is told they are an ordinary human. Click a node to learn it. To put an ability on a key: drag it there,
+ * click it then the slot (in any order), or point at it and press the key. That goes for the slots too, and for what the
+ * equipment offers without a key (right-hand column). Right-click a slot to free it.
  * Everything shown comes from synced attachments; clicks are only requests to the server.
  */
 public class SkillScreen extends Screen {
@@ -44,8 +47,12 @@ public class SkillScreen extends Screen {
 	private static String lastPath;
 
 	private String path;
-	/** Ability picked up with a click, waiting for a slot. */
+	/** Ability picked up, waiting for a slot. */
 	private AbilityId picked;
+	/** Slot it was taken from, if any. */
+	private ActionSlot pickedFrom;
+	/** Empty slot clicked first, waiting for an ability. */
+	private ActionSlot waiting;
 
 	public SkillScreen() {
 		super(Component.translatable("screen.mcu.skills"));
@@ -68,14 +75,20 @@ public class SkillScreen extends Screen {
 		List<HeroPath> paths = paths();
 		if (paths.stream().noneMatch(p -> p.id().equals(path))) {
 			path = paths.isEmpty() ? null : paths.getFirst().id();
-			picked = null;
+			letGo();
 		}
 	}
 
 	public void select(String newPath) {
 		path = newPath;
 		lastPath = newPath;
+		letGo();
+	}
+
+	private void letGo() {
 		picked = null;
+		pickedFrom = null;
+		waiting = null;
 	}
 
 	// ------------------------------------------------------------------------------------------------ layout
@@ -131,6 +144,50 @@ public class SkillScreen extends Screen {
 		return null;
 	}
 
+	/** Middle of a skill of the open tab, on the screen. */
+	public int[] centre(String skill) {
+		SkillNode node = SkillTree.get(skill);
+		return new int[]{nodeX(node) + NODE / 2, nodeY(node) + NODE / 2};
+	}
+
+	public int[] centre(ActionSlot slot) {
+		return new int[]{slotX(slot) + SLOT / 2, slotY() + SLOT / 2};
+	}
+
+	/** On no key: what the player's choices pushed aside, and what is in no skill tree to be taken from. */
+	private List<AbilityId> spare() {
+		LocalPlayer player = minecraft.player;
+		if (player == null) return List.of();
+		PlayerCaster caster = new PlayerCaster(player);
+		Set<AbilityId> spare = McuCore.INPUT_ROUTER.withoutKey(caster);
+		for (AbilityId offered : McuCore.INPUT_ROUTER.offers(caster)) if (SkillTree.forAbility(offered) == null) spare.add(offered);
+		for (ActionSlot slot : ActionSlot.values()) carried(player, slot).ifPresent(spare::remove);
+		return spare.stream().limit(5).toList();
+	}
+
+	private int spareX() {
+		return left() + panelWidth() - NODE - 6;
+	}
+
+	private int spareY(int index) {
+		return top() + TAB_H + 30 + index * (NODE + 3);
+	}
+
+	private AbilityId spareAt(double mx, double my) {
+		List<AbilityId> spare = spare();
+		for (int i = 0; i < spare.size(); i++) if (inside(mx, my, spareX(), spareY(i), NODE, NODE)) return spare.get(i);
+		return null;
+	}
+
+	/** The ability under the pointer that could go on a key: a learned skill, a slot, or something without a key. */
+	private AbilityId abilityAt(double mx, double my) {
+		SkillNode node = nodeAt(mx, my);
+		if (node != null) return canAssign(node) ? node.ability() : null;
+		ActionSlot slot = slotAt(mx, my);
+		if (slot != null) return carried(minecraft.player, slot).orElse(null);
+		return spareAt(mx, my);
+	}
+
 	private int tabWidth() {
 		return Math.min(110, panelWidth() / Math.max(1, paths().size()));
 	}
@@ -167,16 +224,36 @@ public class SkillScreen extends Screen {
 		for (SkillNode node : SkillTree.ofPath(path)) node(g, player, progress, node, current.color());
 		slots(g, player, mouseX, mouseY);
 
+		List<AbilityId> spare = spare();
+		for (int i = 0; i < spare.size(); i++) {
+			g.fill(spareX(), spareY(i), spareX() + NODE, spareY(i) + NODE, 0xFF2A2320);
+			g.outline(spareX(), spareY(i), NODE, NODE, 0xFFC98A3A);
+			HeroHud.icon(g, spare.get(i), spareX() + 4, spareY(i) + 4, 0xFFFFFFFF);
+		}
+		AbilityId loose = spareAt(mouseX, mouseY);
+		if (loose != null && picked == null) {
+			g.setComponentTooltipForNextFrame(font, List.of(Component.translatable("skill.mcu." + loose.path()),
+					Component.translatable("screen.mcu.no_key").withStyle(ChatFormatting.GOLD)), mouseX, mouseY);
+		}
+
 		if (picked != null) HeroHud.icon(g, picked, mouseX - 8, mouseY - 8, 0xFFFFFFFF);
 		SkillNode hovered = nodeAt(mouseX, mouseY);
 		if (hovered != null && picked == null) g.setComponentTooltipForNextFrame(font, tooltip(player, progress, hovered), mouseX, mouseY);
 		ActionSlot slot = slotAt(mouseX, mouseY);
 		if (slot != null && picked == null) {
 			List<Component> lines = new ArrayList<>();
-			lines.add(new PlayerCaster(player).assigned(slot)
-					.map(ability -> Component.translatable("skill.mcu." + ability.path()))
-					.orElseGet(() -> Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.GRAY)));
-			carried(player, slot).ifPresent(ability -> lines.add(Component.translatable("skill.mcu." + ability.path() + ".desc").withStyle(ChatFormatting.GRAY)));
+			Optional<AbilityId> carried = carried(player, slot);
+			carried.ifPresent(ability -> {
+				lines.add(Component.translatable("skill.mcu." + ability.path()));
+				lines.add(Component.translatable("skill.mcu." + ability.path() + ".desc").withStyle(ChatFormatting.GRAY));
+			});
+			if (new PlayerCaster(player).assigned(slot).isEmpty()) {
+				lines.add(Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.DARK_GRAY));
+			} else if (sleeps(player, slot)) {
+				lines.add(Component.translatable("screen.mcu.slot_sleeps").withStyle(ChatFormatting.RED));
+				now(player, slot).ifPresent(ability -> lines.add(Component.translatable("screen.mcu.slot_meanwhile",
+						Component.translatable("skill.mcu." + ability.path())).withStyle(ChatFormatting.GRAY)));
+			}
 			g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
 		}
 	}
@@ -256,18 +333,28 @@ public class SkillScreen extends Screen {
 		for (ActionSlot slot : ActionSlot.values()) {
 			int x = slotX(slot), y = slotY();
 			g.fill(x, y, x + SLOT, y + SLOT, 0xFF171B1F);
-			g.outline(x, y, SLOT, SLOT, slotAt(mouseX, mouseY) == slot ? 0xFFFFFFFF : 0xFF4A5056);
+			g.outline(x, y, SLOT, SLOT, slot == waiting ? 0xFF5FE6FF : slotAt(mouseX, mouseY) == slot ? 0xFFFFFFFF : sleeps(player, slot) ? 0xFF8A3A3A : 0xFF4A5056);
 			boolean chosen = new PlayerCaster(player).assigned(slot).isPresent();
-			carried(player, slot).ifPresent(ability -> HeroHud.icon(g, ability, x + 4, y + 4, chosen ? 0xFFFFFFFF : 0xFF8A8A8A));
+			carried(player, slot).ifPresent(ability -> HeroHud.icon(g, ability, x + 4, y + 4, sleeps(player, slot) ? 0xFF6A5050 : chosen ? 0xFFFFFFFF : 0xFFB0B0B0));
 			String key = McuKeyMappings.key(slot).getTranslatedKeyMessage().getString();
 			g.centeredText(font, font.plainSubstrByWidth(key, SLOT + 4), x + SLOT / 2, y + SLOT + 2, 0xFFE0E0E0);
 		}
 	}
 
-	/** What the key does right now: the player's choice, or else whatever the worn suit or held item puts there. */
+	/** The player's choice, or else whatever the worn suit or held item puts there. */
 	private static Optional<AbilityId> carried(LocalPlayer player, ActionSlot slot) {
-		PlayerCaster caster = new PlayerCaster(player);
-		return caster.assigned(slot).or(() -> McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability));
+		return new PlayerCaster(player).assigned(slot).or(() -> now(player, slot));
+	}
+
+	/** What the key does right now. */
+	private static Optional<AbilityId> now(LocalPlayer player, ActionSlot slot) {
+		return McuCore.INPUT_ROUTER.resolve(new PlayerCaster(player), slot).map(AbilityProvider.Grant::ability);
+	}
+
+	/** The player's choice needs gear they do not have on. */
+	private static boolean sleeps(LocalPlayer player, ActionSlot slot) {
+		Optional<AbilityId> chosen = new PlayerCaster(player).assigned(slot);
+		return chosen.isPresent() && !chosen.equals(now(player, slot));
 	}
 
 	private List<Component> tooltip(LocalPlayer player, HeroProgress progress, SkillNode node) {
@@ -303,11 +390,34 @@ public class SkillScreen extends Screen {
 			click(1f);
 			return true;
 		}
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) { // a key can be a mouse button
+			AbilityId pointed = picked != null ? picked : abilityAt(mx, my);
+			for (ActionSlot slot : ActionSlot.values()) {
+				if (pointed == null || !McuKeyMappings.key(slot).matchesMouse(event)) continue;
+				assign(slot, pointed.toString());
+				return true;
+			}
+			return super.mouseClicked(event, doubled);
+		}
 		ActionSlot slot = slotAt(mx, my);
 		if (slot != null) {
-			if (event.button() == 1) assign(slot, "");
-			else if (picked != null) assign(slot, picked.toString());
-			picked = null;
+			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+				assign(slot, "");
+			} else if (picked != null) {
+				if (slot == pickedFrom) letGo();
+				else assign(slot, picked.toString());
+			} else {
+				ActionSlot before = waiting;
+				letGo();
+				Optional<AbilityId> there = carried(minecraft.player, slot);
+				if (there.isPresent()) pick(there.get(), slot);
+				else if (before != slot) waiting = slot;
+			}
+			return true;
+		}
+		AbilityId spare = spareAt(mx, my);
+		if (spare != null) {
+			take(spare);
 			return true;
 		}
 		SkillNode node = nodeAt(mx, my);
@@ -316,12 +426,11 @@ public class SkillScreen extends Screen {
 				send(SkillActionPayload.BUY, node.id(), 0);
 				click(1.4f);
 			} else if (canAssign(node)) {
-				picked = node.ability();
-				click(1.2f);
+				take(node.ability());
 			}
 			return true;
 		}
-		picked = null;
+		letGo();
 		if (onRespec(mx, my)) {
 			send(SkillActionPayload.RESPEC, path, 0);
 			click(0.7f);
@@ -330,18 +439,42 @@ public class SkillScreen extends Screen {
 		return super.mouseClicked(event, doubled);
 	}
 
+	/** Dropped on a slot. */
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		ActionSlot slot = slotAt(event.x(), event.y());
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && picked != null && slot != null && slot != pickedFrom) {
+			assign(slot, picked.toString());
+			return true;
+		}
+		return super.mouseReleased(event);
+	}
+
+	/** An ability was clicked: for the slot that waits for one, or to be carried to a slot. */
+	private void take(AbilityId ability) {
+		if (waiting != null) assign(waiting, ability.toString());
+		else pick(ability, null);
+	}
+
+	private void pick(AbilityId ability, ActionSlot from) {
+		letGo();
+		picked = ability;
+		pickedFrom = from;
+		click(1.2f);
+	}
+
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (McuKeyMappings.skillsKey().matches(event)) {
 			onClose();
 			return true;
 		}
-		SkillNode hovered = nodeAt(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
+		AbilityId pointed = picked != null ? picked : abilityAt(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
 				minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
-		if (hovered != null && canAssign(hovered)) {
+		if (pointed != null) {
 			for (ActionSlot slot : ActionSlot.values()) {
 				if (!McuKeyMappings.key(slot).matches(event)) continue;
-				assign(slot, hovered.ability().toString());
+				assign(slot, pointed.toString());
 				return true;
 			}
 		}
@@ -354,6 +487,7 @@ public class SkillScreen extends Screen {
 
 	private void assign(ActionSlot slot, String ability) {
 		send(SkillActionPayload.ASSIGN, ability, slot.ordinal());
+		letGo();
 		click(1f);
 	}
 

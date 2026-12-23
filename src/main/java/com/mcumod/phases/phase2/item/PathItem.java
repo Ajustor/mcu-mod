@@ -18,6 +18,10 @@ public class PathItem extends Item {
 		this.path = path;
 	}
 
+	public String path() {
+		return path;
+	}
+
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (HeroPowers.has(player, path)) return InteractionResult.PASS;

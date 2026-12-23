@@ -68,7 +68,7 @@ public final class SuitCall extends PlayerAbility {
 			return true;
 		}
 		if (wears(player, Phase2Suits.MARK_43)) {
-			ItemStack beacon = player.getMainHandItem();
+			ItemStack beacon = player.isShiftKeyDown() ? SuitCarrierItem.find(player, s -> s.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(s)) : player.getMainHandItem();
 			if (beacon.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(beacon)) return SuitCarrierItem.toggle(player, beacon);
 			if (MirrorDimension.isMirror(level)) return false; // the suit would be left behind
 			SuitSentry.stepOut(level, player);

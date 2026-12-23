@@ -66,6 +66,16 @@ final class McuTranslations {
 		for (int i = 5; i <= 8; i++) add("key.mcu.slot_" + i, "Ability slot " + i, "Emplacement de capacité " + i);
 		add("key.mcu.skills", "Skills screen", "Écran des compétences");
 
+		add("key.mcu.gear", "Hero equipment", "Équipement de héros");
+		add("screen.mcu.gear", "Equipment", "Équipement");
+		add("screen.mcu.gear_button", "Hero equipment", "Équipement de héros");
+		add("gear.mcu.neck", "Neck", "Cou");
+		add("gear.mcu.reactor", "Chest", "Poitrine");
+		add("gear.mcu.wrists", "Wrists", "Poignets");
+		add("gear.mcu.finger", "Finger", "Doigt");
+		add("gear.mcu.badge", "Badge", "Insigne");
+		add("gear.mcu.hands", "Hands", "Mains");
+		add("gear.mcu.belt_1", "Belt", "Ceinture");
 		add("screen.mcu.skills", "Skills", "Compétences");
 		add("screen.mcu.human", "You are an ordinary human", "Vous êtes un simple humain");
 		add("screen.mcu.human_hint", "Find what will make you a hero", "Trouvez ce qui fera de vous un héros");
@@ -74,7 +84,10 @@ final class McuTranslations {
 		add("screen.mcu.cost", "Cost: %s point(s) — level %s", "Coût : %s point(s) — niveau %s");
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
 		add("screen.mcu.assign_tip", "Press a key to assign it", "Appuyez sur une touche pour l'y mettre");
-		add("screen.mcu.assign_hint", "Click a skill then a slot — right-click to clear", "Cliquez une compétence puis une case — clic droit pour vider");
+		add("screen.mcu.assign_hint", "Drag a skill onto a key, or point at it and press the key", "Glissez une compétence sur une touche, ou visez-la et appuyez sur la touche");
+		add("screen.mcu.no_key", "On no key: drag it onto one", "Sur aucune touche : glissez-la sur l'une d'elles");
+		add("screen.mcu.slot_sleeps", "Needs other gear than what you have on", "Demande un autre équipement que le vôtre");
+		add("screen.mcu.slot_meanwhile", "Meanwhile: %s", "En attendant : %s");
 		add("screen.mcu.slot_auto", "Automatic: follows your equipment", "Automatique : suit votre équipement");
 
 		add("message.mcu.path_unlocked", "New path: %s", "Nouvelle voie : %s");
@@ -83,8 +96,10 @@ final class McuTranslations {
 		add("message.mcu.worthy", "You are worthy.", "Vous en êtes digne.");
 		add("message.mcu.unworthy", "You are no longer worthy.", "Vous n'êtes plus digne.");
 		add("message.mcu.not_worthy", "It will not move. Prove your worth by fighting monsters", "Il ne bouge pas. Prouvez votre valeur en combattant des monstres");
+		add("message.mcu.hammer_silent", "Mjolnir does not answer", "Mjolnir ne répond pas");
 		add("message.mcu.hulk_armor", "No armour can hold this", "Aucune armure ne résisterait");
 		add("message.mcu.hulk_calm", "Not angry enough", "Pas assez en colère");
+		add("message.mcu.cast.no_gear", "%s: needs other gear", "%s : il faut un autre équipement");
 		add("message.mcu.cast.locked", "Skill not learned yet", "Compétence pas encore apprise");
 		add("message.mcu.cast.not_enough_resource", "Not enough energy", "Énergie insuffisante");
 		add("message.mcu.cast.overheated", "Overheating!", "Surchauffe !");
@@ -172,7 +187,7 @@ final class McuTranslations {
 		skill("shield_slam", "Shield Slam", "Frappe au sol", "Shockwave around you", "Onde de choc autour de vous");
 		skill("soldier_strength", "Strength", "Force", "+15% damage per rank", "+15 % de dégâts par rang");
 
-		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir; press again to recall it", "Lance Mjolnir ; réappuyez pour le rappeler");
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir. When it is out of your hands, calls it from wherever it is", "Lance Mjolnir. Quand vous ne l'avez plus, l'appelle d'où qu'il soit");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
 		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The hammer pulls you along", "Le marteau vous entraîne");
 		skill("chain_lightning", "Chain Lightning", "Éclair en chaîne", "+1 extra target per rank", "+1 cible supplémentaire par rang");

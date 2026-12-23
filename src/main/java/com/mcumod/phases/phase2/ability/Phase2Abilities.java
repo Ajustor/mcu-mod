@@ -14,6 +14,7 @@ import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -66,6 +67,13 @@ public final class Phase2Abilities {
 		provide(INNATE_PRIORITY - 2, AbilitySource.INNATE, (player, slot) -> {
 			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;
 			return slot == ActionSlot.SLOT_7 ? AgentAbilities.STEALTH : null;
+		});
+		// Worn gear, on the keys nothing else uses: the skill screen puts it wherever one likes.
+		provide(INNATE_PRIORITY - 3, AbilitySource.RELIC, (player, slot) -> switch (slot) {
+			case PRIMARY -> HeroPowers.has(player, AgentAbilities.PATH) && Gear.wears(player, Phase2Items.WIDOW_BITE) ? AgentAbilities.BITE : null;
+			case UTILITY -> HeroPowers.has(player, AgentAbilities.PATH) && Gear.wears(player, Phase2Items.GRAPPLE_GUN) ? AgentAbilities.GRAPPLE : null;
+			case SLOT_8 -> HeroPowers.has(player, MysticAbilities.PATH) && Gear.wears(player, Phase2Items.EYE_OF_AGAMOTTO) ? MysticAbilities.TIME_STOP : null;
+			default -> null;
 		});
 		skillTrees();
 	}

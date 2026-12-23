@@ -53,9 +53,13 @@ public final class Worthiness {
 
 	/** Mjolnir does not stay with the unworthy: it falls at their feet. The worthy become Thor's heirs. */
 	public static void enforce(ServerPlayer player) {
-		boolean holds = player.getInventory().contains(s -> s.is(Phase1Items.MJOLNIR));
-		if (!holds) return;
+		HammerCall.update(player);
+		if (!HammerCall.carries(player)) return;
 		if (isWorthy(player)) {
+			for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+				ItemStack stack = player.getInventory().getItem(i);
+				if (stack.is(Phase1Items.MJOLNIR)) HammerCall.claim(stack, player);
+			}
 			HeroPowers.grantPath(player, ThorAbilities.PATH);
 			return;
 		}

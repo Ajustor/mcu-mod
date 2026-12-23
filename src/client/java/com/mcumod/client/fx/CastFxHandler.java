@@ -52,6 +52,7 @@ public final class CastFxHandler {
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2f, 0.8f);
 		});
 		add(ThorAbilities.THROW, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1f, 0.55f));
+		add(ThorAbilities.CALL, (level, p) -> sound(level, p, SoundEvents.TRIDENT_RETURN, 0.8f, 0.6f));
 		add(ThorAbilities.STRIKE, (level, p) -> {
 			DynamicLights.flash(Combat.lookEnd(p, 32), 15, 8);
 			for (int i = 0; i < 10; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.getRandomX(0.8), p.getEyeY() + 0.6, p.getRandomZ(0.8), 0, 0.3, 0);

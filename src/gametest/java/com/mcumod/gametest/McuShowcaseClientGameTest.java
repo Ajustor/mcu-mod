@@ -45,6 +45,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if ("gear".equals(System.getenv("MCU_SHOWCASE"))) {
+			GearScenes.run(ctx);
+			return;
+		}
+		if ("hammer".equals(System.getenv("MCU_SHOWCASE"))) {
+			HeroScenes.hammerCalls(ctx);
+			return;
+		}
 		if ("mystic".equals(System.getenv("MCU_SHOWCASE"))) {
 			int ground;
 			int failures;
@@ -86,6 +94,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 
 			if ("skills".equals(System.getenv("MCU_SHOWCASE"))) {
 				new HeroScenes(ctx, sp, ground).skillScreen();
+				return;
+			}
+			if ("assign".equals(System.getenv("MCU_SHOWCASE"))) {
+				new HeroScenes(ctx, sp, ground).assign();
 				return;
 			}
 			if ("spells".equals(System.getenv("MCU_SHOWCASE"))) {

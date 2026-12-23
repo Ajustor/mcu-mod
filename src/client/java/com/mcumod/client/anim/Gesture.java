@@ -139,7 +139,7 @@ public enum Gesture {
 		put(CIRCLE, MysticAbilities.PORTAL);
 		put(CROSS, MysticAbilities.TIME_STOP);
 		put(TEMPLE, SuitWeapons.OPEN_HELMET, Phase2SuitWeapons.INFRARED, Phase2SuitWeapons.REMOTE);
-		put(CALL, SuitCall.ID, MysticAbilities.MARK);
+		put(CALL, SuitCall.ID, ThorAbilities.CALL, MysticAbilities.MARK);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 	}
 

@@ -10,7 +10,9 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.KeyAssignment;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -33,6 +35,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SkillActionPayload.TYPE, SkillActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DestinationPayload.TYPE, DestinationPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldPayload.TYPE, PortalWorldPayload.CODEC);
@@ -45,7 +48,13 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
-			explain(player, McuCore.PIPELINE.castSlot(new ServerPlayerCaster(player), payload.slot()));
+			ServerPlayerCaster caster = new ServerPlayerCaster(player);
+			CastResult result = McuCore.PIPELINE.castSlot(caster, payload.slot());
+			if (result == CastResult.UNKNOWN_ABILITY && caster.assigned(payload.slot()).isPresent()) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.cast.no_gear",
+						Component.translatable("skill.mcu." + caster.assigned(payload.slot()).get().path())));
+			}
+			explain(player, result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) ->
 				McuCore.PIPELINE.channels().release(new ServerPlayerCaster(context.player()), payload.slot()));
@@ -54,6 +63,7 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(DestinationPayload.TYPE, (payload, context) ->
 				PortalPlaces.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> ModularSuit.toggle(context.player(), payload.part()));
+		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(PortalStepPayload.TYPE, (payload, context) ->
 				SlingPortal.stepThrough(context.player(), payload.portal(), payload.to(), payload.yaw(), payload.pitch()));
 	}
@@ -78,8 +88,10 @@ public final class McuNetworking {
 			}
 			case SkillActionPayload.ASSIGN -> {
 				if (payload.slot() < 0 || payload.slot() >= ActionSlot.values().length) return;
-				if (payload.id().isEmpty() || canAssign(player, payload.id())) {
-					after = before.assign(ActionSlot.byOrdinal(payload.slot()), payload.id());
+				ActionSlot slot = ActionSlot.byOrdinal(payload.slot());
+				if (payload.id().isEmpty()) after = before.assign(slot, "");
+				else if (canAssign(player, payload.id())) {
+					after = KeyAssignment.put(McuCore.INPUT_ROUTER, new ServerPlayerCaster(player), before, slot, AbilityId.parse(payload.id()));
 				}
 			}
 			case SkillActionPayload.RESPEC -> after = before.respec(payload.id());
@@ -89,7 +101,10 @@ public final class McuNetworking {
 		if (!after.equals(before)) player.setAttached(McuAttachments.HERO_PROGRESS, after);
 	}
 
+	/** A learned skill, or anything the equipment offers right now. */
 	private static boolean canAssign(ServerPlayer player, String abilityId) {
+		ServerPlayerCaster caster = new ServerPlayerCaster(player);
+		if (McuCore.INPUT_ROUTER.offers(caster).stream().anyMatch(offered -> offered.toString().equals(abilityId))) return true;
 		for (SkillNode node : SkillTree.all()) {
 			AbilityId ability = node.ability();
 			if (ability != null && ability.toString().equals(abilityId)) return HeroPowers.rank(player, node.id()) > 0;

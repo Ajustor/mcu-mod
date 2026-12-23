@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** Thor's powers: all need Mjolnir in hand, hence to be worthy (see {@link Worthiness}). */
+/** Thor's powers: all but calling it need Mjolnir in hand, hence to be worthy (see {@link Worthiness}). */
 public final class ThorAbilities {
 
 	public static final String PATH = "thor";
@@ -34,6 +34,8 @@ public final class ThorAbilities {
 	public static final AbilityId STRIKE = AbilityId.mcu("lightning_strike");
 	public static final AbilityId FLIGHT = AbilityId.mcu("hammer_flight");
 	public static final AbilityId STORM = AbilityId.mcu("thunderstorm");
+	/** Not cast by a key of its own: what {@link #THROW} does without the hammer. Names the gesture. */
+	public static final AbilityId CALL = AbilityId.mcu("mjolnir_call");
 	/** Passive: lightning jumps to more enemies. */
 	public static final String CHAIN = "chain_lightning";
 
@@ -92,6 +94,7 @@ public final class ThorAbilities {
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0.02);
 	}
 
+	/** Throws the hammer; without it, calls it back ({@link HammerCall}). */
 	private static final class Throw extends PlayerAbility {
 		Throw() {
 			super(THROW, PATH, stamina(20f, 20));
@@ -99,7 +102,16 @@ public final class ThorAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return wields(player);
+			return wields(player) || HammerCall.canCall(player);
+		}
+
+		/** The call is free, and does not wait for the cooldown of the throw. */
+		@Override
+		public boolean endPrevious(AbilityContext ctx) {
+			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
+			if (player == null || wields(player)) return false;
+			HammerCall.call(player);
+			return true;
 		}
 
 		@Override
@@ -110,6 +122,7 @@ public final class ThorAbilities {
 			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.8f, 0.1f);
 			player.setItemInHand(hand, ItemStack.EMPTY);
 			level.addFreshEntity(thrown);
+			HammerCall.update(player);
 			return true;
 		}
 	}

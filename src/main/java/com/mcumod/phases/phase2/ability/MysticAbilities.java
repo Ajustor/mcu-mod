@@ -17,6 +17,7 @@ import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import java.util.HashMap;
@@ -92,8 +93,9 @@ public final class MysticAbilities {
 		return HeroPowers.has(player, PATH);
 	}
 
+	/** In the inventory or worn. */
 	public static boolean carries(Player player, Item item) {
-		return player.getInventory().contains(stack -> stack.is(item));
+		return Gear.wears(player, item) || player.getInventory().contains(stack -> stack.is(item));
 	}
 
 	private static boolean blockedByRunes(ServerPlayer player, DamageSource source) {

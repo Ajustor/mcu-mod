@@ -46,7 +46,7 @@ class CastPipelineTest {
 			@Override public boolean endPrevious(AbilityContext ctx) { return endsPrevious; }
 			@Override public boolean execute(AbilityContext ctx) { executions++; return executeResult; }
 		});
-		InputRouter router = new InputRouter();
+		InputRouter router = new InputRouter(registry);
 		router.register(0, (c, slot) -> slot == ActionSlot.PRIMARY
 				? Optional.of(new AbilityProvider.Grant(SHOT, AbilitySource.SUIT, 1)) : Optional.empty());
 		pipeline = new CastPipeline(registry, router);
@@ -117,7 +117,7 @@ class CastPipelineTest {
 			@Override public AbilityCost cost() { return new AbilityCost(ResourceType.MYSTIC_MANA, 1f, 0f, 0); }
 			@Override public boolean execute(AbilityContext ctx) { return true; }
 		});
-		CastPipeline p = new CastPipeline(registry, new InputRouter());
+		CastPipeline p = new CastPipeline(registry, new InputRouter(registry));
 		assertEquals(CastResult.RESOURCE_DISABLED,
 				p.cast(spell, new AbilityContext(caster, ActionSlot.PRIMARY, AbilitySource.SPELL, 1)));
 	}

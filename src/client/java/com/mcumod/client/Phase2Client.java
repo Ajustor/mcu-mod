@@ -25,6 +25,8 @@ import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.client.gui.GearScreen;
+import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import java.util.List;
@@ -46,7 +48,7 @@ final class Phase2Client {
 		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
 
 		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) ->
-				pool.ratio(ResourceType.MYSTIC_MANA) < 1f || p.isHolding(Phase2Items.SLING_RING)));
+				pool.ratio(ResourceType.MYSTIC_MANA) < 1f || p.isHolding(Phase2Items.SLING_RING) || Gear.wears(p, Phase2Items.SLING_RING)));
 		HeroHud.gauge(new HeroHud.Gauge(StoneAbilities.OVERLOAD, 0xFFB45CFF, 0xFFB45CFF, 0f, (p, pool) ->
 				pool.ratio(StoneAbilities.OVERLOAD) > 0f));
 
@@ -54,6 +56,7 @@ final class Phase2Client {
 
 		ClientPlayNetworking.registerGlobalReceiver(ZonesPayload.TYPE, (payload, context) -> FrozenZones.receive(payload.zones()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> FrozenZones.receive(List.of())));
+		GearScreen.register();
 		MysticFx.register();
 		Phase2Fx.register();
 		SuitFx.register();

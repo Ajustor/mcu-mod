@@ -147,6 +147,145 @@ class HeroScenes {
 		ctx.setScreen(() -> null);
 	}
 
+	/** Puts abilities on other keys with the mouse and the keyboard, as a player does, then uses them. */
+	void assign() {
+		command("gamerule spawn_mobs false");
+		command("time set noon");
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			dress(p, Phase1Suits.MARK_VII);
+		});
+		target(-6);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		tap(InputConstants.KEY_K, 4);
+		check("K opens the screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
+		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
+		shot("50a_picked");
+		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		shot("50b_on_N");
+		check("two clicks put it on N", on(ActionSlot.SLOT_6, "repulsor_shot"));
+		hover(s -> s.centre("repulsor_shot"));
+		tap(InputConstants.KEY_J, 4);
+		check("hovering and pressing J moves it there", on(ActionSlot.SLOT_8, "repulsor_shot") && !on(ActionSlot.SLOT_6, "repulsor_shot"));
+		shot("50c_on_J");
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(5);
+		float hp = health();
+		tap(InputConstants.KEY_J, 6);
+		check("J fires", health() < hp);
+		check("and R does no longer", now(ActionSlot.PRIMARY).isEmpty());
+		ctx.runOnClient(mc -> {
+			for (var key : mc.options.keyMappings) {
+				if (key.getName().startsWith("key.mcu.")) continue;
+				for (ActionSlot slot : ActionSlot.values()) {
+					if (key.same(com.mcumod.client.input.McuKeyMappings.key(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
+				}
+				if (key.same(com.mcumod.client.input.McuKeyMappings.gearKey())) McuMod.LOGGER.info("[check] note: gear shares its key with {}", key.getName());
+			}
+		});
+
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW));
+		ctx.waitTicks(3);
+		ctx.setScreen(SkillScreen::new);
+		ctx.waitTicks(3);
+		drag(ActionSlot.PRIMARY, ActionSlot.SECONDARY);
+		check("dragged onto a used key, both are exchanged", does(ActionSlot.SECONDARY, "repulsor_shot") && does(ActionSlot.PRIMARY, "micro_missiles"));
+		drag(ActionSlot.SLOT_7, ActionSlot.PRIMARY);
+		check("a weapon of the suit that is no skill moves too", does(ActionSlot.PRIMARY, "hand_lasers") && does(ActionSlot.SLOT_7, "micro_missiles"));
+		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		check("the key first, then the skill", does(ActionSlot.SLOT_8, "repulsor_shot"));
+		shot("50d_rearranged");
+		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_RIGHT);
+		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.waitTicks(4);
+		check("right-click gives the keys back to the suit", does(ActionSlot.PRIMARY, "repulsor_shot") && does(ActionSlot.SLOT_7, "hand_lasers")
+				&& does(ActionSlot.SECONDARY, "micro_missiles"));
+
+		// The Mark VII has no flamethrower: the choice is kept, and told apart.
+		click(s -> s.centre("flamethrower"), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.SECONDARY), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		hover(s -> s.centre(ActionSlot.SECONDARY));
+		shot("50e_needs_another_suit");
+		check("the suit keeps the key meanwhile", on(ActionSlot.SECONDARY, "flamethrower") && does(ActionSlot.SECONDARY, "micro_missiles"));
+		click(s -> s.centre("flamethrower"), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_N, 4);
+		shot("50f_told_why");
+		server(p -> dress(p, Phase1Suits.MARK_I));
+		ctx.waitTicks(5);
+		check("with a Mark I it works", does(ActionSlot.SLOT_6, "flamethrower"));
+
+		// A bought skill of another hero takes a key of the suit, which finds room on the side.
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "soldier");
+			HeroPowers.grantPath(p, "iron_man");
+			dress(p, Phase1Suits.MARK_VII);
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+			maxOut(p, "soldier");
+		});
+		ctx.waitTicks(4);
+		ctx.setScreen(SkillScreen::new);
+		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> ((SkillScreen) mc.gui.screen()).select("soldier"));
+		click(s -> s.centre("soldier_charge"), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		hover(s -> s.centre(ActionSlot.PRIMARY));
+		shot("50g_repulsor_without_a_key");
+		check("a soldier's skill on a key of the suit", does(ActionSlot.PRIMARY, "soldier_charge"));
+		check("the repulsor waits for a key", test(p -> com.mcumod.core.McuCore.INPUT_ROUTER.withoutKey(new com.mcumod.core.abilities.PlayerCaster(p))
+				.toString().contains("repulsor_shot")));
+		ctx.setScreen(() -> null);
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private String now(ActionSlot slot) {
+		return sp.getServer().computeOnServer(s -> com.mcumod.core.McuCore.INPUT_ROUTER.resolve(
+				new com.mcumod.core.abilities.PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+	}
+
+	private boolean does(ActionSlot slot, String ability) {
+		return now(slot).equals(ability);
+	}
+
+	private void drag(ActionSlot from, ActionSlot to) {
+		hover(s -> s.centre(from));
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
+		hover(s -> s.centre(to));
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+	}
+
+	private boolean on(ActionSlot slot, String ability) {
+		return test(p -> HeroPowers.progress(p).assigned(slot).equals("mcu:" + ability));
+	}
+
+	private void hover(java.util.function.Function<SkillScreen, int[]> where) {
+		double[] at = ctx.computeOnClient(mc -> {
+			int[] c = where.apply((SkillScreen) mc.gui.screen());
+			double scale = mc.getWindow().getGuiScale();
+			return new double[]{c[0] * scale, c[1] * scale};
+		});
+		ctx.getInput().setCursorPos(at[0], at[1]);
+		ctx.waitTicks(2);
+	}
+
+	private void click(java.util.function.Function<SkillScreen, int[]> where, int button) {
+		hover(where);
+		ctx.getInput().pressMouse(button);
+		ctx.waitTicks(2);
+	}
+
 	private void tabs(String shot, String expected) {
 		ctx.waitTicks(3);
 		ctx.setScreen(SkillScreen::new);
@@ -273,6 +412,126 @@ class HeroScenes {
 		check("hammer flight lifts", playerY() > before + 2);
 		ctx.waitTicks(60);
 		check("no fall damage after hammer flight", ownHealth() >= own);
+	}
+
+	/** Its owner calls the hammer from everywhere, then from a world saved and opened again. */
+	static void hammerCalls(ClientGameTestContext ctx) {
+		int ground;
+		int failures;
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 0, 0));
+			HeroScenes scenes = new HeroScenes(ctx, sp, ground);
+			scenes.calls();
+			failures = scenes.failures;
+			save = sp.getWorldSave();
+		}
+		try (TestSingleplayerContext sp = save.open()) {
+			HeroScenes scenes = new HeroScenes(ctx, sp, ground);
+			scenes.failures = failures;
+			sp.getConnection().waitForChunksRender();
+			ctx.waitTicks(30);
+			scenes.check("not in hand after reopening", !scenes.holds(Phase1Items.MJOLNIR));
+			scenes.called("a world opened again");
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		}
+	}
+
+	private void calls() {
+		command("gamerule spawn_mobs false");
+		command("time set noon");
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
+		});
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.waitTicks(15);
+		check("the one who carries it owns it", test(p -> p.getUUID().equals(p.getMainHandItem().get(Phase1Items.HAMMER_OWNER))));
+
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(20);
+		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -14.5");
+		ctx.waitTicks(25);
+		shot("40a_standing_far_away");
+		float stamina = stamina();
+		tap(InputConstants.KEY_G, 4);
+		shot("40b_flying_to_the_hand");
+		ctx.waitTicks(25);
+		shot("40c_in_hand");
+		check("it comes when called", holds(Phase1Items.MJOLNIR) && resting() == 0);
+		check("for free", stamina() >= stamina);
+
+		refill();
+		tap(InputConstants.KEY_G, 4);
+		tap(InputConstants.KEY_G, 14);
+		check("called in mid-flight, it turns back at once", holds(Phase1Items.MJOLNIR));
+
+		// Someone else's
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(20);
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).forEach(e ->
+				e.getItem().set(Phase1Items.HAMMER_OWNER, new java.util.UUID(1, 2))));
+		ctx.waitTicks(40);
+		tap(InputConstants.KEY_G, 40);
+		check("another's hammer does not come", resting() == 1 && !holds(Phase1Items.MJOLNIR));
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).forEach(e ->
+				e.getItem().set(Phase1Items.HAMMER_OWNER, s.getPlayerList().getPlayers().getFirst().getUUID())));
+		ctx.waitTicks(30);
+
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(0)));
+		tap(InputConstants.KEY_G, 40);
+		check("nor to the unworthy", resting() == 1 && !holds(Phase1Items.MJOLNIR));
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+
+		command("tp @a 1500.5 " + y + " 0.5 180 0");
+		settle();
+		check("its chunk sleeps", until(400, () -> resting() == 0));
+		called("a sleeping chunk");
+
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(25);
+		command("execute in minecraft:the_nether run tp @a 0.5 128 0.5 180 0");
+		ctx.waitTicks(40);
+		settle();
+		check("in the Nether without it", test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER) && !holds(Phase1Items.MJOLNIR));
+		called("another dimension");
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
+		ctx.waitTicks(40);
+		settle();
+
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(20);
+		command("tp @e[type=mcu:resting_mjolnir] 60.5 -75 -6.5"); // under the bedrock
+		ctx.waitTicks(100);
+		check("the void does not swallow it", resting() == 1);
+		called("the void");
+
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(30);
+		check("left standing before closing", resting() == 1);
+	}
+
+	private void called(String from) {
+		tap(InputConstants.KEY_G, 0);
+		check("it comes from " + from, until(250, () -> holds(Phase1Items.MJOLNIR)));
+		ctx.waitTicks(15);
+		check("only one of them", test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1) && resting() == 0);
+	}
+
+	boolean until(int ticks, java.util.function.BooleanSupplier done) {
+		for (int t = 0; t < ticks; t += 5) {
+			if (done.getAsBoolean()) return true;
+			ctx.waitTicks(5);
+		}
+		return done.getAsBoolean();
+	}
+
+	private float stamina() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()
+				.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(com.mcumod.core.abilities.ResourceType.STAMINA));
 	}
 
 	private void hulk() {

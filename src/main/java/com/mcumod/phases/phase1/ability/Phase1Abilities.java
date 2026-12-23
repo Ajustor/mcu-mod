@@ -66,6 +66,7 @@ public final class Phase1Abilities {
 				});
 		provide(SUIT_PRIORITY, AbilitySource.SUIT, slot -> player -> suitGrant(player, slot).orElse(null));
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
+			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.THROW : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
 			case ULTIMATE -> HeroPowers.has(player, HulkAbilities.PATH) ? HulkAbilities.TRANSFORM : null;
 			default -> null;
