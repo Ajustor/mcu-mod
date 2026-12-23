@@ -193,4 +193,8 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic` et `gear2` (Phase 2), `worldgen`, `lineup`, `mark3`, `shield`.
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
+`MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
+
+`tools/duo/run.sh [délai en secondes]` joue `DuoScenes` : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

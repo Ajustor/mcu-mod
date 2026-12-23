@@ -35,6 +35,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (System.getenv("MCU_DUO_ADDRESS") != null) {
+			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
+			return;
+		}
 		if ("worldgen".equals(System.getenv("MCU_SHOWCASE"))) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
 				HeroScenes.worldgen(ctx, sp);

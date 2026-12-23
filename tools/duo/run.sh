@@ -1,0 +1,43 @@
+#!/bin/bash
+# Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default]
+# Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
+cd "$(dirname "$0")/../.." || exit 1
+R=build/run/duo
+ROOT=$(pwd -W 2>/dev/null || pwd)
+export MCU_DUO_DIR="$ROOT/$R/signals"
+rm -rf "$R"; mkdir -p "$R"/{server,signals,tony,steve}
+echo eula=true > "$R/server/eula.txt"
+# Offline accounts and no whitelist: only this computer can reach it.
+cat > "$R/server/server.properties" <<'P'
+server-ip=127.0.0.1
+server-port=25599
+online-mode=false
+white-list=false
+level-type=minecraft\:flat
+gamemode=creative
+view-distance=8
+spawn-protection=0
+max-players=2
+pause-when-empty-seconds=0
+P
+for p in tony steve; do
+	printf 'skipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\ntutorialStep:none\nonboardAccessibility:false\nrenderDistance:8\n' > "$R/$p/options.txt"
+done
+./gradlew gametestClasses --console=plain -q < /dev/null || exit 1
+
+python -I tools/duo/delay.py 25598 25599 "${1:-0.075}" & RELAY=$!
+trap 'touch "$R/stop"; kill $RELAY 2>/dev/null' EXIT
+( until [ -f "$R/stop" ]; do sleep 1; done; echo stop; sleep 20 ) | timeout 280 ./gradlew runDuoServer --console=plain > "$R/server.log" 2>&1 & SERVER=$!
+for _ in $(seq 90); do grep -q "Done (" "$R/server.log" && break; sleep 1; done
+grep -q "Done (" "$R/server.log" || { echo "the server did not start"; tail -20 "$R/server.log"; exit 1; }
+
+MCU_DUO_ADDRESS=127.0.0.1:25599 timeout 200 ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
+MCU_DUO_ADDRESS=127.0.0.1:25598 timeout 200 ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
+wait $TONY; T=$?
+wait $STEVE; U=$?
+touch "$R/stop"; wait $SERVER
+for p in tony steve; do echo "== $p"; grep -E "\[check\]|AssertionError" "$R/$p.log" | sed 's/.*(mcu) //'; done
+echo "== server"; grep -E "/ERROR|Exception|lost connection" "$R/server.log"
+echo "exit codes: tony $T, steve $U"
+[ $T = 0 ] && [ $U = 0 ] && ! grep -q "\[check\] FAIL" "$R/tony.log" "$R/steve.log"

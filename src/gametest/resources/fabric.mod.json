@@ -3,9 +3,10 @@
 	"id": "mcu-gametest",
 	"version": "1.0.0",
 	"name": "MCU client scenes (dev only)",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
+		"server": ["com.mcumod.gametest.DuoServer"],
 		"fabric-client-gametest": ["com.mcumod.gametest.McuShowcaseClientGameTest"]
 	},
-	"depends": { "mcu": "*", "fabric-client-gametest-api-v1": "*" }
+	"depends": { "mcu": "*" }
 }

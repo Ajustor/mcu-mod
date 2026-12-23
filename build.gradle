@@ -39,11 +39,40 @@ fabricApi {
 	}
 }
 
+// Two players on a real dedicated server, three processes: see DuoScenes. Started by tools/duo/run.sh, which
+// writes server.properties, passes MCU_DUO_DIR and MCU_DUO_ADDRESS, and stops everything.
+loom.runs {
+	duoServer {
+		server()
+		source sourceSets.gametest
+		runDir "build/run/duo/server"
+	}
+	["Tony", "Steve"].each { player ->
+		"duo${player}" {
+			client()
+			source sourceSets.gametest
+			runDir "build/run/duo/${player.toLowerCase()}"
+			property "fabric.client.gametest"
+			property "fabric.client.gametest.modid", "mcu-gametest"
+			programArgs "--username", player
+			environmentVariable "MCU_DUO_ROLE", player.toLowerCase()
+			environmentVariable "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
+		}
+	}
+}
+
 // Client game tests must not steal focus: ask SDL not to activate the window when it is shown.
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	environment "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
 	// Optional single scene (shield, mark3...); read through a provider so the configuration cache notices changes.
 	environment "MCU_SHOWCASE", providers.environmentVariable("MCU_SHOWCASE").getOrElse("")
+	// MCU_GRAPHICS=vulkan (or opengl): the run folder starts empty, so the game's own setting is written there.
+	def graphics = providers.environmentVariable("MCU_GRAPHICS").getOrElse("")
+	def options = layout.buildDirectory.file("run/clientGameTest/options.txt").get().asFile
+	if (graphics) doFirst {
+		options.parentFile.mkdirs()
+		options.text = "preferredGraphicsBackend:\"${graphics}\"\n"
+	}
 }
 
 dependencies {
