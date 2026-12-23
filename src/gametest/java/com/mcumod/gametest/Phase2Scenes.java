@@ -383,6 +383,112 @@ final class Phase2Scenes extends HeroScenes {
 		shot("42f_closed");
 	}
 
+	/** Another dimension, seen while standing in this one. */
+	void netherView() {
+		String there = "execute in minecraft:the_nether run ";
+		int x = 200;
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command(there + "forceload add " + (x - 16) + " 16 " + (x + 32) + " 64");
+		ctx.waitTicks(60);
+		command(there + "fill " + (x - 2) + " 80 32 " + (x + 14) + " 88 48 minecraft:air");
+		command(there + "fill " + (x - 2) + " 79 32 " + (x + 14) + " 79 48 minecraft:crimson_nylium");
+		command(there + "fill " + (x + 12) + " 80 34 " + (x + 12) + " 85 46 minecraft:blackstone");
+		command(there + "setblock " + (x + 11) + " 82 40 minecraft:glowstone");
+		command(there + "summon minecraft:piglin " + (x + 6.5) + " 80 39 {NoAI:1b,IsImmuneToZombification:1b,Rotation:[90f,0f],PersistenceRequired:1b}");
+		command(there + "summon minecraft:magma_cube " + (x + 7.5) + " 80 42 {NoAI:1b,Size:0,Rotation:[90f,0f],PersistenceRequired:1b}");
+		ctx.waitTicks(5);
+		command(there + "forceload remove all");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(40);
+		int chunks = mainChunks();
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
+				p.level().getServer().getLevel(net.minecraft.world.level.Level.NETHER), new BlockPos(x, 80, 40), -90f));
+		for (int i = 0; i < 5; i++) {
+			ctx.waitTicks(i == 0 ? 8 : 14);
+			shot("61" + (char) ('a' + i) + "_nether");
+		}
+		check("the portal shows a live picture", ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) {
+				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && com.mcumod.client.render.portal.LivePortals.isLive(portal)) return true;
+			}
+			return false;
+		}));
+		check("its creatures are known there, not here", seenBeyond(EntityTypes.PIGLIN) == 1 && clientSees(EntityTypes.PIGLIN) == 0);
+		check("the player's own world keeps its chunks (" + chunks + " -> " + mainChunks() + ")", mainChunks() == chunks);
+		command(there + "setblock " + (x + 9) + " 81 40 minecraft:gold_block");
+		command(there + "execute as @e[type=minecraft:piglin] at @s run tp @s ~ ~1 ~");
+		command(there + "kill @e[type=minecraft:magma_cube]");
+		ctx.waitTicks(30);
+		shot("61f_changes");
+		check("a dead creature disappears there too", seenBeyond(EntityTypes.MAGMA_CUBE) == 0);
+		long cost = ctx.computeOnClient(mc -> com.mcumod.client.render.portal.LivePortals.lastCost());
+		check("processor time of the view: " + cost / 1000 + " us", cost < 12_000_000);
+		view(CameraType.FIRST_PERSON, 57.5, -145, 3);
+		ctx.waitTicks(10);
+		shot("61g_from_the_left");
+
+		command("summon minecraft:pig 58.5 " + y + " 1.5 {NoAI:1b,Rotation:[180f,0f]}");
+		command("tp @a 60.5 " + y + " -1.6 180 0");
+		settle();
+		ctx.waitTicks(5);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		boolean loading = false;
+		int beyond = -1;
+		for (int i = 0; i < 14; i++) {
+			ctx.waitTicks(1);
+			loading |= ctx.computeOnClient(mc -> mc.gui.screen() != null);
+			boolean through = ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.NETHER);
+			if (through && beyond < 0) beyond = i;
+			if (i >= 4 || through) shot("62" + (char) ('a' + i) + (through ? "_there" : "_here"));
+		}
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(10);
+		check("walked into the other dimension", beyond >= 0 && test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
+		check("without a loading screen", !loading);
+		check("both sides agree on where (" + position() + ")", position().x > x && ctx.computeOnClient(mc -> mc.player.position()).distanceTo(position()) < 0.05);
+		check("creatures came along once", clientSees(EntityTypes.PIGLIN) == 1);
+		ctx.runOnClient(mc -> mc.player.setYRot(90));
+		ctx.waitTicks(1);
+		shot("63a_looking_back_at_once");
+		ctx.waitTicks(20);
+		shot("63b_looking_back");
+		check("the pig left behind is still seen", ctx.computeOnClient(mc -> {
+			var level = com.mcumod.client.render.portal.ForeignWorlds.find(net.minecraft.world.level.Level.OVERWORLD.identifier());
+			int n = 0;
+			if (level != null) for (Entity e : level.entitiesForRendering()) if (e.getType() == EntityTypes.PIG) n++;
+			return n;
+		}) == 1);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 60 && !ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD); i++) ctx.waitTicks(1);
+		shot("64a_back");
+		ctx.waitTicks(3);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(20);
+		shot("64b_back_later");
+		check("walked back home (" + position() + ")", test(p -> p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD)
+				&& position().x < 70 && ctx.computeOnClient(mc -> mc.player.position()).distanceTo(position()) < 0.05);
+		check("home has all its chunks (" + mainChunks() + ")", mainChunks() >= chunks);
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		ctx.waitTicks(20);
+		check("everything is given back", test(p -> com.mcumod.core.portal.PortalWorlds.shown(p)[0] == 0)
+				&& ctx.computeOnClient(mc -> com.mcumod.client.render.portal.ForeignWorlds.find(net.minecraft.world.level.Level.NETHER.identifier()) == null));
+		shot("61h_closed");
+	}
+
+	private int mainChunks() {
+		return ctx.computeOnClient(mc -> mc.level.getChunkSource().getLoadedChunksCount());
+	}
+
+	private int seenBeyond(net.minecraft.world.entity.EntityType<?> type) {
+		return ctx.computeOnClient(mc -> {
+			var level = com.mcumod.client.render.portal.ForeignWorlds.find(net.minecraft.world.level.Level.NETHER.identifier());
+			int n = 0;
+			if (level != null) for (Entity e : level.entitiesForRendering()) if (e.getType() == type) n++;
+			return n;
+		});
+	}
+
 	/** The destinations screen, from an apprentice's list to a master's coordinates, Nether included. */
 	void places() {
 		command("gamerule spawn_mobs false");

@@ -20,8 +20,14 @@ final class PortalCamera extends Camera {
 	private Frustum frustum;
 	private FogType fluid = FogType.NONE;
 	private long lastTick = Long.MIN_VALUE;
+	private ClientLevel shown;
 
 	void place(ClientLevel level, Entity viewer, Camera eye, PortalFrame here, PortalFrame there, float aspect, float far) {
+		if (level != shown) {
+			shown = level;
+			lastTick = Long.MIN_VALUE;
+			surroundings.reset();
+		}
 		setLevel(level);
 		setEntity(viewer);
 		setPosition(here.map(eye.position(), there));

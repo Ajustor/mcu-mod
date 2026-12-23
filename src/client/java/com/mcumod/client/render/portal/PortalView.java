@@ -55,7 +55,9 @@ public final class PortalView {
 	}
 
 	public static void register() {
-		ClientTickEvents.END_LEVEL_TICK.register(PortalView::tick);
+		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			if (!ForeignWorlds.isActing()) tick(level);
+		});
 	}
 
 	/** Texture to draw, or empty when there is nothing to see. */

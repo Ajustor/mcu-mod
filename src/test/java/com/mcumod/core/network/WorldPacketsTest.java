@@ -1,0 +1,57 @@
+package com.mcumod.core.network;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** What single player never exercises: these payloads as bytes. */
+class WorldPacketsTest {
+
+	private static RegistryAccess registries;
+
+	@BeforeAll
+	static void startRegistries() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+		registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+	}
+
+	@Test
+	void packetsSurviveTheTrip() {
+		var block = (ClientboundBlockUpdatePacket) WorldPackets.decode(WorldPackets.encode(
+				new ClientboundBlockUpdatePacket(new BlockPos(-30, 70, 4000), Blocks.GLOWSTONE.defaultBlockState()), registries), registries);
+		assertEquals(new BlockPos(-30, 70, 4000), block.getPos());
+		assertEquals(Blocks.GLOWSTONE.defaultBlockState(), block.getBlockState());
+		var gone = (ClientboundRemoveEntitiesPacket) WorldPackets.decode(WorldPackets.encode(
+				new ClientboundRemoveEntitiesPacket(7, 9000), registries), registries);
+		assertEquals(List.of(7, 9000), List.copyOf(gone.entityIds()));
+	}
+
+	@Test
+	void thePayloadItselfToo() {
+		byte[] packet = WorldPackets.encode(new ClientboundForgetLevelChunkPacket(new ChunkPos(-4, 12)), registries);
+		ByteBuf buffer = Unpooled.buffer();
+		PortalWorldPayload.CODEC.encode(buffer, new PortalWorldPayload(Identifier.withDefaultNamespace("the_nether"), List.of(packet, packet)));
+		PortalWorldPayload read = PortalWorldPayload.CODEC.decode(buffer);
+		assertEquals(0, buffer.readableBytes());
+		assertEquals("minecraft:the_nether", read.dimension().toString());
+		assertEquals(2, read.packets().size());
+		assertArrayEquals(packet, read.packets().get(1));
+	}
+}

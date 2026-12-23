@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ChanneledAbility;
@@ -45,6 +46,7 @@ public final class ChannelFx {
 		add(SoldierAbilities.CHARGE, (level, p, tick) ->
 				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			if (ForeignWorlds.isActing()) return;
 			for (Player player : level.players()) {
 				ChannelState state = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
 				if (!state.isActive()) continue;

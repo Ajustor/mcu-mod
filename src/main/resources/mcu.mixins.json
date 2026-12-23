@@ -9,7 +9,8 @@
 		"LivingEntityMixin",
 		"ServerLevelMixin",
 		"ChunkMapMixin",
-		"TrackedEntityMixin"
+		"TrackedEntityMixin",
+		"ChunkHolderMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

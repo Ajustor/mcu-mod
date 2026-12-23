@@ -15,6 +15,8 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -54,6 +56,8 @@ public final class LivePortals {
 	private static final List<WorldView> VIEWS = new ArrayList<>();
 	/** Where the level is being drawn when it is not on the screen. */
 	private static RenderTarget target;
+	private static Camera eye;
+	private static GpuTextureView light;
 	private static boolean failed;
 	private static long lastCost;
 	private static boolean startOver;
@@ -73,6 +77,24 @@ public final class LivePortals {
 
 	public static RenderTarget target() {
 		return target;
+	}
+
+	/** Whose surroundings decide of the light, when it is not the player's own camera. */
+	public static Camera eye() {
+		return eye;
+	}
+
+	static void lookWith(Camera camera) {
+		eye = camera;
+	}
+
+	/** Light colours of another dimension while it is being drawn. */
+	public static GpuTextureView light() {
+		return light;
+	}
+
+	static void lightWith(GpuTextureView colours) {
+		light = colours;
 	}
 
 	static void begin(RenderTarget picture) {
@@ -104,14 +126,22 @@ public final class LivePortals {
 		ClientLevel level = minecraft.level;
 		if (failed || level == null || minecraft.player == null) return;
 		GameRenderState main = minecraft.gameRenderer.gameRenderState();
-		if (startOver || VIEWS.stream().anyMatch(v -> v.level() != level)) clear();
+		if (startOver) clear();
+		VIEWS.removeIf(view -> {
+			if (view.level() == level || ForeignWorlds.of(view.level()) != null) return false;
+			view.close();
+			return true;
+		});
 		long start = System.nanoTime();
-		VIEWS.forEach(v -> v.hear(main.levelRenderState.chunkLoadingRenderState));
+		ForeignWorlds.frame();
+		for (WorldView view : VIEWS) {
+			view.hear(view.level() == level ? main.levelRenderState.chunkLoadingRenderState : ForeignWorlds.of(view.level()).news());
+		}
 		List<SlingPortal> seen = inSight(level, eye);
 		for (WorldView view : VIEWS) view.idleFrames++;
 		try {
 			for (SlingPortal portal : seen) {
-				WorldView view = viewFor(portal, seen, level, minecraft);
+				WorldView view = viewFor(portal, seen, beyond(portal), minecraft);
 				view.idleFrames = 0;
 				view.draw(pool, eye, main.levelRenderState, main.optionsRenderState, portal.frame(), portal.exitFrame().orElseThrow(), lens);
 			}
@@ -129,13 +159,19 @@ public final class LivePortals {
 		lastCost = System.nanoTime() - start;
 	}
 
+	/** The level this portal opens onto, or null if the server does not show it. */
+	private static ClientLevel beyond(SlingPortal portal) {
+		return portal.exit().map(exit -> ForeignWorlds.find(exit.dimension().identifier())).orElse(null);
+	}
+
 	private static List<SlingPortal> inSight(ClientLevel level, CameraRenderState eye) {
 		List<SlingPortal> seen = new ArrayList<>();
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof SlingPortal portal)) continue;
 			PortalFrame frame = portal.frame();
 			GlobalPos exit = portal.exit().orElse(null);
-			if (exit == null || !exit.dimension().equals(level.dimension()) || !level.hasChunkAt(exit.pos())) continue;
+			ClientLevel beyond = beyond(portal);
+			if (exit == null || beyond == null || !beyond.hasChunkAt(exit.pos())) continue;
 			if (frame.side(eye.pos) <= 0 || eye.pos.distanceTo(frame.center()) > MAX_DISTANCE) continue;
 			if (!eye.cullFrustum.isVisible(portal.getBoundingBox().inflate(1.5))) continue;
 			seen.add(portal);
@@ -146,9 +182,9 @@ public final class LivePortals {
 
 	/** Keeps each portal on its own view, whose terrain is already compiled. */
 	private static WorldView viewFor(SlingPortal portal, List<SlingPortal> seen, ClientLevel level, Minecraft minecraft) {
-		for (WorldView view : VIEWS) if (view.portalId == portal.getId()) return view;
+		for (WorldView view : VIEWS) if (view.portalId == portal.getId() && view.level() == level) return view;
 		for (WorldView view : VIEWS) {
-			if (seen.stream().anyMatch(p -> p.getId() == view.portalId)) continue;
+			if (view.level() != level || seen.stream().anyMatch(p -> p.getId() == view.portalId)) continue;
 			view.portalId = portal.getId();
 			return view;
 		}
@@ -156,6 +192,11 @@ public final class LivePortals {
 		WorldView view = new WorldView(level, screen.width, screen.height);
 		view.portalId = portal.getId();
 		VIEWS.add(view);
+		while (VIEWS.size() > MAX_VIEWS + 1) {
+			WorldView oldest = VIEWS.stream().max(Comparator.comparingInt(v -> v.idleFrames)).orElseThrow();
+			VIEWS.remove(oldest);
+			oldest.close();
+		}
 		McuMod.LOGGER.info("Portal view opened ({}, {} in use)", RenderSystem.getDevice().getDeviceInfo().backendName(), VIEWS.size());
 		return view;
 	}
@@ -171,9 +212,28 @@ public final class LivePortals {
 		}
 	}
 
+	/**
+	 * The player's level becomes {@code now}, which was seen through a portal. The view that showed it hands over its
+	 * terrain and goes on with the level left behind, ready for whoever looks back. False if no view had any.
+	 */
+	static boolean changedLevel(ClientLevel before, ClientLevel now) {
+		for (WorldView view : VIEWS) {
+			if (view.level() != now || !view.ready()) continue;
+			view.trade();
+			view.follow(before);
+			view.portalId = Integer.MIN_VALUE;
+			return true;
+		}
+		return false;
+	}
+
 	public static void sectionChanged(LevelExtractor source, int x, int y, int z) {
-		if (source != Minecraft.getInstance().levelExtractor) return;
-		for (WorldView view : VIEWS) view.extractor().setSectionDirty(x, y, z);
+		ClientLevel main = Minecraft.getInstance().level;
+		for (WorldView view : VIEWS) {
+			// Views have extractors of their own, which are never a level's: this does not go round in circles.
+			if (view.level().levelExtractor != source || source == Minecraft.getInstance().levelExtractor && view.level() != main) continue;
+			view.extractor().setSectionDirty(x, y, z);
+		}
 	}
 
 	/** Render distance, graphics or resources changed, or another level was entered. */

@@ -15,7 +15,10 @@
 		"RenderTypeInvoker",
 		"RenderPipelinesInvoker",
 		"LevelExtractorAccessor",
-		"CameraMixin"
+		"CameraMixin",
+		"ParticleEngineMixin",
+		"SoundManagerMixin",
+		"ClientPacketListenerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

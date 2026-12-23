@@ -8,6 +8,7 @@ import com.mcumod.client.render.FlyingSuitPieceRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
 import com.mcumod.client.render.SuitSentryRenderer;
 import com.mcumod.client.gui.DestinationScreen;
+import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.core.network.OpenDestinationsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -53,6 +54,7 @@ final class Phase2Client {
 		Phase2Fx.register();
 		PortalView.register();
 		LivePortals.register();
+		ForeignWorlds.register();
 		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new DestinationScreen()));
 	}

@@ -24,7 +24,7 @@ public final class PortalSight {
 	/** Chunks sent around the far end of a portal. */
 	public static final int RADIUS = 6;
 	/** A bit more than the distance at which clients draw them. */
-	private static final double WATCH = 56;
+	static final double WATCH = 56;
 	private static final int PERIOD = 10;
 
 	private static final Map<UUID, List<Vec3>> SEEN = new HashMap<>();

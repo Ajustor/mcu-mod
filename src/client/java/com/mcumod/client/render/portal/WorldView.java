@@ -21,11 +21,14 @@ import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.ChunkLoadingRenderState;
@@ -33,6 +36,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
@@ -50,7 +54,7 @@ final class WorldView implements AutoCloseable {
 	private static int count;
 
 	private final Minecraft minecraft = Minecraft.getInstance();
-	private final ClientLevel level;
+	private ClientLevel level;
 	private final LevelRenderState state = new LevelRenderState();
 	private final TextureTarget target;
 	private final LevelRenderer renderer;
@@ -63,6 +67,10 @@ final class WorldView implements AutoCloseable {
 	private final RenderType surface;
 	/** Chunks that came and went since this view was last drawn. */
 	private final ChunkLoadingRenderState chunks = new ChunkLoadingRenderState();
+	private Lightmap light;
+	private LightmapRenderState lightState;
+	private LightmapRenderStateExtractor lightExtractor;
+	private long litTick = Long.MIN_VALUE;
 	private int drawn;
 
 	int portalId;
@@ -132,6 +140,12 @@ final class WorldView implements AutoCloseable {
 		for (LevelExtractorAccessor side : new LevelExtractorAccessor[]{myExtractor, mainExtractor}) side.mcu$setLastPitch(Double.NaN);
 	}
 
+	/** Its terrain is now that of another level ({@link #trade}). */
+	void follow(ClientLevel other) {
+		level = other;
+		((LevelExtractorAccessor) extractor).mcu$setLevel(other);
+	}
+
 	/** What to paint the opening with, or null until the other side is ready to be seen. */
 	RenderType surface() {
 		return drawn > 2 ? surface : null;
@@ -177,6 +191,46 @@ final class WorldView implements AutoCloseable {
 
 	void draw(GraphicsResourceAllocator pool, CameraRenderState eye, LevelRenderState main, OptionsRenderState options,
 			PortalFrame here, PortalFrame there, Matrix4fc lens) {
+		ForeignWorlds.World world = ForeignWorlds.of(level);
+		if (world == null) {
+			render(pool, eye, main, options, here, there, lens);
+			return;
+		}
+		CardinalLighting.Type shades = minecraft.level.dimensionType().cardinalLightType();
+		ForeignWorlds.in(world, () -> {
+			try {
+				minecraft.gameRenderer.lighting().updateLevel(level.dimensionType().cardinalLightType());
+				render(pool, eye, main, options, here, there, lens);
+			} finally {
+				LivePortals.lightWith(null);
+				minecraft.gameRenderer.lighting().updateLevel(shades);
+			}
+		});
+	}
+
+	/** Every dimension colours its light in its own way, in a texture the game has only one of. */
+	private void lightUp(float partial) {
+		if (light == null) {
+			light = new Lightmap();
+			lightState = new LightmapRenderState();
+			lightExtractor = new LightmapRenderStateExtractor(minecraft.gameRenderer, minecraft);
+		}
+		if (level.getGameTime() != litTick) {
+			litTick = level.getGameTime();
+			lightExtractor.tick();
+		}
+		LivePortals.lookWith(camera);
+		try {
+			lightExtractor.extract(lightState, partial);
+		} finally {
+			LivePortals.lookWith(null);
+		}
+		light.render(lightState);
+		LivePortals.lightWith(light.getTextureView());
+	}
+
+	private void render(GraphicsResourceAllocator pool, CameraRenderState eye, LevelRenderState main, OptionsRenderState options,
+			PortalFrame here, PortalFrame there, Matrix4fc lens) {
 		int width = minecraft.gameRenderer.mainRenderTarget().width, height = minecraft.gameRenderer.mainRenderTarget().height;
 		if (target.width != width || target.height != height) {
 			target.resize(width, height);
@@ -186,6 +240,8 @@ final class WorldView implements AutoCloseable {
 		Camera mainCamera = minecraft.gameRenderer.mainCamera();
 		float partial = main.worldPartialTicks;
 		camera.place(level, minecraft.player, mainCamera, here, there, (float) width / height, eye.depthFar);
+		boolean foreign = ForeignWorlds.isActing();
+		if (foreign) lightUp(partial);
 		look(options, there);
 
 		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
@@ -193,6 +249,7 @@ final class WorldView implements AutoCloseable {
 		LivePortals.begin(target);
 		try {
 			extractor.extract(minecraft.getDeltaTracker(), camera, partial);
+			if (foreign) state.particlesRenderState.reset(); // they belong to the player's surroundings
 			state.playerCompiledSectionCallback = null;
 			state.blockOutlineRenderState = null;
 			state.shouldShowEntityOutlines = false;
@@ -242,6 +299,7 @@ final class WorldView implements AutoCloseable {
 	/** How far the land goes on around the exit, in chunks: fog hides where it stops. */
 	private int loadedAround(PortalFrame there, int renderDistance) {
 		SectionPos player = SectionPos.of(minecraft.player.position()), exit = SectionPos.of(there.center());
+		if (ForeignWorlds.isActing()) return Math.min(renderDistance, PortalSight.RADIUS);
 		int away = Math.max(Math.abs(player.x() - exit.x()), Math.abs(player.z() - exit.z()));
 		return Math.min(renderDistance, Math.max(PortalSight.RADIUS, renderDistance - away));
 	}
@@ -276,5 +334,6 @@ final class WorldView implements AutoCloseable {
 		globals.close();
 		projection.close();
 		fog.close();
+		if (light != null) light.close();
 	}
 }

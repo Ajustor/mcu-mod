@@ -1,5 +1,6 @@
 package com.mcumod.client.light;
 
+import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.fx.ChannelFx;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
@@ -51,6 +52,7 @@ public final class DynamicLights {
 			return ChannelFx.ticksSinceCharged(state, p.level().getGameTime()) > 0 ? 14 : 8;
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			if (ForeignWorlds.isActing()) return;
 			if (level.getGameTime() % PERIOD == 0) refresh(level);
 		});
 	}

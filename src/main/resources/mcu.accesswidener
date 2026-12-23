@@ -11,3 +11,17 @@ accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage onCh
 accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage refreshEmptySections (Lnet/minecraft/world/level/chunk/LevelChunk;)V
 accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage markSectionEmpty (J)V
 accessible method net/minecraft/client/multiplayer/ClientChunkCache$Storage markSectionNotEmpty (J)V
+# Entities and chunks of a dimension seen from another one (PortalWorlds, ForeignWorlds).
+accessible class net/minecraft/server/level/ChunkMap$TrackedEntity
+accessible field net/minecraft/server/level/ChunkMap entityMap Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+accessible field net/minecraft/server/level/ChunkMap$TrackedEntity entity Lnet/minecraft/world/entity/Entity;
+accessible field net/minecraft/server/level/ChunkMap$TrackedEntity serverEntity Lnet/minecraft/server/level/ServerEntity;
+accessible method net/minecraft/server/level/ChunkMap$TrackedEntity getEffectiveRange ()I
+accessible class net/minecraft/server/level/ChunkHolder$PlayerProvider
+accessible field net/minecraft/client/multiplayer/ClientPacketListener level Lnet/minecraft/client/multiplayer/ClientLevel;
+accessible field net/minecraft/client/multiplayer/ClientPacketListener levelData Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;
+accessible field net/minecraft/client/multiplayer/ClientPacketListener serverChunkRadius I
+accessible field net/minecraft/client/multiplayer/ClientPacketListener serverSimulationDistance I
+accessible field net/minecraft/client/multiplayer/ClientLevel levelExtractor Lnet/minecraft/client/renderer/extract/LevelExtractor;
+mutable field net/minecraft/client/multiplayer/ClientLevel levelExtractor Lnet/minecraft/client/renderer/extract/LevelExtractor;
+accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateExtractor Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;

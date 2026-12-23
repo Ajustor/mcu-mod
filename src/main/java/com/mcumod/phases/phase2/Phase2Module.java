@@ -16,6 +16,7 @@ import com.mcumod.phases.phase2.ability.Phase2Abilities;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.core.portal.PortalSight;
+import com.mcumod.core.portal.PortalWorlds;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
@@ -65,6 +66,7 @@ public final class Phase2Module implements PhaseModule {
 				ResourceType.MYSTIC_MANA, 1.1f));
 		ServerLifecycleEvents.SERVER_STOPPED.register(SlingPortal::clear);
 		PortalSight.register();
+		PortalWorlds.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD != 0) return;
 			// Copied: leaving the Mirror Dimension changes a player's level.

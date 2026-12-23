@@ -170,10 +170,13 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).
 Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule paire par joueur ; jamais sauvegardés.
 
-*Vue.* Dans la même dimension, `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
-deux vues au plus, à moins de 48 blocs. Entre dimensions, ou si ce rendu échoue : vue peinte (`PortalView`) ou tourbillon.
+*Vue.* `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
+deux vues au plus, à moins de 48 blocs. Si ce rendu échoue, ou le temps que l'autre bout arrive : vue peinte (`PortalView`) ou tourbillon.
 *Loin.* `PortalSight` fait envoyer au joueur 6 chunks autour de l'autre bout, avec leurs entités (`ChunkMapMixin`, `TrackedEntityMixin`) ;
 le client les garde à part de son anneau de chunks (`ClientChunkCacheMixin`) et les échange en traversant, sans rechargement.
+*Autres dimensions.* `PortalWorlds` (serveur) suit chunks et entités autour de l'autre bout et envoie les paquets du jeu, encodés et emballés avec
+le nom de la dimension (`mcu:portal_world*`). `ForeignWorlds` (client) en fait un second `ClientLevel`, qui vit à côté du premier, sans sons ni particules.
+En traversant, ce monde devient celui du joueur, sans écran de chargement, et l'ancien prend sa place derrière le portail.
 *Traversée.* `PortalCrossing` déplace le joueur dans l'image même du passage, puis `SlingPortal.stepThrough` vérifie côté serveur.
 
 *Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)

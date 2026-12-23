@@ -108,6 +108,19 @@ public class SlingPortal extends Entity {
 		return List.copyOf(exits);
 	}
 
+	/** Far ends of the portals around the player that lie in other dimensions. */
+	public static Map<ServerLevel, List<Vec3>> exitsElsewhere(ServerPlayer player, double distance) {
+		Map<ServerLevel, List<Vec3>> exits = new HashMap<>();
+		for (SlingPortal open : OPEN.values()) {
+			if (open.isRemoved() || open.partner == null || open.level() == open.partner.level()) continue;
+			for (SlingPortal end : new SlingPortal[]{open, open.partner}) {
+				if (end.level() != player.level() || end.distanceToSqr(player) >= distance * distance) continue;
+				exits.computeIfAbsent((ServerLevel) end.partner.level(), level -> new ArrayList<>()).add(end.partner.position());
+			}
+		}
+		return exits;
+	}
+
 	/** Forgets portals of a stopped server (single player: another world may be opened next). */
 	public static void clear(MinecraftServer server) {
 		OPEN.clear();
@@ -183,7 +196,7 @@ public class SlingPortal extends Entity {
 
 	/** Players on foot cross by themselves, in the very frame their eye does ({@link #stepThrough}). */
 	private boolean stepsThrough(Entity entity) {
-		return entity instanceof ServerPlayer && partner.level() == level() && !entity.isVehicle();
+		return entity instanceof ServerPlayer && !entity.isVehicle();
 	}
 
 	/**
@@ -192,6 +205,10 @@ public class SlingPortal extends Entity {
 	 */
 	public static void stepThrough(ServerPlayer player, int portalId, Vec3 to, float yaw, float pitch) {
 		if (player.level().getEntity(portalId) instanceof SlingPortal portal && portal.allows(player, to)) {
+			if (portal.partner.level() != player.level()) {
+				portal.send(player, portal.frame(), to);
+				return;
+			}
 			player.absSnapTo(to.x, to.y, to.z, yaw, pitch);
 			player.connection.resetPosition();
 			PortalSight.refresh(player);
@@ -204,12 +221,12 @@ public class SlingPortal extends Entity {
 	}
 
 	private boolean allows(ServerPlayer player, Vec3 to) {
-		if (partner == null || partner.isRemoved() || partner.level() != player.level()) return false;
+		if (partner == null || partner.isRemoved()) return false;
 		if (!player.isAlive() || player.isPassenger() || !Double.isFinite(to.lengthSqr())) return false;
 		PortalFrame here = frame(), there = partner.frame();
 		return player.position().distanceTo(here.center()) < REACH && to.distanceTo(there.center()) < REACH
 				&& here.map(player.position(), there).distanceTo(to) < REACH
-				&& (player.noPhysics || player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(to).deflate(0.05)));
+				&& (player.noPhysics || partner.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(to).deflate(0.05)));
 	}
 
 	private static Vec3 middle(Entity entity, Vec3 position) {
@@ -217,8 +234,11 @@ public class SlingPortal extends Entity {
 	}
 
 	private void send(Entity entity, PortalFrame here) {
+		send(entity, here, here.map(entity.position(), partner.frame()));
+	}
+
+	private void send(Entity entity, PortalFrame here, Vec3 out) {
 		PortalFrame there = partner.frame();
-		Vec3 out = here.map(entity.position(), there);
 		double ahead = there.side(out);
 		if (ahead < 0.15) out = out.add(there.normal().scale(0.15 - ahead));
 		out = new Vec3(out.x, Math.max(out.y, partner.getY()), out.z);
@@ -232,8 +252,7 @@ public class SlingPortal extends Entity {
 	}
 
 	private void keepLoaded() {
-		((ServerLevel) level()).getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(blockPosition()),
-				partner != null && partner.level() == level() ? PortalSight.RADIUS + 2 : 3);
+		((ServerLevel) level()).getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(blockPosition()), PortalSight.RADIUS + 2);
 	}
 
 	private void closeBoth() {

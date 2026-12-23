@@ -92,6 +92,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new Phase2Scenes(ctx, sp, ground).distantView();
 				return;
 			}
+			if ("nether".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase2Scenes(ctx, sp, ground).netherView();
+				return;
+			}
 			if ("places".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase2Scenes(ctx, sp, ground).places();
 				return;

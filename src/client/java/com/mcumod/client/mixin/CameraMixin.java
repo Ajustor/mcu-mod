@@ -27,6 +27,10 @@ public abstract class CameraMixin {
 	@Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;alignWithEntity(F)V", shift = At.Shift.AFTER))
 	private void mcu$stayOnTheOtherSide(DeltaTracker delta, CallbackInfo ci) {
 		Camera self = (Camera) (Object) this;
+		if (!self.isDetached() && PortalCrossing.threshold() != null) {
+			setPosition(PortalCrossing.threshold());
+			return;
+		}
 		if (!self.isDetached() || entity == null) return;
 		PortalCrossing.Passage passage = PortalCrossing.between(entity.level(),
 				entity.getEyePosition(self.getCameraEntityPartialTicks(delta)), self.position());

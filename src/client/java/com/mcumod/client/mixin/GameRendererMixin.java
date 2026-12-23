@@ -7,6 +7,8 @@ import com.mcumod.client.render.portal.PortalCrossing;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -32,6 +34,16 @@ public class GameRendererMixin {
 	private void mcu$drawElsewhere(CallbackInfoReturnable<RenderTarget> cir) {
 		RenderTarget target = LivePortals.target();
 		if (target != null) cir.setReturnValue(target);
+	}
+
+	@Inject(method = "mainCamera", at = @At("HEAD"), cancellable = true)
+	private void mcu$otherEye(CallbackInfoReturnable<Camera> cir) {
+		if (LivePortals.eye() != null) cir.setReturnValue(LivePortals.eye());
+	}
+
+	@Inject(method = {"lightmap", "levelLightmap"}, at = @At("HEAD"), cancellable = true)
+	private void mcu$otherLight(CallbackInfoReturnable<GpuTextureView> cir) {
+		if (LivePortals.light() != null) cir.setReturnValue(LivePortals.light());
 	}
 
 	/** Between the moves of this tick and the placing of the camera: the frame that crosses is already on the other side. */
