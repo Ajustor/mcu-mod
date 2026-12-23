@@ -196,5 +196,5 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 `heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 
-`tools/duo/run.sh [délai en secondes]` joue `DuoScenes` : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

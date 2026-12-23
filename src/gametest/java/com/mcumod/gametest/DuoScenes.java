@@ -4,12 +4,20 @@ import com.mcumod.McuMod;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.PortalCrossing;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -40,6 +48,7 @@ final class DuoScenes {
 	private boolean loading;
 	private int held;
 	private int reports;
+	private final List<String> orders = new ArrayList<>();
 
 	DuoScenes(ClientGameTestContext ctx, boolean host) {
 		this.ctx = ctx;
@@ -50,24 +59,15 @@ final class DuoScenes {
 
 	void run() {
 		connect();
-		if (host) tony();
+		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
+		else if (host) tony();
 		else steve();
 		if (host) leave();
 		ctx.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
 	}
 
 	private void tony() {
-		String there = "execute in minecraft:the_nether run ";
-		server("gamerule spawn_mobs false");
-		server("time set noon");
-		server(there + "forceload add 184 16 232 64");
-		pause(80);
-		server(there + "fill 198 80 32 214 88 48 minecraft:air");
-		server(there + "fill 198 79 32 214 79 48 minecraft:crimson_nylium");
-		server(there + "fill 212 80 34 212 85 46 minecraft:blackstone");
-		server(there + "setblock 211 82 40 minecraft:glowstone");
-		server(there + "summon minecraft:piglin 208.5 80 37.5 {NoAI:1b,IsImmuneToZombification:1b,Rotation:[90f,0f],PersistenceRequired:1b}");
-		server(there + "forceload remove all");
+		prepare();
 		await("steve_in");
 		server("gamemode creative @a");
 		server("suit Tony");
@@ -133,6 +133,21 @@ final class DuoScenes {
 		pause(10);
 	}
 
+	/** Daylight, no monsters, and a room in the Nether. */
+	private void prepare() {
+		String there = "execute in minecraft:the_nether run ";
+		server("gamerule spawn_mobs false");
+		server("time set noon");
+		server(there + "forceload add 184 16 232 64");
+		pause(80);
+		server(there + "fill 198 80 32 214 88 48 minecraft:air");
+		server(there + "fill 198 79 32 214 79 48 minecraft:crimson_nylium");
+		server(there + "fill 212 80 34 212 85 46 minecraft:blackstone");
+		server(there + "setblock 211 82 40 minecraft:glowstone");
+		server(there + "summon minecraft:piglin 208.5 80 37.5 {NoAI:1b,IsImmuneToZombification:1b,Rotation:[90f,0f],PersistenceRequired:1b}");
+		server(there + "forceload remove all");
+	}
+
 	private void steve() {
 		signal("steve_in", "");
 		await("stage");
@@ -187,6 +202,274 @@ final class DuoScenes {
 		signal("steve_gone", "");
 	}
 
+	// ------------------------------------------------------------------ powers of one against the other
+
+	/** Both play the same rounds side by side; whoever is hit says so from what their own game shows them. */
+	private void fight() {
+		if (host) {
+			prepare();
+		}
+		round("start", null, null);
+		check("both players see each other", players(here()) == 2);
+
+		round("repulsor", "iron_man", "none");
+		if (host) tap(InputConstants.KEY_R);
+		else hurt("a repulsor hurts another player", true);
+		shot("a_repulsor");
+
+		round("guard", "iron_man", "soldier");
+		if (host) {
+			await("steve_guards");
+			tap(InputConstants.KEY_R);
+			pause(20);
+			signal("tony_shot", "");
+		} else {
+			ctx.getInput().holdKey(options -> options.keyUse);
+			pause(12);
+			float before = health();
+			signal("steve_guards", "");
+			await("tony_shot");
+			check("the shield stops a repulsor (" + before + " -> " + health() + ")", health() >= before);
+			ctx.getInput().releaseKey(options -> options.keyUse);
+		}
+
+		round("throw", "none", "soldier");
+		if (host) {
+			hurt("a thrown shield hurts another player", true);
+			shot("b_shield");
+		} else {
+			ctx.getInput().holdKey(options -> options.keyShift);
+			pause(4);
+			ctx.getInput().holdKey(options -> options.keyUse);
+			pause(2);
+			ctx.getInput().releaseKey(options -> options.keyUse);
+			ctx.getInput().releaseKey(options -> options.keyShift);
+			check("the shield leaves the hand", until(20, () -> !holdsShield()));
+			check("the shield comes back", until(100, this::holdsShield));
+		}
+
+		round("mandala", "mystic", "mystic");
+		if (host) {
+			await("steve_shielded");
+			tap(InputConstants.KEY_R);
+			pause(20);
+			signal("tony_cast", "");
+			await("steve_open");
+			tap(InputConstants.KEY_R);
+		} else {
+			ctx.getInput().holdKey(InputConstants.KEY_G);
+			pause(12);
+			float before = health();
+			signal("steve_shielded", "");
+			await("tony_cast");
+			check("a mandala stops a bolt (" + before + " -> " + health() + ")", health() >= before);
+			ctx.getInput().releaseKey(InputConstants.KEY_G);
+			pause(12);
+			signal("steve_open", "");
+			hurt("without it, the bolt hurts", true);
+		}
+
+		round("time", "mystic", "none");
+		if (host) {
+			tap(InputConstants.KEY_Z);
+			pause(10);
+			server("summon minecraft:arrow 58.5 -58 -2.5 {Motion:[0.0,0.2,-1.0],pickup:0b}");
+		}
+		check("both games know of the frozen time", until(40, () -> ctx.computeOnClient(mc -> !FrozenZones.client().isEmpty())));
+		check("the arrow is there for both", until(60, () -> beyond(here(), EntityTypes.ARROW) == 1));
+		pause(5);
+		Vec3 arrow = first(EntityTypes.ARROW);
+		pause(15);
+		check("it hangs in the air for both", arrow != null && first(EntityTypes.ARROW) != null && arrow.distanceTo(first(EntityTypes.ARROW)) < 0.01);
+		shot("c_frozen_time");
+		check("time flows again for both", until(160, () -> ctx.computeOnClient(mc -> FrozenZones.client().isEmpty())));
+
+		round("stealth", "none", "agent");
+		if (host) server("kill @e[type=arrow]");
+		if (host) {
+			check("Steve is in sight", !hidden(STEVE));
+			signal("tony_looks", "");
+			check("Steve vanishes", until(60, () -> hidden(STEVE)));
+			pause(5);
+			shot("d_nobody");
+			server("nether");
+			place(STEVE, "minecraft:overworld", "61.5 -60 1.5 180 0");
+			place(TONY, "minecraft:the_nether", "203.5 80 40.5 90 0");
+			check("Tony is on the other side", until(200, () -> in(Level.NETHER) && live()));
+			pause(20);
+			check("a hidden player is not seen from another dimension", beyond(Level.OVERWORLD, EntityTypes.PLAYER) == 0);
+			shot("e_nobody_through_portal");
+			signal("tony_checked", "");
+			check("seen again once in the open", until(80, () -> beyond(Level.OVERWORLD, EntityTypes.PLAYER) == 1));
+			shot("f_steve_through_portal");
+			signal("tony_saw", "");
+		} else {
+			await("tony_looks");
+			tap(InputConstants.KEY_H);
+			await("tony_checked");
+			pause(20);
+			tap(InputConstants.KEY_H);
+			await("tony_saw");
+		}
+
+		round("ambush", "none", "agent");
+		if (host) server("close");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+		pause(10);
+		if (host) {
+			signal("tony_waits", "");
+			check("Steve vanishes again", until(80, () -> hidden(STEVE)));
+			signal("tony_blind", "");
+			hurt("a blow from the shadows hurts", true);
+			check("and gives Steve away", until(40, () -> !hidden(STEVE)));
+		} else {
+			await("tony_waits");
+			tap(InputConstants.KEY_H);
+			await("tony_blind");
+			pause(5);
+			ctx.getInput().pressKey(options -> options.keyAttack);
+		}
+
+		round("peace", "none", "agent");
+		if (host) server("gamerule pvp false");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+		pause(15);
+		if (host) {
+			Vec3 before = me();
+			signal("tony_calm", "");
+			await("steve_bit");
+			hurt("no harm where players may not fight", false);
+			check("not even slowed or pushed", ctx.computeOnClient(mc -> mc.player.getActiveEffects().isEmpty()) && me().distanceTo(before) < 0.05);
+		} else {
+			await("tony_calm");
+			tap(InputConstants.KEY_R);
+			pause(15);
+			signal("steve_bit", "");
+		}
+		round("war", "none", "agent");
+		if (host) server("gamerule pvp true");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+		pause(15);
+		if (host) {
+			signal("tony_ready_to_fight", "");
+			hurt("the same bite hurts where they may", true);
+			check("and slows down", until(20, () -> !ctx.computeOnClient(mc -> mc.player.getActiveEffects().isEmpty())));
+		} else {
+			await("tony_ready_to_fight");
+			tap(InputConstants.KEY_R);
+		}
+
+		round("mirror", "mystic", "none");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+		if (host) server("item replace entity Tony weapon.mainhand with mcu:sling_ring");
+		pause(10);
+		if (host) {
+			await("steve_crouches");
+			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			until(80, () -> in(MirrorDimension.KEY));
+			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		} else {
+			ctx.getInput().holdKey(options -> options.keyShift);
+			pause(5);
+			signal("steve_crouches", "");
+		}
+		check("into the mirror together", until(160, () -> in(MirrorDimension.KEY) && screenless() && players(here()) == 2));
+		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
+		pause(10);
+		shot("g_mirror");
+		meet("mirrored");
+		ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
+		check("and home together", until(160, () -> in(Level.OVERWORLD) && screenless() && players(here()) == 2));
+		pause(10);
+		check("the server agrees", agrees(host ? TONY : STEVE));
+
+		round("death", "iron_man", "soldier");
+		if (host) {
+			server("health Steve 1");
+			await("steve_weak");
+			tap(InputConstants.KEY_R);
+			await("steve_back");
+			check("Steve came back once", until(100, () -> players(here()) == 2));
+		} else {
+			until(40, () -> health() <= 1);
+			signal("steve_weak", "");
+			check("a repulsor can kill", until(60, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+			pause(25);
+			shot("h_dead");
+			ctx.runOnClient(mc -> mc.player.respawn());
+			check("back to life", until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive() && mc.player.getHealth() > 1)));
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
+			pause(20);
+			check("still a soldier", ctx.computeOnClient(mc -> HeroPowers.has(mc.player, "soldier")));
+			signal("steve_back", "");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Everyone back in place, face to face and in good health, as these heroes. */
+	private void round(String name, String tony, String steve) {
+		meet(name + "_begins");
+		if (host) {
+			server("gamemode survival @a");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");
+			if (tony != null) server("kit Tony " + tony);
+			if (steve != null) server("kit Steve " + steve);
+			server("heal");
+			signal(name + "_set", "");
+		} else {
+			await(name + "_set");
+		}
+		until(100, () -> in(Level.OVERWORLD) && screenless());
+		pause(25);
+		meet(name + "_ready");
+		McuMod.LOGGER.info("[duo] round {}", name);
+		pendingHealth = health();
+	}
+
+	private float pendingHealth;
+
+	/** What this player's own game says since the round began. */
+	private void hurt(String what, boolean expected) {
+		boolean hurt = until(expected ? 60 : 10, () -> health() < pendingHealth);
+		check(what + " (" + pendingHealth + " -> " + health() + ")", hurt == expected);
+	}
+
+	private void meet(String name) {
+		signal((host ? "tony_" : "steve_") + name, "");
+		await((host ? "steve_" : "tony_") + name);
+	}
+
+	private void tap(int key) {
+		ctx.getInput().holdKey(key);
+		pause(2);
+		ctx.getInput().releaseKey(key);
+		pause(2);
+	}
+
+	private float health() {
+		return ctx.computeOnClient(mc -> mc.player.getHealth());
+	}
+
+	private boolean holdsShield() {
+		return ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.VIBRANIUM_SHIELD));
+	}
+
+	private boolean hidden(String name) {
+		return ctx.computeOnClient(mc -> {
+			for (Player player : mc.level.players()) if (player.getGameProfile().name().equals(name)) return AgentAbilities.isHidden(player);
+			return false;
+		});
+	}
+
+	private Vec3 first(EntityType<?> type) {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == type) return e.position();
+			return null;
+		});
+	}
+
 	// ------------------------------------------------------------------ connection
 
 	private void connect() {
@@ -202,8 +485,9 @@ final class DuoScenes {
 		check("left cleanly", until(100, () -> ctx.computeOnClient(mc -> mc.level == null)) && !known(Level.NETHER));
 	}
 
+	/** Sent together at the next tick: a server throws out whoever sends too many commands. */
 	private void server(String what) {
-		ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcutest " + what));
+		orders.add(what);
 	}
 
 	private void place(String player, String dimension, String where) {
@@ -231,6 +515,11 @@ final class DuoScenes {
 
 	/** The test client runs as fast as it can; the server does not. */
 	private void tick() {
+		if (!orders.isEmpty()) {
+			String all = "mcutest " + String.join(DuoServer.AND, orders);
+			orders.clear();
+			ctx.runOnClient(mc -> mc.getConnection().sendCommand(all));
+		}
 		long now = System.nanoTime();
 		if (now < nextTick) {
 			try {

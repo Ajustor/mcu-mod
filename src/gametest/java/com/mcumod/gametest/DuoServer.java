@@ -1,12 +1,17 @@
 package com.mcumod.gametest;
 
+import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.UUID;
 import net.fabricmc.api.DedicatedServerModInitializer;
@@ -16,12 +21,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Dev-only: lets the two players of {@link DuoScenes} set the stage of a dedicated server, without any rights. */
 public final class DuoServer implements DedicatedServerModInitializer {
 
+	static final String AND = " && ";
 	private static final UUID OWNER = new UUID(0, 42);
 
 	@Override
@@ -29,9 +36,37 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
-					act(context.getSource().getServer(), StringArgumentType.getString(context, "what"));
+					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
 					return 1;
 				}))));
+	}
+
+	private static void heal(ServerPlayer p) {
+		p.setHealth(p.getMaxHealth());
+		p.removeAllEffects();
+		p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
+		p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES)
+				.add(ResourceType.ARC_ENERGY, 100000f).add(ResourceType.STAMINA, 100000f)
+				.add(ResourceType.OVERHEAT, -100000f).add(ResourceType.MYSTIC_MANA, 100000f));
+	}
+
+	/** Turns a player into that hero, at full level and with what they carry. */
+	private static void kit(ServerPlayer p, String path) {
+		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
+		p.setAttached(McuAttachments.STEALTH, false);
+		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+		p.getInventory().clearContent();
+		if (path.equals("none")) return;
+		HeroPowers.grantPath(p, path);
+		HeroScenes.maxOut(p, path);
+		switch (path) {
+			case "soldier" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
+			case "mystic" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.EYE_OF_AGAMOTTO));
+			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
+			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
+		}
+		heal(p);
 	}
 
 	private static void act(MinecraftServer server, String what) {
@@ -41,6 +76,15 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "nether" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, server.getLevel(Level.NETHER), new BlockPos(200, 80, 40), -90f);
 			case "far" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, home, new BlockPos(120, -60, 40), -90f);
 			case "close" -> SlingPortal.close(OWNER);
+			case "kit" -> {
+				String[] kit = words[1].split(" ");
+				kit(server.getPlayerList().getPlayerByName(kit[0]), kit[1]);
+			}
+			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
+			case "health" -> {
+				String[] w = words[1].split(" ");
+				server.getPlayerList().getPlayerByName(w[0]).setHealth(Float.parseFloat(w[1]));
+			}
 			case "suit" -> {
 				ServerPlayer player = server.getPlayerList().getPlayerByName(words[1]);
 				player.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));

@@ -242,6 +242,4 @@ if __name__ == "__main__":
     icons()
     mirror_dimension()
     loot()
-    for name in ("mark42", "mark43", "cloak_of_levitation"):           # required by the armour material, never drawn
-        dump(ASSETS / "equipment" / f"{name}.json", {"layers": {}})
     print("phase 2 assets written to", ASSETS)

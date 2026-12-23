@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -97,7 +98,9 @@ public final class MysticAbilities {
 
 	private static boolean blockedByRunes(ServerPlayer player, DamageSource source) {
 		ChannelState channel = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
-		if (!channel.ability().equals(MANDALA.toString()) || source.is(DamageTypeTags.BYPASSES_SHIELD)) return false;
+		if (!channel.ability().equals(MANDALA.toString())) return false;
+		// The game lets spells through any shield; stopping them is what this one is for.
+		if (source.is(DamageTypeTags.BYPASSES_SHIELD) && !source.is(DamageTypes.INDIRECT_MAGIC)) return false;
 		Vec3 from = source.getSourcePosition();
 		if (from == null || !RUNES.covers(player.getLookAngle(), from.subtract(player.position()))) return false;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);

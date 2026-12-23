@@ -185,6 +185,7 @@ public final class LivePortals {
 		for (WorldView view : VIEWS) if (view.portalId == portal.getId() && view.level() == level) return view;
 		for (WorldView view : VIEWS) {
 			if (view.level() != level || seen.stream().anyMatch(p -> p.getId() == view.portalId)) continue;
+			if (view.portalId != Integer.MIN_VALUE) view.startOver();
 			view.portalId = portal.getId();
 			return view;
 		}

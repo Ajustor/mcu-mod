@@ -1,6 +1,7 @@
 package com.mcumod.core.portal;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.PortalWorldClosePayload;
 import com.mcumod.core.network.PortalWorldOpenPayload;
 import com.mcumod.core.network.PortalWorldPayload;
@@ -171,6 +172,8 @@ public final class PortalWorlds {
 				if (entity.isRemoved() || !sent.contains(entity.chunkPosition().pack())) continue;
 				if (distance(entity.getX(), entity.getZ()) > Math.min(tracked.getEffectiveRange(), PortalSight.RADIUS * 16)) continue;
 				if (!entity.broadcastToPlayer(player)) continue;
+				// Attachments do not travel to another dimension: the player's game could not tell who to hide.
+				if (entity.getAttachedOrElse(McuAttachments.STEALTH, false)) continue;
 				seen.add(tracker);
 				if (entities.containsKey(tracker)) continue;
 				entities.put(tracker, entity.getId());

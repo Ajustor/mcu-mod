@@ -28,6 +28,8 @@ public final class Combat {
 		if (target.isSpectator() || (target instanceof Player p && p.isCreative())) return false;
 		if (attacker == null) return true;
 		if (target instanceof OwnableEntity pet && pet.getOwner() == attacker) return false;
+		// Not only the damage: where players may not fight, they are not pushed, slowed or bound either.
+		if (target instanceof Player victim && attacker instanceof Player player && !player.canHarmPlayer(victim)) return false;
 		return !attacker.isAlliedTo(target);
 	}
 

@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -36,6 +37,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -50,6 +52,10 @@ import org.joml.Vector4f;
  * sky, into a picture the size of the screen. It owns a level renderer, hence its own compiled terrain.
  */
 final class WorldView implements AutoCloseable {
+
+	/** How far around the exit the land must be built before it is shown, in blocks, and how long to wait for it, in ms. */
+	private static final double AROUND = 40;
+	private static final long PATIENCE = 1500;
 
 	private static int count;
 
@@ -72,6 +78,9 @@ final class WorldView implements AutoCloseable {
 	private LightmapRenderStateExtractor lightExtractor;
 	private long litTick = Long.MIN_VALUE;
 	private int drawn;
+	/** Enough of the land around the exit is built for the picture to be worth showing. */
+	private boolean settled;
+	private long waitingSince;
 
 	int portalId;
 	int idleFrames;
@@ -148,7 +157,22 @@ final class WorldView implements AutoCloseable {
 
 	/** What to paint the opening with, or null until the other side is ready to be seen. */
 	RenderType surface() {
-		return drawn > 2 ? surface : null;
+		return drawn > 2 && settled ? surface : null;
+	}
+
+	/** About to show another place: hide the picture until that land is there. */
+	void startOver() {
+		settled = false;
+		waitingSince = 0;
+	}
+
+	private void settle(PortalFrame there) {
+		if (settled) return;
+		long now = Util.getMillis();
+		if (waitingSince == 0) waitingSince = now;
+		settled = now - waitingSince > PATIENCE || !renderer.visibleSections().isEmpty() && renderer.visibleSections().stream()
+				.filter(section -> section.getBoundingBox().getCenter().distanceTo(there.center()) < AROUND)
+				.noneMatch(section -> section.getSectionMesh() == CompiledSectionMesh.UNCOMPILED);
 	}
 
 	RenderTarget target() {
@@ -270,6 +294,7 @@ final class WorldView implements AutoCloseable {
 			renderer.endFrame();
 			fog.endFrame();
 			drawn++;
+			settle(there);
 		} finally {
 			LivePortals.end();
 			RenderSystem.restoreProjectionMatrix();
