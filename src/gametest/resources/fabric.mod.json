@@ -6,6 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"server": ["com.mcumod.gametest.DuoServer"],
+		"client": ["com.mcumod.gametest.Silence"],
 		"fabric-client-gametest": ["com.mcumod.gametest.McuShowcaseClientGameTest"]
 	},
 	"depends": { "mcu": "*" }

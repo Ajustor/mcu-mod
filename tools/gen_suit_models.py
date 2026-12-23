@@ -224,7 +224,192 @@ def sleek(s):
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
+# ------------------------------------------------------------------------------------------------ Mark IV to VII
+def of(name, main="red", trim="gold"):
+    p = PAL[name]
+    return sleek(Colours(hexc(p[main]), hexc(p[trim])))
+
+
+def mark4():
+    """The Mark III polished: closed collar, gold stripes on the forearms, thinner shoulders."""
+    p = PAL["mark4"]
+    r, g = plate(hexc(p["red"]), 31), plate(hexc(p["gold"]), 32)
+    suit = of("mark4")
+    suit["chest"] = [b for b in suit["chest"] if b.size != (3.5, 1, 4)] + [
+        Box("body", -3, -0.6, -2.9, 6, 1, 1, r),
+        Box("body", -4.6, 1.2, -3.0, 1, 3.5, 1, g, rot=(0, 0, 8)), Box("body", 3.6, 1.2, -3.0, 1, 3.5, 1, g, rot=(0, 0, -8)),
+        Box("arm", -2, 3.8, -3.0, 2, 4, 0.5, g),
+    ]
+    suit["legs"] += [Box("leg", -2.9, 5, -1, 1, 3, 2, g)]
+    return suit
+
+
+def mark5():
+    """The suitcase suit: thin plates folded out of a case. Red torso, silver limbs, no heavy shoulders."""
+    p = PAL["mark5"]
+    r, s, k = plate(hexc(p["red"]), 33), plate(hexc(p["silver"]), 34), plate(TI_DARK, 35)
+    torso, limbs = of("mark5", "red", "silver"), of("mark5", "silver", "red")
+    heavy = {(4.5, 3, 5.5), (3.5, 1, 4), (1, 1, 4.5)}
+    arms = [b for b in limbs["chest"] if b.part == "arm" and b.size not in heavy]
+    body = [b for b in torso["chest"] if b.part == "body"]
+    return {
+        "head": torso["head"],
+        "chest": body + arms + [
+            Box("arm", -3.6, -2.5, -2.25, 1, 3, 4.5, r), Box("arm", -3, -2.75, -2.25, 3.5, 0.5, 4.5, s),
+            # hinges where the plates unfold
+            Box("body", -4.4, 5, -2.9, 8.5, 0.5, 1, k), Box("body", -3.4, 1, 2.9, 0.5, 8, 0.5, k), Box("body", 2.9, 1, 2.9, 0.5, 8, 0.5, k),
+            Box("arm", -3.7, 3.2, -2.25, 5, 0.5, 4.5, k),
+        ],
+        "legs": limbs["legs"] + [Box("leg", -2.4, 5.2, -2.4, 5, 0.5, 5, k)],
+        "feet": limbs["feet"]}
+
+
+def mark6():
+    """New element, new reactor: a triangle, which the light layer follows (ArcReactorLayer)."""
+    t = plate(TI, 36)
+    p = PAL["mark6"]
+    r, g = plate(hexc(p["red"]), 37), plate(hexc(p["gold"]), 38)
+    suit = of("mark6")
+    round_frame = {(4, 0.5, 1), (0.5, 3, 1)}
+    suit["chest"] = [b for b in suit["chest"] if b.part != "body" or b.size not in round_frame] + [
+        Box("body", -2.75, 1.3, -3.45, 5.5, 0.5, 1, t),
+        Box("body", -1.75, 1.4, -3.45, 0.5, 4.5, 1, t, rot=(0, 0, -30)), Box("body", 1.25, 1.4, -3.45, 0.5, 4.5, 1, t, rot=(0, 0, 30)),
+        Box("body", -4.6, 4.8, -3.1, 2, 1, 1, r, rot=(0, 0, 20)), Box("body", 2.6, 4.8, -3.1, 2, 1, 1, r, rot=(0, 0, -20)),
+        Box("arm", -3.9, 5, -2.75, 1, 3, 0.5, g),
+    ]
+    return suit
+
+
+def mark7():
+    """Built to be delivered: thrusters on the back, missile racks on shoulders and thighs."""
+    p = PAL["mark7"]
+    r, g, t, k = plate(hexc(p["red"]), 39), plate(hexc(p["gold"]), 40), plate(TI, 41), plate(TI_DARK, 42)
+
+    def rack(face, x, y, w, h):
+        return (BLACK if x % 2 and y % 2 else TI) if face in ("front", "top") else t(face, x, y, w, h)
+
+    def nozzle(face, x, y, w, h):
+        return CYAN if face == "bottom" else k(face, x, y, w, h)
+
+    suit = of("mark7")
+    suit["chest"] += [
+        Box("body", -4, 0.5, 2.9, 3, 6, 2, r, rot=(5, 0, 8)), Box("body", 1, 0.5, 2.9, 3, 6, 2, r, rot=(5, 0, -8)),
+        Box("body", -3.6, 6.6, 3.0, 2, 1, 1.5, nozzle), Box("body", 1.6, 6.6, 3.0, 2, 1, 1.5, nozzle),
+        Box("arm", -4.4, -4.3, -1.5, 3, 1, 3, rack, rot=(0, 0, -6)),
+        Box("arm", -4.7, -2.4, -2, 1, 2.5, 4, t, rot=(0, 0, -6)),
+        Box("body", -4.6, 3.8, -3.3, 2, 1, 1, g, rot=(0, 0, 14)), Box("body", 2.6, 3.8, -3.3, 2, 1, 1, g, rot=(0, 0, -14)),
+    ]
+    suit["legs"] += [Box("leg", -3.2, 1, -1.5, 1, 3, 3, rack)]
+    suit["feet"] += [Box("leg", -2.9, 6.8, 1, 1, 3, 1.5, k)]
+    return suit
+
+
+def limbs(suit, part):
+    return [b for b in suit["chest"] if b.part == part]
+
+
+def mark8():
+    """Slimmer Mark VII: silver arms under red shoulders, no backpack, two short fins."""
+    p = PAL["mark8"]
+    r, g, s = plate(hexc(p["red"]), 51), plate(hexc(p["gold"]), 52), plate(hexc(p["silver"]), 53)
+    suit, silver = of("mark8"), of("mark8", "silver", "red")
+    arms = [b for b in limbs(silver, "arm") if b.size not in {(4.5, 3, 5.5), (3.5, 1, 4)}]
+    suit["chest"] = limbs(suit, "body") + arms + [
+        Box("arm", -3.9, -2.9, -2.5, 4.5, 2.5, 5, r, rot=(0, 0, -10)), Box("arm", -4.3, -3.2, -1, 4, 0.5, 2, g, rot=(0, 0, -10)),
+        Box("body", -3.4, 1, 2.9, 1, 5, 2, s, rot=(12, 0, 0)), Box("body", 2.4, 1, 2.9, 1, 5, 2, s, rot=(12, 0, 0)),
+        Box("body", -2.5, 8.7, -3.1, 5, 1.5, 1, s),
+    ]
+    suit["legs"] += [Box("leg", -3, 0.4, -1, 1, 5, 2, s)]
+    return suit
+
+
+def mark9():
+    """Gold from the waist down and across the chest."""
+    p = PAL["mark9"]
+    r, g, k = plate(hexc(p["red"]), 54), plate(hexc(p["gold"]), 55), plate(TI_DARK, 56)
+    suit, golden = of("mark9"), of("mark9", "gold", "red")
+    suit["legs"], suit["feet"] = golden["legs"], golden["feet"]
+    suit["chest"] += [
+        Box("body", -4.8, 0.4, -3.7, 2.5, 2, 1, g, rot=(0, 8, 12)), Box("body", 2.3, 0.4, -3.7, 2.5, 2, 1, g, rot=(0, -8, -12)),
+        Box("body", -3.5, 6.7, -3.3, 7, 3.5, 1, g), Box("body", -0.5, 6.7, -3.5, 1, 3.5, 0.5, k),
+        Box("arm", -4.6, -4.2, -1.5, 1.5, 4, 3, g, rot=(0, 0, -14)),
+        Box("arm", -3.9, 4.2, -3, 5.5, 1.5, 6, g),
+    ]
+    return suit
+
+
+def mark10():
+    """Wine red and bright silver, all edges: blades on the shoulders, forearms and calves."""
+    p = PAL["mark10"]
+    r, g, s = plate(hexc(p["red"]), 57), plate(hexc(p["gold"]), 58), plate(hexc(p["silver"]), 59)
+    suit, silver = of("mark10"), of("mark10", "red", "silver")
+    suit["chest"], suit["legs"], suit["feet"] = silver["chest"], silver["legs"], silver["feet"]
+    suit["chest"] += [
+        Box("arm", -5.2, -5, -2, 1, 4.5, 4, s, rot=(0, 0, -24)), Box("arm", -4.4, 3, 1, 1, 6, 2.5, s, rot=(-10, 0, 0)),
+        Box("body", -4.9, 0.2, -3.6, 1, 6.5, 1.5, s, rot=(0, 0, -16)), Box("body", 3.9, 0.2, -3.6, 1, 6.5, 1.5, s, rot=(0, 0, 16)),
+        Box("body", -1, 6.4, -3.5, 2, 4.5, 1, s), Box("body", -1.5, 0.5, 2.6, 3, 7, 1.5, s, rot=(4, 0, 0)),
+    ]
+    suit["head"] += [Box("head", -0.5, -9.6, -4, 1, 1, 9, s)]
+    suit["feet"] += [Box("leg", -0.5, 6.4, 2.2, 1, 4.5, 2, s, rot=(-8, 0, 0))]
+    return suit
+
+
 # ------------------------------------------------------------------------------------------------ Phase 2
+def mark44():
+    """Hulkbuster: a barrel of a chest, shoulders above the ears, fists down to the knees. Worn at a bigger scale."""
+    p = PAL["mark44"]
+    red, gold, steel = (hexc(p[c]) for c in ("red", "gold", "steel"))
+    r, r2, g, t, k = plate(red, 61), plate(shade(red, 0.8), 62), plate(gold, 63), plate(steel, 64), plate(TI_DARK, 65)
+
+    def bolted(face, x, y, w, h):
+        """Heavy red plate: a seam all around, a rivet in each corner."""
+        if face in ("front", "right", "left", "back") and w > 8 and h > 8:
+            i, j = min(x, w - 1 - x), min(y, h - 1 - y)
+            if i == 2 and j == 2:
+                return shade(gold, 1.1)
+            if (i == 1 and j >= 1) or (j == 1 and i >= 1):
+                return shade(red, 0.6)
+        return r(face, x, y, w, h)
+
+    def disc(face, x, y, w, h):
+        if face != "bottom":
+            return k(face, x, y, w, h)
+        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+        return ARC if d < 2 else CYAN if d < 3.6 else TI if d < 4.8 else TI_DARK
+
+    def socket(face, x, y, w, h):
+        return shade(CYAN, 0.35) if face == "front" else k(face, x, y, w, h)
+
+    chest = [
+        Box("body", -7, -1, -5, 14, 7.5, 9.5, bolted), Box("body", -5, 6, -4, 10, 4, 7.5, k),
+        Box("body", -6.5, -0.6, -6, 4, 5.5, 1.5, r, rot=(0, 10, 0)), Box("body", 2.5, -0.6, -6, 4, 5.5, 1.5, r, rot=(0, -10, 0)),
+        Box("body", -2.5, 1, -6, 5, 5, 1, socket),                          # reactor housing, lit by ArcReactorLayer
+        Box("body", -3, 0.5, -6.8, 6, 0.5, 1.5, t), Box("body", -3, 6, -6.8, 6, 0.5, 1.5, t),
+        Box("body", -3, 1, -6.8, 0.5, 5, 1.5, t), Box("body", 2.5, 1, -6.8, 0.5, 5, 1.5, t),
+        Box("body", -5.5, -1.8, -5.4, 11, 1.5, 2, g),                       # collar
+        Box("body", -4, 6.8, -4.6, 3.5, 1.5, 1, g), Box("body", 0.5, 6.8, -4.6, 3.5, 1.5, 1, g),
+        Box("body", -3.5, 8.5, -4.5, 3, 1.5, 1, r), Box("body", 0.5, 8.5, -4.5, 3, 1.5, 1, r),
+        Box("body", -6, -4.5, 4.3, 12, 9, 3, bolted), Box("body", -5, 4, 4.3, 3, 3, 3, disc), Box("body", 2, 4, 4.3, 3, 3, 3, disc),
+    ]
+    arms = [
+        Box("arm", -8.5, -6, -4.5, 9, 6.5, 9, bolted, rot=(0, 0, -6)), Box("arm", -8.8, 0, -4, 8, 1, 8, g, rot=(0, 0, -6)),
+        Box("arm", -7, -7, -3, 6, 1, 6, r2, rot=(0, 0, -6)),
+        Box("arm", -6, 0.5, -3, 6, 4, 6, k), Box("arm", -6.6, 0.8, -1, 1, 3.5, 2, t),
+        Box("arm", -8, 4, -4.5, 9, 6, 9, bolted), Box("arm", -8.2, 9.2, -4.7, 9.5, 1, 9.5, g),
+        Box("arm", -9, 4.5, -2, 1, 5, 1.5, t), Box("arm", -9, 4.5, 0.5, 1, 5, 1.5, t),                # pistons
+        Box("arm", -7, 10, -3.5, 7, 4, 7, disc), Box("arm", -7.2, 11.5, -4.2, 7.5, 2, 1.5, r2),       # fist, knuckles
+    ]
+    legs = [
+        Box("body", -5, 9.5, -3.5, 10, 3, 7, k), Box("body", -2, 9.5, -4.4, 4, 3, 1.5, g),
+        Box("leg", -4, 0.5, -3.2, 6, 5.5, 6.5, bolted), Box("leg", -3.6, 5, -4.2, 5, 2.5, 2, g), Box("leg", -4.9, 1, -1.5, 1, 4, 3, t),
+    ]
+    feet = [
+        Box("leg", -4.6, 6.5, -3.8, 6.5, 4.5, 7.5, bolted),
+        Box("leg", -4.8, 6.4, -4, 6.5, 1, 8, g), Box("leg", -4.4, 10.5, -5.5, 6, 1.5, 9, disc), Box("leg", -5.2, 7.6, -1, 1, 3, 2, t),
+    ]
+    return {"head": of("mark44")["head"], "chest": chest + arms, "legs": legs, "feet": feet}
+
+
 def mark42():
     """The \"prodigal son\": gold all over, red only as accents."""
     gold, red = (hexc(PAL["mark42"][k]) for k in ("gold", "red"))
@@ -438,7 +623,9 @@ def prototype_rig():
 
 
 SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3": mark3,
-         "mark42": mark42, "mark43": mark43, "cloak_of_levitation": cloak}
+         "mark4": mark4, "mark5": mark5, "mark6": mark6, "mark7": mark7,
+         "mark8": mark8, "mark9": mark9, "mark10": mark10,
+         "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak}
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 

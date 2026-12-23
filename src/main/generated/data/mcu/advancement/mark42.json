@@ -1,5 +1,5 @@
 {
-  "parent": "mcu:mark3",
+  "parent": "mcu:mark7",
   "criteria": {
     "done": {
       "conditions": {

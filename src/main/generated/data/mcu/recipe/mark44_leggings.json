@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:iron_block",
+    "H": "minecraft:piston",
+    "M": "mcu:gold_titanium_ingot"
+  },
+  "pattern": [
+    "BMB",
+    "H H",
+    "B B"
+  ],
+  "result": {
+    "id": "mcu:mark44_leggings"
+  }
+}

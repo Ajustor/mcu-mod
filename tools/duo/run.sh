@@ -1,6 +1,6 @@
 #!/bin/bash
 # Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
-# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight]
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes]
 # Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
 cd "$(dirname "$0")/../.." || exit 1
 R=build/run/duo
@@ -23,7 +23,7 @@ max-players=2
 pause-when-empty-seconds=0
 P
 for p in tony steve; do
-	printf 'skipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\ntutorialStep:none\nonboardAccessibility:false\nrenderDistance:8\n' > "$R/$p/options.txt"
+	printf 'skipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\ntutorialStep:none\nonboardAccessibility:false\nrenderDistance:8\nsoundCategory_master:0.0\n' > "$R/$p/options.txt"
 done
 ./gradlew gametestClasses --console=plain -q < /dev/null || exit 1
 

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "mcu:repulsor_emitter",
+    "G": "minecraft:gold_ingot",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark8_chestplate"
+  },
+  "pattern": [
+    "GEG",
+    "MPM",
+    "G G"
+  ],
+  "result": {
+    "id": "mcu:mark9_chestplate"
+  }
+}

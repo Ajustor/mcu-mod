@@ -11,6 +11,7 @@ import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.Phase2Abilities;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
@@ -18,6 +19,8 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.core.portal.PortalSight;
 import com.mcumod.core.portal.PortalWorlds;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.DarkMonolithFeature;
@@ -65,6 +68,7 @@ public final class Phase2Module implements PhaseModule {
 				&& player.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST)),
 				ResourceType.MYSTIC_MANA, 1.1f));
 		ServerLifecycleEvents.SERVER_STOPPED.register(SlingPortal::clear);
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> SuitCarrier.followOwner(player, from));
 		PortalSight.register();
 		PortalWorlds.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -72,8 +76,10 @@ public final class Phase2Module implements PhaseModule {
 			// Copied: leaving the Mirror Dimension changes a player's level.
 			for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) update(player);
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase2Items.all()
-				.forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
+			out.accept(new ItemStack(Phase2Items.MARK_5_CASE), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+			Phase2Items.all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
+		});
 	}
 
 	private static void update(ServerPlayer player) {
@@ -82,6 +88,7 @@ public final class Phase2Module implements PhaseModule {
 		if (pool.isEnabled(ResourceType.MYSTIC_MANA) != mystic) {
 			player.setAttached(McuAttachments.RESOURCES, pool.setEnabled(ResourceType.MYSTIC_MANA, mystic));
 		}
+		Hulkbuster.update(player);
 		AgentAbilities.update(player, Phase1SuitRules.PERIOD);
 		StoneAbilities.update(player, Phase1SuitRules.PERIOD);
 		MirrorDimension.update(player);

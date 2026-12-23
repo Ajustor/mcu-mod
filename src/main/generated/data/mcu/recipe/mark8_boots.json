@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:comparator",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark7_boots",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    " C ",
+    "TPT",
+    " M "
+  ],
+  "result": {
+    "id": "mcu:mark8_boots"
+  }
+}

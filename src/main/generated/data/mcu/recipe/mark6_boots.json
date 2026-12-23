@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark4_boots"
+  },
+  "pattern": [
+    " E ",
+    "DPD",
+    " M "
+  ],
+  "result": {
+    "id": "mcu:mark6_boots"
+  }
+}

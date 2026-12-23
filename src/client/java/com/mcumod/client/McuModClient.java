@@ -38,7 +38,9 @@ public final class McuModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.MICRO_MISSILE, context -> new ThrownItemRenderer<>(context, 0.5f, true));
-		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III)) {
+		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,
+				Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII,
+				Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X)) {
 			SuitArmorRenderer.register(suit);
 		}
 		HeroHud.register();

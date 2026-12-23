@@ -119,6 +119,30 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
+			if ("legion".equals(System.getenv("MCU_SHOWCASE"))) {
+				for (SuitDefinition suit : java.util.List.of(Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X)) {
+					suitTurnaround(ctx, sp, ground, suit);
+				}
+				return;
+			}
+
+			if ("hulkbuster".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase2Scenes(ctx, sp, ground).hulkbuster();
+				return;
+			}
+
+			if ("stations".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase2Scenes(ctx, sp, ground).stations();
+				return;
+			}
+
+			if ("carriers".equals(System.getenv("MCU_SHOWCASE"))) {
+				for (SuitDefinition suit : java.util.List.of(Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII)) {
+					suitTurnaround(ctx, sp, ground, suit);
+				}
+				new Phase2Scenes(ctx, sp, ground).carriers();
+				return;
+			}
 			if ("mark3".equals(System.getenv("MCU_SHOWCASE"))) {
 				suitTurnaround(ctx, sp, ground, Phase1Suits.MARK_III);
 				return;

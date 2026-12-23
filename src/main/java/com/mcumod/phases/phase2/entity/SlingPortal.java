@@ -53,6 +53,11 @@ public class SlingPortal extends Entity {
 	private static final EntityDataAccessor<Float> YAW =
 			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.FLOAT);
 
+	/** Its ring is drawn: things may go through, and whoever comes across it later finds it so. */
+	private static final EntityDataAccessor<Boolean> FORMED =
+			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.BOOLEAN);
+	private static final int FORMING = 12;
+
 	/** Open pair of each sorcerer: opening another one closes it. */
 	private static final Map<UUID, SlingPortal> OPEN = new ConcurrentHashMap<>();
 
@@ -156,6 +161,10 @@ public class SlingPortal extends Entity {
 		return new Vec3(out.x, Math.max(out.y, there.center().y - RADIUS), out.z);
 	}
 
+	public boolean isFormed() {
+		return entityData.get(FORMED);
+	}
+
 	public Optional<GlobalPos> exit() {
 		return entityData.get(EXIT);
 	}
@@ -165,6 +174,7 @@ public class SlingPortal extends Entity {
 		builder.define(EXIT, Optional.empty());
 		builder.define(EXIT_YAW, 0f);
 		builder.define(YAW, 0f);
+		builder.define(FORMED, false);
 	}
 
 	@Override
@@ -179,7 +189,8 @@ public class SlingPortal extends Entity {
 		if (tickCount % 40 == 1) {
 			level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.5f, 1.8f);
 		}
-		carry(level);
+		if (tickCount == FORMING) entityData.set(FORMED, true);
+		if (isFormed()) carry(level);
 	}
 
 	private void carry(ServerLevel level) {

@@ -60,6 +60,7 @@ public final class LivePortals {
 	private static GpuTextureView light;
 	private static boolean failed;
 	private static long lastCost;
+	private static CameraRenderState lastEye;
 	private static boolean startOver;
 
 	private LivePortals() {
@@ -116,12 +117,41 @@ public final class LivePortals {
 		return surface(portal.getId()) != null;
 	}
 
+	/** Part of the other side that is ready to be shown, 0 to 1. */
+	static float progress(SlingPortal portal) {
+		for (WorldView view : VIEWS) if (view.portalId == portal.getId() && view.idleFrames == 0) return view.progress();
+		return 0;
+	}
+
+	static PortalOpening.Inside inside(SlingPortal portal) {
+		if (failed) return PortalOpening.Inside.READY;
+		for (WorldView view : VIEWS) {
+			if (view.portalId == portal.getId() && view.idleFrames == 0) {
+				return view.surface() != null ? PortalOpening.Inside.READY : PortalOpening.Inside.PREPARING;
+			}
+		}
+		PortalFrame frame = portal.frame();
+		if (lastEye == null || frame.side(lastEye.pos) <= 0) return PortalOpening.Inside.UNSEEN;
+		if (lastEye.pos.distanceTo(frame.center()) > MAX_DISTANCE) return PortalOpening.Inside.FAR;
+		if (!lastEye.cullFrustum.isVisible(portal.getBoundingBox().inflate(1.5))) return PortalOpening.Inside.UNSEEN;
+		ClientLevel beyond = beyond(portal);
+		// Too many portals at once: the farthest ones make do with a painted view.
+		return beyond != null && beyond.hasChunkAt(portal.exit().orElseThrow().pos()) ? PortalOpening.Inside.READY : PortalOpening.Inside.PREPARING;
+	}
+
 	/** Processor time the views took in the last frame, in nanoseconds (test scenes). */
 	public static long lastCost() {
 		return lastCost;
 	}
 
 	public static void draw(GraphicsResourceAllocator pool, CameraRenderState eye, Matrix4f lens) {
+		drawViews(pool, eye, lens);
+		lastEye = eye;
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level != null) PortalOpening.update(level);
+	}
+
+	private static void drawViews(GraphicsResourceAllocator pool, CameraRenderState eye, Matrix4f lens) {
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 		if (failed || level == null || minecraft.player == null) return;
@@ -208,6 +238,7 @@ public final class LivePortals {
 			if (view.portalId != in.getId() || !view.ready()) continue;
 			for (WorldView other : VIEWS) if (out != null && other != view && other.portalId == out.getId()) other.portalId = Integer.MIN_VALUE;
 			view.trade();
+			view.startOver();
 			view.portalId = out == null ? Integer.MIN_VALUE : out.getId();
 			return;
 		}
@@ -222,6 +253,7 @@ public final class LivePortals {
 			if (view.level() != now || !view.ready()) continue;
 			view.trade();
 			view.follow(before);
+			view.startOver();
 			view.portalId = Integer.MIN_VALUE;
 			return true;
 		}

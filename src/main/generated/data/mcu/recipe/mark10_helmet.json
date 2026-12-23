@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark9_helmet",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TDT",
+    "MPM",
+    "TDT"
+  ],
+  "result": {
+    "id": "mcu:mark10_helmet"
+  }
+}

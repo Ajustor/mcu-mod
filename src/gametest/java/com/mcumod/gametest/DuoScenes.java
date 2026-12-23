@@ -6,9 +6,16 @@ import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.PortalCrossing;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
@@ -30,6 +37,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -60,6 +68,7 @@ final class DuoScenes {
 	void run() {
 		connect();
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
+		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -137,6 +146,7 @@ final class DuoScenes {
 	private void prepare() {
 		String there = "execute in minecraft:the_nether run ";
 		server("gamerule spawn_mobs false");
+		server("kill @e[type=minecraft:slime]");
 		server("time set noon");
 		server(there + "forceload add 184 16 232 64");
 		pause(80);
@@ -407,8 +417,230 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	/** The other heroes, all played by Tony against an ordinary Steve. */
+	private void heroes() {
+		if (host) prepare();
+		round("start", null, null);
+
+		round("missiles", "iron_man", "none");
+		if (host) tap(InputConstants.KEY_G);
+		else {
+			hurt("missiles hurt another player", true);
+			pause(60);
+			check("a full salvo at full strength leaves them standing (" + health() + ")", health() > 4);
+		}
+
+		round("unibeam", "iron_man", "none");
+		if (host) {
+			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			pause(45);
+			shot("a_unibeam");
+			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		} else {
+			hurt("the unibeam hurts another player", true);
+			shot("a_unibeam");
+		}
+
+		round("lightning", "thor", "none");
+		if (host) tap(InputConstants.KEY_R);
+		else hurt("lightning hurts another player", true);
+
+		round("storm", "thor", "none");
+		if (host) {
+			signal("tony_storm", "");
+			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			pause(60);
+			shot("a_storm");
+			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+			signal("tony_calm", "");
+		} else {
+			await("tony_calm");
+			hurt("the storm only strikes monsters", false);
+		}
+
+		round("hammer", "thor", "none");
+		if (host) {
+			check("Mjolnir is held", ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
+			tap(InputConstants.KEY_G);
+			check("Mjolnir leaves the hand", until(20, () -> !ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+			check("Mjolnir comes back", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+		} else {
+			hurt("the hammer hurts another player", true);
+		}
+
+		round("hulk", "hulk", "none");
+		if (host) {
+			tap(InputConstants.KEY_Z);
+			await("steve_saw_hulk");
+			tap(InputConstants.KEY_R);
+		} else {
+			check("Steve sees the Hulk", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && HulkAbilities.isHulk(other(mc)))));
+			pause(20);
+			check("much bigger than a man", ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * 1.2f));
+			shot("b_hulk");
+			Vec3 before = me();
+			signal("steve_saw_hulk", "");
+			hurt("the thunderclap hurts another player", true);
+			check("and throws them back", until(40, () -> me().distanceTo(before) > 2));
+		}
+
+		round("power", "power", "none");
+		if (host) {
+			server("effect give Steve minecraft:health_boost 60 4");
+			pause(10); // the effect first: health cannot go beyond the maximum of the moment
+			server("health Steve 40");
+			pause(10);
+			signal("tony_power", "");
+			await("steve_stands");
+			tap(InputConstants.KEY_G);
+		} else {
+			await("tony_power");
+			check("Steve is tougher", until(40, () -> health() == 40));
+			pendingHealth = 40;
+			signal("steve_stands", "");
+			hurt("the Power Stone hurts another player", true);
+		}
+
+		round("reality", "reality", "none");
+		if (host) tap(InputConstants.KEY_G);
+		else check("the Reality Stone lifts another player", until(60, () -> me().y > -59));
+
+		round("truce", "power", "none");
+		if (host) {
+			server("gamerule pvp false");
+			pause(10);
+			signal("tony_truce", "");
+			await("steve_still");
+			tap(InputConstants.KEY_G);
+			pause(15);
+			signal("tony_blasted", "");
+		} else {
+			await("tony_truce");
+			Vec3 before = me();
+			signal("steve_still", "");
+			await("tony_blasted");
+			hurt("no harm from a stone where players may not fight", false);
+			check("not pushed either", me().distanceTo(before) < 0.05);
+		}
+
+		round("mark42", "mark42", "none");
+		if (host) {
+			server("gamerule pvp true");
+			tap(InputConstants.KEY_B);
+		} else {
+			check("Steve sees pieces of armour fly", until(60, () -> beyond(here(), Phase2Entities.FLYING_SUIT_PIECE) > 0));
+			shot("c_mark42_pieces");
+		}
+		check("Tony ends up in the Mark 42, for both", until(200, () -> wears(Phase2Suits.MARK_42) == SuitPiece.values().length));
+		shot("d_mark42");
+
+		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER}) {
+			round(suit.id(), suit.id(), "none");
+			if (host) ctx.getInput().pressKey(options -> options.keyUse);
+			else check("Steve sees it brought (" + suit.id() + ")", until(60, () -> beyond(here(), Phase2Entities.SUIT_CARRIER) == 1));
+			check("Tony ends up in the " + suit.id() + ", for both", until(260, () -> wears(suit) == SuitPiece.values().length));
+			if (suit == Phase2Suits.HULKBUSTER) {
+				check("the Hulkbuster towers, for both", until(40, () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)).getBbHeight() > 2.8f)));
+			}
+			shot("d_" + suit.id());
+			if (suit == Phase2Suits.HULKBUSTER) {
+				if (host) {
+					// Back to a wall: every blow lands.
+					server("fill 58 -60 -4 62 -57 -4 minecraft:stone");
+					place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
+				}
+				pause(15);
+				pendingHealth = health();
+				meet("fists");
+				if (host) {
+					ctx.getInput().holdKey(InputConstants.KEY_G);
+					pause(30);
+					shot("d_jackhammer");
+					pause(30);
+					ctx.getInput().releaseKey(InputConstants.KEY_G);
+				} else {
+					hurt("the Hulkbuster's fists hurt another player", true);
+					pause(12);
+					shot("d_jackhammer");
+					pause(50);
+					check("held to the end, they leave them standing (" + health() + ")", health() > 6 && health() < 13);
+				}
+				meet("fists_done");
+				if (host) server("fill 58 -60 -4 62 -57 -4 minecraft:air");
+			}
+		}
+
+		round("mark43", "mark43", "none");
+		meet("sentry");
+		if (host) tap(InputConstants.KEY_B);
+		check("the suit stands guard, for both", until(60, () -> beyond(here(), Phase2Entities.SUIT_SENTRY) == 1 && wears(Phase2Suits.MARK_43) == 0));
+		shot("e_sentry");
+		if (host) {
+			// It chases monsters: without them it stays where it is while the players aim at it.
+			server("kill @e[type=minecraft:slime]");
+			pause(20);
+			server("sentry before Steve");
+			server("execute at @e[type=mcu:suit_sentry,limit=1] run tp Steve ~ ~ ~2 180 0");
+			server("sentry after Steve");
+		}
+		meet("guarded");
+		pause(15);
+		if (!host) {
+			check("Steve aims at the suit", aimsAtSuit());
+			ctx.getInput().pressKey(options -> options.keyUse);
+			pause(15);
+			check("nobody steals someone else's suit", ctx.computeOnClient(mc -> mc.player.getItemBySlot(EquipmentSlot.CHEST).isEmpty())
+					&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 1);
+		}
+		meet("not_stolen");
+		if (host) {
+			server("kill @e[type=minecraft:slime]");
+			pause(20);
+			server("sentry before Tony");
+			server("execute at @e[type=mcu:suit_sentry,limit=1] run tp Tony ~-2 ~ ~ -90 0");
+			server("sentry after Tony");
+			pause(15);
+			check("Tony aims at his suit", aimsAtSuit());
+			ctx.getInput().pressKey(options -> options.keyUse);
+		}
+		check("its owner gets back in, for both", until(80, () -> wears(Phase2Suits.MARK_43) == SuitPiece.values().length
+				&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 0));
+		meet("end");
+		if (!host) leave();
+	}
+
+	private boolean aimsAtSuit() {
+		String view = ctx.computeOnClient(mc -> "eye " + mc.player.getEyePosition() + " yaw " + mc.player.getYRot() + " pitch " + mc.player.getXRot() + " sees "
+				+ (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() : mc.hitResult == null ? null : mc.hitResult.getType() + " " + mc.hitResult.getLocation()));
+		McuMod.LOGGER.info("[sentry] {}", view);
+		return ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity().getType() == Phase2Entities.SUIT_SENTRY);
+	}
+
+	private static Player other(Minecraft mc) {
+		for (Player player : mc.level.players()) if (player != mc.player) return player;
+		return null;
+	}
+
+	/** Pieces of that suit Tony wears, as far as this game knows. */
+	private int wears(SuitDefinition suit) {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) {
+				if (tony != null && tony.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(suit, piece))) n++;
+			}
+			return n;
+		});
+	}
+
 	/** Everyone back in place, face to face and in good health, as these heroes. */
 	private void round(String name, String tony, String steve) {
+		pause(30); // whatever is still flying lands before the next round, not during it
+		if (ctx.computeOnClient(mc -> mc.player.isDeadOrDying())) {
+			pause(25);
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive()));
+		}
 		meet(name + "_begins");
 		if (host) {
 			server("gamemode survival @a");
@@ -421,11 +653,11 @@ final class DuoScenes {
 		} else {
 			await(name + "_set");
 		}
-		until(100, () -> in(Level.OVERWORLD) && screenless());
+		if (!until(100, () -> in(Level.OVERWORLD) && screenless() && ctx.computeOnClient(mc -> mc.player.isAlive()))) check("ready for round " + name, false);
 		pause(25);
+		pendingHealth = health(); // before the signal: the other one strikes as soon as they get it
 		meet(name + "_ready");
 		McuMod.LOGGER.info("[duo] round {}", name);
-		pendingHealth = health();
 	}
 
 	private float pendingHealth;

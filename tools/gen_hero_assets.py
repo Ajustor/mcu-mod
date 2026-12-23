@@ -395,6 +395,11 @@ def icons():
         m.line(8 + dx, 24 + dy - 4, 13 + dx, 18 + dy - 4, 2.2, orange).line(13 + dx, 18 + dy - 4, 21 + dx, 8 + dy - 4, 4, silver).poly([(19 + dx, 6 + dy - 4), (24 + dx, 3 + dy - 4), (23 + dx, 10 + dy - 4)], red)
     m.save("micro_missiles")
     Icon(iron).poly([(16, 9), (32, 3), (32, 29), (16, 23)], cyan).poly([(16, 12), (32, 9), (32, 23), (16, 20)], white).disc(11, 16, 9, "#6E7479").disc(11, 16, 6.5, cyan).disc(11, 16, 4, white).save("unibeam")
+    k = Icon(iron).rays(23, 16, 6, 9, 9, 1.8, gold).line(1, 11, 10, 11, 2.4, "#8A8F94").line(1, 21, 10, 21, 2.4, "#8A8F94")
+    k.poly([(8, 7), (22, 7), (24, 12), (24, 22), (20, 25), (8, 25)], "#8E1620")
+    for y in (10, 14, 18, 22):
+        k.disc(21.5, y, 2.1, "#C4303A")
+    k.line(9, 16, 16, 16, 1.6, gold).save("jackhammer")
     Icon(iron).disc(16, 16, 9, cyan).disc(16, 16, 5, white).rays(16, 16, 10, 15, 8, 2, gold).save("repulsor_power")
     Icon(iron).rays(16, 16, 0, 13, 6, 2.4, "#BFF6FF", math.pi / 6).disc(16, 16, 4, white).disc(16, 16, 9, "#8FD8EA", 7.6).save("suit_cooling")
     Icon(iron).disc(16, 16, 13, "#6E7479").disc(16, 16, 10, iron).disc(16, 16, 8, cyan).bolt(11.5, 7, 1.35, white).save("arc_efficiency")

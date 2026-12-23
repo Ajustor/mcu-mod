@@ -1,6 +1,10 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -29,6 +33,8 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 
 	public static final Identifier TEXTURE = McuMod.id("textures/entity/p1_arc_reactor_layer_emissive.png");
 	private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucentEmissive(TEXTURE);
+	/** The Mark VI shows the new element's triangle. */
+	private static final RenderType TRIANGLE = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_triangle_emissive.png"));
 
 	/** Reactor half-size in blocks (3x3 px on the 8 px wide torso). */
 	private static final float HALF = 1.5f / 16f;
@@ -37,6 +43,8 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** Torso front face is at z = -2 px; chestplate layer is inflated by 1 px. Small epsilon avoids Z-fighting. */
 	private static final float Z_BARE = -2.05f / 16f;
 	private static final float Z_ARMORED = -3.08f / 16f;
+	/** The Hulkbuster wears its own, bigger one, far in front (tools/gen_suit_models.py). */
+	private static final float Z_HULKBUSTER = -6.6f / 16f;
 
 	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
 		super(parent);
@@ -50,12 +58,16 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		float arc = state.getDataOrDefault(McuRenderData.ARC_RATIO, 1f);
 		float heat = state.getDataOrDefault(McuRenderData.HEAT_RATIO, 0f);
 		int argb = pulseColor(state.ageInTicks, arc, heat);
-		float z = state.chestEquipment.isEmpty() ? Z_BARE : Z_ARMORED;
+		SuitDefinition suit = state.chestEquipment.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
+		boolean huge = suit == Phase2Suits.HULKBUSTER;
+		float z = huge ? Z_HULKBUSTER : state.chestEquipment.isEmpty() ? Z_BARE : Z_ARMORED;
 
+		boolean triangle = suit == Phase1Suits.MARK_VI;
+		float half = triangle ? HALF * 1.45f : huge ? HALF * 1.6f : HALF;
 		poseStack.pushPose();
 		getParentModel().body.translateAndRotate(poseStack);
-		collector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, vc) ->
-				GeometryUtil.quadXY(pose, vc, -HALF, CENTER_Y - HALF, HALF, CENTER_Y + HALF, z, argb, LightCoordsUtil.FULL_BRIGHT));
+		collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : RENDER_TYPE, (pose, vc) ->
+				GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
 		poseStack.popPose();
 	}
 

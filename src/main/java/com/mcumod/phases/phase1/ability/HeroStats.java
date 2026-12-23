@@ -50,7 +50,8 @@ public final class HeroStats {
 		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
 	}
 
-	private static void set(ServerPlayer player, Holder<Attribute> attribute, Identifier id, boolean on, double amount, Operation op) {
+	/** One bonus, on or off. Also for the bodies of later phases. */
+	public static void set(ServerPlayer player, Holder<Attribute> attribute, Identifier id, boolean on, double amount, Operation op) {
 		AttributeInstance instance = player.getAttribute(attribute);
 		if (instance == null) return;
 		AttributeModifier current = instance.getModifier(id);

@@ -1,6 +1,7 @@
 package com.mcumod.client.datagen;
 
 import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
@@ -26,6 +27,8 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("mark1")).add(key(Items.IRON_INGOT));
 		builder(Phase1Items.repairTag("mark2")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark3")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		for (String suit : List.of("mark4", "mark6", "mark7", "mark8", "mark9", "mark10", "mark44")) builder(Phase1Items.repairTag(suit)).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		builder(Phase1Items.repairTag("mark5")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark42")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark43")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("cloak_of_levitation")).add(key(Items.LEATHER));

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:iron_block",
+    "E": "mcu:repulsor_emitter",
+    "H": "minecraft:piston",
+    "M": "mcu:gold_titanium_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "BVB",
+    "HEH",
+    "BMB"
+  ],
+  "result": {
+    "id": "mcu:mark44_chestplate"
+  }
+}

@@ -2,6 +2,7 @@ package com.mcumod.client.fx;
 
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
@@ -58,6 +59,14 @@ public final class Phase2Fx {
 			}
 			MysticFx.wave(p.position().add(0, 0.1, 0), UP, RED, 0.5, 11, 20);
 			CastFxHandler.sound(level, p, SoundEvents.EVOKER_PREPARE_WOLOLO, 1f, 0.5f);
+		});
+		ChannelFx.add(Hulkbuster.JACKHAMMER, (level, p, tick) -> {
+			if (tick % Hulkbuster.RHYTHM != 1) return;
+			Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(3.2)).add(0, -0.4, 0);
+			RandomSource random = level.getRandom();
+			for (int i = 0; i < 14; i++) level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.CRIT, at.x, at.y, at.z, random.nextGaussian() * 0.7, 0.3, random.nextGaussian() * 0.7);
+			CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 1f, 0.6f);
+			CastFxHandler.sound(level, p, SoundEvents.ANVIL_LAND, 0.35f, 0.8f);
 		});
 		CastFxHandler.add(SuitCall.ID, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.7f));
 	}

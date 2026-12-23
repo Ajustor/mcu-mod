@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mark6",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:mark7_bracelets"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mark7.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:mark7_bracelets"
+    },
+    "title": {
+      "translate": "advancements.mcu.mark7.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

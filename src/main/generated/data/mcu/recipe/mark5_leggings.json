@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "minecraft:piston",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "THT",
+    "T T",
+    "T T"
+  ],
+  "result": {
+    "id": "mcu:mark5_leggings"
+  }
+}

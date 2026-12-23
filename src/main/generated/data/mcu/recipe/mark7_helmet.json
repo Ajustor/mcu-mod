@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark6_helmet"
+  },
+  "pattern": [
+    "MEM",
+    " P ",
+    "MEM"
+  ],
+  "result": {
+    "id": "mcu:mark7_helmet"
+  }
+}

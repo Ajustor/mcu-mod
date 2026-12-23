@@ -11,6 +11,12 @@ public enum SuitEquipMode {
 	STATION_ONLY,
 	/** Autonomous suit: the wearer steps into it (Mark 43). */
 	WALK_IN,
+	/** Folded in a suitcase carried around, which unfolds onto the wearer (Mark V). */
+	SUITCASE,
+	/** Kept far away, called with bracelets and delivered from the sky in a pod (Mark VII). */
+	POD,
+	/** Kept in orbit, dropped on call and worn over another suit (Mark 44, the Hulkbuster). */
+	ORBITAL,
 	/** Pieces fly in / assemble on the wearer (Mark 42, later nanotech). */
 	MODULAR_ASSEMBLY
 }

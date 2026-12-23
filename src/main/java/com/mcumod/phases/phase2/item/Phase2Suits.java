@@ -6,6 +6,7 @@ import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +16,7 @@ import java.util.Set;
  * <ul>
  *   <li>{@link #MARK_42} flies to its owner piece by piece (Iron Man 3).</li>
  *   <li>{@link #MARK_43} stands guard on its own and opens for its owner to step in (Age of Ultron).</li>
+ *   <li>{@link #HULKBUSTER}, the Mark 44, is dropped from orbit around the Mark 43 ({@link Hulkbuster}).</li>
  *   <li>{@link #CLOAK} is a relic, but it is worn and drawn exactly like a one-piece suit.</li>
  * </ul>
  */
@@ -32,6 +34,11 @@ public final class Phase2Suits {
 
 	public static final SuitDefinition MARK_42 = new SuitDefinition("mark42", SuitEquipMode.MODULAR_ASSEMBLY, FULL, ARSENAL);
 	public static final SuitDefinition MARK_43 = new SuitDefinition("mark43", SuitEquipMode.WALK_IN, FULL, ARSENAL);
+	public static final SuitDefinition HULKBUSTER = new SuitDefinition("mark44", SuitEquipMode.ORBITAL, FULL, Map.of(
+			ActionSlot.PRIMARY, IronManAbilities.REPULSOR,
+			ActionSlot.SECONDARY, Hulkbuster.JACKHAMMER,
+			ActionSlot.UTILITY, IronManAbilities.HOVER,
+			ActionSlot.ULTIMATE, IronManAbilities.UNIBEAM));
 	public static final SuitDefinition CLOAK = new SuitDefinition("cloak_of_levitation", SuitEquipMode.MANUAL,
 			EnumSet.of(SuitPiece.CHEST), Map.of());
 }

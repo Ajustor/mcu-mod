@@ -35,6 +35,7 @@ public final class Phase2Abilities {
 		AgentAbilities.register(registry);
 		StoneAbilities.register(registry);
 		registry.register(new SuitCall());
+		registry.register(new Hulkbuster.Jackhammer());
 
 		// The mandala is held for a while before the bolt: its window is longer.
 		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.MANDALA, MysticAbilities.BOLT), 100, MysticAbilities.NOVA));
@@ -89,6 +90,7 @@ public final class Phase2Abilities {
 
 	private static void skillTrees() {
 		SkillTree.register(SkillNode.ability(SuitCall.ID, IronManAbilities.PATH, 2, 2, 0, 1));
+		SkillTree.register(SkillNode.ability(Hulkbuster.JACKHAMMER, IronManAbilities.PATH, 3, 2, 2, 5, "suit_call"));
 
 		String mystic = HeroPath.register(new HeroPath(MysticAbilities.PATH, 0xFFFF9A3D)).id();
 		SkillTree.register(SkillNode.ability(MysticAbilities.BOLT, mystic, 0, 0, 0, 1));

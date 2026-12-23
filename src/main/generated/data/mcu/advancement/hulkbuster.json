@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mark43",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:veronica_beacon"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.hulkbuster.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:veronica_beacon"
+    },
+    "title": {
+      "translate": "advancements.mcu.hulkbuster.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

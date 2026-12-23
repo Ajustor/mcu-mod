@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark3_helmet",
+    "Q": "minecraft:quartz"
+  },
+  "pattern": [
+    " M ",
+    "QPQ",
+    " M "
+  ],
+  "result": {
+    "id": "mcu:mark4_helmet"
+  }
+}

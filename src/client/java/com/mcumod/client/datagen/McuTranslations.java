@@ -99,6 +99,15 @@ final class McuTranslations {
 		suit("mark1", "Mark I", "Mark I");
 		suit("mark2", "Mark II", "Mark II");
 		suit("mark3", "Mark III", "Mark III");
+		suit("mark4", "Mark IV", "Mark IV");
+		suit("mark5", "Mark V", "Mark V");
+		suit("mark6", "Mark VI", "Mark VI");
+		suit("mark7", "Mark VII", "Mark VII");
+		suit("mark8", "Mark VIII", "Mark VIII");
+		suit("mark9", "Mark IX", "Mark IX");
+		suit("mark10", "Mark X", "Mark X");
+		item("mark5_case", "Mark V Suitcase", "Valise Mark V");
+		item("mark7_bracelets", "Mark VII Bracelets", "Bracelets Mark VII");
 		item("raw_palladium", "Raw Palladium", "Palladium brut");
 		item("palladium_ingot", "Palladium Ingot", "Lingot de palladium");
 		item("raw_titanium", "Raw Titanium", "Titane brut");
@@ -174,6 +183,14 @@ final class McuTranslations {
 		advancement("mark1", "In a Cave, With Scraps", "Dans une grotte, avec des débris", "Build the Mark I chestplate", "Fabriquez le plastron Mark I");
 		advancement("mark2", "Icing Problem", "Un problème de givre", "Build the Mark II chestplate", "Fabriquez le plastron Mark II");
 		advancement("mark3", "I Am Iron Man", "Je suis Iron Man", "Build the Mark III chestplate", "Fabriquez le plastron Mark III");
+		advancement("mark4", "Better Every Time", "Toujours mieux", "Build the Mark IV chestplate", "Fabriquez le plastron Mark IV");
+		advancement("mark5", "Carry-On Luggage", "Bagage à main", "Build the Mark V suitcase", "Fabriquez la valise Mark V");
+		advancement("mark6", "A New Element", "Un nouvel élément", "Build the Mark VI chestplate", "Fabriquez le plastron Mark VI");
+		advancement("mark8", "Iron Legion", "Légion de fer", "Build the Mark VIII chestplate", "Fabriquez le plastron Mark VIII");
+		advancement("mark9", "Can't Sleep", "Insomnie", "Build the Mark IX chestplate", "Fabriquez le plastron Mark IX");
+		advancement("mark10", "Double Digits", "Deux chiffres", "Build the Mark X chestplate", "Fabriquez le plastron Mark X");
+		advancement("hulkbuster", "Veronica", "Veronica", "Build the beacon that calls the Hulkbuster", "Fabriquez la balise qui appelle la Hulkbuster");
+		advancement("mark7", "Special Delivery", "Livraison spéciale", "Build the Mark VII bracelets", "Fabriquez les bracelets Mark VII");
 		advancement("vibranium", "Strongest Metal on Earth", "Le métal le plus solide sur Terre", "Find raw vibranium", "Trouvez du vibranium brut");
 		advancement("shield", "The First Avenger", "Le premier Avenger", "Forge the vibranium shield", "Forgez le bouclier en vibranium");
 		advancement("serum", "Project Rebirth", "Projet Renaissance", "Drink the Super Soldier Serum", "Buvez le sérum du super-soldat");
@@ -185,6 +202,11 @@ final class McuTranslations {
 	private static void phase2Content() {
 		suit("mark42", "Mark XLII", "Mark XLII");
 		suit("mark43", "Mark XLIII", "Mark XLIII");
+		suit("mark44", "Hulkbuster", "Hulkbuster");
+		item("veronica_beacon", "Veronica Beacon", "Balise Veronica");
+		skill("jackhammer", "Jackhammer", "Marteau-piqueur", "Hold: the Hulkbuster pounds whatever is in front of it", "Maintenir : la Hulkbuster martèle tout ce qui est devant elle");
+		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
+		add("message.mcu.carrier_mark43", "The Hulkbuster goes over a complete Mark XLIII", "La Hulkbuster s'enfile par-dessus une Mark XLIII complète");
 		item("cloak_of_levitation_chestplate", "Cloak of Levitation", "Cape de lévitation");
 		item("sling_ring", "Sling Ring", "Anneau de lancement");
 		item("eye_of_agamotto", "Eye of Agamotto", "Œil d'Agamotto");
@@ -199,6 +221,7 @@ final class McuTranslations {
 		add("entity.mcu.sling_portal", "Sling Ring Portal", "Portail");
 		add("entity.mcu.flying_suit_piece", "Flying Armour Piece", "Pièce d'armure volante");
 		add("entity.mcu.suit_sentry", "Mark XLIII (sentry)", "Mark XLIII (sentinelle)");
+		add("entity.mcu.suit_carrier", "Suit Carrier", "Transport d'armure");
 
 		add("message.mcu.portal_reaching", "Reaching that far place... keep holding", "Le lieu est lointain... maintenez la touche");
 		add("message.mcu.portal_unreachable", "That place is out of reach for now", "Ce lieu reste hors de portée pour l'instant");
@@ -223,13 +246,17 @@ final class McuTranslations {
 		add("message.mcu.mirror_shattered", "The Mirror Dimension throws you out", "La Dimension Miroir vous rejette");
 		add("message.mcu.stone_burns", "The stone is tearing you apart! Seal it in a containment orb", "La pierre vous consume ! Enfermez-la dans une orbe de confinement");
 		add("message.mcu.no_suit", "No suit answers", "Aucune armure ne répond");
+		add("message.mcu.no_carrier", "You no longer have what this suit is stored in", "Vous n'avez plus de quoi ranger cette armure");
+		add("message.mcu.carrier_reactor", "It takes an arc reactor to power this suit", "Il faut un réacteur Arc pour alimenter cette armure");
+		add("message.mcu.carrier_busy", "Take off your suit at the gantry first", "Retirez d'abord votre armure au portique");
+		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");
 	}
 
 	private static void phase2Skills() {
 		path("mystic", "Mystic Arts", "Arts mystiques");
 		path("agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
 
-		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark XLII or XLIII, or takes it off", "Appelle la Mark XLII ou XLIII, ou la retire");
+		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire");
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");

@@ -27,6 +27,11 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.STATION_ONLY;
 	}
 
+	/** Never put on by hand: only its beacon does it, over the suit that goes underneath. */
+	public boolean isOrbital() {
+		return equipMode == SuitEquipMode.ORBITAL;
+	}
+
 	/** Ability this piece grants on this key, if any. */
 	public Optional<AbilityId> grant(SuitPiece piece, ActionSlot slot) {
 		SuitPiece owner = slot == ActionSlot.UTILITY ? SuitPiece.BOOTS : SuitPiece.CHEST;

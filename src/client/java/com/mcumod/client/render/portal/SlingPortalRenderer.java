@@ -6,6 +6,7 @@ import com.mcumod.core.portal.PortalFrame;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,14 +19,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
-/** Ring of sparks around the view of the other side ({@link PortalView}), or around a swirl when it cannot be seen. */
+/**
+ * Ring of sparks around the view of the other side ({@link LivePortals}), or failing that a painted one
+ * ({@link PortalView}). While the other side gets ready the ring is drawn little by little around nothing
+ * ({@link PortalOpening}).
+ */
 public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortalRenderer.State> {
 
 	private static final Identifier SWIRL = McuMod.id("textures/entity/portal_swirl.png");
 	private static final RenderType RING = RenderTypes.eyes(McuMod.id("textures/entity/portal_ring.png"));
 	private static final int SEGMENTS = 40;
-	private static final float OPENING_TICKS = 9f;
-	private static final int AMBER = 0xFFB12E;
+	private static final int AMBER = 0xFFB12E, PALE = 0xFFE3A0;
 
 	public SlingPortalRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -34,7 +38,8 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 	public static class State extends EntityRenderState {
 		PortalFrame frame;
 		Identifier view;
-		float open;
+		float ring;
+		float iris;
 		int portalId;
 	}
 
@@ -49,38 +54,69 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 		state.frame = portal.frame();
 		state.portalId = portal.getId();
 		state.view = PortalView.of(portal).orElse(null);
-		float t = Math.min(1f, state.ageInTicks / OPENING_TICKS);
-		state.open = 1f - (1f - t) * (1f - t);
+		PortalOpening opening = PortalOpening.of(portal);
+		state.ring = opening.ring();
+		state.iris = opening.iris();
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		Vec3 center = new Vec3(0, SlingPortal.RADIUS, 0);
 		Vec3 normal = state.frame.normal();
-		double radius = SlingPortal.RADIUS * state.open;
+		double radius = SlingPortal.RADIUS * state.iris;
 		boolean view = state.view != null;
 		Identifier texture = view ? state.view : SWIRL;
 		double spin = view ? 0 : state.ageInTicks * 0.05;
 		Vec3 right = normal.cross(new Vec3(0, 1, 0)).normalize();
 		RenderType live = LivePortals.surface(state.portalId);
 		// From behind there is nothing but the ring: one only enters by the front.
-		if (state.frame.side(camera.pos) <= 0) live = null;
+		if (state.frame.side(camera.pos) <= 0 || state.iris <= 0) live = null;
 		else if (live != null) {
-			opening(collector, pose, live, center, right, normal, radius, depth(state.frame, camera.pos, radius));
-		} else {
+			opening(collector, pose, live, center, right, normal, radius, depth(state.frame, camera.pos, state.iris < 1 ? 0 : radius));
+		} else if (state.iris > 0) {
 			// Glowing types write no depth: an ordinary disc underneath hides what is behind, such as the far end.
-			disc(collector, pose, RenderTypes.entityCutout(texture), center, right, radius, state.open, spin);
-			disc(collector, pose, RenderTypes.eyes(texture), center.add(normal.scale(0.01)), right, radius, state.open, spin);
+			disc(collector, pose, RenderTypes.entityCutout(texture), center, right, radius, state.iris, spin);
+			disc(collector, pose, RenderTypes.eyes(texture), center.add(normal.scale(0.01)), right, radius, state.iris, spin);
 		}
 		float age = state.ageInTicks;
 		// The texture leaves a margin around the ring for the sparks: its circle sits at 78 % of the half side.
-		double size = radius / 0.78;
+		double size = SlingPortal.RADIUS / 0.78;
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 at = center.add(normal.scale(0.02 * side));
+			Vec3 before = at.add(normal.scale(0.02 * side));
+			if (state.ring < 1) {
+				arc(collector.order(1), pose, at, right, size, state.ring, age * 0.35, RuneDisc.argb(AMBER, 1f));
+				arc(collector.order(2), pose, before, right, size * 1.02, state.ring, -age * 0.22, RuneDisc.argb(PALE, 0.8f));
+				RuneDisc.submit(collector.order(3), pose, RING, before.add(PortalOpening.head(right, state.ring).scale(SlingPortal.RADIUS)), normal,
+						0.16 + 0.03 * Math.sin(age * 2.3), age * 1.3, RuneDisc.argb(PALE, 1f));
+				continue;
+			}
 			RuneDisc.submit(collector.order(1), pose, RING, at, normal, size, age * 0.35, RuneDisc.argb(AMBER, 1f));
-			RuneDisc.submit(collector.order(2), pose, RING, at.add(normal.scale(0.02 * side)), normal, size * (1.02 + 0.02 * Math.sin(age * 0.9)), -age * 0.22, RuneDisc.argb(0xFFE3A0, 0.8f));
+			RuneDisc.submit(collector.order(2), pose, RING, before, normal, size * (1.02 + 0.02 * Math.sin(age * 0.9)), -age * 0.22, RuneDisc.argb(PALE, 0.8f));
+			// Sparks along the edge of what is opening.
+			if (state.iris > 0 && state.iris < 1) {
+				RuneDisc.submit(collector.order(3), pose, RING, before, normal, size * state.iris, age * 0.5, RuneDisc.argb(PALE, 1f - state.iris));
+			}
 		}
 		super.submit(state, pose, collector, camera);
+	}
+
+	/** The part of the ring drawn so far, sparks included. */
+	private static void arc(OrderedSubmitNodeCollector collector, PoseStack pose, Vec3 center, Vec3 right, double size, double part, double spin, int argb) {
+		int steps = Math.max(1, (int) Math.ceil(part * 72));
+		collector.submitCustomGeometry(pose, RING, (p, vc) -> {
+			for (int i = 0; i < steps; i++) {
+				double a = PortalOpening.angle(part * i / steps), b = PortalOpening.angle(part * (i + 1) / steps);
+				double[][] corners = {{a, 0.6}, {a, 1}, {b, 1}, {b, 0.6}};
+				for (int k = 0; k < 8; k++) { // both sides: glowing render types are culled
+					double[] c = corners[k < 4 ? k : 7 - k];
+					Vec3 at = rim(center, right, c[0], size * c[1]);
+					float u = (float) (0.5 + 0.5 * c[1] * Math.cos(c[0] + spin)), v = (float) (0.5 - 0.5 * c[1] * Math.sin(c[0] + spin));
+					vc.addVertex(p, (float) at.x, (float) at.y, (float) at.z).setColor(argb).setUv(u, v)
+							.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+				}
+			}
+		});
 	}
 
 	/**

@@ -80,7 +80,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ProjectionZone` | Zone/ancre temporaire (centre, rayon, expiration). Champs de confinement → Dimension Miroir. |
 | `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
-| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–III), `WALK_IN`, `MODULAR_ASSEMBLY` (phases suivantes). |
+| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark 43), `MODULAR_ASSEMBLY` (Mark 42). |
 | `GantrySequence` | Machine à états pure de la station (IDLE / ASSEMBLING / DISASSEMBLING), testée unitairement. |
 | `ArmorGantryBlockEntity` | Rack 4 emplacements + séquence + opérateur. Serveur autoritaire, client interpolé. |
 | `SuitController` *(brief)* | Réparti entre `ArmorGantryBlockEntity.transfer` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
@@ -92,7 +92,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `HeroPath` / `SkillTree` | Voies, niveaux, points, nœuds (capacités et passifs) ; touches assignables dans `HeroProgress`. |
 | `ModPhases` / `PhaseModule` | Enregistrement par phase, dans l'ordre chronologique. |
 
-## 4. Armures de la Phase 1 (ordre du film *Iron Man*, 2008)
+## 4. Armures de la Phase 1 (ordre des films, de *Iron Man* à *Avengers*)
 
 | Suit | Id | Pièces | Enfilage | PRIMARY (gantelets) | UTILITY (bottes) |
 |---|---|---|---|---|---|
@@ -100,10 +100,24 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark I (grotte, ferraille) | `mark1` | 4 | `STATION_ONLY` | `flamethrower` | `rocket_jump` |
 | Mark II (argent) | `mark2` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
 | Mark III (rouge & or) | `mark3` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
+| Mark IV (*Iron Man 2*) | `mark4` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
+| Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | `rocket_jump` |
+| Mark VI (réacteur triangulaire) | `mark6` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
+| Mark VII (*Avengers*) | `mark7` | 4 | `POD` | comme la Mark III | `hover_assist`* |
+| Mark VIII, IX, X (*Iron Man 3*) | `mark8` à `mark10` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 
 \* vol : double espace, ou touche UTILITY.
 
 **Crafts** : le plastron et les bottes de la **Mark II** et de la **Mark III** consomment respectivement le **harnais** et les **bottes du prototype**. Le Réacteur Arc est le point d'entrée (il débloque la voie Iron Man, nécessaire pour la station et les répulseurs).
+Chaque pièce des Mark IV, VI et VII se fabrique à partir de la pièce précédente (III → IV → VI → VII → VIII → IX → X). La Mark V est à part : titane et pistons.
+
+**Valise et bracelets** (`SuitCarrierItem`, paquet `phase2` car ils partagent les pièces volantes) : ils contiennent les vraies pièces, avec leur usure et leurs enchantements.
+- *Ranger* : utiliser l'objet vide, pièces portées ou dans l'inventaire. *Enfiler* : utiliser l'objet plein (réacteur Arc nécessaire). La touche `suit_call` (B) fait les deux.
+- `SuitCarrier` est la valise ouverte aux pieds du joueur, ou le pod qui descend du ciel. Il remet les pièces une à une (`FlyingSuitPiece`), puis s'en va. Joueur mort en route : les pièces tombent au sol. Autre dimension : elles le suivent. Déconnecté : le transport l'attend (prévu dans le code, pas testé).
+- Le pod traverse les blocs : il arrive aussi sous un toit. Modèles : `tools/gen_carriers.py`.
+- Un porte-armure ne se range pas tant que des pièces sont en route.
+- Les pièces de la Hulkbuster ne s'enfilent pas à la main : seule la balise le fait, sur une Mark 43 complète.
+- Entre joueurs, les micro-missiles font 25 % de leurs dégâts et `jackhammer` 15 %, soit environ la moitié de la vie pour une utilisation complète : ils visent ou répètent trop bien pour un seul adversaire.
 
 **Réacteur Arc — pose / retrait**
 - *Pose* : clic droit avec l'item « Réacteur Arc » en main → consommé, `HeroProfile.ironMan = true` (persiste à la mort, visible par tous).
@@ -164,6 +178,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire ou un porte-armure |
 | Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
+| Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 attend dans l'inventaire et se remet seule au retrait. Taille ×1,65, 20 points de vie de plus, `jackhammer` (G) maintenu |
 
 **Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage.
 
@@ -171,7 +186,9 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule paire par joueur ; jamais sauvegardés.
 
 *Vue.* `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
-deux vues au plus, à moins de 48 blocs. Si ce rendu échoue, ou le temps que l'autre bout arrive : vue peinte (`PortalView`) ou tourbillon.
+deux vues au plus, à moins de 48 blocs. Si ce rendu échoue : vue peinte (`PortalView`) ou tourbillon.
+
+**Ouverture** (`PortalOpening`, propre à chaque joueur) : l'anneau se trace au rythme du paysage déjà construit de l'autre côté (5 chunks autour de la sortie), l'intérieur reste vide. Quand tout est prêt, il s'ouvre depuis le centre. On ne traverse pas avant. Au bout de 5 à 6 s sans réponse, il s'ouvre quand même.
 *Loin.* `PortalSight` fait envoyer au joueur 6 chunks autour de l'autre bout, avec leurs entités (`ChunkMapMixin`, `TrackedEntityMixin`) ;
 le client les garde à part de son anneau de chunks (`ClientChunkCacheMixin`) et les échange en traversant, sans rechargement.
 *Autres dimensions.* `PortalWorlds` (serveur) suit chunks et entités autour de l'autre bout et envoie les paquets du jeu, encodés et emballés avec
@@ -193,8 +210,9 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
+Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

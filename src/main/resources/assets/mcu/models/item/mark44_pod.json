@@ -1,0 +1,7 @@
+{
+ "parent": "mcu:item/mark7_pod",
+ "textures": {
+  "particle": "mcu:item/mark44_pod",
+  "pod": "mcu:item/mark44_pod"
+ }
+}

@@ -14,7 +14,10 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.item.SuitCarrierItem;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,8 +28,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One key for the autonomous suits: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a sentry),
- * otherwise calls one: Mark 42 pieces from the inventory or armour stands nearby, or the Mark 43 sentry.
+ * One key for the suits that need no gantry: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a
+ * sentry, Mark V, VII and the Hulkbuster go back to their carrier), otherwise calls one: the carrier in hand, Mark 42 pieces from the
+ * inventory or armour stands nearby, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}).
  */
 public final class SuitCall extends PlayerAbility {
 
@@ -55,17 +59,29 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER}) {
+			if (!wears(player, suit)) continue;
+			ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && !SuitCarrierItem.isLoaded(s));
+			if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
+			player.sendOverlayMessage(Component.translatable("message.mcu.no_carrier"));
+			return false;
+		}
 		if (wears(player, Phase2Suits.MARK_42)) return disassemble(player, level);
 		if (wears(player, Phase2Suits.MARK_43)) {
+			ItemStack beacon = player.getMainHandItem();
+			if (beacon.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(beacon)) return SuitCarrierItem.toggle(player, beacon);
 			if (MirrorDimension.isMirror(level)) return false; // the suit would be left behind
 			SuitSentry.stepOut(level, player);
 			return true;
 		}
+		ItemStack carrier = SuitCarrierItem.find(player, s -> SuitCarrierItem.isLoaded(s) && !s.is(Phase2Items.VERONICA_BEACON));
+		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		if (assemble(player, level)) return true;
 		for (SuitSentry sentry : level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player))) {
 			sentry.summon();
 			return true;
 		}
+		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		player.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
 		return false;
 	}

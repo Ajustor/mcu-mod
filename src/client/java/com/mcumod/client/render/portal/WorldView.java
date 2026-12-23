@@ -40,7 +40,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -53,9 +55,11 @@ import org.joml.Vector4f;
  */
 final class WorldView implements AutoCloseable {
 
-	/** How far around the exit the land must be built before it is shown, in blocks, and how long to wait for it, in ms. */
-	private static final double AROUND = 40;
-	private static final long PATIENCE = 1500;
+	/** How far around the exit the land must be built before it is shown, in chunks: one less than what the server sends. */
+	private static final int AROUND = PortalSight.RADIUS - 1;
+	private static final int HEIGHT = 3;
+	/** How long to wait for it, in ms. */
+	private static final long PATIENCE = 5000;
 
 	private static int count;
 
@@ -81,6 +85,7 @@ final class WorldView implements AutoCloseable {
 	/** Enough of the land around the exit is built for the picture to be worth showing. */
 	private boolean settled;
 	private long waitingSince;
+	private float progress;
 
 	int portalId;
 	int idleFrames;
@@ -160,19 +165,52 @@ final class WorldView implements AutoCloseable {
 		return drawn > 2 && settled ? surface : null;
 	}
 
-	/** About to show another place: hide the picture until that land is there. */
+	/** Part of the land beyond that is built, 0 to 1. */
+	float progress() {
+		return settled ? 1 : progress;
+	}
+
+	/** About to show another place, or to look another way: hide the picture until that land is there. */
 	void startOver() {
 		settled = false;
+		progress = 0;
 		waitingSince = 0;
 	}
 
 	private void settle(PortalFrame there) {
-		if (settled) return;
+		if (settled || drawn <= 2) return;
 		long now = Util.getMillis();
 		if (waitingSince == 0) waitingSince = now;
-		settled = now - waitingSince > PATIENCE || !renderer.visibleSections().isEmpty() && renderer.visibleSections().stream()
-				.filter(section -> section.getBoundingBox().getCenter().distanceTo(there.center()) < AROUND)
-				.noneMatch(section -> section.getSectionMesh() == CompiledSectionMesh.UNCOMPILED);
+		progress = built(there);
+		settled = progress >= 1 || now - waitingSince > PATIENCE;
+		if (settled) McuMod.LOGGER.info("Portal ready after {} ms, {} % built", now - waitingSince, Math.round(progress * 100));
+	}
+
+	/**
+	 * Looks at what should be there, not at what the renderer has found so far: it finds the land bit by bit. Do not
+	 * ask for land to be on its list of visible sections either: some at the edge of the view never get there.
+	 */
+	private float built(PortalFrame there) {
+		SectionPos exit = SectionPos.of(there.center());
+		int all = 0, done = 0;
+		for (int x = -AROUND; x <= AROUND; x++) {
+			for (int z = -AROUND; z <= AROUND; z++) {
+				if (x * x + z * z > AROUND * AROUND) continue;
+				LevelChunk chunk = level.getChunkSource().getChunk(exit.x() + x, exit.z() + z, false);
+				for (int y = -HEIGHT; y <= HEIGHT; y++) {
+					int index = level.getSectionIndexFromSectionY(exit.y() + y);
+					if (index < 0 || index >= level.getSectionsCount() || chunk != null && chunk.getSection(index).hasOnlyAir()) continue;
+					SectionPos pos = exit.offset(x, y, z);
+					AABB box = AABB.encapsulatingFullBlocks(pos.origin(), pos.origin().offset(15, 15, 15));
+					if (there.side(box.getCenter()) < -8 || !camera.getCullFrustum().isVisible(box)) continue;
+					var section = renderer.viewArea().getRenderSectionAt(pos.origin());
+					if (section == null) continue; // beyond the render distance
+					all++;
+					if (chunk != null && section.getSectionMesh() != CompiledSectionMesh.UNCOMPILED) done++;
+				}
+			}
+		}
+		return all == 0 ? 1 : (float) done / all;
 	}
 
 	RenderTarget target() {

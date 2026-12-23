@@ -56,6 +56,13 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder mark2 = task("mark2", rig, Phase1Items.piece(Phase1Suits.MARK_II, SuitPiece.CHEST));
 		AdvancementHolder mark3 = add("mark3", mark2, Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.CHEST), AdvancementType.GOAL,
 				has(Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.CHEST)));
+		AdvancementHolder mark4 = task("mark4", mark3, Phase1Items.piece(Phase1Suits.MARK_IV, SuitPiece.CHEST));
+		add("mark5", mark4, Phase2Items.MARK_5_CASE, AdvancementType.TASK, has(Phase2Items.MARK_5_CASE));
+		AdvancementHolder mark6 = task("mark6", mark4, Phase1Items.piece(Phase1Suits.MARK_VI, SuitPiece.CHEST));
+		AdvancementHolder mark7 = add("mark7", mark6, Phase2Items.MARK_7_BRACELETS, AdvancementType.GOAL, has(Phase2Items.MARK_7_BRACELETS));
+		AdvancementHolder mark8 = task("mark8", mark7, Phase1Items.piece(Phase1Suits.MARK_VIII, SuitPiece.CHEST));
+		AdvancementHolder mark9 = task("mark9", mark8, Phase1Items.piece(Phase1Suits.MARK_IX, SuitPiece.CHEST));
+		AdvancementHolder mark10 = task("mark10", mark9, Phase1Items.piece(Phase1Suits.MARK_X, SuitPiece.CHEST));
 		AdvancementHolder vibranium = task("vibranium", root, Phase1Items.RAW_VIBRANIUM);
 		task("shield", vibranium, Phase1Items.VIBRANIUM_SHIELD);
 		AdvancementHolder serum = add("serum", root, Phase1Items.SUPER_SOLDIER_SERUM, AdvancementType.TASK, drank(Phase1Items.SUPER_SOLDIER_SERUM));
@@ -63,9 +70,10 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("mjolnir", root, Phase1Items.MJOLNIR, AdvancementType.GOAL, has(Phase1Items.MJOLNIR));
 		add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
 
-		AdvancementHolder mark42 = task("mark42", mark3, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
-		add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
+		AdvancementHolder mark42 = task("mark42", mark7, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
+		AdvancementHolder mark43 = add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
 				has(Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST)));
+		add("hulkbuster", mark43, Phase2Items.VERONICA_BEACON, AdvancementType.GOAL, has(Phase2Items.VERONICA_BEACON));
 		task("shield_badge", root, Phase2Items.SHIELD_BADGE);
 		AdvancementHolder ring = task("sling_ring", root, Phase2Items.SLING_RING);
 		add("eye_of_agamotto", ring, Phase2Items.EYE_OF_AGAMOTTO, AdvancementType.GOAL, has(Phase2Items.EYE_OF_AGAMOTTO));

@@ -57,6 +57,16 @@ public class FlyingSuitPiece extends Entity {
 		level.addFreshEntity(piece);
 	}
 
+	/** Its owner went to another dimension: it is there at once, for the land it was crossing may stop with them gone. */
+	void follow(Player target) {
+		if (target.getUUID().equals(owner)) arrive((ServerLevel) target.level(), target);
+	}
+
+	/** Will put itself on this player. */
+	boolean isComingTo(Player player) {
+		return equip && player.getUUID().equals(owner);
+	}
+
 	public ItemStack getItem() {
 		return entityData.get(STACK);
 	}

@@ -49,7 +49,7 @@ public final class PortalCrossing {
 	private static Passage between(Level level, Vec3 from, Vec3 to, boolean elsewhere) {
 		if (!(level instanceof ClientLevel client) || from.distanceToSqr(to) > MAX_STEP * MAX_STEP) return null;
 		for (Entity entity : client.entitiesForRendering()) {
-			if (!(entity instanceof SlingPortal portal) || portal.isRemoved()) continue;
+			if (!(entity instanceof SlingPortal portal) || portal.isRemoved() || !PortalOpening.isPassable(portal)) continue;
 			GlobalPos exit = portal.exit().orElse(null);
 			if (exit == null || exit.dimension().equals(client.dimension()) == elsewhere) continue;
 			PortalFrame here = portal.frame();

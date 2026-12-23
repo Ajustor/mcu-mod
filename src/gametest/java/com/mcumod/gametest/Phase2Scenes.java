@@ -10,6 +10,7 @@ import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitSentry;
@@ -252,9 +253,8 @@ final class Phase2Scenes extends HeroScenes {
 		shot("31a_before");
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
 				p.level(), new BlockPos(102, y, 40), -90f));
-		ctx.waitTicks(4);
-		shot("31b_opening");
-		ctx.waitTicks(30);
+		opening("31b", net.minecraft.world.level.Level.OVERWORLD);
+		ctx.waitTicks(10);
 		shot("31c_open");
 		command("setblock 110 " + (y + 1) + " 40 minecraft:gold_block");
 		command("execute as @e[type=minecraft:cow] at @s run tp @s ~ ~1 ~");
@@ -404,10 +404,9 @@ final class Phase2Scenes extends HeroScenes {
 		int chunks = mainChunks();
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
 				p.level().getServer().getLevel(net.minecraft.world.level.Level.NETHER), new BlockPos(x, 80, 40), -90f));
-		for (int i = 0; i < 5; i++) {
-			ctx.waitTicks(i == 0 ? 8 : 14);
-			shot("61" + (char) ('a' + i) + "_nether");
-		}
+		opening("61a", net.minecraft.world.level.Level.NETHER);
+		ctx.waitTicks(20);
+		shot("61b_nether");
 		check("the portal shows a live picture", ctx.computeOnClient(mc -> {
 			for (Entity e : mc.level.entitiesForRendering()) {
 				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && com.mcumod.client.render.portal.LivePortals.isLive(portal)) return true;
@@ -474,6 +473,36 @@ final class Phase2Scenes extends HeroScenes {
 		check("everything is given back", test(p -> com.mcumod.core.portal.PortalWorlds.shown(p)[0] == 0)
 				&& ctx.computeOnClient(mc -> com.mcumod.client.render.portal.ForeignWorlds.find(net.minecraft.world.level.Level.NETHER.identifier()) == null));
 		shot("61h_closed");
+	}
+
+	/** Follows a portal in front of the player from its first spark: the inside must stay shut until it is ready. */
+	private void opening(String prefix, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> to) {
+		float ring = -1;
+		boolean early = false, backwards = false, partial = false;
+		int open = -1, shots = 0;
+		for (int i = 0; i < 160 && open < 0; i++) {
+			ctx.waitTicks(1);
+			float[] now = ctx.computeOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && e.distanceTo(mc.player) < 16) {
+						float[] p = com.mcumod.client.render.portal.PortalOpening.progress(portal);
+						return new float[]{p[0], p[1], com.mcumod.client.render.portal.LivePortals.isLive(portal) ? 1 : 0,
+								com.mcumod.client.render.portal.PortalOpening.isPassable(portal) ? 1 : 0};
+					}
+				}
+				return null;
+			});
+			if (now == null) continue;
+			backwards |= now[0] < ring;
+			ring = now[0];
+			partial |= ring > 0.05f && ring < 0.95f;
+			early |= now[1] > 0 && (now[2] == 0 || ring < 1) || now[3] == 1 && now[1] == 0;
+			if (shots < 14 && (i % 3 == 0 || now[1] > 0)) shot(prefix + (char) ('a' + shots++) + "_ring" + Math.round(ring * 100) + "_open" + Math.round(now[1] * 100));
+			if (now[1] >= 1) open = i;
+		}
+		check("the ring is drawn little by little", partial && !backwards);
+		check("nothing opens before the other side is ready", !early);
+		check("the portal to " + to.identifier() + " opened after " + open + " ticks", open > 0);
 	}
 
 	private int mainChunks() {
@@ -792,7 +821,7 @@ final class Phase2Scenes extends HeroScenes {
 		return sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			int n = 0;
-			for (SuitPiece piece : SuitPiece.values()) if (p.getInventory().contains(new ItemStack(Phase1Items.piece(suit, piece)))) n++;
+			for (SuitPiece piece : SuitPiece.values()) n += (int) p.getInventory().getNonEquipmentItems().stream().filter(s2 -> s2.is(Phase1Items.piece(suit, piece))).count();
 			return n;
 		});
 	}
@@ -873,6 +902,318 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		ctx.waitTicks(5);
 		check("stepping into the sentry", wears(Phase2Suits.MARK_43) && count(Phase2Entities.SUIT_SENTRY) == 0);
+	}
+
+	/** Suitcase and pod, with the player's own keys: every piece must come and go with its wear. */
+	void carriers() {
+		start();
+		carrier(Phase1Suits.MARK_V, Phase2Items.MARK_5_CASE, "35", 7);
+		carrier(Phase1Suits.MARK_VII, Phase2Items.MARK_7_BRACELETS, "36", 9);
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE));
+		ctx.waitTicks(45);
+		use();
+		check("no suit without a reactor", !wears(Phase1Suits.MARK_VII) && count(Phase2Entities.SUIT_CARRIER) == 0);
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** The armour station with the newer suits, and carriers in awkward places. */
+	void stations() {
+		start();
+		command("execute in minecraft:the_nether run forceload add 184 24 216 56");
+		underARoof();
+		intoTheNether();
+		gantry(Phase1Suits.MARK_IV);
+		gantry(Phase1Suits.MARK_VIII);
+		gantry(Phase1Suits.MARK_IX);
+		gantry(Phase1Suits.MARK_X);
+		gantry(Phase1Suits.MARK_VI);
+		notOverAnotherSuit();
+		command("execute in minecraft:the_nether run forceload remove all");
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private void use() {
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(2);
+	}
+
+	private void carrier(SuitDefinition suit, net.minecraft.world.item.Item carrier, String prefix, int step) {
+		String id = suit.id();
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(carrier));
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack stack = new ItemStack(Phase1Items.piece(suit, piece));
+				stack.setDamageValue(11 + piece.ordinal());
+				stack.enchant(p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+						.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 2);
+				p.getInventory().add(stack);
+			}
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+		});
+		clearTargets();
+		view(CameraType.THIRD_PERSON_FRONT, 200, 8);
+		ctx.waitTicks(10);
+		use();
+		check(id + ": pieces go into their carrier", stored(suit) == 0 && loaded() == 4);
+		ctx.waitTicks(90);
+		shot(prefix + "a_" + id + "_carried");
+		use();
+		for (int i = 0; i < 9; i++) {
+			ctx.waitTicks(step);
+			shot(prefix + "b" + i + "_" + id);
+		}
+		for (int i = 0; i < 100 && !wears(suit); i++) ctx.waitTicks(1);
+		check(id + ": worn", wears(suit));
+		check(id + ": with its wear and enchantments", worn(suit));
+		check(id + ": the hat was given back", test(p -> p.getInventory().contains(new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET))));
+		ctx.waitTicks(90);
+		check(id + ": nothing left behind", count(Phase2Entities.SUIT_CARRIER) == 0 && count(Phase2Entities.FLYING_SUIT_PIECE) == 0);
+		shot(prefix + "c_" + id + "_worn");
+		refill();
+		ctx.waitTicks(20);
+		tap(InputConstants.KEY_B, 14);
+		shot(prefix + "d_" + id + "_put_away");
+		check(id + ": put away with the key", !wears(suit) && stored(suit) == 0 && loaded() == 4);
+		ctx.waitTicks(90);
+		refill();
+		tap(InputConstants.KEY_B, 3);
+		check(id + ": called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0);
+		// Whatever happens on the way, nothing is lost.
+		command("kill @a");
+		ctx.waitTicks(30);
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(60);
+		check(id + ": dying on the way loses nothing (" + dropped(suit) + ")", dropped(suit) == 4);
+		command("kill @e[type=minecraft:item]");
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			p.teleportTo(60.5, y, 0.5);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(carrier));
+		});
+		ctx.waitTicks(10);
+	}
+
+	/** Dropped from orbit around the Mark 43, worn, used, and sent back. */
+	void hulkbuster() {
+		start();
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			p.setItemInHand(InteractionHand.MAIN_HAND, beacon());
+		});
+		ctx.waitTicks(10);
+		boolean[] byHand = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			ItemStack ours = new ItemStack(Phase1Items.piece(Phase2Suits.HULKBUSTER, SuitPiece.CHEST));
+			ItemStack mark43 = new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST));
+			// Slot 6 of the player's own menu is the chest.
+			return new boolean[]{p.inventoryMenu.getSlot(6).mayPlace(ours), p.inventoryMenu.getSlot(6).mayPlace(mark43)};
+		});
+		check("not put on by hand, unlike a Mark 43", !byHand[0] && byHand[1]);
+		use();
+		check("refused without a Mark 43 underneath", loaded() == 4 && count(Phase2Entities.SUIT_CARRIER) == 0);
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack stack = new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, piece));
+				stack.setDamageValue(11 + piece.ordinal());
+				stack.enchant(p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+						.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 2);
+				p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack);
+			}
+		});
+		view(CameraType.THIRD_PERSON_FRONT, 200, 8);
+		ctx.waitTicks(10);
+		shot("38a_before");
+		use();
+		boolean tried = false;
+		for (int i = 0; i < 8; i++) {
+			ctx.waitTicks(11);
+			shot("38b" + i + "_drop");
+			boolean half = test(p -> {
+				int on = 0;
+				for (SuitPiece piece : SuitPiece.values()) if (p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase2Suits.HULKBUSTER, piece))) on++;
+				return on == 1 || on == 2; // the last ones are still at least 6 ticks away
+			});
+			if (half && !tried) {
+				tried = true;
+				use();
+				check("cannot be sent back half way through", loaded() == 0);
+			}
+		}
+		check("tried half way through", tried);
+		waitFor(Phase2Suits.HULKBUSTER);
+		ctx.waitTicks(15);
+		check("Hulkbuster worn", wears(Phase2Suits.HULKBUSTER));
+		check("far bigger than a man", test(p -> p.getBbHeight() > 2.8f && p.getMaxHealth() >= 40));
+		check("the Mark 43 is kept", stored(Phase2Suits.MARK_43) == 4);
+		ctx.waitTicks(90);
+		check("the pod left", count(Phase2Entities.SUIT_CARRIER) == 0);
+		shot("38c_worn_front");
+		view(CameraType.THIRD_PERSON_BACK, 180, 10);
+		ctx.waitTicks(5);
+		shot("38d_worn_back");
+		view(CameraType.THIRD_PERSON_BACK, 90, 0);
+		command("summon minecraft:iron_golem 60.5 " + y + " -3.5 {NoAI:1b,Tags:[\"foe\"]}");
+		view(CameraType.FIRST_PERSON, 180, 10);
+		refill();
+		ctx.waitTicks(10);
+		shot("38e_first_person");
+		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.waitTicks(12);
+		shot("38f_jackhammer");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(10);
+		shot("38g_jackhammer_back");
+		ctx.waitTicks(30);
+		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		float left = sp.getServer().computeOnServer(s -> {
+			for (Entity e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.animal.golem.IronGolem golem) return golem.getHealth();
+			return 0f;
+		});
+		check("the fists wreck an iron golem (100 -> " + left + ")", left < 60);
+		command("kill @e[tag=foe]");
+		refill();
+		ctx.waitTicks(20);
+		tap(InputConstants.KEY_B, 16);
+		check("sent back, the Mark 43 is on again, as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && loaded() == 4 && stored(Phase2Suits.MARK_43) == 0);
+		ctx.waitTicks(12);
+		check("back to human size", test(p -> p.getBbHeight() < 1.9f && p.getHealth() <= p.getMaxHealth()));
+		view(CameraType.THIRD_PERSON_FRONT, 200, 8);
+		ctx.waitTicks(110);
+		shot("38h_put_away");
+		refill();
+		tap(InputConstants.KEY_B, 4);
+		check("called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0 && count(Phase2Entities.SUIT_SENTRY) == 0);
+		waitFor(Phase2Suits.HULKBUSTER);
+		command("kill @a");
+		ctx.waitTicks(20);
+		check("dying drops both suits", dropped(Phase2Suits.HULKBUSTER) == 4 && dropped(Phase2Suits.MARK_43) == 4);
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(30);
+		check("human again after death", test(p -> p.getBbHeight() < 1.9f));
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	static ItemStack beacon() {
+		ItemStack beacon = new ItemStack(Phase2Items.VERONICA_BEACON);
+		java.util.List<ItemStack> pieces = new java.util.ArrayList<>();
+		for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(Phase2Suits.HULKBUSTER, piece)));
+		beacon.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(pieces));
+		return beacon;
+	}
+
+	private void loadedBracelets(SuitDefinition suit) {
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			ItemStack bracelets = new ItemStack(Phase2Items.MARK_7_BRACELETS);
+			java.util.List<ItemStack> pieces = new java.util.ArrayList<>();
+			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(suit, piece)));
+			bracelets.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(pieces));
+			p.setItemInHand(InteractionHand.MAIN_HAND, bracelets);
+		});
+		ctx.waitTicks(45);
+	}
+
+	private void waitFor(SuitDefinition suit) {
+		for (int i = 0; i < 260 && !wears(suit); i++) ctx.waitTicks(1);
+	}
+
+	private void underARoof() {
+		loadedBracelets(Phase1Suits.MARK_VII);
+		command("fill 55 " + (y + 4) + " -5 65 " + (y + 6) + " 5 minecraft:stone");
+		ctx.waitTicks(5);
+		use();
+		waitFor(Phase1Suits.MARK_VII);
+		check("the pod comes under a roof too", wears(Phase1Suits.MARK_VII));
+		command("fill 55 " + (y + 4) + " -5 65 " + (y + 6) + " 5 minecraft:air");
+		ctx.waitTicks(100);
+	}
+
+	private void intoTheNether() {
+		command("execute in minecraft:the_nether run fill 198 79 38 202 79 42 minecraft:stone");
+		command("execute in minecraft:the_nether run fill 198 80 38 202 83 42 minecraft:air");
+		loadedBracelets(Phase1Suits.MARK_VII);
+		use();
+		command("execute in minecraft:the_nether run tp @a 200.5 80 40.5 0 0");
+		ctx.waitTicks(40);
+		waitFor(Phase1Suits.MARK_VII);
+		check("the suit follows into another dimension", wears(Phase1Suits.MARK_VII) && test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
+		settle();
+	}
+
+	/** The only way into these suits outside of creative mode. */
+	private void gantry(SuitDefinition suit) {
+		loadedBracelets(suit);
+		BlockPos at = new BlockPos(60, y, 8);
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			p.level().setBlockAndUpdate(at, com.mcumod.phases.phase1.block.Phase1Blocks.ARMOR_GANTRY.defaultBlockState());
+		});
+		command("tp @a 60.5 " + (y + 1) + " 8.5 180 0");
+		ctx.waitTicks(10);
+		check(suit.id() + ": the station takes it", test(p -> {
+			if (!(p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station)) return false;
+			for (SuitPiece piece : SuitPiece.values()) station.hang(new ItemStack(Phase1Items.piece(suit, piece)));
+			return station.tryStart(p);
+		}));
+		waitFor(suit);
+		ctx.waitTicks(40);
+		check(suit.id() + ": put on by the station, and it stays on", wears(suit));
+		shot("37_" + suit.id() + "_station");
+	}
+
+	/** Straight after {@link #gantry}: that suit is still on. */
+	private void notOverAnotherSuit() {
+		server(p -> {
+			ItemStack bracelets = new ItemStack(Phase2Items.MARK_7_BRACELETS);
+			bracelets.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(
+					java.util.List.of(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, SuitPiece.CHEST)))));
+			p.setItemInHand(InteractionHand.MAIN_HAND, bracelets);
+		});
+		command("tp @a 60.5 " + y + " 0.5 180 0");
+		ctx.waitTicks(45);
+		use();
+		check("refused over a suit from the station", wears(Phase1Suits.MARK_VI) && loaded() == 1 && count(Phase2Entities.SUIT_CARRIER) == 0);
+	}
+
+	private int loaded() {
+		return sp.getServer().computeOnServer(s -> (int) s.getPlayerList().getPlayers().getFirst().getMainHandItem()
+				.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyItemCopyStream().count());
+	}
+
+	private boolean worn(SuitDefinition suit) {
+		return test(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack stack = p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+				if (stack.getDamageValue() != 11 + piece.ordinal() || stack.getEnchantments().size() != 1) return false;
+			}
+			return true;
+		});
+	}
+
+	/** Pieces of that suit lying around, or still in a transport. */
+	private int dropped(SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (Entity e : s.overworld().getAllEntities()) {
+				ItemStack stack = e instanceof net.minecraft.world.entity.item.ItemEntity item ? item.getItem() : ItemStack.EMPTY;
+				if (stack.getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem piece && piece.suit() == suit) n++;
+			}
+			return n;
+		});
 	}
 
 	private void agent() {

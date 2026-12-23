@@ -6,12 +6,20 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.item.SuitCarrierItem;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemContainerContents;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.UUID;
 import net.fabricmc.api.DedicatedServerModInitializer;
@@ -22,6 +30,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -42,11 +51,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	}
 
 	private static void heal(ServerPlayer p) {
+		if (!p.isAlive()) return; // healed, the dead would never be allowed to respawn
 		p.setHealth(p.getMaxHealth());
 		p.removeAllEffects();
 		p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
 		p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES)
 				.add(ResourceType.ARC_ENERGY, 100000f).add(ResourceType.STAMINA, 100000f)
+				.setEnabled(HulkAbilities.RAGE, HeroPowers.has(p, HulkAbilities.PATH)).add(HulkAbilities.RAGE, 100f)
 				.add(ResourceType.OVERHEAT, -100000f).add(ResourceType.MYSTIC_MANA, 100000f));
 	}
 
@@ -57,12 +68,45 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		p.setAttached(McuAttachments.STEALTH, false);
 		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
 		p.getInventory().clearContent();
-		if (path.equals("none")) return;
+		Item relic = switch (path) {
+			case "power" -> Phase2Items.POWER_ORB;
+			case "reality" -> Phase2Items.AETHER_VESSEL;
+			case "mark5" -> Phase2Items.MARK_5_CASE;
+			case "mark7" -> Phase2Items.MARK_7_BRACELETS;
+			case "mark44" -> Phase2Items.VERONICA_BEACON;
+			default -> null;
+		};
+		if (relic != null) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(relic));
+		if (relic instanceof SuitCarrierItem carrier) {
+			HeroPowers.grantPath(p, "iron_man");
+			HeroScenes.maxOut(p, "iron_man");
+			List<ItemStack> pieces = new ArrayList<>();
+			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(carrier.suit(), piece)));
+			p.getMainHandItem().set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+			if (carrier.suit() == Phase2Suits.HULKBUSTER) {
+				for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, piece)));
+			}
+		}
+		if (relic != null || path.equals("none")) return;
+		SuitDefinition mark = path.equals("mark42") ? Phase2Suits.MARK_42 : path.equals("mark43") ? Phase2Suits.MARK_43 : null;
+		if (mark != null) {
+			HeroPowers.grantPath(p, "iron_man");
+			HeroScenes.maxOut(p, "iron_man");
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack stack = new ItemStack(Phase1Items.piece(mark, piece));
+				if (mark == Phase2Suits.MARK_42) p.getInventory().add(stack);
+				else p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack);
+			}
+			return;
+		}
+		if (path.equals("thor")) p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
 		HeroPowers.grantPath(p, path);
 		HeroScenes.maxOut(p, path);
 		switch (path) {
 			case "soldier" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
 			case "mystic" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.EYE_OF_AGAMOTTO));
+			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
+			case "hulk" -> { }
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}
@@ -84,6 +128,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "health" -> {
 				String[] w = words[1].split(" ");
 				server.getPlayerList().getPlayerByName(w[0]).setHealth(Float.parseFloat(w[1]));
+			}
+			case "sentry" -> {
+				// What the sentry is up to, for when the players miss it.
+				for (var e : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, x -> true)) {
+					StringBuilder around = new StringBuilder();
+					for (var other : home.getEntities(e, e.getBoundingBox().inflate(28))) around.append(' ').append(other.getType().toShortString()).append('@').append(other.blockPosition().toShortString());
+					com.mcumod.McuMod.LOGGER.info("[sentry] {} at {} moving {} target {} near:{}", words.length > 1 ? words[1] : "", e.position(), e.getDeltaMovement(), e.getTarget(), around);
+				}
 			}
 			case "suit" -> {
 				ServerPlayer player = server.getPlayerList().getPlayerByName(words[1]);

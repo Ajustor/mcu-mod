@@ -26,6 +26,28 @@
     "frame_shade": "#474C50",
     "copper": "#B0643A"
   },
+  "mark4": {
+    "red": "#96101C",
+    "gold": "#D9B268"
+  },
+  "mark5": {
+    "red": "#A11520",
+    "silver": "#B4B9BE",
+    "case": "#5C6167"
+  },
+  "mark6": {
+    "red": "#8E0E1A",
+    "gold": "#E0B860"
+  },
+  "mark7": {
+    "red": "#8A0F1A",
+    "gold": "#D2A652",
+    "pod": "#7E848B"
+  },
+  "mark8": {"red": "#8C121C", "gold": "#DDB45E", "silver": "#AEB4BA"},
+  "mark9": {"red": "#A3161F", "gold": "#E2BC62"},
+  "mark10": {"red": "#5E0C16", "gold": "#CFA254", "silver": "#C3C8CD"},
+  "mark44": {"red": "#8E1620", "gold": "#CDA050", "steel": "#6F757C"},
   "mark42": {
     "gold": "#C9A45E",
     "red": "#7A141C"

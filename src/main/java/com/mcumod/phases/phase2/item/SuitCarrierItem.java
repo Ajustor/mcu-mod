@@ -1,0 +1,122 @@
+package com.mcumod.phases.phase2.item;
+
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Level;
+
+/**
+ * What a suit is kept in: the Mark V suitcase, the Mark VII bracelets, the beacon of the Hulkbuster. It holds the real pieces, with their wear and
+ * enchantments. Using it puts the suit on; using it again (or empty, with the pieces around) stores them back.
+ */
+public class SuitCarrierItem extends Item {
+
+	private static final int COOLDOWN = 40;
+
+	private final SuitDefinition suit;
+
+	public SuitCarrierItem(Properties properties, SuitDefinition suit) {
+		super(properties);
+		this.suit = suit;
+	}
+
+	public SuitDefinition suit() {
+		return suit;
+	}
+
+	public static boolean isLoaded(ItemStack carrier) {
+		return carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().findAny().isPresent();
+	}
+
+	/** First carrier like that: in the hands, then anywhere in the inventory. */
+	public static ItemStack find(Player player, Predicate<ItemStack> which) {
+		for (InteractionHand hand : InteractionHand.values()) {
+			ItemStack held = player.getItemInHand(hand);
+			if (held.getItem() instanceof SuitCarrierItem && which.test(held)) return held;
+		}
+		return player.getInventory().getNonEquipmentItems().stream()
+				.filter(s -> s.getItem() instanceof SuitCarrierItem && which.test(s)).findFirst().orElse(ItemStack.EMPTY);
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (player instanceof ServerPlayer server) toggle(server, player.getItemInHand(hand));
+		return InteractionResult.SUCCESS;
+	}
+
+	/** Puts the suit on or stores it. False, with a word to the player, when neither can be done. */
+	public static boolean toggle(ServerPlayer player, ItemStack carrier) {
+		if (!(carrier.getItem() instanceof SuitCarrierItem item) || player.getCooldowns().isOnCooldown(carrier)) return false;
+		boolean done = isLoaded(carrier) ? item.deploy(player, carrier) : item.store(player, carrier);
+		if (done) player.getCooldowns().addCooldown(carrier, COOLDOWN);
+		return done;
+	}
+
+	private boolean deploy(ServerPlayer player, ItemStack carrier) {
+		if (!HeroPowers.has(player, IronManAbilities.PATH)) return refuse(player, "message.mcu.carrier_reactor");
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return refuse(player, "message.mcu.carrier_busy");
+		}
+		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
+		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
+		carrier.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+		SuitCarrier.deliver(player.level(), player, suit, pieces);
+		return true;
+	}
+
+	private boolean store(ServerPlayer player, ItemStack carrier) {
+		// Half a suit in the carrier and the other half landing on what was underneath: no.
+		if (SuitCarrier.isDelivering(player)) return refuse(player, "message.mcu.carrier_coming");
+		List<ItemStack> pieces = new ArrayList<>();
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (!suit.pieces().contains(piece)) continue;
+			Item wanted = Phase1Items.piece(suit, piece);
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			if (player.getItemBySlot(slot).is(wanted)) {
+				pieces.add(player.getItemBySlot(slot).copy());
+				player.setItemSlot(slot, ItemStack.EMPTY);
+				continue;
+			}
+			player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(wanted)).findFirst().ifPresent(s -> pieces.add(s.split(1)));
+		}
+		if (pieces.isEmpty()) return refuse(player, "message.mcu.carrier_empty");
+		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+		if (suit == Phase2Suits.HULKBUSTER) wearAgain(player, Phase2Suits.MARK_43);
+		SuitCarrier.takeAway(player.level(), player, suit);
+		return true;
+	}
+
+	/** The suit that was underneath went to the inventory while the other one was on. */
+	private static void wearAgain(ServerPlayer player, SuitDefinition under) {
+		for (SuitPiece piece : SuitPiece.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			if (!player.getItemBySlot(slot).isEmpty()) continue;
+			player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Phase1Items.piece(under, piece))).findFirst()
+					.ifPresent(s -> player.setItemSlot(slot, s.split(1)));
+		}
+	}
+
+	private static boolean refuse(ServerPlayer player, String message) {
+		player.sendOverlayMessage(Component.translatable(message));
+		return false;
+	}
+}

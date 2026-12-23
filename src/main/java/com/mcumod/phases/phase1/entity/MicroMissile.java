@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +23,8 @@ public class MicroMissile extends ThrowableItemProjectile {
 	private static final int LIFETIME = 60;
 	private static final double SPEED = 1.1;
 	private static final double BLAST_RADIUS = 2.0;
+	/** The whole salvo homes on a lone player: at full strength it would kill them outright. A quarter leaves half their hearts. */
+	private static final float AGAINST_PLAYERS = 0.25f;
 
 	private UUID target;
 	private float damage = 5f;
@@ -80,7 +83,7 @@ public class MicroMissile extends ThrowableItemProjectile {
 	private void explode(ServerLevel server) {
 		if (getOwner() instanceof LivingEntity owner) {
 			for (LivingEntity e : Combat.inRadius(owner, position(), BLAST_RADIUS)) {
-				Combat.burn(e, server, damageSources().thrown(this, owner), damage);
+				Combat.burn(e, server, damageSources().thrown(this, owner), e instanceof Player ? damage * AGAINST_PLAYERS : damage);
 			}
 		}
 		server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0, 0, 0, 0);

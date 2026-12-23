@@ -17,6 +17,8 @@ public final class Phase2Entities {
 			EntityType.Builder.of(SlingPortal::new, MobCategory.MISC).sized(2.7f, 2.7f).clientTrackingRange(8).updateInterval(20).fireImmune());
 	public static final EntityType<FlyingSuitPiece> FLYING_SUIT_PIECE = register("flying_suit_piece",
 			EntityType.Builder.of(FlyingSuitPiece::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(6).updateInterval(1).fireImmune());
+	public static final EntityType<SuitCarrier> SUIT_CARRIER = register("suit_carrier",
+			EntityType.Builder.of(SuitCarrier::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).fireImmune());
 	public static final EntityType<SuitSentry> SUIT_SENTRY = register("suit_sentry",
 			EntityType.Builder.of(SuitSentry::new, MobCategory.MISC).sized(0.7f, 1.95f).eyeHeight(1.7f).clientTrackingRange(8).fireImmune());
 

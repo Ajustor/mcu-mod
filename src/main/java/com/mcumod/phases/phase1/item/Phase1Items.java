@@ -57,6 +57,13 @@ public final class Phase1Items {
 		suit(Phase1Suits.MARK_I, material("mark1", 30, new int[]{3, 6, 7, 3}, 1.5f, 0.2f, SoundEvents.ARMOR_EQUIP_IRON), Rarity.RARE);
 		suit(Phase1Suits.MARK_II, material("mark2", 35, new int[]{3, 6, 7, 3}, 2.0f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.RARE);
 		suit(Phase1Suits.MARK_III, material("mark3", 45, new int[]{3, 6, 8, 3}, 3.0f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_IV, material("mark4", 47, new int[]{3, 6, 8, 3}, 3.2f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_V, material("mark5", 28, new int[]{2, 5, 6, 2}, 1.0f, 0f, SoundEvents.ARMOR_EQUIP_IRON), Rarity.EPIC);
+		suit(Phase1Suits.MARK_VI, material("mark6", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_VII, material("mark7", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_VIII, material("mark8", 52, new int[]{3, 6, 8, 3}, 3.6f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_IX, material("mark9", 54, new int[]{3, 6, 8, 3}, 3.8f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		suit(Phase1Suits.MARK_X, material("mark10", 56, new int[]{3, 6, 8, 3}, 4.0f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 	}
 
 	/**
@@ -136,14 +143,16 @@ public final class Phase1Items {
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (!def.pieces().contains(piece)) continue;
 			ArmorType type = armorType(piece);
-			// humanoidArmor() gives attributes + an Equippable. For station-only suits we replace the Equippable with
-			// a non-swappable one (no right-click equip); the rule itself is enforced server-side by Phase1SuitRules.
+			// humanoidArmor() gives attributes + an Equippable. For station-only and orbital suits we replace the Equippable with
+			// a non-swappable one (no right-click equip); the rule itself is enforced server-side by
+			// Phase1SuitRules for the first, ArmorSlotMixin for the second.
 			Item.Properties props = new Item.Properties().humanoidArmor(material, type).rarity(rarity);
-			if (def.isStationOnly()) {
+			if (def.isStationOnly() || def.isOrbital()) {
 				props.component(DataComponents.EQUIPPABLE, Equippable.builder(type.getSlot())
 						.setEquipSound(material.equipSound())
 						.setAsset(material.assetId())
 						.setSwappable(false)
+						.setDispensable(false)
 						.build());
 			}
 			String name = def.id() + "_" + suffix(piece);
