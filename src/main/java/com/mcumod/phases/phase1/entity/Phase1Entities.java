@@ -22,11 +22,19 @@ public final class Phase1Entities {
 	public static final EntityType<HeavyMissile> HEAVY_MISSILE =
 			projectile("heavy_missile", HeavyMissile::new, 0.35f, 0.35f);
 
+	public static final EntityType<RestingMjolnir> RESTING_MJOLNIR = Registry.register(BuiltInRegistries.ENTITY_TYPE, key("resting_mjolnir"),
+			EntityType.Builder.of(RestingMjolnir::new, MobCategory.MISC).sized(0.6f, 0.95f).fireImmune()
+					.clientTrackingRange(8).updateInterval(2).build(key("resting_mjolnir")));
+
+	private static ResourceKey<EntityType<?>> key(String name) {
+		return ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+	}
+
 	private Phase1Entities() {
 	}
 
 	private static <T extends Entity> EntityType<T> projectile(String name, EntityType.EntityFactory<T> factory, float width, float height) {
-		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+		ResourceKey<EntityType<?>> key = key(name);
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
 				EntityType.Builder.of(factory, MobCategory.MISC).sized(width, height)
 						.clientTrackingRange(6).updateInterval(2).build(key));

@@ -126,6 +126,8 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | sentinelle (B) |
 | Hulkbuster | `jackhammer` | module de rechange | gaz soporifique | | |
 
+- **Mjolnir au sol** (`RestingMjolnir`) : jeté, perdu ou refusé, le marteau n'est jamais un objet flottant. Il tombe, reste debout tête en bas, ne disparaît pas et ne craint rien. Clic droit : un joueur digne le prend, il tremble à peine pour les autres.
+- **Points de vie en plus** (`HeroHealth`), armure complète : prototype 4, Mark I 10, II 12, III et IV 14, V 8, VI 16, VII à IX 18, X 20, 42 16, 43 20, Hulkbuster 40. Chaque pièce en donne sa part : plastron 40 %, jambes 25 %, casque 20 %, bottes 15 %. Les pouvoirs de Thor donnent 20, marteau en main ou non ; avec une armure, le meilleur des deux compte. La barre garde sa proportion quand elle change, et survit à une déconnexion.
 - Avant la Mark VII, tirer des paumes en vol fait reculer (`IronManAbilities.recoil`).
 - `HeavyMissile` : roquette, missile de poignet, grenade, antibunker. Aucun n'abîme les blocs.
 - Entre joueurs, chaque arme a sa part de dégâts ; essai `tools/duo/run.sh 0 arsenal` (compétences au maximum, cible sans armure).
@@ -212,7 +214,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, un porte-armure ou l'armure partie seule (J) |
 | Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
-| Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 attend dans l'inventaire et se remet seule au retrait. Taille ×1,65, 20 points de vie de plus, `jackhammer` (G) maintenu |
+| Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 attend dans l'inventaire et se remet seule au retrait. Taille ×1,65, 40 points de vie de plus, `jackhammer` (G) maintenu |
 
 **Mark 42 en parties** : casque, torse, bras droit et gauche, gants droit et gauche, jambes, bottes. Accroupi + B ouvre `SuitPartsScreen` : clic ou 1 à 8 pour appeler ou renvoyer une partie (8 d'énergie chacune, sans délai).
 B seul appelle tout ce qui manque, ou renvoie tout si rien ne manque. Les parties répondent depuis l'inventaire ou un porte-armure à moins de 48 blocs, jamais par-dessus une autre armure (boulonnée, valise, pod ou Mark 43).

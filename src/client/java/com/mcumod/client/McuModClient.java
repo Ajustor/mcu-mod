@@ -38,6 +38,7 @@ public final class McuModClient implements ClientModInitializer {
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);
+		EntityRendererRegistry.register(Phase1Entities.RESTING_MJOLNIR, com.mcumod.client.render.RestingMjolnirRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.HEAVY_MISSILE, context -> new ThrownItemRenderer<>(context, 0.9f, true));
 		EntityRendererRegistry.register(Phase1Entities.MICRO_MISSILE, context -> new ThrownItemRenderer<>(context, 0.5f, true));
 		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,

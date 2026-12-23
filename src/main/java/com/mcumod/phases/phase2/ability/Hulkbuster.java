@@ -54,7 +54,6 @@ public final class Hulkbuster {
 	public static void update(ServerPlayer player) {
 		boolean on = wearsAll(player, Phase2Suits.HULKBUSTER);
 		HeroStats.set(player, Attributes.SCALE, FRAME, on, 0.65, Operation.ADD_VALUE);
-		HeroStats.set(player, Attributes.MAX_HEALTH, FRAME, on, 20, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.ATTACK_DAMAGE, FRAME, on, 9, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.ATTACK_KNOCKBACK, FRAME, on, 1.5, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.KNOCKBACK_RESISTANCE, FRAME, on, 1, Operation.ADD_VALUE);

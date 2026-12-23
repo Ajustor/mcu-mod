@@ -131,6 +131,7 @@ final class McuTranslations {
 
 		add("entity.mcu.thrown_vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
 		add("entity.mcu.thrown_mjolnir", "Mjolnir", "Mjolnir");
+		add("entity.mcu.resting_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
 		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");

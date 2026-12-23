@@ -83,6 +83,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> STEALTH = AttachmentRegistry.create(McuMod.id("stealth"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/** Health as it was last seen: the game cuts it on loading, before suits and powers are counted. Saved, server-only. */
+	public static final AttachmentType<Float> HEALTH = AttachmentRegistry.create(McuMod.id("health"),
+			b -> b.persistent(com.mojang.serialization.Codec.FLOAT));
+
 	/** Mark IV without its helmet. Synced to everyone, who must see the face. Never saved. */
 	public static final AttachmentType<Boolean> HELMET_OPEN = AttachmentRegistry.create(McuMod.id("helmet_open"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));

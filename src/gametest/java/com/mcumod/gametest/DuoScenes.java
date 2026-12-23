@@ -70,6 +70,7 @@ final class DuoScenes {
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
 		else if ("motion".equals(System.getenv("MCU_DUO_STORY"))) motion();
 		else if ("suitup".equals(System.getenv("MCU_DUO_STORY"))) suitUp();
+		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -944,6 +945,33 @@ final class DuoScenes {
 				new ServerData("duo", address, ServerData.Type.OTHER), false, null));
 		check("joined the dedicated server", until(600, () -> ctx.computeOnClient(mc -> mc.player != null) && screenless()));
 		pause(20);
+	}
+
+	private float[] bar() {
+		return ctx.computeOnClient(mc -> new float[]{mc.player.getHealth(), mc.player.getMaxHealth()});
+	}
+
+	/** Leaving wounded in a suit, and coming back just as wounded. */
+	private void lifeBars() {
+		quiet();
+		if (host) server("gamerule natural_health_regeneration false");
+		for (int left : new int[]{31, 9}) {
+			round("health" + left, "mark10", "mark10");
+			check("both have forty points", until(60, () -> bar()[1] == 40));
+			meet("wound" + left);
+			if (host) server("mcutest health Steve " + left);
+			if (!host) {
+				check("Steve has " + left + " left", until(60, () -> bar()[0] == left));
+				pause(15);
+				leave();
+				connect();
+				check("back with as much (" + left + ")", until(60, () -> bar()[1] == 40 && bar()[0] == left));
+				pause(15);
+				check("and it stays so: " + bar()[0], bar()[0] == left);
+			}
+			meet("told" + left);
+		}
+		if (!host) leave();
 	}
 
 	private void leave() {

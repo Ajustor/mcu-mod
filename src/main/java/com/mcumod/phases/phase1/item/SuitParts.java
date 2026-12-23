@@ -123,11 +123,16 @@ public final class SuitParts {
 			reset(stack, DataComponents.LORE);
 			stack.set(DataComponents.ITEM_MODEL, McuMod.id(suit + "_" + one.id()));
 		}
-		// The torso protects as much as both arms and gauntlets together.
-		double share = (Integer.bitCount(mask) + ((mask & SuitPart.TORSO.bit()) != 0 ? 3 : 0)) / 8.0;
+		double share = share(stack);
 		ItemAttributeModifiers whole = stack.getPrototype().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
 		stack.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(whole.modifiers().stream().map(e -> new ItemAttributeModifiers.Entry(e.attribute(),
 				new AttributeModifier(e.modifier().id(), e.modifier().amount() * share, e.modifier().operation()), e.slot(), e.display())).toList()));
+	}
+
+	/** How much of the piece is there, 0 to 1. The torso counts as much as both arms and gauntlets together. */
+	public static double share(ItemStack stack) {
+		int mask = mask(stack);
+		return (Integer.bitCount(mask) + ((mask & SuitPart.TORSO.bit()) != 0 ? 3 : 0)) / 8.0;
 	}
 
 	private static <T> void reset(ItemStack stack, DataComponentType<T> type) {

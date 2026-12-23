@@ -10,6 +10,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -50,6 +51,9 @@ public final class Phase2SuitWeapons {
 	}
 
 	static void register(AbilityRegistry registry) {
+		HeroHealth.add("mark42", 16);
+		HeroHealth.add("mark43", 20);
+		HeroHealth.add("mark44", 40);
 		SuitTraits.add("mark42", SuitTraits.flight(0.065f, 0.6f, true, 0));
 		SuitTraits.add("mark43", SuitTraits.flight(0.065f, 0.6f, true, 0));
 		SuitTraits.add("mark44", SuitTraits.flight(0.045f, 1f, true, 0));

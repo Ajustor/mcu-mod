@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -64,8 +63,7 @@ public final class Worthiness {
 			ItemStack stack = player.getInventory().getItem(i);
 			if (!stack.is(Phase1Items.MJOLNIR)) continue;
 			player.getInventory().setItem(i, ItemStack.EMPTY);
-			ItemEntity dropped = player.spawnAtLocation(player.level(), stack);
-			if (dropped != null) dropped.setUnlimitedLifetime();
+			player.spawnAtLocation(player.level(), stack); // stands there at once, see RestingMjolnir
 		}
 		player.sendOverlayMessage(Component.translatable("message.mcu.not_worthy"));
 	}

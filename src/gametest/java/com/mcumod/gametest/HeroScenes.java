@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.SkillScreen;
 import com.mcumod.core.abilities.ActionSlot;
@@ -183,6 +184,10 @@ class HeroScenes {
 		check("charge moves forward", playerZ() < z - 2);
 	}
 
+	private int resting() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).size());
+	}
+
 	private void thor() {
 		server(p -> {
 			reset(p);
@@ -190,6 +195,27 @@ class HeroScenes {
 		});
 		ctx.waitTicks(30);
 		check("the unworthy cannot hold Mjolnir", !holds(Phase1Items.MJOLNIR));
+		check("it stands on the ground, not as an item", resting() == 1 && test(p -> p.level().getEntities(EntityTypes.ITEM, e -> true).isEmpty()
+				&& p.level().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).getFirst().onGround()));
+		server(p -> p.level().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).getFirst().setPos(60.5, y, -1.5));
+		clearTargets();
+		view(CameraType.FIRST_PERSON, 180, 30);
+		ctx.waitTicks(20);
+		shot("12a_mjolnir_on_the_ground");
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(3);
+		shot("12b_mjolnir_trembles");
+		check("the unworthy cannot lift it", resting() == 1 && !holds(Phase1Items.MJOLNIR));
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+		ctx.waitTicks(3);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(5);
+		check("the worthy lift it", resting() == 0 && holds(Phase1Items.MJOLNIR) && test(p -> HeroPowers.has(p, "thor")));
+		ctx.getInput().pressKey(options -> options.keyDrop);
+		ctx.waitTicks(30);
+		shot("12c_mjolnir_dropped");
+		check("dropped, it stands there again", resting() == 1 && !holds(Phase1Items.MJOLNIR));
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).forEach(Entity::discard));
 
 		server(p -> {
 			reset(p);

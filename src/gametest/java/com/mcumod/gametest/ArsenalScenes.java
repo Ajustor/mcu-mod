@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import net.minecraft.server.level.ServerPlayer;
 import com.mcumod.McuMod;
 import com.mcumod.client.fx.InfraredScan;
 import com.mcumod.core.attachment.McuAttachments;
@@ -119,18 +120,50 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:air");
 	}
 
+	/** Half of a full bar stays half, whatever goes on or off. */
+	private void bar(String what, int max, java.util.function.Consumer<ServerPlayer> change) {
+		server(p -> {
+			change.accept(p);
+			p.setHealth(p.getMaxHealth() / 2);
+		});
+		ctx.waitTicks(12);
+		float[] now = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return new float[]{p.getMaxHealth(), p.getHealth()};
+		});
+		check(what + ": " + now[0] + " health, " + now[1] + " left", now[0] == max && Math.abs(now[1] - max / 2f) <= 1.5f);
+	}
+
+	private void lifeBars() {
+		server(p -> reset(p));
+		ctx.waitTicks(15);
+		bar("nobody", 20, p -> { });
+		bar("Mark III", 34, p -> dress(p, Phase1Suits.MARK_III));
+		bar("Mark III without its chestplate", 28, p -> p.setItemSlot(EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
+		bar("Mark X", 40, p -> dress(p, Phase1Suits.MARK_X));
+		shot("41_health");
+		bar("Mark X on Thor, not both", 40, p -> HeroPowers.grantPath(p, "thor"));
+		bar("Thor", 40, p -> {
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), net.minecraft.world.item.ItemStack.EMPTY);
+		});
+		bar("nobody again", 20, p -> p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE));
+	}
+
 	private void defences() {
+		lifeBars();
 		// Mark I: the back.
 		float[] lost = new float[2];
 		for (int side = 0; side < 2; side++) {
 			wear(Phase1Suits.MARK_I, 0, CameraType.THIRD_PERSON_BACK);
+			ctx.waitTicks(12);
+			float full = ownHealth();
 			double z = side == 0 ? -1.5 : 2.5; // facing north: south is behind
 			server(p -> {
 				var foe = EntityTypes.ZOMBIE.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
 				foe.setPos(60.5, y, z);
 				p.hurtServer((ServerLevel) p.level(), p.damageSources().mobAttack(foe), 10f);
 			});
-			lost[side] = 20 - ownHealth();
+			lost[side] = full - ownHealth();
 		}
 		check("Mark I: worse from behind (" + lost[0] + " / " + lost[1] + ")", lost[0] > 0 && lost[1] > lost[0] * 1.4f);
 
