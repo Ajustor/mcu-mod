@@ -55,7 +55,7 @@ public abstract class AvatarRendererMixin {
 		float lean = BodyAnim.leanOf(state), roll = BodyAnim.rollOf(state);
 		if (Math.abs(lean) < 0.1f && Math.abs(roll) < 0.1f) return;
 		pose.translate(0f, 0.9f, 0f);
-		pose.rotateDegrees(Axis.ZP, roll);
+		pose.rotateDegrees(Axis.ZP, -roll); // positive: the right shoulder drops
 		pose.rotateDegrees(Axis.XP, -lean);
 		pose.translate(0f, -0.9f, 0f);
 	}

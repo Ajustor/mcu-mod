@@ -98,7 +98,9 @@ final class WorldView implements AutoCloseable {
 				minecraft.getShaderManager(), minecraft.gameRenderer, width, height);
 		((LevelRendererAccessor) renderer).mcu$setLevelRenderState(state);
 		extractor = new LevelExtractor(minecraft, state, renderer);
-		extractor.setLevel(level);
+		try (SodiumBridge.Loan ignored = SodiumBridge.lend(renderer, fog)) {
+			extractor.setLevel(level);
+		}
 		textureId = McuMod.id("portal_world/" + count++);
 		minecraft.getTextureManager().register(textureId, new Picture());
 		surface = RenderTypeInvoker.mcu$create("mcu_portal_view", RenderSetup.builder(LivePortals.PIPELINE)
@@ -150,6 +152,7 @@ final class WorldView implements AutoCloseable {
 		var tracker = mainExtractor.mcu$tracker();
 		mainExtractor.mcu$setTracker(myExtractor.mcu$tracker());
 		myExtractor.mcu$setTracker(tracker);
+		SodiumBridge.trade(renderer);
 		for (LevelRendererAccessor side : new LevelRendererAccessor[]{mine, main}) side.mcu$setLastSort(null);
 		for (LevelExtractorAccessor side : new LevelExtractorAccessor[]{myExtractor, mainExtractor}) side.mcu$setLastPitch(Double.NaN);
 	}
@@ -203,6 +206,14 @@ final class WorldView implements AutoCloseable {
 					SectionPos pos = exit.offset(x, y, z);
 					AABB box = AABB.encapsulatingFullBlocks(pos.origin(), pos.origin().offset(15, 15, 15));
 					if (there.side(box.getCenter()) < -8 || !camera.getCullFrustum().isVisible(box)) continue;
+					if (SodiumBridge.isPresent()) {
+						SectionPos from = SectionPos.of(camera.position());
+						int reach = minecraft.options.getEffectiveRenderDistance() - 1;
+						if (Math.abs(pos.x() - from.x()) > reach || Math.abs(pos.z() - from.z()) > reach) continue;
+						all++;
+						if (chunk != null && SodiumBridge.isBuilt(renderer, pos)) done++;
+						continue;
+					}
 					var section = renderer.viewArea().getRenderSectionAt(pos.origin());
 					if (section == null) continue; // beyond the render distance
 					all++;
@@ -215,6 +226,11 @@ final class WorldView implements AutoCloseable {
 
 	RenderTarget target() {
 		return target;
+	}
+
+	void sectionChanged(int x, int y, int z) {
+		if (SodiumBridge.isPresent()) SodiumBridge.changed(renderer, x, y, z);
+		else extractor.setSectionDirty(x, y, z);
 	}
 
 	LevelExtractor extractor() {
@@ -309,7 +325,7 @@ final class WorldView implements AutoCloseable {
 		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
 		RenderSystem.backupProjectionMatrix();
 		LivePortals.begin(target);
-		try {
+		try (SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
 			extractor.extract(minecraft.getDeltaTracker(), camera, partial);
 			if (foreign) state.particlesRenderState.reset(); // they belong to the player's surroundings
 			state.playerCompiledSectionCallback = null;
@@ -325,8 +341,9 @@ final class WorldView implements AutoCloseable {
 			globals.update(width, height, options.glintStrength, state.gameTime, partial, options.menuBackgroundBlurriness,
 					state.cameraRenderState.pos, options.textureFiltering == TextureFilteringMethod.RGSS);
 			fog.updateBuffer(state.cameraRenderState.fogData);
-			RenderSystem.setProjectionMatrix(projection.getBuffer(PortalLens.clip(lens, exitPlane(there),
-					RenderSystem.getDevice().getDeviceInfo().isZZeroToOne())), ProjectionType.PERSPECTIVE);
+			Matrix4f clipped = PortalLens.clip(lens, exitPlane(there), RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
+			terrain.lens(clipped);
+			RenderSystem.setProjectionMatrix(projection.getBuffer(clipped), ProjectionType.PERSPECTIVE);
 			renderer.render(pool, false, state.cameraRenderState, fog.getBuffer(FogRenderer.FogMode.WORLD),
 					state.cameraRenderState.fogData.color, true, false);
 			renderer.endFrame();
@@ -391,6 +408,7 @@ final class WorldView implements AutoCloseable {
 	@Override
 	public void close() {
 		renderer.resetLevelRenderData();
+		SodiumBridge.release(renderer);
 		renderer.close();
 		minecraft.getTextureManager().release(textureId);
 		target.destroyBuffers();

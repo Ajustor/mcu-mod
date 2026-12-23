@@ -1,5 +1,13 @@
 package com.mcumod.client.input;
 
+import com.mcumod.client.gui.SuitPartsScreen;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase2.ability.ModularSuit;
+import com.mcumod.phases.phase2.ability.SuitCall;
+import net.minecraft.world.entity.player.Player;
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.SkillScreen;
 import com.mcumod.core.abilities.ActionSlot;
@@ -47,6 +55,10 @@ public final class McuKeyMappings {
 			}
 			KEYS.forEach((slot, key) -> {
 				while (key.consumeClick()) {
+					if (opensParts(client.player, slot)) {
+						client.setScreenAndShow(new SuitPartsScreen());
+						continue;
+					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
@@ -54,6 +66,14 @@ public final class McuKeyMappings {
 			});
 			while (skills.consumeClick()) client.setScreenAndShow(new SkillScreen());
 		});
+	}
+
+	/** The suit call, crouching, with a Mark 42 around: one picks the parts instead. */
+	private static boolean opensParts(Player player, ActionSlot slot) {
+		if (!player.isShiftKeyDown() || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
+		PlayerCaster caster = new PlayerCaster(player);
+		return caster.assigned(slot).or(() -> McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability)).filter(SuitCall.ID::equals).isPresent()
+				&& !(ModularSuit.worn(player).isEmpty() && ModularSuit.near(player).isEmpty() && ModularSuit.coming(player).isEmpty());
 	}
 
 	public static KeyMapping key(ActionSlot slot) {

@@ -2,6 +2,8 @@ package com.mcumod.client.render;
 
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -64,7 +66,12 @@ public class FlyingSuitPieceRenderer extends EntityRenderer<FlyingSuitPiece, Fly
 		pose.rotateDegrees(Axis.XP, Mth.wrapDegrees(state.ageInTicks * 9f) * loose);
 		float open = 1f + 0.35f * state.aligned; // opens to let the body in
 		pose.scale(open, open, open);
-		pose.translate(0f, -middle, 0f);
+		SuitPart part = SuitParts.single(state.stack);
+		boolean arm = part == SuitPart.RIGHT_ARM || part == SuitPart.LEFT_ARM, glove = part == SuitPart.RIGHT_GLOVE || part == SuitPart.LEFT_GLOVE;
+		if (arm) middle = 1.3f;
+		if (glove) middle = 0.92f;
+		float side = !arm && !glove ? 0f : part == SuitPart.RIGHT_ARM || part == SuitPart.RIGHT_GLOVE ? 0.375f : -0.375f;
+		pose.translate(-side, -middle, 0f);
 		SuitArmorRenderer.renderEmpty(state.stack, state.slot, pose, collector, state.lightCoords);
 		pose.popPose();
 		super.submit(state, pose, collector, camera);

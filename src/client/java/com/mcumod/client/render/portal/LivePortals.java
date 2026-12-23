@@ -1,6 +1,8 @@
 package com.mcumod.client.render.portal;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.mixin.FeatureRenderDispatcherAccessor;
+import com.mcumod.client.mixin.PreparedFrameAccessor;
 import com.mcumod.client.mixin.RenderPipelinesInvoker;
 import com.mcumod.core.portal.PortalFrame;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -16,6 +18,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -69,6 +73,11 @@ public final class LivePortals {
 	/** Loads the pipeline early enough to be compiled with the game's own. */
 	public static void register() {
 		McuMod.LOGGER.debug("Portal pipeline {}", PIPELINE.getLocation());
+		// Views hold threads of their own with Sodium: left there, they would keep the game from closing.
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			if (minecraft.level == null && hasViews()) clear();
+		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> clear());
 	}
 
 	/** True while the level is being drawn for a portal, not for the screen. */
@@ -175,10 +184,11 @@ public final class LivePortals {
 				view.idleFrames = 0;
 				view.draw(pool, eye, main.levelRenderState, main.optionsRenderState, portal.frame(), portal.exitFrame().orElseThrow(), lens);
 			}
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			// Portals keep working with their painted view; better than a crash in someone's world.
 			McuMod.LOGGER.error("Views through portals are off until the game restarts", e);
 			failed = true;
+			giveBack(minecraft);
 			clear();
 		}
 		VIEWS.removeIf(view -> {
@@ -187,6 +197,12 @@ public final class LivePortals {
 			return true;
 		});
 		lastCost = System.nanoTime() - start;
+	}
+
+	/** What a view was drawing when it failed is shared with the main one, which would not start its own frame. */
+	private static void giveBack(Minecraft minecraft) {
+		FeatureRenderDispatcherAccessor features = (FeatureRenderDispatcherAccessor) minecraft.gameRenderer.featureRenderDispatcher();
+		if (((PreparedFrameAccessor) features.mcu$preparedFrame()).mcu$context() != null) features.mcu$preparedFrame().close();
 	}
 
 	/** The level this portal opens onto, or null if the server does not show it. */
@@ -260,12 +276,21 @@ public final class LivePortals {
 		return false;
 	}
 
+	public static boolean hasViews() {
+		return !VIEWS.isEmpty();
+	}
+
+	/** An extractor that only stands for a dimension seen through a portal. */
+	public static boolean isElsewhere(LevelExtractor source) {
+		return source != Minecraft.getInstance().levelExtractor && VIEWS.stream().noneMatch(view -> view.extractor() == source);
+	}
+
 	public static void sectionChanged(LevelExtractor source, int x, int y, int z) {
 		ClientLevel main = Minecraft.getInstance().level;
 		for (WorldView view : VIEWS) {
 			// Views have extractors of their own, which are never a level's: this does not go round in circles.
 			if (view.level().levelExtractor != source || source == Minecraft.getInstance().levelExtractor && view.level() != main) continue;
-			view.extractor().setSectionDirty(x, y, z);
+			view.sectionChanged(x, y, z);
 		}
 	}
 

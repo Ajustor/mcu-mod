@@ -1,9 +1,14 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.FastFlight;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,6 +24,9 @@ public final class ThrusterFx {
 	private static final int JET = 0x7FDFFF;
 	/** Above this, the light would not reach the ground: no need to redraw anything for it. */
 	private static final int GROUND = 6;
+
+	/** Where the boots were a tick ago, for those who fly fast. */
+	private static final Map<Player, List<Vec3>> TRAILS = new WeakHashMap<>();
 
 	private ThrusterFx() {
 	}
@@ -49,24 +57,43 @@ public final class ThrusterFx {
 	}
 
 	/** What is left behind: flames and smoke. */
-	public static void tick(ClientLevel level, Player player, float lean) {
+	public static void tick(ClientLevel level, Player player, float lean, boolean fast) {
 		if (!burns(player)) return; // the cloak has no engine
+		if (player.tickCount % 9 == 0) CastFxHandler.sound(level, player, SoundEvents.FIRE_AMBIENT, fast ? 0.8f : 0.5f, fast ? 1.3f : 1.7f);
+		if (fast) {
+			trail(player, lean);
+			return;
+		}
+		TRAILS.remove(player);
 		Vec3 moved = player.position().subtract(player.xo, player.yo, player.zo);
 		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
 			Vec3 v = up.scale(-0.22).add(moved.scale(0.4));
 			level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, v.x, v.y, v.z);
 			if (player.tickCount % 3 == 0) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, v.x * 0.5, v.y * 0.5, v.z * 0.5);
 		});
-		if (player.tickCount % 9 == 0) CastFxHandler.sound(level, player, SoundEvents.FIRE_AMBIENT, 0.5f, 1.7f);
+	}
+
+	/** At speed, particles would be scattered dots: two lines of light that fade behind the boots instead. */
+	private static void trail(Player player, float lean) {
+		List<Vec3> feet = new ArrayList<>();
+		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
+			if (scale == player.getScale()) feet.add(at.subtract(up.scale(0.4 * scale)));
+		});
+		List<Vec3> before = TRAILS.put(player, feet);
+		if (before == null) return;
+		for (int i = 0; i < 2; i++) {
+			if (before.get(i).distanceToSqr(feet.get(i)) < 36) BeamRenderer.add(before.get(i), feet.get(i), JET, 0.05f * player.getScale(), 9);
+		}
 	}
 
 	/** The jets themselves, every frame, so that they stay on the body at any speed. */
 	static void draw(ClientLevel level, float partial, BeamRenderer.Pen pen) {
 		for (Player player : level.players()) {
 			if (player.onGround() || player.isInvisible() || !burns(player)) continue;
+			double length = FastFlight.isFast(player) ? 1.1 : 0.55;
 			float flicker = 0.9f + 0.2f * (float) Math.sin((player.tickCount + partial) * 2.3f);
 			nozzles(player, player.getPosition(partial), BodyAnim.lean(player, partial), Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot),
-					(at, up, scale) -> pen.beam(at, at.subtract(up.scale(0.55 * scale * flicker)), JET, (float) (0.13 * scale)));
+					(at, up, scale) -> pen.beam(at, at.subtract(up.scale(length * scale * flicker)), JET, (float) (0.13 * scale)));
 		}
 	}
 

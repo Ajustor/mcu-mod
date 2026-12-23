@@ -113,6 +113,10 @@ public final class Phase1Items {
 	public static final DataComponentType<Boolean> SPENT_LASERS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			McuMod.id("spent_lasers"), DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+	static {
+		SuitParts.register();
+	}
+
 	private static Item material(String name, Rarity rarity) {
 		return register(name, Item::new, new Item.Properties().rarity(rarity));
 	}

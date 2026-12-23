@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.phases.phase1.item.SuitParts;
+import net.minecraft.world.item.ItemStack;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -14,7 +16,6 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.MicroMissile;
-import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,9 +47,9 @@ public final class IronManAbilities {
 	public static boolean suitOffers(Player player, AbilityId ability) {
 		if (!HeroPowers.has(player, PATH)) return false;
 		for (SuitPiece piece : SuitPiece.values()) {
-			if (!(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn)) continue;
+			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
 			for (ActionSlot slot : ActionSlot.values()) {
-				if (worn.suit().grant(piece, slot).filter(ability::equals).isPresent()) return true;
+				if (SuitParts.grant(worn, slot).filter(ability::equals).isPresent()) return true;
 			}
 		}
 		return false;

@@ -214,6 +214,27 @@ final class McuTranslations {
 
 	private static void phase2Content() {
 		suit("mark42", "Mark XLII", "Mark XLII");
+		add("suit_part.mcu.boots", "Boots", "Bottes");
+		add("suit_part.mcu.legs", "Legs", "Jambes");
+		add("suit_part.mcu.torso", "Torso", "Torse");
+		add("suit_part.mcu.right_arm", "Right arm", "Bras droit");
+		add("suit_part.mcu.left_arm", "Left arm", "Bras gauche");
+		add("suit_part.mcu.right_glove", "Right gauntlet", "Gant droit");
+		add("suit_part.mcu.left_glove", "Left gauntlet", "Gant gauche");
+		add("suit_part.mcu.helmet", "Helmet", "Casque");
+		item("mark42_torso", "Mark XLII Torso", "Torse Mark XLII");
+		item("mark42_right_arm", "Mark XLII Right arm", "Bras droit Mark XLII");
+		item("mark42_left_arm", "Mark XLII Left arm", "Bras gauche Mark XLII");
+		item("mark42_right_glove", "Mark XLII Right gauntlet", "Gant droit Mark XLII");
+		item("mark42_left_glove", "Mark XLII Left gauntlet", "Gant gauche Mark XLII");
+		item("mark42_shares", "Mark XLII Chestplate Parts", "Parties du plastron Mark XLII");
+		add("screen.mcu.suit_parts", "Mark XLII", "Mark XLII");
+		add("screen.mcu.suit_parts_hint", "Click or 1-8: call a part, or send it off", "Clic ou 1 à 8 : appeler ou renvoyer une partie");
+		add("screen.mcu.part_on", "worn", "portée");
+		add("screen.mcu.part_coming", "coming", "en vol");
+		add("screen.mcu.part_ready", "ready", "prête");
+		add("screen.mcu.part_away", "absent", "absente");
+		add("message.mcu.no_part", "%s: no answer", "%s : aucune réponse");
 		suit("mark43", "Mark XLIII", "Mark XLIII");
 		suit("mark44", "Hulkbuster", "Hulkbuster");
 		item("veronica_beacon", "Veronica Beacon", "Balise Veronica");
@@ -275,7 +296,7 @@ final class McuTranslations {
 		path("mystic", "Mystic Arts", "Arts mystiques");
 		path("agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
 
-		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire");
+		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off. Crouch: pick the parts of the Mark XLII", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire. Accroupi : choisir les parties de la Mark XLII");
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");

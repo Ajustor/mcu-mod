@@ -3,13 +3,17 @@ package com.mcumod.client.render;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -38,6 +42,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private static final Map<String, SuitArmorRenderer> CURRENT = new HashMap<>();
 
 	private final Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>> models = new EnumMap<>(EquipmentSlot.class);
+	/** Parts of a chestplate that comes apart; empty for the other suits. */
+	private final Map<SuitPart, HumanoidModel<HumanoidRenderState>> parts = new EnumMap<>(SuitPart.class);
 	private final Identifier texture;
 	private final RenderType emissive;
 
@@ -49,6 +55,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			models.put(slot, new HumanoidModel<>(context.bakeLayer(layer(suitId, slot))));
 		}
+		if (comesApart(suit)) {
+			for (SuitPart part : CHEST_PARTS) parts.put(part, new HumanoidModel<>(context.bakeLayer(layer(suitId, part))));
+		}
 		CURRENT.put(suitId, this);
 	}
 
@@ -58,12 +67,25 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			ModelLayerRegistry.registerModelLayer(layer(suit.id(), slot), () -> SuitModelLoader.load(suit.id(), slot.getName()));
 		}
+		if (comesApart(suit)) {
+			for (SuitPart part : CHEST_PARTS) ModelLayerRegistry.registerModelLayer(layer(suit.id(), part), () -> SuitModelLoader.loadPart(suit.id(), part));
+		}
 		ArmorRenderer.register(context -> new SuitArmorRenderer(suit, context),
 				Phase1Items.SUITS.get(suit.id()).values().toArray(ItemLike[]::new));
 	}
 
 	private static ModelLayerLocation layer(String suitId, EquipmentSlot slot) {
 		return new ModelLayerLocation(McuMod.id("suit_" + suitId), slot.getName());
+	}
+
+	private static final List<SuitPart> CHEST_PARTS = List.of(SuitPart.TORSO, SuitPart.RIGHT_ARM, SuitPart.LEFT_ARM, SuitPart.RIGHT_GLOVE, SuitPart.LEFT_GLOVE);
+
+	private static boolean comesApart(SuitDefinition suit) {
+		return suit.equipMode() == SuitEquipMode.MODULAR_ASSEMBLY;
+	}
+
+	private static ModelLayerLocation layer(String suitId, SuitPart part) {
+		return new ModelLayerLocation(McuMod.id("suit_" + suitId), "chest_" + part.id());
 	}
 
 	private static SuitArmorRenderer of(ItemStack stack) {
@@ -73,26 +95,44 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	/** Gauntlet over the first-person arm. {@code arm} is the vanilla arm, already posed. */
 	public static void renderHand(ItemStack chest, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float closed) {
 		SuitArmorRenderer suit = of(chest);
-		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(EquipmentSlot.CHEST);
+		if (suit == null) return;
+		if (SuitParts.isShare(chest)) {
+			for (SuitPart part : SuitParts.of(chest)) {
+				if (part != SuitPart.TORSO) suit.hand(suit.parts.get(part), pose, collector, light, arm, right, closed);
+			}
+		} else {
+			suit.hand(suit.models.get(EquipmentSlot.CHEST), pose, collector, light, arm, right, closed);
+		}
+	}
+
+	private void hand(HumanoidModel<HumanoidRenderState> model, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float closed) {
 		if (model == null) return;
 		ModelPart sleeve = right ? model.rightArm : model.leftArm;
 		sleeve.loadPose(arm.storePose());
 		int overlay = closed < 1f ? flash(1f - closed) : OverlayTexture.NO_OVERLAY;
-		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(suit.texture), light, overlay, null);
-		collector.order(1).submitModelPart(sleeve, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(texture), light, overlay, null);
+		collector.order(1).submitModelPart(sleeve, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
 	}
 
 	/** An empty suit piece standing upright, feet at the origin (gantry rack). */
 	public static void renderEmpty(ItemStack stack, EquipmentSlot slot, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(stack);
-		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(slot);
+		if (suit == null) return;
+		if (slot == EquipmentSlot.CHEST && SuitParts.isShare(stack)) {
+			for (SuitPart part : SuitParts.of(stack)) suit.empty(suit.parts.get(part), pose, collector, light);
+		} else {
+			suit.empty(suit.models.get(slot), pose, collector, light);
+		}
+	}
+
+	private void empty(HumanoidModel<HumanoidRenderState> model, PoseStack pose, SubmitNodeCollector collector, int light) {
 		if (model == null) return;
 		HumanoidRenderState still = new HumanoidRenderState();
 		pose.pushPose();
 		pose.scale(-1f, -1f, 1f);
 		pose.translate(0f, -1.501f, 0f);
-		collector.submitModel(model, still, pose, RenderTypes.entityCutout(suit.texture), light, OverlayTexture.NO_OVERLAY, 0);
-		collector.order(1).submitModel(model, still, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+		collector.submitModel(model, still, pose, RenderTypes.entityCutout(texture), light, OverlayTexture.NO_OVERLAY, 0);
+		collector.order(1).submitModel(model, still, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		pose.popPose();
 	}
 
@@ -103,7 +143,18 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		if (model == null || slot == EquipmentSlot.HEAD && Boolean.TRUE.equals(state.getData(McuRenderData.HELMET_OPEN))) return;
 		// Not armorCutoutNoCull: it is nudged towards the camera and would hide the glow pass (same geometry).
 		BodyAnim.Frame body = state.getData(McuRenderData.BODY);
-		float closed = body == null ? 1f : body.clamp()[pieceOf(slot).ordinal()];
+		if (slot == EquipmentSlot.CHEST && !parts.isEmpty() && (SuitParts.isShare(stack) || body != null && body.isClosingPartly())) {
+			for (SuitPart part : SuitParts.of(stack)) {
+				piece(parts.get(part), body == null ? 1f : body.closed(part), pose, collector, stack, state, slot, light, wearer);
+			}
+			return;
+		}
+		piece(model, body == null ? 1f : body.clamp()[pieceOf(slot).ordinal()], pose, collector, stack, state, slot, light, wearer);
+	}
+
+	private void piece(HumanoidModel<HumanoidRenderState> model, float closed, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
+			HumanoidRenderState state, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		if (model == null) return;
 		pose.pushPose();
 		int overlay = OverlayTexture.NO_OVERLAY;
 		if (closed < 1f) {

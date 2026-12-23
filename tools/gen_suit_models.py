@@ -630,7 +630,7 @@ PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 
 
-def item_icon(boxes, size=32):
+def item_icon(boxes, size=32, keep=lambda side, y: True):
     """Inventory icon: the piece itself seen from the front (orthographic, nearest face wins), with a dark outline."""
     texels = []             # x0, y0, x1, y1, depth, colour
     for b in boxes:
@@ -642,6 +642,8 @@ def item_icon(boxes, size=32):
                 for i in range(cols):
                     c = b.paint("front", i, j, cols, rows)
                     if not c or c[3] == 0:
+                        continue
+                    if not keep(side, y + j / PX):
                         continue
                     left = side * (x + i / PX) if side > 0 else -(x + (i + 1) / PX)
                     texels.append((px + left, py + y + j / PX, z - b.grow[2], c))
@@ -704,6 +706,14 @@ def main():
                 parts.setdefault(b.part, []).append(b.to_json())
         for slot, bs in slots.items():
             write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(bs))
+        if name == "mark42":    # comes apart, see SuitParts: the wrist is 4 units below the shoulder
+            arms = [b for b in slots["chest"] if b.part == "arm"]
+            icons = {"torso": ([b for b in slots["chest"] if b.part == "body"], lambda side, y: True)}
+            for which, side in (("right", 1), ("left", -1)):
+                icons[which + "_arm"] = (arms, lambda s, y, side=side: s == side and y < 4)
+                icons[which + "_glove"] = (arms, lambda s, y, side=side: s == side and y >= 4)
+            for part, (bs, keep) in icons.items():
+                write_png(ASSETS / "textures" / "item" / f"mark42_{part}.png", 32, 32, item_icon(bs, keep=keep))
         path = ASSETS / "suit_models" / f"{name}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")

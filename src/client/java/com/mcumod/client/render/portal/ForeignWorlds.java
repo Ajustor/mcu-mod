@@ -152,7 +152,7 @@ public final class ForeignWorlds {
 		Minecraft minecraft = Minecraft.getInstance();
 		LevelExtractor relay = new LevelExtractor(minecraft, new LevelRenderState(), minecraft.levelRenderer);
 		leftLevel.levelExtractor = relay;
-		relay.setLevel(leftLevel);
+		SodiumBridge.keepingLevel(() -> relay.setLevel(leftLevel));
 		level.levelExtractor = minecraft.levelExtractor;
 		World left = new World(leftLevel, leftLevel.getLevelData());
 		left.confirmed = false;
@@ -229,7 +229,7 @@ public final class ForeignWorlds {
 		LevelExtractor relay = new LevelExtractor(minecraft, new LevelRenderState(), minecraft.levelRenderer);
 		ClientLevel level = new ClientLevel(listener, data, info.dimension(), info.dimensionType(), listener.serverChunkRadius,
 				listener.serverSimulationDistance, relay, info.isDebug(), info.seed(), info.seaLevel());
-		relay.setLevel(level);
+		SodiumBridge.keepingLevel(() -> relay.setLevel(level));
 		level.getChunkSource().updateViewCenter(SectionPos.blockToSectionCoord(payload.center().getX()),
 				SectionPos.blockToSectionCoord(payload.center().getZ()));
 		WORLDS.put(info.dimension().identifier(), new World(level, data));

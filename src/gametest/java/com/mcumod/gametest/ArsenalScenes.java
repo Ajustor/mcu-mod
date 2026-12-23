@@ -223,6 +223,8 @@ final class ArsenalScenes extends HeroScenes {
 	private void flight() {
 		double three = range(Phase1Suits.MARK_III), eight = range(Phase1Suits.MARK_VIII), ten = range(Phase1Suits.MARK_X);
 		check("Mark X flies fastest (III " + three + ", VIII " + eight + ", X " + ten + ")", three > 3 && eight > three * 1.15 && ten > eight * 1.5);
+		double five = range(Phase1Suits.MARK_V);
+		check("Mark V flies too, a little slower (" + five + ")", test(p -> p.getAbilities().flying && p.getAbilities().mayfly) && five > 2 && five < three * 0.9);
 		server(p -> reset(p));
 		ctx.waitTicks(15);
 		check("nobody keeps that speed", test(p -> p.getAbilities().getFlyingSpeed() == 0.05f && !p.getAbilities().mayfly));

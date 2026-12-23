@@ -1,0 +1,13 @@
+{
+	"required": false,
+	"package": "com.mcumod.client.mixin.sodium",
+	"plugin": "com.mcumod.client.mixin.sodium.OnlyWithSodium",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"SodiumWorldRendererMixin",
+		"SodiumLevelExtractorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

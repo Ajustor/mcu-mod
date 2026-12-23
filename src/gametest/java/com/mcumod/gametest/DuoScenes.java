@@ -437,7 +437,7 @@ final class DuoScenes {
 		return ctx.computeOnClient(mc -> {
 			Player tony = host ? mc.player : other(mc);
 			float[] p = com.mcumod.client.anim.BodyAnim.frame(tony, 1f).pose();
-			return new float[]{Math.max(p[6], p[7]), p[9]};
+			return new float[]{Math.max(p[6], p[7]), p[9], p[10]};
 		});
 	}
 
@@ -511,6 +511,40 @@ final class DuoScenes {
 			}
 			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
 			check(suit + ": leans into the flight (" + lean + ")", lean > 20f);
+			for (String way : new String[]{"level", "climb", "dive", "turn"}) {
+				meet("fast_" + suit + way);
+				if (host) {
+					place(TONY, "minecraft:overworld", (way.equals("turn") ? "66.5" : "72.5") + (way.equals("climb") ? " -59 -4.5 90 -35" : way.equals("dive") ? " 0 -4.5 90 35" : " -58 -4.5 90 0"));
+					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+					pause(6);
+				}
+				meet("faster_" + suit + way);
+				double y = 0;
+				if (host) {
+					y = ctx.computeOnClient(mc -> mc.player.getY());
+					ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
+					ctx.getInput().holdKey(InputConstants.KEY_W);
+				}
+				lean = 0;
+				float roll = 0;
+				for (int i = 0; i < 18; i++) {
+					pause(1);
+					if (host && way.equals("turn") && i > 6) ctx.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 9));
+					float[] now = body();
+					lean = Math.max(lean, now[1]);
+					roll = Math.max(roll, now[2]);
+					if (i > 5 && i % 2 == 0) shot((host ? "h_" : "m_") + "fast_" + suit + "_" + way + "_" + i);
+				}
+				if (host) {
+					ctx.getInput().releaseKey(InputConstants.KEY_W);
+					ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
+					check(suit + " " + way + ": goes where one looks (" + up + " blocks up)", way.equals("climb") ? up > 3 : way.equals("dive") ? up < -3 : Math.abs(up) < 0.5);
+					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+				}
+				check(suit + " " + way + ": stretched out (" + lean + ")", way.equals("climb") ? lean > 40f : way.equals("dive") ? lean > 100f : lean > 75f);
+				if (way.equals("turn")) check(suit + ": banks into a right turn (" + roll + ")", roll > 12f);
+			}
 		}
 		meet("end");
 		if (!host) leave();

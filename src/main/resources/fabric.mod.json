@@ -33,6 +33,10 @@
 		{
 			"config": "mcu.client.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "mcu.sodium.mixins.json",
+			"environment": "client"
 		}
 	]
 }

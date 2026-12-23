@@ -27,14 +27,21 @@ public final class SuitUpFx {
 	}
 
 	public static void clamp(ClientLevel level, Player player, SuitPiece piece) {
-		Vec3 at = place(player, piece);
+		clamp(level, player, place(player, piece));
+	}
+
+	public static void clamp(ClientLevel level, Player player, Vec3 at) {
 		burst(level, at, 12, player.getScale() * 0.4);
 		for (int i = 0; i < 3; i++) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, level.getRandom().nextGaussian() * 0.05, 0.03, level.getRandom().nextGaussian() * 0.05);
 		DynamicLights.flash(at, 11, 5);
 	}
 
 	public static void release(ClientLevel level, Player player, SuitPiece piece) {
-		burst(level, place(player, piece), 6, player.getScale() * 0.4);
+		release(level, player, place(player, piece));
+	}
+
+	public static void release(ClientLevel level, Player player, Vec3 at) {
+		burst(level, at, 6, player.getScale() * 0.4);
 	}
 
 	/** Every piece is on: the reactor feeds them all. */

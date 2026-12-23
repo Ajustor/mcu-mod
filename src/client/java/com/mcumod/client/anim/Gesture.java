@@ -71,6 +71,17 @@ public enum Gesture {
 			return this;
 		}
 
+		/** Done with the other hand. */
+		Target mirrored() {
+			Target other = new Target();
+			if (rightWeight > 0f) other.left(right[0], -right[1], -right[2]);
+			if (leftWeight > 0f) other.right(left[0], -left[1], -left[2]);
+			other.aim = aim;
+			other.lean = lean;
+			other.legs = legs;
+			return other;
+		}
+
 		/** The arms follow the eyes. */
 		Target aim() {
 			aim = 1f;

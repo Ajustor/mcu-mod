@@ -74,7 +74,7 @@ public final class Phase1Suits {
 			ActionSlot.SLOT_8, SuitWeapons.OPEN_HELMET));
 	public static final SuitDefinition MARK_V = new SuitDefinition("mark5", SuitEquipMode.SUITCASE, FULL, Map.of(
 			ActionSlot.PRIMARY, IronManAbilities.REPULSOR,
-			ActionSlot.UTILITY, IronManAbilities.ROCKET_JUMP));
+			ActionSlot.UTILITY, IronManAbilities.HOVER));
 	public static final SuitDefinition MARK_VI = full("mark6", SuitEquipMode.STATION_ONLY, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.GRENADES,

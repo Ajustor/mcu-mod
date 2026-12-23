@@ -6,10 +6,13 @@ import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -22,7 +25,9 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,13 +53,26 @@ public final class BodyAnim {
 	private long channelStart;
 	private long awaited = Long.MIN_VALUE / 2;
 	private Item[] worn;
+	private Set<SuitPart> chest = Set.of();
+	private final long[] parted = new long[SuitPart.values().length];
 	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 
 	private BodyAnim() {
+		Arrays.fill(parted, Long.MIN_VALUE / 2);
 	}
 
 	/** What the model needs for one frame. */
-	public record Frame(float[] pose, float[] clamp) {
+	public record Frame(float[] pose, float[] clamp, float[] parts) {
+
+		/** A part joins others that are already on. */
+		public boolean isClosingPartly() {
+			for (float part : parts) if (part < 1f) return clamp[SuitPiece.CHEST.ordinal()] >= 1f;
+			return false;
+		}
+
+		public float closed(SuitPart part) {
+			return Math.min(parts[part.ordinal()], clamp[SuitPiece.CHEST.ordinal()]);
+		}
 	}
 
 	public static void register() {
@@ -98,7 +116,7 @@ public final class BodyAnim {
 	/** 1 right after a shot, then back to 0: pushes the first person arm back. */
 	public static float kick(Player player, float partial) {
 		BodyAnim anim = of(player);
-		if (anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
+		if (SuitParts.isLeftHanded(player) || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
 		float age = player.level().getGameTime() - anim.started + partial;
 		return age < 0 || age > 7 ? 0f : (1 - age / 7) * (1 - age / 7);
 	}
@@ -126,20 +144,31 @@ public final class BodyAnim {
 			target = Gesture.ASSEMBLE.at(0);
 		}
 
+		if (holding != null || gesture != null) target = SuitParts.isLeftHanded(player) ? target.mirrored() : target;
+
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
 
 		boolean air = flies(player) && !player.onGround() && !player.isPassenger();
 		float lean = target.lean, roll = 0f;
+		boolean fast = false;
 		if (air) {
 			Vec3 moved = new Vec3(player.getX() - player.xo, 0, player.getZ() - player.zo);
 			Vec3 ahead = Vec3.directionFromRotation(0f, player.yBodyRot);
-			lean += Mth.clamp((float) moved.dot(ahead) * 95f, -25f, 72f);
-			roll = Mth.clamp((float) moved.dot(new Vec3(-ahead.z, 0, ahead.x)) * 45f, -28f, 28f);
-			ThrusterFx.tick(level, player, now[LEAN]);
+			fast = FastFlight.isFast(player) && moved.length() + Math.abs(player.getY() - player.yo) > 0.35;
+			if (fast) {
+				// Stretched out along the way one goes, and leaning into the turns like a plane.
+				if (moved.length() > 0.1) player.yBodyRot = Mth.rotLerp(0.5f, player.yBodyRot, (float) Math.toDegrees(Math.atan2(-moved.x, moved.z)));
+				lean += Mth.clamp((float) Math.toDegrees(Math.atan2(moved.length(), player.getY() - player.yo)), 12f, 155f);
+				roll = Mth.clamp(Mth.wrapDegrees(player.yBodyRot - player.yBodyRotO) * 5f, -50f, 50f);
+			} else {
+				lean += Mth.clamp((float) moved.dot(ahead) * 95f, -25f, 60f);
+				roll = Mth.clamp((float) moved.dot(new Vec3(-ahead.z, 0, ahead.x)) * 45f, -28f, 28f);
+			}
+			ThrusterFx.tick(level, player, now[LEAN], fast);
 		}
-		arm(RX, RIGHT, target.right, target.rightWeight, air, 0.12f, 0.16f);
-		arm(LX, LEFT, target.left, target.leftWeight, air, 0.12f, -0.16f);
+		arm(RX, RIGHT, target.right, target.rightWeight, air, fast ? 0.05f : 0.12f, fast ? 0.07f : 0.16f);
+		arm(LX, LEFT, target.left, target.leftWeight, air, fast ? 0.05f : 0.12f, fast ? -0.07f : -0.16f);
 		glide(AIM, target.aim, GLIDE);
 		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
 		glide(ROLL, roll, SLOW_GLIDE);
@@ -171,6 +200,21 @@ public final class BodyAnim {
 		boolean first = worn == null;
 		if (first) worn = new Item[]{Items.AIR, Items.AIR, Items.AIR, Items.AIR};
 		boolean closed = false;
+		ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
+		Set<SuitPart> parts = SuitParts.of(plate);
+		if (!first && plate.getItem() == worn[SuitPiece.CHEST.ordinal()]) {
+			for (SuitPart part : SuitPart.values()) {
+				if (parts.contains(part) == chest.contains(part)) continue;
+				if (parts.contains(part)) {
+					parted[part.ordinal()] = time;
+					closed = true;
+					SuitUpFx.clamp(level, player, part.place(player));
+				} else {
+					SuitUpFx.release(level, player, part.place(player));
+				}
+			}
+		}
+		chest = parts;
 		for (SuitPiece piece : SuitPiece.values()) {
 			int i = piece.ordinal();
 			Item item = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
@@ -186,7 +230,7 @@ public final class BodyAnim {
 				SuitUpFx.release(level, player, piece);
 			}
 		}
-		if (!closed || !(worn[0] instanceof MarkSuitPieceItem one)) return;
+		if (!closed || SuitParts.isShare(plate) || !(worn[0] instanceof MarkSuitPieceItem one)) return;
 		for (Item item : worn) if (!(item instanceof MarkSuitPieceItem other) || other.suit() != one.suit()) return;
 		play(Gesture.READY, time);
 		awaited = Long.MIN_VALUE / 2;
@@ -214,7 +258,9 @@ public final class BodyAnim {
 		float[] clamp = new float[4];
 		long time = player.level().getGameTime();
 		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / CLAMP, 0f, 1f);
-		return new Frame(pose, clamp);
+		float[] parts = new float[anim.parted.length];
+		for (int i = 0; i < parts.length; i++) parts[i] = Mth.clamp((time - anim.parted[i] + partial) / CLAMP, 0f, 1f);
+		return new Frame(pose, clamp, parts);
 	}
 
 	/** How far that piece has closed, 0 to 1. For one's own first person arm. */

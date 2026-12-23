@@ -42,6 +42,7 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 		add("mark1", new SuitTraits(WALK_IN_THE_AIR, 1f, false, 0, false, false, true));
 		add("mark2", new SuitTraits(WALK_IN_THE_AIR, 1f, false, 0, true, false, false));
 		add("mark4", flight(WALK_IN_THE_AIR, 1f, false, 0.12));
+		add("mark5", flight(0.04f, 1.6f, false, 0)); // light enough to carry: small thrusters, small reserve
 		add("mark6", new SuitTraits(WALK_IN_THE_AIR, 1f, false, 0, false, true, false));
 		add("mark7", flight(0.055f, 0.6f, true, 0));
 		add("mark8", flight(0.065f, 0.6f, true, 0.12));

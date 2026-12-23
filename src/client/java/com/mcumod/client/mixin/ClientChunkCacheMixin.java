@@ -2,6 +2,7 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.LoadedChunks;
+import com.mcumod.client.render.portal.SodiumBridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +74,7 @@ public class ClientChunkCacheMixin implements LoadedChunks {
 			storage.refreshEmptySections(chunk);
 		}
 		level.onChunkLoaded(pos);
+		SodiumBridge.farChunkLoaded(level, x, z);
 		cir.setReturnValue(chunk);
 	}
 

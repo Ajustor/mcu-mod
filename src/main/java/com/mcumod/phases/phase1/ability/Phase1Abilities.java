@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityCaster;
 import com.mcumod.core.abilities.AbilityId;
@@ -14,7 +15,6 @@ import com.mcumod.core.progression.SkillTree;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
-import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import java.util.Optional;
 import java.util.function.Function;
@@ -82,8 +82,7 @@ public final class Phase1Abilities {
 	/** What the worn suit pieces put on this key. */
 	private static Optional<AbilityId> suitGrant(Player player, ActionSlot slot) {
 		for (SuitPiece piece : SuitPiece.values()) {
-			if (!(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn)) continue;
-			Optional<AbilityId> grant = worn.suit().grant(piece, slot);
+			Optional<AbilityId> grant = SuitParts.grant(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)), slot);
 			if (grant.isPresent()) return grant;
 		}
 		return Optional.empty();

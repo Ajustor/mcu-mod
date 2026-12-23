@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.core.progression.HeroProgress;
@@ -31,6 +32,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ReleaseSlotPayload.TYPE, ReleaseSlotPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SkillActionPayload.TYPE, SkillActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DestinationPayload.TYPE, DestinationPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldPayload.TYPE, PortalWorldPayload.CODEC);
@@ -51,6 +53,7 @@ public final class McuNetworking {
 				skillAction(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(DestinationPayload.TYPE, (payload, context) ->
 				PortalPlaces.handle(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> ModularSuit.toggle(context.player(), payload.part()));
 		ServerPlayNetworking.registerGlobalReceiver(PortalStepPayload.TYPE, (payload, context) ->
 				SlingPortal.stepThrough(context.player(), payload.portal(), payload.to(), payload.yaw(), payload.pitch()));
 	}

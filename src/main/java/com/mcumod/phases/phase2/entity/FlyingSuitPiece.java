@@ -4,7 +4,10 @@ import net.minecraft.util.Prediction;
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.core.suit.SuitPart;
 import java.util.UUID;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -118,7 +121,8 @@ public class FlyingSuitPiece extends Entity {
 			setDeltaMovement(getDeltaMovement().scale(0.85));
 			return;
 		}
-		Vec3 goal = target.position().add(0, target.getBbHeight() * switch (slot()) {
+		SuitPart part = SuitParts.single(getItem());
+		Vec3 goal = part != null ? part.place(target) : target.position().add(0, target.getBbHeight() * switch (slot()) {
 			case HEAD -> 0.9;
 			case CHEST -> 0.65;
 			case LEGS -> 0.35;
@@ -134,8 +138,16 @@ public class FlyingSuitPiece extends Entity {
 		ItemStack stack = getItem();
 		if (equip) {
 			ItemStack before = target.getItemBySlot(slot());
-			target.setItemSlot(slot(), stack);
-			stack = before;
+			ItemStack joined = SuitParts.join(before, stack);
+			target.setItemSlot(slot(), joined.isEmpty() ? stack : joined);
+			stack = joined.isEmpty() ? before : ItemStack.EMPTY;
+		}
+		NonNullList<ItemStack> stored = target.getInventory().getNonEquipmentItems();
+		for (int i = 0; i < stored.size() && !stack.isEmpty(); i++) {
+			ItemStack joined = SuitParts.join(stored.get(i), stack);
+			if (joined.isEmpty()) continue;
+			target.getInventory().setItem(i, joined);
+			stack = ItemStack.EMPTY;
 		}
 		if (!stack.isEmpty() && !target.getInventory().add(stack)) target.drop(stack, true, Prediction.SERVER_ONLY);
 		level.playSound(null, target.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1f, 1.2f);

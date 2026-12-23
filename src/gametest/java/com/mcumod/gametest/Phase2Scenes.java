@@ -7,7 +7,10 @@ import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
@@ -902,6 +905,191 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		ctx.waitTicks(5);
 		check("stepping into the sentry", wears(Phase2Suits.MARK_43) && count(Phase2Entities.SUIT_SENTRY) == 0);
+	}
+
+	private static java.util.Set<SuitPart> on(SuitPart... parts) {
+		return java.util.Set.of(parts);
+	}
+
+	private boolean wearsExactly(java.util.Set<SuitPart> parts) {
+		return test(p -> ModularSuit.worn(p).equals(parts));
+	}
+
+	private ItemStack markPiece(ServerPlayer p, SuitPiece piece) {
+		ItemStack stack = new ItemStack(Phase1Items.piece(Phase2Suits.MARK_42, piece));
+		stack.setDamageValue(20 + piece.ordinal());
+		stack.enchant(p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+				.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 2);
+		return stack;
+	}
+
+	private void panel() {
+		refill();
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_B, 3);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		check("crouching, the suit call opens the panel", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.SuitPartsScreen));
+	}
+
+	/** Picks a part by its number, then closes the panel. */
+	private void pick(int number, int wait) {
+		panel();
+		ctx.getInput().pressKey(InputConstants.KEY_1 + number - 1);
+		ctx.waitTicks(2);
+		tap(InputConstants.KEY_B, 2);
+		ctx.waitTicks(wait);
+	}
+
+	private boolean crafts(java.util.function.Function<ServerPlayer, java.util.List<ItemStack>> grid) {
+		return test(p -> {
+			java.util.List<ItemStack> items = grid.apply(p);
+			return p.level().getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+					net.minecraft.world.item.crafting.CraftingInput.of(items.size(), 1, items), p.level()).isPresent();
+		});
+	}
+
+	/** Whether an anvil and a grindstone make one chestplate of two; both must agree. */
+	private boolean merges(ServerPlayer p, boolean whole) {
+		var anvil = new net.minecraft.world.inventory.AnvilMenu(0, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(p.level(), p.blockPosition()));
+		var stone = new net.minecraft.world.inventory.GrindstoneMenu(0, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(p.level(), p.blockPosition()));
+		int results = 0;
+		for (var menu : java.util.List.of(anvil, stone)) {
+			ItemStack one = new ItemStack(Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST)), two = one.copy();
+			one.setDamageValue(50);
+			two.setDamageValue(50);
+			menu.getSlot(0).set(whole ? one : SuitParts.take(one, SuitPart.LEFT_GLOVE));
+			menu.getSlot(1).set(whole ? two : SuitParts.take(two, SuitPart.RIGHT_GLOVE));
+			if (!menu.getSlot(2).getItem().isEmpty()) results++;
+		}
+		if (results == 1) throw new IllegalStateException("anvil and grindstone disagree");
+		return results == 2;
+	}
+
+	/** The Mark 42, one part at a time. */
+	void parts() {
+		start();
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			for (SuitPiece piece : SuitPiece.values()) p.getInventory().add(markPiece(p, piece));
+		});
+		clearTargets();
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		panel();
+		shot("50a_panel");
+		ctx.getInput().pressKey(InputConstants.KEY_6);
+		ctx.waitTicks(6);
+		shot("50b_panel_coming");
+		ctx.waitTicks(25);
+		shot("50c_panel_worn");
+		tap(InputConstants.KEY_B, 5);
+		check("only the left gauntlet came", wearsExactly(on(SuitPart.LEFT_GLOVE)));
+		check("it protects like a gauntlet (" + sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue()) + ")", test(p -> p.getArmorValue() == 1));
+		check("the rest stays whole in one stack", stored(Phase2Suits.MARK_42) == 4 && test(p -> p.getInventory().getNonEquipmentItems().stream()
+				.anyMatch(i -> SuitParts.isShare(i) && SuitParts.of(i).size() == 4 && i.isEnchanted())));
+		shot("51a_left_glove");
+		command("summon minecraft:iron_golem 60.5 " + y + " 6.5 {NoAI:1b,Tags:[\"foe\"]}");
+		view(CameraType.THIRD_PERSON_BACK, 0, 5);
+		ctx.waitTicks(10);
+		float hp = golemHealth();
+		tap(InputConstants.KEY_R, 2);
+		shot("51b_left_shot");
+		ctx.waitTicks(10);
+		check("a gauntlet alone fires", golemHealth() < hp);
+		hp = golemHealth();
+		tap(InputConstants.KEY_G, 40);
+		check("no missiles without the torso", golemHealth() == hp);
+		clearTargets();
+
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		pick(3, 3);
+		shot("52a_right_arm_flying");
+		ctx.waitTicks(30);
+		check("then the right arm", wearsExactly(on(SuitPart.LEFT_GLOVE, SuitPart.RIGHT_ARM)));
+		pick(1, 30);
+		pick(8, 30);
+		check("helmet and boots", wearsExactly(on(SuitPart.LEFT_GLOVE, SuitPart.RIGHT_ARM, SuitPart.HELMET, SuitPart.BOOTS)));
+		shot("52b_some_parts");
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		shot("52c_some_parts_back");
+		check("the boots fly", test(p -> p.getAbilities().mayfly));
+		view(CameraType.FIRST_PERSON, 180, 5);
+		ctx.waitTicks(3);
+		shot("52d_first_person_arm");
+		check("no share goes on a crafting table", !crafts(p -> java.util.List.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy(), markPiece(p, SuitPiece.CHEST))));
+		check("nor in a recipe that wants the chestplate", test(p -> {
+			var wanted = net.minecraft.world.item.crafting.Ingredient.of(Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
+			return wanted.test(markPiece(p, SuitPiece.CHEST)) && !wanted.test(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+		}));
+		check("nor two of them in an anvil or a grindstone", test(p -> merges(p, true) && !merges(p, false)));
+		check("whole ones still do", crafts(p -> java.util.List.of(markPiece(p, SuitPiece.CHEST), markPiece(p, SuitPiece.CHEST))));
+
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		refill();
+		ctx.waitTicks(60);
+		tap(InputConstants.KEY_B, 12);
+		shot("53a_the_rest_coming");
+		ctx.waitTicks(60);
+		check("the suit call brings the rest", wears(Phase2Suits.MARK_42) && test(p -> ModularSuit.worn(p).size() == 8));
+		check("the chestplate is what it was", test(p -> ItemStack.matches(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST), markPiece(p, SuitPiece.CHEST))));
+		check("nothing left behind", stored(Phase2Suits.MARK_42) == 0);
+		shot("53b_complete");
+		pick(2, 6);
+		shot("54a_torso_off");
+		ctx.waitTicks(40);
+		check("only the torso left", test(p -> ModularSuit.worn(p).size() == 7 && !ModularSuit.worn(p).contains(SuitPart.TORSO)) && stored(Phase2Suits.MARK_42) == 1);
+		shot("54b_without_torso");
+		pick(2, 40);
+		check("and is back", test(p -> ItemStack.matches(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST), markPiece(p, SuitPiece.CHEST))));
+		refill();
+		ctx.waitTicks(40);
+		tap(InputConstants.KEY_B, 8);
+		shot("55a_all_off");
+		ctx.waitTicks(60);
+		check("all off, four whole pieces again", wearsExactly(on()) && stored(Phase2Suits.MARK_42) == 4 && test(p -> p.getInventory().getNonEquipmentItems().stream()
+				.anyMatch(i -> ItemStack.matches(i, markPiece(p, SuitPiece.CHEST)))));
+
+		server(p -> {
+			p.getInventory().clearContent();
+			var stand = new net.minecraft.world.entity.decoration.ArmorStand(p.level(), 63.5, y, 3.5);
+			stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, markPiece(p, SuitPiece.CHEST));
+			p.level().addFreshEntity(stand);
+		});
+		view(CameraType.THIRD_PERSON_BACK, 325, 10);
+		pick(5, 40);
+		shot("56_from_a_stand");
+		check("a gauntlet leaves the armour stand, which keeps the rest", wearsExactly(on(SuitPart.RIGHT_GLOVE)) && test(p -> p.level().getEntitiesOfClass(
+				net.minecraft.world.entity.decoration.ArmorStand.class, p.getBoundingBox().inflate(10)).stream()
+				.anyMatch(s -> SuitParts.of(s.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).size() == 4)));
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			maxOut(p, "iron_man");
+			dress(p, Phase1Suits.MARK_III);
+		});
+		refill();
+		ctx.waitTicks(60);
+		tap(InputConstants.KEY_B, 40);
+		check("a bolted suit is not replaced", wears(Phase1Suits.MARK_III));
+		for (SuitDefinition other : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.MARK_43}) {
+			server(p -> {
+				reset(p);
+				HeroPowers.grantPath(p, "iron_man");
+				maxOut(p, "iron_man");
+				dress(p, other);
+				p.getInventory().add(markPiece(p, SuitPiece.CHEST));
+				ModularSuit.toggle(p, SuitPart.LEFT_GLOVE.ordinal());
+			});
+			ctx.waitTicks(30);
+			check("nor a part put over the " + other.id(), wears(other) && stored(Phase2Suits.MARK_42) == 1);
+		}
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private float golemHealth() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).stream().map(g -> g.getHealth()).findFirst().orElse(0f));
 	}
 
 	/** Suitcase and pod, with the player's own keys: every piece must come and go with its wear. */

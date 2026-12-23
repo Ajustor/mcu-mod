@@ -14,6 +14,8 @@ import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.SuitParts;
+import net.minecraft.world.item.ItemStack;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -42,7 +44,8 @@ public final class Hulkbuster {
 	/** Every piece of that suit is on. */
 	public static boolean wearsAll(Player player, SuitDefinition suit) {
 		for (SuitPiece piece : SuitPiece.values()) {
-			if (!player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(suit, piece))) return false;
+			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+			if (!worn.is(Phase1Items.piece(suit, piece)) || SuitParts.isShare(worn)) return false;
 		}
 		return true;
 	}

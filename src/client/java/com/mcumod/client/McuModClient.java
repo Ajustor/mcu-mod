@@ -53,5 +53,6 @@ public final class McuModClient implements ClientModInitializer {
 		BeamRenderer.register();
 		DynamicLights.register();
 		BodyAnim.register();
+		com.mcumod.client.anim.FastFlight.register();
 	}
 }

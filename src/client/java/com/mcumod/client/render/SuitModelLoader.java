@@ -4,11 +4,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mcumod.core.suit.SuitPart;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
+import net.minecraft.core.Direction;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -22,7 +25,51 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  */
 final class SuitModelLoader {
 
+	/** Where the gauntlets begin, below the shoulder. */
+	private static final float WRIST = 4f;
+
 	private SuitModelLoader() {
+	}
+
+	/** Model of one part of a chestplate that comes apart. */
+	static LayerDefinition loadPart(String suitId, SuitPart which) {
+		JsonObject json = read("/assets/mcu/suit_models/" + suitId + ".json");
+		JsonObject parts = json.getAsJsonObject("slots").getAsJsonObject("chest");
+		boolean torso = which == SuitPart.TORSO, glove = which == SuitPart.RIGHT_GLOVE || which == SuitPart.LEFT_GLOVE;
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		JsonObject none = new JsonObject();
+		part(root, none, "head", "head", PartPose.ZERO, false).addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+		part(root, torso ? parts : none, "body", "body", PartPose.ZERO, false);
+		for (boolean left : new boolean[]{false, true}) {
+			PartDefinition arm = part(root, none, "arm", left ? "left_arm" : "right_arm", PartPose.offset(left ? 5f : -5f, 2f, 0f), false);
+			if (torso || left != (which == SuitPart.LEFT_ARM || which == SuitPart.LEFT_GLOVE)) continue;
+			int index = 0;
+			for (JsonElement element : parts.getAsJsonArray("arm")) {
+				JsonObject box = element.getAsJsonObject();
+				float from = vec(box, "from")[1], to = from + vec(box, "size")[1];
+				if (from < WRIST && to > WRIST + 2) addHalf(arm, "box" + index++, box, left, glove);
+				else if (from >= WRIST - 0.5f == glove) addBox(arm, "box" + index++, box, left);
+			}
+		}
+		part(root, none, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), false);
+		part(root, none, "leg", "left_leg", PartPose.offset(1.9f, 12f, 0f), true);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
+	}
+
+	/** The sleeve goes from shoulder to fingers: only its half, with the pixels it has on the whole arm. */
+	private static void addHalf(PartDefinition arm, String name, JsonObject box, boolean mirror, boolean lower) {
+		float[] from = vec(box, "from"), size = vec(box, "size"), grow = vec(box, "grow");
+		JsonArray uv = box.getAsJsonArray("uv");
+		int u = uv.get(0).getAsInt(), v = uv.get(1).getAsInt();
+		float cut = WRIST - from[1], x = -size[0] / 2f, y = -size[1] / 2f, z = -size[2] / 2f;
+		CubeListBuilder cubes = CubeListBuilder.create().mirror(mirror)
+				.texOffs(u, v + (lower ? (int) cut : 0)).addBox(x, lower ? y + cut : y, z, size[0], lower ? size[1] - cut : cut, size[2],
+						EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST))
+				.texOffs(u, v).addBox(x, y, z, size[0], size[1], size[2], EnumSet.of(lower ? Direction.UP : Direction.DOWN));
+		arm.addOrReplaceChild(name, cubes, PartPose.offset((mirror ? -1f : 1f) * (from[0] + size[0] / 2f), from[1] + size[1] / 2f, from[2] + size[2] / 2f)
+				.withScale(1f).scaled(1f + 2f * grow[0] / size[0], 1f + 2f * grow[1] / size[1], 1f + 2f * grow[2] / size[2]));
 	}
 
 	/** Model of one armour slot ("head", "chest", "legs", "feet"); parts without boxes stay empty. */

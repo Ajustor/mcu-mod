@@ -10,7 +10,11 @@
 		"ServerLevelMixin",
 		"ChunkMapMixin",
 		"TrackedEntityMixin",
-		"ChunkHolderMixin"
+		"ChunkHolderMixin",
+		"IngredientMixin",
+		"RepairItemRecipeMixin",
+		"AnvilMenuMixin",
+		"GrindstoneMenuMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

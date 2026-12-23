@@ -9,6 +9,10 @@ base {
 repositories {
 	// Only Loom's built-in repositories for now. GeckoLib/AzureLib/Immersive Portals are deliberately NOT
 	// dependencies in v1.0 (see docs/01-audit-26.3.md §5).
+	exclusiveContent {
+		forRepository { maven { url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
 }
 
 loom {
@@ -70,12 +74,18 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	// MCU_GRAPHICS=vulkan (or opengl) forces the graphics backend.
 	def graphics = providers.environmentVariable("MCU_GRAPHICS").getOrElse("")
 	if (graphics) args "--graphicsBackend", graphics
+	// MCU_EXTRA_MODS=path/to/sodium.jar plays the scenes along with another mod.
+	def extra = providers.environmentVariable("MCU_EXTRA_MODS").getOrElse("")
+	if (extra) systemProperty "fabric.addMods", extra
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Only to compile against: portals need to know about it when the player has it (SodiumTerrain).
+	clientCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 
 	testImplementation platform("org.junit:junit-bom:5.13.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"

@@ -101,14 +101,14 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark II (argent) | `mark2` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
 | Mark III (rouge & or) | `mark3` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
 | Mark IV (*Iron Man 2*) | `mark4` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
-| Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | `rocket_jump` |
+| Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | `hover_assist`* |
 | Mark VI (réacteur triangulaire) | `mark6` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 | Mark VII (*Avengers*) | `mark7` | 4 | `POD` | comme la Mark III | `hover_assist`* |
 | Mark VIII, IX, X (*Iron Man 3*) | `mark8` à `mark10` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 
 \* vol : double espace, ou touche UTILITY.
 
-**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), vol (V) et unibeam (Z), sauf les Mark I, II et V. B reste libre : il sert à appeler ou retirer l'armure.
+**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), vol (V) et unibeam (Z), sauf la Mark I (ni l'un ni l'autre) et les Mark II et V (pas d'unibeam). B reste libre : il sert à appeler ou retirer l'armure.
 
 | Armure | G | N | H | J | Traits |
 |---|---|---|---|---|---|
@@ -116,7 +116,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark II | | | | | givre au-dessus de y 200, les propulseurs lâchent jusqu'à y 160 |
 | Mark III | canons d'épaule (3 cibles) | leurres | missile de poignet | | |
 | Mark IV | canons d'épaule | leurres | missile de poignet | casque | marche + 12 % |
-| Mark V | | | | | la plus fragile |
+| Mark V | | | | | la plus fragile ; vol 20 % plus lent et 60 % plus coûteux |
 | Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | respire et travaille sous l'eau |
 | Mark VII | micro-missiles | | lasers rechargeables | | stable quand elle tire en vol, vol 40 % moins coûteux |
 | Mark VIII | micro-missiles | leurres | lasers | canons d'épaule | VII + vol et marche plus rapides |
@@ -137,6 +137,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - `anim/Gesture` : un geste par capacité, choisi par son identifiant. `anim/BodyAnim` y amène le corps en douceur, penche le joueur en vol et repère les pièces d'armure qui viennent d'être mises. Une nouvelle capacité = une ligne dans `Gesture`.
 - `HumanoidModelMixin` applique la pose au joueur et à ses pièces d'armure, qui recalculent chacune la leur.
 - Appel à distance : bras écartés tant qu'une pièce arrive, pièce qui s'aligne sur le corps (`FlyingSuitPieceRenderer`), se referme chauffée à blanc (`SuitArmorRenderer`), puis allumage (`SuitUpFx`).
+- `FastFlight` : en sprint, on va où l'on regarde, montée et descente comprises. Le corps s'allonge dans l'axe du mouvement et s'incline dans les virages, les flammèches deviennent deux traînées de lumière. Saut et accroupi gardent la priorité.
 - `ThrusterFx` : jets des bottes, et des paumes avant la Mark VII. L'attachement `hero_flight` dit aux autres joueurs qui vole.
 - `DynamicLights.flash` éclaire le décor quelques ticks : tirs, impacts, explosions.
 - Essais filmés à deux joueurs : `tools/duo/run.sh 0.075 motion` et `suitup`.
@@ -213,6 +214,11 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
 | Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 attend dans l'inventaire et se remet seule au retrait. Taille ×1,65, 20 points de vie de plus, `jackhammer` (G) maintenu |
 
+**Mark 42 en parties** : casque, torse, bras droit et gauche, gants droit et gauche, jambes, bottes. Accroupi + B ouvre `SuitPartsScreen` : clic ou 1 à 8 pour appeler ou renvoyer une partie (8 d'énergie chacune, sans délai).
+B seul appelle tout ce qui manque, ou renvoie tout si rien ne manque. Les parties répondent depuis l'inventaire ou un porte-armure à moins de 48 blocs, jamais par-dessus une autre armure (boulonnée, valise, pod ou Mark 43).
+Le jeu n'a que quatre emplacements : torse, bras et gants sont des *parts* du même plastron (`SuitParts`, composant `mcu:suit_parts`), chacune avec son nom, son icône et sa part de protection. Réunies, elles redonnent le plastron d'origine, enchantements et usure compris.
+Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'établi, ni à l'enclume, ni à la meule (`IngredientMixin`, `RepairItemRecipeMixin`, `AnvilMenuMixin`, `GrindstoneMenuMixin`). Le répulseur demande un gant (le gauche seul tire de la main gauche), l'unibeam et les missiles le torse, le vol les bottes, le pilotage à distance l'armure entière. Essai : `MCU_SHOWCASE=parts`.
+
 **Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage.
 
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).
@@ -220,6 +226,9 @@ Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule 
 
 *Vue.* `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
 deux vues au plus, à moins de 48 blocs. Si ce rendu échoue : vue peinte (`PortalView`) ou tourbillon.
+
+*Sodium.* Il remplace le terrain du jeu et ne prévoit qu'un rendu par monde. `SodiumBridge` prête la place du rendu principal à la vue du portail pendant qu'elle se dessine
+(terrain, projection, brouillard) ; les mixins de `mixin/sodium` ne s'appliquent que s'il est installé. Vérifié avec 0.9.4. Shaders (Iris) jamais essayés.
 
 **Ouverture** (`PortalOpening`, propre à chaque joueur) : l'anneau se trace au rythme du paysage déjà construit de l'autre côté (5 chunks autour de la sortie), l'intérieur reste vide. Quand tout est prêt, il s'ouvre depuis le centre. On ne traverse pas avant. Au bout de 5 à 6 s sans réponse, il s'ouvre quand même.
 *Loin.* `PortalSight` fait envoyer au joueur 6 chunks autour de l'autre bout, avec leurs entités (`ChunkMapMixin`, `TrackedEntityMixin`) ;
@@ -243,8 +252,9 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
+`MCU_EXTRA_MODS=<chemin d'un .jar>` joue la scène avec un autre mod, Sodium par exemple.
 Les clients de test sont muets (`Silence`).
 
 `tools/duo/run.sh [délai en secondes] [portals|fight|heroes]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais

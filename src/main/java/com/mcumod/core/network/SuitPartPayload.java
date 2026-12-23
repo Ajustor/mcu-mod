@@ -1,0 +1,19 @@
+package com.mcumod.core.network;
+
+import com.mcumod.McuMod;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/** C2S: call that part of the Mark 42, or send it off. */
+public record SuitPartPayload(int part) implements CustomPacketPayload {
+
+	public static final Type<SuitPartPayload> TYPE = new Type<>(McuMod.id("suit_part"));
+	public static final StreamCodec<ByteBuf, SuitPartPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, SuitPartPayload::part, SuitPartPayload::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type() {
+		return TYPE;
+	}
+}

@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
@@ -62,12 +63,12 @@ public final class ChannelFx {
 		return (int) (now - state.start()) - charge;
 	}
 
-	/** Point on the right arm side, in front of the body. */
+	/** Point on the side of the arm that shoots, in front of the body. */
 	public static Vec3 hand(Player player, double forward) {
 		Vec3 look = player.getLookAngle();
 		Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
 		double scale = player.getScale();
-		return player.getEyePosition().add(look.scale(forward * scale)).add(right.scale(0.35 * scale)).add(0, -0.35 * scale, 0);
+		return player.getEyePosition().add(look.scale(forward * scale)).add(right.scale((SuitParts.isLeftHanded(player) ? -0.35 : 0.35) * scale)).add(0, -0.35 * scale, 0);
 	}
 
 	private static void flames(ClientLevel level, Player player, int tick) {

@@ -9,6 +9,8 @@
 		"ClientLevelMixin",
 		"EntityRenderDispatcherMixin",
 		"GameRendererMixin",
+		"FeatureRenderDispatcherAccessor",
+		"PreparedFrameAccessor",
 		"MinecraftMixin",
 		"HumanoidModelMixin",
 		"LevelRendererAccessor",
