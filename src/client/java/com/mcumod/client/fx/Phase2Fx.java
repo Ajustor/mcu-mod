@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
@@ -37,6 +38,7 @@ public final class Phase2Fx {
 			List<LivingEntity> targets = Combat.inCone(p, 9, 25);
 			Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, 9) : middle(targets.getFirst());
 			zigzag(level, ChannelFx.hand(p, 0.6), end, 0x6FC4FF, 0.09f);
+			CastFxHandler.impact(level, end, 0x6FC4FF, 6);
 			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1f, 1.8f);
 		});
 		CastFxHandler.add(AgentAbilities.GRAPPLE, (level, p) -> {
@@ -48,6 +50,8 @@ public final class Phase2Fx {
 			Vec3 from = ChannelFx.hand(p, 0.7);
 			BeamRenderer.add(from, from.add(look.scale(18)), PURPLE, 0.7f, 8);
 			for (int i = 1; i <= 4; i++) MysticFx.wave(from.add(look.scale(i * 4)), look, PURPLE, 0.3, 1 + i * 0.9, 8 + i * 2);
+			DynamicLights.flash(from, 14, 8);
+			DynamicLights.flash(from.add(look.scale(12)), 14, 8);
 			CastFxHandler.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 1f, 0.7f);
 		});
 		CastFxHandler.add(StoneAbilities.REALITY_WARP, (level, p) -> {
@@ -80,6 +84,8 @@ public final class Phase2Fx {
 			BeamRenderer.add(from, end, MysticFx.AMBER, 0.16f, 6);
 			MysticFx.wave(from, p.getLookAngle(), MysticFx.AMBER, 0.15, 0.6, 7);
 			sparks(level, end, 10);
+			DynamicLights.flash(from, 10, 4);
+			DynamicLights.flash(end, 12, 5);
 			CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_CAST_SPELL, 0.8f, 1.7f);
 		});
 		CastFxHandler.add(MysticAbilities.WHIP, (level, p) -> {
@@ -100,6 +106,7 @@ public final class Phase2Fx {
 			MysticFx.wave(p.position().add(0, 0.15, 0), UP, MysticFx.AMBER, 0.5, 7.5, 16);
 			MysticFx.wave(p.position().add(0, 1.2, 0), UP, 0xFFD98A, 0.5, 5, 12);
 			CastFxHandler.ring(level, p, ParticleTypes.FLAME, 40, 0.5);
+			DynamicLights.flash(p.position().add(0, 1, 0), 15, 10);
 			CastFxHandler.sound(level, p, SoundEvents.GENERIC_EXPLODE.value(), 1f, 1.5f);
 		});
 		CastFxHandler.add(MysticAbilities.BANDS, (level, p) -> {

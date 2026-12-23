@@ -175,11 +175,13 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 			// Seal first, then move: the suit rule never sees an unsealed Mark piece.
 			player.setAttached(McuAttachments.SUIT_LOCK, lock.seal(i));
 			rack.set(i, ItemStack.EMPTY);
+			piece0.remove(Phase1Items.SPENT_LASERS); // hung there by hand, after a death
 			player.setItemSlot(slot, piece0);
 		} else {
 			ItemStack worn = player.getItemBySlot(slot);
 			if (!MarkSuitPieceItem.isStationOnly(worn) || !rack.get(i).isEmpty()) return;
 			player.setItemSlot(slot, ItemStack.EMPTY);
+			worn.remove(Phase1Items.SPENT_LASERS); // the station fits new cartridges
 			rack.set(i, worn);
 			player.setAttached(McuAttachments.SUIT_LOCK, lock.unseal(i));
 		}

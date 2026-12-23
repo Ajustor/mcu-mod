@@ -41,5 +41,8 @@ replay_*.log
 
 # local
 
+# film pictures used to model the suits: not ours to publish
+references/
+
 logs/
 __pycache__/

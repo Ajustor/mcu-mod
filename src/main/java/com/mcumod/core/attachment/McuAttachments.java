@@ -83,6 +83,19 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> STEALTH = AttachmentRegistry.create(McuMod.id("stealth"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/** Mark IV without its helmet. Synced to everyone, who must see the face. Never saved. */
+	public static final AttachmentType<Boolean> HELMET_OPEN = AttachmentRegistry.create(McuMod.id("helmet_open"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
+	/** The Mark 42 is out walking on its own. For its owner's keys; saved, like the suit itself. */
+	public static final AttachmentType<Boolean> REMOTE_SUIT = AttachmentRegistry.create(McuMod.id("remote_suit"),
+			b -> b.persistent(com.mojang.serialization.Codec.BOOL).initializer(() -> false).copyOnDeath()
+					.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+
+	/** Flight of a suit or the cloak, which the others cannot know otherwise: 0 none, 1 ready, 2 in the air. Never saved. */
+	public static final AttachmentType<Integer> HERO_FLIGHT = AttachmentRegistry.create(McuMod.id("hero_flight"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

@@ -10,7 +10,9 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** The real 3D piece tumbling through the air. */
@@ -23,6 +25,9 @@ public class FlyingSuitPieceRenderer extends EntityRenderer<FlyingSuitPiece, Fly
 	public static class State extends EntityRenderState {
 		ItemStack stack = ItemStack.EMPTY;
 		EquipmentSlot slot = EquipmentSlot.CHEST;
+		/** 0 while it tumbles, 1 when it is lined up with the body. */
+		float aligned;
+		float bodyYaw;
 	}
 
 	@Override
@@ -34,6 +39,12 @@ public class FlyingSuitPieceRenderer extends EntityRenderer<FlyingSuitPiece, Fly
 	public void extractRenderState(FlyingSuitPiece piece, State state, float partialTick) {
 		super.extractRenderState(piece, state, partialTick);
 		state.stack = piece.getItem();
+		state.aligned = 0f;
+		if (piece.level().getEntity(piece.wearerId()) instanceof Player wearer) {
+			float near = 1f - (float) Math.clamp((piece.distanceTo(wearer) - 1.2) / 4.5, 0, 1);
+			state.aligned = near * near * (3 - 2 * near);
+			state.bodyYaw = 180f - wearer.yBodyRot;
+		}
 		if (state.stack.getItem() instanceof MarkSuitPieceItem item) state.slot = ArmorGantryBlockEntity.slotOf(item.piece());
 	}
 
@@ -48,8 +59,11 @@ public class FlyingSuitPieceRenderer extends EntityRenderer<FlyingSuitPiece, Fly
 		};
 		pose.pushPose();
 		pose.translate(0f, 0.25f, 0f);
-		pose.rotateDegrees(Axis.YP, state.ageInTicks * 14f);
-		pose.rotateDegrees(Axis.XP, state.ageInTicks * 9f);
+		float loose = 1f - state.aligned;
+		pose.rotateDegrees(Axis.YP, Mth.wrapDegrees(state.ageInTicks * 14f) * loose + state.bodyYaw * state.aligned);
+		pose.rotateDegrees(Axis.XP, Mth.wrapDegrees(state.ageInTicks * 9f) * loose);
+		float open = 1f + 0.35f * state.aligned; // opens to let the body in
+		pose.scale(open, open, open);
 		pose.translate(0f, -middle, 0f);
 		SuitArmorRenderer.renderEmpty(state.stack, state.slot, pose, collector, state.lightCoords);
 		pose.popPose();

@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * One key for the suits that need no gantry: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a
  * sentry, Mark V, VII and the Hulkbuster go back to their carrier), otherwise calls one: the carrier in hand, Mark 42 pieces from the
- * inventory or armour stands nearby, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}).
+ * inventory, armour stands or its own walk, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}).
  */
 public final class SuitCall extends PlayerAbility {
 
@@ -78,7 +78,8 @@ public final class SuitCall extends PlayerAbility {
 		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		if (assemble(player, level)) return true;
 		for (SuitSentry sentry : level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player))) {
-			sentry.summon();
+			if (sentry.isRemote()) sentry.flyBack(level, player);
+			else sentry.summon();
 			return true;
 		}
 		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);

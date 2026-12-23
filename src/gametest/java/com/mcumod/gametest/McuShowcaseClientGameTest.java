@@ -126,6 +126,11 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
+			if ("arsenal".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ArsenalScenes(ctx, sp, ground).play();
+				return;
+			}
+
 			if ("hulkbuster".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase2Scenes(ctx, sp, ground).hulkbuster();
 				return;

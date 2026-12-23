@@ -1,0 +1,20 @@
+package com.mcumod.client.mixin;
+
+import com.mcumod.client.anim.BodyAnim;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Gestures of the powers. Here rather than on the player's own model: each armour piece computes its pose again. */
+@Mixin(HumanoidModel.class)
+public abstract class HumanoidModelMixin {
+
+	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+	private void mcu$gestures(HumanoidRenderState state, CallbackInfo ci) {
+		if (state instanceof AvatarRenderState avatar) BodyAnim.apply((HumanoidModel<?>) (Object) this, avatar);
+	}
+}

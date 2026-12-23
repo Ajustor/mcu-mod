@@ -1,0 +1,80 @@
+package com.mcumod.client.fx;
+
+import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.ability.SuitTraits;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** Boots, and the palms of the older suits, burning for as long as a suit is in the air. */
+public final class ThrusterFx {
+
+	private static final int JET = 0x7FDFFF;
+	/** Above this, the light would not reach the ground: no need to redraw anything for it. */
+	private static final int GROUND = 6;
+
+	private ThrusterFx() {
+	}
+
+	private static boolean burns(Player player) {
+		return BodyAnim.flies(player) && IronManAbilities.suitOffers(player, IronManAbilities.HOVER);
+	}
+
+	private interface Nozzle {
+		void at(Vec3 place, Vec3 up, double scale);
+	}
+
+	/** Boots, then palms, of a body standing there and leaning that much. */
+	private static void nozzles(Player player, Vec3 position, float lean, float bodyYaw, Nozzle nozzle) {
+		double scale = player.getScale(), tilt = Math.toRadians(lean);
+		Vec3 ahead = Vec3.directionFromRotation(0f, bodyYaw);
+		Vec3 right = new Vec3(-ahead.z, 0, ahead.x);
+		Vec3 up = ahead.scale(Math.sin(tilt)).add(0, Math.cos(tilt), 0);
+		Vec3 middle = position.add(0, 0.9 * scale, 0);
+		Minecraft mc = Minecraft.getInstance();
+		boolean own = player == mc.player && mc.options.getCameraType().isFirstPerson();
+		for (int side = -1; side <= 1; side += 2) {
+			nozzle.at(middle.subtract(up.scale(0.95 * scale)).add(right.scale(0.13 * side * scale)), up, scale);
+			if (!own && !SuitTraits.of(player, SuitPiece.CHEST).steady()) {
+				nozzle.at(middle.subtract(up.scale(0.15 * scale)).add(right.scale(0.42 * side * scale)), up, scale * 0.7);
+			}
+		}
+	}
+
+	/** What is left behind: flames and smoke. */
+	public static void tick(ClientLevel level, Player player, float lean) {
+		if (!burns(player)) return; // the cloak has no engine
+		Vec3 moved = player.position().subtract(player.xo, player.yo, player.zo);
+		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
+			Vec3 v = up.scale(-0.22).add(moved.scale(0.4));
+			level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, v.x, v.y, v.z);
+			if (player.tickCount % 3 == 0) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, v.x * 0.5, v.y * 0.5, v.z * 0.5);
+		});
+		if (player.tickCount % 9 == 0) CastFxHandler.sound(level, player, SoundEvents.FIRE_AMBIENT, 0.5f, 1.7f);
+	}
+
+	/** The jets themselves, every frame, so that they stay on the body at any speed. */
+	static void draw(ClientLevel level, float partial, BeamRenderer.Pen pen) {
+		for (Player player : level.players()) {
+			if (player.onGround() || player.isInvisible() || !burns(player)) continue;
+			float flicker = 0.9f + 0.2f * (float) Math.sin((player.tickCount + partial) * 2.3f);
+			nozzles(player, player.getPosition(partial), BodyAnim.lean(player, partial), Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot),
+					(at, up, scale) -> pen.beam(at, at.subtract(up.scale(0.55 * scale * flicker)), JET, (float) (0.13 * scale)));
+		}
+	}
+
+	/** For the ground below. */
+	public static int light(Entity e) {
+		if (!(e instanceof Player player) || !burns(player)) return 0;
+		var pos = player.blockPosition().mutable();
+		for (int i = 0; i < GROUND; i++) if (!player.level().getBlockState(pos.move(0, -1, 0)).isAir()) return 11;
+		return 0;
+	}
+}

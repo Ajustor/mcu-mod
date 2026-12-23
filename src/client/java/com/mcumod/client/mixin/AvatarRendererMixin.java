@@ -17,6 +17,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
+import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.core.suit.SuitPiece;
+import com.mojang.math.Axis;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -35,11 +39,35 @@ public abstract class AvatarRendererMixin {
 		HeroProfile profile = entity.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 		state.setData(McuRenderData.IRON_MAN, profile.ironMan());
 		state.setData(McuRenderData.HULK, profile.transformed());
+		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
+		state.setData(McuRenderData.HELMET_OPEN, entity.getAttachedOrElse(McuAttachments.HELMET_OPEN, false));
 		if (profile.ironMan()) {
 			ResourcePool pool = entity.getAttachedOrElse(McuAttachments.RESOURCES, null);
 			state.setData(McuRenderData.ARC_RATIO, pool == null ? 1f : pool.ratio(ResourceType.ARC_ENERGY));
 			state.setData(McuRenderData.HEAT_RATIO, pool == null ? 0f : pool.ratio(ResourceType.OVERHEAT));
 		}
+	}
+
+	/** Leans into the flight, around the waist. */
+	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
+			at = @At("TAIL"))
+	private void mcu$lean(AvatarRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
+		float lean = BodyAnim.leanOf(state), roll = BodyAnim.rollOf(state);
+		if (Math.abs(lean) < 0.1f && Math.abs(roll) < 0.1f) return;
+		pose.translate(0f, 0.9f, 0f);
+		pose.rotateDegrees(Axis.ZP, roll);
+		pose.rotateDegrees(Axis.XP, -lean);
+		pose.translate(0f, -0.9f, 0f);
+	}
+
+	/** First person: a shot pushes the arm back. The caller restores the pose afterwards. */
+	@Inject(method = "renderHand", at = @At("HEAD"))
+	private void mcu$recoil(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, ModelPart arm,
+			boolean sleeve, CallbackInfo ci) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || arm != ((AvatarRenderer<?>) (Object) this).getModel().rightArm) return;
+		float kick = BodyAnim.kick(mc.player, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		if (kick > 0f) pose.translate(0f, -0.22f * kick, 0f);
 	}
 
 	/** The Hulk has his own skin; the second skin layer of that texture is empty. */
@@ -63,6 +91,7 @@ public abstract class AvatarRendererMixin {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return;
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
-		SuitArmorRenderer.renderHand(player.getItemBySlot(EquipmentSlot.CHEST), pose, collector, light, arm, arm == model.rightArm);
+		SuitArmorRenderer.renderHand(player.getItemBySlot(EquipmentSlot.CHEST), pose, collector, light, arm, arm == model.rightArm,
+				BodyAnim.clamp(player, SuitPiece.CHEST, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
 	}
 }

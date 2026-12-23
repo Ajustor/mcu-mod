@@ -1,6 +1,8 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.network.CastEventPayload;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
@@ -12,7 +14,6 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
@@ -51,7 +52,11 @@ public final class CastFxHandler {
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2f, 0.8f);
 		});
 		add(ThorAbilities.THROW, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1f, 0.55f));
-		add(ThorAbilities.STRIKE, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 0.8f, 1.2f));
+		add(ThorAbilities.STRIKE, (level, p) -> {
+			DynamicLights.flash(Combat.lookEnd(p, 32), 15, 8);
+			for (int i = 0; i < 10; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.getRandomX(0.8), p.getEyeY() + 0.6, p.getRandomZ(0.8), 0, 0.3, 0);
+			sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 0.8f, 1.2f);
+		});
 		add(ThorAbilities.FLIGHT, (level, p) -> {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.3);
 			sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.9f, 0.7f);
@@ -81,6 +86,7 @@ public final class CastFxHandler {
 			ClientLevel level = context.client().level;
 			if (level == null || !(level.getEntity(payload.casterId()) instanceof Player caster)) return;
 			BiConsumer<ClientLevel, Player> effect = EFFECTS.get(payload.abilityId());
+			BodyAnim.cast(caster, payload.abilityId());
 			if (effect != null) effect.accept(level, caster);
 		});
 	}
@@ -98,6 +104,17 @@ public final class CastFxHandler {
 		}
 	}
 
+	/** Where a beam ends: light on the surroundings, sparks, a wisp of smoke. */
+	public static void impact(ClientLevel level, Vec3 at, int rgb, int sparks) {
+		var random = level.getRandom();
+		BeamRenderer.glow(at, rgb, 0.6f, 5);
+		for (int i = 0; i < sparks; i++) {
+			level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, random.nextGaussian() * 0.25, random.nextDouble() * 0.3, random.nextGaussian() * 0.25);
+		}
+		for (int i = 0; i < 3; i++) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, random.nextGaussian() * 0.02, 0.05, random.nextGaussian() * 0.02);
+		DynamicLights.flash(at, 12, 5);
+	}
+
 	private static void thrusters(ClientLevel level, Entity caster, int count) {
 		for (int i = 0; i < count; i++) {
 			double a = i * Math.PI * 2 / 12;
@@ -113,11 +130,9 @@ public final class CastFxHandler {
 		var hit = Combat.alongBeam(caster, end, 0.3);
 		if (!hit.isEmpty()) end = hit.getFirst().getBoundingBox().getCenter();
 		BeamRenderer.add(palm, end, 0x5FE6FF, 0.14f, 5);
-		level.addParticle(ColorParticleOption.create(ParticleTypes.FLASH, 0xFF5FE6FF), palm.x, palm.y, palm.z, 0, 0, 0);
-		for (int i = 0; i < 8; i++) {
-			level.addParticle(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, level.getRandom().nextGaussian() * 0.2,
-					level.getRandom().nextGaussian() * 0.2, level.getRandom().nextGaussian() * 0.2);
-		}
+		BeamRenderer.glow(palm, 0x5FE6FF, 0.35f, 5);
+		DynamicLights.flash(palm, 12, 4);
+		impact(level, end, 0x5FE6FF, 12);
 		sound(level, caster, SoundEvents.BREEZE_SHOOT, 0.8f, 1.6f);
 	}
 }

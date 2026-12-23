@@ -1,6 +1,9 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.render.RuneDisc;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -31,17 +34,54 @@ public final class BeamRenderer {
 		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime(), lifeTicks));
 	}
 
+	private static final RenderType HALO = RenderTypes.eyes(McuMod.id("textures/entity/glow.png"));
+	private static final List<Beam> GLOWS = new ArrayList<>();
+
+	/** A small burst of light. The vanilla flash fills half the screen from up close. */
+	public static void glow(Vec3 at, int rgb, float size, int lifeTicks) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null) GLOWS.add(new Beam(at, at, rgb & 0xFFFFFF, size, mc.level.getGameTime(), lifeTicks));
+	}
+
+	private static void glows(SubmitNodeCollector out, PoseStack pose, Vec3 camera, float now) {
+		GLOWS.removeIf(g -> now >= g.start + g.life || now < g.start - 2);
+		for (Beam g : GLOWS) {
+			float fade = 1f - Math.max(0f, (now - g.start) / g.life);
+			Vec3 at = g.from.subtract(camera);
+			RuneDisc.submit(out, pose, HALO, at, at.scale(-1).normalize(), g.width, 0, argb(g.rgb, fade));
+			RuneDisc.submit(out, pose, HALO, at.scale(0.99), at.scale(-1).normalize(), g.width * 0.45, 0, argb(0xFFFFFF, fade));
+		}
+	}
+
+	/** Draws a beam for this frame only: things attached to a moving body. */
+	public interface Pen {
+		void beam(Vec3 from, Vec3 to, int rgb, float width);
+	}
+
+	/** Appears after a delay: sweeps, volleys. */
+	public static void later(int delay, Vec3 from, Vec3 to, int rgb, float width, int lifeTicks) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime() + delay, lifeTicks));
+	}
+
 	public static void register() {
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.level == null || BEAMS.isEmpty()) return;
-			float now = mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+			if (mc.level == null) return;
+			float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+			float now = mc.level.getGameTime() + partial;
 			Vec3 camera = context.levelState().cameraRenderState.pos;
 			PoseStack pose = context.poseStack();
+			glows(context.submitNodeCollector(), pose, camera, now);
+			ThrusterFx.draw(mc.level, BodyAnim.framePartial(), (from, to, rgb, width) -> context.submitNodeCollector().submitCustomGeometry(pose, GLOW, (p, vc) -> {
+				ribbon(p, vc, from.subtract(camera), to.subtract(camera), width * 2.6f, argb(rgb, 0.45f));
+				ribbon(p, vc, from.subtract(camera), to.subtract(camera), width, argb(0xFFFFFF, 0.9f));
+			}));
 			for (Iterator<Beam> it = BEAMS.iterator(); it.hasNext(); ) {
 				Beam beam = it.next();
 				float age = (now - beam.start) / beam.life;
-				if (age >= 1f || age < -1f) {
+				if (now < beam.start && beam.start - now < 40) continue;
+				if (age >= 1f || age < 0f) {
 					it.remove();
 					continue;
 				}

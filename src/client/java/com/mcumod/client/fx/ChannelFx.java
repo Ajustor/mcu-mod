@@ -97,6 +97,7 @@ public final class ChannelFx {
 		Vec3 end = Combat.lookEnd(player, IronManAbilities.UNIBEAM_RANGE);
 		BeamRenderer.add(chest, end, 0x5FE6FF, 0.42f, 3);
 		level.addParticle(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 0, 0, 0);
+		if (tick % 5 == 1) CastFxHandler.impact(level, end, 0x5FE6FF, 6);
 		if (tick % 5 == 1) sound(level, player, SoundEvents.BEACON_POWER_SELECT, 0.9f, 1.9f);
 	}
 

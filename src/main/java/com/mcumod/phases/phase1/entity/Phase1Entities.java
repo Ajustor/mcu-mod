@@ -19,6 +19,9 @@ public final class Phase1Entities {
 	public static final EntityType<MicroMissile> MICRO_MISSILE =
 			projectile("micro_missile", MicroMissile::new, 0.25f, 0.25f);
 
+	public static final EntityType<HeavyMissile> HEAVY_MISSILE =
+			projectile("heavy_missile", HeavyMissile::new, 0.35f, 0.35f);
+
 	private Phase1Entities() {
 	}
 

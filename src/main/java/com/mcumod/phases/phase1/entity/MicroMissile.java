@@ -39,6 +39,11 @@ public class MicroMissile extends ThrowableItemProjectile {
 		this.damage = damage;
 	}
 
+	/** Flares: it goes straight on from here. */
+	public void loseTarget(Entity hidden) {
+		if (hidden.getUUID().equals(target)) target = null;
+	}
+
 	@Override
 	protected Item getDefaultItem() {
 		return Items.FIREWORK_ROCKET;

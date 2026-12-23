@@ -927,6 +927,7 @@ final class Phase2Scenes extends HeroScenes {
 		gantry(Phase1Suits.MARK_IX);
 		gantry(Phase1Suits.MARK_X);
 		gantry(Phase1Suits.MARK_VI);
+		newCartridges();
 		notOverAnotherSuit();
 		command("execute in minecraft:the_nether run forceload remove all");
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -1173,6 +1174,19 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(40);
 		check(suit.id() + ": put on by the station, and it stays on", wears(suit));
 		shot("37_" + suit.id() + "_station");
+	}
+
+	/** The Mark VI fires its lasers once; taking it off at the station reloads them. */
+	private void newCartridges() {
+		BlockPos at = new BlockPos(60, y, 8);
+		server(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(Phase1Items.SPENT_LASERS, true));
+		check("the station takes the suit off", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
+		for (int i = 0; i < 260 && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()); i++) ctx.waitTicks(1);
+		ctx.waitTicks(80);
+		check("and puts it back on", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
+		waitFor(Phase1Suits.MARK_VI);
+		ctx.waitTicks(40);
+		check("with new cartridges", wears(Phase1Suits.MARK_VI) && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).has(Phase1Items.SPENT_LASERS)));
 	}
 
 	/** Straight after {@link #gantry}: that suit is still on. */

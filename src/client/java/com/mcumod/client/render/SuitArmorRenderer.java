@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -70,13 +71,14 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	}
 
 	/** Gauntlet over the first-person arm. {@code arm} is the vanilla arm, already posed. */
-	public static void renderHand(ItemStack chest, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
+	public static void renderHand(ItemStack chest, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float closed) {
 		SuitArmorRenderer suit = of(chest);
 		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(EquipmentSlot.CHEST);
 		if (model == null) return;
 		ModelPart sleeve = right ? model.rightArm : model.leftArm;
 		sleeve.loadPose(arm.storePose());
-		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(suit.texture), light, OverlayTexture.NO_OVERLAY, null);
+		int overlay = closed < 1f ? flash(1f - closed) : OverlayTexture.NO_OVERLAY;
+		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(suit.texture), light, overlay, null);
 		collector.order(1).submitModelPart(sleeve, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
 	}
 
@@ -98,12 +100,42 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	public void render(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state,
 			EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		HumanoidModel<HumanoidRenderState> model = models.get(slot);
-		if (model == null) return;
+		if (model == null || slot == EquipmentSlot.HEAD && Boolean.TRUE.equals(state.getData(McuRenderData.HELMET_OPEN))) return;
 		// Not armorCutoutNoCull: it is nudged towards the camera and would hide the glow pass (same geometry).
+		BodyAnim.Frame body = state.getData(McuRenderData.BODY);
+		float closed = body == null ? 1f : body.clamp()[pieceOf(slot).ordinal()];
+		pose.pushPose();
+		int overlay = OverlayTexture.NO_OVERLAY;
+		if (closed < 1f) {
+			// Too big at first, it closes on the body with a small rebound, white-hot then cooling down.
+			float left = 1f - closed;
+			float size = 1f + 0.55f * left * left - 0.05f * (float) Math.sin(closed * Math.PI);
+			float middle = switch (slot) {
+				case HEAD -> -0.25f;
+				case CHEST -> 0.35f;
+				case LEGS -> 0.9f;
+				default -> 1.35f;
+			};
+			pose.translate(0f, middle, 0f);
+			pose.scale(size, size, size);
+			pose.translate(0f, -middle, 0f);
+			overlay = flash(left);
+		}
 		RenderType solid = stack.hasFoil() ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.entityCutout(texture);
 		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, solid,
-				light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, emissive,
+				closed < 0.6f ? LightCoordsUtil.FULL_BRIGHT : light, overlay, state.outlineColor);
+		// Lamps flicker before they stay on.
+		if (closed >= 1f || (int) (closed * 9) % 3 == 2) ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, emissive,
 				LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+		pose.popPose();
+	}
+
+	private static int flash(float strength) {
+		return OverlayTexture.pack(OverlayTexture.u(strength * 0.9f), OverlayTexture.v(false));
+	}
+
+	private static SuitPiece pieceOf(EquipmentSlot slot) {
+		for (SuitPiece piece : SuitPiece.values()) if (ArmorGantryBlockEntity.slotOf(piece) == slot) return piece;
+		return SuitPiece.CHEST;
 	}
 }

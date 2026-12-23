@@ -9,6 +9,8 @@
 		"ClientLevelMixin",
 		"EntityRenderDispatcherMixin",
 		"GameRendererMixin",
+		"MinecraftMixin",
+		"HumanoidModelMixin",
 		"LevelRendererAccessor",
 		"LevelExtractorMixin",
 		"ClientChunkCacheMixin",

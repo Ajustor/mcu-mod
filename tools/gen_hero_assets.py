@@ -400,6 +400,49 @@ def icons():
     for y in (10, 14, 18, 22):
         k.disc(21.5, y, 2.1, "#C4303A")
     k.line(9, 16, 16, 16, 1.6, gold).save("jackhammer")
+
+    # Equipment of each suit
+    steel, dark, laser = "#8A8F94", "#5A6066", "#FF4040"
+    def missile(i, x1, y1, x2, y2, w, head):
+        ux, uy = (x2 - x1) / math.hypot(x2 - x1, y2 - y1), (y2 - y1) / math.hypot(x2 - x1, y2 - y1)
+        i.line(x1 - ux * 6, y1 - uy * 6, x1, y1, w * 0.7, orange).line(x1, y1, x2, y2, w, silver)
+        tip = [(x2 - uy * w / 2, y2 + ux * w / 2), (x2 + uy * w / 2, y2 - ux * w / 2), (x2 + ux * w, y2 + uy * w)]
+        return i.poly(tip, head)
+    missile(Icon(iron), 9, 23, 20, 12, 7, steel).line(6, 17, 15, 26, 2.4, dark).line(11, 17, 15, 21, 1.4, dark).save("scrap_rocket")
+    missile(Icon(iron).line(1, 24, 16, 24, 8, red).line(1, 28, 16, 28, 2, gold), 8, 14, 23, 14, 5, red).save("wrist_missile")
+    g = Icon(iron).poly([(3, 31), (8, 20), (24, 20), (29, 31)], red)
+    for x in (9, 23):
+        g.line(x, 21, x, 11, 5, steel).disc(x, 9, 3.5, orange).disc(x, 9, 1.7, white)
+    g.save("shoulder_guns")
+    f = Icon(iron).poly([(12, 2), (20, 2), (18, 12), (14, 12)], steel)
+    for x, y in ((5, 20), (11, 26), (21, 26), (27, 20), (16, 19)):
+        f.line(16, 11, x, y, 1.2, gold).disc(x, y, 3, orange).disc(x, y, 1.5, white)
+    f.save("flares")
+    Icon(iron).poly([(7, 8), (12, 3), (20, 3), (25, 8), (24, 21), (19, 28), (13, 28), (8, 21)], red).poly([(10, 11), (22, 11), (21, 21), (18, 25), (14, 25), (11, 21)], gold).line(12, 15, 15, 16, 1.8, cyan).line(17, 16, 20, 15, 1.8, cyan).save("open_helmet")
+    for name, n, w in (("wrist_lasers", 7, 1.9), ("hand_lasers", 4, 1.4)):
+        i = Icon(iron)
+        for k2 in range(n):
+            a = math.radians(-65 + 130 * k2 / (n - 1))
+            i.line(6, 16, 6 + 25 * math.cos(a), 16 + 25 * math.sin(a), w, laser)
+        i.disc(6, 16, 5, steel).disc(6, 16, 2.6, white).save(name)
+    n = Icon(iron)
+    for x, y in ((8, 21), (16, 12), (24, 21)):
+        n.disc(x, y, 5, "#4E5A3A").line(x - 4, y, x + 4, y, 1.4, gold).line(x, y - 5, x + 3, y - 7, 2, steel)
+    n.save("grenades")
+    Icon(iron).line(16, 5, 16, 27, 8, red).disc(16, 12, 3, cyan).poly([(11, 13), (3, 16), (11, 19)], cyan).poly([(21, 13), (29, 16), (21, 19)], cyan).save("side_thrusters")
+    Icon(iron).disc(16, 16, 14, cyan, 12).rays(16, 16, 6, 12, 8, 2.2, cyan).line(16, 10, 16, 22, 6, red).disc(16, 14, 2, white).save("flank_repulsors")
+    t = Icon(iron).line(4, 27, 12, 27, 6, steel)
+    for x, y in ((9, 5), (19, 5), (28, 9), (28, 19)):
+        t.line(8, 25, x, y, 1.2, gold).disc(x, y, 3.2, orange, 2)
+    t.save("shoulder_munitions")
+    b = Icon(iron)
+    for y in (1, 9, 17, 25):
+        b.poly([(17, y), (25, y), (25, y + 6), (17, y + 6)], dark)
+    missile(b, 8, 16, 25, 16, 6, red).save("bunker_buster")
+    Icon(iron).disc(16, 16, 13, "#2B3E8A").disc(16, 9, 4, orange).line(16, 14, 16, 22, 7, orange).disc(16, 17, 2.4, "#FFE36B").line(2, 16, 7, 16, 1.6, white).line(25, 16, 30, 16, 1.6, white).save("infrared_scan")
+    Icon(iron).poly([(5, 13), (9, 9), (15, 9), (19, 13), (18, 24), (13, 29), (11, 29), (6, 24)], gold).line(8, 18, 11, 19, 1.8, cyan).line(13, 19, 16, 18, 1.8, cyan).disc(20, 8, 6, cyan, 4.6).disc(20, 8, 10.5, cyan, 9).disc(20, 8, 2, white).save("remote_suit")
+    Icon(iron).line(16, 1, 16, 11, 3, orange).poly([(9, 11), (23, 11), (25, 27), (7, 27)], red).line(16, 14, 16, 24, 3, white).line(11, 19, 21, 19, 3, white).save("spare_module")
+    Icon(iron).disc(9, 20, 6, "#B9C7B0").disc(17, 16, 8, "#CFDCC6").disc(24, 21, 6, "#B9C7B0").line(13, 11, 20, 11, 1.8, dark).line(20, 11, 13, 19, 1.8, dark).line(13, 19, 20, 19, 1.8, dark).save("sleeping_gas")
     Icon(iron).disc(16, 16, 9, cyan).disc(16, 16, 5, white).rays(16, 16, 10, 15, 8, 2, gold).save("repulsor_power")
     Icon(iron).rays(16, 16, 0, 13, 6, 2.4, "#BFF6FF", math.pi / 6).disc(16, 16, 4, white).disc(16, 16, 9, "#8FD8EA", 7.6).save("suit_cooling")
     Icon(iron).disc(16, 16, 13, "#6E7479").disc(16, 16, 10, iron).disc(16, 16, 8, cyan).bolt(11.5, 7, 1.35, white).save("arc_efficiency")
@@ -454,6 +497,11 @@ def beam():
         d = abs(y - 7.5) / 8
         return (255, 255, 255, int(255 * max(0, 1 - d * d) ** 1.5))
     write_png(TEX / "entity" / "beam.png", 16, 16, px)
+
+    def round_glow(x, y):
+        d = math.hypot(x - 15.5, y - 15.5) / 16
+        return (255, 255, 255, int(255 * max(0, 1 - d) ** 1.8))
+    write_png(TEX / "entity" / "glow.png", 32, 32, round_glow)
 
 
 if __name__ == "__main__":

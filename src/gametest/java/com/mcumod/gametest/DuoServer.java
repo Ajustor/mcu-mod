@@ -88,13 +88,15 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 		}
 		if (relic != null || path.equals("none")) return;
-		SuitDefinition mark = path.equals("mark42") ? Phase2Suits.MARK_42 : path.equals("mark43") ? Phase2Suits.MARK_43 : null;
+		SuitDefinition mark = java.util.stream.Stream.of(Phase1Suits.MARK_I, Phase1Suits.MARK_III, Phase1Suits.MARK_IV, Phase1Suits.MARK_VI, Phase1Suits.MARK_X, Phase2Suits.MARK_42, Phase2Suits.MARK_43)
+				.filter(s -> s.id().equals(path)).findFirst().orElse(path.equals("worn44") ? Phase2Suits.HULKBUSTER : path.equals("worn42") ? Phase2Suits.MARK_42 : null);
 		if (mark != null) {
 			HeroPowers.grantPath(p, "iron_man");
 			HeroScenes.maxOut(p, "iron_man");
+			p.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));
 			for (SuitPiece piece : SuitPiece.values()) {
 				ItemStack stack = new ItemStack(Phase1Items.piece(mark, piece));
-				if (mark == Phase2Suits.MARK_42) p.getInventory().add(stack);
+				if (path.equals("mark42")) p.getInventory().add(stack);
 				else p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack);
 			}
 			return;
@@ -104,7 +106,10 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		HeroScenes.maxOut(p, path);
 		switch (path) {
 			case "soldier" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
-			case "mystic" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.EYE_OF_AGAMOTTO));
+			case "mystic" -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.EYE_OF_AGAMOTTO));
+				p.getInventory().add(new ItemStack(Phase2Items.SLING_RING));
+			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 			case "hulk" -> { }
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
@@ -141,7 +146,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				ServerPlayer player = server.getPlayerList().getPlayerByName(words[1]);
 				player.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));
 				for (SuitPiece piece : SuitPiece.values()) {
-					player.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
+					player.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, piece)));
 				}
 			}
 			case "where" -> {

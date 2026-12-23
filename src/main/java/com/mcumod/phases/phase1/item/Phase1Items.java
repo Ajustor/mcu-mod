@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase1.item;
 
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.core.component.DataComponentType;
+import com.mojang.serialization.Codec;
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
@@ -58,7 +61,7 @@ public final class Phase1Items {
 		suit(Phase1Suits.MARK_II, material("mark2", 35, new int[]{3, 6, 7, 3}, 2.0f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.RARE);
 		suit(Phase1Suits.MARK_III, material("mark3", 45, new int[]{3, 6, 8, 3}, 3.0f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		suit(Phase1Suits.MARK_IV, material("mark4", 47, new int[]{3, 6, 8, 3}, 3.2f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		suit(Phase1Suits.MARK_V, material("mark5", 28, new int[]{2, 5, 6, 2}, 1.0f, 0f, SoundEvents.ARMOR_EQUIP_IRON), Rarity.EPIC);
+		suit(Phase1Suits.MARK_V, material("mark5", 18, new int[]{2, 5, 6, 2}, 1.0f, 0f, SoundEvents.ARMOR_EQUIP_IRON), Rarity.EPIC);
 		suit(Phase1Suits.MARK_VI, material("mark6", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		suit(Phase1Suits.MARK_VII, material("mark7", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		suit(Phase1Suits.MARK_VIII, material("mark8", 52, new int[]{3, 6, 8, 3}, 3.6f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
@@ -105,6 +108,10 @@ public final class Phase1Items {
 							.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8,
 									AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 							.build()));
+
+	/** On a Mark VI chestplate whose laser cartridges are burnt out. The gantry takes it off. */
+	public static final DataComponentType<Boolean> SPENT_LASERS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			McuMod.id("spent_lasers"), DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
 	private static Item material(String name, Rarity rarity) {
 		return register(name, Item::new, new Item.Properties().rarity(rarity));

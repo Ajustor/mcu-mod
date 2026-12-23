@@ -5,9 +5,15 @@ import com.mcumod.client.fx.ChannelFx;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.client.fx.ThrusterFx;
+import com.mcumod.phases.phase1.entity.HeavyMissile;
 import com.mcumod.phases.phase1.entity.MicroMissile;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,6 +39,22 @@ public final class DynamicLights {
 	private record Source(int x, int y, int z, int level) {
 	}
 
+	private record Flash(Vec3 at, int level, long until) {
+	}
+
+	private static final int MAX_FLASHES = 6;
+	private static final List<Flash> FLASHES = new ArrayList<>();
+	/** Missiles in flight, to light up the place where they go off. */
+	private static Map<Integer, Vec3> missiles = new HashMap<>();
+
+	/** Lights the surroundings for a few ticks: shots, impacts, explosions. */
+	public static void flash(Vec3 at, int level, int ticks) {
+		ClientLevel world = Minecraft.getInstance().level;
+		if (world == null) return;
+		if (FLASHES.size() >= MAX_FLASHES) FLASHES.removeFirst();
+		FLASHES.add(new Flash(at, level, world.getGameTime() + ticks));
+	}
+
 	private DynamicLights() {
 	}
 
@@ -42,7 +64,8 @@ public final class DynamicLights {
 	}
 
 	public static void register() {
-		provider(e -> e instanceof MicroMissile ? 8 : 0);
+		provider(e -> e instanceof MicroMissile ? 8 : e instanceof HeavyMissile ? 11 : 0);
+		provider(ThrusterFx::light);
 		provider(e -> e instanceof Player p && (p.getMainHandItem().is(Phase1Blocks.TESSERACT_ITEM)
 				|| p.getOffhandItem().is(Phase1Blocks.TESSERACT_ITEM)) ? 13 : 0);
 		provider(e -> {
@@ -59,6 +82,18 @@ public final class DynamicLights {
 
 	private static void refresh(ClientLevel level) {
 		List<Source> found = new ArrayList<>();
+		Map<Integer, Vec3> flying = new HashMap<>();
+		for (Entity e : level.entitiesForRendering()) if (e instanceof MicroMissile || e instanceof HeavyMissile) flying.put(e.getId(), e.position());
+		missiles.forEach((id, at) -> {
+			if (!flying.containsKey(id)) flash(at, 14, 6);
+		});
+		missiles = flying;
+		long now = level.getGameTime();
+		FLASHES.removeIf(f -> now >= f.until || f.until - now > 100);
+		for (Flash f : FLASHES) {
+			BlockPos pos = BlockPos.containing(f.at);
+			found.add(new Source(pos.getX(), pos.getY(), pos.getZ(), f.level));
+		}
 		for (Entity entity : level.entitiesForRendering()) {
 			int light = 0;
 			for (ToIntFunction<Entity> provider : PROVIDERS) light = Math.max(light, provider.applyAsInt(entity));

@@ -1,8 +1,11 @@
 package com.mcumod.phases.phase2.entity;
 
 import net.minecraft.util.Prediction;
+import com.mcumod.core.combat.Combat;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase2.item.Phase2Suits;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,7 +35,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Mark 43 in sentry mode: the empty suit guards the place and shoots monsters. Its owner steps in by using it.
+ * Mark 43 in sentry mode, or Mark 42 under remote control: the empty suit guards the place and shoots monsters. Its owner steps in by using it.
  * The pieces are its equipment, and always drop if it is destroyed.
  */
 public class SuitSentry extends PathfinderMob implements RangedAttackMob {
@@ -74,6 +77,36 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		return player.getUUID().equals(owner);
 	}
 
+	/** A Mark 42, steered from afar by {@code remote_suit}. */
+	public boolean isRemote() {
+		return getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == Phase2Suits.MARK_42;
+	}
+
+	/** Shoot this one, or go and stand there. A player only gets a few shots: it takes another order to go on. */
+	public void order(LivingEntity enemy, Vec3 place) {
+		summoned = false;
+		shots = 0;
+		setTarget(enemy);
+		if (enemy == null) getNavigation().moveTo(place.x, place.y, place.z, 1.4);
+		level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5f, 1.9f);
+	}
+
+	/** Comes apart: every piece flies back onto its owner. */
+	public void flyBack(ServerLevel level, Player player) {
+		int delay = 0;
+		for (SuitPiece piece : SuitPiece.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			if (getItemBySlot(slot).isEmpty()) continue;
+			FlyingSuitPiece.launch(level, player, getItemBySlot(slot), position().add(0, 0.4 + piece.ordinal() * 0.4, 0), new Vec3(0, 0.3, 0), delay += 6, true);
+			setItemSlot(slot, ItemStack.EMPTY);
+		}
+		discard();
+	}
+
+	private static final int SHOTS_AT_PLAYERS = 2;
+	/** Fired at a player since the last order. */
+	private int shots;
+
 	/** Called by its owner: walks up to them, then resumes its guard. */
 	public void summon() {
 		summoned = true;
@@ -103,6 +136,13 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	@Override
 	public void performRangedAttack(LivingEntity target, float power) {
 		if (!(level() instanceof ServerLevel level)) return;
+		if (target instanceof Player) {
+			Player master = owner == null ? null : level.getPlayerByUUID(owner);
+			if (master == null || !Combat.canHit(master, target) || ++shots > SHOTS_AT_PLAYERS) {
+				setTarget(null);
+				return;
+			}
+		}
 		Vec3 from = getEyePosition().subtract(0, 0.4, 0);
 		Vec3 to = target.getBoundingBox().getCenter();
 		double length = to.distanceTo(from);

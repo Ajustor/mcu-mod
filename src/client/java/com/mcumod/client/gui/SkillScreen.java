@@ -12,7 +12,10 @@ import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import java.util.ArrayList;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityProvider;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -169,9 +172,12 @@ public class SkillScreen extends Screen {
 		if (hovered != null && picked == null) g.setComponentTooltipForNextFrame(font, tooltip(player, progress, hovered), mouseX, mouseY);
 		ActionSlot slot = slotAt(mouseX, mouseY);
 		if (slot != null && picked == null) {
-			g.setComponentTooltipForNextFrame(font, List.of(new PlayerCaster(player).assigned(slot)
+			List<Component> lines = new ArrayList<>();
+			lines.add(new PlayerCaster(player).assigned(slot)
 					.map(ability -> Component.translatable("skill.mcu." + ability.path()))
-					.orElseGet(() -> Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.GRAY))), mouseX, mouseY);
+					.orElseGet(() -> Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.GRAY)));
+			carried(player, slot).ifPresent(ability -> lines.add(Component.translatable("skill.mcu." + ability.path() + ".desc").withStyle(ChatFormatting.GRAY)));
+			g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
 		}
 	}
 
@@ -251,10 +257,17 @@ public class SkillScreen extends Screen {
 			int x = slotX(slot), y = slotY();
 			g.fill(x, y, x + SLOT, y + SLOT, 0xFF171B1F);
 			g.outline(x, y, SLOT, SLOT, slotAt(mouseX, mouseY) == slot ? 0xFFFFFFFF : 0xFF4A5056);
-			new PlayerCaster(player).assigned(slot).ifPresent(ability -> HeroHud.icon(g, ability, x + 4, y + 4, 0xFFFFFFFF));
+			boolean chosen = new PlayerCaster(player).assigned(slot).isPresent();
+			carried(player, slot).ifPresent(ability -> HeroHud.icon(g, ability, x + 4, y + 4, chosen ? 0xFFFFFFFF : 0xFF8A8A8A));
 			String key = McuKeyMappings.key(slot).getTranslatedKeyMessage().getString();
 			g.centeredText(font, font.plainSubstrByWidth(key, SLOT + 4), x + SLOT / 2, y + SLOT + 2, 0xFFE0E0E0);
 		}
+	}
+
+	/** What the key does right now: the player's choice, or else whatever the worn suit or held item puts there. */
+	private static Optional<AbilityId> carried(LocalPlayer player, ActionSlot slot) {
+		PlayerCaster caster = new PlayerCaster(player);
+		return caster.assigned(slot).or(() -> McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability));
 	}
 
 	private List<Component> tooltip(LocalPlayer player, HeroProgress progress, SkillNode node) {

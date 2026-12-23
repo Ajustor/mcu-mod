@@ -81,7 +81,10 @@ class HeroScenes {
 		ctx.waitTicks(3);
 		check("repulsor hurts", health() < hp);
 
+		// The salvo came with later suits than the Mark III.
+		server(p -> dress(p, Phase1Suits.MARK_VII));
 		target(-10);
+		ctx.waitTicks(10);
 		hp = health();
 		tap(InputConstants.KEY_G, 6);
 		shot("10c_missiles");
@@ -110,9 +113,7 @@ class HeroScenes {
 
 		// Mark I flamethrower, reached through the loadout.
 		server(p -> {
-			for (SuitPiece piece : SuitPiece.values()) {
-				p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_I, piece)));
-			}
+			dress(p, Phase1Suits.MARK_I); // sealed again: the Mark VII does not need it, and it is gone
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_8, IronManAbilities.FLAMETHROWER.toString()));
 		});
 		refill();
@@ -399,6 +400,11 @@ class HeroScenes {
 		p.getInventory().clearContent();
 		p.setHealth(p.getMaxHealth());
 		fill(p);
+	}
+
+	static void dress(ServerPlayer p, com.mcumod.core.suit.SuitDefinition suit) {
+		p.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));
+		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
 	}
 
 	void refill() {

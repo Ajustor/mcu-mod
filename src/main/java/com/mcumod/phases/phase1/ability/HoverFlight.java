@@ -6,8 +6,13 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import java.util.ArrayList;
+import com.mcumod.core.suit.SuitPiece;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -30,6 +35,11 @@ public final class HoverFlight {
 	/** Per-tick heat while flying (cooling -0.4 → net +0.15/tick: overheats after ~33 s of continuous flight). */
 	public static final float HEAT_PER_TICK = 0.55f;
 	private static final int SLOW_FALL_TICKS = 80;
+	/** The Mark II ices up from this height, in about four seconds, and only thaws well below. */
+	public static final int ICING_HEIGHT = 200, THAW_HEIGHT = 160;
+	/** Vanilla melts 2 a tick; full frost is 140. */
+	private static final int FROST_PER_TICK = 6;
+	private static final Set<UUID> ICED = new HashSet<>();
 
 	/** Another way to fly (Cloak of Levitation): who may, and what a tick in the air costs. */
 	public record Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick) {
@@ -53,8 +63,22 @@ public final class HoverFlight {
 
 	/** Batched update, called every {@code period} ticks after the resource pool regenerated. */
 	public static void update(ServerPlayer player, int period) {
-		if (player.isCreative() || player.isSpectator()) return;
+		drive(player, period);
+		// Told while standing too: one's own game then shows the take-off without waiting for the server.
+		boolean powered = !player.isSpectator() && player.getAbilities().mayfly
+				&& (IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+				|| otherSource(player, player.getAttachedOrCreate(McuAttachments.RESOURCES)) != null);
+		int state = !powered ? 0 : player.getAbilities().flying ? 2 : 1;
+		if (player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
+	}
+
+	private static void drive(ServerPlayer player, int period) {
 		Abilities abilities = player.getAbilities();
+		if (player.isCreative() || player.isSpectator()) {
+			speed(player, SuitTraits.WALK_IN_THE_AIR);
+			return;
+		}
+		ice(player, period);
 
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		boolean suit = canFly(player, pool);
@@ -65,15 +89,16 @@ public final class HoverFlight {
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
-			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * saving * period)
+			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period)
 					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * period);
 			player.setAttached(McuAttachments.RESOURCES, drained);
 			pool = drained;
 		}
 
 		boolean allowed = canFly(player, pool) || otherSource(player, pool) != null;
+		speed(player, canFly(player, pool) ? SuitTraits.of(player, SuitPiece.BOOTS).flySpeed() : SuitTraits.WALK_IN_THE_AIR);
 		if (allowed == abilities.mayfly) return;
-		if (!allowed && abilities.flying && !player.onGround()) {
+		if (!allowed && abilities.flying && !player.onGround() && !ICED.contains(player.getUUID())) {
 			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
 		}
 		abilities.mayfly = allowed;
@@ -81,9 +106,29 @@ public final class HoverFlight {
 		player.onUpdateAbilities();
 	}
 
+	/** Saved with the player: always put back to normal by whoever no longer flies with a suit. */
+	private static void speed(ServerPlayer player, float speed) {
+		if (player.getAbilities().getFlyingSpeed() == speed) return;
+		player.getAbilities().setFlyingSpeed(speed);
+		player.onUpdateAbilities();
+	}
+
+	private static void ice(ServerPlayer player, int period) {
+		boolean mark2 = SuitTraits.of(player, SuitPiece.BOOTS).ices();
+		if (mark2 && player.getY() >= ICING_HEIGHT && !player.onGround()) {
+			player.setTicksFrozen(Math.min(player.getTicksRequiredToFreeze() + 20, player.getTicksFrozen() + FROST_PER_TICK * period));
+			if (player.isFullyFrozen() && ICED.add(player.getUUID())) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.iced"));
+			}
+		} else if (!mark2 || player.getY() < THAW_HEIGHT || player.onGround() && !player.isFullyFrozen()) {
+			ICED.remove(player.getUUID());
+		}
+	}
+
 	public static boolean canFly(ServerPlayer player, ResourcePool pool) {
 		return player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()
 				&& IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+				&& !ICED.contains(player.getUUID())
 				&& pool.get(ResourceType.ARC_ENERGY) > 0f
 				&& !pool.isSaturated(ResourceType.OVERHEAT);
 	}

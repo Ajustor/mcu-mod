@@ -1,0 +1,258 @@
+package com.mcumod.client.anim;
+
+import com.mcumod.client.fx.SuitUpFx;
+import com.mcumod.client.fx.ThrusterFx;
+import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.portal.ForeignWorlds;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Moves the body of every player: gestures of their powers, leaning in flight, suiting up. The pose is a handful of
+ * numbers that glide towards what the current {@link Gesture} asks for, so any gesture blends into any other.
+ */
+public final class BodyAnim {
+
+	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, SIZE = 13;
+	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
+	/** Ticks a piece takes to close on the body. */
+	public static final int CLAMP = 9;
+	private static final int KEEP_OPEN = 12;
+
+	private static final Map<Player, BodyAnim> ALL = new WeakHashMap<>();
+
+	private final float[] now = new float[SIZE];
+	private final float[] before = new float[SIZE];
+	private Gesture gesture;
+	private long started = Long.MIN_VALUE / 2;
+	private String channel = "";
+	private long channelStart;
+	private long awaited = Long.MIN_VALUE / 2;
+	private Item[] worn;
+	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
+
+	private BodyAnim() {
+	}
+
+	/** What the model needs for one frame. */
+	public record Frame(float[] pose, float[] clamp) {
+	}
+
+	public static void register() {
+		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			if (ForeignWorlds.isActing()) return;
+			Set<Integer> awaiting = new HashSet<>();
+			for (Entity e : level.entitiesForRendering()) {
+				if (e instanceof FlyingSuitPiece piece && piece.wearerId() >= 0) awaiting.add(piece.wearerId());
+			}
+			for (Player player : level.players()) of(player).tick(level, player, awaiting.contains(player.getId()));
+		});
+	}
+
+	private static BodyAnim of(Player player) {
+		return ALL.computeIfAbsent(player, p -> new BodyAnim());
+	}
+
+	/** A power was just used. */
+	public static void cast(Player player, String ability) {
+		Gesture gesture = Gesture.of(ability);
+		if (gesture != null) of(player).play(gesture, player.level().getGameTime());
+	}
+
+	private void play(Gesture next, long time) {
+		gesture = next;
+		started = time;
+	}
+
+	/** Flying with a suit or the cloak. One's own game knows at once, the server tells about the others. */
+	public static boolean flies(Player player) {
+		int state = player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0);
+		return player == Minecraft.getInstance().player ? state > 0 && player.getAbilities().flying : state == 2;
+	}
+
+	/** Degrees the body leans forward. */
+	public static float lean(Player player, float partial) {
+		BodyAnim anim = of(player);
+		return Mth.lerp(partial, anim.before[LEAN], anim.now[LEAN]);
+	}
+
+	/** 1 right after a shot, then back to 0: pushes the first person arm back. */
+	public static float kick(Player player, float partial) {
+		BodyAnim anim = of(player);
+		if (anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
+		float age = player.level().getGameTime() - anim.started + partial;
+		return age < 0 || age > 7 ? 0f : (1 - age / 7) * (1 - age / 7);
+	}
+
+	private void tick(ClientLevel level, Player player, boolean awaiting) {
+		System.arraycopy(now, 0, before, 0, SIZE);
+		long time = level.getGameTime();
+		suit(level, player, time);
+		if (awaiting) awaited = time;
+
+		Gesture.Target target = new Gesture.Target();
+		ChannelState held = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
+		if (!held.ability().equals(channel)) {
+			channel = held.ability();
+			channelStart = time;
+		}
+		Gesture holding = held.isActive() ? Gesture.of(channel) : null;
+		if (player.isDeadOrDying()) {
+			gesture = null;
+		} else if (holding != null) {
+			target = holding.at(time - channelStart);
+		} else if (gesture != null && time - started < gesture.life) {
+			target = gesture.at(time - started);
+		} else if (time - awaited < KEEP_OPEN) {
+			target = Gesture.ASSEMBLE.at(0);
+		}
+
+		// The whole body faces what it aims at, not only the head.
+		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
+
+		boolean air = flies(player) && !player.onGround() && !player.isPassenger();
+		float lean = target.lean, roll = 0f;
+		if (air) {
+			Vec3 moved = new Vec3(player.getX() - player.xo, 0, player.getZ() - player.zo);
+			Vec3 ahead = Vec3.directionFromRotation(0f, player.yBodyRot);
+			lean += Mth.clamp((float) moved.dot(ahead) * 95f, -25f, 72f);
+			roll = Mth.clamp((float) moved.dot(new Vec3(-ahead.z, 0, ahead.x)) * 45f, -28f, 28f);
+			ThrusterFx.tick(level, player, now[LEAN]);
+		}
+		arm(RX, RIGHT, target.right, target.rightWeight, air, 0.12f, 0.16f);
+		arm(LX, LEFT, target.left, target.leftWeight, air, 0.12f, -0.16f);
+		glide(AIM, target.aim, GLIDE);
+		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
+		glide(ROLL, roll, SLOW_GLIDE);
+		glide(AIR, air ? 1f : 0f, SLOW_GLIDE);
+		glide(LEGS, target.legs, GLIDE);
+	}
+
+	private void arm(int first, int weight, float[] wanted, float wantedWeight, boolean air, float flyX, float flyZ) {
+		float[] to = wanted;
+		float w = wantedWeight;
+		if (w == 0f && air) { // along the body
+			to = new float[]{flyX, 0f, flyZ};
+			w = 1f;
+		}
+		for (int i = 0; i < 3; i++) {
+			if (w == 0f) continue; // fades out from where it is
+			if (now[weight] < 0.05f) now[first + i] = before[first + i] = to[i];
+			else glide(first + i, to[i], GLIDE);
+		}
+		glide(weight, w, GLIDE);
+	}
+
+	private void glide(int i, float to, float speed) {
+		now[i] += (to - now[i]) * speed;
+	}
+
+	/** Notices the pieces that were just put on. */
+	private void suit(ClientLevel level, Player player, long time) {
+		boolean first = worn == null;
+		if (first) worn = new Item[]{Items.AIR, Items.AIR, Items.AIR, Items.AIR};
+		boolean closed = false;
+		for (SuitPiece piece : SuitPiece.values()) {
+			int i = piece.ordinal();
+			Item item = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
+			if (item == worn[i]) continue;
+			Item old = worn[i];
+			worn[i] = item;
+			if (first) continue;
+			if (item instanceof MarkSuitPieceItem) {
+				clamped[i] = time;
+				closed = true;
+				SuitUpFx.clamp(level, player, piece);
+			} else if (old instanceof MarkSuitPieceItem) {
+				SuitUpFx.release(level, player, piece);
+			}
+		}
+		if (!closed || !(worn[0] instanceof MarkSuitPieceItem one)) return;
+		for (Item item : worn) if (!(item instanceof MarkSuitPieceItem other) || other.suit() != one.suit()) return;
+		play(Gesture.READY, time);
+		awaited = Long.MIN_VALUE / 2;
+		SuitUpFx.complete(level, player);
+	}
+
+	// ------------------------------------------------------------------------------------------------ rendering
+
+	private static float framePartial;
+
+	/** The very instant the bodies of this frame are drawn at. */
+	public static float framePartial() {
+		return framePartial;
+	}
+
+	public static Frame extract(Player player, float partial) {
+		framePartial = partial;
+		return frame(player, partial);
+	}
+
+	public static Frame frame(Player player, float partial) {
+		BodyAnim anim = of(player);
+		float[] pose = new float[SIZE];
+		for (int i = 0; i < SIZE; i++) pose[i] = Mth.lerp(partial, anim.before[i], anim.now[i]);
+		float[] clamp = new float[4];
+		long time = player.level().getGameTime();
+		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / CLAMP, 0f, 1f);
+		return new Frame(pose, clamp);
+	}
+
+	/** How far that piece has closed, 0 to 1. For one's own first person arm. */
+	public static float clamp(Player player, SuitPiece piece, float partial) {
+		return frame(player, partial).clamp[piece.ordinal()];
+	}
+
+	public static float leanOf(AvatarRenderState state) {
+		Frame frame = state.getData(McuRenderData.BODY);
+		return frame == null ? 0f : frame.pose[LEAN];
+	}
+
+	public static float rollOf(AvatarRenderState state) {
+		Frame frame = state.getData(McuRenderData.BODY);
+		return frame == null ? 0f : frame.pose[ROLL];
+	}
+
+	/** Last word on the limbs, after the vanilla animation. */
+	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
+		Frame frame = state.getData(McuRenderData.BODY);
+		if (frame == null) return;
+		float[] p = frame.pose;
+		float aimX = model.head.xRot * p[AIM], aimY = model.head.yRot * p[AIM];
+		blend(model.rightArm, p, RX, p[RIGHT], aimX, aimY);
+		blend(model.leftArm, p, LX, p[LEFT], aimX, aimY);
+		float air = p[AIR];
+		model.rightLeg.xRot = Mth.lerp(air, model.rightLeg.xRot, 0.1f);
+		model.leftLeg.xRot = Mth.lerp(air, model.leftLeg.xRot, 0.02f);
+		model.rightLeg.zRot += p[LEGS];
+		model.leftLeg.zRot -= p[LEGS];
+		// The eyes stay on what is ahead.
+		model.head.xRot = Math.max(-1.45f, model.head.xRot - p[LEAN] * Mth.DEG_TO_RAD * 0.9f);
+	}
+
+	private static void blend(net.minecraft.client.model.geom.ModelPart arm, float[] p, int first, float weight, float aimX, float aimY) {
+		if (weight < 0.01f) return;
+		arm.xRot = Mth.lerp(weight, arm.xRot, p[first] + aimX);
+		arm.yRot = Mth.lerp(weight, arm.yRot, p[first + 1] + aimY);
+		arm.zRot = Mth.lerp(weight, arm.zRot, p[first + 2]);
+	}
+}

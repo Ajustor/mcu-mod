@@ -68,6 +68,9 @@ final class DuoScenes {
 	void run() {
 		connect();
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
+		else if ("motion".equals(System.getenv("MCU_DUO_STORY"))) motion();
+		else if ("suitup".equals(System.getenv("MCU_DUO_STORY"))) suitUp();
+		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
 		else steve();
@@ -415,6 +418,203 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	// Steve films Tony from the side: gestures, flight and suits closing, as the others see them.
+
+	private void onStage(String name, String kit) {
+		round(name, kit, "none");
+		if (host) {
+			place(TONY, "minecraft:overworld", "61.5 -60 -3.5 90 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 0");
+		}
+		pause(12);
+		meet(name + "_action");
+	}
+
+	/** Strength of the arms' gesture and lean of Tony's body, on this screen. */
+	private float[] body() {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			float[] p = com.mcumod.client.anim.BodyAnim.frame(tony, 1f).pose();
+			return new float[]{Math.max(p[6], p[7]), p[9]};
+		});
+	}
+
+	private void gesture(String name, String kit, int key, int hold) {
+		onStage(name, kit);
+		if (host) ctx.getInput().holdKey(key);
+		float arms = 0;
+		int film = Math.max(10, hold);
+		for (int i = 0; i < film; i++) {
+			pause(1);
+			if (host && i == hold - 1) ctx.getInput().releaseKey(key);
+			arms = Math.max(arms, body()[0]);
+			if (host && i == 4) shot("f_" + name);
+			if (!host && name.equals("repulsor") && (i == 3 || i == 7)) shot("m_" + name + "_" + i);
+			if (!host && (i == 5 || i == film - 1)) shot("m_" + name + (i == 5 ? "_a" : "_b"));
+		}
+		check(name + ": the arms move (" + arms + ")", arms > 0.6f);
+		pause(25);
+		check(name + ": and come back down (" + body()[0] + ")", body()[0] < 0.05f);
+	}
+
+	private void quiet() {
+		if (!host) return;
+		prepare();
+		server("gamerule spawn_mobs false");
+		for (int i = 0; i < 2; i++) {
+			server("kill @e[type=minecraft:slime]");
+			pause(22);
+		}
+	}
+
+	private void motion() {
+		quiet();
+		round("start", null, null);
+		gesture("repulsor", "mark3", InputConstants.KEY_R, 1);
+		gesture("unibeam", "mark3", InputConstants.KEY_Z, 34);
+		gesture("lasers", "mark6", InputConstants.KEY_H, 1);
+		gesture("grenades", "mark6", InputConstants.KEY_N, 1);
+		gesture("flank", "mark10", InputConstants.KEY_N, 1);
+		gesture("lightning", "thor", InputConstants.KEY_R, 1);
+		gesture("portal", "mystic", InputConstants.KEY_V, 12);
+		gesture("bolt", "mystic", InputConstants.KEY_R, 1);
+		gesture("smash", "soldier", InputConstants.KEY_G, 1);
+		for (String suit : new String[]{"mark3", "mark10"}) {
+			onStage("fly_" + suit, suit);
+			if (host) {
+				place(TONY, "minecraft:overworld", "61.5 -60 -4.5 90 0");
+				for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+					pause(12);
+					tap(InputConstants.KEY_SPACE);
+					pause(2);
+					tap(InputConstants.KEY_SPACE);
+				}
+			}
+			meet("hover_" + suit);
+			check(suit + ": flying, for both", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.client.anim.BodyAnim.flies(host ? mc.player : other(mc)))));
+			pause(12);
+			if (!host) shot("m_hover_" + suit);
+			meet("shot_" + suit);
+			if (host) {
+				place(TONY, "minecraft:overworld", "67.5 -59 -4.5 90 0");
+				pause(6);
+			}
+			meet("go_" + suit);
+			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
+			float lean = 0;
+			for (int i = 0; i < 16; i++) {
+				pause(1);
+				lean = Math.max(lean, body()[1]);
+				if (!host && i % 3 == 2) shot("m_fly_" + suit + "_" + i);
+			}
+			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
+			check(suit + ": leans into the flight (" + lean + ")", lean > 20f);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private void suitUp() {
+		quiet();
+		if (host) server("time set midnight");
+		round("start", null, null);
+		for (String id : new String[]{"mark42", "mark7", "mark5", "mark44"}) {
+			onStage("up_" + id, id);
+			SuitDefinition suit = id.equals("mark42") ? Phase2Suits.MARK_42 : id.equals("mark7") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_VII
+					: id.equals("mark5") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_V : Phase2Suits.HULKBUSTER;
+			if (host) tap(InputConstants.KEY_B);
+			// The pods take a while to come down.
+			until(120, () -> beyond(here(), Phase2Entities.FLYING_SUIT_PIECE) > 0);
+			float arms = 0;
+			for (int i = 0; i < 50; i++) {
+				pause(1);
+				arms = Math.max(arms, body()[0]);
+				if (i % 5 == 0) shot("u_" + id + "_" + (i / 5));
+				if (i > 10 && wears(suit) == 4) break;
+			}
+			check(id + ": opens the arms for the pieces (" + arms + ")", arms > 0.6f);
+			check(id + ": worn, for both", until(80, () -> wears(suit) == 4));
+			pause(3);
+			shot("u_" + id + "_on");
+			pause(9);
+			shot("u_" + id + "_ready");
+			pause(40);
+			check(id + ": at ease afterwards (" + body()[0] + ")", body()[0] < 0.05f);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** What each suit does to somebody without armour, with every skill bought: it must hurt, and leave them standing. */
+	private void arsenal() {
+		if (host) {
+			prepare();
+			server("gamerule spawn_mobs false"); // slimes would stand in the line of fire
+			server("kill @e[type=minecraft:slime]");
+			pause(25);
+			server("kill @e[type=minecraft:slime]"); // the smaller ones they leave
+			pause(25);
+			server("kill @e[type=minecraft:slime]");
+		}
+		round("start", null, null);
+		weapon("scrap_rocket", "mark1", InputConstants.KEY_G, 1);
+		weapon("shoulder_guns", "mark3", InputConstants.KEY_G, 64);
+		weapon("wrist_missile", "mark3", InputConstants.KEY_H, 1);
+		weapon("grenades", "mark6", InputConstants.KEY_N, 1);
+		weapon("wrist_lasers", "mark6", InputConstants.KEY_H, 1);
+		weapon("hand_lasers", "iron_man", InputConstants.KEY_H, 1);
+		weapon("flank_repulsors", "mark10", InputConstants.KEY_N, 1);
+		weapon("shoulder_munitions", "mark43", InputConstants.KEY_G, 1);
+		weapon("bunker_buster", "mark43", InputConstants.KEY_H, 1);
+
+		round("gas", "worn44", "none");
+		if (host) tap(InputConstants.KEY_H);
+		else {
+			check("the gas slows another player, without harm", until(40, () -> ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)))
+					&& health() == pendingHealth);
+			shot("w_gas");
+			check("and wears off", until(100, () -> ctx.computeOnClient(mc -> !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS))));
+		}
+
+		round("remote", "worn42", "none");
+		if (host) {
+			tap(InputConstants.KEY_J);
+			pause(25);
+			tap(InputConstants.KEY_J);
+			pause(10);
+			shot("w_remote");
+		} else {
+			check("the remote suit shoots another player (" + health() + ")", until(140, () -> health() < pendingHealth));
+			pause(160);
+			check("one order leaves them standing (" + health() + ")", health() > 8);
+		}
+
+		round("helmet", "mark4", "none");
+		meet("helmet_on");
+		if (host) tap(InputConstants.KEY_J);
+		check("the helmet comes off, for both", until(40, () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)).getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.HELMET_OPEN, false))));
+		pause(5);
+		shot("w_helmet");
+		meet("end");
+		if (!host) leave();
+	}
+
+	private void weapon(String name, String suit, int key, int ticks) {
+		round(name, suit, "none");
+		if (host) {
+			ctx.getInput().holdKey(key);
+			pause(ticks);
+			ctx.getInput().releaseKey(key);
+			pause(3);
+			shot("w_" + name);
+		} else {
+			hurt(name + " hurts another player", true);
+			shot("w_" + name);
+			pause(70);
+			check(name + ": still standing (" + health() + ")", health() > 6);
+		}
 	}
 
 	/** The other heroes, all played by Tony against an ordinary Steve. */

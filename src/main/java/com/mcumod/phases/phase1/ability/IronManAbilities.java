@@ -61,6 +61,7 @@ public final class IronManAbilities {
 		registry.register(new RocketJump());
 		registry.register(new Missiles());
 		registry.register(new Unibeam());
+		SuitWeapons.register(registry);
 	}
 
 	private static AbilityCost arc(float energy, float heat, int cooldown) {
@@ -86,6 +87,7 @@ public final class IronManAbilities {
 				target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 6f) * ctx.tier());
 				target.push(player.getLookAngle().scale(0.6));
 			}
+			recoil(player, 0.12);
 			return true;
 		}
 	}
@@ -153,7 +155,7 @@ public final class IronManAbilities {
 		}
 	}
 
-	/** Mark III shoulder pods: one homing missile per enemy in view, up to six. */
+	/** Mark VI and later: one homing missile per enemy in view, up to six. */
 	private static final class Missiles extends PlayerAbility {
 		private static final int MAX = 6;
 
@@ -204,6 +206,11 @@ public final class IronManAbilities {
 			}
 			return true;
 		}
+	}
+
+	/** Hands are what keeps the older suits still in the air: firing from them pushes the wearer back. */
+	static void recoil(ServerPlayer player, double push) {
+		if (player.getAbilities().flying && !SuitTraits.of(player, SuitPiece.CHEST).steady()) launch(player, player.getLookAngle().scale(-push));
 	}
 
 	/** Adds a velocity and pushes it to the client, which owns player movement. */

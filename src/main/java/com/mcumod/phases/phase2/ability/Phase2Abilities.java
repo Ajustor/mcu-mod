@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityProvider;
 import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
@@ -36,6 +37,7 @@ public final class Phase2Abilities {
 		StoneAbilities.register(registry);
 		registry.register(new SuitCall());
 		registry.register(new Hulkbuster.Jackhammer());
+		Phase2SuitWeapons.register(registry);
 
 		// The mandala is held for a while before the bolt: its window is longer.
 		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.MANDALA, MysticAbilities.BOLT), 100, MysticAbilities.NOVA));
@@ -57,6 +59,9 @@ public final class Phase2Abilities {
 		});
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_5
 				&& HeroPowers.has(player, IronManAbilities.PATH) ? SuitCall.ID : null);
+		// Below whatever suit is worn meanwhile: its own J comes first.
+		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8
+				&& player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) ? Phase2SuitWeapons.REMOTE : null);
 		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, Phase2Abilities::spell);
 		provide(INNATE_PRIORITY - 2, AbilitySource.INNATE, (player, slot) -> {
 			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;

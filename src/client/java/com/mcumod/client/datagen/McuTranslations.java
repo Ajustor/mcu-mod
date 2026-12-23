@@ -132,6 +132,19 @@ final class McuTranslations {
 		add("entity.mcu.thrown_vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
 		add("entity.mcu.thrown_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
+		add("entity.mcu.heavy_missile", "Missile", "Missile");
+		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");
+		add("message.mcu.lasers_spent", "Cartridges spent: go back to the gantry", "Cartouches vides : repassez au portique");
+		skill("scrap_rocket", "Rocket", "Roquette", "One rocket built from scrap: slow, but it hits hard", "Une roquette faite de ferraille : lente, mais elle frappe fort");
+		skill("shoulder_guns", "Shoulder Guns", "Canons d'épaule", "Hold: fires on up to three targets at once", "Maintenir : tire sur trois cibles à la fois");
+		skill("wrist_missile", "Wrist Missile", "Missile de poignet", "A single missile strong enough for a tank", "Un seul missile, assez puissant pour un char");
+		skill("flares", "Flares", "Leurres", "Homing missiles and monsters lose you for a few seconds", "Les missiles et les monstres vous perdent quelques secondes");
+		skill("open_helmet", "Helmet", "Casque", "Takes the helmet off or puts it back. Less armour without it", "Enlève ou remet le casque. Moins d'armure sans lui");
+		skill("wrist_lasers", "Wrist Lasers", "Lasers de poignet", "Cut everything in front, once: the gantry fits new cartridges", "Coupent tout devant vous, une fois : le portique remet des cartouches");
+		skill("hand_lasers", "Hand Lasers", "Lasers de main", "Cut everything in front, then recharge", "Coupent tout devant vous, puis se rechargent");
+		skill("grenades", "Grenades", "Grenades", "Lobs three grenades in a fan", "Lance trois grenades en éventail");
+		skill("side_thrusters", "Side Thrusters", "Propulseurs latéraux", "A burst the way you are moving, or back", "Une poussée dans le sens de votre déplacement, ou en arrière");
+		skill("flank_repulsors", "Flank Repulsors", "Répulseurs de flanc", "Pushes back everything around you", "Repousse tout ce qui vous entoure");
 	}
 
 	private static void phase1Skills() {
@@ -205,6 +218,12 @@ final class McuTranslations {
 		suit("mark44", "Hulkbuster", "Hulkbuster");
 		item("veronica_beacon", "Veronica Beacon", "Balise Veronica");
 		skill("jackhammer", "Jackhammer", "Marteau-piqueur", "Hold: the Hulkbuster pounds whatever is in front of it", "Maintenir : la Hulkbuster martèle tout ce qui est devant elle");
+		skill("shoulder_munitions", "Shoulder Munitions", "Munitions d'épaule", "Hits up to twelve targets at once", "Touche jusqu'à douze cibles à la fois");
+		skill("bunker_buster", "Bunker Buster", "Missile antibunker", "Goes through walls before it explodes", "Traverse les murs avant d'exploser");
+		skill("infrared_scan", "Infrared Scanner", "Scanner infrarouge", "Shows living things through walls for ten seconds", "Montre les êtres vivants à travers les murs pendant dix secondes");
+		skill("remote_suit", "Remote Control", "Pilotage à distance", "The suit walks off alone, then goes or shoots where you look. Call it to bring it back", "L'armure part seule, puis va ou tire là où vous regardez. Appelez-la pour la récupérer");
+		skill("spare_module", "Spare Module", "Module de rechange", "Veronica replaces the most damaged part", "Veronica remplace la partie la plus abîmée");
+		skill("sleeping_gas", "Sleeping Gas", "Gaz soporifique", "Monsters in front drop asleep; players are slowed", "Les monstres devant vous s'endorment, les joueurs sont ralentis");
 		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
 		add("message.mcu.carrier_mark43", "The Hulkbuster goes over a complete Mark XLIII", "La Hulkbuster s'enfile par-dessus une Mark XLIII complète");
 		item("cloak_of_levitation_chestplate", "Cloak of Levitation", "Cape de lévitation");

@@ -1,0 +1,138 @@
+package com.mcumod.client.anim;
+
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.ability.SuitCall;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * What the body does when a power is used. A gesture only gives, for each tick of its life, where the arms should be;
+ * {@link BodyAnim} moves them there smoothly.
+ */
+public enum Gesture {
+
+	/** Right arm straight at the target. */
+	POINT(12, (a, p) -> p.right(-1.57f, -0.05f, 0f).aim()),
+	/** The same for longer, sweeping from left to right. */
+	SWEEP(12, (a, p) -> p.right(-1.57f, -0.6f + 1.2f * Math.min(1f, a / 8f), 0f).aim()),
+	BOTH(12, (a, p) -> p.right(-1.57f, -0.15f, 0f).left(-1.57f, 0.15f, 0f).aim()),
+	/** Chest forward, arms thrown back. */
+	CHEST(10, (a, p) -> p.right(0.55f, 0f, 0.55f).left(0.55f, 0f, -0.55f).lean(-9f)),
+	/** Steady on both legs while the shoulders fire. */
+	BRACE(10, (a, p) -> p.right(-0.35f, 0f, 0.3f).left(-0.35f, 0f, -0.3f).legs(0.14f).lean(7f)),
+	WIDE(12, (a, p) -> p.right(0f, 0f, 1.45f).left(0f, 0f, -1.45f).legs(0.14f)),
+	RAISE(16, (a, p) -> p.right(-3.0f, 0f, 0.1f)),
+	THROW(12, (a, p) -> p.right(a < 4 ? -2.9f : -0.9f, a < 4 ? 0.3f : -0.3f, 0f).lean(a < 4 ? -6f : 10f)),
+	SMASH(14, (a, p) -> p.right(a < 4 ? -2.9f : -0.7f, -0.2f, 0f).left(a < 4 ? -2.9f : -0.7f, 0.2f, 0f).lean(a < 4 ? -8f : 18f)),
+	CLAP(12, (a, p) -> p.right(-1.5f, a < 4 ? 1.1f : -0.35f, 0f).left(-1.5f, a < 4 ? -1.1f : 0.35f, 0f)),
+	ROAR(20, (a, p) -> p.right(-0.6f, 0f, 1.0f).left(-0.6f, 0f, -1.0f).legs(0.18f).lean(-10f)),
+	LEAP(14, (a, p) -> p.right(0.9f, 0f, 0.3f).left(0.9f, 0f, -0.3f).lean(14f)),
+	/** The hand that draws the ring of a portal. */
+	CIRCLE(10, (a, p) -> p.right(-1.57f + 0.55f * (float) Math.sin(a * 0.45f), 0.45f * (float) Math.cos(a * 0.45f), 0f)
+			.left(-1.35f, 0.1f, 0f).aim()),
+	CROSS(16, (a, p) -> p.right(-1.4f, -0.75f, 0f).left(-1.4f, 0.75f, 0f).aim()),
+	/** Hand to the side of the helmet. */
+	TEMPLE(12, (a, p) -> p.right(-2.35f, -0.55f, 0f)),
+	/** Hand held out to call something over. */
+	CALL(14, (a, p) -> p.right(-1.75f, 0.45f, 0f)),
+	/** Open, waiting for the pieces of a suit. */
+	ASSEMBLE(1, (a, p) -> p.right(-0.15f, 0f, 0.95f).left(-0.15f, 0f, -0.95f).legs(0.16f)),
+	/** The suit is complete: fists down, chest out. */
+	READY(14, (a, p) -> p.right(a < 6 ? -0.5f : 0.12f, 0f, 0.22f).left(a < 6 ? -0.5f : 0.12f, 0f, -0.22f).legs(0.1f).lean(a < 6 ? 6f : -5f)),
+	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f));
+
+	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
+	public static final class Target {
+		final float[] right = new float[3], left = new float[3];
+		float rightWeight, leftWeight, aim, lean, legs;
+
+		Target right(float x, float y, float z) {
+			right[0] = x;
+			right[1] = y;
+			right[2] = z;
+			rightWeight = 1f;
+			return this;
+		}
+
+		Target left(float x, float y, float z) {
+			left[0] = x;
+			left[1] = y;
+			left[2] = z;
+			leftWeight = 1f;
+			return this;
+		}
+
+		/** The arms follow the eyes. */
+		Target aim() {
+			aim = 1f;
+			return this;
+		}
+
+		Target lean(float degrees) {
+			lean = degrees;
+			return this;
+		}
+
+		Target legs(float apart) {
+			legs = apart;
+			return this;
+		}
+	}
+
+	private interface Move {
+		Target at(float age, Target target);
+	}
+
+	/** Ticks it lasts after a cast. Held powers keep theirs until released. */
+	public final int life;
+	private final Move move;
+
+	Gesture(int life, Move move) {
+		this.life = life;
+		this.move = move;
+	}
+
+	Target at(float age) {
+		return move.at(age, new Target());
+	}
+
+	private static final Map<String, Gesture> OF = new HashMap<>();
+
+	private static void put(Gesture gesture, AbilityId... abilities) {
+		for (AbilityId ability : abilities) OF.put(ability.toString(), gesture);
+	}
+
+	static {
+		put(POINT, IronManAbilities.REPULSOR, IronManAbilities.FLAMETHROWER, SuitWeapons.SCRAP_ROCKET, SuitWeapons.WRIST_MISSILE,
+				Phase2SuitWeapons.BUNKER_BUSTER, MysticAbilities.BOLT, AgentAbilities.BITE, AgentAbilities.GRAPPLE, StoneAbilities.POWER_BLAST);
+		put(SWEEP, SuitWeapons.WRIST_LASERS, SuitWeapons.HAND_LASERS, MysticAbilities.WHIP);
+		put(BOTH, MysticAbilities.MANDALA, MysticAbilities.BANDS, Phase2SuitWeapons.SLEEPING_GAS);
+		put(CHEST, IronManAbilities.UNIBEAM);
+		put(BRACE, SuitWeapons.SHOULDER_GUNS, Phase2SuitWeapons.SHOULDER_MUNITIONS, IronManAbilities.MISSILES);
+		put(WIDE, SuitWeapons.FLANK_REPULSORS, MysticAbilities.NOVA, MysticAbilities.MIRROR, StoneAbilities.REALITY_WARP, Phase2SuitWeapons.SPARE_MODULE);
+		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT);
+		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
+		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
+		put(CLAP, HulkAbilities.CLAP);
+		put(ROAR, HulkAbilities.TRANSFORM);
+		put(LEAP, HulkAbilities.LEAP, IronManAbilities.ROCKET_JUMP);
+		put(CIRCLE, MysticAbilities.PORTAL);
+		put(CROSS, MysticAbilities.TIME_STOP);
+		put(TEMPLE, SuitWeapons.OPEN_HELMET, Phase2SuitWeapons.INFRARED, Phase2SuitWeapons.REMOTE);
+		put(CALL, SuitCall.ID, MysticAbilities.MARK);
+		put(SHOULDER, SoldierAbilities.CHARGE);
+	}
+
+	static Gesture of(String ability) {
+		return OF.get(ability);
+	}
+}

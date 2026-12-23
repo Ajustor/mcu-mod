@@ -2,6 +2,7 @@ package com.mcumod.client;
 
 import com.mcumod.client.fx.MysticFx;
 import com.mcumod.client.fx.Phase2Fx;
+import com.mcumod.client.fx.SuitFx;
 import com.mcumod.client.hud.HeroHud;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.FlyingSuitPieceRenderer;
@@ -55,6 +56,7 @@ final class Phase2Client {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> FrozenZones.receive(List.of())));
 		MysticFx.register();
 		Phase2Fx.register();
+		SuitFx.register();
 		PortalView.register();
 		LivePortals.register();
 		ForeignWorlds.register();

@@ -1,0 +1,338 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.fx.InfraredScan;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HoverFlight;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.entity.MicroMissile;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+
+/** What each suit can do that the others cannot, played by somebody who has not bought a single skill. */
+final class ArsenalScenes extends HeroScenes {
+
+	ArsenalScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		super(ctx, sp, y);
+	}
+
+	void play() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		if (part("weapons")) weapons();
+		if (part("defences")) defences();
+		if (part("flight")) flight();
+		if (part("late")) {
+			mark42();
+			mark43();
+			hulkbuster();
+		}
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** One part at a time with MCU_PART, everything without it. */
+	private static boolean part(String name) {
+		String only = System.getenv("MCU_PART");
+		return only == null || only.isEmpty() || only.equals(name);
+	}
+
+	/** In that suit, in place, with a golem in front. */
+	private void wear(SuitDefinition suit, double golem, CameraType camera) {
+		server(p -> {
+			reset(p);
+			p.removeAllEffects();
+			HeroPowers.grantPath(p, "iron_man");
+			dress(p, suit);
+		});
+		if (golem == 0) clearTargets();
+		else target(golem);
+		view(camera, 180, 4);
+		ctx.waitTicks(25);
+		refill();
+		ctx.waitTicks(3);
+	}
+
+	private void fires(SuitDefinition suit, String name, int key, int hold, double golem, double atLeast) {
+		wear(suit, golem, CameraType.THIRD_PERSON_BACK);
+		float hp = health();
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(hold);
+		if (hold > 1) shot("40_" + name);
+		ctx.getInput().releaseKey(key);
+		if (hold == 1) {
+			ctx.waitTicks(3);
+			shot("40_" + name);
+		}
+		ctx.waitTicks(55);
+		check(name + " on the " + suit.id() + " hurts (" + (hp - health()) + ")", hp - health() >= atLeast);
+	}
+
+	private void weapons() {
+		fires(Phase1Suits.MARK_I, "scrap_rocket", InputConstants.KEY_G, 1, -9, 10);
+		fires(Phase1Suits.MARK_III, "shoulder_guns", InputConstants.KEY_G, 40, -9, 15);
+		fires(Phase1Suits.MARK_III, "wrist_missile", InputConstants.KEY_H, 1, -9, 15);
+		fires(Phase1Suits.MARK_VI, "grenades", InputConstants.KEY_N, 1, -8, 6);
+		fires(Phase1Suits.MARK_VII, "hand_lasers", InputConstants.KEY_H, 1, -9, 12);
+		fires(Phase1Suits.MARK_X, "flank_repulsors", InputConstants.KEY_N, 1, 5, 6);
+		fires(Phase2Suits.MARK_43, "bunker_buster", InputConstants.KEY_H, 1, -9, 20);
+
+		fires(Phase1Suits.MARK_VI, "wrist_lasers", InputConstants.KEY_H, 1, -9, 25);
+		check("the cartridges are spent", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).has(Phase1Items.SPENT_LASERS)));
+		refill();
+		float hp = health();
+		tap(InputConstants.KEY_H, 10);
+		check("they only fire once", health() == hp);
+
+		// Twelve targets in one go.
+		wear(Phase2Suits.MARK_43, 0, CameraType.THIRD_PERSON_BACK);
+		for (int i = 0; i < 12; i++) golem(60.5 + (i % 6 - 2.5) * 3, i < 6 ? -10 : -15);
+		ctx.waitTicks(10);
+		tap(InputConstants.KEY_G, 3);
+		shot("41_twelve_targets");
+		int hit = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, g -> g.getHealth() < g.getMaxHealth()).size());
+		check("shoulder munitions reach many targets at once (" + hit + " of 12)", hit >= 9);
+
+		// Through a wall.
+		wear(Phase2Suits.MARK_43, -9, CameraType.THIRD_PERSON_BACK);
+		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:stone");
+		ctx.waitTicks(5);
+		hp = health();
+		tap(InputConstants.KEY_H, 50);
+		check("the bunker buster goes through two blocks of stone (" + (hp - health()) + ")", health() < hp - 15);
+		check("and leaves the wall alone", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(60, y + 1, -4)).is(net.minecraft.world.level.block.Blocks.STONE)));
+		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:air");
+	}
+
+	private void defences() {
+		// Mark I: the back.
+		float[] lost = new float[2];
+		for (int side = 0; side < 2; side++) {
+			wear(Phase1Suits.MARK_I, 0, CameraType.THIRD_PERSON_BACK);
+			double z = side == 0 ? -1.5 : 2.5; // facing north: south is behind
+			server(p -> {
+				var foe = EntityTypes.ZOMBIE.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				foe.setPos(60.5, y, z);
+				p.hurtServer((ServerLevel) p.level(), p.damageSources().mobAttack(foe), 10f);
+			});
+			lost[side] = 20 - ownHealth();
+		}
+		check("Mark I: worse from behind (" + lost[0] + " / " + lost[1] + ")", lost[0] > 0 && lost[1] > lost[0] * 1.4f);
+
+		// Mark III: flares.
+		wear(Phase1Suits.MARK_III, 0, CameraType.THIRD_PERSON_BACK);
+		command("time set midnight");
+		command("summon minecraft:zombie 60.5 " + y + " -13 {PersistenceRequired:1b,Tags:[\"foe\"]}");
+		for (int i = 0; i < 60 && !hunted(); i++) ctx.waitTicks(1);
+		check("the zombie hunts them", hunted());
+		sp.getServer().runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			var foe = s.overworld().getEntities(EntityTypes.ZOMBIE, e -> true).getFirst();
+			MicroMissile missile = new MicroMissile(s.overworld(), foe, p, 8f);
+			missile.setPos(60.5, y + 6, -16);
+			missile.setDeltaMovement(new Vec3(0.7, 0.1, 0)); // sideways: only homing brings it here
+			s.overworld().addFreshEntity(missile);
+		});
+		float before = ownHealth();
+		tap(InputConstants.KEY_N, 4);
+		shot("42_flares");
+		check("flares: it loses them", !hunted());
+		ctx.waitTicks(45);
+		check("flares: still lost, and the missile missed", !hunted() && ownHealth() == before);
+		ctx.waitTicks(60);
+		check("flares wear off", hunted());
+		command("kill @e[type=minecraft:zombie]");
+		command("time set noon");
+
+		// Mark IV: helmet.
+		wear(Phase1Suits.MARK_IV, 0, CameraType.THIRD_PERSON_FRONT);
+		int armour = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
+		shot("43a_helmet_on");
+		tap(InputConstants.KEY_J, 15);
+		shot("43b_helmet_off");
+		check("helmet off: less armour", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour - 3));
+		tap(InputConstants.KEY_J, 15);
+		check("helmet back on", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour));
+		tap(InputConstants.KEY_J, 15);
+		server(p -> dress(p, Phase1Suits.MARK_III));
+		ctx.waitTicks(15);
+		check("another suit always has its helmet", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
+
+		// Mark VI: under water.
+		wear(Phase1Suits.MARK_VI, 0, CameraType.THIRD_PERSON_BACK);
+		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:water");
+		ctx.waitTicks(60);
+		check("Mark VI breathes under water", test(p -> p.isUnderWater() && p.getAirSupply() == p.getMaxAirSupply()));
+		server(p -> dress(p, Phase1Suits.MARK_III));
+		ctx.waitTicks(110);
+		check("Mark III does not", test(p -> p.isUnderWater() && p.getAirSupply() < p.getMaxAirSupply()));
+		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:air");
+	}
+
+	private boolean hunted() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.ZOMBIE, e -> true).stream().anyMatch(z -> z.getTarget() != null));
+	}
+
+	private void fly(SuitDefinition suit, double height) {
+		wear(suit, 0, CameraType.THIRD_PERSON_BACK);
+		server(p -> maxOut(p, "iron_man"));
+		ctx.waitTicks(12);
+		server(p -> {
+			p.teleportTo(60.5, height, 0.5);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		ctx.waitTicks(4);
+	}
+
+	/** Blocks covered in a second and a half of flight, forward key held. */
+	private double range(SuitDefinition suit) {
+		fly(suit, y + 30);
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.waitTicks(20);
+		double from = playerZ();
+		ctx.waitTicks(30);
+		double covered = from - playerZ();
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		return covered;
+	}
+
+	/** Distance pushed back by a repulsor shot in the air. */
+	private double recoil(SuitDefinition suit) {
+		fly(suit, y + 30);
+		double from = playerZ();
+		tap(InputConstants.KEY_R, 15);
+		return playerZ() - from;
+	}
+
+	private void flight() {
+		double three = range(Phase1Suits.MARK_III), eight = range(Phase1Suits.MARK_VIII), ten = range(Phase1Suits.MARK_X);
+		check("Mark X flies fastest (III " + three + ", VIII " + eight + ", X " + ten + ")", three > 3 && eight > three * 1.15 && ten > eight * 1.5);
+		server(p -> reset(p));
+		ctx.waitTicks(15);
+		check("nobody keeps that speed", test(p -> p.getAbilities().getFlyingSpeed() == 0.05f && !p.getAbilities().mayfly));
+		double push = recoil(Phase1Suits.MARK_III), none = recoil(Phase1Suits.MARK_VII);
+		check("Mark VII stays put when it fires in flight (III " + push + ", VII " + none + ")", push > 0.4 && Math.abs(none) < 0.15);
+
+		fly(Phase1Suits.MARK_IX, y + 30);
+		double from = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getX());
+		ctx.getInput().holdKey(InputConstants.KEY_D);
+		ctx.waitTicks(2);
+		tap(InputConstants.KEY_N, 2);
+		shot("44_side_thrusters");
+		ctx.waitTicks(6);
+		ctx.getInput().releaseKey(InputConstants.KEY_D);
+		double side = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getX()) - from;
+		check("Mark IX dodges to the right (" + side + ")", side > 3); // facing north, right is east
+
+		fly(Phase1Suits.MARK_III, HoverFlight.ICING_HEIGHT + 20);
+		ctx.waitTicks(110);
+		check("Mark III does not ice up", test(p -> p.getAbilities().flying && p.getTicksFrozen() == 0));
+		fly(Phase1Suits.MARK_II, HoverFlight.ICING_HEIGHT + 20);
+		check("Mark II flies up there at first", test(p -> p.getAbilities().flying));
+		for (int i = 0; i < 160 && test(p -> p.getAbilities().flying); i++) ctx.waitTicks(1);
+		shot("45_iced");
+		check("Mark II ices up and falls", test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly && p.getY() > 160));
+		server(p -> p.teleportTo(60.5, HoverFlight.THAW_HEIGHT - 20, 0.5));
+		ctx.waitTicks(20);
+		check("and flies again lower down", test(p -> p.getAbilities().mayfly));
+	}
+
+	private SuitSentry sentry() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).stream().findFirst().orElse(null));
+	}
+
+	private void mark42() {
+		wear(Phase2Suits.MARK_42, 0, CameraType.THIRD_PERSON_BACK);
+		tap(InputConstants.KEY_J, 10);
+		check("Mark 42 walks off on its own", sentry() != null && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
+		shot("46a_remote_out");
+		view(CameraType.FIRST_PERSON, 90, 12); // west
+		double x = sentry().getX();
+		tap(InputConstants.KEY_J, 50);
+		shot("46b_remote_sent");
+		check("it goes where they look (" + (x - sentry().getX()) + ")", x - sentry().getX() > 3);
+		view(CameraType.FIRST_PERSON, 0, 2);
+		golem(60.5, 12);
+		ctx.waitTicks(5);
+		float hp = health();
+		tap(InputConstants.KEY_J, 80);
+		shot("46c_remote_shoots");
+		check("it shoots who they look at (" + (hp - health()) + ")", health() < hp);
+		clearTargets();
+		tap(InputConstants.KEY_B, 120);
+		check("called, it comes back onto them", sentry() == null && test(p -> {
+			for (SuitPiece piece : SuitPiece.values()) if (!p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase2Suits.MARK_42, piece))) return false;
+			return !p.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false);
+		}));
+	}
+
+	private void mark43() {
+		wear(Phase2Suits.MARK_43, -9, CameraType.FIRST_PERSON);
+		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:stone");
+		ctx.waitTicks(10);
+		check("nothing shows before the scan", !scanned());
+		tap(InputConstants.KEY_N, 8);
+		shot("47_infrared");
+		check("the scan finds the golem behind the wall", scanned());
+		check("the server knows nothing of it", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).stream().noneMatch(g -> g.isCurrentlyGlowing())));
+		ctx.waitTicks(200);
+		check("the scan ends", !scanned());
+		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:air");
+	}
+
+	private boolean scanned() {
+		return ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.IRON_GOLEM) return InfraredScan.shows(e) && mc.shouldEntityAppearGlowing(e);
+			return false;
+		});
+	}
+
+	private void hulkbuster() {
+		wear(Phase2Suits.HULKBUSTER, 0, CameraType.THIRD_PERSON_BACK);
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				var worn = p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+				worn.setDamageValue(piece == SuitPiece.LEGS ? worn.getMaxDamage() * 8 / 10 : 5);
+			}
+		});
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_N, 4);
+		shot("48_spare_module");
+		check("the spare module replaces the worst part only", test(p -> {
+			var legs = p.getItemBySlot(EquipmentSlot.LEGS);
+			return legs.getDamageValue() < legs.getMaxDamage() * 0.35 && p.getItemBySlot(EquipmentSlot.CHEST).getDamageValue() == 5;
+		}));
+		refill();
+		command("time set midnight");
+		command("summon minecraft:zombie 60.5 " + y + " -5 {PersistenceRequired:1b}");
+		for (int i = 0; i < 40 && !hunted(); i++) ctx.waitTicks(1);
+		tap(InputConstants.KEY_H, 6);
+		shot("49_sleeping_gas");
+		List<Double> from = where();
+		ctx.waitTicks(60);
+		List<Double> to = where();
+		check("the gas puts the zombie to sleep", !from.isEmpty() && from.size() == to.size() && Math.abs(from.getFirst() - to.getFirst()) < 0.3);
+		command("kill @e[type=minecraft:zombie]");
+		command("time set noon");
+	}
+
+	private List<Double> where() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.ZOMBIE, e -> true).stream().map(Mob::getZ).toList());
+	}
+}

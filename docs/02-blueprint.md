@@ -108,6 +108,39 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 
 \* vol : double espace, ou touche UTILITY.
 
+**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), vol (V) et unibeam (Z), sauf les Mark I, II et V. B reste libre : il sert à appeler ou retirer l'armure.
+
+| Armure | G | N | H | J | Traits |
+|---|---|---|---|---|---|
+| Mark I | roquette, une à la fois | | | | coups dans le dos × 1,5 |
+| Mark II | | | | | givre au-dessus de y 200, les propulseurs lâchent jusqu'à y 160 |
+| Mark III | canons d'épaule (3 cibles) | leurres | missile de poignet | | |
+| Mark IV | canons d'épaule | leurres | missile de poignet | casque | marche + 12 % |
+| Mark V | | | | | la plus fragile |
+| Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | respire et travaille sous l'eau |
+| Mark VII | micro-missiles | | lasers rechargeables | | stable quand elle tire en vol, vol 40 % moins coûteux |
+| Mark VIII | micro-missiles | leurres | lasers | canons d'épaule | VII + vol et marche plus rapides |
+| Mark IX | micro-missiles | propulseurs latéraux | lasers | leurres | |
+| Mark X | micro-missiles | répulseurs de flanc | lasers | leurres | la plus rapide en vol |
+| Mark 42 | micro-missiles | | | pilotage à distance | |
+| Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | sentinelle (B) |
+| Hulkbuster | `jackhammer` | module de rechange | gaz soporifique | | |
+
+- Avant la Mark VII, tirer des paumes en vol fait reculer (`IronManAbilities.recoil`).
+- `HeavyMissile` : roquette, missile de poignet, grenade, antibunker. Aucun n'abîme les blocs.
+- Entre joueurs, chaque arme a sa part de dégâts ; essai `tools/duo/run.sh 0 arsenal` (compétences au maximum, cible sans armure).
+- Le scanner n'existe que sur l'écran de celui qui scanne ; un agent camouflé n'y apparaît pas.
+- Le pilotage à distance se fait par ordres (aller là, tirer sur lui), pas par une caméra dans l'armure.
+- Essai solo : `MCU_SHOWCASE=arsenal`, avec `MCU_PART=weapons|defences|flight|late` pour une seule partie.
+
+**Animations et lumières** (client seulement)
+- `anim/Gesture` : un geste par capacité, choisi par son identifiant. `anim/BodyAnim` y amène le corps en douceur, penche le joueur en vol et repère les pièces d'armure qui viennent d'être mises. Une nouvelle capacité = une ligne dans `Gesture`.
+- `HumanoidModelMixin` applique la pose au joueur et à ses pièces d'armure, qui recalculent chacune la leur.
+- Appel à distance : bras écartés tant qu'une pièce arrive, pièce qui s'aligne sur le corps (`FlyingSuitPieceRenderer`), se referme chauffée à blanc (`SuitArmorRenderer`), puis allumage (`SuitUpFx`).
+- `ThrusterFx` : jets des bottes, et des paumes avant la Mark VII. L'attachement `hero_flight` dit aux autres joueurs qui vole.
+- `DynamicLights.flash` éclaire le décor quelques ticks : tirs, impacts, explosions.
+- Essais filmés à deux joueurs : `tools/duo/run.sh 0.075 motion` et `suitup`.
+
 **Crafts** : le plastron et les bottes de la **Mark II** et de la **Mark III** consomment respectivement le **harnais** et les **bottes du prototype**. Le Réacteur Arc est le point d'entrée (il débloque la voie Iron Man, nécessaire pour la station et les répulseurs).
 Chaque pièce des Mark IV, VI et VII se fabrique à partir de la pièce précédente (III → IV → VI → VII → VIII → IX → X). La Mark V est à part : titane et pistons.
 
@@ -176,7 +209,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Agent (`agent`) | insigne du S.H.I.E.L.D. (fabriqué) | morsure R, grappin V, furtivité H |
 | Orbe / Pierre du Pouvoir | caveau de Morag (plages, marais) | onde de pouvoir G |
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
-| Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire ou un porte-armure |
+| Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, un porte-armure ou l'armure partie seule (J) |
 | Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
 | Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 attend dans l'inventaire et se remet seule au retrait. Taille ×1,65, 20 points de vie de plus, `jackhammer` (G) maintenu |
 

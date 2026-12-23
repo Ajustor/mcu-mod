@@ -89,6 +89,9 @@ public final class Phase2Module implements PhaseModule {
 			player.setAttached(McuAttachments.RESOURCES, pool.setEnabled(ResourceType.MYSTIC_MANA, mystic));
 		}
 		Hulkbuster.update(player);
+		if (player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) && Hulkbuster.wearsAll(player, Phase2Suits.MARK_42)) {
+			player.setAttached(McuAttachments.REMOTE_SUIT, false);
+		}
 		AgentAbilities.update(player, Phase1SuitRules.PERIOD);
 		StoneAbilities.update(player, Phase1SuitRules.PERIOD);
 		MirrorDimension.update(player);

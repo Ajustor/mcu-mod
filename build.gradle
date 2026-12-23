@@ -66,6 +66,7 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	environment "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
 	// Optional single scene (shield, mark3...); read through a provider so the configuration cache notices changes.
 	environment "MCU_SHOWCASE", providers.environmentVariable("MCU_SHOWCASE").getOrElse("")
+	environment "MCU_PART", providers.environmentVariable("MCU_PART").getOrElse("")
 	// MCU_GRAPHICS=vulkan (or opengl) forces the graphics backend.
 	def graphics = providers.environmentVariable("MCU_GRAPHICS").getOrElse("")
 	if (graphics) args "--graphicsBackend", graphics

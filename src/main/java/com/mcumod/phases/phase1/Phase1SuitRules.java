@@ -7,6 +7,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroStats;
+import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.Worthiness;
@@ -56,6 +57,7 @@ public final class Phase1SuitRules {
 			HulkAbilities.update(player, PERIOD);
 			Worthiness.enforce(player);
 			HeroStats.update(player);
+			SuitTraits.update(player);
 		}
 	}
 

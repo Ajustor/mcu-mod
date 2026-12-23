@@ -32,6 +32,9 @@ public class FlyingSuitPiece extends Entity {
 
 	private static final EntityDataAccessor<ItemStack> STACK =
 			SynchedEntityData.defineId(FlyingSuitPiece.class, EntityDataSerializers.ITEM_STACK);
+	/** Entity id of the player it is about to dress, or -1. */
+	private static final EntityDataAccessor<Integer> WEARER =
+			SynchedEntityData.defineId(FlyingSuitPiece.class, EntityDataSerializers.INT);
 	private static final int MAX_TICKS = 200;
 	private static final double SPEED = 1.3;
 
@@ -52,6 +55,7 @@ public class FlyingSuitPiece extends Entity {
 		piece.equip = equip;
 		piece.delay = delay;
 		piece.entityData.set(STACK, stack.copy());
+		piece.entityData.set(WEARER, equip ? owner.getId() : -1);
 		piece.snapTo(from);
 		piece.setDeltaMovement(velocity);
 		level.addFreshEntity(piece);
@@ -67,6 +71,10 @@ public class FlyingSuitPiece extends Entity {
 		return equip && player.getUUID().equals(owner);
 	}
 
+	public int wearerId() {
+		return entityData.get(WEARER);
+	}
+
 	public ItemStack getItem() {
 		return entityData.get(STACK);
 	}
@@ -78,6 +86,7 @@ public class FlyingSuitPiece extends Entity {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(STACK, ItemStack.EMPTY);
+		builder.define(WEARER, -1);
 	}
 
 	@Override
@@ -103,6 +112,7 @@ public class FlyingSuitPiece extends Entity {
 			arrive((ServerLevel) target.level(), target);
 			return;
 		}
+		entityData.set(WEARER, equip ? target.getId() : -1); // they may have reconnected or respawned
 		if (tickCount <= delay) {
 			setPos(position().add(getDeltaMovement()));
 			setDeltaMovement(getDeltaMovement().scale(0.85));
