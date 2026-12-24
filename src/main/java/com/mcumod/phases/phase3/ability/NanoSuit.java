@@ -198,7 +198,7 @@ public final class NanoSuit {
 	/** Held up, it stops everything from the front and pays for it in nanites. */
 	private static final class Shield extends PlayerAbility.Channeled {
 		Shield() {
-			super(Weapon.SHIELD.id, IronManAbilities.PATH, nanites(3f, 0f, 15), nanites(0.2f, 0f, 0), 0, 400);
+			super(Weapon.SHIELD.id, IronManAbilities.PATH, nanites(3f, 0f, 15), nanites(0.2f, 0f, 0), 0);
 		}
 
 		@Override

@@ -117,7 +117,7 @@ public final class IronManAbilities {
 	/** Mark I: a held jet of burning fuel. */
 	private static final class Flamethrower extends PlayerAbility.Channeled {
 		Flamethrower() {
-			super(FLAMETHROWER, PATH, arc(20f, 0f, 20), arc(4f, 0.9f, 0), 0, 100);
+			super(FLAMETHROWER, PATH, arc(20f, 0f, 20), arc(4f, 0.9f, 0), 0);
 		}
 
 		@Override
@@ -187,10 +187,10 @@ public final class IronManAbilities {
 		}
 	}
 
-	/** Chest beam: 1.25 s of charge, then up to 2 s of a beam piercing everything. */
+	/** Chest beam: 1.25 s of charge, then a beam piercing everything for as long as it is held. */
 	private static final class Unibeam extends PlayerAbility.Channeled {
 		Unibeam() {
-			super(UNIBEAM, PATH, arc(60f, 5f, 200), arc(7f, 0.9f, 0), 25, 65);
+			super(UNIBEAM, PATH, arc(60f, 5f, 200), arc(7f, 0.9f, 0), 25);
 		}
 
 		@Override

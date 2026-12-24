@@ -9,8 +9,10 @@ public interface ChanneledAbility extends Ability {
 	/** Per-tick cost ({@code cooldownTicks} ignored); {@link #cost()}'s cooldown restarts when the channel ends. */
 	AbilityCost upkeep();
 
-	/** The channel stops by itself after this many ticks. */
-	int maxTicks();
+	/** Incantations stop by themselves after this many ticks. Others last until the key is let go or there is nothing left to pay with. */
+	default int maxTicks() {
+		return Integer.MAX_VALUE;
+	}
 
 	/** Ticks of charge before it takes effect; shown on the HUD. Releasing earlier cancels it. */
 	default int chargeTicks() {

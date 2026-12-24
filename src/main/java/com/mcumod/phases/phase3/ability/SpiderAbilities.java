@@ -251,7 +251,7 @@ public final class SpiderAbilities {
 	/** Held: hangs from a web and swings. Letting go at the right moment throws one ahead. */
 	private static final class Swing extends PlayerAbility.Channeled {
 		Swing() {
-			super(SWING, PATH, stamina(4f, 3), new AbilityCost(ResourceType.STAMINA, 0.15f, 0f, 0), 0, 600);
+			super(SWING, PATH, stamina(4f, 3), new AbilityCost(ResourceType.STAMINA, 0.15f, 0f, 0), 0);
 		}
 
 		@Override

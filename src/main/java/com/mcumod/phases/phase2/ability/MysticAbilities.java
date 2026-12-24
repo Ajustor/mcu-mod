@@ -159,7 +159,7 @@ public final class MysticAbilities {
 	/** Hold: discs of runes in front of both hands. Hits from the front cost mana instead of health. */
 	private static final class Mandala extends PlayerAbility.Channeled {
 		Mandala() {
-			super(MANDALA, PATH, mana(8f, 15), mana(0.9f, 0), 0, 400);
+			super(MANDALA, PATH, mana(8f, 15), mana(0.9f, 0), 0);
 		}
 
 		@Override

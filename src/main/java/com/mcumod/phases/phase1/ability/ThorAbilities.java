@@ -196,7 +196,7 @@ public final class ThorAbilities {
 		private static final double RADIUS = 18;
 
 		Storm() {
-			super(STORM, PATH, stamina(30f, 400), stamina(0.9f, 0), 20, 90);
+			super(STORM, PATH, stamina(30f, 400), stamina(0.9f, 0), 20);
 		}
 
 		@Override

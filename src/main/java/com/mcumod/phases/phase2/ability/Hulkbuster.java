@@ -65,7 +65,7 @@ public final class Hulkbuster {
 	/** Held: one blow after another, each hand in turn. */
 	static final class Jackhammer extends PlayerAbility.Channeled {
 		Jackhammer() {
-			super(JACKHAMMER, IronManAbilities.PATH, cost(60f, 6f, 120), cost(4f, 0.8f, 0), 0, 50);
+			super(JACKHAMMER, IronManAbilities.PATH, cost(60f, 6f, 120), cost(4f, 0.8f, 0), 0);
 		}
 
 		private static AbilityCost cost(float energy, float heat, int cooldown) {

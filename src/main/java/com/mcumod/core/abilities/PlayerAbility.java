@@ -55,6 +55,11 @@ public abstract class PlayerAbility implements Ability {
 		private final int chargeTicks;
 		private final int maxTicks;
 
+		/** Lasts as long as the key is held and the upkeep can be paid. */
+		protected Channeled(AbilityId id, String path, AbilityCost cost, AbilityCost upkeep, int chargeTicks) {
+			this(id, path, cost, upkeep, chargeTicks, Integer.MAX_VALUE);
+		}
+
 		protected Channeled(AbilityId id, String path, AbilityCost cost, AbilityCost upkeep, int chargeTicks, int maxTicks) {
 			super(id, path, cost);
 			this.upkeep = upkeep;

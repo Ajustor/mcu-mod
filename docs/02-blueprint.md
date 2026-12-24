@@ -74,6 +74,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ResourceType` | Jauge déclarée par **id texte** (`arc_energy`, `stamina`, `overheat`, `mystic_mana`). Extensible : une phase peut en enregistrer d'autres. `MYSTIC_MANA` est enregistré mais `activeByDefault = false`. |
 | `ResourcePool` | Record immuable `values{id→float}` + `enabled{id}`. Les ids inconnus sont conservés (une sauvegarde v2 rouverte en v1 ne perd rien). `tick(n)` régénère par lots. |
 | `CooldownTracker` | `id → gameTime de disponibilité`. Pas de décompte par tick → pas de synchro pendant le refroidissement. |
+| `ChannelTracker` | Pouvoirs maintenus : actifs tant que la touche est enfoncée et que l'énergie suffit, sans durée maximale. La surchauffe ne les coupe pas, elle empêche de les relancer. Seules les incantations (portail, Miroir, Bifrost) finissent d'elles-mêmes ; leur touche doit alors être relâchée. |
 | `CastPipeline` | 1) prérequis → 2) ressources/surchauffe/cooldown (sans rien consommer) → 3) `execute` serveur → 4) commit coûts + cooldown + `emitCastEvent`. Un échec d'exécution ne coûte rien. |
 | `InputRouter` / `AbilityProvider` | Slot générique (`PRIMARY/SECONDARY/UTILITY/ULTIMATE`) → ability selon l'équipement. Priorité : une phase ultérieure peut surcharger une précédente. |
 | `BarrierComponent` | Garde directionnelle (cône) ou sphérique ; réduction + coût par coup. Bouclier v1 → mandalas v2. |
@@ -166,7 +167,7 @@ Chaque pièce des Mark IV, VI et VII se fabrique à partir de la pièce précéd
 - Le pod traverse les blocs : il arrive aussi sous un toit. Modèles : `tools/gen_carriers.py`.
 - Un porte-armure ne se range pas tant que des pièces sont en route.
 - Les pièces de la Hulkbuster ne s'enfilent pas à la main : seule la balise le fait, sur une Mark 43 complète. Celles de la Mark 50 non plus : son boîtier vide les prend dans l'inventaire (B ou clic droit), puis les pose.
-- Entre joueurs, les micro-missiles font 25 % de leurs dégâts et `jackhammer` 15 %, soit environ la moitié de la vie pour une utilisation complète : ils visent ou répètent trop bien pour un seul adversaire.
+- Entre joueurs, les micro-missiles font 25 % de leurs dégâts et `jackhammer` 15 % : ils visent ou répètent trop bien pour un seul adversaire.
 
 **Réacteur Arc — pose / retrait**
 - *Pose* : clic droit avec l'item « Réacteur Arc » en main → consommé, `HeroProfile.ironMan = true` (persiste à la mort, visible par tous).

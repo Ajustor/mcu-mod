@@ -78,10 +78,10 @@ public final class SoldierAbilities {
 		}
 	}
 
-	/** Hold to run through enemies, up to one second. */
+	/** Hold to run through enemies, until out of breath. */
 	private static final class Charge extends PlayerAbility.Channeled {
 		Charge() {
-			super(CHARGE, PATH, stamina(15f, 60), stamina(1f, 0), 0, 20);
+			super(CHARGE, PATH, stamina(15f, 60), stamina(1f, 0), 0);
 		}
 
 		@Override

@@ -94,7 +94,7 @@ public final class ChannelTracker {
 		AbilityCost upkeep = caster.adjustCost(ability, ability.upkeep());
 		ResourcePool pool = caster.resources();
 		if (upkeep.resource() != null && !pool.canAfford(upkeep.resource(), upkeep.amount())) return false;
-		if (upkeep.heat() > 0 && pool.isSaturated(ResourceType.OVERHEAT)) return false;
+		// Heat does not cut what is held, only what would start next: running out of fuel does.
 		ResourcePool next = pool;
 		if (upkeep.resource() != null) next = next.add(upkeep.resource(), -upkeep.amount());
 		if (upkeep.heat() > 0) next = next.add(ResourceType.OVERHEAT, upkeep.heat());

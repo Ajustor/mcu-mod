@@ -145,6 +145,35 @@ class CastPipelineTest {
 		assertFalse(open[0]);
 	}
 
+	/** The flamethrower: overheating does not cut it, only letting go or an empty tank does. */
+	@Test
+	void heldAbilityLastsUntilReleasedOrOutOfFuel() {
+		AbilityRegistry registry = new AbilityRegistry();
+		AbilityId flames = AbilityId.mcu("test_flames");
+		registry.register(new ChanneledAbility() {
+			@Override public AbilityId id() { return flames; }
+			@Override public AbilityCost cost() { return AbilityCost.free(0); }
+			@Override public AbilityCost upkeep() { return new AbilityCost(ResourceType.ARC_ENERGY, 1f, 1f, 0); }
+			@Override public boolean channelTick(AbilityContext ctx, int elapsed) { return true; }
+		});
+		InputRouter router = new InputRouter(registry);
+		router.register(0, (c, slot) -> Optional.of(new AbilityProvider.Grant(flames, AbilitySource.SUIT, 1)));
+		CastPipeline p = new CastPipeline(registry, router);
+
+		p.castSlot(caster, ActionSlot.PRIMARY);
+		for (int i = 0; i < 900; i++) p.channels().tick(caster);
+		assertTrue(caster.pool.isSaturated(ResourceType.OVERHEAT));
+		assertTrue(p.channels().isChanneling(caster));
+		p.channels().release(caster, ActionSlot.PRIMARY);
+		assertFalse(p.channels().isChanneling(caster));
+
+		p.castSlot(caster, ActionSlot.PRIMARY);
+		for (int i = 0; i < 100; i++) p.channels().tick(caster);
+		assertTrue(p.channels().isChanneling(caster));
+		p.channels().tick(caster);
+		assertFalse(p.channels().isChanneling(caster));
+	}
+
 	@Test
 	void disabledResourceIsRefused() {
 		AbilityRegistry registry = new AbilityRegistry();

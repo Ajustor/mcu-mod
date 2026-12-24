@@ -31,7 +31,7 @@ public final class Phase3SuitWeapons {
 	public static final AbilityId RESCUE = AbilityId.mcu("rescue_thrusters");
 
 	public static final double ANALYSIS_RANGE = 32, RESCUE_RANGE = 24;
-	public static final int ANALYSIS_TICKS = 200, LIFT_TICKS = 40;
+	public static final int ANALYSIS_TICKS = 200;
 	private static final float DEALT = 1.35f, DEALT_PLAYERS = 1.15f, TAKEN = 0.65f, TAKEN_PLAYERS = 0.85f;
 	private static final double HELD_AT = 5, THROW = 1.9;
 
@@ -109,7 +109,7 @@ public final class Phase3SuitWeapons {
 	 */
 	private static final class Rescue extends PlayerAbility.Channeled {
 		Rescue() {
-			super(RESCUE, IronManAbilities.PATH, SuitWeapons.arc(60f, 6f, 120), SuitWeapons.arc(2f, 0.2f, 0), 0, LIFT_TICKS);
+			super(RESCUE, IronManAbilities.PATH, SuitWeapons.arc(60f, 6f, 120), SuitWeapons.arc(2f, 0.2f, 0), 0);
 		}
 
 		@Override

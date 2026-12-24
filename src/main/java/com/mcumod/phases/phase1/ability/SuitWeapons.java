@@ -120,7 +120,7 @@ public final class SuitWeapons {
 	/** Mark III: the guns that pop out of the shoulders, each burst on up to three targets at once. */
 	private static final class ShoulderGuns extends PlayerAbility.Channeled {
 		ShoulderGuns() {
-			super(SHOULDER_GUNS, IronManAbilities.PATH, arc(30f, 4f, 60), arc(3.5f, 0.6f, 0), 0, 60);
+			super(SHOULDER_GUNS, IronManAbilities.PATH, arc(30f, 4f, 60), arc(3.5f, 0.6f, 0), 0);
 		}
 
 		@Override
