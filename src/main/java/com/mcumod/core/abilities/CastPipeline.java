@@ -31,6 +31,7 @@ public final class CastPipeline {
 
 	/** Entry point for key presses: resolves the slot, then casts. */
 	public CastResult castSlot(AbilityCaster caster, ActionSlot slot) {
+		if (channels.isSpent(caster, slot)) return CastResult.ON_COOLDOWN;
 		Optional<AbilityProvider.Grant> grant = router.resolve(caster, slot);
 		if (grant.isEmpty()) return CastResult.UNKNOWN_ABILITY;
 		AbilityProvider.Grant g = grant.get();

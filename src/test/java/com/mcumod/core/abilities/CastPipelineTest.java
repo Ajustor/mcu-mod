@@ -108,6 +108,43 @@ class CastPipelineTest {
 		assertEquals(CastResult.UNKNOWN_ABILITY, pipeline.castSlot(caster, ActionSlot.ULTIMATE));
 	}
 
+	/** The portal: opens after two ticks of holding, and a press next to it closes it. */
+	@Test
+	void keyStillHeldDoesNotUndoWhatItJustDid() {
+		boolean[] open = {false};
+		AbilityRegistry registry = new AbilityRegistry();
+		AbilityId portal = AbilityId.mcu("test_portal");
+		registry.register(new ChanneledAbility() {
+			@Override public AbilityId id() { return portal; }
+			@Override public AbilityCost cost() { return AbilityCost.free(0); }
+			@Override public AbilityCost upkeep() { return AbilityCost.free(0); }
+			@Override public int maxTicks() { return 100; }
+			@Override public boolean endPrevious(AbilityContext ctx) {
+				boolean was = open[0];
+				open[0] = false;
+				return was;
+			}
+			@Override public boolean channelTick(AbilityContext ctx, int elapsed) {
+				open[0] = elapsed >= 2;
+				return !open[0];
+			}
+		});
+		InputRouter router = new InputRouter(registry);
+		router.register(0, (c, slot) -> Optional.of(new AbilityProvider.Grant(portal, AbilitySource.SPELL, 1)));
+		CastPipeline p = new CastPipeline(registry, router);
+
+		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.UTILITY));
+		for (int i = 0; i < 5; i++) {
+			p.channels().tick(caster);
+			assertEquals(CastResult.ON_COOLDOWN, p.castSlot(caster, ActionSlot.UTILITY)); // keyboard repeat
+		}
+		assertTrue(open[0]);
+
+		p.channels().release(caster, ActionSlot.UTILITY);
+		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.UTILITY));
+		assertFalse(open[0]);
+	}
+
 	@Test
 	void disabledResourceIsRefused() {
 		AbilityRegistry registry = new AbilityRegistry();

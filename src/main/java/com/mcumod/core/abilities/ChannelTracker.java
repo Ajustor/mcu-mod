@@ -1,7 +1,9 @@
 package com.mcumod.core.abilities;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Running channels, one per caster at most. Server-side only; nothing is saved (a relog ends the channel). */
 public final class ChannelTracker {
@@ -22,9 +24,19 @@ public final class ChannelTracker {
 	}
 
 	private final Map<Object, Active> active = new HashMap<>();
+	/** Keys still down after their channel ended by itself. */
+	private final Map<Object, Set<ActionSlot>> spent = new HashMap<>();
 
 	public boolean isChanneling(AbilityCaster caster) {
 		return active.containsKey(caster.key());
+	}
+
+	/**
+	 * A key held down keeps sending presses (keyboard repeat). Once its channel is over they mean nothing until it is
+	 * let go: they would close the portal it just opened.
+	 */
+	boolean isSpent(AbilityCaster caster, ActionSlot slot) {
+		return spent.getOrDefault(caster.key(), Set.of()).contains(slot);
 	}
 
 	void begin(ChanneledAbility ability, AbilityContext ctx) {
@@ -49,6 +61,8 @@ public final class ChannelTracker {
 	public void release(AbilityCaster caster, ActionSlot slot) {
 		Active a = active.get(caster.key());
 		if (a != null && a.slot == slot) end(caster);
+		Set<ActionSlot> down = spent.get(caster.key());
+		if (down != null && down.remove(slot) && down.isEmpty()) spent.remove(caster.key());
 	}
 
 	public void hurt(AbilityCaster caster) {
@@ -59,6 +73,7 @@ public final class ChannelTracker {
 	public void end(AbilityCaster caster) {
 		Active a = active.remove(caster.key());
 		if (a == null) return;
+		spent.computeIfAbsent(caster.key(), key -> EnumSet.noneOf(ActionSlot.class)).add(a.slot);
 		a.ability.channelEnd(context(caster, a), a.elapsed);
 		int cooldown = caster.adjustCost(a.ability, a.ability.cost()).cooldownTicks();
 		caster.setCooldowns(caster.cooldowns().start(a.ability.id().toString(), caster.gameTime(), cooldown));
@@ -68,6 +83,7 @@ public final class ChannelTracker {
 	/** The caster left the game: drop the state without side effects. */
 	public void forget(Object key) {
 		active.remove(key);
+		spent.remove(key);
 	}
 
 	private static AbilityContext context(AbilityCaster caster, Active a) {
