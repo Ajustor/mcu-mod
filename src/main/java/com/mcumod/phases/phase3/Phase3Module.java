@@ -1,0 +1,37 @@
+package com.mcumod.phases.phase3;
+
+import com.mcumod.core.phase.ModPhase;
+import com.mcumod.core.phase.PhaseModule;
+import com.mcumod.phases.phase1.Phase1SuitRules;
+import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.Phase3Abilities;
+import com.mcumod.phases.phase3.block.Phase3Blocks;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+
+/** Phase 3 — Civil War to Endgame (mod v3.x). */
+public final class Phase3Module implements PhaseModule {
+
+	@Override
+	public ModPhase phase() {
+		return ModPhase.PHASE_3;
+	}
+
+	@Override
+	public void register() {
+		Phase3Items.bootstrap();
+		Phase3Blocks.bootstrap();
+		Phase3Abilities.register();
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % Phase1SuitRules.PERIOD == 0) server.getPlayerList().getPlayers().forEach(PantherAbilities::update);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase3Items.all()
+				.forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out ->
+				out.accept(new ItemStack(Phase3Blocks.HEART_SHAPED_HERB_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
+	}
+}

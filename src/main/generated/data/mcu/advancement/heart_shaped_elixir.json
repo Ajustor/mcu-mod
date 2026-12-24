@@ -1,0 +1,31 @@
+{
+  "parent": "mcu:heart_shaped_herb",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "item": {
+          "items": "mcu:heart_shaped_elixir"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.heart_shaped_elixir.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:heart_shaped_elixir"
+    },
+    "title": {
+      "translate": "advancements.mcu.heart_shaped_elixir.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.dimension.Ghosts;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,12 @@ public abstract class LivingEntityMixin {
 	private void mcu$stealth(CallbackInfoReturnable<Boolean> cir) {
 		if (((LivingEntity) (Object) this).getAttachedOrElse(McuAttachments.STEALTH, false)
 				|| SuitWeapons.isCovered((LivingEntity) (Object) this)) cir.setReturnValue(false);
+	}
+
+	/** One neither bumps into nor aims at someone who stands in the other world. */
+	@Inject(method = {"isPushable", "isPickable"}, at = @At("HEAD"), cancellable = true)
+	private void mcu$ghost(CallbackInfoReturnable<Boolean> cir) {
+		if (Ghosts.isGhost((LivingEntity) (Object) this)) cir.setReturnValue(false);
 	}
 
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)

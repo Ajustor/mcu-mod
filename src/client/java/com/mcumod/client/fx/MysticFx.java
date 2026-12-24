@@ -25,8 +25,9 @@ public final class MysticFx {
 	public static final int AMBER = 0xFFB12E;
 	public static final int TIME = 0x38E8B0;
 	private static final RenderType MANDALA = RenderTypes.eyes(McuMod.id("textures/entity/mandala.png"));
+	private static final RenderType SHOCK = RenderTypes.eyes(McuMod.id("textures/entity/shock_ring.png"));
 
-	private record Wave(Vec3 center, Vec3 normal, int rgb, double from, double to, long start, int life) {
+	private record Wave(RenderType drawing, Vec3 center, Vec3 normal, int rgb, double from, double to, long start, int life) {
 	}
 
 	private static final List<Wave> WAVES = new ArrayList<>();
@@ -36,8 +37,17 @@ public final class MysticFx {
 
 	/** A mandala growing (or shrinking) between two half sizes while it fades. */
 	public static void wave(Vec3 center, Vec3 normal, int rgb, double from, double to, int life) {
+		add(MANDALA, center, normal, rgb, from, to, life);
+	}
+
+	/** The same with a plain ring: a blast, no magic. */
+	public static void shock(Vec3 center, Vec3 normal, int rgb, double from, double to, int life) {
+		add(SHOCK, center, normal, rgb, from, to, life);
+	}
+
+	private static void add(RenderType drawing, Vec3 center, Vec3 normal, int rgb, double from, double to, int life) {
 		ClientLevel level = Minecraft.getInstance().level;
-		if (level != null) WAVES.add(new Wave(center, normal, rgb, from, to, level.getGameTime(), life));
+		if (level != null) WAVES.add(new Wave(drawing, center, normal, rgb, from, to, level.getGameTime(), life));
 	}
 
 	public static void register() {
@@ -75,7 +85,7 @@ public final class MysticFx {
 		for (Wave w : WAVES) {
 			float age = Math.clamp((now - w.start) / w.life, 0f, 1f);
 			double size = w.from + (w.to - w.from) * (1 - (1 - age) * (1 - age));
-			RuneDisc.submit(out, pose, MANDALA, w.center.subtract(camera), w.normal, size, age * 2, RuneDisc.argb(w.rgb, 1f - age));
+			RuneDisc.submit(out, pose, w.drawing, w.center.subtract(camera), w.normal, size, age * 2, RuneDisc.argb(w.rgb, 1f - age));
 		}
 	}
 

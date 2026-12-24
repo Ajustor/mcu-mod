@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:heart_shaped_herb",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:black_panther_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.black_panther.description"
+    },
+    "icon": {
+      "id": "mcu:black_panther_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.black_panther.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

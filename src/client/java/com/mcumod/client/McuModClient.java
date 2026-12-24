@@ -55,6 +55,7 @@ public final class McuModClient implements ClientModInitializer {
 		HulkLayer.register();
 		HeroHud.register();
 		Phase2Client.register();
+		Phase3Client.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();
 		ChannelFx.register();

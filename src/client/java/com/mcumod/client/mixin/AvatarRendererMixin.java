@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.dimension.Ghosts;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import com.mcumod.client.render.SuitArmorRenderer;
@@ -44,6 +45,8 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.BULK, bulk);
 		state.setData(McuRenderData.HULK, bulk >= HulkLayer.SKIN);
 		if (bulk > 0f && bulk < 1f) state.scale = 1f + HulkAbilities.SIZE * bulk; // smoother than what the server tells each tick
+		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity));
+		state.setData(McuRenderData.KINETIC, entity.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false));
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);

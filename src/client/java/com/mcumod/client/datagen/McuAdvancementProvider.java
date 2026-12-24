@@ -7,6 +7,9 @@ import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.block.Phase3Blocks;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
@@ -71,6 +74,9 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("gamma", serum, Phase1Items.GAMMA_SERUM, AdvancementType.GOAL, drank(Phase1Items.GAMMA_SERUM));
 		AdvancementHolder mjolnir = add("mjolnir", root, Phase1Items.MJOLNIR, AdvancementType.GOAL, has(Phase1Items.MJOLNIR));
 		task("asgardian", mjolnir, Phase1Items.piece(Costumes.ASGARDIAN, SuitPiece.CHEST));
+		AdvancementHolder herb = task("heart_shaped_herb", vibranium, Phase3Blocks.HEART_SHAPED_HERB_ITEM);
+		add("heart_shaped_elixir", herb, Phase3Items.HEART_SHAPED_ELIXIR, AdvancementType.GOAL, drank(Phase3Items.HEART_SHAPED_ELIXIR));
+		task("black_panther", herb, Phase1Items.piece(Phase3Suits.BLACK_PANTHER, SuitPiece.CHEST));
 		add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
 
 		AdvancementHolder mark42 = task("mark42", mark7, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));

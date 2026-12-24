@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:heart_shaped_herb"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.heart_shaped_herb.description"
+    },
+    "icon": {
+      "id": "mcu:heart_shaped_herb"
+    },
+    "title": {
+      "translate": "advancements.mcu.heart_shaped_herb.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

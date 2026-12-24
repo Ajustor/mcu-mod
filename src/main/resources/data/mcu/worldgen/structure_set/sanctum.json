@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1046874156,
+    "separation": 5,
+    "spacing": 16
+  },
+  "structures": [
+    {
+      "structure": "mcu:sanctum",
+      "weight": 1
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase1.world;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.RuinStructure;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
@@ -10,7 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -25,6 +25,7 @@ public final class Phase1Features {
 	}
 
 	public static void register() {
+		RuinStructure.bootstrap();
 		type("mjolnir_crater", MjolnirCraterFeature.CODEC);
 		type("vibranium_meteorite", VibraniumMeteoriteFeature.CODEC);
 		type("tesseract_shrine", TesseractShrineFeature.CODEC);
@@ -36,12 +37,6 @@ public final class Phase1Features {
 		BiomeModifications.addFeature(BiomeSelectors.tag(BiomeTags.IS_MOUNTAIN), Decoration.UNDERGROUND_ORES, placed("ore_titanium_mountain"));
 		var wakanda = BiomeSelectors.tag(BiomeTags.IS_SAVANNA).or(BiomeSelectors.tag(BiomeTags.IS_JUNGLE));
 		BiomeModifications.addFeature(wakanda, Decoration.UNDERGROUND_ORES, placed("ore_vibranium"));
-		BiomeModifications.addFeature(wakanda, Decoration.SURFACE_STRUCTURES, placed("vibranium_meteorite"));
-		// New Mexico desert for the hammer, cold Norway for the cube.
-		BiomeModifications.addFeature(BiomeSelectors.tag(BiomeTags.IS_BADLANDS)
-				.or(BiomeSelectors.includeByKey(Biomes.DESERT, Biomes.PLAINS)), Decoration.SURFACE_STRUCTURES, placed("mjolnir_crater"));
-		BiomeModifications.addFeature(BiomeSelectors.tag(BiomeTags.IS_TAIGA)
-				.or(BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS)), Decoration.SURFACE_STRUCTURES, placed("tesseract_shrine"));
 	}
 
 	private static void type(String name, MapCodec<? extends Feature> codec) {

@@ -2,6 +2,7 @@
 86c6421e7ea8242787a55bad334f996ab2423c45 data/mcu/loot_table/blocks/armor_gantry.json
 f85dc71ea28a1efb3061f8732356bb7fcd06cd10 data/mcu/loot_table/blocks/deepslate_palladium_ore.json
 067cd641acfdbb57167e3d4f8df9116dde35af7c data/mcu/loot_table/blocks/deepslate_titanium_ore.json
+3a7cbf742b435dc8eb00f601a14d922e328b2106 data/mcu/loot_table/blocks/heart_shaped_herb.json
 d1de3c67f9a40a9d269d4ba6448bc36b4dada1c1 data/mcu/loot_table/blocks/palladium_ore.json
 6bf78184aeb4adaf7618de46d2ce33eb61307ab7 data/mcu/loot_table/blocks/tesseract.json
 c6af80b396f9caa85af17997e9ce5632b94622a6 data/mcu/loot_table/blocks/titanium_ore.json

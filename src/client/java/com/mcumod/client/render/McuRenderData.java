@@ -19,11 +19,14 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Boolean> HULK = RenderStateDataKey.create(() -> "mcu:hulk");
 	/** How much of the Hulk they are, 0 to 1, while transforming too. */
 	public static final RenderStateDataKey<Float> BULK = RenderStateDataKey.create(() -> "mcu:bulk");
+	/** Seen from the Mirror Dimension, while they are in the real world. */
+	public static final RenderStateDataKey<Boolean> GHOST = RenderStateDataKey.create(() -> "mcu:ghost");
 	/** The Cloak of Levitation on the back. */
 	public static final RenderStateDataKey<Boolean> CLOAK = RenderStateDataKey.create(() -> "mcu:cloak");
-	/** Mark IV with its helmet taken off. */
 	/** 1 closed, 0 open. */
 	public static final RenderStateDataKey<Float> HELMET = RenderStateDataKey.create(() -> "mcu:helmet");
+	/** Energy kept by the vibranium suit, 0 to 1: its veins glow that much. */
+	public static final RenderStateDataKey<Float> KINETIC = RenderStateDataKey.create(() -> "mcu:kinetic");
 	/** Gestures, leaning, and how far each piece of a suit has closed. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Frame> BODY = RenderStateDataKey.create(() -> "mcu:body");
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");

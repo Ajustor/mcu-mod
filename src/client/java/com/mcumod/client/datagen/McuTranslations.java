@@ -55,6 +55,28 @@ final class McuTranslations {
 		phase2Content();
 		phase2Skills();
 		phase2Advancements();
+		panther();
+	}
+
+	private static void panther() {
+		path("panther", "Black Panther", "Black Panther");
+		block("heart_shaped_herb", "Heart-Shaped Herb", "Herbe-cœur");
+		item("heart_shaped_elixir", "Heart-Shaped Herb Elixir", "Élixir d'herbe-cœur");
+		item("black_panther_helmet", "Black Panther Mask", "Masque de Black Panther");
+		item("black_panther_chestplate", "Black Panther Vibranium Suit", "Combinaison en vibranium de Black Panther");
+		item("black_panther_leggings", "Black Panther Leggings", "Jambières de Black Panther");
+		item("black_panther_boots", "Black Panther Boots", "Bottes de Black Panther");
+		add("message.mcu.kinetic_full", "The suit is fully charged", "La combinaison est chargée à bloc");
+		skill("panther_claws", "Vibranium Claws", "Griffes en vibranium", "Slashes up to three enemies in front. Needs the suit", "Lacère jusqu'à trois ennemis devant vous. Demande la combinaison");
+		skill("kinetic_burst", "Kinetic Burst", "Onde cinétique", "Lets out the energy of every blow and fall the suit took", "Libère l'énergie de tous les coups et des chutes encaissés par la combinaison");
+		skill("panther_pounce", "Pounce", "Bond de panthère", "Leaps where you look, off the ground or a wall, and strikes on landing", "Bondit où vous regardez, depuis le sol ou un mur, et frappe à l'arrivée");
+		skill("panther_sight", "Night Hunt", "Chasse nocturne", "See in the dark for thirty seconds, and prey through walls for ten", "Voir dans le noir trente secondes, et les proies à travers les murs dix secondes");
+		skill("vibranium_weave", "Vibranium Weave", "Tissage de vibranium", "+20% energy kept per rank", "+20 % d'énergie retenue par rang");
+		skill("panther_strength", "Strength of the Panther", "Force de la panthère", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("panther_grace", "Grace of the Panther", "Grâce de la panthère", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		advancement("heart_shaped_herb", "Gift of Bast", "Le don de Bast", "Pick a heart-shaped herb beside a vibranium meteorite", "Cueillez une herbe-cœur près d'une météorite de vibranium");
+		advancement("heart_shaped_elixir", "The Ancestral Plane", "Le plan ancestral", "Drink the elixir of the Black Panther", "Buvez l'élixir de la Panthère noire");
+		advancement("black_panther", "Wakanda Forever", "Wakanda pour toujours", "Weave the vibranium suit", "Tissez la combinaison en vibranium");
 	}
 
 	private static void interfaceTexts() {
@@ -320,6 +342,8 @@ final class McuTranslations {
 		add("dimension.mcu.minecraft.the_end", "The End", "End");
 		add("message.mcu.no_mark", "Choose a destination first", "Choisissez d'abord une destination");
 		add("message.mcu.portal_too_close", "Look further away", "Regardez plus loin");
+		add("message.mcu.only_a_reflection", "It is only a reflection", "Ce n'est qu'un reflet");
+		add("message.mcu.mirror_guest", "The Mirror Dimension: /mcu return to go back", "Dimension Miroir : /mcu return pour rentrer");
 		add("message.mcu.mirror_shattered", "The Mirror Dimension throws you out", "La Dimension Miroir vous rejette");
 		add("message.mcu.stone_burns", "The stone is tearing you apart! Seal it in a containment orb", "La pierre vous consume ! Enfermez-la dans une orbe de confinement");
 		add("message.mcu.no_suit", "No suit answers", "Aucune armure ne répond");
@@ -341,7 +365,7 @@ final class McuTranslations {
 		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; crouch: to the chosen destination. Press next to it to close it", "Maintenir : portail vers le point visé ; accroupi : vers la destination choisie. Appuyer à côté pour le fermer");
 		skill("sling_mark", "Destinations", "Destinations", "Your remembered places: save, name and choose where crouching portals lead", "Vos lieux mémorisés : enregistrer, nommer et choisir où mènent vos portails accroupis");
 		skill("portal_coordinates", "Cosmic Coordinates", "Coordonnées cosmiques", "Portals to any coordinates, in any dimension. The further, the more mana", "Des portails vers n'importe quelles coordonnées, dans toute dimension. Plus c'est loin, plus cela coûte de mana");
-		skill("mirror_dimension", "Mirror Dimension", "Dimension Miroir", "Hold: enter, taking nearby monsters along. Press again to leave", "Maintenir : y entrer, avec les monstres proches. Appuyer de nouveau pour en sortir");
+		skill("mirror_dimension", "Mirror Dimension", "Dimension Miroir", "Hold: enter a lasting parallel world, unseen from the real one. Press again to leave where you stand", "Maintenir : entrer dans un monde parallèle durable, invisible depuis le vrai. Appuyer de nouveau pour en sortir là où vous êtes");
 		skill("spell_weaving", "Spell Weaving", "Tissage de sorts", "1: shield then bolt = nova. 2: whip, whip, bolt = Crimson Bands", "1 : bouclier puis trait = nova. 2 : fouet, fouet, trait = Bandes cramoisies");
 		skill("rune_nova", "Rune Nova", "Nova runique", "The shield bursts outwards", "Le bouclier éclate vers l'extérieur");
 		skill("crimson_bands", "Crimson Bands of Cyttorak", "Bandes cramoisies de Cyttorak", "Binds everyone in front of you", "Entrave tout le monde devant vous");

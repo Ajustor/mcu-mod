@@ -1,6 +1,9 @@
 package com.mcumod.client.render;
 
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.core.attachment.McuAttachments;
+import net.minecraft.client.Minecraft;
 import com.mojang.math.Axis;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
@@ -48,11 +51,14 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private final Map<SuitPart, HumanoidModel<HumanoidRenderState>> parts = new EnumMap<>(SuitPart.class);
 	private final Identifier texture;
 	private final RenderType emissive;
+	/** Its lamps are veins that light up with the energy kept (Black Panther), not eyes and repulsors always on. */
+	private final boolean veins;
 
 	private SuitArmorRenderer(SuitDefinition suit, EntityRendererProvider.Context context) {
 		String suitId = suit.id();
 		this.texture = McuMod.id("textures/entity/suit/" + suitId + ".png");
 		this.emissive = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/suit/" + suitId + "_emissive.png"));
+		this.veins = suit == Phase3Suits.BLACK_PANTHER;
 		for (SuitPiece piece : suit.pieces()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			models.put(slot, new HumanoidModel<>(context.bakeLayer(layer(suitId, slot))));
@@ -113,7 +119,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		sleeve.loadPose(arm.storePose());
 		int overlay = closed < 1f ? flash(1f - closed) : OverlayTexture.NO_OVERLAY;
 		collector.submitModelPart(sleeve, pose, RenderTypes.entityCutout(texture), light, overlay, null);
-		collector.order(1).submitModelPart(sleeve, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+		int lit = -1;
+		if (veins) { // the hand on the screen is always one's own
+			var me = Minecraft.getInstance().player;
+			lit = lit(me == null ? 0f : me.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
+			if (lit == 0) return;
+		}
+		collector.order(1).submitModelPart(sleeve, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, lit);
 	}
 
 	/** The Cloak of Levitation on somebody's back, their chest being free for something else. */
@@ -141,7 +153,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		pose.scale(-1f, -1f, 1f);
 		pose.translate(0f, -1.501f, 0f);
 		collector.submitModel(model, still, pose, RenderTypes.entityCutout(texture), light, OverlayTexture.NO_OVERLAY, 0);
-		collector.order(1).submitModel(model, still, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+		if (!veins) collector.order(1).submitModel(model, still, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		pose.popPose();
 	}
 
@@ -197,10 +209,22 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		RenderType solid = stack.hasFoil() ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.entityCutout(texture);
 		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, solid,
 				closed < 0.6f ? LightCoordsUtil.FULL_BRIGHT : light, overlay, state.outlineColor);
+		int lit = veins ? lit(state.getDataOrDefault(McuRenderData.KINETIC, 0f)) : -1;
+		if (lit == 0) {
+			pose.popPose();
+			return;
+		}
 		// Lamps flicker before they stay on.
 		if (closed >= 1f || (int) (closed * 9) % 3 == 2) ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, emissive,
-				LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+				LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, lit, null, 0);
 		pose.popPose();
+	}
+
+	/** White, as opaque as the suit is charged; 0 when there is nothing to draw. */
+	private static int lit(float charge) {
+		if (charge <= 0f) return 0;
+		float beat = 0.88f + 0.12f * (float) Math.sin(System.nanoTime() / 1.6e8);
+		return Math.max(1, Math.round(255 * Math.min(1f, 0.25f + 0.75f * charge) * beat)) << 24 | 0xFFFFFF;
 	}
 
 	private static int flash(float strength) {

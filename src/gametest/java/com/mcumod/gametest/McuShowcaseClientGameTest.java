@@ -124,6 +124,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new Phase2Scenes(ctx, sp, ground).liveView();
 				return;
 			}
+			if ("panther".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase3Scenes(ctx, sp, ground).panther();
+				return;
+			}
 			if ("gear2".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase2Scenes(ctx, sp, ground).gear();
 				return;

@@ -1,9 +1,10 @@
 package com.mcumod.core.attachment;
 
 import com.mcumod.McuMod;
-import com.mcumod.core.dimension.ReturnAnchor;
+import com.mcumod.core.dimension.OwnBlocks;
 import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
+import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourcePool;
@@ -66,9 +67,13 @@ public final class McuAttachments {
 					.persistent(SuitLock.CODEC)
 					.initializer(() -> SuitLock.NONE));
 
-	/** Way back from the Mirror Dimension, for players and the mobs dragged along. Saved, server-only. */
-	public static final AttachmentType<ReturnAnchor> MIRROR_ANCHOR = AttachmentRegistry.create(McuMod.id("mirror_anchor"),
-			b -> b.persistent(ReturnAnchor.CODEC));
+	/** Monsters dragged into the Mirror Dimension: they come back with the last player. Saved, server-only. */
+	public static final AttachmentType<Boolean> MIRROR_GUEST = AttachmentRegistry.create(McuMod.id("mirror_guest"),
+			b -> b.persistent(Codec.BOOL));
+
+	/** On chunks of the Mirror Dimension: what is no longer a reflection. Saved, server-only. */
+	public static final AttachmentType<OwnBlocks> OWN_BLOCKS = AttachmentRegistry.create(McuMod.id("own_blocks"),
+			b -> b.persistent(OwnBlocks.CODEC));
 
 	/** A sorcerer's portal destinations. Survive death, only they know them. */
 	public static final AttachmentType<Destinations> DESTINATIONS = AttachmentRegistry.create(McuMod.id("destinations"),
@@ -120,6 +125,10 @@ public final class McuAttachments {
 	/** What a suitcase suit, a pod suit or the Hulkbuster was put on over, by piece. It takes no room in the inventory. Saved, server-only. */
 	public static final AttachmentType<GearContents> UNDER_SUIT = AttachmentRegistry.create(McuMod.id("under_suit"),
 			b -> b.persistent(GearContents.CODEC).copyOnDeath());
+
+	/** How much the vibranium suit is charged, 0 to 10. Synced to everyone, who must see it glow. Never saved. */
+	public static final AttachmentType<Integer> KINETIC_GLOW = AttachmentRegistry.create(McuMod.id("kinetic_glow"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {

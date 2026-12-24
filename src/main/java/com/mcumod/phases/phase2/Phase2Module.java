@@ -31,24 +31,17 @@ import com.mcumod.phases.phase2.world.MoragVaultFeature;
 import com.mcumod.phases.phase2.world.SanctumFeature;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.serialization.MapCodec;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
 /** Phase 2 — Expansion, magic, portals and threats (mod v2.x). */
@@ -113,17 +106,9 @@ public final class Phase2Module implements PhaseModule {
 		type("sanctum", SanctumFeature.CODEC);
 		type("morag_vault", MoragVaultFeature.CODEC);
 		type("dark_monolith", DarkMonolithFeature.CODEC);
-		// Himalaya, the shores of a flooded world, and the dark woods.
-		place("sanctum", BiomeSelectors.tag(BiomeTags.IS_MOUNTAIN).or(BiomeSelectors.includeByKey(Biomes.CHERRY_GROVE, Biomes.BAMBOO_JUNGLE)));
-		place("morag_vault", BiomeSelectors.tag(BiomeTags.IS_BEACH).or(BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP)));
-		place("dark_monolith", BiomeSelectors.includeByKey(Biomes.DARK_FOREST, Biomes.PALE_GARDEN, Biomes.OLD_GROWTH_SPRUCE_TAIGA));
 	}
 
 	private static void type(String name, MapCodec<? extends Feature> codec) {
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, McuMod.id(name), codec);
-	}
-
-	private static void place(String name, java.util.function.Predicate<net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext> biomes) {
-		BiomeModifications.addFeature(biomes, Decoration.SURFACE_STRUCTURES, ResourceKey.create(Registries.PLACED_FEATURE, McuMod.id(name)));
 	}
 }

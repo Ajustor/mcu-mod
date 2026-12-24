@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -320,6 +321,10 @@ public final class MysticAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			if (!level.dimension().equals(Level.OVERWORLD)) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.not_here"));
+				return false;
+			}
 			MirrorDimension.prepare(player);
 			return true;
 		}

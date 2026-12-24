@@ -45,6 +45,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldClosePayload.TYPE, PortalWorldClosePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PortalStepPayload.TYPE, PortalStepPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CastEventPayload.TYPE, CastEventPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(GhostsPayload.TYPE, GhostsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZonesPayload.TYPE, ZonesPayload.CODEC);
 
 		// Fabric runs play payload handlers on the server thread.

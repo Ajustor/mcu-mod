@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.mcumod.client.render.portal.PortalView;
 import com.mcumod.client.render.portal.SlingPortalRenderer;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.dimension.Ghosts;
+import com.mcumod.core.network.GhostsPayload;
 import com.mcumod.core.network.ZonesPayload;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.zone.FrozenZones;
@@ -54,6 +56,8 @@ final class Phase2Client {
 
 		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof FlyingSuitPiece ? 7 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen()) ? 11 : 0);
 
+		ClientPlayNetworking.registerGlobalReceiver(GhostsPayload.TYPE, (payload, context) -> Ghosts.set(payload.ids()));
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> Ghosts.set(java.util.List.of()));
 		ClientPlayNetworking.registerGlobalReceiver(ZonesPayload.TYPE, (payload, context) -> FrozenZones.receive(payload.zones()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> FrozenZones.receive(List.of())));
 		GearScreen.register();

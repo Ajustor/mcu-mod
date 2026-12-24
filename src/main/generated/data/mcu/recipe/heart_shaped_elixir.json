@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:heart_shaped_herb",
+    "minecraft:glass_bottle",
+    "mcu:raw_vibranium"
+  ],
+  "result": {
+    "id": "mcu:heart_shaped_elixir"
+  }
+}

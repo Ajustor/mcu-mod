@@ -1,0 +1,7 @@
+{
+  "type": "mcu:ruin",
+  "biomes": "#mcu:has_structure/tesseract_shrine",
+  "feature": "mcu:tesseract_shrine",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

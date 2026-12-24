@@ -8,6 +8,9 @@ import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.block.Phase3Blocks;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -213,12 +216,19 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('R', red).define('W', Items.DYE.pick(DyeColor.WHITE)));
 					piece(Costumes.ASGARDIAN, pieces[i], Phase1Items.MJOLNIR, b -> b.pattern("TAT").pattern("GPG").pattern(" R ")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('P', strong).define('R', red));
+					piece(Phase3Suits.BLACK_PANTHER, pieces[i], Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("KVK").pattern("TPT").pattern("K K")
+							.define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					if (i == 0) continue; // bare-headed
 					piece(Costumes.MYSTIC_ROBES, pieces[i], Phase2Items.SLING_RING, b -> b.pattern(" A ").pattern("BPB").pattern(" G ")
 							.define('A', Items.AMETHYST_SHARD).define('B', blue).define('P', base).define('G', Items.GOLD_INGOT));
 					piece(Costumes.SHIELD_SUIT, pieces[i], Phase2Items.SHIELD_BADGE, b -> b.pattern(" T ").pattern("KPK").pattern(" C ")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('K', black).define('P', base).define('C', Items.COPPER_INGOT));
 				}
+
+				// Crushed in water with a little of the metal it grew on.
+				shapeless(RecipeCategory.BREWING, Phase3Items.HEART_SHAPED_ELIXIR)
+						.requires(Phase3Blocks.HEART_SHAPED_HERB_ITEM).requires(Items.GLASS_BOTTLE).requires(Phase1Items.RAW_VIBRANIUM)
+						.unlockedBy("has_herb", has(Phase3Blocks.HEART_SHAPED_HERB_ITEM)).save(output, key("heart_shaped_elixir"));
 
 				// Relics are found. Only the sling ring, a tool made in Kamar-Taj, can be made again.
 				save(shaped(RecipeCategory.TOOLS, Phase2Items.SLING_RING)

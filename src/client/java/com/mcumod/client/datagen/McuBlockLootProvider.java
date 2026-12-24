@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase3.block.Phase3Blocks;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -20,6 +21,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 	public void generate() {
 		dropSelf(Phase1Blocks.ARMOR_GANTRY);
 		dropSelf(Phase1Blocks.TESSERACT);
+		dropSelf(Phase3Blocks.HEART_SHAPED_HERB);
 		for (Block ore : List.of(Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_PALLADIUM));
 		for (Block ore : List.of(Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_TITANIUM));
 		add(Phase1Blocks.VIBRANIUM_ORE, createOreDrop(Phase1Blocks.VIBRANIUM_ORE, Phase1Items.RAW_VIBRANIUM));

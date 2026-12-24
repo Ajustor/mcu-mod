@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "K": "minecraft:black_dye",
+    "P": "minecraft:diamond_boots",
+    "T": "mcu:titanium_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "KVK",
+    "TPT",
+    "K K"
+  ],
+  "result": {
+    "id": "mcu:black_panther_boots"
+  }
+}

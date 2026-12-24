@@ -1,0 +1,37 @@
+package com.mcumod.phases.phase3.item;
+
+import com.mcumod.phases.phase1.ability.HeroHealth;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.SerumItem;
+import com.mcumod.phases.phase3.ability.PantherAbilities;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.Consumables;
+
+/** Phase 3 items. Ids are frozen. */
+public final class Phase3Items {
+
+	static {
+		Phase1Items.suit(Phase3Suits.BLACK_PANTHER, Phase1Items.material("black_panther", 45, new int[]{3, 6, 8, 3}, 3f, 0.1f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.EPIC);
+		HeroHealth.add("black_panther", 12);
+	}
+
+	/** The herb crushed and drunk, as Zuri prepares it. */
+	public static final Item HEART_SHAPED_ELIXIR = Phase1Items.register("heart_shaped_elixir",
+			p -> new SerumItem(p, PantherAbilities.PATH), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+					.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
+
+	private Phase3Items() {
+	}
+
+	/** Everything with a flat icon, in creative tab order. */
+	public static List<Item> all() {
+		return List.of(HEART_SHAPED_ELIXIR);
+	}
+
+	public static void bootstrap() {
+	}
+}

@@ -31,6 +31,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 /** Plays every hero ability through its key and checks its effect on the server ({@code [check] ok/FAIL} in the log). */
 class HeroScenes {
@@ -580,7 +581,7 @@ class HeroScenes {
 	}
 
 	private void costumes() {
-		for (var suit : com.mcumod.phases.phase1.item.Costumes.ALL) {
+		for (var suit : java.util.stream.Stream.concat(com.mcumod.phases.phase1.item.Costumes.ALL.stream(), com.mcumod.phases.phase3.item.Phase3Suits.ALL.stream()).toList()) {
 			server(p -> {
 				reset(p);
 				HeroPowers.grantPath(p, HeroProfile.IRON_MAN);
@@ -658,6 +659,34 @@ class HeroScenes {
 	}
 
 	/** Counts what really generates in a normal world. */
+	/** 400 blocks at 40 blocks a second over new land. Chunks within 5 of the player when they stop, out of 121. */
+	private static int flight(ClientGameTestContext ctx, TestSingleplayerContext sp, String dimension, int z) {
+		sp.getServer().runCommand("execute in " + dimension + " run tp @a 0 140 " + z + " -90 25");
+		for (int waited = 0; waited < 600 && around(ctx) < 121; waited += 20) ctx.waitTicks(20);
+		McuMod.LOGGER.info("[check] {} {} appears ({} chunks)", around(ctx) == 121 ? "ok" : "FAIL", dimension, around(ctx));
+		float slowest = 0;
+		for (int step = 0; step < 100; step++) {
+			sp.getServer().runCommand("execute as @a at @s run tp @s ~4 ~ ~");
+			ctx.waitTicks(2);
+			if (step % 10 == 9) slowest = Math.max(slowest, sp.getServer().computeOnServer(s -> s.getAverageTickTimeNanos() / 1e6f));
+		}
+		int there = around(ctx);
+		long start = System.nanoTime();
+		for (int waited = 0; waited < 600 && around(ctx) < 121; waited += 5) ctx.waitTicks(5);
+		McuMod.LOGGER.info("[check] {} flight: {} ms a tick at worst, {} chunks, all of them {} ms later", dimension, slowest, there, (System.nanoTime() - start) / 1_000_000);
+		ctx.waitTicks(20);
+		ctx.takeScreenshot(dimension.replace(':', '_') + "_after_flight");
+		return there;
+	}
+
+	private static int around(ClientGameTestContext ctx) {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) if (mc.level.hasChunk(mc.player.chunkPosition().x() + x, mc.player.chunkPosition().z() + z)) n++;
+			return n;
+		});
+	}
+
 	static void worldgen(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		int radius = 5;
 		int[] counts = sp.getServer().computeOnServer(s -> {
@@ -675,14 +704,42 @@ class HeroScenes {
 			}
 			return n;
 		});
-		// Ruins are too rare to be met in a few chunks: at least make sure that biomes know them.
-		for (String ruin : java.util.List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith")) {
-			var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, McuMod.id(ruin));
-			long biomes = sp.getServer().computeOnServer(s -> s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
-					.listElements().filter(b -> b.value().getGenerationSettings().features().stream()
-							.anyMatch(step -> step.stream().anyMatch(f -> f.is(key)))).count());
-			McuMod.LOGGER.info("[check] {} {} generates in {} biomes", biomes > 0 ? "ok" : "FAIL", ruin, biomes);
+		// Ruins are too rare to be met in a few chunks: asked for as /locate does, then looked at.
+		Block[] marks = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK};
+		String[] ruins = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith"};
+		for (int i = 0; i < ruins.length; i++) {
+			var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(ruins[i]));
+			Block mark = marks[i];
+			String where = sp.getServer().computeOnServer(s -> {
+				var level = s.overworld();
+				var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);
+				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(ruin), BlockPos.ZERO, 100, false);
+				if (found == null) return "nowhere";
+				BlockPos at = found.getFirst();
+				level.getChunk(at); // draws it
+				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos((at.getX() & ~15) + 8, 0, (at.getZ() & ~15) + 8));
+				boolean there = BlockPos.betweenClosedStream(top.offset(-9, -14, -9), top.offset(9, 14, 9)).anyMatch(pos -> level.getBlockState(pos).is(mark));
+				return (there ? "found at " : "announced but missing at ") + top.toShortString();
+			});
+			McuMod.LOGGER.info("[check] {} locate {}: {}", where.startsWith("found") ? "ok" : "FAIL", ruins[i], where);
 		}
+		// The mirror of a real landscape, reached where neither world exists yet: each needs the other to be made.
+		String mirrored = sp.getServer().computeOnServer(s -> {
+			var mirror = s.getLevel(com.mcumod.phases.phase2.world.MirrorDimension.KEY);
+			long start = System.nanoTime();
+			var there = mirror.getChunk(300, 300);
+			long ms = (System.nanoTime() - start) / 1_000_000;
+			int same = 0, all = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(4800, 0, 4800, 4815, 120, 4815)) {
+				all++;
+				if (there.getBlockState(pos).is(s.overworld().getBlockState(pos).getBlock())) same++;
+			}
+			return (same > all * 0.99 ? "ok" : "FAIL") + " the mirror of a landscape nobody has seen (" + same + "/" + all + " blocks alike, " + ms + " ms)";
+		});
+		McuMod.LOGGER.info("[check] {}", mirrored);
+		sp.getServer().runCommand("gamemode spectator @a");
+		int plain = flight(ctx, sp, "minecraft:overworld", 6000), mirror = flight(ctx, sp, "mcu:mirror_world", 9000);
+		McuMod.LOGGER.info("[check] {} the mirror keeps up with a fast flight ({} chunks around, {} in the real world)", mirror > plain / 2 ? "ok" : "FAIL", mirror, plain);
 		float chunks = (2 * radius + 1) * (2 * radius + 1);
 		for (int i = 0; i < 5; i++) {
 			McuMod.LOGGER.info("[check] worldgen {}: {} per chunk", Phase1Blocks.ores().get(i), counts[i] / chunks);

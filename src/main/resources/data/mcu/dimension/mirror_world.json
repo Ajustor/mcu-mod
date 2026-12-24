@@ -1,7 +1,7 @@
 {
  "type": "mcu:mirror",
  "generator": {
-  "type": "minecraft:flat",
+  "type": "mcu:reflection",
   "settings": {
    "biome": "minecraft:the_void",
    "features": false,

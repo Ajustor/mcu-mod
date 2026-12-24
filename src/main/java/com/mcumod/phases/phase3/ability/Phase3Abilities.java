@@ -1,0 +1,59 @@
+package com.mcumod.phases.phase3.ability;
+
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SkillNode;
+import com.mcumod.core.progression.SkillNode.Passive;
+import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.phase1.ability.Phase1Abilities;
+import java.util.function.BiFunction;
+import net.minecraft.world.entity.player.Player;
+
+/** Phase 3 abilities, default keys and skill trees. */
+public final class Phase3Abilities {
+
+	/** Below the powers of the earlier heroes, for players who are several at once. */
+	private static final int INNATE_PRIORITY = 30;
+
+	private Phase3Abilities() {
+	}
+
+	public static void register() {
+		PantherAbilities.register(McuCore.ABILITIES);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> PantherAbilities.suited(player) ? panther(slot) : null);
+		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> HeroPowers.has(player, PantherAbilities.PATH)
+				&& (slot == ActionSlot.UTILITY || slot == ActionSlot.ULTIMATE) ? panther(slot) : null);
+		skillTrees();
+	}
+
+	private static AbilityId panther(ActionSlot slot) {
+		return switch (slot) {
+			case PRIMARY -> PantherAbilities.CLAWS;
+			case SECONDARY -> PantherAbilities.BURST;
+			case UTILITY -> PantherAbilities.POUNCE;
+			case ULTIMATE -> PantherAbilities.SIGHT;
+			default -> null;
+		};
+	}
+
+	private static void provide(int priority, AbilitySource source, BiFunction<Player, ActionSlot, AbilityId> rule) {
+		McuCore.INPUT_ROUTER.register(priority, (caster, slot) -> caster.handle(Player.class)
+				.map(player -> rule.apply(player, slot)).map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	private static void skillTrees() {
+		String panther = HeroPath.register(new HeroPath(PantherAbilities.PATH, 0xFFA98BFF)).id();
+		SkillTree.register(SkillNode.ability(PantherAbilities.CLAWS, panther, 0, 0, 0, 1));
+		SkillTree.register(SkillNode.ability(PantherAbilities.BURST, panther, 0, 1, 0, 1));
+		SkillTree.register(SkillNode.ability(PantherAbilities.POUNCE, panther, 1, 0, 1, 1, "panther_claws"));
+		SkillTree.register(SkillNode.passive(PantherAbilities.WEAVE, panther, 1, 1, 2, 3, Passive.SPECIAL, 1f, "kinetic_burst"));
+		SkillTree.register(SkillNode.ability(PantherAbilities.SIGHT, panther, 2, 0, 1, 3, "panther_pounce"));
+		SkillTree.register(SkillNode.passive("panther_strength", panther, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, PantherAbilities.WEAVE));
+		SkillTree.register(SkillNode.passive("panther_grace", panther, 3, 0, 4, 3, Passive.COST, 0.12f, "panther_sight"));
+	}
+}

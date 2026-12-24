@@ -87,7 +87,10 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ArcReactorLayer` | `ArcReactorLayerRenderer` du brief : layer joueur émissive, ancrée au torse, décalée devant le plastron. |
 | `SlingPortal` / `PortalFrame` | Paire d'entités : franchissement, élan et projectiles, chunks chargés aux deux bouts. `PortalFrame` est le calcul pur partagé avec le client. |
 | `PortalView` | Vue à travers le portail, peinte par lancer de rayons dans une petite texture (voir §8). Tourbillon si la destination n'est pas visible. |
-| `MirrorDimension` | Copie des chunks autour du lanceur, ancre de retour persistée **avant** le transfert, sorties de secours. |
+| `MirrorDimension` | Monde parallèle durable (`mcu:mirror_world`), aux mêmes coordonnées que la surface. On en sort là où on se tient ; `/mcu return` pour tous. |
+| `MirrorGenerator` | Chaque chunk du miroir est la copie du chunk réel, faite une seule fois, à la première approche. Ensuite il est sauvegardé comme les autres. |
+| `Reflections` | Un bloc encore reflété ne donne rien (ni lui, ni expérience, ni seau) et ne se pousse pas. Ce qu'on y apporte ou construit est réel. |
+| `MirrorSight` | Depuis le miroir on voit les joueurs du monde réel, pâles et intouchables ; eux ne voient rien. |
 | `AbilityCombo` / `ComboTracker` | Suites de sorts reconnues par le serveur ; le résultat repasse par `CastPipeline`. |
 | `HeroPath` / `SkillTree` | Voies, niveaux, points, nœuds (capacités et passifs) ; touches assignables dans `HeroProgress`. |
 | `ModPhases` / `PhaseModule` | Enregistrement par phase, dans l'ordre chronologique. |
@@ -256,7 +259,19 @@ L'autre bout se pose sur le premier sol sûr à 48 blocs près en hauteur, sinon
 ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à la prochaine copie. Ni butin, ni expérience, ni seau vide ; de petits gains hors tables de butin
 (vider un pot de fleurs, par exemple) restent possibles.
 
-**Réseau** : `mcu:zones` (S2C) envoie les zones de temps arrêté ; attachments `stealth` (synchro à tous), `mirror_anchor` (serveur) et `destinations` (synchro au joueur seul). `mcu:portal_step` et `mcu:destination` (C2S, revérifiés par le serveur), `mcu:open_destinations` (S2C).
+**Réseau** : `mcu:ghosts` (S2C) dit quels joueurs ne sont vus que depuis le miroir ; `mcu:zones` (S2C) envoie les zones de temps arrêté ; attachments `stealth` (synchro à tous), `mirror_guest` et `own_blocks` (serveur) et `destinations` (synchro au joueur seul). `mcu:portal_step` et `mcu:destination` (C2S, revérifiés par le serveur), `mcu:open_destinations` (S2C).
+
+## 8 bis. Phase 3 (en cours)
+
+Module `phases/phase3`, même découpage que la Phase 2. Scène de test `panther` ; à deux joueurs, `phase3`.
+
+**Black Panther** (voie `panther`)
+- **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
+- **Corps** : plus rapide, plus fort, sauts plus hauts, discret accroupi. Ne s'ajoute pas à la force du super-soldat.
+- **Combinaison** (costume `black_panther`, 12 points de vie) : le plastron garde l'énergie des coups reçus (jauge `kinetic_energy`, 3 par point de dégât), les bottes annulent les chutes et les gardent aussi. Ni le feu, ni la magie. `KINETIC_GLOW` dit à tous combien les veines brillent.
+- **Touches** : griffes R, onde cinétique G (dès 20 d'énergie, vide la jauge), bond V (depuis le sol ou un mur), chasse nocturne Z.
+
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`.
 
 ## 9. Scènes de test en jeu
 

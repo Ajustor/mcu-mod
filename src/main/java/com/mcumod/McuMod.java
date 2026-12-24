@@ -9,6 +9,7 @@ import com.mcumod.core.phase.ModPhases;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.phase1.Phase1Module;
 import com.mcumod.phases.phase2.Phase2Module;
+import com.mcumod.phases.phase3.Phase3Module;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -30,7 +31,7 @@ public final class McuMod implements ModInitializer {
 		FrozenZones.register();
 		McuCommands.register();
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
-		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module()));
+		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 	}
 
 	public static Identifier id(String path) {

@@ -1,0 +1,8 @@
+{
+  "type": "mcu:ruin",
+  "biomes": "#mcu:has_structure/morag_vault",
+  "feature": "mcu:morag_vault",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "in_water": true
+}

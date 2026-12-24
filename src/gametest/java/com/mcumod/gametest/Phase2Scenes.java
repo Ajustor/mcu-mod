@@ -166,16 +166,36 @@ final class Phase2Scenes extends HeroScenes {
 		settle();
 		server(MirrorDimension::enter);
 		settle();
-		check("inside before leaving the game", inMirror());
+		// The beginnings of a base.
+		command("execute in mcu:mirror_world run setblock 58 " + y + " -2 minecraft:gold_block");
+		command("execute in mcu:mirror_world run setblock 57 " + y + " -2 minecraft:chest");
+		command("execute in mcu:mirror_world run item replace block 57 " + y + " -2 container.0 with minecraft:emerald 7");
+		ctx.waitTicks(4);
+		check("inside before leaving the game", inMirror() && base());
 	}
 
 	/** Second half, once the world has been closed inside the Mirror Dimension and opened again. */
 	void afterReopening() {
 		settle();
-		check("still in the mirror with a way back after reopening", inMirror() && test(p -> p.hasAttached(McuAttachments.MIRROR_ANCHOR)));
+		check("still in the mirror with a way back after reopening", inMirror());
+		check("the base is still there", base());
+		check("what was built there still gives itself", test(p -> {
+			p.level().destroyBlock(new BlockPos(58, y, -2), true, p);
+			return !p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(net.minecraft.world.item.Items.GOLD_BLOCK)).isEmpty();
+		}));
 		command("execute as @a run mcu return");
 		cameBack("after reopening");
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private boolean base() {
+		return test(p -> {
+			var mirror = p.level().getServer().getLevel(MirrorDimension.KEY);
+			return mirror.getBlockState(new BlockPos(58, y, -2)).is(Blocks.GOLD_BLOCK)
+					&& mirror.getBlockEntity(new BlockPos(57, y, -2)) instanceof net.minecraft.world.Container c
+					&& c.getItem(0).is(net.minecraft.world.item.Items.EMERALD) && c.getItem(0).getCount() == 7
+					&& !p.level().getServer().overworld().getBlockState(new BlockPos(58, y, -2)).is(Blocks.GOLD_BLOCK);
+		});
 	}
 
 	private boolean inMirror() {
@@ -213,16 +233,27 @@ final class Phase2Scenes extends HeroScenes {
 
 		server(MirrorDimension::enter);
 		settle();
-		server(p -> {
-			var a = p.getAttached(McuAttachments.MIRROR_ANCHOR);
-			p.setAttached(McuAttachments.MIRROR_ANCHOR, new com.mcumod.core.dimension.ReturnAnchor(a.dimension(), a.x(), a.y(), a.z(), a.yRot(), a.xRot(), 0));
-		});
-		cameBack("time is up");
-
-		server(MirrorDimension::enter);
+		check("coming back does not copy again: what was broken stays broken", test(p -> !p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
+		check("a piston cannot take a reflection away", test(p -> {
+			var level = p.level();
+			BlockPos ground = new BlockPos(62, y - 1, 3);
+			boolean stays = !net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(level.getBlockState(ground), level, ground, net.minecraft.core.Direction.UP, false, net.minecraft.core.Direction.UP);
+			level.setBlockAndUpdate(ground, Blocks.AIR.defaultBlockState());
+			level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+			return stays && net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(level.getBlockState(ground), level, ground, net.minecraft.core.Direction.UP, false, net.minecraft.core.Direction.UP);
+		}));
+		command("execute as @a at @s run tp @s ~700 ~ ~");
+		ctx.waitTicks(60);
 		settle();
-		command("execute as @a at @s run tp @s ~70 ~ ~");
-		cameBack("straying too far");
+		check("one can travel: the land is there too", test(p -> MirrorDimension.isMirror(p.level()) && (p.level().getBlockState(p.blockPosition().below()).is(Blocks.GRASS_BLOCK)
+				|| p.level().getBlockState(p.blockPosition().below(2)).is(Blocks.GRASS_BLOCK))));
+		shot("22c_mirror_far");
+		command("execute as @a run mcu return");
+		ctx.waitTicks(30);
+		settle();
+		check("one leaves where one stands", !inMirror() && Math.abs(position().x - 760.5) < 2);
+		command("tp @a 60.5 " + y + " 0.5 180 5");
+		settle();
 
 		server(MirrorDimension::enter);
 		settle();

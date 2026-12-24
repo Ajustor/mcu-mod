@@ -3,7 +3,7 @@
   "criteria": {
     "done": {
       "conditions": {
-        "to": "mcu:mirror"
+        "to": "mcu:mirror_world"
       },
       "trigger": "minecraft:changed_dimension"
     }

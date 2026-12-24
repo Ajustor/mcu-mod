@@ -2,6 +2,8 @@ package com.mcumod.phases.phase1.world;
 
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -14,6 +16,17 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 public record VibraniumMeteoriteFeature() implements Feature {
 
 	public static final MapCodec<VibraniumMeteoriteFeature> CODEC = MapCodec.unit(new VibraniumMeteoriteFeature());
+
+	/** What later phases make of the ground around a meteorite. */
+	public interface Aftermath {
+		void change(WorldGenLevel level, RandomSource random, BlockPos center, int radius);
+	}
+
+	private static final List<Aftermath> AFTERMATHS = new ArrayList<>();
+
+	public static void around(Aftermath aftermath) {
+		AFTERMATHS.add(aftermath);
+	}
 
 	@Override
 	public MapCodec<VibraniumMeteoriteFeature> codec() {
@@ -34,6 +47,7 @@ public record VibraniumMeteoriteFeature() implements Feature {
 			level.setBlock(pos, block.defaultBlockState(), 2);
 		}
 		level.setBlock(center, Phase1Blocks.VIBRANIUM_ORE.defaultBlockState(), 2);
+		for (Aftermath aftermath : AFTERMATHS) aftermath.change(level, random, center, radius);
 		return true;
 	}
 }

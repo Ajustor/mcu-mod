@@ -1,0 +1,7 @@
+{
+  "type": "mcu:ruin",
+  "biomes": "#mcu:has_structure/dark_monolith",
+  "feature": "mcu:dark_monolith",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

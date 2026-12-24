@@ -72,6 +72,7 @@ final class DuoScenes {
 		else if ("suitup".equals(System.getenv("MCU_DUO_STORY"))) suitUp();
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
+		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
 		else steve();
@@ -392,7 +393,26 @@ final class DuoScenes {
 		pause(10);
 		shot("g_mirror");
 		meet("mirrored");
-		ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
+		if (host) {
+			check("still seen from the mirror once back in the real world", until(100, () -> players(here()) == 2 && ghosts() == 1));
+			await("steve_is_real");
+			pause(10);
+			shot("g2_seen_from_the_mirror");
+			server("item replace entity Steve armor.chest with minecraft:diamond_chestplate");
+			check("with what they wear", until(100, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p -> p != mc.player
+					&& p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)))));
+			server("item replace entity Steve armor.chest with minecraft:air");
+			signal("tony_has_seen", "");
+		} else {
+			ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
+			check("home alone", until(160, () -> in(Level.OVERWORLD) && screenless()));
+			pause(20);
+			check("and nobody is seen from there", players(here()) == 1);
+			signal("steve_is_real", "");
+			await("tony_has_seen");
+		}
+		meet("seen");
+		if (host) ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
 		check("and home together", until(160, () -> in(Level.OVERWORLD) && screenless() && players(here()) == 2));
 		pause(10);
 		check("the server agrees", agrees(host ? TONY : STEVE));
@@ -653,6 +673,45 @@ final class DuoScenes {
 	}
 
 	/** The other heroes, all played by Tony against an ordinary Steve. */
+	/** The heroes of Phase 3 against another player, whom Tony is. */
+	private void phase3() {
+		if (host) prepare();
+		round("start", null, null);
+		round("panther", "none", "panther");
+		if (host) {
+			String[][] suit = {{"head", "helmet"}, {"chest", "chestplate"}, {"legs", "leggings"}, {"feet", "boots"}};
+			for (String[] s : suit) server("item replace entity Steve armor." + s[0] + " with mcu:black_panther_" + s[1]);
+			server("gamerule pvp true");
+		}
+		place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+		pause(20);
+		if (host) {
+			server("damage Steve 25 minecraft:mob_attack");
+			check("the other one's suit is seen glowing", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.anyMatch(p -> p != mc.player && p.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.KINETIC_GLOW, 0) >= 6))));
+			shot("p_glow");
+			signal("tony_ready", "");
+			hurt("the kinetic burst hurts another player", true);
+			shot("p_burst");
+			check("and the glow is gone", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.allMatch(p -> p.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.KINETIC_GLOW, 0) == 0))));
+			pause(20);
+			pendingHealth = health();
+			signal("tony_burst", "");
+			hurt("the claws hurt another player", true);
+		} else {
+			await("tony_ready");
+			tap(InputConstants.KEY_G);
+			await("tony_burst");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the burst threw them away
+			place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
+			pause(15);
+			tap(InputConstants.KEY_R);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
 	private void heroes() {
 		if (host) prepare();
 		round("start", null, null);
@@ -974,9 +1033,13 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	private int ghosts() {
+		return ctx.computeOnClient(mc -> (int) mc.level.players().stream().filter(com.mcumod.core.dimension.Ghosts::isGhost).count());
+	}
+
 	private void leave() {
 		ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("bye")));
-		check("left cleanly", until(100, () -> ctx.computeOnClient(mc -> mc.level == null)) && !known(Level.NETHER));
+		check("left cleanly", until(100, () -> ctx.computeOnClient(mc -> mc.level == null) && !known(Level.NETHER)));
 	}
 
 	/** Sent together at the next tick: a server throws out whoever sends too many commands. */

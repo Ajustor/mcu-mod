@@ -35,6 +35,7 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("asgardian")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mystic_robes")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("shield_suit")).add(key(Items.LEATHER));
+		builder(Phase1Items.repairTag("black_panther")).add(key(Phase1Items.VIBRANIUM_INGOT));
 		builder(Phase1Items.repairTag("cloak_of_levitation")).add(key(Items.LEATHER));
 		// Conventional tags, so that other mods' machines and recipes recognise our metals.
 		ingredient("ingots", "palladium", Phase1Items.PALLADIUM_INGOT);

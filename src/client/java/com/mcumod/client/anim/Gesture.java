@@ -11,6 +11,7 @@ import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.phase3.ability.PantherAbilities;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -48,6 +49,10 @@ public enum Gesture {
 	CIRCLE(10, (a, p) -> p.right(-1.57f + 0.55f * (float) Math.sin(a * 0.45f), 0.45f * (float) Math.cos(a * 0.45f), 0f)
 			.left(-1.35f, 0.1f, 0f).aim()),
 	CROSS(16, (a, p) -> p.right(-1.4f, -0.75f, 0f).left(-1.4f, 0.75f, 0f).aim()),
+	/** Arms crossed on the chest, then thrown open. */
+	RELEASE(16, (a, p) -> a < 5 ? p.right(-1.15f, -0.95f, 0f).left(-1.15f, 0.95f, 0f).lean(10f) : p.right(-0.3f, 0f, 1.3f).left(-0.3f, 0f, -1.3f).legs(0.18f).lean(-8f)),
+	/** One claw, then the other. */
+	CLAW(12, (a, p) -> p.right(a < 2 ? -2.6f : -0.9f, a < 2 ? 0.5f : -0.9f, 0f).left(a < 6 ? -2.4f : -0.9f, a < 6 ? -0.5f : 0.9f, 0f).lean(9f)),
 	/** Hand to the side of the helmet. */
 	TEMPLE(12, (a, p) -> p.right(-2.35f, -0.55f, 0f)),
 	/** Hand held out to call something over. */
@@ -147,6 +152,10 @@ public enum Gesture {
 		put(CROSS, MysticAbilities.TIME_STOP);
 		put(TEMPLE, SuitWeapons.OPEN_HELMET, Phase2SuitWeapons.INFRARED, Phase2SuitWeapons.REMOTE);
 		put(CALL, SuitCall.ID, ThorAbilities.CALL, MysticAbilities.MARK);
+		put(CLAW, PantherAbilities.CLAWS);
+		put(RELEASE, PantherAbilities.BURST);
+		put(LEAP, PantherAbilities.POUNCE);
+		put(TEMPLE, PantherAbilities.SIGHT);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 	}
 

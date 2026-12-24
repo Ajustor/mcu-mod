@@ -20,6 +20,8 @@ ASSETS = ROOT / "src" / "main" / "resources" / "assets" / "mcu"
 PX = 2                      # texels per unit; box sizes must be multiples of 1/PX
 ATLAS_W = 128               # units
 GLOWING = {EYE, ARC, CYAN}  # exact colours copied to the emissive texture
+VEIN = hexc(PAL["black_panther"]["vein"])
+GLOWS_AS = {VEIN: hexc(PAL["black_panther"]["glow"])}   # dull by day, another colour once charged
 
 
 class Box:
@@ -909,6 +911,92 @@ def shield_suit():
     return {"chest": chest + arms, "legs": legs, "feet": boots}
 
 
+def black_panther():
+    """Woven vibranium of 2018: panther mask with silver eyes, necklace of claws, veins that light up with the energy kept."""
+    p = PAL["black_panther"]
+    weave, panel, silver = (hexc(p[k]) for k in ("weave", "panel", "silver"))
+    s = plate(silver, 121)
+
+    def w_(face, x, y, w, h, light=1.0):
+        """Tiny hexagons of the weave."""
+        c = shade(weave, light * (1.0 + 0.10 * noise(x, y, 122)))
+        c = shade(c, 1.45) if (x + (y // 2) * 2) % 4 == 0 and y % 2 == 0 else c
+        return shade(c, 1.25) if face == "top" else shade(c, 0.7) if face == "bottom" else c
+
+    def pan(face, x, y, w, h):
+        c = shade(panel, 1.0 + 0.08 * noise(x, y, 123))
+        return shade(c, 1.4) if face == "top" or y == 0 else shade(c, 0.75) if y == h - 1 else c
+
+    def mask(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face == "front":
+            if (y, m) in ((7, 1), (7, 2), (8, 2), (8, 3), (8, 4), (9, 3), (9, 4), (9, 5)):
+                return shade(silver, 1.35)                                  # slanted eyes
+            if (y, m) in ((6, 0), (6, 1), (6, 2), (7, 3), (7, 4), (8, 5), (10, 5), (10, 4), (9, 2), (8, 1)):
+                return shade(weave, 0.45)
+            if m == 7 and y < 7 or y < 6 and m == 3 + y // 2:
+                return VEIN                                                 # lines of the brow
+            if y >= 12 and m == 4 or y == 13 and m > 4:
+                return shade(panel, 1.7)                                    # muzzle
+        if face in ("right", "left"):
+            ahead = w - 1 - x if face == "right" else x
+            if y == 5 + ahead // 3 and ahead < 13 or y == 11 - ahead // 4 and 2 < ahead < 12:
+                return VEIN
+        if face == "top" and m in (4, 7):
+            return VEIN
+        return w_(face, x, y, w, h)
+
+    def ear(face, x, y, w, h):
+        return shade(panel, 1.6 if face == "top" else 0.8) if face != "front" else shade(weave, 0.7) if 0 < x < w - 1 and y else shade(panel, 1.5)
+
+    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.5),
+            Box("head", -3.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, -10)), Box("head", 1.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, 10)),
+            Box("head", -1, -3, -4.9, 2, 1.5, 0.5, pan), Box("head", -2, -1.6, -4.7, 4, 1.5, 0.5, pan)]
+
+    def torso(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face in ("front", "back"):
+            if y == 6 + (7 - m) // 2 and m > 0 or m == 6 and y > 10 or y == 13 + m // 2 and m < 6 or y == 18 + m // 2 and m < 6:
+                return VEIN                                                 # chevrons down to the belt
+            if y == 7 + (7 - m) // 2 and m > 0:
+                return shade(weave, 0.5)
+        elif face in ("right", "left") and y % 6 == 3:
+            return VEIN
+        return w_(face, x, y, w, h)
+
+    def sleeve(face, x, y, w, h):
+        if face not in ("top", "bottom"):
+            if y in (5, 13) or y == 9 + abs(x - w // 2) // 2:
+                return VEIN
+            if y >= 19:
+                return shade(weave, 0.75)
+        return w_(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 18 or face == "top" else w_(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return VEIN if face not in ("top", "bottom") and (y == 6 + abs(x - w // 2) or face in ("right", "left") and x == w // 2 and y > 9) else w_(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        if face == "top" or y < 13 and face != "bottom":
+            return None
+        return VEIN if y == 15 and face != "bottom" else shade(silver, 0.55) if face != "bottom" and y >= 23 else w_(face, x, y, w, h, 0.85)
+
+    def claw(face, x, y, w, h):
+        return shade(silver, 1.25 - 0.14 * y)
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.3)
+    chest += [Box("body", -4.4, -0.5, -2.6, 9, 1, 5, pan)]
+    for i, (x, y) in enumerate(((-3.6, 0.5), (-2.4, 1.2), (-1.2, 1.7), (0.6, 1.7), (1.8, 1.2), (3.0, 0.5))):
+        chest.append(Box("body", x, y, -2.9, 0.5, 1.5, 0.5, claw, rot=(0, 0, 6 * (2.5 - i))))
+    arms += [Box("arm", -3.7, -2.6, -2.5, 4.5, 1.5, 5, pan, rot=(0, 0, -5)), Box("arm", -3.4, 5.4, -2.4, 5, 3.5, 5, pan)]
+    arms += [Box("arm", -3.2 + 0.1, 9.9, z, 0.5, 2, 0.5, claw, rot=(0, 0, 8)) for z in (-1.7, -0.6, 0.5, 1.4)]   # claws out
+    legs += [Box("body", -4.4, 9.9, -2.4, 9, 1, 5, pan), Box("leg", -1.5, 4.8, -2.7, 3, 2, 0.5, pan)]
+    boots += [Box("leg", -2.4, 6.6, -2.4, 5, 0.5, 5, s), Box("leg", -2, 10.4, -3, 4, 1.5, 1.5, pan, grow=(0.2, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -978,6 +1066,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
          "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
+         "black_panther": black_panther,
          "hulk": hulk}
 BODIES = {"hulk"}           # no item for these
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
@@ -1052,7 +1141,7 @@ def main():
         tex = ASSETS / "textures" / "entity" / "suit"
         write_png(tex / f"{name}.png", ATLAS_W * PX, height * PX, lambda x, y: px[y][x])
         write_png(tex / f"{name}_emissive.png", ATLAS_W * PX, height * PX,
-                  lambda x, y: px[y][x] if px[y][x] in GLOWING else CLEAR)
+                  lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
         model = {"texture_size": [ATLAS_W, height], "slots": {}}
         for slot, bs in slots.items():
             parts = model["slots"].setdefault(slot, {})

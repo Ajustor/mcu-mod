@@ -1,5 +1,6 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/MCU recipes
 1fe280f5bfc92813379311f6415622c648df03d2 data/mcu/advancement/recipes/brewing/gamma_serum.json
+c1513a44def5dbdc3f90748575d2c66e614fa115 data/mcu/advancement/recipes/brewing/heart_shaped_elixir.json
 1b0ba9f42b4e1da7236f8b7c06e48d1d76fabde7 data/mcu/advancement/recipes/brewing/super_soldier_serum.json
 884d9a8a4f69883f2fb5c2a1de4f136e0ebb1cd9 data/mcu/advancement/recipes/combat/aether_vessel.json
 8941d8560fb31aaab3f660b5ac551b693b50ad6d data/mcu/advancement/recipes/combat/arc_reactor.json
@@ -7,6 +8,10 @@
 d67dce4b629ccf934608467704a7968714bb2e07 data/mcu/advancement/recipes/combat/asgardian_chestplate.json
 95598b50861a05068d6fa4680c7662af07828c07 data/mcu/advancement/recipes/combat/asgardian_helmet.json
 5b257c9c9571334b948cc80aa5cdd7109d841f63 data/mcu/advancement/recipes/combat/asgardian_leggings.json
+8d4053109bcd2f8b03a175c92146ab2a4a0a0248 data/mcu/advancement/recipes/combat/black_panther_boots.json
+7e37674ea73d61cdfb6c2802f3decdaa7b03cc25 data/mcu/advancement/recipes/combat/black_panther_chestplate.json
+d33fd9e48cb7c40a837742053201d689bc248a54 data/mcu/advancement/recipes/combat/black_panther_helmet.json
+74585be2236a4c80157df8ff973bf030b26ee42f data/mcu/advancement/recipes/combat/black_panther_leggings.json
 3342d86b8a322b4a36785d4a4c5fc83775fe0909 data/mcu/advancement/recipes/combat/captain_america_boots.json
 e75c9563be16b9339d7885aa072ff669a468926b data/mcu/advancement/recipes/combat/captain_america_chestplate.json
 30e3879d7e0e058440edf5df9855de47e021d1c8 data/mcu/advancement/recipes/combat/captain_america_helmet.json
@@ -107,6 +112,10 @@ f1185aaef9abffed133ecdfc9adff91e9d1f73ce data/mcu/advancement/recipes/tools/shie
 ea93827c1e2df7b527d436094a7a592bb371b7e4 data/mcu/recipe/asgardian_chestplate.json
 f57bb649d9774740a57ceb801db61ce2da0b5fff data/mcu/recipe/asgardian_helmet.json
 bff02996901605c2a08f4181dede31fd20e61d65 data/mcu/recipe/asgardian_leggings.json
+6ba7fc3b233fdf1c10ce6f1882ac32dd9b7ea92f data/mcu/recipe/black_panther_boots.json
+49417ccdf2b5e56474825d043c0e7cd829cb8baf data/mcu/recipe/black_panther_chestplate.json
+85239d0e1721a3caa361694159bda600b599608e data/mcu/recipe/black_panther_helmet.json
+19621d4b7caf91d6201d5abee641e6b6fbc5eb4f data/mcu/recipe/black_panther_leggings.json
 61f41c85f9e8a3f2f15dfc2ba2fa2024b7399290 data/mcu/recipe/captain_america_boots.json
 d4fd5ee7dbbdcec744a3407e32a7dbff6902ae4a data/mcu/recipe/captain_america_chestplate.json
 4b1a838b55e0a451d50a558b256de22063a7dcbc data/mcu/recipe/captain_america_helmet.json
@@ -115,6 +124,7 @@ d4fd5ee7dbbdcec744a3407e32a7dbff6902ae4a data/mcu/recipe/captain_america_chestpl
 549507cd03d572ba5f70e1b57160325397fc9cb7 data/mcu/recipe/gamma_serum.json
 563d79b83b663c4fdec21c6b45d58e26cc303464 data/mcu/recipe/gold_titanium_ingot.json
 fce9739145a38b2f224e6d2345b85fc1909ecd90 data/mcu/recipe/grapple_gun.json
+35f4c6aefb6af8253e71f1b8334fcade39e0f1b4 data/mcu/recipe/heart_shaped_elixir.json
 6a5614c1b1fa99d9cc9757fe6b6748e75705be76 data/mcu/recipe/mark10_boots.json
 296e63584502f79675944e2c26a70089eabbec3d data/mcu/recipe/mark10_chestplate.json
 a084be7753e2596cf61990e5303d33d0a67cf126 data/mcu/recipe/mark10_helmet.json
