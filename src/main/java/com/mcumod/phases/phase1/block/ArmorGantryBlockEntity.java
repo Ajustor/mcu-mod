@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.block;
 
+import com.mcumod.phases.phase1.item.ArcReactorItem;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
@@ -138,9 +139,10 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		if (sequence.isRunning()) return false;
 		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) return false;
 		if (needsReactor(player)) return false;
+		ItemStack reactor = ArcReactorItem.installed(player);
 		player.setAttached(McuAttachments.HERO_PROFILE,
 				player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).without(HeroProfile.IRON_MAN));
-		player.getInventory().placeItemBackInInventory(new ItemStack(Phase1Items.ARC_REACTOR), Prediction.SERVER_ONLY);
+		player.getInventory().placeItemBackInInventory(reactor, Prediction.SERVER_ONLY);
 		level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8f, 1.6f);
 		return true;
 	}

@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:arc_reactor_mark2",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:arc_reactor_new_element"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.arc_reactor_new_element.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:arc_reactor_new_element"
+    },
+    "title": {
+      "translate": "advancements.mcu.arc_reactor_new_element.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

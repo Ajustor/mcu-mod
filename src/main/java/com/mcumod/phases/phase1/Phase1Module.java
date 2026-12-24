@@ -36,7 +36,7 @@ public final class Phase1Module implements PhaseModule {
 		Phase1Features.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
-			out.accept(new ItemStack(Phase1Items.ARC_REACTOR), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+			for (Item reactor : Phase1Items.reactors()) out.accept(new ItemStack(reactor), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 			for (var item : Phase1Items.allSuitPieces()) {
 				out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 			}

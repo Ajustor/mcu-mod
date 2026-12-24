@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.item;
 
+import com.mcumod.core.progression.ArcReactor;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.component.DataComponentType;
 import com.mojang.serialization.Codec;
@@ -50,8 +51,10 @@ public final class Phase1Items {
 	/** Every suit piece, by suit id then piece. Insertion order = film order (creative tab, datagen). */
 	public static final Map<String, Map<SuitPiece, MarkSuitPieceItem>> SUITS = new LinkedHashMap<>();
 
-	public static final Item ARC_REACTOR = register("arc_reactor", ArcReactorItem::new,
-			new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item ARC_REACTOR = reactor(ArcReactor.PALLADIUM, Rarity.UNCOMMON);
+	public static final Item ARC_REACTOR_MARK_2 = reactor(ArcReactor.REFINED, Rarity.RARE);
+	public static final Item ARC_REACTOR_NEW_ELEMENT = reactor(ArcReactor.NEW_ELEMENT, Rarity.EPIC);
+	public static final Item ARC_REACTOR_NANOTECH = reactor(ArcReactor.NANOTECH, Rarity.EPIC);
 
 	// defense per piece: boots, leggings, chestplate, helmet (+ body, unused). Values tuned vs vanilla
 	// (iron 2/5/6/2, diamond 3/6/8/3, netherite 3/6/8/3 + 3 toughness).
@@ -194,6 +197,24 @@ public final class Phase1Items {
 			case CHEST -> "chestplate";
 			case HELMET -> "helmet";
 		};
+	}
+
+	private static Item reactor(ArcReactor reactor, Rarity rarity) {
+		return register(reactor.id, p -> new ArcReactorItem(p, reactor), new Item.Properties().stacksTo(1).rarity(rarity));
+	}
+
+	public static Item reactor(ArcReactor reactor) {
+		return switch (reactor) {
+			case PALLADIUM -> ARC_REACTOR;
+			case REFINED -> ARC_REACTOR_MARK_2;
+			case NEW_ELEMENT -> ARC_REACTOR_NEW_ELEMENT;
+			case NANOTECH -> ARC_REACTOR_NANOTECH;
+		};
+	}
+
+	/** Every reactor, from the first to the best. */
+	public static List<Item> reactors() {
+		return java.util.Arrays.stream(ArcReactor.values()).map(Phase1Items::reactor).toList();
 	}
 
 	public static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties props) {

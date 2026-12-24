@@ -45,6 +45,12 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if ("landscapes".equals(System.getenv("MCU_SHOWCASE"))) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+				new LandscapeScenes(ctx, sp).play();
+			}
+			return;
+		}
 		if ("gear".equals(System.getenv("MCU_SHOWCASE"))) {
 			GearScenes.run(ctx);
 			return;

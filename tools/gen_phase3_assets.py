@@ -84,7 +84,74 @@ def icons():
     Icon(NIGHT).disc(16, 20, 5.5, VIOLET).disc(8, 14, 3, VIOLET).disc(13, 9, 3, VIOLET).disc(19, 9, 3, VIOLET).disc(24, 14, 3, VIOLET).line(4, 29, 28, 29, 1.4, PALE).save("panther_grace")
 
 
+def reactors():
+    """Each arc reactor as an item, and as what shines in the chest."""
+    steel, dark, gold, core, glow = (176, 184, 194, 255), (58, 64, 74, 255), (222, 176, 84, 255), (255, 255, 255, 255), (126, 222, 255, 255)
+
+    def polar(x, y, c):
+        return math.hypot(x - c, y - c), math.degrees(math.atan2(y - c, x - c)) % 360
+
+    def refined(x, y):
+        """Ten coils around a bright ring."""
+        d, a = polar(x, y, 7.5)
+        if d > 7.6:
+            return CLEAR
+        if d > 6.4:
+            return shade(steel, 1.15 - 0.035 * y)
+        if d > 4.3:
+            return dark if a % 45 < 13 else gold
+        return glow if d > 3 else steel if d > 1.9 else core
+
+    def element(x, y):
+        """The triangle, in a round frame."""
+        d, _ = polar(x, y, 7.5)
+        u, v = abs(x - 7.5), y - 3
+        inside = min((9.5 - v) * 0.6 - u, v) if 0 <= v <= 9.5 else -1
+        if inside >= 0:
+            return core if inside > 1.1 else glow
+        return CLEAR if d > 7.6 else shade(steel, 1.2 - 0.04 * y) if d > 6.3 else dark
+
+    def nano(x, y):
+        """A shield-shaped housing of the Mark 50, with a round heart and lines of light running out of it."""
+        u, v = abs(x - 7.5), y
+        edge = min(7.6 - u, (15.5 - v) * 0.95 - u + 1.2, v + 0.5)
+        if edge < 0:
+            return CLEAR
+        d, _ = polar(x, y, 7)
+        if d < 1.9:
+            return core
+        if d < 3.2:
+            return glow
+        if edge < 1.1:
+            return gold
+        return glow if d > 4 and (abs(u - (v - 7)) < 0.6 or y == 7) else shade((150, 24, 30, 255), 1.15 - 0.03 * y)
+
+    for name, px in (("mark2", refined), ("new_element", element), ("nanotech", nano)):
+        write_png(TEX / "item" / f"arc_reactor_{name}.png", 16, 16, px)
+
+    def light_refined(x, y):
+        d, a = polar(x, y, 15.5)
+        if d < 6:
+            return core
+        if d < 8:
+            return (90, 170, 210, 150)
+        return (190, 238, 255, 235) if d < 14.5 and a % 36 > 9 else (90, 170, 210, 110) if d < 15.5 else CLEAR
+
+    def light_nano(x, y):
+        d, a = polar(x, y, 15.5)
+        if d < 5.5:
+            return core
+        if d < 7:
+            return (90, 170, 210, 140)
+        if d < 9:
+            return (200, 242, 255, 240)
+        return (150, 225, 255, max(0, int(230 - 12 * (d - 9)))) if d < 15.5 and (a + 30) % 60 < 14 else CLEAR
+    write_png(TEX / "entity" / "arc_reactor_mark2_emissive.png", 32, 32, light_refined)
+    write_png(TEX / "entity" / "arc_reactor_nanotech_emissive.png", 32, 32, light_nano)
+
+
 if __name__ == "__main__":
+    reactors()
     herb()
     shock_ring()
     write_png(TEX / "item" / "heart_shaped_elixir.png", 16, 16, bottle("#8A45E0", "#F0DCFF"))

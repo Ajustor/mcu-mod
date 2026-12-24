@@ -206,6 +206,12 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			pose.translate(0f, -middle, 0f);
 			overlay = flash(left);
 		}
+		if (McuRenderData.isGhost(state)) { // see-through, like whoever wears it
+			ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, RenderTypes.entityTranslucent(texture),
+					light, overlay, McuRenderData.GLASS, null, 0);
+			pose.popPose();
+			return;
+		}
 		RenderType solid = stack.hasFoil() ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.entityCutout(texture);
 		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, solid,
 				closed < 0.6f ? LightCoordsUtil.FULL_BRIGHT : light, overlay, state.outlineColor);

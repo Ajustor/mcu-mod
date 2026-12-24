@@ -132,7 +132,13 @@ final class McuTranslations {
 	}
 
 	private static void phase1Content() {
-		item("arc_reactor", "Arc Reactor", "Réacteur Arc");
+		item("arc_reactor", "Palladium Arc Reactor", "Réacteur Arc au palladium");
+		item("arc_reactor_mark2", "Refined Arc Reactor", "Réacteur Arc perfectionné");
+		item("arc_reactor_new_element", "New Element Arc Reactor", "Réacteur Arc au nouvel élément");
+		item("arc_reactor_nanotech", "Nanotech Arc Reactor", "Réacteur Arc nanotechnologique");
+		add("tooltip.mcu.reactor_energy", "+%s%% energy", "+%s %% d'énergie");
+		add("tooltip.mcu.reactor_power", "+%s%% suit damage", "+%s %% de dégâts des armures");
+		add("tooltip.mcu.reactor_cooling", "-%s%% heat", "-%s %% de chaleur");
 		item("vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
 		item("prototype_rig_chestplate", "Prototype Repulsor Harness", "Harnais répulseur prototype");
 		item("prototype_rig_boots", "Prototype Flight Boots", "Bottes de vol prototypes");
@@ -232,6 +238,9 @@ final class McuTranslations {
 
 	private static void phase1Advancements() {
 		advancement("root", "MCU Chronicles", "Chroniques du MCU", "Dig up palladium or titanium", "Déterrez du palladium ou du titane");
+		advancement("arc_reactor_mark2", "Not a Box of Scraps", "Plus de la ferraille", "Refine your arc reactor", "Perfectionnez votre réacteur Arc");
+		advancement("arc_reactor_new_element", "A New Element", "Un nouvel élément", "Power your reactor with the element Howard Stark left behind", "Alimentez votre réacteur avec l'élément laissé par Howard Stark");
+		advancement("arc_reactor_nanotech", "Fifty Suits Later", "Cinquante armures plus tard", "Build the nanotech arc reactor", "Fabriquez le réacteur Arc nanotechnologique");
 		advancement("arc_reactor", "Proof of a Heart", "La preuve d'un cœur", "Build an arc reactor", "Fabriquez un réacteur Arc");
 		advancement("prototype_rig", "Test Flight", "Vol d'essai", "Build the prototype repulsor harness", "Fabriquez le harnais répulseur prototype");
 		advancement("mark1", "In a Cave, With Scraps", "Dans une grotte, avec des débris", "Build the Mark I chestplate", "Fabriquez le plastron Mark I");

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
@@ -89,8 +90,9 @@ public final class HoverFlight {
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
-			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period)
-					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * period);
+			ArcReactor reactor = ArcReactor.of(player);
+			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / reactor.output)
+					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - reactor.cooling) * period);
 			player.setAttached(McuAttachments.RESOURCES, drained);
 			pool = drained;
 		}

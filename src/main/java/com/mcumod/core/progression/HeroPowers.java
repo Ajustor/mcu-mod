@@ -38,9 +38,10 @@ public final class HeroPowers {
 		return path == null || !has(player, path) ? 0f : progress(player).bonus(path, kind);
 	}
 
-	/** {@code base} damage raised by the path's DAMAGE passives. */
+	/** {@code base} damage raised by the path's DAMAGE passives, and by the reactor. */
 	public static float damage(Player player, String path, float base) {
-		return base * (1f + bonus(player, path, SkillNode.Passive.DAMAGE));
+		float power = HeroProfile.IRON_MAN.equals(path) ? ArcReactor.of(player).power : 0f;
+		return base * (1f + bonus(player, path, SkillNode.Passive.DAMAGE) + power);
 	}
 
 	/** Opens a path (reactor installed, serum drunk, hammer lifted...). */

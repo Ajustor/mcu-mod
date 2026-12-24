@@ -5,6 +5,7 @@
 	"client": [
 		"AvatarRendererMixin",
 		"LivingEntityRendererMixin",
+		"EquipmentLayerRendererMixin",
 		"LightCoordsUtilMixin",
 		"EntityRendererMixin",
 		"ClientLevelMixin",

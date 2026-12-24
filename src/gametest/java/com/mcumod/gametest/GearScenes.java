@@ -61,6 +61,55 @@ final class GearScenes extends HeroScenes {
 		}
 	}
 
+	private static void drop(net.minecraft.server.level.ServerPlayer p, Item item) {
+		for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(item)) p.getInventory().setItem(i, ItemStack.EMPTY);
+	}
+
+	/** From the first one to the best, by hand then through the screen. */
+	private void reactors() {
+		var repulsor = com.mcumod.core.McuCore.ABILITIES.get(com.mcumod.phases.phase1.ability.IronManAbilities.REPULSOR).orElseThrow();
+		float cost = sp.getServer().computeOnServer(s -> new com.mcumod.core.abilities.PlayerCaster(s.getPlayerList().getPlayers().getFirst()).adjustCost(repulsor, repulsor.cost()).amount());
+		var values = com.mcumod.core.progression.ArcReactor.values();
+		for (int i = 1; i < values.length; i++) {
+			var reactor = values[i];
+			Item item = Phase1Items.reactor(reactor), before = Phase1Items.reactor(values[i - 1]);
+			server(p -> {
+				p.getInventory().setSelectedSlot(0); // what their game holds
+				p.getInventory().setItem(0, new ItemStack(item));
+			});
+			ctx.waitTicks(3);
+			ctx.getInput().pressKey(options -> options.keyUse);
+			ctx.waitTicks(4);
+			check(reactor.id + " takes the place of the one before", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == reactor
+					&& p.getInventory().countItem(item) == 0 && p.getInventory().countItem(before) == 1));
+			check(reactor.id + " gives more energy and hits harder", test(p -> Math.abs(new com.mcumod.core.abilities.PlayerCaster(p).adjustCost(repulsor, repulsor.cost()).amount() - cost / reactor.output) < 0.01f
+					&& Math.abs(HeroPowers.damage(p, HeroProfile.IRON_MAN, 10f) - 10f * (1f + reactor.power)) < 0.01f));
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(6);
+			shot("61_" + reactor.id);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			server(p -> drop(p, before));
+		}
+		server(p -> p.getInventory().add(new ItemStack(Phase1Items.ARC_REACTOR)));
+		ctx.waitTicks(3);
+		open();
+		ctx.waitTicks(2);
+		shot("62_reactor_slot");
+		click(slotOf(Phase1Items.ARC_REACTOR));
+		click(place(GearSlot.REACTOR));
+		ctx.waitTicks(3);
+		check("swapped on the screen", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[0] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR_NANOTECH)));
+		click(place(GearSlot.REACTOR));
+		ctx.waitTicks(3);
+		check("and back", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[3] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR)));
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(3);
+		server(p -> {
+			Phase1Items.reactors().forEach(item -> drop(p, item));
+			p.setAttached(McuAttachments.ARC_REACTOR, 0);
+		});
+	}
+
 	private void first() {
 		command("gamerule spawn_mobs false");
 		command("time set noon");
@@ -141,6 +190,7 @@ final class GearScenes extends HeroScenes {
 		check("and in", test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && p.getInventory().countItem(Phase1Items.ARC_REACTOR) == 0));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
+		reactors();
 
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_7, "mcu:time_stop")));
 		command("gamerule keep_inventory true");

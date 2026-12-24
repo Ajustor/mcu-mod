@@ -14,17 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {
 
-	private static final int GLASS = 0xA0BFE4FF;
-
 	@Inject(method = "isBodyVisible", at = @At("HEAD"), cancellable = true)
 	private void mcu$ghost(LivingEntityRenderState state, CallbackInfoReturnable<Boolean> cir) {
-		if (Boolean.TRUE.equals(state.getData(McuRenderData.GHOST))) cir.setReturnValue(false);
+		if (McuRenderData.isGhost(state)) cir.setReturnValue(false);
 	}
 
 	/** The faint white the game gives to invisible friends. */
 	@ModifyExpressionValue(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
 			at = @At(value = "CONSTANT", args = "intValue=654311423"))
 	private int mcu$glass(int faint, @Local(argsOnly = true) LivingEntityRenderState state) {
-		return Boolean.TRUE.equals(state.getData(McuRenderData.GHOST)) ? GLASS : faint;
+		return McuRenderData.isGhost(state) ? McuRenderData.GLASS : faint;
 	}
 }

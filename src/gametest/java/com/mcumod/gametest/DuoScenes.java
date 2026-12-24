@@ -402,6 +402,14 @@ final class DuoScenes {
 			check("with what they wear", until(100, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p -> p != mc.player
 					&& p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)))));
 			server("item replace entity Steve armor.chest with minecraft:air");
+			place(STEVE, "minecraft:overworld", "58.5 -60 -3.5 -20 0");
+			pause(5);
+			server("suit Steve");
+			ctx.runOnClient(mc -> mc.gui.hud.toggle());
+			pause(60);
+			shot("g3_suit_from_the_mirror");
+			ctx.runOnClient(mc -> mc.gui.hud.toggle());
+			server("clear Steve");
 			signal("tony_has_seen", "");
 		} else {
 			ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));

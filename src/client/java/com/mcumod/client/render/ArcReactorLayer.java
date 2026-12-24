@@ -1,5 +1,6 @@
 package com.mcumod.client.render;
 
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.core.suit.SuitDefinition;
@@ -36,6 +37,9 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** The Mark VI shows the new element's triangle. */
 	private static final RenderType TRIANGLE = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_triangle_emissive.png"));
 
+	private static final RenderType REFINED = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/arc_reactor_mark2_emissive.png"));
+	private static final RenderType NANOTECH = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/arc_reactor_nanotech_emissive.png"));
+
 	/** Reactor half-size in blocks (3x3 px on the 8 px wide torso). */
 	private static final float HALF = 1.5f / 16f;
 	/** Centre of the reactor below the neck pivot, in blocks (model space: +Y points down). */
@@ -62,11 +66,23 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		boolean huge = suit == Phase2Suits.HULKBUSTER;
 		float z = huge ? Z_HULKBUSTER : state.chestEquipment.isEmpty() ? Z_BARE : Z_ARMORED;
 
-		boolean triangle = suit == Phase1Suits.MARK_VI;
-		float half = triangle ? HALF * 1.45f : huge ? HALF * 1.6f : HALF;
+		// The suits of Stark have a housing of their own shape; under clothes, one sees the reactor itself.
+		ArcReactor reactor = ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
+		if (suit != null && suit.isPowered()) reactor = suit == Phase1Suits.MARK_VI ? ArcReactor.NEW_ELEMENT : ArcReactor.PALLADIUM;
+		RenderType look = switch (reactor) {
+			case PALLADIUM -> RENDER_TYPE;
+			case REFINED -> REFINED;
+			case NEW_ELEMENT -> TRIANGLE;
+			case NANOTECH -> NANOTECH;
+		};
+		float half = huge ? HALF * 1.6f : switch (reactor) {
+			case PALLADIUM -> HALF;
+			case REFINED -> HALF * 1.2f;
+			default -> HALF * 1.45f;
+		};
 		poseStack.pushPose();
 		getParentModel().body.translateAndRotate(poseStack);
-		collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : RENDER_TYPE, (pose, vc) ->
+		collector.submitCustomGeometry(poseStack, look, (pose, vc) ->
 				GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
 		poseStack.popPose();
 	}

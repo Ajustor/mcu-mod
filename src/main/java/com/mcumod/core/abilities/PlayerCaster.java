@@ -1,5 +1,6 @@
 package com.mcumod.core.abilities;
 
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
@@ -68,7 +69,9 @@ public class PlayerCaster implements AbilityCaster {
 		float saving = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COST));
 		float cooling = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.HEAT));
 		float haste = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COOLDOWN));
-		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving), cost.heat() * (1f - cooling),
+		ArcReactor reactor = ArcReactor.of(player);
+		float output = cost.resource() == ResourceType.ARC_ENERGY ? reactor.output : 1f;
+		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) / output, cost.heat() * (1f - cooling) * (1f - reactor.cooling),
 				Math.round(cost.cooldownTicks() * (1f - haste)));
 	}
 

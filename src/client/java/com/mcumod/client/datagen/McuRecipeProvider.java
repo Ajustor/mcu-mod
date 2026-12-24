@@ -76,6 +76,21 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('C', Items.COPPER_INGOT).define('L', Items.GLASS_PANE)
 						.define('R', Items.REDSTONE_BLOCK).define('P', Phase1Items.PALLADIUM_INGOT)
 						.unlockedBy("has_palladium", has(Phase1Items.PALLADIUM_INGOT)), "arc_reactor");
+				// Each reactor is built around the one before
+				save(shaped(RecipeCategory.COMBAT, Phase1Items.ARC_REACTOR_MARK_2)
+						.pattern("TPT").pattern("PRP").pattern("TPT")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('P', Phase1Items.PALLADIUM_INGOT).define('R', Phase1Items.ARC_REACTOR)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "arc_reactor_mark2");
+				save(shaped(RecipeCategory.COMBAT, Phase1Items.ARC_REACTOR_NEW_ELEMENT)
+						.pattern("DVD").pattern("GRG").pattern("DVD")
+						.define('D', Items.DIAMOND).define('V', Phase1Items.VIBRANIUM_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT)
+						.define('R', Phase1Items.ARC_REACTOR_MARK_2)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR_MARK_2)), "arc_reactor_new_element");
+				save(shaped(RecipeCategory.COMBAT, Phase1Items.ARC_REACTOR_NANOTECH)
+						.pattern("VNV").pattern("GRG").pattern("VNV")
+						.define('N', Items.NETHERITE_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT)
+						.define('R', Phase1Items.ARC_REACTOR_NEW_ELEMENT)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR_NEW_ELEMENT)), "arc_reactor_nanotech");
 				save(shaped(RecipeCategory.MISC, Phase1Items.REPULSOR_EMITTER, 2)
 						.pattern("CLC").pattern("RPR").pattern("CQC")
 						.define('C', Items.COPPER_INGOT).define('L', Items.GLASS_PANE).define('R', Items.REDSTONE)

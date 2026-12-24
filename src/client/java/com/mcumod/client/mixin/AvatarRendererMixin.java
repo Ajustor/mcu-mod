@@ -51,6 +51,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
 		if (profile.ironMan()) {
+			state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
 			ResourcePool pool = entity.getAttachedOrElse(McuAttachments.RESOURCES, null);
 			state.setData(McuRenderData.ARC_RATIO, pool == null ? 1f : pool.ratio(ResourceType.ARC_ENERGY));
 			state.setData(McuRenderData.HEAT_RATIO, pool == null ? 0f : pool.ratio(ResourceType.OVERHEAT));

@@ -30,6 +30,8 @@ git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
 - **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres du Pouvoir et de Réalité, Mark 42 et 43, Hulkbuster.
 - **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups).
 
+**Réacteur Arc** : quatre versions, chacune fabriquée à partir de la précédente (palladium, perfectionné, nouvel élément, nanotechnologique). Plus d'énergie, plus de dégâts, moins de chaleur. Clic droit pour poser la nouvelle, l'ancienne est rendue.
+
 Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crater`, `tesseract_shrine`, `vibranium_meteorite`, `sanctum`, `morag_vault` ou `dark_monolith` (dans les zones pas encore explorées par une version plus ancienne).
 - **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**). On ne voit que les voies que l'on possède.
 - **Portails** : on voit et on traverse en direct, même à des milliers de blocs ou dans une autre dimension ; destinations personnelles (**N**), puis coordonnées libres.

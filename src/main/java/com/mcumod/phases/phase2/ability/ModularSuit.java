@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
@@ -127,7 +128,7 @@ public final class ModularSuit {
 		if (!HeroPowers.has(player, IronManAbilities.PATH) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return;
 		SuitPart part = SuitPart.values()[index];
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		if (!pool.canAfford(ResourceType.ARC_ENERGY, COST)) {
+		if (!pool.canAfford(ResourceType.ARC_ENERGY, COST / ArcReactor.of(player).output)) {
 			player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
 			return;
 		}
@@ -139,7 +140,7 @@ public final class ModularSuit {
 			player.sendOverlayMessage(Component.translatable("message.mcu.no_part", SuitParts.name(part)));
 			return;
 		}
-		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, -COST));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, -COST / ArcReactor.of(player).output));
 	}
 
 	private static Vec3 scatter(ServerLevel level) {

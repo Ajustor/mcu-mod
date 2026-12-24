@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:arc_reactor",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:arc_reactor_mark2"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.arc_reactor_mark2.description"
+    },
+    "icon": {
+      "id": "mcu:arc_reactor_mark2"
+    },
+    "title": {
+      "translate": "advancements.mcu.arc_reactor_mark2.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

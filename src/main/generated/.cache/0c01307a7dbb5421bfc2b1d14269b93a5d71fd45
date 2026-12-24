@@ -1,6 +1,9 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Advancements
 730314c0ed08de5100894e553dcb80aa37be73c5 data/mcu/advancement/aether.json
 4140af2add667665a6004d84ee2b5d3d3424d11b data/mcu/advancement/arc_reactor.json
+79f45e2db17c0444ca4e97f9fc5475cda243599c data/mcu/advancement/arc_reactor_mark2.json
+be491f4628e1a53d60569de71a1483f3adeca908 data/mcu/advancement/arc_reactor_nanotech.json
+763e9d9a561a7f74902c373fab40f9f9c6b63ce1 data/mcu/advancement/arc_reactor_new_element.json
 ea0681654526d9d4768db1abc5433311ed15f968 data/mcu/advancement/asgardian.json
 04fd915c2b5b43e0c4aa978b12afbeda10213a3e data/mcu/advancement/black_panther.json
 6e68977d407e5e23c0ef2a22624a834854be328a data/mcu/advancement/captain_america.json

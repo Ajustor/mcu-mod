@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "mcu:palladium_ingot",
+    "R": "mcu:arc_reactor",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TPT",
+    "PRP",
+    "TPT"
+  ],
+  "result": {
+    "id": "mcu:arc_reactor_mark2"
+  }
+}

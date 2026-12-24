@@ -19,7 +19,7 @@ public enum GearSlot {
 	public List<Item> items() {
 		return switch (this) {
 			case NECK -> List.of(Phase2Items.EYE_OF_AGAMOTTO);
-			case REACTOR -> List.of(Phase1Items.ARC_REACTOR);
+			case REACTOR -> Phase1Items.reactors();
 			case WRISTS -> List.of(Phase2Items.MARK_7_BRACELETS);
 			case FINGER -> List.of(Phase2Items.SLING_RING);
 			case BADGE -> List.of(Phase2Items.SHIELD_BADGE);
