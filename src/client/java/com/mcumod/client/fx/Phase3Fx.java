@@ -19,6 +19,7 @@ public final class Phase3Fx {
 	}
 
 	public static void register() {
+		WebFx.register();
 		CastFxHandler.add(PantherAbilities.CLAWS, (level, p) -> {
 			Vec3 look = p.getLookAngle();
 			Vec3 side = Vec3.directionFromRotation(0f, p.getYRot()).cross(UP).normalize();

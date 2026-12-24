@@ -13,7 +13,10 @@ public final class Phase3Suits {
 	/** Woven vibranium: keeps the blows it receives (see {@code PantherAbilities}). Put on by hand, needs no reactor. */
 	public static final SuitDefinition BLACK_PANTHER = new SuitDefinition("black_panther", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER);
+	/** Made by Stark for the kid from Queens. The web-shooters are built in. */
+	public static final SuitDefinition SPIDER_MAN = new SuitDefinition("spider_man", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
+
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN);
 
 	private Phase3Suits() {
 	}

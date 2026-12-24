@@ -207,7 +207,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			overlay = flash(left);
 		}
 		if (McuRenderData.isGhost(state)) { // see-through, like whoever wears it
-			ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, RenderTypes.entityTranslucent(texture),
+			ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, RenderTypes.entityTranslucentCull(texture),
 					light, overlay, McuRenderData.GLASS, null, 0);
 			pose.popPose();
 			return;

@@ -64,6 +64,7 @@
   "captain_suit": {"blue": "#2B4C86", "red": "#A8322D", "white": "#DEDEDA", "leather": "#6B4128"},
   "asgardian": {"leather": "#23262C", "silver": "#A9B0B8", "mail": "#7D858E", "cape": "#9A1C22", "gold": "#B9964F"},
   "mystic_robes": {"cloth": "#27406B", "inner": "#1A2A47", "leather": "#5A3B26", "wrap": "#A98C5C"},
+  "spider_man": {"red": "#B3202A", "blue": "#24437E", "line": "#4A0C12", "eye": "#F2F5F7"},
   "black_panther": {"weave": "#17171C", "panel": "#24242C", "silver": "#B9BEC8", "vein": "#7D7796", "glow": "#B07CFF"},
   "shield_suit": {"fabric": "#1D2128", "panel": "#2F3742", "seam": "#5C6672", "emblem": "#C4CBD2"},
   "captain_america": {

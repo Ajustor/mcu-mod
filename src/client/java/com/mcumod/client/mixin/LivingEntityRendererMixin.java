@@ -1,5 +1,8 @@
 package com.mcumod.client.mixin;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.world.entity.LivingEntity;
+import com.mcumod.core.attachment.McuAttachments;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mcumod.client.render.McuRenderData;
@@ -17,6 +20,11 @@ public class LivingEntityRendererMixin {
 	@Inject(method = "isBodyVisible", at = @At("HEAD"), cancellable = true)
 	private void mcu$ghost(LivingEntityRenderState state, CallbackInfoReturnable<Boolean> cir) {
 		if (McuRenderData.isGhost(state)) cir.setReturnValue(false);
+	}
+
+	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
+	private void mcu$webbed(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
+		state.setData(McuRenderData.WEBBED, entity.getAttachedOrElse(McuAttachments.WEBBED, 0L) > entity.level().getGameTime());
 	}
 
 	/** The faint white the game gives to invisible friends. */

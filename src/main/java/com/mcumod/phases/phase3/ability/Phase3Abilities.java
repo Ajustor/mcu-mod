@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 public final class Phase3Abilities {
 
 	/** Below the powers of the earlier heroes, for players who are several at once. */
-	private static final int INNATE_PRIORITY = 30;
+	private static final int INNATE_PRIORITY = 30, SPIDER_PRIORITY = 29;
 
 	private Phase3Abilities() {
 	}
@@ -28,6 +28,10 @@ public final class Phase3Abilities {
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> PantherAbilities.suited(player) ? panther(slot) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> HeroPowers.has(player, PantherAbilities.PATH)
 				&& (slot == ActionSlot.UTILITY || slot == ActionSlot.ULTIMATE) ? panther(slot) : null);
+		SpiderAbilities.register(McuCore.ABILITIES);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spider(slot) : null);
+		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
+				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
 		skillTrees();
 	}
 
@@ -37,6 +41,16 @@ public final class Phase3Abilities {
 			case SECONDARY -> PantherAbilities.BURST;
 			case UTILITY -> PantherAbilities.POUNCE;
 			case ULTIMATE -> PantherAbilities.SIGHT;
+			default -> null;
+		};
+	}
+
+	private static AbilityId spider(ActionSlot slot) {
+		return switch (slot) {
+			case PRIMARY -> SpiderAbilities.SHOT;
+			case SECONDARY -> SpiderAbilities.PULL;
+			case UTILITY -> SpiderAbilities.SWING;
+			case ULTIMATE -> SpiderAbilities.SENSE;
 			default -> null;
 		};
 	}
@@ -55,5 +69,14 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.ability(PantherAbilities.SIGHT, panther, 2, 0, 1, 3, "panther_pounce"));
 		SkillTree.register(SkillNode.passive("panther_strength", panther, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, PantherAbilities.WEAVE));
 		SkillTree.register(SkillNode.passive("panther_grace", panther, 3, 0, 4, 3, Passive.COST, 0.12f, "panther_sight"));
+
+		String spider = HeroPath.register(new HeroPath(SpiderAbilities.PATH, 0xFFE8384A)).id();
+		SkillTree.register(SkillNode.ability(SpiderAbilities.SHOT, spider, 0, 0, 0, 1));
+		SkillTree.register(SkillNode.ability(SpiderAbilities.SWING, spider, 0, 1, 0, 1));
+		SkillTree.register(SkillNode.ability(SpiderAbilities.PULL, spider, 1, 0, 1, 1, "web_shot"));
+		SkillTree.register(SkillNode.passive(SpiderAbilities.FLUID, spider, 1, 1, 2, 3, Passive.SPECIAL, 1f, "web_swing"));
+		SkillTree.register(SkillNode.ability(SpiderAbilities.SENSE, spider, 2, 0, 1, 3, "web_pull"));
+		SkillTree.register(SkillNode.passive("spider_strength", spider, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, SpiderAbilities.FLUID));
+		SkillTree.register(SkillNode.passive("spider_agility", spider, 3, 0, 4, 3, Passive.COST, 0.12f, "spider_sense"));
 	}
 }

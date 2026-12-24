@@ -111,7 +111,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				p.getInventory().add(new ItemStack(Phase2Items.SLING_RING));
 			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
-			case "hulk" -> { }
+			case "hulk", "spider" -> { }
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}

@@ -1,5 +1,6 @@
 package com.mcumod.core.network;
 
+import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.core.McuCore;
@@ -44,6 +45,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldPayload.TYPE, PortalWorldPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldClosePayload.TYPE, PortalWorldClosePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PortalStepPayload.TYPE, PortalStepPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GripPayload.TYPE, GripPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CastEventPayload.TYPE, CastEventPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GhostsPayload.TYPE, GhostsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZonesPayload.TYPE, ZonesPayload.CODEC);
@@ -74,6 +76,7 @@ public final class McuNetworking {
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
 			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(GripPayload.TYPE, (payload, context) -> WallCrawl.ask(context.player(), payload.surface()));
 		ServerPlayNetworking.registerGlobalReceiver(PortalStepPayload.TYPE, (payload, context) ->
 				SlingPortal.stepThrough(context.player(), payload.portal(), payload.to(), payload.yaw(), payload.pitch()));
 	}

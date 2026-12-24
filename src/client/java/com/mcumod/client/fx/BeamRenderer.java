@@ -73,10 +73,12 @@ public final class BeamRenderer {
 			Vec3 camera = context.levelState().cameraRenderState.pos;
 			PoseStack pose = context.poseStack();
 			glows(context.submitNodeCollector(), pose, camera, now);
-			ThrusterFx.draw(mc.level, BodyAnim.framePartial(), (from, to, rgb, width) -> context.submitNodeCollector().submitCustomGeometry(pose, GLOW, (p, vc) -> {
+			Pen pen = (from, to, rgb, width) -> context.submitNodeCollector().submitCustomGeometry(pose, GLOW, (p, vc) -> {
 				ribbon(p, vc, from.subtract(camera), to.subtract(camera), width * 2.6f, argb(rgb, 0.45f));
 				ribbon(p, vc, from.subtract(camera), to.subtract(camera), width, argb(0xFFFFFF, 0.9f));
-			}));
+			});
+			ThrusterFx.draw(mc.level, BodyAnim.framePartial(), pen);
+			WebFx.draw(mc.level, partial, pen);
 			for (Iterator<Beam> it = BEAMS.iterator(); it.hasNext(); ) {
 				Beam beam = it.next();
 				float age = (now - beam.start) / beam.life;

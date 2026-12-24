@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
@@ -61,6 +62,14 @@ public enum Gesture {
 	ASSEMBLE(1, (a, p) -> p.right(-0.15f, 0f, 0.95f).left(-0.15f, 0f, -0.95f).legs(0.16f)),
 	/** The suit is complete: fists down, chest out. */
 	READY(14, (a, p) -> p.right(a < 6 ? -0.5f : 0.12f, 0f, 0.22f).left(a < 6 ? -0.5f : 0.12f, 0f, -0.22f).legs(0.1f).lean(a < 6 ? 6f : -5f)),
+	/** Throws a line, then draws it in with both hands. */
+	PULLING(12, (a, p) -> p.right(a < 4 ? -1.57f : -0.7f, -0.05f, 0f).left(a < 4 ? -1.2f : -0.9f, 0.4f, 0f).lean(a < 4 ? 6f : -10f)),
+	/** From a web, one hand on the line. */
+	HANG(1, (a, p) -> p.right(-3.0f, 0f, 0.12f).left(-0.5f, 0f, -0.35f).legs(0.06f)),
+	/** The same by the feet: one hand on the line, knees apart, the other hand hanging. */
+	HEAD_DOWN(1, (a, p) -> p.right(-0.25f, 0f, 0.05f).left(-2.7f, 0f, -0.25f).legs(0.3f)),
+	/** On a wall: one hand after the other. */
+	CRAWL(1, (a, p) -> p.right(-2.5f + 0.5f * (float) Math.sin(a * 0.45), 0f, 0.35f).left(-2.5f - 0.5f * (float) Math.sin(a * 0.45), 0f, -0.35f).legs(0.3f)),
 	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f));
 
 	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
@@ -156,6 +165,10 @@ public enum Gesture {
 		put(RELEASE, PantherAbilities.BURST);
 		put(LEAP, PantherAbilities.POUNCE);
 		put(TEMPLE, PantherAbilities.SIGHT);
+		put(POINT, SpiderAbilities.SHOT);
+		put(PULLING, SpiderAbilities.PULL);
+		put(HANG, SpiderAbilities.SWING);
+		put(TEMPLE, SpiderAbilities.SENSE);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 	}
 

@@ -22,7 +22,7 @@ public class EquipmentLayerRendererMixin {
 
 	@WrapOperation(method = RENDER, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
 	private RenderType mcu$glass(Identifier texture, Operation<RenderType> original, @Local(argsOnly = true) Object state) {
-		return state instanceof EntityRenderState entity && McuRenderData.isGhost(entity) ? RenderTypes.entityTranslucent(texture) : original.call(texture);
+		return state instanceof EntityRenderState entity && McuRenderData.isGhost(entity) ? RenderTypes.entityTranslucentCull(texture) : original.call(texture);
 	}
 
 	@ModifyExpressionValue(method = RENDER, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer;getColorForLayer(Lnet/minecraft/client/resources/model/EquipmentClientInfo$Layer;I)I"))

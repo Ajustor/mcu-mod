@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:web_shooters",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:spider_man_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.spider_man.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:spider_man_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.spider_man.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

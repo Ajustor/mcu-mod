@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:spider_jar",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:web_shooters"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.web_shooters.description"
+    },
+    "icon": {
+      "id": "mcu:web_shooters"
+    },
+    "title": {
+      "translate": "advancements.mcu.web_shooters.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

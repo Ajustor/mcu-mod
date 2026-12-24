@@ -150,7 +150,80 @@ def reactors():
     write_png(TEX / "entity" / "arc_reactor_nanotech_emissive.png", 32, 32, light_nano)
 
 
+def spider():
+    """Spider-Man: jar, web-shooters, the webs that wrap a body, icons."""
+    red, web, sky = "#C4222E", "#EEF3F7", "#1B2440"
+
+    def spin(i, cx, cy, r, colour=web, w=1.0, n=8):
+        """A web seen from the front."""
+        i.rays(cx, cy, 0, r, n, w, colour, math.pi / n)
+        for k in (0.35, 0.65, 0.95):
+            pts = [(cx + r * k * math.cos(math.pi / n + a * 2 * math.pi / n), cy + r * k * math.sin(math.pi / n + a * 2 * math.pi / n)) for a in range(n + 1)]
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                mx, my = (x1 + x2) / 2 * 0.9 + cx * 0.1, (y1 + y2) / 2 * 0.9 + cy * 0.1
+                i.line(x1, y1, mx, my, w, colour).line(mx, my, x2, y2, w, colour)
+        return i
+
+    def bug(i, cx, cy, s, colour):
+        for d in (-1, 1):
+            for a, b, c in ((-5, -9, -4), (-3, -4, -1), (3, 4, 1), (5, 9, 4)):
+                i.line(cx, cy + c * 0.3 * s, cx + d * 5 * s, cy + a * s * 0.8, 1.3 * s, colour).line(cx + d * 5 * s, cy + a * s * 0.8, cx + d * 7 * s, cy + b * s, 1.1 * s, colour)
+        return i.disc(cx, cy - 2.4 * s, 2 * s, colour).disc(cx, cy + 2 * s, 3 * s, colour)
+
+    spin(Icon(sky), 20, 12, 11).line(2, 30, 20, 12, 1.6, web).save("web_shot")
+    spin(Icon(sky), 26, 6, 7).line(5, 27, 26, 6, 1.6, web).poly([(3, 29), (4, 18), (8, 22), (14, 16), (17, 19), (11, 25), (14, 29)], red).save("web_pull")
+    # A little man at the end of a long line.
+    Icon(sky).line(29, 1, 12, 17, 1.3, web).line(2, 27, 9, 30, 1, "#41507C").line(9, 30, 18, 31, 1, "#41507C") \
+        .line(12, 17, 11, 21, 2.2, red).disc(10, 18, 2.6, red).line(11, 21, 9, 26, 3.4, red).line(9, 26, 14, 29, 2.2, "#2F5CB0").line(9, 26, 5, 29, 2.2, "#2F5CB0").line(10, 21, 5, 22, 1.8, red).save("web_swing")
+    s = Icon("#2A0E16").disc(16, 20, 7, red).disc(16, 20, 6, "#8E1822")
+    for d in (-1, 1):
+        s.poly([(16 + d * 1, 21), (16 + d * 5.5, 17.5), (16 + d * 5, 22.5)], "#FFFFFF")
+    for k in range(5):
+        a = math.radians(-155 + k * 32.5)
+        for t in range(8):
+            r1, r2 = 9.5 + t, 10.5 + t
+            o1, o2 = math.sin(t * 1.3) * 1.3, math.sin((t + 1) * 1.3) * 1.3
+            s.line(16 + math.cos(a) * r1 - math.sin(a) * o1, 20 + math.sin(a) * r1 + math.cos(a) * o1, 16 + math.cos(a) * r2 - math.sin(a) * o2, 20 + math.sin(a) * r2 + math.cos(a) * o2, 1.2, "#FF6470")
+    s.save("spider_sense")
+    Icon(sky).poly([(10, 9), (22, 9), (22, 28), (10, 28)], "#5E6A80").poly([(12, 14), (20, 14), (20, 26), (12, 26)], web).poly([(13, 4), (19, 4), (19, 9), (13, 9)], "#9AA5B8").line(14, 17, 18, 17, 1, "#B9C6D6").line(14, 21, 18, 21, 1, "#B9C6D6").save("web_fluid")
+    bug(Icon(red), 16, 16, 1.5, "#141418").save("spider_strength")
+    bug(Icon(sky).line(3, 8, 11, 8, 1.2, web).line(1, 14, 8, 14, 1.2, web).line(3, 20, 10, 20, 1.2, web), 19, 16, 1.25, red).save("spider_agility")
+
+    def small(draw):
+        """An Icon shrunk to an item on a transparent ground."""
+        i = draw(Icon("#000000"))
+
+        def px(x, y):
+            for inside, colour in reversed(i.ops):
+                if inside(x + 0.5, y + 0.5):
+                    return shade(colour, 1.1 - 0.25 * y / 32)
+            return CLEAR
+        return px
+    jar = lambda i: bug(i.poly([(7, 8), (25, 8), (27, 12), (27, 28), (24, 31), (8, 31), (5, 28), (5, 12)], "#B8D4DC").poly([(8, 11), (24, 11), (25, 14), (25, 27), (23, 29), (9, 29), (7, 27), (7, 14)], "#56707C")
+                        .poly([(7, 2), (25, 2), (25, 8), (7, 8)], "#7A828E").line(8, 4, 24, 4, 1, "#AEB6C2"), 16, 20, 0.95, "#C4222E").line(9, 14, 9, 25, 1.2, "#E6F6FA")
+    write_png(TEX / "item" / "spider_jar.png", 32, 32, small(jar))
+
+    def cuffs(i):
+        for x, y in ((3, 14), (14, 5)):
+            i.poly([(x, y + 3), (x + 13, y), (x + 15, y + 9), (x + 2, y + 12)], "#3A3D45").poly([(x + 1, y + 4), (x + 13, y + 1), (x + 13.5, y + 3), (x + 1.5, y + 6)], "#6E747F")
+            i.poly([(x + 5, y + 3.5), (x + 10, y + 2.4), (x + 11, y + 8), (x + 6, y + 9)], red).disc(x + 8, y + 5.7, 1.7, web)
+        return i
+    write_png(TEX / "item" / "web_shooters.png", 32, 32, small(cuffs))
+
+    def threads(x, y):
+        """Bands wound around a body, crossed, with gaps. Reads on any model whatever its layout."""
+        a, b = (x + y * 0.45 + 2 * math.sin(y * 0.3)) % 10, (x * 0.35 - y + 2 * math.sin(x * 0.25)) % 8
+        if a < 2 or b < 2:
+            v = 0.97 + 0.05 * noise(x, y, 151)
+            return tuple(min(255, int(c * v)) for c in (250, 252, 255)) + (255,)
+        if a < 3.1 or b < 3.1:
+            return (74, 80, 92, 255)  # a shadow along the threads, or they are lost on anything pale
+        return CLEAR
+    write_png(TEX / "entity" / "webbed.png", 128, 128, threads)
+
+
 if __name__ == "__main__":
+    spider()
     reactors()
     herb()
     shock_ring()

@@ -716,6 +716,106 @@ final class DuoScenes {
 			pause(15);
 			tap(InputConstants.KEY_R);
 		}
+		// Spider-Man, on a server that shows out whoever floats for more than four seconds.
+		if (host) {
+			server("gamerule pvp true");
+			server("fill 56 -36 -14 65 -34 -10 minecraft:stone_bricks");
+			server("fill 56 -60 14 65 -50 14 minecraft:stone_bricks");
+		}
+		round("spider", "none", "spider");
+		if (host) server("give Steve mcu:web_shooters");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -7 180 -60");
+		place(TONY, "minecraft:overworld", "60.5 -60 3 180 -20");
+		pause(20);
+		if (host) {
+			signal("spider_ready", "");
+			await("hanging");
+			check("the other one's web is seen", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.anyMatch(p -> p != mc.player && p.hasAttached(com.mcumod.core.attachment.McuAttachments.WEB_LINE)))));
+			shot("s_hanging");
+			signal("seen_hanging", "");
+			await("head_down");
+			check("the other one is seen head down", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.anyMatch(p -> p != mc.player && com.mcumod.phases.phase3.ability.WallCrawl.isHeadDown(p) && p.getEyeHeight() < 0.3f))));
+			pause(10);
+			shot("s_head_down");
+			signal("seen_head_down", "");
+			await("swinging");
+			pause(14);
+			shot("s_swinging");
+			await("on_the_wall");
+			check("the other one's grip is seen", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.anyMatch(p -> p != mc.player && p.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.WALL_GRIP, 0) == 1))));
+			place(TONY, "minecraft:overworld", "60.5 -60 5 0 -20");
+			pause(8);
+			shot("s_on_the_wall");
+			signal("seen_wall", "");
+			await("web_ready");
+			place(TONY, "minecraft:overworld", "60.5 -60 3 180 0");
+			pause(10);
+			signal("web_go", "");
+			check("wrapped in webs by another player", until(60, () -> ctx.computeOnClient(mc ->
+					mc.player.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.WEBBED, 0L) > mc.level.getGameTime())));
+			pause(12);
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			pause(3);
+			shot("s_wrapped");
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+			double z = ctx.computeOnClient(mc -> mc.player.getZ());
+			keep(InputConstants.KEY_W, 20);
+			release(InputConstants.KEY_W);
+			double walked = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - z);
+			check("cannot walk out of them (" + walked + ")", walked < 0.6);
+			signal("web_done", "");
+		} else {
+			await("spider_ready");
+			keep(InputConstants.KEY_V, 5);
+			keep(InputConstants.KEY_SPACE, 30);
+			release(InputConstants.KEY_SPACE);
+			signal("hanging", "");
+			pause(130);
+			check("still hanging, still connected", ctx.computeOnClient(mc -> mc.player != null && mc.player.hasAttached(com.mcumod.core.attachment.McuAttachments.WEB_LINE) && mc.player.getY() > -57));
+			await("seen_hanging");
+			keep(InputConstants.KEY_LSHIFT, 10);
+			release(InputConstants.KEY_LSHIFT);
+			signal("head_down", "");
+			await("seen_head_down");
+			release(InputConstants.KEY_V);
+			pause(30);
+			// A wide, fast swing, as the server judges it.
+			float before = health();
+			place(STEVE, "minecraft:overworld", "60.5 -46 7.5 180 0");
+			keep(InputConstants.KEY_V, 1);
+			signal("swinging", "");
+			double furthest = 99, fastest = 0;
+			for (int i = 0; i < 70; i++) {
+				pause(1);
+				furthest = Math.min(furthest, ctx.computeOnClient(mc -> mc.player.getZ()));
+				fastest = Math.max(fastest, ctx.computeOnClient(mc -> mc.player.getDeltaMovement().length()));
+			}
+			release(InputConstants.KEY_V);
+			pause(50);
+			check("a wide swing on a server (to " + furthest + ", " + fastest + " a tick)", furthest < -20);
+			check("and landed unhurt", health() >= before);
+			pause(20);
+			place(STEVE, "minecraft:overworld", "60.5 -60 13.2 0 0");
+			pause(10);
+			keep(InputConstants.KEY_W, 2);
+			keep(InputConstants.KEY_SPACE, 2);
+			release(InputConstants.KEY_SPACE);
+			pause(20);
+			release(InputConstants.KEY_W);
+			signal("on_the_wall", "");
+			pause(130);
+			check("still on the wall, still connected", ctx.computeOnClient(mc -> mc.player != null && com.mcumod.phases.phase3.ability.WallCrawl.own == 1 && mc.player.getY() > -58));
+			await("seen_wall");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -4 0 0");
+			pause(10);
+			signal("web_ready", "");
+			await("web_go");
+			tap(InputConstants.KEY_R);
+			await("web_done");
+		}
 		meet("end");
 		if (!host) leave();
 	}
@@ -980,6 +1080,16 @@ final class DuoScenes {
 		pause(2);
 		ctx.getInput().releaseKey(key);
 		pause(2);
+	}
+
+	private void keep(int key, int ticks) {
+		ctx.getInput().holdKey(key);
+		pause(ticks);
+	}
+
+	private void release(int key) {
+		ctx.getInput().releaseKey(key);
+		pause(1);
 	}
 
 	private float health() {

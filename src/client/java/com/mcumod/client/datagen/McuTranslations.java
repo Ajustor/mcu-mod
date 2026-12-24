@@ -56,6 +56,28 @@ final class McuTranslations {
 		phase2Skills();
 		phase2Advancements();
 		panther();
+		spider();
+	}
+
+	private static void spider() {
+		path("spider", "Spider-Man", "Spider-Man");
+		item("spider_jar", "Genetically Altered Spider", "Araignée génétiquement modifiée");
+		item("web_shooters", "Web-Shooters", "Lance-toiles");
+		item("spider_man_helmet", "Spider-Man Mask", "Masque de Spider-Man");
+		item("spider_man_chestplate", "Spider-Man Suit", "Combinaison de Spider-Man");
+		item("spider_man_leggings", "Spider-Man Leggings", "Jambières de Spider-Man");
+		item("spider_man_boots", "Spider-Man Boots", "Bottes de Spider-Man");
+		add("message.mcu.no_anchor", "Nothing up there to hold on to", "Rien là-haut où accrocher la toile");
+		skill("web_shot", "Web Shot", "Tir de toile", "Wraps an enemy in webs: they can neither move nor strike. Needs the web-shooters or the suit", "Emballe un ennemi : il ne peut ni bouger ni frapper. Demande les lance-toiles ou la combinaison");
+		skill("web_swing", "Web Swing", "Balancement", "Hold to swing from a web, let go to be thrown ahead. Jump climbs the line, sneak goes down it head first. From a ceiling, lets you down on a line", "Maintenez pour vous balancer, relâchez pour être projeté. Saut pour monter le long du fil, accroupi pour descendre la tête en bas. Depuis un plafond, vous descend au bout d'un fil");
+		skill("web_pull", "Web Pull", "Traction", "Yanks an enemy towards you, or you towards a wall", "Tire un ennemi vers vous, ou vous vers un mur");
+		skill("spider_sense", "Spider Sense", "Sens d'araignée", "For eight seconds blows miss you, at the cost of stamina, and you see the living through walls", "Pendant huit secondes les coups vous manquent, au prix d'endurance, et vous voyez les êtres vivants à travers les murs");
+		skill("web_fluid", "Web Fluid", "Fluide renforcé", "Webs hold one more second per rank", "Les toiles tiennent une seconde de plus par rang");
+		skill("spider_strength", "Spider Strength", "Force d'araignée", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("spider_agility", "Spider Agility", "Agilité d'araignée", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		advancement("spider_jar", "Does Whatever a Spider Can", "Tout ce que peut une araignée", "Get a genetically altered spider", "Procurez-vous une araignée génétiquement modifiée");
+		advancement("web_shooters", "Homework Can Wait", "Les devoirs attendront", "Build the web-shooters", "Fabriquez les lance-toiles");
+		advancement("spider_man", "Friendly Neighborhood", "L'araignée sympa du quartier", "Sew the suit of Spider-Man", "Cousez la combinaison de Spider-Man");
 	}
 
 	private static void panther() {

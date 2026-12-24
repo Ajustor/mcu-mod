@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "SCS",
+    "IRI",
+    "SCS"
+  ],
+  "result": {
+    "id": "mcu:web_shooters"
+  }
+}

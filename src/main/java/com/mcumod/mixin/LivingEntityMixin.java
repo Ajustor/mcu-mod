@@ -1,5 +1,8 @@
 package com.mcumod.mixin;
 
+import net.minecraft.world.phys.Vec3;
+import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.dimension.Ghosts;
 import com.mcumod.phases.phase1.ability.SuitTraits;
@@ -22,6 +25,19 @@ public abstract class LivingEntityMixin {
 	private void mcu$stealth(CallbackInfoReturnable<Boolean> cir) {
 		if (((LivingEntity) (Object) this).getAttachedOrElse(McuAttachments.STEALTH, false)
 				|| SuitWeapons.isCovered((LivingEntity) (Object) this)) cir.setReturnValue(false);
+	}
+
+	/** Hands that stick make a ladder of any wall. */
+	@Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)
+	private void mcu$wallCrawl(CallbackInfoReturnable<Boolean> cir) {
+		if (WallCrawl.holds((LivingEntity) (Object) this)) cir.setReturnValue(true);
+	}
+
+	/** Except that one stays where one is, and climbs faster. */
+	@ModifyReturnValue(method = "handleOnClimbable", at = @At("RETURN"))
+	private Vec3 mcu$hold(Vec3 speed) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		return WallCrawl.holds(self) ? new Vec3(speed.x, WallCrawl.climb(self, speed.y), speed.z) : speed;
 	}
 
 	/** One neither bumps into nor aims at someone who stands in the other world. */

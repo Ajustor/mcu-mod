@@ -30,10 +30,12 @@ public final class McuRenderData {
 	/** Gestures, leaning, and how far each piece of a suit has closed. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Frame> BODY = RenderStateDataKey.create(() -> "mcu:body");
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");
+	/** Held in webs. */
+	public static final RenderStateDataKey<Boolean> WEBBED = RenderStateDataKey.create(() -> "mcu:webbed");
 	/** Which arc reactor, from 0. */
 	public static final RenderStateDataKey<Integer> REACTOR = RenderStateDataKey.create(() -> "mcu:reactor");
 	/** What the colours of a ghost are multiplied by: pale blue, see-through. */
-	public static final int GLASS = 0xA0BFE4FF;
+	public static final int GLASS = 0x68BFE4FF;
 
 	public static boolean isGhost(net.minecraft.client.renderer.entity.state.EntityRenderState state) {
 		return Boolean.TRUE.equals(state.getData(GHOST));

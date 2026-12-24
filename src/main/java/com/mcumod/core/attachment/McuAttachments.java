@@ -134,6 +134,24 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> KINETIC_GLOW = AttachmentRegistry.create(McuMod.id("kinetic_glow"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** The web one swings from. Synced to everyone, who must see it. Never saved. */
+	public static final AttachmentType<WebLine> WEB_LINE = AttachmentRegistry.create(McuMod.id("web_line"),
+			b -> b.syncWith(WebLine.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
+	/** Holds on to a wall (1), a ceiling (2), or a line by the feet (3). Synced to everyone. Never saved. */
+	public static final AttachmentType<Integer> WALL_GRIP = AttachmentRegistry.create(McuMod.id("wall_grip"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+	/** Any living thing: wrapped in webs until that time. Synced to everyone. Never saved. */
+	public static final AttachmentType<Long> WEBBED = AttachmentRegistry.create(McuMod.id("webbed"),
+			b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+
+	/** Spider sense awake until that time, and the last time it warned. For the player's own screen. Never saved. */
+	public static final AttachmentType<Long> SPIDER_SENSE = AttachmentRegistry.create(McuMod.id("spider_sense"),
+			b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
+	public static final AttachmentType<Long> DANGER = AttachmentRegistry.create(McuMod.id("danger"),
+			b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

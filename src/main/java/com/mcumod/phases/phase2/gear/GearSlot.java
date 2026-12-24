@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.gear;
 
+import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -20,7 +21,7 @@ public enum GearSlot {
 		return switch (this) {
 			case NECK -> List.of(Phase2Items.EYE_OF_AGAMOTTO);
 			case REACTOR -> Phase1Items.reactors();
-			case WRISTS -> List.of(Phase2Items.MARK_7_BRACELETS);
+			case WRISTS -> List.of(Phase2Items.MARK_7_BRACELETS, Phase3Items.WEB_SHOOTERS);
 			case FINGER -> List.of(Phase2Items.SLING_RING);
 			case BADGE -> List.of(Phase2Items.SHIELD_BADGE);
 			case HANDS -> List.of(Phase2Items.WIDOW_BITE);

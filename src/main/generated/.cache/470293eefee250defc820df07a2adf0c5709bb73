@@ -1,6 +1,7 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/MCU recipes
 1fe280f5bfc92813379311f6415622c648df03d2 data/mcu/advancement/recipes/brewing/gamma_serum.json
 c1513a44def5dbdc3f90748575d2c66e614fa115 data/mcu/advancement/recipes/brewing/heart_shaped_elixir.json
+29923f7d0ababb4380d81f44a0f999e59dc02a84 data/mcu/advancement/recipes/brewing/spider_jar.json
 1b0ba9f42b4e1da7236f8b7c06e48d1d76fabde7 data/mcu/advancement/recipes/brewing/super_soldier_serum.json
 884d9a8a4f69883f2fb5c2a1de4f136e0ebb1cd9 data/mcu/advancement/recipes/combat/aether_vessel.json
 8941d8560fb31aaab3f660b5ac551b693b50ad6d data/mcu/advancement/recipes/combat/arc_reactor.json
@@ -82,6 +83,10 @@ cbc072a4f1622aa571c3c8c91609fd86430b4c9e data/mcu/advancement/recipes/combat/pro
 58fca94bb89763253f34cd654e6192babb13c8f5 data/mcu/advancement/recipes/combat/shield_suit_boots.json
 16b04aedc08ff426306a9da7fbde7fb843c5c5c7 data/mcu/advancement/recipes/combat/shield_suit_chestplate.json
 ff4466d290fe11b7476e3f4624df901e8c9a632f data/mcu/advancement/recipes/combat/shield_suit_leggings.json
+40e7af53560c6df594f70077a0825b1d1a7f041f data/mcu/advancement/recipes/combat/spider_man_boots.json
+b822c8c943ebc91141017c5ed1b0bfeaf0c3fd5f data/mcu/advancement/recipes/combat/spider_man_chestplate.json
+0215ffb2bfd05750f34681dd150ce072831d6bcc data/mcu/advancement/recipes/combat/spider_man_helmet.json
+2919572e6745ee080fdfeab0097018377cc6ccc6 data/mcu/advancement/recipes/combat/spider_man_leggings.json
 5a7db8e6b58049c5b8e607ac322c03c43299e9e0 data/mcu/advancement/recipes/combat/veronica_beacon.json
 a226e9352cf02df5bea52d896511d67191da566d data/mcu/advancement/recipes/combat/vibranium_shield.json
 f79f42bd13add45ed964497f7b9ab3e46d91a254 data/mcu/advancement/recipes/combat/widow_bite.json
@@ -108,6 +113,7 @@ fbbff74532698a9d00f99ad36f5cc7a273988b57 data/mcu/advancement/recipes/misc/vibra
 70ffeb5a6fddbf2cc0493d4711c1b914b756f16d data/mcu/advancement/recipes/tools/grapple_gun.json
 f1185aaef9abffed133ecdfc9adff91e9d1f73ce data/mcu/advancement/recipes/tools/shield_badge.json
 2fd880f79d9637e15c1fad81c2b6bb1f7b9b3699 data/mcu/advancement/recipes/tools/sling_ring.json
+ac9f3911b9c9b29c273599696c71fc8083f693a2 data/mcu/advancement/recipes/tools/web_shooters.json
 318f31cdef98e77aa7094e9688ac87008c78769c data/mcu/recipe/aether_vessel.json
 3cb39a123856bd2c1a4748576123c0e3269aaab8 data/mcu/recipe/arc_reactor.json
 cde1cf5449051157984d23d3abe9400f7a45b1f3 data/mcu/recipe/arc_reactor_mark2.json
@@ -205,6 +211,11 @@ d18cf7764c6201460183a54c8ff508d0fb047d8c data/mcu/recipe/repulsor_emitter.json
 6ffe7b3f38a7eb1828b088abd7261e65b5613cfb data/mcu/recipe/shield_suit_chestplate.json
 ea522edd372323f7d6dc52f7719f013f865c9c70 data/mcu/recipe/shield_suit_leggings.json
 8ff78c99cabdb8293faff9224a042501824950e0 data/mcu/recipe/sling_ring.json
+4680b5103a141780ec9a03d108d32af6033dd606 data/mcu/recipe/spider_jar.json
+e1c490d567955beb97ad1303c05e6a2e32e59a93 data/mcu/recipe/spider_man_boots.json
+17ca0a18fb07b4626491157df3d81e9470cfd6f9 data/mcu/recipe/spider_man_chestplate.json
+193262211176741d8e762a0691f825676883220b data/mcu/recipe/spider_man_helmet.json
+98a812d6d52a3f933a7d8de55148f33577998e41 data/mcu/recipe/spider_man_leggings.json
 134f6498fbbdcc3f8ec334e90252e8aa540fd8a1 data/mcu/recipe/super_soldier_serum.json
 1b604df4925491a586ce679b28079d6c08cb08d8 data/mcu/recipe/titanium_ingot_from_blasting_deepslate_titanium_ore.json
 354d80dede40dc77d81e31389e358accde3e8cab data/mcu/recipe/titanium_ingot_from_blasting_raw_titanium.json
@@ -216,4 +227,5 @@ c2950ca889a0b42c55a3da10aa1163e4574f8f1f data/mcu/recipe/veronica_beacon.json
 6fb4b3ac00341b5856f4ad0399b573e9f2ce8eb8 data/mcu/recipe/vibranium_ingot_from_blasting_raw_vibranium.json
 ce4e4d5ca256be9cd03c469002b437e9a46f4b2b data/mcu/recipe/vibranium_ingot_from_blasting_vibranium_ore.json
 53f07f305561f0b72d268c98e983b8836b4fc68d data/mcu/recipe/vibranium_shield.json
+bc1be3707a6a4562387d12f1fe578e7a48cd5a96 data/mcu/recipe/web_shooters.json
 8b81b19301de575c304f649c7850542ec454db02 data/mcu/recipe/widow_bite.json

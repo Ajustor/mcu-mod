@@ -12,6 +12,8 @@ import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -242,6 +244,326 @@ final class Phase3Scenes extends HeroScenes {
 		clearTargets();
 		structure("vibranium_meteorite", 160, Phase3Blocks.HEART_SHAPED_HERB);
 		finish();
+	}
+
+	private static int grip() {
+		return WallCrawl.own;
+	}
+
+	/** Turns the head without moving the feet. */
+	private void look(CameraType camera, float yaw, float pitch) {
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(camera);
+			mc.player.setYRot(yaw);
+			mc.player.setXRot(pitch);
+		});
+		ctx.waitTicks(3);
+	}
+
+	private void key(int code, int ticks) {
+		ctx.getInput().holdKey(code);
+		ctx.waitTicks(ticks);
+		ctx.getInput().releaseKey(code);
+	}
+
+	void spider() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+
+		// The bite.
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.SPIDER_JAR)));
+		view(CameraType.FIRST_PERSON, 180, -10);
+		ctx.waitTicks(3);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(14);
+		check("the spider makes a Spider-Man", test(p -> HeroPowers.has(p, SpiderAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.SPIDER_JAR)));
+		check("stronger and faster", test(p -> p.getSpeed() > 0.11 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 3.5));
+		server(p -> p.removeAllEffects());
+		ctx.setScreen(SkillScreen::new);
+		ctx.waitTicks(4);
+		shot("30a_skills_spider");
+		ctx.setScreen(() -> null);
+
+		// No webs without something to shoot them.
+		target(-7);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		tap(InputConstants.KEY_R, 5);
+		check("no web without shooters", !webbed());
+		server(p -> p.getInventory().add(new ItemStack(Phase3Items.WEB_SHOOTERS)));
+		ctx.waitTicks(4);
+		float hp = health();
+		tap(InputConstants.KEY_R, 2);
+		shot("30b_web_shot");
+		ctx.waitTicks(16); // the red of the blow would hide the webs
+		shot("30c_webbed");
+		check("the web binds and barely hurts (" + (hp - health()) + ")", webbed() && hp - health() > 0 && hp - health() < 4);
+		check("a bound golem cannot walk", test(p -> golemOf(p).hasEffect(MobEffects.SLOWNESS) && golemOf(p).getSpeed() < 0.01));
+		ctx.waitTicks(80);
+		check("and is free after a while", !webbed() && !test(p -> golemOf(p).hasEffect(MobEffects.SLOWNESS)));
+
+		wear(Phase3Suits.SPIDER_MAN);
+		server(p -> maxOut(p, SpiderAbilities.PATH));
+		check("the suit lends health", test(p -> p.getMaxHealth() == 30));
+		view(CameraType.THIRD_PERSON_FRONT, 0, 5);
+		ctx.waitTicks(25);
+		shot("30d_suit");
+
+		// A cow comes, a wall makes one go.
+		clearTargets();
+		command("summon minecraft:cow 60.5 " + y + " -14 {NoAI:0b,Tags:[prey]}");
+		view(CameraType.FIRST_PERSON, 180, 4);
+		ctx.waitTicks(5);
+		tap(InputConstants.KEY_G, 14);
+		double cow = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, e -> true).stream().mapToDouble(e -> e.getZ()).findFirst().orElse(-99));
+		check("pulls its prey (" + cow + ")", cow > -11);
+		command("kill @e[type=cow]");
+
+		// Walls: jump against it, forward to climb.
+		command("fill 56 " + y + " -4 65 " + (y + 11) + " -4 minecraft:stone_bricks");
+		command("fill 56 " + (y + 12) + " -4 65 " + (y + 12) + " 6 minecraft:stone_bricks");
+		refill();
+		command("tp @a 60.5 " + y + " -2.6 180 0");
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		command("tp @a 60.5 " + y + " -2.6 180 0");
+		ctx.waitTicks(5);
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.waitTicks(6);
+		check("walking against a wall is not climbing", grip() == 0 && playerY() < y + 0.1);
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(22);
+		double high = playerY();
+		check("climbs (" + (high - y) + ")", grip() == 1 && high > y + 3);
+		shot("31a_climbing");
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.waitTicks(10);
+		double still = playerY();
+		ctx.waitTicks(100); // past what a server allows to somebody who floats
+		check("holds still up there (" + (playerY() - still) + ")", Math.abs(playerY() - still) < 0.01 && grip() == 1);
+		check("the server knows", test(p -> WallCrawl.grip(p) == WallCrawl.WALL && p.fallDistance == 0));
+		key(InputConstants.KEY_LSHIFT, 8);
+		check("sneaking goes down", playerY() < still - 0.8);
+		ctx.waitTicks(3);
+
+		// Up to the ceiling, then along it.
+		key(InputConstants.KEY_W, 60);
+		check("up to the ceiling (" + (playerY() - y) + ")", playerY() > y + 9.9);
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		double from = playerZ();
+		ctx.getInput().holdKey(InputConstants.KEY_S);
+		for (int i = 0; i < 30; i++) {
+			ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		ctx.waitTicks(10);
+		check("then along the ceiling (" + (playerZ() - from) + ")", grip() == 2 && playerZ() > from + 1.5 && playerY() > y + 9.9);
+		shot("31b_ceiling");
+		check("the eyes are low, near the hands", ctx.computeOnClient(mc -> mc.player.getEyeHeight() < 0.3f) && test(p -> p.getEyeHeight() < 0.3f));
+		look(CameraType.THIRD_PERSON_FRONT, 180, 0);
+		ctx.waitTicks(6);
+		shot("31c_ceiling_front");
+		look(CameraType.FIRST_PERSON, 0, 20);
+		shot("31d_ceiling_eyes");
+		// Down on a line from there.
+		look(CameraType.THIRD_PERSON_FRONT, 180, 0);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(40);
+		check("let down head first (" + (playerY() - y) + ")", grip() == 3 && playerY() < y + 9 && playerY() > y + 5 && test(p -> WallCrawl.grip(p) == 3));
+		shot("31e_head_down");
+		key(InputConstants.KEY_LSHIFT, 12);
+		shot("31f_head_down_lower");
+		key(InputConstants.KEY_SPACE, 12);
+		check("climbing turns one over", grip() == 0);
+		shot("31g_upright_again");
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.waitTicks(40);
+		command("tp @a 60.5 " + (y + 9) + " 2.5 180 -80");
+		ctx.getInput().holdKey(InputConstants.KEY_SPACE);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(InputConstants.KEY_SPACE);
+		ctx.waitTicks(40);
+		command("fill 58 " + (y + 2) + " 1 63 " + (y + 2) + " 5 minecraft:oak_planks");
+		command("tp @a 60.5 " + y + " 2.5 180 -80");
+		look(CameraType.THIRD_PERSON_BACK, 180, -80);
+		key(InputConstants.KEY_SPACE, 8);
+		check("sticks to a ceiling one jumps at", grip() == 2);
+		float own = ownHealth();
+		key(InputConstants.KEY_LSHIFT, 3);
+		ctx.waitTicks(40);
+		check("lets go, lands unhurt", grip() == 0 && playerY() < y + 0.1 && ownHealth() >= own);
+
+		// Leaps off a wall.
+		command("tp @a 60.5 " + (y + 4) + " -2.68 180 0");
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.waitTicks(8);
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		check("holds on from a fall", grip() == 1);
+		look(CameraType.THIRD_PERSON_BACK, 0, 0);
+		double before = playerY();
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(4);
+		check("leaps off the wall (" + (playerZ() + 2.7) + ", " + (playerY() - before) + ")", grip() == 0 && playerZ() > -1.5 && playerY() > before + 0.8);
+		ctx.waitTicks(30);
+		command("fill 56 " + y + " -4 65 " + (y + 12) + " 6 minecraft:air");
+		ctx.waitTicks(10);
+
+		// Swinging between two rows of towers.
+		for (int z = -20; z >= -120; z -= 20) command("fill 58 " + (y + 24) + " " + z + " 63 " + (y + 26) + " " + z + " minecraft:stone_bricks");
+		view(CameraType.THIRD_PERSON_BACK, 180, -35);
+		refill();
+		command("tp @a 60.5 " + (y + 6) + " 0.5 180 -35");
+		ctx.waitTicks(2);
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(4);
+		check("hangs from a web", test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		double fastest = 0, lowest = 99, last = playerZ();
+		StringBuilder path = new StringBuilder();
+		for (int i = 0; i < 26; i++) {
+			ctx.waitTicks(1);
+			double z = playerZ();
+			fastest = Math.max(fastest, last - z);
+			last = z;
+			lowest = Math.min(lowest, playerY() - y);
+			if (i % 4 == 0) path.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f)", z, playerY() - y));
+			if (i == 8) shot("32a_swing");
+			if (i == 18) shot("32b_swing_up");
+		}
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.waitTicks(3);
+		McuMod.LOGGER.info("[check] note: swing z,y{} fastest {} lowest {}", path, fastest, lowest);
+		check("swings ahead (" + playerZ() + ")", playerZ() < -12 && fastest > 0.6 && lowest > 0.5);
+		check("the line is gone once released", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		double released = playerZ();
+		ctx.waitTicks(8);
+		check("carried on by its speed (" + (released - playerZ()) + " in 8 ticks)", released - playerZ() > 4);
+		McuMod.LOGGER.info("[check] note: second web asked at {} {}", playerZ(), playerY() - y);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(3);
+		McuMod.LOGGER.info("[check] note: {}", test(p -> p.hasAttached(McuAttachments.WEB_LINE)) ? "hangs" : "no line");
+		ctx.waitTicks(11);
+		shot("32c_second_web");
+		check("a second web in flight (" + playerZ() + ")", test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		own = ownHealth();
+		ctx.waitTicks(60);
+		check("lands unhurt", ownHealth() >= own && playerY() < y + 0.1);
+		check("the ground stops it as it does anybody", ctx.computeOnClient(mc -> !mc.player.shouldDiscardFriction()));
+
+		// A pendulum nobody pushes, seen from the side.
+		command("tp @a 60.5 " + (y + 12) + " -29.5 180 0");
+		look(CameraType.THIRD_PERSON_BACK, 180, 0);
+		command("tp @a 60.5 " + (y + 12) + " -29.5 180 0");
+		refill();
+		ctx.waitTicks(1);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(4);
+		ctx.runOnClient(mc -> mc.player.setYRot(90f));
+		StringBuilder arc = new StringBuilder();
+		float whole = ctx.computeOnClient(mc -> mc.player.getHealth());
+		double furthest = playerZ(), back = -99;
+		for (int i = 0; i < 100; i++) {
+			ctx.waitTicks(1);
+			double z = playerZ();
+			furthest = Math.min(furthest, z);
+			if (i > 50) back = Math.max(back, z);
+			if (i % 8 == 0) arc.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f)", z, playerY() - y));
+			if (i % 9 == 0 && i < 72) shot("34_pendulum_" + i / 9);
+		}
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		McuMod.LOGGER.info("[check] note: pendulum z,y{}", arc);
+		check("swings to the other side and back (" + furthest + ", " + back + ")", furthest < -44 && back > furthest + 8);
+		ctx.waitTicks(40);
+		check("landed unhurt after it", ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.getHealth() >= whole));
+
+		// Hanging still, as long as one likes.
+		command("tp @a 60.5 " + y + " -18.5 180 -80");
+		view(CameraType.THIRD_PERSON_BACK, 180, -80);
+		command("tp @a 60.5 " + y + " -18.5 180 -80");
+		refill();
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		key(InputConstants.KEY_SPACE, 40);
+		double hung = playerY();
+		ctx.waitTicks(110);
+		check("climbs the line and hangs there (" + (hung - y) + ", " + (playerY() - y) + ")", playerY() > y + 4 && test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		look(CameraType.FIRST_PERSON, 180, -40);
+		shot("32d_first_person");
+		look(CameraType.THIRD_PERSON_BACK, 90, 5);
+		ctx.waitTicks(10);
+		key(InputConstants.KEY_LSHIFT, 25);
+		ctx.waitTicks(10);
+		shot("32e_upside_down");
+		check("going down turns one head down", grip() == 3);
+		command("fill 58 " + (y + 24) + " -20 63 " + (y + 26) + " -20 minecraft:air");
+		ctx.waitTicks(6);
+		check("falls when what held it is gone", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.waitTicks(40);
+		for (int z = -40; z >= -120; z -= 20) command("fill 58 " + (y + 24) + " " + z + " 63 " + (y + 26) + " " + z + " minecraft:air");
+		command("tp @a 60.5 " + y + " 0.5 180 -35");
+		refill();
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_V, 4);
+		check("nothing above: no web", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+
+		// The sense.
+		target(-4);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		server(p -> p.setHealth(p.getMaxHealth()));
+		refill();
+		ctx.waitTicks(5);
+		blow(6);
+		check("an ordinary blow lands", ownHealth() < test1(p -> p.getMaxHealth()));
+		server(p -> p.setHealth(p.getMaxHealth()));
+		tap(InputConstants.KEY_Z, 5);
+		own = ownHealth();
+		blow(6);
+		shot("33a_spider_sense");
+		check("with the sense awake it misses", ownHealth() >= own);
+		server(p -> p.hurtServer(p.level(), p.damageSources().magic(), 1f));
+		check("magic cannot be dodged", ownHealth() < own);
+		ctx.waitTicks(170);
+		blow(6);
+		check("and it goes back to sleep", ownHealth() < own - 2);
+		clearTargets();
+		command("summon minecraft:zombie 60.5 " + y + " -9 {equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+		long asked = test1L(p -> p.level().getGameTime());
+		check("warns of who hunts the player", until(60, () -> test(p -> p.getAttachedOrElse(McuAttachments.DANGER, 0L) >= asked)));
+		ctx.waitTicks(3);
+		shot("33b_warning");
+		command("kill @e[type=zombie]");
+
+		// Two heroes at once: the panther keeps the keys it had.
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+			HeroPowers.grantPath(p, PantherAbilities.PATH);
+		});
+		ctx.waitTicks(12);
+		check("both bodies do not add up", test(p -> p.getSpeed() < 0.125));
+		check("the panther keeps V, the webs keep R", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("panther_pounce")
+				&& now(p, com.mcumod.core.abilities.ActionSlot.PRIMARY).equals("web_shot")));
+		wear(Phase3Suits.SPIDER_MAN);
+		check("in the suit it is Spider-Man's", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("web_swing")));
+		finish();
+	}
+
+	private static String now(net.minecraft.server.level.ServerPlayer p, com.mcumod.core.abilities.ActionSlot slot) {
+		return com.mcumod.core.McuCore.INPUT_ROUTER.resolve(new PlayerCaster(p), slot).map(g -> g.ability().path()).orElse("");
+	}
+
+	private static LivingEntity golemOf(net.minecraft.server.level.ServerPlayer p) {
+		return p.level().getEntities(EntityTypes.IRON_GOLEM, e -> true).getFirst();
+	}
+
+	private boolean webbed() {
+		return test(p -> golemOf(p).getAttachedOrElse(McuAttachments.WEBBED, 0L) > p.level().getGameTime());
+	}
+
+	private long test1L(java.util.function.Function<net.minecraft.server.level.ServerPlayer, Long> value) {
+		return sp.getServer().computeOnServer(s -> value.apply(s.getPlayerList().getPlayers().getFirst()));
 	}
 
 	private float test1(java.util.function.Function<net.minecraft.server.level.ServerPlayer, Float> value) {

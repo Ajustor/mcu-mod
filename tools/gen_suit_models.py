@@ -997,6 +997,80 @@ def black_panther():
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
+def spider_man():
+    """The suit Stark made in 2016: red with fine webs, blue flanks and legs, white shuttered eyes, small black spider."""
+    p = PAL["spider_man"]
+    red, blue, line, eye = (hexc(p[k]) for k in ("red", "blue", "line", "eye"))
+    b_ = cloth(blue, 141, 0.05)
+    black = hexc("#15151A")
+
+    def r_(face, x, y, w, h, cx=None, cy=2):
+        """Red cloth with webs: threads down from a centre, and arcs between them."""
+        c = shade(red, 1 + 0.05 * noise(x, y, 142))
+        cx = (w - 1) / 2 if cx is None else cx
+        dx, dy = abs(x - cx), y - cy
+        if face == "top":
+            c = shade(red, 1.1)
+        if face == "bottom":
+            return shade(red, 0.62)
+        arc = (dy - dx * 0.5) % 4
+        return shade(line, 1.6) if int(dx + 0.5) % 4 == 3 or 0 <= arc < 1 else c
+
+    def mask(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face == "front":
+            # Big slanted eyes, a black rim around the white.
+            white = {6: (2, 3), 7: (1, 5), 8: (1, 5), 9: (2, 5), 10: (3, 4)}
+            rim = {5: (1, 3), 6: (1, 5), 7: (0, 6), 8: (0, 6), 9: (1, 6), 10: (2, 5), 11: (3, 5)}
+            if y in white and white[y][0] <= m <= white[y][1]:
+                return shade(eye, 1.05 - 0.03 * (y - 6))
+            if y in rim and rim[y][0] <= m <= rim[y][1]:
+                return black
+            return r_(face, x, y, w, h, cy=8)
+        return r_(face, x, y, w, h, cy=8)
+
+    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.4)]
+
+    def torso(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face in ("front", "back"):
+            u, v = abs(x - 7.5), y - (8 if face == "front" else 7)
+            big = 1 if face == "front" else 1.5
+            if u < 1 * big and -2 * big <= v <= 3 * big or v in (-2, 2) and u < 3 * big or v in (-4, 5) and 2 < u < 4 * big or abs(v) == 3 and 2 < u < 3.5:
+                return black                                                # the spider
+            edge = 0 if y < 7 else 3 if y < 17 else 1
+            if m < edge:
+                return b_(face, x, y, w, h)
+            if m == edge and y >= 7:
+                return shade(line, 0.7)
+            return r_(face, x, y, w, h, cy=4)
+        return b_(face, x, y, w, h) if face in ("right", "left") and y > 6 else r_(face, x, y, w, h)
+
+    def sleeve(face, x, y, w, h):
+        if face == "bottom" or face == "top" or y <= 6 or y >= 13 or face == "front" and 2 < x < 5:
+            return r_(face, x, y, w, h)
+        return shade(line, 0.7) if y in (7, 12) else b_(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 20 or face == "top" else r_(face, x, y, w, h) if y < 22 else b_(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return b_(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        if face == "top" or y < 11 and face != "bottom":
+            return None
+        return shade(line, 0.7) if y == 11 and face != "bottom" else shade(black, 1.5) if face == "bottom" or y >= 23 else r_(face, x, y, w, h)
+
+    def shooter(face, x, y, w, h):
+        return shade(hexc("#3A3D45"), 1.3 if y == 0 else 0.9)
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.27)
+    arms += [Box("arm", -3.3, 7.4, -2.5, 4.5, 1, 5, shooter), Box("arm", -2, 7, -2.8, 2, 1.5, 0.5, shooter)]
+    legs += [Box("body", -4.3, 10, -2.4, 8.5, 0.5, 5, lambda f, x, y, w, h: shade(line, 0.8))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -1066,7 +1140,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
          "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
-         "black_panther": black_panther,
+         "black_panther": black_panther, "spider_man": spider_man,
          "hulk": hulk}
 BODIES = {"hulk"}           # no item for these
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}

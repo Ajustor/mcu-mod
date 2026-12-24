@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.McuRenderData;
@@ -8,6 +9,7 @@ import com.mcumod.client.fx.HulkFx;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.attachment.WebLine;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
@@ -45,6 +47,8 @@ public final class BodyAnim {
 	/** Ticks a piece takes to close on the body. */
 	public static final int CLAMP = 9;
 	private static final int KEEP_OPEN = 12;
+	/** The body turns around this height. */
+	public static final double HIPS = 0.9;
 	/** Ticks a helmet takes to open or close. */
 	private static final int HELMET = 7;
 
@@ -55,6 +59,7 @@ public final class BodyAnim {
 
 	private final float[] now = new float[SIZE];
 	private final float[] before = new float[SIZE];
+	private int gripped;
 	private Gesture gesture;
 	private long started = Long.MIN_VALUE / 2;
 	private String channel = "";
@@ -151,13 +156,24 @@ public final class BodyAnim {
 			channel = held.ability();
 			channelStart = time;
 		}
+		int grip = WallCrawl.known(player);
+		if (grip != gripped) {
+			gripped = grip;
+			player.refreshDimensions();
+		}
+		WebLine web = player.getAttached(McuAttachments.WEB_LINE);
 		Gesture holding = held.isActive() ? Gesture.of(channel) : null;
 		if (player.isDeadOrDying()) {
 			gesture = null;
+		} else if (holding == Gesture.HANG && grip == WallCrawl.HEAD_DOWN) {
+			target = Gesture.HEAD_DOWN.at(0);
 		} else if (holding != null) {
 			target = holding.at(time - channelStart);
 		} else if (gesture != null && time - started < gesture.life) {
 			target = gesture.at(time - started);
+		} else if (grip != WallCrawl.NONE) {
+			boolean moves = player.position().distanceToSqr(player.xo, player.yo, player.zo) > 1.0E-4;
+			target = Gesture.CRAWL.at(moves ? time : 0);
 		} else if (time - awaited < KEEP_OPEN) {
 			target = Gesture.ASSEMBLE.at(0);
 		}
@@ -185,12 +201,27 @@ public final class BodyAnim {
 			}
 			ThrusterFx.tick(level, player, now[LEAN], fast);
 		}
+		if (grip == WallCrawl.CEILING) {
+			roll = 180f; // feet up there
+		} else if (web != null && !player.onGround()) {
+			// In line with the web, as anything that hangs. The body faces the way it swings.
+			Vec3 moved = new Vec3(player.getX() - player.xo, 0, player.getZ() - player.zo);
+			if (moved.length() > 0.15) {
+				float way = (float) Math.toDegrees(Math.atan2(-moved.x, moved.z));
+				if (Math.abs(Mth.wrapDegrees(way - player.getYHeadRot())) > 90f) way += 180f; // swinging back
+				player.yBodyRot = Mth.rotLerp(0.3f, player.yBodyRot, way);
+			}
+			Vec3 up = web.anchor().subtract(player.position().add(0, HIPS, 0)).normalize().scale(grip == WallCrawl.HEAD_DOWN ? -1 : 1);
+			Vec3 ahead = Vec3.directionFromRotation(0f, player.yBodyRot);
+			lean = (float) Math.toDegrees(Math.asin(Mth.clamp(up.dot(ahead), -1, 1)));
+			roll = (float) Math.toDegrees(Math.atan2(up.dot(new Vec3(-ahead.z, 0, ahead.x)), up.y));
+		}
 		arm(RX, RIGHT, target.right, target.rightWeight, air, fast ? 0.05f : 0.12f, fast ? 0.07f : 0.16f);
 		arm(LX, LEFT, target.left, target.leftWeight, air, fast ? 0.05f : 0.12f, fast ? -0.07f : -0.16f);
 		glide(AIM, target.aim, GLIDE);
 		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
-		glide(ROLL, roll, SLOW_GLIDE);
-		glide(AIR, air ? 1f : 0f, SLOW_GLIDE);
+		glide(ROLL, now[ROLL] + Mth.wrapDegrees(roll - now[ROLL]), web != null ? 0.35f : SLOW_GLIDE); // the short way round
+		glide(AIR, air || web != null ? 1f : 0f, SLOW_GLIDE);
 		glide(LEGS, target.legs, GLIDE);
 	}
 
@@ -331,6 +362,10 @@ public final class BodyAnim {
 		if (frame == null) return;
 		float[] p = frame.pose;
 		float aimX = model.head.xRot * p[AIM], aimY = model.head.yRot * p[AIM];
+		// Head down, up is down and left is right.
+		float upright = Mth.clamp(Mth.cos(p[ROLL] * Mth.DEG_TO_RAD) * 3f, -1f, 1f);
+		model.head.xRot *= upright;
+		model.head.yRot *= upright;
 		blend(model.rightArm, p, RX, p[RIGHT], aimX, aimY);
 		blend(model.leftArm, p, LX, p[LEFT], aimX, aimY);
 		float air = p[AIR];

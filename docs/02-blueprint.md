@@ -263,13 +263,20 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scène de test `panther` ; à deux joueurs, `phase3`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther` et `spider` ; à deux joueurs, `phase3`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
 - **Corps** : plus rapide, plus fort, sauts plus hauts, discret accroupi. Ne s'ajoute pas à la force du super-soldat.
 - **Combinaison** (costume `black_panther`, 12 points de vie) : le plastron garde l'énergie des coups reçus (jauge `kinetic_energy`, 3 par point de dégât), les bottes annulent les chutes et les gardent aussi. Ni le feu, ni la magie. `KINETIC_GLOW` dit à tous combien les veines brillent.
 - **Touches** : griffes R, onde cinétique G (dès 20 d'énergie, vide la jauge), bond V (depuis le sol ou un mur), chasse nocturne Z.
+
+**Spider-Man** (voie `spider`)
+- **Morsure** : l'araignée dans son bocal (`spider_jar`) ouvre la voie. Corps plus fort et plus souple, sans s'ajouter à celui du super-soldat ou de la panthère.
+- **Toiles** : demandent les lance-toiles (poignets, ou simplement portés) ou la combinaison (costume `spider_man`, 10 points de vie). Tir R (immobilise 3,5 s, `WEBBED`), traction G, balancement V maintenu, sens d'araignée Z.
+- **Balancement** : le serveur choisit l'accroche (`WEB_LINE`, synchro à tous) et la revérifie ; le mouvement est calculé chez le joueur (`SpiderMotion`, `WebSwing`). Saut monte le long du fil, accroupi descend tête en bas. Relâcher projette en avant.
+- **Murs et plafonds** (`WallCrawl`) : sauter contre un mur en avançant pour s'y tenir, avancer pour monter, regarder en bas ou s'accroupir pour descendre, sauter pour s'élancer. Au plafond on a la tête en bas, et les yeux aussi (`AvatarMixin`) ; V y laisse descendre au bout d'un fil. Le jeu du joueur annonce sa prise (`mcu:grip`, C2S), le serveur la vérifie et ne le prend pas pour un tricheur qui flotte.
+- **Sens** : prévient de qui prend le joueur pour cible ; éveillé, il évite les coups directs contre 10 d'endurance chacun. Ni la magie, ni les explosions.
 
 **Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`.
 

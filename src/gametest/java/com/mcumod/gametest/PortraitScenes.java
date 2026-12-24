@@ -56,6 +56,7 @@ class PortraitScenes extends HeroScenes {
 		portrait("doctor_strange", HeroProfile.NONE.with("mystic"), Costumes.MYSTIC_ROBES, Phase2Items.SLING_RING, null);
 		portrait("shield_agent", HeroProfile.NONE.with("agent"), Costumes.SHIELD_SUIT, Phase2Items.WIDOW_BITE, Phase2Items.GRAPPLE_GUN);
 		portrait("black_panther", HeroProfile.NONE.with("panther"), com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER, null, null);
+		portrait("spider_man", HeroProfile.NONE.with("spider"), com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN, null, null);
 		powers();
 	}
 

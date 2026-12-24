@@ -34,6 +34,7 @@ public final class McuModClient implements ClientModInitializer {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void onInitializeClient() {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			helper.register(new com.mcumod.client.render.WebbedLayer(renderer));
 			if (renderer instanceof AvatarRenderer avatar) {
 				helper.register(new ArcReactorLayer(avatar));
 				helper.register(new HulkLayer(avatar, context));
@@ -63,5 +64,6 @@ public final class McuModClient implements ClientModInitializer {
 		DynamicLights.register();
 		BodyAnim.register();
 		com.mcumod.client.anim.FastFlight.register();
+		com.mcumod.client.anim.SpiderMotion.register();
 	}
 }

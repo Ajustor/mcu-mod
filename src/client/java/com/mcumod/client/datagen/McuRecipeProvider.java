@@ -231,6 +231,8 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('R', red).define('W', Items.DYE.pick(DyeColor.WHITE)));
 					piece(Costumes.ASGARDIAN, pieces[i], Phase1Items.MJOLNIR, b -> b.pattern("TAT").pattern("GPG").pattern(" R ")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('P', strong).define('R', red));
+					piece(Phase3Suits.SPIDER_MAN, pieces[i], Phase3Items.WEB_SHOOTERS, b -> b.pattern("RSR").pattern("BPB").pattern("STS")
+							.define('R', red).define('S', Items.STRING).define('B', blue).define('P', base).define('T', Phase1Items.TITANIUM_INGOT));
 					piece(Phase3Suits.BLACK_PANTHER, pieces[i], Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("KVK").pattern("TPT").pattern("K K")
 							.define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					if (i == 0) continue; // bare-headed
@@ -244,6 +246,15 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				shapeless(RecipeCategory.BREWING, Phase3Items.HEART_SHAPED_ELIXIR)
 						.requires(Phase3Blocks.HEART_SHAPED_HERB_ITEM).requires(Items.GLASS_BOTTLE).requires(Phase1Items.RAW_VIBRANIUM)
 						.unlockedBy("has_herb", has(Phase3Blocks.HEART_SHAPED_HERB_ITEM)).save(output, key("heart_shaped_elixir"));
+
+				save(shaped(RecipeCategory.BREWING, Phase3Items.SPIDER_JAR)
+						.pattern("PEP").pattern("GFG").pattern("PBP").define('P', Phase1Items.RAW_PALLADIUM).define('E', Items.SPIDER_EYE)
+						.define('G', Items.GLOWSTONE_DUST).define('F', Items.FERMENTED_SPIDER_EYE).define('B', Items.GLASS_BOTTLE)
+						.unlockedBy("has_spider_eye", has(Items.SPIDER_EYE)), "spider_jar");
+				save(shaped(RecipeCategory.TOOLS, Phase3Items.WEB_SHOOTERS)
+						.pattern("SCS").pattern("IRI").pattern("SCS").define('S', Items.STRING).define('C', Items.COPPER_INGOT)
+						.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
+						.unlockedBy("has_string", has(Items.STRING)), "web_shooters");
 
 				// Relics are found. Only the sling ring, a tool made in Kamar-Taj, can be made again.
 				save(shaped(RecipeCategory.TOOLS, Phase2Items.SLING_RING)

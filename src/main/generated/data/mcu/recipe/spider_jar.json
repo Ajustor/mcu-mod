@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:glass_bottle",
+    "E": "minecraft:spider_eye",
+    "F": "minecraft:fermented_spider_eye",
+    "G": "minecraft:glowstone_dust",
+    "P": "mcu:raw_palladium"
+  },
+  "pattern": [
+    "PEP",
+    "GFG",
+    "PBP"
+  ],
+  "result": {
+    "id": "mcu:spider_jar"
+  }
+}
