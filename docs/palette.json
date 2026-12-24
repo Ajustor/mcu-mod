@@ -61,6 +61,10 @@
     "lining": "#5A1016",
     "trim": "#C79A45"
   },
+  "captain_suit": {"blue": "#2B4C86", "red": "#A8322D", "white": "#DEDEDA", "leather": "#6B4128"},
+  "asgardian": {"leather": "#23262C", "silver": "#A9B0B8", "mail": "#7D858E", "cape": "#9A1C22", "gold": "#B9964F"},
+  "mystic_robes": {"cloth": "#27406B", "inner": "#1A2A47", "leather": "#5A3B26", "wrap": "#A98C5C"},
+  "shield_suit": {"fabric": "#1D2128", "panel": "#2F3742", "seam": "#5C6672", "emblem": "#C4CBD2"},
   "captain_america": {
     "cobalt": "#1F3A68",
     "brick_red": "#A8322D",

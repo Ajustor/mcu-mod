@@ -13,13 +13,16 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -45,7 +48,48 @@ public final class HulkAbilities {
 	private static final float RAGE_PER_TICK = 0.3f;
 	private static final float RAGE_PER_DAMAGE = 3f;
 
+	/** Becoming the Hulk, in ticks: three surges, then the roar. Shrinking is one breath. */
+	public static final int GROW = 34, SHRINK = 24;
+	private static final int[] SURGES = {3, 13, 23};
+	/** Added to an ordinary size of 1. */
+	public static final float SIZE = 0.55f;
+	/** When those who are changing size right now started to. Anybody else has their final size. */
+	private static final Map<ServerPlayer, Integer> CHANGING = new WeakHashMap<>();
+
 	private HulkAbilities() {
+	}
+
+	public static boolean isSurge(long age) {
+		for (int surge : SURGES) if (surge == age) return true;
+		return false;
+	}
+
+	/** 0 an ordinary body, 1 the Hulk; both sides follow the same curve. */
+	public static float bulk(boolean growing, float age) {
+		if (!growing) return 1f - (float) Mth.smoothstep(Mth.clamp(age / SHRINK, 0f, 1f));
+		float grown = 0f;
+		for (int surge : SURGES) grown += (float) Mth.smoothstep(Mth.clamp((age - surge) / 8f, 0f, 1f));
+		return grown / SURGES.length;
+	}
+
+	/** What the change adds to the player's size at this instant. */
+	static float size(ServerPlayer player) {
+		Integer since = CHANGING.get(player);
+		return SIZE * (since == null ? isHulk(player) ? 1f : 0f : bulk(isHulk(player), player.tickCount - since));
+	}
+
+	private static void turn(ServerPlayer player, boolean hulk) {
+		if (isHulk(player) == hulk) return;
+		player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).withTransformed(hulk));
+		if (player.isAlive()) CHANGING.put(player, player.tickCount);
+		HeroStats.update(player);
+	}
+
+	private static void grow() {
+		for (ServerPlayer player : List.copyOf(CHANGING.keySet())) {
+			if (player.tickCount - CHANGING.get(player) > GROW) CHANGING.remove(player);
+			HeroStats.size(player);
+		}
 	}
 
 	public static void register(AbilityRegistry registry) {
@@ -54,6 +98,7 @@ public final class HulkAbilities {
 		registry.register(new Leap());
 		registry.register(new Smash());
 		FallGuard.always(HulkAbilities::isHulk);
+		ServerTickEvents.END_SERVER_TICK.register(server -> grow());
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer player && HeroPowers.has(player, PATH)) anger(player, taken * RAGE_PER_DAMAGE);
 			if (source.getEntity() instanceof ServerPlayer player && isHulk(player) && victim != player) anger(player, 1.5f);
@@ -86,8 +131,7 @@ public final class HulkAbilities {
 	}
 
 	public static void calm(ServerPlayer player) {
-		player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).withTransformed(false));
-		HeroStats.update(player);
+		turn(player, false);
 	}
 
 	private static boolean wearsArmor(Player player) {
@@ -126,10 +170,8 @@ public final class HulkAbilities {
 				player.sendOverlayMessage(Component.translatable("message.mcu.hulk_calm"));
 				return false;
 			}
-			player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).withTransformed(true));
-			HeroStats.update(player);
+			turn(player, true);
 			player.heal(20f);
-			level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.4f, 0.7f);
 			return true;
 		}
 	}

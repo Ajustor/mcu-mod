@@ -175,8 +175,7 @@ public final class SuitWeapons {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			player.setAttached(McuAttachments.HELMET_OPEN, !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false));
-			return true;
+			return SuitTraits.toggleHelmet(player);
 		}
 	}
 

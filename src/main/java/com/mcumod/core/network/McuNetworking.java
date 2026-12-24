@@ -1,5 +1,7 @@
 package com.mcumod.core.network;
 
+import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -36,6 +38,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(DestinationPayload.TYPE, DestinationPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldPayload.TYPE, PortalWorldPayload.CODEC);
@@ -64,6 +67,12 @@ public final class McuNetworking {
 				PortalPlaces.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> ModularSuit.toggle(context.player(), payload.part()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (!player.isAlive() || player.isSpectator()) return;
+			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
+			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+		});
 		ServerPlayNetworking.registerGlobalReceiver(PortalStepPayload.TYPE, (payload, context) ->
 				SlingPortal.stepThrough(context.player(), payload.portal(), payload.to(), payload.yaw(), payload.pitch()));
 	}

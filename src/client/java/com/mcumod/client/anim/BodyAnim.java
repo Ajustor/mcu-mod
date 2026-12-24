@@ -4,10 +4,13 @@ import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.portal.ForeignWorlds;
+import com.mcumod.client.fx.HulkFx;
 import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
@@ -42,6 +45,11 @@ public final class BodyAnim {
 	/** Ticks a piece takes to close on the body. */
 	public static final int CLAMP = 9;
 	private static final int KEEP_OPEN = 12;
+	/** Ticks a helmet takes to open or close. */
+	private static final int HELMET = 7;
+
+	/** The clothes give way in the second surge. */
+	public static final int TEAR = 14;
 
 	private static final Map<Player, BodyAnim> ALL = new WeakHashMap<>();
 
@@ -53,6 +61,12 @@ public final class BodyAnim {
 	private long channelStart;
 	private long awaited = Long.MIN_VALUE / 2;
 	private Item[] worn;
+	/** Null until first seen: no transformation is played for somebody who already was the Hulk. */
+	private Boolean hulk;
+	private long turned = Long.MIN_VALUE / 2;
+	/** Null until first seen, like the Hulk. */
+	private Boolean open;
+	private long moved = Long.MIN_VALUE / 2;
 	private Set<SuitPart> chest = Set.of();
 	private final long[] parted = new long[SuitPart.values().length];
 	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
@@ -125,6 +139,10 @@ public final class BodyAnim {
 		System.arraycopy(now, 0, before, 0, SIZE);
 		long time = level.getGameTime();
 		suit(level, player, time);
+		hulk(level, player, time);
+		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
+		if (open != null && open != opened) moved = time;
+		open = opened;
 		if (awaiting) awaited = time;
 
 		Gesture.Target target = new Gesture.Target();
@@ -195,6 +213,33 @@ public final class BodyAnim {
 		now[i] += (to - now[i]) * speed;
 	}
 
+	/** Notices who becomes the Hulk, or stops being him, whatever the reason. */
+	private void hulk(ClientLevel level, Player player, long time) {
+		boolean is = player.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE).transformed();
+		if (hulk != null && hulk != is) {
+			turned = time;
+			if (!player.isDeadOrDying()) play(is ? Gesture.TRANSFORM : Gesture.CALM, time);
+		}
+		hulk = is;
+		if (time - turned <= HulkAbilities.GROW) HulkFx.tick(level, player, time - turned, is);
+	}
+
+	/** 0 an ordinary body, 1 the Hulk, in between while changing. */
+	public static float bulk(Player player, float partial) {
+		BodyAnim anim = of(player);
+		if (anim.hulk == null) return player.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE).transformed() ? 1f : 0f;
+		float age = player.level().getGameTime() - anim.turned + partial;
+		return HulkAbilities.bulk(anim.hulk, age);
+	}
+
+	/** 1 a closed helmet, 0 an open one, in between while it folds behind the neck. */
+	public static float helmet(Player player, float partial) {
+		BodyAnim anim = of(player);
+		if (anim.open == null) return player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) ? 0f : 1f;
+		float done = (float) Mth.smoothstep(Mth.clamp((player.level().getGameTime() - anim.moved + partial) / HELMET, 0f, 1f));
+		return anim.open ? 1f - done : done;
+	}
+
 	/** Notices the pieces that were just put on. */
 	private void suit(ClientLevel level, Player player, long time) {
 		boolean first = worn == null;
@@ -222,11 +267,11 @@ public final class BodyAnim {
 			Item old = worn[i];
 			worn[i] = item;
 			if (first) continue;
-			if (item instanceof MarkSuitPieceItem) {
+			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
 				clamped[i] = time;
 				closed = true;
 				SuitUpFx.clamp(level, player, piece);
-			} else if (old instanceof MarkSuitPieceItem) {
+			} else if (old instanceof MarkSuitPieceItem off && off.suit().isPowered()) {
 				SuitUpFx.release(level, player, piece);
 			}
 		}
@@ -280,6 +325,8 @@ public final class BodyAnim {
 
 	/** Last word on the limbs, after the vanilla animation. */
 	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
+		float bulk = state.getDataOrDefault(McuRenderData.BULK, 0f);
+		if (bulk > 0f) model.head.xScale = model.head.yScale = model.head.zScale = 1f - 0.14f * bulk; // small above such shoulders
 		Frame frame = state.getData(McuRenderData.BODY);
 		if (frame == null) return;
 		float[] p = frame.pose;

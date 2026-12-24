@@ -12,6 +12,9 @@ import java.util.List;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.client.render.ArcReactorLayer;
+import com.mcumod.client.render.CloakLayer;
+import com.mcumod.client.render.HulkLayer;
+import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.client.render.ArmorGantryRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
 import com.mcumod.client.render.ThrownShieldRenderer;
@@ -33,6 +36,8 @@ public final class McuModClient implements ClientModInitializer {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof AvatarRenderer avatar) {
 				helper.register(new ArcReactorLayer(avatar));
+				helper.register(new HulkLayer(avatar, context));
+				helper.register(new CloakLayer(avatar));
 			}
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
@@ -46,6 +51,8 @@ public final class McuModClient implements ClientModInitializer {
 				Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X)) {
 			SuitArmorRenderer.register(suit);
 		}
+		Costumes.ALL.forEach(SuitArmorRenderer::register);
+		HulkLayer.register();
 		HeroHud.register();
 		Phase2Client.register();
 		McuKeyMappings.register();

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_dye",
+    "P": "minecraft:leather_boots",
+    "R": "minecraft:red_dye",
+    "T": "mcu:titanium_ingot",
+    "W": "minecraft:white_dye"
+  },
+  "pattern": [
+    " T ",
+    "BPB",
+    "RWR"
+  ],
+  "result": {
+    "id": "mcu:captain_america_boots"
+  }
+}

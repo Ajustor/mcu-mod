@@ -125,7 +125,7 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 	/** Wears something the reactor powers. */
 	public static boolean needsReactor(Player player) {
 		for (SuitPiece p : SuitPiece.values()) {
-			if (player.getItemBySlot(slotOf(p)).getItem() instanceof MarkSuitPieceItem) return true;
+			if (player.getItemBySlot(slotOf(p)).getItem() instanceof MarkSuitPieceItem worn && worn.suit().isPowered()) return true;
 		}
 		return false;
 	}

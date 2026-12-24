@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.item;
 
+import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
@@ -106,12 +107,13 @@ public class SuitCarrierItem extends Item {
 		}
 		if (pieces.isEmpty()) return refuse(player, "message.mcu.carrier_empty");
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+		UnderSuit.update(player);
 		if (suit == Phase2Suits.HULKBUSTER) wearAgain(player, Phase2Suits.MARK_43);
 		SuitCarrier.takeAway(player.level(), player, suit);
 		return true;
 	}
 
-	/** The suit that was underneath went to the inventory while the other one was on. */
+	/** For a Hulkbuster put on with an older version, which sent the suit underneath to the inventory. */
 	private static void wearAgain(ServerPlayer player, SuitDefinition under) {
 		for (SuitPiece piece : SuitPiece.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);

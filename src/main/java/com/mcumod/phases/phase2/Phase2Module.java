@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2;
 
+import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -44,6 +45,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
@@ -61,13 +63,14 @@ public final class Phase2Module implements PhaseModule {
 	public void register() {
 		Phase2Items.bootstrap();
 		Gear.register();
+		UnderSuit.register();
 		Phase2Entities.bootstrap();
 		Phase2Abilities.register();
 		MirrorDimension.register();
 		structures();
 
 		HoverFlight.addSource(new HoverFlight.Source(player -> HeroPowers.has(player, MysticAbilities.PATH)
-				&& player.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST)),
+				&& (player.getItemBySlot(EquipmentSlot.CHEST).is(cloak()) || Gear.wears(player, cloak())),
 				ResourceType.MYSTIC_MANA, 1.1f));
 		ServerLifecycleEvents.SERVER_STOPPED.register(SlingPortal::clear);
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> SuitCarrier.followOwner(player, from));
@@ -84,12 +87,19 @@ public final class Phase2Module implements PhaseModule {
 		});
 	}
 
+	private static Item cloak() {
+		return Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST);
+	}
+
 	private static void update(ServerPlayer player) {
+		boolean cloaked = Gear.wears(player, cloak());
+		if (player.getAttachedOrElse(McuAttachments.CLOAKED, false) != cloaked) player.setAttached(McuAttachments.CLOAKED, cloaked);
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		boolean mystic = HeroPowers.has(player, MysticAbilities.PATH);
 		if (pool.isEnabled(ResourceType.MYSTIC_MANA) != mystic) {
 			player.setAttached(McuAttachments.RESOURCES, pool.setEnabled(ResourceType.MYSTIC_MANA, mystic));
 		}
+		UnderSuit.update(player);
 		Hulkbuster.update(player);
 		if (player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) && Hulkbuster.wearsAll(player, Phase2Suits.MARK_42)) {
 			player.setAttached(McuAttachments.REMOTE_SUIT, false);

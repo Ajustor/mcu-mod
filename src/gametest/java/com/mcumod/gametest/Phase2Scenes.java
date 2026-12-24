@@ -795,6 +795,16 @@ final class Phase2Scenes extends HeroScenes {
 		shot("23b_cloak_back");
 		view(CameraType.THIRD_PERSON_FRONT, 215, 0);
 		shot("23c_cloak_front");
+		server(p -> {
+			p.setItemSlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST), new ItemStack(Phase1Items.piece(com.mcumod.phases.phase1.item.Costumes.MYSTIC_ROBES, SuitPiece.CHEST)));
+			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST)));
+		});
+		ctx.waitTicks(10);
+		check("on the back too, over the tunic", test(p -> p.getAbilities().mayfly) && ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.CLOAKED, false)));
+		shot("23d_cloak_over_tunic");
+		server(p -> com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, ItemStack.EMPTY));
+		ctx.waitTicks(10);
+		check("no flight without it", test(p -> !p.getAbilities().mayfly));
 	}
 
 	private void skills(String path, String name) {
@@ -1221,6 +1231,9 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_FRONT, 200, 8);
 		ctx.waitTicks(10);
 		shot("38a_before");
+		server(p -> {
+			for (int i = 0; i < 36; i++) if (p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+		});
 		use();
 		boolean tried = false;
 		for (int i = 0; i < 8; i++) {
@@ -1242,10 +1255,28 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(15);
 		check("Hulkbuster worn", wears(Phase2Suits.HULKBUSTER));
 		check("far bigger than a man", test(p -> p.getBbHeight() > 2.8f && p.getMaxHealth() >= 40));
-		check("the Mark 43 is kept", stored(Phase2Suits.MARK_43) == 4);
+		check("the Mark 43 stays underneath", under() == 4 && stored(Phase2Suits.MARK_43) == 0);
+		check("with a full inventory nothing moves nor falls", cobblestone() == 35 * 64 && count(net.minecraft.world.entity.EntityTypes.ITEM) == 0);
+		tap(InputConstants.KEY_U, 12);
+		check("its helmet opens too", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)) && wears(Phase2Suits.HULKBUSTER));
+		tap(InputConstants.KEY_U, 12);
+		ItemStack[] outer = new ItemStack[1];
+		server(p -> {
+			outer[0] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+		});
+		ctx.waitTicks(10);
+		check("a lost piece uncovers the one below", under() == 3 && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getDamageValue() == 11 + SuitPiece.HELMET.ordinal()));
+		server(p -> {
+			com.mcumod.phases.phase2.ability.UnderSuit.keep(p, SuitPiece.HELMET, p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD));
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, outer[0]);
+		});
 		ctx.waitTicks(90);
 		check("the pod left", count(Phase2Entities.SUIT_CARRIER) == 0);
 		shot("38c_worn_front");
+		tap(InputConstants.KEY_U, 45);
+		shot("38c0_helmet_open");
+		tap(InputConstants.KEY_U, 12);
 		view(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(5);
 		shot("38d_worn_back");
@@ -1271,8 +1302,13 @@ final class Phase2Scenes extends HeroScenes {
 		command("kill @e[tag=foe]");
 		refill();
 		ctx.waitTicks(20);
+		String ground = onGround();
 		tap(InputConstants.KEY_B, 16);
-		check("sent back, the Mark 43 is on again, as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && loaded() == 4 && stored(Phase2Suits.MARK_43) == 0);
+		check("sent back, the Mark 43 is on again, as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && loaded() == 4 && stored(Phase2Suits.MARK_43) == 0 && under() == 0);
+		check("the inventory did not move, nothing fell (" + ground + " -> " + onGround() + ")", cobblestone() == 35 * 64 && onGround().equals(ground));
+		server(p -> {
+			for (int i = 0; i < 36; i++) if (p.getInventory().getItem(i).is(net.minecraft.world.item.Items.COBBLESTONE)) p.getInventory().setItem(i, ItemStack.EMPTY);
+		});
 		ctx.waitTicks(12);
 		check("back to human size", test(p -> p.getBbHeight() < 1.9f && p.getHealth() <= p.getMaxHealth()));
 		view(CameraType.THIRD_PERSON_FRONT, 200, 8);
@@ -1389,6 +1425,28 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(45);
 		use();
 		check("refused over a suit from the station", wears(Phase1Suits.MARK_VI) && loaded() == 1 && count(Phase2Entities.SUIT_CARRIER) == 0);
+	}
+
+	/** Pieces waiting under the Hulkbuster. */
+	private int under() {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (!com.mcumod.phases.phase2.ability.UnderSuit.get(s.getPlayerList().getPlayers().getFirst(), piece).isEmpty()) n++;
+			return n;
+		});
+	}
+
+	/** Every item lying around. */
+	private String onGround() {
+		return sp.getServer().computeOnServer(s -> {
+			var names = new java.util.TreeSet<String>();
+			for (Entity e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity item) names.add(item.getItem().toString());
+			return names.toString();
+		});
+	}
+
+	private int cobblestone() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE));
 	}
 
 	private int loaded() {

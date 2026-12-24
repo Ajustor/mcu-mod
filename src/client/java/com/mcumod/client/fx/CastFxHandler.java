@@ -62,12 +62,6 @@ public final class CastFxHandler {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.3);
 			sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.9f, 0.7f);
 		});
-		add(HulkAbilities.TRANSFORM, (level, p) -> {
-			for (int i = 0; i < 40; i++) {
-				level.addParticle(ParticleTypes.HAPPY_VILLAGER, p.getRandomX(1.2), p.getRandomY(), p.getRandomZ(1.2), 0, 0.1, 0);
-			}
-			ring(level, p, ParticleTypes.CLOUD, 20, 0.25);
-		});
 		add(HulkAbilities.CLAP, (level, p) -> {
 			Vec3 at = ChannelFx.hand(p, 1.2);
 			level.addParticle(ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 0, 0, 0);

@@ -28,7 +28,7 @@ git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
 ## Contenu
 - **Phase 1** : prototype de vol, Mark I à X (station d'enfilage, valise de la Mark V, bracelets et pod de la Mark VII), Réacteur Arc, bouclier en vibranium, Mjolnir, Hulk, Tesseract, minerais et structures.
 - **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres du Pouvoir et de Réalité, Mark 42 et 43, Hulkbuster.
-- **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J). On ne voit que les voies que l'on possède.
+- **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**). On ne voit que les voies que l'on possède.
 - **Portails** : on voit et on traverse en direct, même à des milliers de blocs ou dans une autre dimension ; destinations personnelles (**N**), puis coordonnées libres.
 
 Détail des capacités : [`docs/02-blueprint.md`](docs/02-blueprint.md) §7 et §8.

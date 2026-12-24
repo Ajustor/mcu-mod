@@ -1,5 +1,6 @@
 package com.mcumod.client.input;
 
+import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
 import com.mcumod.core.McuCore;
@@ -26,7 +27,7 @@ import net.minecraft.client.KeyMapping;
 
 /**
  * One key per {@link ActionSlot}, plus the skill screen. Keys only send intent (pressed / released); the server
- * decides which ability that means. Defaults: R G V Z, then B N H J, K for the skills and I for the equipment (rebindable in Controls).
+ * decides which ability that means. Defaults: R G V Z, then B N H J, K for the skills, I for the equipment and U for the helmet (rebindable in Controls).
  */
 public final class McuKeyMappings {
 
@@ -35,6 +36,7 @@ public final class McuKeyMappings {
 	private static final Set<ActionSlot> HELD = EnumSet.noneOf(ActionSlot.class);
 	private static KeyMapping skills;
 	private static KeyMapping gear;
+	private static KeyMapping helmet;
 
 	private McuKeyMappings() {
 	}
@@ -50,6 +52,7 @@ public final class McuKeyMappings {
 		bind(ActionSlot.SLOT_8, InputConstants.KEY_J);
 		skills = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.skills", InputConstants.KEY_K, CATEGORY));
 		gear = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.gear", InputConstants.KEY_I, CATEGORY));
+		helmet = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.helmet", InputConstants.KEY_U, CATEGORY));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) {
@@ -68,6 +71,7 @@ public final class McuKeyMappings {
 				if (!key.isDown() && HELD.remove(slot)) ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
 			});
 			while (skills.consumeClick()) client.setScreenAndShow(new SkillScreen());
+			while (helmet.consumeClick()) ClientPlayNetworking.send(ToggleHelmetPayload.INSTANCE);
 			while (gear.consumeClick()) GearScreen.open();
 		});
 	}

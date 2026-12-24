@@ -67,6 +67,7 @@ public final class Phase1Items {
 		suit(Phase1Suits.MARK_VIII, material("mark8", 52, new int[]{3, 6, 8, 3}, 3.6f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		suit(Phase1Suits.MARK_IX, material("mark9", 54, new int[]{3, 6, 8, 3}, 3.8f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		suit(Phase1Suits.MARK_X, material("mark10", 56, new int[]{3, 6, 8, 3}, 4.0f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Costumes.register();
 	}
 
 	/**

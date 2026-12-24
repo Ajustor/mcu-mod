@@ -37,7 +37,7 @@ public final class HeroStats {
 		set(player, Attributes.MAX_HEALTH, ASGARD, might > 0, 4 * might, Operation.ADD_VALUE);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, ASGARD, might > 0, 0.25 * might, Operation.ADD_VALUE);
 
-		set(player, Attributes.SCALE, HULK, hulk, 0.55, Operation.ADD_VALUE);
+		size(player);
 		set(player, Attributes.MAX_HEALTH, HULK, hulk, 30, Operation.ADD_VALUE);
 		set(player, Attributes.ARMOR, HULK, hulk, 14, Operation.ADD_VALUE);
 		set(player, Attributes.ATTACK_DAMAGE, HULK, hulk, 9, Operation.ADD_VALUE);
@@ -48,6 +48,12 @@ public final class HeroStats {
 		set(player, Attributes.BLOCK_BREAK_SPEED, HULK, hulk, 6, Operation.ADD_VALUE);
 		set(player, Attributes.ENTITY_INTERACTION_RANGE, HULK, hulk, 1, Operation.ADD_VALUE);
 		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+	}
+
+	/** Little by little while the Hulk comes or goes. */
+	static void size(ServerPlayer player) {
+		float size = HulkAbilities.size(player);
+		set(player, Attributes.SCALE, HULK, size > 0, size, Operation.ADD_VALUE);
 	}
 
 	/** One bonus, on or off. Also for the bodies of later phases. */

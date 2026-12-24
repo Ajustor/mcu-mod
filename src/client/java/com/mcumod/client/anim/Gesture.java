@@ -34,7 +34,15 @@ public enum Gesture {
 	THROW(12, (a, p) -> p.right(a < 4 ? -2.9f : -0.9f, a < 4 ? 0.3f : -0.3f, 0f).lean(a < 4 ? -6f : 10f)),
 	SMASH(14, (a, p) -> p.right(a < 4 ? -2.9f : -0.7f, -0.2f, 0f).left(a < 4 ? -2.9f : -0.7f, 0.2f, 0f).lean(a < 4 ? -8f : 18f)),
 	CLAP(12, (a, p) -> p.right(-1.5f, a < 4 ? 1.1f : -0.35f, 0f).left(-1.5f, a < 4 ? -1.1f : 0.35f, 0f)),
-	ROAR(20, (a, p) -> p.right(-0.6f, 0f, 1.0f).left(-0.6f, 0f, -1.0f).legs(0.18f).lean(-10f)),
+	/** Becoming the Hulk: bent double and shaking, a jolt at each surge, then upright, fists out, roaring. */
+	TRANSFORM(HulkAbilities.GROW + 20, (a, p) -> {
+		float shake = 0.09f * (float) Math.sin(a * 2.6f);
+		if (a < BodyAnim.TEAR) return p.right(-1.9f + shake, -0.75f, 0.1f).left(-1.9f - shake, 0.75f, -0.1f).legs(0.1f).lean(30f + 40f * shake);
+		if (a < HulkAbilities.GROW - 3) return p.right(-0.7f + 2 * shake, 0.1f, 0.75f).left(-0.7f - 2 * shake, -0.1f, -0.75f).legs(0.2f).lean(16f + 50f * shake);
+		return p.right(-0.75f + shake, 0f, 1.15f).left(-0.75f - shake, 0f, -1.15f).legs(0.22f).lean(-16f);
+	}),
+	/** Calming down: he sags, arms hanging, then straightens up as himself. */
+	CALM(HulkAbilities.SHRINK + 6, (a, p) -> a < HulkAbilities.SHRINK - 4 ? p.right(-0.5f, 0f, 0.05f).left(-0.5f, 0f, -0.05f).lean(26f) : p.right(-0.1f, 0f, 0.05f).left(-0.1f, 0f, -0.05f).lean(6f)),
 	LEAP(14, (a, p) -> p.right(0.9f, 0f, 0.3f).left(0.9f, 0f, -0.3f).lean(14f)),
 	/** The hand that draws the ring of a portal. */
 	CIRCLE(10, (a, p) -> p.right(-1.57f + 0.55f * (float) Math.sin(a * 0.45f), 0.45f * (float) Math.cos(a * 0.45f), 0f)
@@ -134,7 +142,6 @@ public enum Gesture {
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
 		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
 		put(CLAP, HulkAbilities.CLAP);
-		put(ROAR, HulkAbilities.TRANSFORM);
 		put(LEAP, HulkAbilities.LEAP, IronManAbilities.ROCKET_JUMP);
 		put(CIRCLE, MysticAbilities.PORTAL);
 		put(CROSS, MysticAbilities.TIME_STOP);

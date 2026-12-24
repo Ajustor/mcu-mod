@@ -32,6 +32,11 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.ORBITAL;
 	}
 
+	/** A suit of Iron Man, run by the reactor; the others are clothes. */
+	public boolean isPowered() {
+		return !abilities.isEmpty();
+	}
+
 	/** Ability this piece grants on this key, if any. */
 	public Optional<AbilityId> grant(SuitPiece piece, ActionSlot slot) {
 		SuitPiece owner = slot == ActionSlot.UTILITY ? SuitPiece.BOOTS : SuitPiece.CHEST;

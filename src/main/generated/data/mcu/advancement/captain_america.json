@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:shield",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:captain_america_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.captain_america.description"
+    },
+    "icon": {
+      "id": "mcu:captain_america_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.captain_america.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

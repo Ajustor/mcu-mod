@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "K": "minecraft:black_dye",
+    "P": "minecraft:leather_chestplate",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    " T ",
+    "KPK",
+    " C "
+  ],
+  "result": {
+    "id": "mcu:shield_suit_chestplate"
+  }
+}

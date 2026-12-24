@@ -44,6 +44,7 @@ public final class HeroHealth {
 		add("mark8", 18);
 		add("mark9", 18);
 		add("mark10", 20);
+		com.mcumod.phases.phase1.item.Costumes.registerHealth();
 	}
 
 	private HeroHealth() {
@@ -59,18 +60,19 @@ public final class HeroHealth {
 		for (SuitPiece piece : SuitPiece.values()) {
 			ItemStack stack = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
 			if (!(stack.getItem() instanceof MarkSuitPieceItem worn)) continue;
-			points += SUITS.getOrDefault(worn.suit().id(), 0) * share(piece, worn.suit().pieces().size() < 4) * SuitParts.share(stack);
+			points += SUITS.getOrDefault(worn.suit().id(), 0) * share(piece, worn.suit().pieces().size()) * SuitParts.share(stack);
 		}
 		return (int) Math.round(points);
 	}
 
-	private static double share(SuitPiece piece, boolean halves) {
-		if (halves) return 0.5; // the prototype: chest and boots
+	private static double share(SuitPiece piece, int pieces) {
+		if (pieces <= 2) return 0.5; // the prototype: chest and boots
+		double all = pieces == 3 ? 0.8 : 1; // no helmet
 		return switch (piece) {
-			case CHEST -> 0.4;
-			case LEGS -> 0.25;
+			case CHEST -> 0.4 / all;
+			case LEGS -> 0.25 / all;
 			case HELMET -> 0.2;
-			case BOOTS -> 0.15;
+			case BOOTS -> 0.15 / all;
 		};
 	}
 

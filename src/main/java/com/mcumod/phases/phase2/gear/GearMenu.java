@@ -58,7 +58,7 @@ public class GearMenu extends AbstractContainerMenu {
 		super(Gear.MENU, id);
 		for (GearSlot slot : GearSlot.values()) {
 			int i = slot.ordinal();
-			addSlot(new Place(gear, slot, i < 4 ? 30 : 128, TOP + i % 4 * ROW));
+			addSlot(new Place(gear, slot, i < 4 ? 30 : i < 8 ? 128 : 150, TOP + i % 4 * ROW));
 		}
 		EquipmentSlot[] armour = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 		Identifier[] icons = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,

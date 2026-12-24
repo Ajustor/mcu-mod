@@ -1,5 +1,12 @@
 package com.mcumod.phases.phase1.ability;
 
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.component.DataComponents;
+import java.util.WeakHashMap;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPiece;
@@ -36,6 +43,8 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 	private static final Map<String, SuitTraits> TABLE = new HashMap<>();
 	private static final Identifier FRAME = McuMod.id("suit_frame");
 	private static final Identifier OPEN_HELMET = McuMod.id("open_helmet");
+	/** The helmet each player opened. */
+	private static final Map<ServerPlayer, Item> OPENED = new WeakHashMap<>();
 	private static final float FROM_BEHIND = 1.5f;
 
 	static {
@@ -71,12 +80,30 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 		HeroStats.set(player, Attributes.SUBMERGED_MINING_SPEED, FRAME, suit.aquatic, 0.8, Operation.ADD_VALUE);
 		if (suit.aquatic) player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 40, 0, true, false, false));
 
+		helmet(player);
+	}
+
+	/** Opens or closes the helmet, whatever the suit or costume; it stays worn. False without one. */
+	public static boolean toggleHelmet(ServerPlayer player) {
+		Item helmet = player.getItemBySlot(EquipmentSlot.HEAD).getItem();
+		if (!(helmet instanceof MarkSuitPieceItem)) return false;
+		boolean open = !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
+		if (open) OPENED.put(player, helmet);
+		player.setAttached(McuAttachments.HELMET_OPEN, open);
+		helmet(player);
+		return true;
+	}
+
+	/** An open helmet protects nothing. Another one always comes closed. */
+	private static void helmet(ServerPlayer player) {
 		boolean open = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
-		if (open && !IronManAbilities.suitOffers(player, SuitWeapons.OPEN_HELMET)) {
+		ItemStack worn = player.getItemBySlot(EquipmentSlot.HEAD);
+		if (open && !worn.is(OPENED.getOrDefault(player, Items.AIR))) {
 			player.setAttached(McuAttachments.HELMET_OPEN, false);
 			open = false;
 		}
-		HeroStats.set(player, Attributes.ARMOR, OPEN_HELMET, open, -3, Operation.ADD_VALUE);
+		double armor = open ? worn.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).compute(Attributes.ARMOR, 0, EquipmentSlot.HEAD) : 0;
+		HeroStats.set(player, Attributes.ARMOR, OPEN_HELMET, armor > 0, -armor, Operation.ADD_VALUE);
 	}
 
 	/** Damage once the weak spots of the suit are taken into account. */

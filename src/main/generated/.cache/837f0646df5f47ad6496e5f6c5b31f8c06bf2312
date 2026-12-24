@@ -7,6 +7,8 @@ d04d33e3dc4b189873ac8224b4a1c314b42b5f14 data/c/tags/item/ingots/titanium.json
 4df211ca2ce6c18a3a9098cd229412269df5640d data/c/tags/item/raw_materials/palladium.json
 e5a693675c16bb3090354967a4b7c69fe4060478 data/c/tags/item/raw_materials/titanium.json
 8ca7cd0e9ca4035ba81fa13d91216a387020a06d data/c/tags/item/raw_materials/vibranium.json
+d04d33e3dc4b189873ac8224b4a1c314b42b5f14 data/mcu/tags/item/repairs_asgardian_armor.json
+64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_captain_america_armor.json
 64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_cloak_of_levitation_armor.json
 d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark10_armor.json
 736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_mark1_armor.json
@@ -21,4 +23,6 @@ d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark6_armor.
 d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark7_armor.json
 d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark8_armor.json
 d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark9_armor.json
+64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_mystic_robes_armor.json
 736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_prototype_rig_armor.json
+64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_shield_suit_armor.json

@@ -87,7 +87,7 @@ public final class McuAttachments {
 	public static final AttachmentType<Float> HEALTH = AttachmentRegistry.create(McuMod.id("health"),
 			b -> b.persistent(com.mojang.serialization.Codec.FLOAT));
 
-	/** Mark IV without its helmet. Synced to everyone, who must see the face. Never saved. */
+	/** The helmet is open, though still worn. Synced to everyone, who must see the face. Never saved. */
 	public static final AttachmentType<Boolean> HELMET_OPEN = AttachmentRegistry.create(McuMod.id("helmet_open"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
@@ -108,10 +108,18 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> HAMMER_AWAY = AttachmentRegistry.create(McuMod.id("hammer_away"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
 
+	/** Wears the Cloak of Levitation on the back. Synced to everyone, who must see it. Never saved. */
+	public static final AttachmentType<Boolean> CLOAKED = AttachmentRegistry.create(McuMod.id("cloaked"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	/** Hero equipment slots, without the reactor (that one is the Iron Man path). Only their owner needs them. */
 	public static final AttachmentType<GearContents> GEAR = AttachmentRegistry.create(McuMod.id("gear"),
 			b -> b.persistent(GearContents.CODEC).copyOnDeath()
 					.syncWith(GearContents.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+	/** What the Hulkbuster was put on over, by piece. It takes no room in the inventory. Saved, server-only. */
+	public static final AttachmentType<GearContents> UNDER_SUIT = AttachmentRegistry.create(McuMod.id("under_suit"),
+			b -> b.persistent(GearContents.CODEC).copyOnDeath());
 
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {

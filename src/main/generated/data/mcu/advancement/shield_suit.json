@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:shield_badge",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:shield_suit_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.shield_suit.description"
+    },
+    "icon": {
+      "id": "mcu:shield_suit_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.shield_suit.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

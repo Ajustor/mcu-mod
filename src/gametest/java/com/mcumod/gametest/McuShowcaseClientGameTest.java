@@ -92,6 +92,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
+			if ("portraits".equals(System.getenv("MCU_SHOWCASE"))) {
+				new PortraitScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("skills".equals(System.getenv("MCU_SHOWCASE"))) {
 				new HeroScenes(ctx, sp, ground).skillScreen();
 				return;

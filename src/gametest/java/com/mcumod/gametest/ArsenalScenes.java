@@ -205,6 +205,15 @@ final class ArsenalScenes extends HeroScenes {
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		ctx.waitTicks(15);
 		check("another suit always has its helmet", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
+		int whole = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
+		tap(InputConstants.KEY_U, 4);
+		shot("43c_helmet_opening");
+		ctx.waitTicks(10);
+		shot("43d_helmet_open");
+		check("its own key opens any helmet", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() < whole
+				&& p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.mcumod.phases.phase1.item.Phase1Items.piece(Phase1Suits.MARK_III, com.mcumod.core.suit.SuitPiece.HELMET))));
+		tap(InputConstants.KEY_U, 12);
+		check("and closes it", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == whole));
 
 		// Mark VI: under water.
 		wear(Phase1Suits.MARK_VI, 0, CameraType.THIRD_PERSON_BACK);

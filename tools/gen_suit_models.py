@@ -622,10 +622,364 @@ def prototype_rig():
     return {"chest": chest + arms, "feet": boots}
 
 
+# ------------------------------------------------------------------------------------------------ Costumes
+def cloth(colour, seed=0, fold=0.10):
+    """Fabric or leather: soft vertical folds, darker towards the edges, no metal shine."""
+    def paint(face, x, y, w, h):
+        c = shade(colour, 1 + fold * math.sin(x * 0.9 + seed) + 0.06 * noise(x, y, seed))
+        return shade(c, 1.1) if face == "top" else shade(c, 0.65) if face == "bottom" else shade(c, 0.82) if h > 4 and y == h - 1 else c
+    return paint
+
+
+def in_star(x, y, r):
+    """Five-pointed star around the origin, one point up."""
+    a = (math.atan2(x, -y) + math.pi / 5) % (2 * math.pi / 5) - math.pi / 5
+    d = math.hypot(x, y)
+    inner = 0.42 * r
+    ax, ay, bx, by = r, 0.0, inner * math.cos(math.pi / 5), inner * math.sin(math.pi / 5)
+    px, py = d * math.cos(a), abs(d * math.sin(a))
+    return (bx - ax) * (py - ay) - (by - ay) * (px - ax) >= 0
+
+
+def full_body(chest, sleeve, leg, boot, hips, thick=0.36):
+    """The four fitted layers every costume starts from."""
+    return ([Box("body", -4, 0, -2, 8, 12, 4, chest, grow=thick)], [Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=thick)],
+            [Box("body", -4, 0, -2, 8, 12, 4, hips, grow=thick - 0.04), Box("leg", -2, 0, -2, 4, 12, 4, leg, grow=thick - 0.06)],
+            [Box("leg", -2, 0, -2, 4, 12, 4, boot, grow=(thick + 0.1, 0.02, thick + 0.1))])
+
+
+def captain_america():
+    """Cowl with the A and the wings, star on the chest, striped waist, red gloves and boots, pouches on the belt."""
+    p = PAL["captain_suit"]
+    blue, red, white, leather = (hexc(p[k]) for k in ("blue", "red", "white", "leather"))
+    b, r, w_, l = cloth(blue, 71), cloth(red, 72), cloth(white, 73, 0.04), cloth(leather, 74)
+    dark = shade(blue, 0.62)
+
+    def scales(face, x, y, w, h):
+        return shade(b(face, x, y, w, h), 0.8 if y % 3 == 2 or (x + (y // 3) * 2) % 4 == 0 else 1.05)
+
+    def cowl(face, x, y, w, h):
+        if face == "bottom":
+            return None
+        if face == "front":
+            m = min(x, w - 1 - x)
+            if y >= 11 and m >= 2 or 8 <= y <= 9 and 2 <= m <= 5:
+                return None                                                 # jaw, eyes
+            if 7 <= y <= 10 and 1 <= m <= 6:
+                return dark
+            if 1 <= y <= 6 and (7 - m == (0, 1, 1, 2, 2, 3)[y - 1] or y == 4 and m >= 5):
+                return white                                                # the A
+        if face in ("right", "left"):
+            ahead = w - 1 - x if face == "right" else x                     # distance to the front edge
+            if y >= 13 and ahead > 6 or y >= 11 and ahead <= 1:
+                return dark
+        return b(face, x, y, w, h)
+
+    def wing(face, x, y, w, h):
+        return shade(white, 0.7) if face in ("right", "left") and y % 2 else white
+
+    head = [
+        Box("head", -4, -8, -4, 8, 8, 8, cowl, grow=0.6),
+        Box("head", -5.0, -6.4, -2.5, 0.5, 1, 4.5, wing, rot=(14, 0, 0)), Box("head", 4.5, -6.4, -2.5, 0.5, 1, 4.5, wing, rot=(14, 0, 0)),
+        Box("head", -5.0, -5.2, -2.5, 0.5, 1, 3, wing, rot=(14, 0, 0)), Box("head", 4.5, -5.2, -2.5, 0.5, 1, 3, wing, rot=(14, 0, 0)),
+    ]
+
+    def torso(face, x, y, w, h):
+        if face == "bottom":
+            return dark
+        if y >= 14 and face != "top":
+            return r(face, x, y, w, h) if (x // 2) % 2 else w_(face, x, y, w, h)
+        if face == "front" and in_star(x - 7.5, y - 7.0, 6.0):
+            return white
+        if face == "back" and in_star(x - 7.5, y - 7.0, 6.0):
+            return shade(white, 0.9)
+        return scales(face, x, y, w, h)
+
+    def sleeve(face, x, y, w, h):
+        if face == "bottom" or y >= 14 and face != "top":
+            return r(face, x, y, w, h)
+        if face != "top" and 9 <= y <= 13:
+            return white if y in (10, 12) else red if y == 11 else dark
+        return scales(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 20 or face == "top" else b(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return dark if face in ("top", "bottom") or y == 12 else b(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        return None if face == "top" or y < 13 and face != "bottom" else shade(leather, 0.4) if face == "bottom" or y >= 23 else r(face, x, y, w, h)
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
+    chest += [
+        Box("body", -4.4, -0.3, -2.7, 2, 1, 5.5, b), Box("body", 2.4, -0.3, -2.7, 2, 1, 5.5, b),
+        Box("body", -4.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, -7)), Box("body", 3.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, 7)),   # shield harness
+        Box("body", -4.2, 0.6, 2.4, 1, 6.5, 0.5, l, rot=(0, 0, -24)), Box("body", 3.2, 0.6, 2.4, 1, 6.5, 0.5, l, rot=(0, 0, 24)),
+    ]
+    arms += [Box("arm", -3.9, -2.9, -2.5, 4.5, 2.5, 5, scales, rot=(0, 0, -6)),
+             Box("arm", -3.5, 4.7, -2.5, 5, 1.5, 5, r, grow=0.15), Box("arm", -3.3, 7.4, -2.5, 4.5, 0.5, 5, l, grow=0.1)]
+    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, l), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(hexc(p["white"]), 75))]
+    legs += [Box("body", x, 10, -3.1, 1.5, 2, 1, l) for x in (-4.2, -2.6, 1.1, 2.7)]
+    legs += [Box("leg", -1.5, 4.9, -2.8, 3, 2, 1, b)]
+    boots += [Box("leg", -2.5, 6, -2.5, 5, 1.5, 5, r, grow=0.2), Box("leg", -2.4, 8.6, -2.6, 5, 0.5, 5, l, grow=0.1), Box("leg", -2, 10.2, -3.3, 4, 2, 1.5, r, grow=(0.3, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def asgardian():
+    """Thor in 2011: winged helmet, six discs on black leather, mail sleeves, vambraces, and the long red cape."""
+    p = PAL["asgardian"]
+    leather, silver, mail, cape, gold = (hexc(p[k]) for k in ("leather", "silver", "mail", "cape", "gold"))
+    l, s, g, c = cloth(leather, 81), plate(silver, 82), plate(gold, 83), cloth(cape, 84, 0.14)
+
+    def helm(face, x, y, w, h):
+        if face == "bottom":
+            return None
+        if face == "front":
+            m = min(x, w - 1 - x)
+            return s(face, x, y, w, h) if y <= 4 or m <= 1 or y <= 6 and m >= 7 else None
+        if y == 6 and face != "top":
+            return shade(gold, 0.95)
+        return s(face, x, y, w, h)
+
+    def feather(face, x, y, w, h):
+        return shade(silver, 1.2 - 0.03 * y - (0.35 if x % 2 else 0)) if face in ("right", "left") else shade(silver, 0.8)
+
+    head = [Box("head", -4, -8, -4, 8, 8, 8, helm, grow=0.62),
+            Box("head", -1, -8.9, -5, 2, 3, 1, s), Box("head", -0.5, -9.2, -4.4, 1, 1, 8, g),
+            Box("head", -4.9, -5, -4.9, 1.5, 5, 1.5, s), Box("head", 3.4, -5, -4.9, 1.5, 5, 1.5, s)]
+    for side in (-1, 1):
+        for i, (height, z) in enumerate(((6, -2.5), (5, -0.5), (3.5, 1.5))):
+            x = -5.4 if side < 0 else 4.9
+            head.append(Box("head", x, -5 - height, z, 0.5, height, 2, feather, rot=(-16 - 8 * i, 0, side * 7)))
+
+    def torso(face, x, y, w, h):
+        if face in ("top", "bottom"):
+            return shade(leather, 0.9)
+        m = min(x, w - 1 - x)
+        base_ = l(face, x, y, w, h)
+        if face == "front" and (m == 7 or m == 1 or y in (9, 17)):
+            return shade(silver, 0.55)                                      # seams between the leather panels
+        return shade(base_, 1.35) if (x + y) % 6 == 0 else base_
+
+    def disc(face, x, y, w, h):
+        if face != "front":
+            return shade(silver, 0.6)
+        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+        return None if d > 3.2 else shade(silver, 1.25) if d > 2.4 or d < 1 else shade(silver, 0.62)
+
+    def sleeve(face, x, y, w, h):
+        if face == "bottom" or y >= 20 and face != "top":
+            return shade(leather, 1.2)
+        return shade(mail, (1.2 if (x + y) % 2 else 0.75) + 0.08 * noise(x, y, 85))
+
+    def hips(face, x, y, w, h):
+        return None if y < 18 or face == "top" else l(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return shade(l(face, x, y, w, h), 1.25 if x in (1, 6) else 1)
+
+    def boot(face, x, y, w, h):
+        return None if face == "top" or y < 12 and face != "bottom" else BLACK if face == "bottom" or y >= 23 else shade(l(face, x, y, w, h), 1.4)
+
+    def drape(face, x, y, w, h):
+        return shade(c(face, x, y, w, h), 0.7 if face == "front" else 1 + 0.16 * math.sin(x * 0.8))
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
+    chest += [Box("body", x, y, -2.9, 3, 3, 0.5, disc) for x in (-3.7, 0.7) for y in (0.5, 3.5, 6.5)]
+    chest += [
+        Box("body", -4.6, -0.7, -2.7, 3, 1.5, 5.5, s), Box("body", 1.6, -0.7, -2.7, 3, 1.5, 5.5, s),
+        Box("body", -4.8, 0.2, 2.9, 9.5, 21.5, 0.5, drape, rot=(8, 0, 0)),
+        Box("body", -5.2, -1, -1.5, 3, 1, 5, c), Box("body", 2.2, -1, -1.5, 3, 1, 5, c),
+        Box("body", -4.4, 0, -3.2, 1.5, 1.5, 0.5, g), Box("body", 2.9, 0, -3.2, 1.5, 1.5, 0.5, g),
+    ]
+    arms += [Box("arm", -4, -3, -2.6, 4.5, 2, 5, s, rot=(0, 0, -7)), Box("arm", -3.9, -1.2, -2.4, 1, 2, 5, l, rot=(0, 0, -4)),
+             Box("arm", -3.5, 4, -2.5, 5, 4.5, 5, l, grow=0.1), Box("arm", -3.9, 4.4, -1.5, 0.5, 3.5, 3, s),
+             Box("arm", -3.5, 3.8, -2.5, 5, 0.5, 5, g, grow=0.2), Box("arm", -3.5, 8.3, -2.5, 5, 0.5, 5, g, grow=0.2)]
+    legs += [Box("body", -4.5, 9.3, -2.5, 9, 1.5, 5, l), Box("body", -1.5, 9, -3.2, 3, 2.5, 1, s),
+             Box("leg", -2.7, 0.6, -2.7, 4, 4, 1, l, rot=(-4, 0, 0)), Box("leg", -1.5, 4.8, -2.9, 3, 2, 1, s)]
+    boots += [Box("leg", -2.5, 6, -2.5, 5, 1, 5, g, grow=0.15), Box("leg", -1.5, 7, -2.9, 3, 4, 1, s), Box("leg", -2, 10.4, -3.4, 4, 1.5, 1.5, l, grow=(0.3, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def mystic_robes():
+    """Doctor Strange: crossed blue tunic, leather straps around the waist, wrapped forearms, split skirt over tall boots."""
+    p = PAL["mystic_robes"]
+    blue, inner, leather, wrap = (hexc(p[k]) for k in ("cloth", "inner", "leather", "wrap"))
+    b, i_, l = cloth(blue, 91), cloth(inner, 92), cloth(leather, 93)
+
+    def torso(face, x, y, w, h):
+        if face == "front" and y < 15:
+            edge = 7.5 - (y - 3) * 0.62
+            if y <= 3 and abs(x - 7.5) < 4 - y * 0.6:
+                return None                                                 # open neck
+            if abs(x - (15 - edge)) < 0.9 or x < 8 and abs(x - edge) < 0.9:
+                return shade(blue, 1.55)                                    # hems crossing over the chest
+            if y > 3 and edge < x < 15 - edge:
+                return i_(face, x, y, w, h)
+        return b(face, x, y, w, h)
+
+    def sleeve(face, x, y, w, h):
+        if face == "bottom":
+            return None
+        if y >= 13 and face != "top":
+            return None if y >= 21 else shade(wrap, 0.72 if (x + y * 2) % 5 == 0 else 1.0 + 0.06 * noise(x, y, 94))
+        return b(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 17 or face == "top" else b(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return i_(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        if face == "top" or y < 11 and face != "bottom":
+            return None
+        return shade(leather, 0.45) if face == "bottom" or y >= 23 else shade(l(face, x, y, w, h), 0.62 if y % 4 == 0 else 1.05)
+
+    def skirt(face, x, y, w, h):
+        c = b(face, x, y, w, h)
+        return shade(blue, 1.55) if h > 4 and (y >= h - 2 or x in (0, w - 1) and w > 4) else c
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
+    chest += [Box("body", -4.4, -0.5, -0.4, 9, 1.5, 3, b), Box("body", -4.4, 7.4, -2.5, 9, 0.5, 5, l), Box("body", -4.4, 8.6, -2.5, 9, 0.5, 5, l)]
+    arms += [Box("arm", -3.5, 3.6, -2.5, 5, 1, 5, b, grow=0.1), Box("arm", -3.5, 8.2, -2.5, 5, 0.5, 5, l)]
+    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, l), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(hexc("#B9964F"), 95)),
+             Box("leg", -2.4, 0, -2.9, 4, 8, 0.5, skirt, rot=(-5, 0, 0)), Box("leg", -2.4, 0, 2.4, 4, 9, 0.5, skirt, rot=(5, 0, 0)),
+             Box("leg", -2.9, 0, -2.5, 0.5, 8.5, 5, skirt, rot=(0, 0, 4))]
+    boots += [Box("leg", -2.5, 5.6, -2.5, 5, 1, 5, l, grow=0.15), Box("leg", -2, 10.4, -3.2, 4, 1.5, 1.5, l, grow=(0.3, 0, 0))]
+    return {"chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def shield_suit():
+    """Field agent: dark fitted suit, zip, eagle patches, holsters, charged bracelets."""
+    p = PAL["shield_suit"]
+    fabric, panel, seam, emblem = (hexc(p[k]) for k in ("fabric", "panel", "seam", "emblem"))
+    f, n, k = cloth(fabric, 101, 0.05), cloth(panel, 102, 0.05), plate(BLACK, 103)
+
+    def torso(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face == "front":
+            if y <= 2 and m >= 8 - 2 * (3 - y) // 2:
+                return None
+            if m == 7:
+                return seam if y % 2 else shade(seam, 0.6)                  # zip
+        if face in ("front", "back"):
+            if m == 2 + y // 6:
+                return shade(seam, 0.8)
+            return (n if m > 2 + y // 6 else f)(face, x, y, w, h)
+        return n(face, x, y, w, h)
+
+    def eagle(face, x, y, w, h):
+        """S.H.I.E.L.D. patch: a ring, an eagle with spread wings."""
+        if face not in ("right", "front"):
+            return BLACK
+        cx, cy = abs(x - (w - 1) / 2), y - (h - 1) / 2
+        d = math.hypot(cx, cy)
+        if d > 3.4:
+            return None
+        return emblem if d > 2.5 or cx < 0.6 and cy > -2 or abs(cy + 0.8 - cx * 0.5) < 0.7 else BLACK
+
+    def sleeve(face, x, y, w, h):
+        if face == "bottom" or y >= 19 and face != "top":
+            return shade(fabric, 0.7)
+        return shade(seam, 0.7) if y in (10, 11) and face != "top" else f(face, x, y, w, h)
+
+    def cartridge(face, x, y, w, h):
+        return CYAN if y % 3 == 1 else TI_DARK
+
+    def hips(face, x, y, w, h):
+        return None if y < 19 or face == "top" else f(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return shade(seam, 0.7) if face in ("right", "left") and x == w // 2 else f(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        return None if face == "top" or y < 13 and face != "bottom" else BLACK if face == "bottom" or y >= 22 else shade(fabric, 0.75 + 0.05 * noise(x, y, 104))
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
+    chest += [Box("body", -3, -0.4, 1.6, 6, 1, 1, f), Box("body", -3.7, 0, -2.75, 1, 7.5, 0.5, k, rot=(0, 0, -5)), Box("body", 2.7, 0, -2.75, 1, 7.5, 0.5, k, rot=(0, 0, 5)),
+              Box("body", -3.9, 1, 2.3, 8, 1, 0.5, k), Box("body", -1.9, 2.5, 2.4, 4, 4, 0.5, lambda face, x, y, w, h: eagle("front" if face == "back" else face, x, y, w, h))]
+    arms += [Box("arm", -3.75, -0.8, -2, 0.5, 4, 4, eagle), Box("arm", -3.4, 4.9, -2.4, 5, 3, 5, k)]
+    arms += [Box("arm", -3.9, 5.2, z, 0.5, 2.5, 1, cartridge) for z in (-1.8, -0.4, 1.0)]
+    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, k), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(emblem, 105)),
+             Box("leg", -2.4, 2.6, -2.4, 5, 0.5, 5, k), Box("leg", -3.3, 1.2, -1.5, 1, 4, 3, k), Box("leg", -3.5, 0.4, -0.8, 1, 1.5, 1.5, plate(TI_DARK, 106)),
+             Box("leg", -1.5, 5, -2.7, 3, 2, 0.5, n)]
+    boots += [Box("leg", -2.4, 6.2, -2.4, 5, 0.5, 5, k, grow=0.1), Box("leg", -2.4, 8.4, -2.4, 5, 0.5, 5, k, grow=0.1), Box("leg", -2, 10.4, -3.1, 4, 1.5, 1.5, k, grow=(0.3, 0, 0))]
+    return {"chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def hulk():
+    """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
+    skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
+    hair = hexc("#1A1D17")
+
+    def flesh(seed, light=1.0, lines=()):
+        """Rounded muscle: lit from above, dark in the hollows, a few veins."""
+        def paint(face, x, y, w, h):
+            edge = min(x, w - 1 - x, y, h - 1 - y)
+            c = shade(skin, light * (1.14 - 0.26 * y / max(1, h - 1)) * (1 + 0.05 * noise(x // 2, y // 2, seed)))
+            if face == "top":
+                return shade(skin, light * 1.15)
+            if face == "bottom":
+                return shade(skin, light * 0.62)
+            if y in lines:
+                return shade(c, 0.78)
+            return shade(c, 0.9) if edge == 0 and min(w, h) > 5 else shade(c, 1.05) if edge > 2 and y < h // 2 else c
+        return paint
+
+    def belly(face, x, y, w, h):
+        c = flesh(202, 0.97)(face, x, y, w, h)
+        if y >= h - 5 and face != "top":
+            return shade(trousers, 0.75 if y == h - 5 else 1 + 0.1 * noise(x // 2, y, 203))
+        return shade(c, 0.74) if face == "front" and (y % 4 == 3 or x in (w // 2 - 1, w // 2) or min(x, w - 1 - x) == 3) else c
+
+    def jeans(face, x, y, w, h):
+        return shade(trousers, 0.6 if face == "bottom" else 1 + 0.14 * noise(x // 2, y // 2, 204) - (0.2 if min(x, w - 1 - x) == 0 else 0))
+
+    def torn(face, x, y, w, h):
+        if face not in ("top", "bottom") and y >= h - 1 - (x * 5 + 3) % 4:
+            return None
+        return jeans(face, x, y, w, h)
+
+    def fist(face, x, y, w, h):
+        c = flesh(205, 1.0)(face, x, y, w, h)
+        return shade(c, 0.7) if face in ("front", "back", "right") and y >= 3 and x % 3 == 2 else c
+
+    def black(face, x, y, w, h):
+        return shade(hair, 1.3 + 0.4 * noise(x, y // 2, 206))
+
+    f = flesh
+    head = [Box("head", -3.5, -5.6, -4.8, 7, 1, 1, f(210, 0.8)), Box("head", -3.5, -2.1, -4.5, 7, 2.5, 1.5, f(211, 1.0, (1,))),      # brow, jaw
+            Box("head", -4.2, -8.4, -4.3, 8.5, 1.5, 8.5, black), Box("head", -3.4, -6.9, -4.7, 2.5, 1, 0.5, black), Box("head", 1.4, -6.9, -4.7, 2, 1, 0.5, black)]
+    body = [
+        Box("body", -5.5, -0.4, -3, 11, 7, 6, f(212)),
+        Box("body", -5.2, 0.5, -4, 5, 4.5, 2, f(213, 1.08), rot=(0, 7, -3)), Box("body", 0.2, 0.5, -4, 5, 4.5, 2, f(214, 1.08), rot=(0, -7, 3)),   # pectorals
+        Box("body", -4.7, 6, -2.8, 9.5, 6.5, 5.5, belly),
+        Box("body", -5, -1.9, -1.5, 4.5, 2.5, 4, f(215), rot=(0, 0, -20)), Box("body", 0.5, -1.9, -1.5, 4.5, 2.5, 4, f(216), rot=(0, 0, 20)),       # trapezius
+        Box("body", -5.3, 0.3, 2, 5, 6.5, 1.5, f(217), rot=(0, -5, 0)), Box("body", 0.3, 0.3, 2, 5, 6.5, 1.5, f(218), rot=(0, 5, 0)),       # back
+    ]
+    arm = [
+        Box("arm", -5.6, -3.4, -3.4, 6.5, 5.5, 7, f(219, 1.05), rot=(0, 0, -8)),        # shoulder
+        Box("arm", -4.7, 0.5, -2.9, 5.5, 4.5, 6, f(220)),
+        Box("arm", -4.2, 1, -3.7, 4, 3.5, 1.5, f(221, 1.08)),                           # biceps
+        Box("arm", -5.2, 4.2, -3.2, 6, 5, 6.5, f(222, 1.03)),                           # forearm
+        Box("arm", -4.8, 8.7, -3, 5.5, 3.5, 6, fist),
+    ]
+    leg = [
+        Box("leg", -3.2, 0, -2.8, 5, 6.5, 5.5, jeans), Box("leg", -3.4, 5.4, -3, 5.5, 2.5, 6, torn),
+        Box("leg", -2.7, 7, -2.5, 4.5, 4, 5, f(223)), Box("leg", -3, 10.2, -4, 5, 1.8 + 0.2, 6.5, f(224)),
+    ]
+    return {"chest": head + body + arm + leg}
+
+
 SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3": mark3,
          "mark4": mark4, "mark5": mark5, "mark6": mark6, "mark7": mark7,
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
-         "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak}
+         "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak,
+         "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
+         "hulk": hulk}
+BODIES = {"hulk"}           # no item for these
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 
@@ -704,7 +1058,7 @@ def main():
             parts = model["slots"].setdefault(slot, {})
             for b in bs:
                 parts.setdefault(b.part, []).append(b.to_json())
-        for slot, bs in slots.items():
+        for slot, bs in ({} if name in BODIES else slots).items():
             write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(bs))
         if name == "mark42":    # comes apart, see SuitParts: the wrist is 4 units below the shoulder
             arms = [b for b in slots["chest"] if b.part == "arm"]

@@ -1,5 +1,7 @@
 package com.mcumod.client.render;
 
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mojang.math.Axis;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.SuitDefinition;
@@ -114,6 +116,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		collector.order(1).submitModelPart(sleeve, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
 	}
 
+	/** The Cloak of Levitation on somebody's back, their chest being free for something else. */
+	static void renderCloak(HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, int light) {
+		SuitArmorRenderer cloak = CURRENT.get(com.mcumod.phases.phase2.item.Phase2Suits.CLOAK.id());
+		if (cloak == null) return;
+		collector.submitModel(cloak.models.get(EquipmentSlot.CHEST), state, pose, RenderTypes.entityCutout(cloak.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+	}
+
 	/** An empty suit piece standing upright, feet at the origin (gantry rack). */
 	public static void renderEmpty(ItemStack stack, EquipmentSlot slot, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(stack);
@@ -140,7 +149,20 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	public void render(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state,
 			EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		HumanoidModel<HumanoidRenderState> model = models.get(slot);
-		if (model == null || slot == EquipmentSlot.HEAD && Boolean.TRUE.equals(state.getData(McuRenderData.HELMET_OPEN))) return;
+		if (model == null) return;
+		float helmet = slot == EquipmentSlot.HEAD ? state.getDataOrDefault(McuRenderData.HELMET, 1f) : 1f;
+		if (helmet < 1f) {
+			if (helmet <= 0f) return;
+			// Folds back into the collar.
+			pose.pushPose();
+			pose.translate(0f, 0f, 0.2f);
+			pose.rotateDegrees(Axis.XP, -70f * (1f - helmet));
+			pose.scale(helmet, helmet, helmet);
+			pose.translate(0f, 0f, -0.2f);
+			piece(model, 1f, pose, collector, stack, state, slot, light, wearer);
+			pose.popPose();
+			return;
+		}
 		// Not armorCutoutNoCull: it is nudged towards the camera and would hide the glow pass (same geometry).
 		BodyAnim.Frame body = state.getData(McuRenderData.BODY);
 		if (slot == EquipmentSlot.CHEST && !parts.isEmpty() && (SuitParts.isShare(stack) || body != null && body.isClosingPartly())) {

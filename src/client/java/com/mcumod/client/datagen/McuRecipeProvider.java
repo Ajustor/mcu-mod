@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -200,6 +201,24 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("HSS").pattern("TPS").pattern(" T ").define('H', Items.TRIPWIRE_HOOK).define('S', Items.STRING)
 						.define('T', Phase1Items.TITANIUM_INGOT).define('P', Items.PISTON)
 						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "grapple_gun");
+
+				// What the others wear: tailored from leather, or from diamond for the armour of Asgard.
+				Item[] leather = {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS};
+				Item[] diamond = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
+				SuitPiece[] pieces = {SuitPiece.HELMET, SuitPiece.CHEST, SuitPiece.LEGS, SuitPiece.BOOTS};
+				Item blue = Items.DYE.pick(DyeColor.BLUE), red = Items.DYE.pick(DyeColor.RED), black = Items.DYE.pick(DyeColor.BLACK);
+				for (int i = 0; i < 4; i++) {
+					Item base = leather[i], strong = diamond[i];
+					piece(Costumes.CAPTAIN_AMERICA, pieces[i], Phase1Items.VIBRANIUM_SHIELD, b -> b.pattern(" T ").pattern("BPB").pattern("RWR")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('R', red).define('W', Items.DYE.pick(DyeColor.WHITE)));
+					piece(Costumes.ASGARDIAN, pieces[i], Phase1Items.MJOLNIR, b -> b.pattern("TAT").pattern("GPG").pattern(" R ")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('P', strong).define('R', red));
+					if (i == 0) continue; // bare-headed
+					piece(Costumes.MYSTIC_ROBES, pieces[i], Phase2Items.SLING_RING, b -> b.pattern(" A ").pattern("BPB").pattern(" G ")
+							.define('A', Items.AMETHYST_SHARD).define('B', blue).define('P', base).define('G', Items.GOLD_INGOT));
+					piece(Costumes.SHIELD_SUIT, pieces[i], Phase2Items.SHIELD_BADGE, b -> b.pattern(" T ").pattern("KPK").pattern(" C ")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('K', black).define('P', base).define('C', Items.COPPER_INGOT));
+				}
 
 				// Relics are found. Only the sling ring, a tool made in Kamar-Taj, can be made again.
 				save(shaped(RecipeCategory.TOOLS, Phase2Items.SLING_RING)

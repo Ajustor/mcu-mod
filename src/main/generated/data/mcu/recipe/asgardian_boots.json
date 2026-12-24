@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "P": "minecraft:diamond_boots",
+    "R": "minecraft:red_dye",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TAT",
+    "GPG",
+    " R "
+  ],
+  "result": {
+    "id": "mcu:asgardian_boots"
+  }
+}

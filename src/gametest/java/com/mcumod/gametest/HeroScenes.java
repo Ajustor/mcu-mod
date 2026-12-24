@@ -546,8 +546,11 @@ class HeroScenes {
 		check("no transformation without rage", !transformed());
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(HulkAbilities.RAGE, 100f)));
 		ctx.waitTicks(45);
-		tap(InputConstants.KEY_Z, 25);
+		tap(InputConstants.KEY_Z, 12);
 		check("transformation", transformed());
+		check("he grows little by little", test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f));
+		ctx.waitTicks(30);
+		check("up to his full size", test(p -> Math.abs(p.getScale() - 1.55f) < 0.001f));
 		shot("14a_hulk_front");
 		view(CameraType.FIRST_PERSON, 180, 5);
 		shot("14b_hulk_fist_first_person");
@@ -569,6 +572,34 @@ class HeroScenes {
 		check("leap", playerY() > before + 3);
 		ctx.waitTicks(60);
 		server(HulkAbilities::calm);
+		ctx.waitTicks(10);
+		check("and shrinks the same way", !transformed() && test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f));
+		ctx.waitTicks(25);
+		check("back to an ordinary size", test(p -> p.getScale() == 1f));
+		costumes();
+	}
+
+	private void costumes() {
+		for (var suit : com.mcumod.phases.phase1.item.Costumes.ALL) {
+			server(p -> {
+				reset(p);
+				HeroPowers.grantPath(p, HeroProfile.IRON_MAN);
+				for (SuitPiece piece : suit.pieces()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
+			});
+			ctx.waitTicks(12);
+			check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
+			check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
+			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);
+			tap(InputConstants.KEY_U, 12);
+			check(suit.id() + (helmet ? " opens its helmet, still worn" : " has no helmet to open"),
+					test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) == helmet && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty() != helmet));
+			if (helmet) {
+				ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+				ctx.waitTicks(30);
+				shot("helmet_open_" + suit.id());
+			}
+		}
+		server(this::reset);
 		ctx.waitTicks(5);
 	}
 
@@ -681,6 +712,7 @@ class HeroScenes {
 	void reset(ServerPlayer p) {
 		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
+		p.setAttached(McuAttachments.UNDER_SUIT, com.mcumod.core.attachment.GearContents.EMPTY);
 		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
 		p.getInventory().clearContent();
 		p.setHealth(p.getMaxHealth());

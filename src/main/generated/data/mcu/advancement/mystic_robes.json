@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:sling_ring",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:mystic_robes_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mystic_robes.description"
+    },
+    "icon": {
+      "id": "mcu:mystic_robes_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.mystic_robes.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

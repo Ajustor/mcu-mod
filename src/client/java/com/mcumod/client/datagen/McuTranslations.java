@@ -66,6 +66,8 @@ final class McuTranslations {
 		for (int i = 5; i <= 8; i++) add("key.mcu.slot_" + i, "Ability slot " + i, "Emplacement de capacité " + i);
 		add("key.mcu.skills", "Skills screen", "Écran des compétences");
 
+		add("key.mcu.helmet", "Open or close the helmet", "Ouvrir ou fermer le casque");
+		add("message.mcu.no_helmet", "No helmet to open", "Aucun casque à ouvrir");
 		add("key.mcu.gear", "Hero equipment", "Équipement de héros");
 		add("screen.mcu.gear", "Equipment", "Équipement");
 		add("screen.mcu.gear_button", "Hero equipment", "Équipement de héros");
@@ -76,6 +78,7 @@ final class McuTranslations {
 		add("gear.mcu.badge", "Badge", "Insigne");
 		add("gear.mcu.hands", "Hands", "Mains");
 		add("gear.mcu.belt_1", "Belt", "Ceinture");
+		add("gear.mcu.back", "Back", "Dos");
 		add("screen.mcu.skills", "Skills", "Compétences");
 		add("screen.mcu.human", "You are an ordinary human", "Vous êtes un simple humain");
 		add("screen.mcu.human_hint", "Find what will make you a hero", "Trouvez ce qui fera de vous un héros");
@@ -155,7 +158,7 @@ final class McuTranslations {
 		skill("shoulder_guns", "Shoulder Guns", "Canons d'épaule", "Hold: fires on up to three targets at once", "Maintenir : tire sur trois cibles à la fois");
 		skill("wrist_missile", "Wrist Missile", "Missile de poignet", "A single missile strong enough for a tank", "Un seul missile, assez puissant pour un char");
 		skill("flares", "Flares", "Leurres", "Homing missiles and monsters lose you for a few seconds", "Les missiles et les monstres vous perdent quelques secondes");
-		skill("open_helmet", "Helmet", "Casque", "Takes the helmet off or puts it back. Less armour without it", "Enlève ou remet le casque. Moins d'armure sans lui");
+		skill("open_helmet", "Helmet", "Casque", "Opens or closes the helmet. Less armour while open", "Ouvre ou ferme le casque. Moins d'armure quand il est ouvert");
 		skill("wrist_lasers", "Wrist Lasers", "Lasers de poignet", "Cut everything in front, once: the gantry fits new cartridges", "Coupent tout devant vous, une fois : le portique remet des cartouches");
 		skill("hand_lasers", "Hand Lasers", "Lasers de main", "Cut everything in front, then recharge", "Coupent tout devant vous, puis se rechargent");
 		skill("grenades", "Grenades", "Grenades", "Lobs three grenades in a fan", "Lance trois grenades en éventail");
@@ -263,6 +266,24 @@ final class McuTranslations {
 		skill("sleeping_gas", "Sleeping Gas", "Gaz soporifique", "Monsters in front drop asleep; players are slowed", "Les monstres devant vous s'endorment, les joueurs sont ralentis");
 		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
 		add("message.mcu.carrier_mark43", "The Hulkbuster goes over a complete Mark XLIII", "La Hulkbuster s'enfile par-dessus une Mark XLIII complète");
+		item("captain_america_helmet", "Captain America's Cowl", "Casque de Captain America");
+		item("captain_america_chestplate", "Captain America's Uniform", "Uniforme de Captain America");
+		item("captain_america_leggings", "Captain America's Trousers", "Pantalon de Captain America");
+		item("captain_america_boots", "Captain America's Boots", "Bottes de Captain America");
+		item("asgardian_helmet", "Asgardian Winged Helmet", "Casque ailé asgardien");
+		item("asgardian_chestplate", "Asgardian Armour and Cape", "Armure asgardienne et sa cape");
+		item("asgardian_leggings", "Asgardian Leggings", "Jambières asgardiennes");
+		item("asgardian_boots", "Asgardian Boots", "Bottes asgardiennes");
+		item("mystic_robes_chestplate", "Master of the Mystic Arts' Tunic", "Tunique de maître des arts mystiques");
+		item("mystic_robes_leggings", "Master of the Mystic Arts' Robes", "Robe de maître des arts mystiques");
+		item("mystic_robes_boots", "Master of the Mystic Arts' Boots", "Bottes de maître des arts mystiques");
+		item("shield_suit_chestplate", "S.H.I.E.L.D. Tactical Suit", "Combinaison tactique du S.H.I.E.L.D.");
+		item("shield_suit_leggings", "S.H.I.E.L.D. Tactical Trousers", "Pantalon tactique du S.H.I.E.L.D.");
+		item("shield_suit_boots", "S.H.I.E.L.D. Tactical Boots", "Bottes tactiques du S.H.I.E.L.D.");
+		advancement("captain_america", "Star-Spangled Man", "L'homme à la bannière étoilée", "Make Captain America's uniform", "Fabriquez l'uniforme de Captain America");
+		advancement("asgardian", "Son of Odin", "Fils d'Odin", "Forge the armour of Asgard", "Forgez l'armure d'Asgard");
+		advancement("mystic_robes", "Kamar-Taj", "Kamar-Taj", "Make the tunic of a Master of the Mystic Arts", "Fabriquez la tunique d'un maître des arts mystiques");
+		advancement("shield_suit", "Dressed for the Field", "En tenue de terrain", "Make a S.H.I.E.L.D. tactical suit", "Fabriquez une combinaison tactique du S.H.I.E.L.D.");
 		item("cloak_of_levitation_chestplate", "Cloak of Levitation", "Cape de lévitation");
 		item("sling_ring", "Sling Ring", "Anneau de lancement");
 		item("eye_of_agamotto", "Eye of Agamotto", "Œil d'Agamotto");
