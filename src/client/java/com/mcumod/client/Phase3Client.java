@@ -5,6 +5,7 @@ import com.mcumod.client.fx.NanoFx;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.client.fx.Phase3Fx;
 import com.mcumod.client.hud.HeroHud;
+import com.mcumod.client.render.AsgardianRenderer;
 import com.mcumod.client.render.PymAntRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
@@ -29,6 +30,7 @@ final class Phase3Client {
 		PymAntRenderer.register();
 		EntityRendererRegistry.register(Phase3Entities.PYM_ANT, PymAntRenderer::new);
 		EntityRendererRegistry.register(Phase3Entities.PYM_DISC, context -> new ThrownItemRenderer<>(context, 0.6f, true));
+		AsgardianRenderer.register();
 		Phase3Fx.register();
 	}
 }

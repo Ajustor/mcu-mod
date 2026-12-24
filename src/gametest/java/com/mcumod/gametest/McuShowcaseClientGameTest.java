@@ -69,6 +69,26 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			HeroScenes.hammerCalls(ctx);
 			return;
 		}
+		if ("asgard".equals(System.getenv("MCU_SHOWCASE"))) {
+			int ground;
+			int failures;
+			net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+			try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+				sp.getConnection().waitForChunksRender();
+				ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
+				AsgardScenes scenes = new AsgardScenes(ctx, sp, ground);
+				scenes.asgard();
+				failures = scenes.failures;
+				save = sp.getWorldSave();
+			}
+			if ("views".equals(System.getenv("MCU_PART"))) return;
+			try (TestSingleplayerContext sp = save.open()) {
+				AsgardScenes scenes = new AsgardScenes(ctx, sp, ground);
+				scenes.failures = failures;
+				scenes.asgardReopened();
+			}
+			return;
+		}
 		if ("mystic".equals(System.getenv("MCU_SHOWCASE"))) {
 			int ground;
 			int failures;

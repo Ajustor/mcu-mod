@@ -275,7 +275,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker) et `bifrost` ; à deux joueurs, `phase3`, `nano` et `bifrost`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker), `bifrost` et `asgard` ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -315,12 +315,21 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Les deux à la fois** : G lance l'arme en main ; sans arme de Thor en main, G rappelle celle qui manque, une à chaque appui. Les entités gardent leurs noms d'origine (`thrown_mjolnir`, `resting_mjolnir`), l'arme est dans l'objet qu'elles portent.
 
 **Bifrost** (`phases/phase3/bifrost`, compétence `bifrost`, voie `thor` niveau 5)
-- **Destinations** : les lieux de l'écran N (ici sans mana ni magie), et les royaumes (`Realms`), que le Bifrost connaît sans y être allé. Un seul pour l'instant : Midgard, le point de départ du monde. Une nouvelle planète s'ajoute avec `Realms.register`.
+- **Destinations** : les lieux de l'écran N (ici sans mana ni magie), et les royaumes (`Realms`), que le Bifrost connaît sans y être allé. Midgard (le point de départ du monde) et Asgard. Une nouvelle planète s'ajoute avec `Realms.register`.
 - **Voyage** : 2 s de charge, qu'un coup reçu interrompt, puis on attend que l'arrivée soit chargée (10 s au plus). La colonne frappe, soulève, et 16 ticks plus tard tout le monde est ailleurs (`BifrostSequence`). 60 d'endurance, rendus si le voyage n'a pas lieu.
 - **Passagers** : le porteur, les joueurs accroupis et les animaux apprivoisés debout, à moins de 4,5 blocs. Un joueur debout n'est jamais emporté.
 - **Arrivée** : les monstres et les joueurs adverses sont repoussés à 7 blocs à la ronde, une fois ; ni villageois, ni bétail. Le cercle de runes n'est que de la lumière (`BifrostColumn`, jamais sauvegardé) : aucun bloc ne change, il s'efface en 30 s.
 - **Vue** : les couleurs cachent le changement de monde ; elles remplacent aussi l'écran de chargement (`LevelLoadingScreenMixin`).
 - Ni depuis la dimension miroir, ni vers elle.
+
+**Asgard** (`phases/phase3/asgard`, dimension `mcu:asgard`)
+- **Plan** : `AsgardPlan` donne le matériau de chaque bloc à partir de ses seules coordonnées, sans classe du jeu ; `AsgardGenerator` le traduit en blocs, tronçon par tronçon. La cité est donc la même dans tous les mondes. Habitants et coffres sont posés à l'étape de décoration.
+- **Arrivée** : l'observatoire, au bout du pont. **Départ** : par le Bifrost, un portail, ou en parlant à Heimdall (`Bifrost.ask`), qui envoie n'importe qui vers un royaume ou un lieu retenu ; le serveur vérifie qu'on est à moins de 8 blocs de lui.
+- **Vide** : `Asgard.caught` ramène à l'observatoire. On peut y poser son lit pour y réapparaître, pas y dormir.
+- **Habitants** : `Asgardian`, une seule entité à quatre rôles (citoyen, garde, Heimdall, forgeron). Heimdall est invulnérable ; lui et le forgeron sont remis à leur poste s'ils manquent.
+- **Or d'Asgard** : blocs propres au mod, qui ne se fondent pas en lingots. La mer s'arrête sur un rebord de pierre ; ce qui tombe (`sea_fall`) n'est pas de l'eau et ne coule jamais.
+- **Ciel** : `PlanetSky`, une image par monde dont le type a `"skybox": "end"` ; le bon ciel se voit aussi à travers un portail.
+- Textures, ciel, échanges et butin : `tools/gen_asgard_world.py`.
 
 **Villageois** (`village/McuVillagers`, scène `villagers`)
 - Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).

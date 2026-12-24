@@ -23,7 +23,7 @@ public class BifrostColumn extends Entity {
 		noPhysics = true;
 	}
 
-	static BifrostColumn strike(ServerLevel level, Vec3 at) {
+	public static BifrostColumn strike(ServerLevel level, Vec3 at) {
 		BifrostColumn column = new BifrostColumn(Phase3Entities.BIFROST, level);
 		column.entityData.set(BORN, level.getGameTime());
 		column.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360f, 0f);

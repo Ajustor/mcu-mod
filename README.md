@@ -28,9 +28,10 @@ git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
 ## Contenu
 - **Phase 1** : prototype de vol, Mark I à X (station d'enfilage, valise de la Mark V, bracelets et pod de la Mark VII), Réacteur Arc, bouclier en vibranium, Mjolnir, Hulk, Tesseract, minerais et structures.
 - **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres du Pouvoir et de Réalité, Mark 42 et 43, Hulkbuster.
-- **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups), Spider-Man (balancement au bout d'une toile, murs et plafonds, toiles qui immobilisent, sens d'araignée), Ant-Man (rétrécir, devenir géant, disques Pym, fourmis), Mark 46 et 47, Mark 50 (nanites : lame, bouclier, canon ou marteau), Stormbreaker et le Bifrost.
+- **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups), Spider-Man (balancement au bout d'une toile, murs et plafonds, toiles qui immobilisent, sens d'araignée), Ant-Man (rétrécir, devenir géant, disques Pym, fourmis), Mark 46 et 47, Mark 50 (nanites : lame, bouclier, canon ou marteau), Stormbreaker, le Bifrost et Asgard.
 - **Stormbreaker** : cinq lingots d'Uru et deux rameaux de Groot. L'Uru est un minerai rare du fond de l'Overworld (sous y -36, pioche en diamant, haut fourneau) ; les rameaux sont dans les coffres de Morag. La hache n'obéit qu'à qui a les pouvoirs de Thor.
 - **Bifrost** (**N**, Stormbreaker en main) : accroupi, choisir la destination ; debout, maintenir la touche. Il emporte vos animaux et les joueurs accroupis près de vous, dans n'importe quelle dimension.
+- **Asgard** : une dimension à part entière (cité d'or, pont arc-en-ciel, îles au-delà de la mer). On y va par le Bifrost ou par un portail, on en repart en parlant à **Heimdall**, à l'observatoire, même sans pouvoir. Un forgeron y vend de l'Uru. Tomber dans le vide ramène à l'observatoire.
 - **Armures qui s'ouvrent** : les Mark 43, 46 et 47 s'ouvrent pour laisser entrer et sortir leur porteur (**B** pour en sortir, clic droit pour y entrer), la Mark 42 aussi quand on la pilote à distance (**J**).
 - **Villageois** : maître des arts mystiques (un dans chaque Sanctum, il vend le livre qui apprend la magie), ingénieur Stark, marchand du Wakanda. Chacun a son bloc de métier à fabriquer.
 
@@ -40,5 +41,7 @@ Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crate
 - **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**). On ne voit que les voies que l'on possède.
 - **Pouvoir de départ** : à la première connexion, chacun choisit une voie, livrée avec son équipement, ou reste un simple humain. `config/mcu.json`, `starting_power` : `choice` (choisir), `none` (humain), `random` (au hasard) ou une voie imposée à tous (`iron_man`, `soldier`, `thor`, `hulk`, `mystic`, `agent`, `panther`, `spider`, `ant_man`). En jeu : `/mcu config starting_power <valeur>` (opérateur). Pour un seul monde : règle de jeu « Pouvoir de départ ».
 - **Portails** : on voit et on traverse en direct, même à des milliers de blocs ou dans une autre dimension ; destinations personnelles (**N**), puis coordonnées libres.
+
+Suite du projet et façon de le reprendre : [`docs/04-reprise.md`](docs/04-reprise.md).
 
 Détail des capacités : [`docs/02-blueprint.md`](docs/02-blueprint.md) §7 et §8.

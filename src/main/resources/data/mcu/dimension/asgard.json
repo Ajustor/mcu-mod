@@ -1,0 +1,18 @@
+{
+ "type": "mcu:asgard",
+ "generator": {
+  "type": "mcu:asgard",
+  "settings": {
+   "biome": "mcu:asgard",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

@@ -1,10 +1,15 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Block Loot Tables
 86c6421e7ea8242787a55bad334f996ab2423c45 data/mcu/loot_table/blocks/armor_gantry.json
+3de16f5434960860fb377d56c1611331ab1d9d1a data/mcu/loot_table/blocks/asgard_gold.json
+3e282412be67d7becaafe3561179895b2f85fefd data/mcu/loot_table/blocks/asgard_pillar.json
+af4a4a36d7367ecfe1ec2ee7390c839ae336c45f data/mcu/loot_table/blocks/asgard_trim.json
 f85dc71ea28a1efb3061f8732356bb7fcd06cd10 data/mcu/loot_table/blocks/deepslate_palladium_ore.json
 067cd641acfdbb57167e3d4f8df9116dde35af7c data/mcu/loot_table/blocks/deepslate_titanium_ore.json
+78e104d919a0dbd8901019c19e8815f3cfaca668 data/mcu/loot_table/blocks/golden_leaves.json
 3a7cbf742b435dc8eb00f601a14d922e328b2106 data/mcu/loot_table/blocks/heart_shaped_herb.json
 cace95a63432503a3b5e542f8ac89c5b79007326 data/mcu/loot_table/blocks/mystic_lectern.json
 d1de3c67f9a40a9d269d4ba6448bc36b4dada1c1 data/mcu/loot_table/blocks/palladium_ore.json
+f3f14c039bbb419b3a782c7724d708fb794ef2c9 data/mcu/loot_table/blocks/rainbow_bridge.json
 7417d2dd920a242abb5c78d25d96818062bd2443 data/mcu/loot_table/blocks/stark_workbench.json
 6bf78184aeb4adaf7618de46d2ce33eb61307ab7 data/mcu/loot_table/blocks/tesseract.json
 c6af80b396f9caa85af17997e9ce5632b94622a6 data/mcu/loot_table/blocks/titanium_ore.json

@@ -19,6 +19,8 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.asgard.Asgard;
+import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,11 +62,11 @@ public final class Bifrost {
 	public static final AbilityId ID = AbilityId.mcu("bifrost");
 	/** Those nearer than this go along: players if they crouch, so that nobody is taken against their will. */
 	public static final double REACH = 4.5;
-	private static final double PUSH = 7;
+	private static final double PUSH = 7, EARSHOT = 8;
 	/** The creatures of a place that slept wake up a little after its ground. */
 	private static final int SETTLING = 15;
 	/** Time left to the far end to load once the sky is open. */
-	private static final int PATIENCE = 200;
+	private static final int PATIENCE = 200, LISTENS = 600;
 
 	private record Way(ServerLevel level, BlockPos pos, float yaw) {
 	}
@@ -76,6 +78,13 @@ public final class Bifrost {
 	private record Landing(UUID host, ServerLevel level, Vec3 center, Set<UUID> settled, int until) {
 	}
 
+	/** Someone Heimdall sends on their way, once the far end is there. */
+	private record Request(UUID player, Way to, int until) {
+	}
+
+	/** Until when Heimdall waits for each answer. */
+	private static final Map<UUID, Integer> ASKED = new HashMap<>();
+	private static final List<Request> REQUESTS = new ArrayList<>();
 	private static final List<Travel> TRAVELS = new ArrayList<>();
 	private static final List<Landing> LANDINGS = new ArrayList<>();
 
@@ -91,6 +100,8 @@ public final class Bifrost {
 		ServerTickEvents.END_SERVER_TICK.register(Bifrost::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			TRAVELS.clear();
+			ASKED.clear();
+			REQUESTS.clear();
 			LANDINGS.clear();
 		});
 	}
@@ -103,6 +114,46 @@ public final class Bifrost {
 	/** Also read by the client. */
 	public static boolean able(Player player) {
 		return holds(player) && HeroPowers.rank(player, ID.path()) > 0;
+	}
+
+	/** Within earshot of Heimdall, who opens the way to anyone. Also read by the client. */
+	public static boolean atGate(Player player) {
+		return Asgard.isAsgard(player.level()) && !player.level().getEntitiesOfClass(Asgardian.class, player.getBoundingBox().inflate(EARSHOT),
+				a -> a.isAlive() && a.role() == Asgardian.Role.HEIMDALL).isEmpty();
+	}
+
+	/** Heimdall was spoken to: the next destination chosen is where he sends them, at once. */
+	public static void ask(ServerPlayer player) {
+		PortalPlaces.of(player); // synced before the screen opens
+		ASKED.put(player.getUUID(), player.level().getServer().getTickCount() + LISTENS);
+		player.sendOverlayMessage(Component.translatable("message.mcu.heimdall_where"));
+		ServerPlayNetworking.send(player, new OpenDestinationsPayload());
+	}
+
+	/** @return whether Heimdall takes care of the journey to the place just chosen */
+	public static boolean answered(ServerPlayer player) {
+		Integer until = ASKED.remove(player.getUUID());
+		if (until == null || player.level().getServer().getTickCount() > until || !atGate(player)) return false;
+		Way way = way(player).orElse(null);
+		if (way == null) return false;
+		PortalPlaces.prepare(way.level(), way.pos());
+		REQUESTS.removeIf(request -> request.player().equals(player.getUUID()));
+		REQUESTS.add(new Request(player.getUUID(), way, player.level().getServer().getTickCount() + PATIENCE));
+		player.sendOverlayMessage(Component.translatable("message.mcu.heimdall_opens"));
+		return true;
+	}
+
+	/** @return whether it is settled, one way or the other */
+	private static boolean grant(MinecraftServer server, Request request) {
+		ServerPlayer player = server.getPlayerList().getPlayer(request.player());
+		if (player == null || !player.isAlive() || !atGate(player)) return true;
+		Way way = request.to();
+		boolean loaded = PortalPlaces.isLoaded(way.level(), way.pos());
+		if (!loaded && server.getTickCount() < request.until()) return false;
+		BlockPos landing = loaded ? PortalPlaces.landing(way.level(), way.pos(), way.yaw()).orElse(null) : null;
+		if (landing == null) player.sendOverlayMessage(Component.translatable(loaded ? "message.mcu.portal_no_room" : "message.mcu.portal_unreachable"));
+		else depart(player, player.level(), new Way(way.level(), landing, way.yaw()));
+		return true;
 	}
 
 	private static Optional<Way> way(ServerPlayer player) {
@@ -146,6 +197,7 @@ public final class Bifrost {
 			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
 			if (player == null || !player.isShiftKeyDown()) return false;
 			PortalPlaces.of(player); // synced before the screen opens
+			ASKED.remove(player.getUUID());
 			ServerPlayNetworking.send(player, new OpenDestinationsPayload());
 			return true;
 		}
@@ -204,6 +256,7 @@ public final class Bifrost {
 	}
 
 	private static void depart(ServerPlayer bearer, ServerLevel level, Way to) {
+		ASKED.remove(bearer.getUUID());
 		List<Entity> travellers = new ArrayList<>();
 		travellers.add(bearer);
 		for (ServerPlayer player : level.players()) {
@@ -228,6 +281,7 @@ public final class Bifrost {
 	}
 
 	private static void tick(MinecraftServer server) {
+		REQUESTS.removeIf(request -> grant(server, request));
 		LANDINGS.removeIf(landing -> server.getTickCount() > landing.until() || !makeRoom(server, landing));
 		for (Travel travel : List.copyOf(TRAVELS)) {
 			int age = server.getTickCount() - travel.start();

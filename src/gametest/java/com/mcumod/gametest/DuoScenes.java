@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.PortalCrossing;
@@ -75,6 +76,7 @@ final class DuoScenes {
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
 		else if ("bifrost".equals(System.getenv("MCU_DUO_STORY"))) bifrost();
+		else if ("asgard".equals(System.getenv("MCU_DUO_STORY"))) asgard();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -848,6 +850,57 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	/** What each begins as, then to Asgard together; the one without powers comes home thanks to Heimdall. */
+	private void asgard() {
+		check("asked what to begin as", until(100, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.StartScreen)));
+		choose(host ? "thor" : "");
+		check("the answer is heard", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.core.progression.HeroPowers.has(mc.player, "thor")) == host));
+		ctx.setScreen(() -> null);
+		if (host) prepare();
+		round("start", "stormbreaker", null);
+		place(STEVE, "minecraft:overworld", "62.5 -60 1.5 90 0");
+		if (host) realm("asgard");
+		else ctx.getInput().holdKey(options -> options.keyShift);
+		pause(20);
+		meet("side_by_side");
+		if (host) {
+			ctx.getInput().holdKey(InputConstants.KEY_N);
+			until(300, () -> in(Asgard.KEY));
+			ctx.getInput().releaseKey(InputConstants.KEY_N);
+		}
+		check("both carried to Asgard", until(300, () -> in(Asgard.KEY) && players(here()) == 2));
+		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
+		pause(120);
+		shot("s_together_in_asgard");
+		check("the server agrees", agrees(host ? TONY : STEVE));
+		meet("arrived");
+		place(STEVE, "mcu:asgard", "0.5 71 213.4 0 -10");
+		pause(20);
+		meet("before_him");
+		if (!host) {
+			ctx.getInput().pressKey(options -> options.keyUse);
+			check("Heimdall listens", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen)));
+			shot("s_heimdall_asks");
+			realm("midgard");
+			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
+			pause(20);
+			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		} else {
+			check("the other one leaves", until(300, () -> players(here()) == 1));
+			check("I stay", in(Asgard.KEY));
+		}
+		meet("home");
+		if (!host) leave();
+	}
+
+	private void choose(String path) {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.core.network.ChooseStartPayload(path)));
+	}
+
+	private void realm(String name) {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(com.mcumod.core.network.DestinationPayload.realm(McuMod.id(name))));
+	}
+
 	private boolean column() {
 		return ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
 				.anyMatch(e -> e instanceof com.mcumod.phases.phase3.bifrost.BifrostColumn));
@@ -1363,7 +1416,8 @@ final class DuoScenes {
 		String address = System.getenv("MCU_DUO_ADDRESS");
 		ctx.runOnClient(mc -> ConnectScreen.startConnecting(mc.gui.screen(), mc, ServerAddress.parseString(address),
 				new ServerData("duo", address, ServerData.Type.OTHER), false, null));
-		check("joined the dedicated server", until(600, () -> ctx.computeOnClient(mc -> mc.player != null) && screenless()));
+		check("joined the dedicated server", until(600, () -> ctx.computeOnClient(mc -> mc.player != null)
+				&& (screenless() || "asgard".equals(System.getenv("MCU_DUO_STORY"))))); // that story begins with a question
 		pause(20);
 	}
 

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mcu:block/sea_fall"
+    }
+  }
+}

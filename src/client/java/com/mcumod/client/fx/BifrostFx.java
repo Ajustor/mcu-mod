@@ -3,6 +3,7 @@ package com.mcumod.client.fx;
 import com.mcumod.McuMod;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.BifrostRenderer;
+import com.mcumod.client.gui.DestinationScreen;
 import com.mcumod.core.network.BifrostTravelPayload;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.bifrost.BifrostColumn;
@@ -45,6 +46,7 @@ public final class BifrostFx {
 		DynamicLights.provider(e -> e instanceof BifrostColumn column ? Math.round(15 * Math.max(BifrostSequence.column(column.age(0)), 0.7f * BifrostSequence.embers(column.age(0)))) : 0);
 		ChannelFx.add(Bifrost.ID, BifrostFx::opening);
 		ClientPlayNetworking.registerGlobalReceiver(BifrostTravelPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof DestinationScreen screen) screen.onClose(); // Heimdall sends them off at once
 			age = 0;
 			arrived = -1;
 			left = context.client().level;

@@ -8,6 +8,10 @@
     "mcu:vibranium_ore",
     "mcu:uru_ore",
     "mcu:tesseract",
-    "mcu:stark_workbench"
+    "mcu:stark_workbench",
+    "mcu:asgard_gold",
+    "mcu:asgard_trim",
+    "mcu:asgard_pillar",
+    "mcu:rainbow_bridge"
   ]
 }

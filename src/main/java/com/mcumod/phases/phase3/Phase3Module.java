@@ -10,6 +10,7 @@ import com.mcumod.core.phase.PhaseModule;
 import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.ability.Phase3Abilities;
+import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -33,6 +34,7 @@ public final class Phase3Module implements PhaseModule {
 		Phase3Entities.bootstrap();
 		McuVillagers.bootstrap();
 		Phase3Abilities.register();
+		Asgard.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD == 0) server.getPlayerList().getPlayers().forEach(player -> {
 				PantherAbilities.update(player);

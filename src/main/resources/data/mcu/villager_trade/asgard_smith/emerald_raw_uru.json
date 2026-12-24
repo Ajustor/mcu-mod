@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:raw_uru"
+ },
+ "max_uses": 3,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 26,
+  "id": "minecraft:emerald"
+ },
+ "xp": 0
+}

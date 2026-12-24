@@ -59,18 +59,22 @@ public final class PortalPlaces {
 	}
 
 	public static void handle(ServerPlayer player, DestinationPayload request) {
-		if (!player.isAlive() || !sorcerer(player) && !Bifrost.able(player)) return;
+		if (!player.isAlive() || !sorcerer(player) && !rides(player)) return;
 		Destinations before = of(player);
 		Destinations after = switch (request.action()) {
 			case DestinationPayload.SAVE -> save(player, before, request.name());
 			case DestinationPayload.CHOOSE -> before.choose(request.index());
 			case DestinationPayload.REMOVE -> before.remove(request.index());
 			case DestinationPayload.AIM -> aim(player, before, request);
-			case DestinationPayload.REALM -> Bifrost.able(player) && Realms.get(request.dimension()).isPresent() ? before.towards(request.dimension()) : before;
+			case DestinationPayload.REALM -> rides(player) && Realms.get(request.dimension()).isPresent() ? before.towards(request.dimension()) : before;
 			default -> before;
 		};
 		if (!after.equals(before)) player.setAttached(McuAttachments.DESTINATIONS, after);
 		boolean picks = request.action() == DestinationPayload.CHOOSE || request.action() == DestinationPayload.AIM && !after.equals(before);
+		if ((picks || request.action() == DestinationPayload.REALM) && Bifrost.answered(player)) {
+			PICKED.remove(player.getUUID());
+			return;
+		}
 		boolean bridge = Bifrost.able(player) && (picks || request.action() == DestinationPayload.REALM);
 		if (bridge) player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_next"));
 		if (picks && sorcerer(player) && after.target().isPresent()) {
@@ -84,6 +88,11 @@ public final class PortalPlaces {
 	/** How far around a gap is looked for, and how far beyond a wall. */
 	private static final int HOLLOW = 8, BEYOND = 24;
 
+	/** With Stormbreaker, or by the grace of Heimdall. */
+	private static boolean rides(ServerPlayer player) {
+		return Bifrost.able(player) || Bifrost.atGate(player);
+	}
+
 	private static boolean sorcerer(ServerPlayer player) {
 		return HeroPowers.rank(player, "sling_mark") > 0;
 	}
@@ -92,7 +101,7 @@ public final class PortalPlaces {
 	private static Destinations save(ServerPlayer player, Destinations places, String name) {
 		if (MirrorDimension.isMirror(player.level())) return refuse(player, places, "message.mcu.not_here");
 		if (places.places().size() >= Destinations.MAX_PLACES) return refuse(player, places, "message.mcu.too_many_places");
-		if (!Bifrost.able(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
+		if (!rides(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
 		return places.add(name, new PortalMark(GlobalPos.of(player.level().dimension(), player.blockPosition()), player.getYRot()));
 	}
 

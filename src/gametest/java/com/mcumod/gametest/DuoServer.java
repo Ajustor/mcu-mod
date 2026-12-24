@@ -43,7 +43,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	@Override
 	public void onInitializeServer() {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
-		com.mcumod.core.McuConfig.setStartingPower(com.mcumod.core.McuConfig.NONE);
+		com.mcumod.core.McuConfig.setStartingPower("asgard".equals(System.getenv("MCU_DUO_STORY"))
+				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);

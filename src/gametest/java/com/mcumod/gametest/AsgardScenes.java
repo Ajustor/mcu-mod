@@ -1,5 +1,12 @@
 package com.mcumod.gametest;
 
+import com.mcumod.phases.phase3.asgard.Asgard;
+import com.mcumod.phases.phase3.asgard.AsgardPlan;
+import com.mcumod.phases.phase3.entity.Asgardian;
+import com.mcumod.phases.phase3.bifrost.Bifrost;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import com.mcumod.McuMod;
 import com.mcumod.client.fx.BifrostFx;
 import com.mcumod.client.gui.DestinationScreen;
@@ -249,6 +256,215 @@ final class AsgardScenes extends HeroScenes {
 		settle();
 		ride();
 		check("not out of the Mirror Dimension", test(p -> p.level().dimension() == MirrorDimension.KEY));
+	}
+
+	/** The first world of the road: reached for the first time, looked at, fallen from, left without Stormbreaker. */
+	void asgard() {
+		if ("views".equals(System.getenv("MCU_PART"))) {
+			views();
+			return;
+		}
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("gamerule send_command_feedback false");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "thor");
+			maxOut(p, "thor");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.STORMBREAKER));
+		});
+		settle();
+		ask(DestinationPayload.realm(McuMod.id("asgard")));
+		long start = System.nanoTime();
+		ride();
+		check("carried to Asgard, never seen before", until(200, () -> in(Asgard.KEY)));
+		McuMod.LOGGER.info("[check] there after {} ms", (System.nanoTime() - start) / 1_000_000);
+		check("inside the observatory", test(p -> p.getY() > 70 && p.getY() < 73 && Math.abs(p.getX()) < 14 && Math.abs(p.getZ() - AsgardPlan.OBSERVATORY_Z) < 14));
+		check("Heimdall is there at once", count(Asgardian.Role.HEIMDALL) == 1);
+		ctx.waitTicks(130);
+		check("Heimdall is at his post, alone", count(Asgardian.Role.HEIMDALL) == 1);
+		command("effect give @a minecraft:night_vision 1 0 true");
+		at(0.5, 71, 203, 0, 5, "62a_heimdall");
+		command("gamemode spectator @a");
+		portrait(Asgardian.Role.HEIMDALL, "62a_portrait_heimdall");
+		at(9, 80, 150, 176, -4, "62c_bridge");
+		at(-95, 118, 80, 218, 18, "62e_town_above");
+		at(215, 62, 130, 100, -4, "62f_falling_sea");
+		at(2.5, 72, 46, 180, -12, "62g_avenue");
+		at(-10, 74, 26, 60, 12, "62h_forge");
+		at(0.5, 74, -60, 180, -2, "62i_throne_room");
+		at(30, 80, 6, 150, 12, "62j_gardens");
+		portrait(Asgardian.Role.GUARD, "62j_portrait_guard");
+		portrait(Asgardian.Role.CITIZEN, "62j_portrait_citizen");
+		portrait(Asgardian.Role.SMITH, "62j_portrait_smith");
+		command("gamemode survival @a");
+		at(0.5, 71, 48, 180, 0, "62k_guards");
+		at(0.5, 71, 18, 180, 0, "62l_people");
+		ctx.waitTicks(110);
+		command("gamerule spawn_mobs true");
+		ctx.waitTicks(200);
+		check("nothing else lives there", sp.getServer().computeOnServer(s -> java.util.stream.StreamSupport.stream(s.getLevel(Asgard.KEY).getAllEntities().spliterator(), false)
+				.noneMatch(e -> e instanceof net.minecraft.world.entity.Mob && !(e instanceof Asgardian))));
+		command("gamerule spawn_mobs false");
+		int smiths = count(Asgardian.Role.SMITH), citizens = count(Asgardian.Role.CITIZEN);
+		check("one smith (" + smiths + "), people in the streets (" + citizens + ")", smiths == 1 && citizens >= 8);
+		check("he sells Uru", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.SMITH)
+				.stream().anyMatch(a -> a.getOffers().stream().anyMatch(o -> o.getResult().is(Phase3Items.RAW_URU)))));
+		command("execute in mcu:asgard run tp @a -19.5 71 30.5 90 0");
+		ctx.waitTicks(5);
+		interact(Asgardian.Role.SMITH);
+		shot("62m_trades");
+		ctx.setScreen(() -> null);
+
+		// A temple on an island: the chest is there.
+		int[] chest = null;
+		for (int cx = -8; cx < 8 && chest == null; cx++) for (int cz = -8; cz < 8 && chest == null; cz++) chest = AsgardPlan.chest(AsgardPlan.Isle.ofCell(cx, cz));
+		int[] c = chest;
+		command("gamemode spectator @a");
+		at(c[0] + 0.5, c[1] + 6, c[2] + 14, 180, 22, "62n_temple");
+		check("treasure in the temples", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getBlockState(new BlockPos(c[0], c[1], c[2])).is(Blocks.CHEST)));
+		command("gamemode survival @a");
+
+		// Over the edge.
+		command("execute in mcu:asgard run tp @a 215 40 0");
+		check("whoever falls is caught", until(200, () -> test(p -> p.getY() > 69 && Math.abs(p.getZ() - AsgardPlan.OBSERVATORY_Z) < 14)));
+		ctx.waitTicks(20);
+		check("alive and unhurt", test(p -> p.isAlive() && p.getHealth() > p.getMaxHealth() - 1));
+		// Touching the water next to the edge does not make the sea run out.
+		BlockPos shore = new BlockPos(196, AsgardPlan.SEA, 0), beyond = new BlockPos(201, AsgardPlan.SEA, 0);
+		command("gamemode spectator @a");
+		at(190, 75, 0, -90, 20, "62n_edge");
+		sp.getServer().runOnServer(s -> {
+			s.getLevel(Asgard.KEY).setBlockAndUpdate(shore, Blocks.STONE.defaultBlockState());
+			s.getLevel(Asgard.KEY).setBlockAndUpdate(shore, Blocks.AIR.defaultBlockState());
+		});
+		ctx.waitTicks(60);
+		check("the sea stays in its bowl", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getFluidState(shore).isSource()
+				&& s.getLevel(Asgard.KEY).getBlockState(beyond).is(com.mcumod.phases.phase3.asgard.AsgardBlocks.SEA_FALL)));
+		command("gamemode survival @a");
+		sp.getServer().runOnServer(s -> {
+			for (BlockPos pos : BlockPos.betweenClosed(-3, 69, AsgardPlan.OBSERVATORY_Z - 11, 3, 70, AsgardPlan.OBSERVATORY_Z - 5)) s.getLevel(Asgard.KEY).setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+		});
+		command("execute in mcu:asgard run tp @a 215 40 0");
+		ctx.waitTicks(200);
+		check("even when the floor was dug away", test(p -> p.isAlive() && p.onGround() && p.getY() > 69));
+
+		// Home without Stormbreaker nor powers.
+		server(this::reset);
+		at(0.5, 71, 212, 0, -5, "62o_before_him");
+		check("no powers left", test(p -> !Bifrost.able(p)));
+		interact(Asgardian.Role.HEIMDALL);
+		check("he asks where to", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
+		shot("62p_where_to");
+		ask(DestinationPayload.realm(McuMod.id("midgard")));
+		check("and sends one home", until(300, () -> in(Level.OVERWORLD)));
+		ctx.waitTicks(40);
+		check("the screen is gone", ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		ask(DestinationPayload.realm(McuMod.id("asgard")));
+		ctx.waitTicks(60);
+		check("not from anywhere else", in(Level.OVERWORLD));
+
+		// Back again: nobody twice, nobody missing.
+		ctx.waitTicks(200);
+		command("execute in mcu:asgard run tp @a 0.5 71 205");
+		ctx.waitTicks(230);
+		check("still one Heimdall", count(Asgardian.Role.HEIMDALL) == 1);
+		command("execute in mcu:asgard run kill @e[type=mcu:asgardian,distance=..40]");
+		ctx.waitTicks(130);
+		check("never missing for long", count(Asgardian.Role.HEIMDALL) == 1);
+
+		// A sorcerer's portal: the other world and its sky, seen from this one.
+		view(CameraType.FIRST_PERSON, 180, 3);
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
+				p.level().getServer().getLevel(Asgard.KEY), new BlockPos(0, 71, 180), 180f));
+		ctx.waitTicks(80);
+		shot("62q_through_a_portal");
+		command("tp @a 60.5 " + y + " -1.6 180 0");
+		settle();
+		ctx.getInput().holdKey(options -> options.keyUp);
+		check("one walks into Asgard", until(60, () -> in(Asgard.KEY)));
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> mc.player.setYRot(0));
+		ctx.waitTicks(5);
+		shot("62r_looking_back_home");
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private boolean in(ResourceKey<Level> level) {
+		return test(p -> p.level().dimension() == level);
+	}
+
+	private void at(double x, double y, double z, float yaw, float pitch, String name) {
+		command("execute in mcu:asgard run tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(40);
+		shot(name);
+	}
+
+	/** The same world opened again, the player still in Asgard. */
+	void asgardReopened() {
+		command("gamemode spectator @a");
+		command("execute in mcu:asgard run tp @a 0.5 80 -30 180 0");
+		ctx.waitTicks(20);
+		check("still in Asgard", in(Asgard.KEY));
+		int people = 0;
+		for (int[] at : new int[][]{{0, 205}, {0, 40}, {0, -60}}) {
+			command("execute in mcu:asgard run tp @a " + at[0] + " 74 " + at[1]);
+			ctx.waitTicks(120);
+			for (Asgardian.Role role : Asgardian.Role.values()) McuMod.LOGGER.info("[check] around {}: {} {}", at[1], count(role), role);
+			if (at[1] == 205) check("Heimdall came back as he was, alone", count(Asgardian.Role.HEIMDALL) == 1);
+			if (at[1] == 40) {
+				check("the smith too", count(Asgardian.Role.SMITH) == 1);
+				check("and still sells Uru", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.SMITH)
+						.getFirst().getOffers().stream().filter(o -> o.getResult().is(Phase3Items.RAW_URU)).count() == 1));
+				people = count(Asgardian.Role.CITIZEN);
+			}
+		}
+		check("the townsfolk kept their place (" + people + ")", people >= 8 && people <= 12);
+		check("everyone still has a home", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> !a.hasHome()).isEmpty()));
+		at(2.5, 72, 46, 180, -12, "64a_reopened");
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** From afar, with a long sight: {@code MCU_PART=views}. */
+	private void views() {
+		command("gamemode spectator @a");
+		command("gamerule send_command_feedback false");
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(24);
+			mc.options.broadcastOptions();
+		});
+		command("execute in mcu:asgard run tp @a 60 110 60 0 0");
+		ctx.waitTicks(500);
+		at(0.5, 76, 160, 180, -12, "63a_from_the_bridge");
+		at(150, 140, 190, 142, 14, "63b_whole");
+		at(-70, 135, 70, 212, 14, "63c_city");
+		at(215, 75, 130, 100, 4, "63d_edge");
+	}
+
+	private void portrait(Asgardian.Role role, String name) {
+		Vec3 eye = sp.getServer().computeOnServer(s -> {
+			Asgardian one = s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst();
+			one.setNoAi(true);
+			one.setYRot(200);
+			one.yBodyRot = one.yHeadRot = 200;
+			return one.position();
+		});
+		at(eye.x + 0.2, eye.y - 0.2, eye.z - 2.6, 0, 3, name);
+		sp.getServer().runOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst().setNoAi(false));
+	}
+
+	private int count(Asgardian.Role role) {
+		return sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).size());
+	}
+
+	private void interact(Asgardian.Role role) {
+		sp.getServer().runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		});
+		ctx.waitTicks(10);
 	}
 
 	private void pet() {

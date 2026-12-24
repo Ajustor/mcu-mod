@@ -1,0 +1,13 @@
+{
+ "gives": {
+  "count": 8,
+  "id": "mcu:rainbow_bridge"
+ },
+ "max_uses": 8,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 8,
+  "id": "minecraft:emerald"
+ },
+ "xp": 0
+}

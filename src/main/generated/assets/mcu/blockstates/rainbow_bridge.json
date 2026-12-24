@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "hue=0": {
+      "model": "mcu:block/rainbow_bridge_0"
+    },
+    "hue=1": {
+      "model": "mcu:block/rainbow_bridge_1"
+    },
+    "hue=2": {
+      "model": "mcu:block/rainbow_bridge_2"
+    },
+    "hue=3": {
+      "model": "mcu:block/rainbow_bridge_3"
+    },
+    "hue=4": {
+      "model": "mcu:block/rainbow_bridge_4"
+    },
+    "hue=5": {
+      "model": "mcu:block/rainbow_bridge_5"
+    },
+    "hue=6": {
+      "model": "mcu:block/rainbow_bridge_6"
+    }
+  }
+}

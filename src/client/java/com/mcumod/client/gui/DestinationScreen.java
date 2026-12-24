@@ -65,9 +65,9 @@ public class DestinationScreen extends Screen {
 				: minecraft.player.getAttachedOrElse(McuAttachments.DESTINATIONS, Destinations.NONE);
 	}
 
-	/** Above the places, for whoever holds Stormbreaker. */
+	/** Above the places, for whoever holds Stormbreaker or stands before Heimdall. */
 	private List<Realm> realms() {
-		return minecraft.player != null && Bifrost.able(minecraft.player) ? List.copyOf(Realms.all()) : List.of();
+		return minecraft.player != null && (Bifrost.able(minecraft.player) || Bifrost.atGate(minecraft.player)) ? List.copyOf(Realms.all()) : List.of();
 	}
 
 	private int rows() {

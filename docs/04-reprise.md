@@ -1,0 +1,99 @@
+# 04 — Reprise du projet
+
+État au 24 décembre 2026, version **1.0.0-alpha.13**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+
+- Ce que contient le mod : [`README.md`](../README.md)
+- Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
+- Demande d'origine : [`BRIEF.md`](../BRIEF.md)
+
+## 1. Où on en est
+
+| Étape | État |
+|---|---|
+| Phase 1 et Phase 2 | faites |
+| Phase 3 : Black Panther, Spider-Man, Ant-Man, Mark 46/47/50, Stormbreaker, Bifrost | faits |
+| Asgard | fait (alpha.13) |
+| **Nidavellir** | **à faire, prochaine étape** |
+| **Gant de l'Infini** | à faire, ensuite |
+| Séance de finitions | à faire ensemble, une fois la phase terminée |
+| Titan | plus tard |
+| Wakanda | plus tard ; reste une région sur Terre, pas une planète |
+
+## 2. Prochaines étapes
+
+### Nidavellir
+La forge des nains, autour d'une étoile mourante ; c'est là que se fabrique le Gant.
+
+Pistes :
+- Reprendre le modèle d'Asgard (`phases/phase3/asgard`) : un plan qui ne dépend que des coordonnées, un générateur, un type de dimension avec `"skybox": "end"`, un biome sans apparitions.
+- Enregistrer la destination avec `Realms.register` : le Bifrost et Heimdall y mènent alors aussitôt.
+- Ajouter son ciel dans la table `SKIES` de `PlanetSky`, sa texture dans un script `tools/gen_*.py`.
+- Prévoir un retour pour qui n'a pas Stormbreaker, comme Heimdall à Asgard, et une règle pour le vide.
+- La forge : un bloc ou un lieu qui sert à fabriquer le Gant, à partir d'Uru.
+
+### Gant de l'Infini
+- Six pierres. Existent déjà : Puissance (`POWER_STONE`), Réalité (`REALITY_STONE`), l'Espace sous la forme du Tesseract, le Temps sous celle de l'Œil d'Agamotto. **Manquent : l'Esprit et l'Âme** (lieu et façon de les obtenir à décider).
+- Le brief demande un « cadre de puissance / contrecoup » : chaque pierre donne un pouvoir, et s'en servir coûte à qui n'est pas de taille.
+- À décider : comment on sort une pierre de son objet (Tesseract, Œil) et si on peut la reprendre.
+
+### Finitions
+À voir ensemble. Points déjà relevés :
+- Refaire les modèles 3D un par un d'après des photos de films, à déposer dans `references/` (dossier ignoré par Git ; vide pour l'instant).
+- Proposé, sans réponse : une Hulkbuster qui s'ouvre pour son porteur.
+- La mini-carte Diorama du modpack recouvre les icônes de capacités.
+- À Asgard, les citoyens et les gardes tués ne reviennent pas.
+
+### Titan
+Ruines et faible gravité.
+
+## 3. Décisions à respecter
+
+- **Commandes** : vol par double espace ; lancer du marteau ou du bouclier avec accroupi + clic droit ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42).
+- **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
+- **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
+- **Portails** : moteur maison ; ils ne s'ouvrent que quand l'autre côté est prêt, et **jamais de refus par manque de place**.
+- **Dimension Miroir** : un monde parallèle durable, où l'on peut avoir une base et se cacher.
+- **Capacités maintenues** : elles durent tant que la touche est tenue et que l'énergie suffit.
+- **Armures** : celles qui s'ouvrent dans les films s'ouvrent vraiment pour laisser entrer et sortir.
+- **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
+- **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
+- **Dépôt** public, un seul auteur : Ajustor. Commits, poussées et versions seulement sur demande.
+
+## 4. Travailler sur le projet
+
+Depuis Git Bash, à la racine, avec `JAVA_HOME` sur un Java 25 ou plus récent :
+
+```bash
+./gradlew gametestClasses        # compiler
+./gradlew test build             # tests unitaires et .jar
+./gradlew runDatagen             # après un changement de traduction, recette, modèle, butin ou tag
+tools/api.sh -p net.minecraft.world.entity.LivingEntity   # signatures du jeu
+```
+
+### Tests en jeu
+Le jeu de test est muet et ne doit **jamais passer au premier plan** : lancer d'abord le gardien de fenêtre, qui s'arrête seul.
+
+```bash
+pwsh -NoProfile -File tools/scenes/keep-in-background.ps1 -Seconds 3600 &
+tools/scenes/run.sh asgard bifrost          # un joueur : journaux et images dans build/scenes
+tools/duo/run.sh 0.075 asgard               # deux joueurs sur un vrai serveur : build/run/duo
+MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mods
+```
+
+- Une seule série à la fois (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
+- `mystic`, `ravine` et `pack` demandent `LIMIT=420`.
+- `MCU_PART=views` avec `asgard` : seulement les vues larges.
+- Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
+
+### Avant une version
+1. Les scènes touchées, en solo et à deux joueurs.
+2. `pack` avec le modpack utilisé en jeu (environ 150 mods, dont Sodium, Voxy et Lithium).
+3. `./gradlew test build`, README, blueprint et ce fichier à jour.
+4. Commit, poussée, puis **un seul tag à la fois** : `git tag v1.0.0-alpha.N && git push origin v1.0.0-alpha.N`. GitHub construit le `.jar`.
+
+### Pièges connus
+- Aucun envoi de texture ou de tampon pendant une passe de rendu : le faire avant (`PlanetSky.prepare`).
+- Blocs posés directement dans une section : appeler ensuite `recalcBlockCounts()`, sinon Lithium compte faux.
+- Dans une scène, `view()` ramène dans l'Overworld ; dans une autre dimension, placer la caméra soi-même.
+- `waitForChunksRender` échoue avec une grande distance d'affichage : attendre un temps fixe.
+- Une touche encore tenue après la fin de sa capacité ne fait rien tant qu'elle n'est pas relâchée (`ChannelTracker.isSpent`).

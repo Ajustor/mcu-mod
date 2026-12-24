@@ -24,6 +24,9 @@ public final class Phase3Entities {
 	public static final EntityType<BifrostColumn> BIFROST = register("bifrost",
 			EntityType.Builder.<BifrostColumn>of(BifrostColumn::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(16).noSave().fireImmune());
 
+	public static final EntityType<Asgardian> ASGARDIAN = register("asgardian",
+			EntityType.Builder.<Asgardian>of(Asgardian::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
+
 	private Phase3Entities() {
 	}
 
@@ -34,5 +37,6 @@ public final class Phase3Entities {
 
 	public static void bootstrap() {
 		FabricDefaultAttributeRegistry.register(PYM_ANT, PymAnt.attributes());
+		FabricDefaultAttributeRegistry.register(ASGARDIAN, Asgardian.attributes());
 	}
 }
