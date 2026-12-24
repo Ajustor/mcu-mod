@@ -336,7 +336,7 @@ final class WorldView implements AutoCloseable {
 			}
 			if (foreign) state.particlesRenderState.reset(); // they belong to the player's surroundings
 			state.playerCompiledSectionCallback = null;
-			state.blockOutlineRenderState = null;
+			if (!PortalReach.isThrough(portalId)) state.blockOutlineRenderState = null;
 			state.shouldShowEntityOutlines = false;
 			ChunkLoadingRenderState loading = state.chunkLoadingRenderState;
 			loading.addedLoadedChunks = new LongOpenHashSet(chunks.addedLoadedChunks);
@@ -351,7 +351,8 @@ final class WorldView implements AutoCloseable {
 			Matrix4f clipped = PortalLens.clip(lens, exitPlane(there), RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
 			terrain.lens(clipped);
 			RenderSystem.setProjectionMatrix(projection.getBuffer(clipped), ProjectionType.PERSPECTIVE);
-			renderer.render(pool, false, state.cameraRenderState, fog.getBuffer(FogRenderer.FogMode.WORLD),
+			boolean outline = PortalReach.isThrough(portalId) && !minecraft.gui.hud.isHidden();
+			renderer.render(pool, outline, state.cameraRenderState, fog.getBuffer(FogRenderer.FogMode.WORLD),
 					state.cameraRenderState.fogData.color, true, false);
 			renderer.endFrame();
 			fog.endFrame();

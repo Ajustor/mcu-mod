@@ -92,7 +92,7 @@ public final class PortalView {
 	private void paint(ClientLevel level, SlingPortal portal, Vec3 camera) {
 		PortalFrame here = portal.frame();
 		PortalFrame there = portal.exitFrame().orElseThrow();
-		Vec3 right = here.normal().cross(new Vec3(0, 1, 0)).normalize();
+		Vec3 right = here.right(), up = here.up();
 		NativeImage pixels = texture.getPixels();
 		float day = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR);
 		Vector3fc zenith = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SKY_COLOR);
@@ -101,7 +101,7 @@ public final class PortalView {
 			for (int x = (y * 2 + phase) % INTERLACE; x < SIZE; x += INTERLACE) {
 				double u = (x + 0.5) / SIZE * 2 - 1, v = 1 - (y + 0.5) / SIZE * 2;
 				if (u * u + v * v > 1.05) continue;
-				Vec3 point = here.center().add(right.scale(u * here.radius())).add(0, v * here.radius(), 0);
+				Vec3 point = here.center().add(right.scale(u * here.radius())).add(up.scale(v * here.radius()));
 				Vec3 direction = here.rotate(point.subtract(camera).normalize(), there);
 				pixels.setPixel(x, y, look(level, here.map(point, there), direction, day, sky));
 			}

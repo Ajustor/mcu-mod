@@ -417,6 +417,175 @@ final class Phase2Scenes extends HeroScenes {
 		shot("42f_closed");
 	}
 
+	private boolean agree() {
+		return ctx.computeOnClient(mc -> mc.player.position()).distanceTo(position()) < 0.05;
+	}
+
+	private void cast(float pitch) {
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		refill();
+		ctx.runOnClient(mc -> mc.player.setXRot(pitch));
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		for (int i = 0; i < 100 && count(Phase2Entities.SLING_PORTAL) == 0; i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+	}
+
+	/** Portals at one's feet and overhead, the place of the last portal, and mining through an upright one. */
+	void flatPortals() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("fill 95 " + y + " 30 115 " + (y + 6) + " 50 minecraft:air");
+		command("tp @a 105.5 " + y + " 40.5 -90 0");
+		settle();
+		command("fill 112 " + y + " 30 112 " + (y + 5) + " 50 minecraft:lime_wool");
+		server(p -> {
+			HeroPowers.grantPath(p, "mystic");
+			p.getInventory().add(new ItemStack(Phase2Items.SLING_RING));
+			p.setAttached(McuAttachments.HERO_PROGRESS, new com.mcumod.core.progression.HeroProgress(java.util.Map.of("mystic", 9000),
+					java.util.Map.of("sling_mark", 1, "sling_portal", 1), java.util.List.of()));
+		});
+		refill();
+		command("tp @a 60.5 " + y + " 0.5 180 0");
+		settle();
+		ctx.runOnClient(mc -> mc.player.setXRot(80));
+		ctx.waitTicks(3);
+		keep(InputConstants.KEY_V, 30);
+		release(InputConstants.KEY_V);
+		check("without a destination nothing opens at one's feet", count(Phase2Entities.SLING_PORTAL) == 0);
+		command("tp @a 105.5 " + y + " 40.5 -90 0");
+		settle();
+		refill();
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("Yard")));
+		command("tp @a 60.5 " + y + " 0.5 180 0");
+		settle();
+		float health = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getHealth());
+		cast(80);
+		int through = -1;
+		for (int i = 0; i < 120 && through < 0; i++) {
+			ctx.waitTicks(1);
+			if (i % 4 == 0 || i > 20 && i < 40) shot("71_" + (100 + i) + "_floor");
+			if (position().x > 90) through = i;
+		}
+		shot("72a_just_through");
+		ctx.waitTicks(1);
+		shot("72b_a_tick_later");
+		ctx.waitTicks(30);
+		shot("72c_landed");
+		check("fell through the ground after " + through + " ticks", through > 0);
+		check("landed on the place (" + position() + ")", position().distanceTo(new Vec3(105.5, y, 40.5)) < 1.2 && agree());
+		check("facing as it was remembered", test(p -> Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() + 90)) < 2));
+		check("unhurt", test(p -> p.getHealth() >= health));
+		check("the last portal is remembered", places(p -> p.last().map(m -> m.place().pos().getX()).orElse(0) == 60 && p.places().size() == 1));
+		ctx.runOnClient(mc -> mc.player.setXRot(-80));
+		ctx.waitTicks(10);
+		shot("72d_looking_up_at_the_other_end");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+
+		// Back by the place of the last portal, overhead.
+		tap(InputConstants.KEY_N, 8);
+		shot("73a_list");
+		ctx.setScreen(() -> null);
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.onPlace(
+				com.mcumod.core.network.DestinationPayload.CHOOSE, com.mcumod.core.portal.Destinations.LAST)));
+		cast(-80);
+		ctx.waitTicks(50);
+		shot("73b_overhead");
+		check("nobody is taken without jumping", position().x > 90);
+		ctx.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 30 && position().x > 90; i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyJump);
+		shot("74a_out_of_the_ground");
+		ctx.waitTicks(2);
+		shot("74b_later");
+		ctx.waitTicks(40);
+		check("jumped back to the last portal and stayed there (" + position() + ")", position().distanceTo(new Vec3(60.5, y, 0.5)) < 1.5 && agree());
+
+		// A cow and an item on a ring in the ground.
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		command("summon minecraft:cow 60.5 " + y + " -6.5 {NoAI:0b}");
+		command("summon minecraft:item 60.2 " + y + " -6.2 {Item:{id:\"minecraft:stick\",count:1}}");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(),
+				new com.mcumod.phases.phase2.entity.SlingPortal.End(p.level(), new Vec3(60.5, y, -6.5), 0f, com.mcumod.core.portal.Tilt.FLOOR),
+				com.mcumod.phases.phase2.entity.SlingPortal.End.flat(p.level(), new Vec3(105.5, y + 3, 40.5), -90f, com.mcumod.core.portal.Tilt.CEILING)));
+		ctx.waitTicks(40);
+		check("creatures and things fall too", test(p -> p.level().getEntities(EntityTypes.COW, e -> e.getX() > 90).size() == 1
+				&& p.level().getEntities(EntityTypes.ITEM, e -> e.getX() > 90).size() == 1));
+
+		// An arm through an upright one.
+		BlockPos ore = new BlockPos(104, y + 1, 40);
+		command("kill @e[type=minecraft:cow]");
+		command("setblock 104 " + (y + 1) + " 40 minecraft:dirt");
+		command("setblock 104 " + (y + 1) + " 43 minecraft:dirt");
+		command("tp @a 60.5 " + y + " -1.5 180 0");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f, p.level(), new BlockPos(102, y, 40), -90f));
+		ctx.waitTicks(80);
+		check("one points at the block over there", ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b
+				&& b.getType() != net.minecraft.world.phys.HitResult.Type.MISS && b.getBlockPos().equals(ore)));
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(8);
+		shot("75a_mining_through");
+		ctx.waitTicks(40);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.waitTicks(5);
+		shot("75b_mined");
+		check("the block is mined, on both sides", test(p -> p.level().getBlockState(ore).isAir()) && ctx.computeOnClient(mc -> mc.level.getBlockState(ore).isAir()));
+		check("a block out of reach is refused", test(p -> !p.isWithinBlockInteractionRange(new BlockPos(112, y + 1, 40), 1)));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		ctx.waitTicks(4);
+		check("nothing is within reach once it is closed", test(p -> !p.isWithinBlockInteractionRange(ore, 1)));
+		fallIntoTheNether();
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private void fallIntoTheNether() {
+		String there = "execute in minecraft:the_nether run ";
+		var nether = net.minecraft.world.level.Level.NETHER;
+		command(there + "forceload add 190 30 210 50");
+		ctx.waitTicks(40);
+		command(there + "fill 192 80 32 208 88 48 minecraft:air");
+		command(there + "fill 192 79 32 208 79 48 minecraft:crimson_nylium");
+		command(there + "forceload remove all");
+		server(p -> p.setAttached(McuAttachments.DESTINATIONS, com.mcumod.core.portal.Destinations.NONE.add("Nether",
+				new com.mcumod.core.portal.PortalMark(net.minecraft.core.GlobalPos.of(nether, new BlockPos(200, 80, 40)), 0f))));
+		// From a slab under a low ceiling: neither a whole block high nor room to stand back.
+		command("fill 58 " + y + " 8 62 " + y + " 12 minecraft:stone_slab");
+		command("fill 58 " + (y + 3) + " 8 62 " + (y + 3) + " 12 minecraft:glass");
+		command("tp @a 60.5 " + (y + 0.5) + " 10.5 180 0");
+		settle();
+		float health = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getHealth());
+		cast(80);
+		boolean loading = false;
+		int through = -1;
+		for (int i = 0; i < 160 && through < 0; i++) {
+			ctx.waitTicks(1);
+			loading |= ctx.computeOnClient(mc -> mc.gui.screen() != null);
+			if (i % 10 == 0) shot("76a_" + (100 + i));
+			if (ctx.computeOnClient(mc -> mc.level.dimension() == nether)) through = i;
+		}
+		shot("76b_just_through");
+		ctx.waitTicks(30);
+		shot("76c_landed");
+		check("fell into the Nether after " + through + " ticks, without a loading screen", through >= 0 && !loading);
+		check("landed on the place there (" + position() + ")", test(p -> p.level().dimension() == nether)
+				&& position().distanceTo(new Vec3(200.5, 80, 40.5)) < 1.2 && agree());
+		check("unhurt there", test(p -> p.getHealth() >= health));
+		check("the last portal is where one stood", places(p -> p.last().map(m -> m.place().dimension().equals(net.minecraft.world.level.Level.OVERWORLD)).orElse(false)));
+		// Up again through the same ring, hanging over the place.
+		ctx.runOnClient(mc -> mc.player.setXRot(-60));
+		command("execute as @a at @s run tp @s 200.5 81.3 40.5");
+		ctx.waitTicks(2);
+		ctx.getInput().holdKey(options -> options.keyJump);
+		command("effect give @a minecraft:jump_boost 5 3 true");
+		for (int i = 0; i < 60 && !ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD); i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyJump);
+		shot("77a_back_up_through_the_ground");
+		ctx.waitTicks(40);
+		shot("77b_later");
+		check("back out of the ground, and not taken again (" + position() + ")", test(p -> p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD)
+				&& position().distanceTo(new Vec3(60.5, y + 0.5, 10.5)) < 1.5 && agree());
+	}
+
 	/** Another dimension, seen while standing in this one. */
 	void netherView() {
 		String there = "execute in minecraft:the_nether run ";

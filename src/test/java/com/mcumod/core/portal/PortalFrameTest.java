@@ -37,6 +37,40 @@ class PortalFrameTest {
 		near(p, out.map(in.map(p, out), in));
 	}
 
+	/** On the ground here, overhead there. */
+	private final PortalFrame floor = new PortalFrame(new Vec3(0, 1, 0), 180f, Tilt.FLOOR.pitch, 1.3);
+	private final PortalFrame ceiling = new PortalFrame(new Vec3(100, 65, 100), 90f, Tilt.CEILING.pitch, 1.3);
+
+	@Test
+	void fallingInFallsOutFacingTheMark() {
+		near(new Vec3(0, -1, 0), floor.rotate(new Vec3(0, -1, 0), ceiling));
+		near(ceiling.normal(), floor.rotate(floor.normal().scale(-1), ceiling));
+		near(floor.normal(), ceiling.rotate(ceiling.normal().scale(-1), floor));
+		near(new Vec3(-1, 0, 0), floor.rotate(new Vec3(0, 0, 1), ceiling));
+		Vec3 p = new Vec3(0.4, 1.8, -0.6);
+		near(p, ceiling.map(floor.map(p, ceiling), floor));
+	}
+
+	@Test
+	void discsSpreadAcrossTheirFront() {
+		for (PortalFrame frame : new PortalFrame[]{in, out, floor, ceiling}) {
+			assertEquals(0, frame.right().dot(frame.normal()), 1e-9);
+			assertEquals(1, frame.up().length(), 1e-9);
+			near(frame.normal(), frame.up().cross(frame.right()));
+		}
+		near(new Vec3(0, 1, 0), in.up());
+	}
+
+	@Test
+	void flatOnesAreEnteredFromAboveOrBelow() {
+		assertTrue(floor.crossed(new Vec3(0, 2, 0), new Vec3(0, 0.5, 0)));
+		assertFalse(floor.crossed(new Vec3(0, 0.5, 0), new Vec3(0, 2, 0)));
+		assertTrue(ceiling.crossed(new Vec3(100, 64, 100), new Vec3(100, 66, 100)));
+		assertTrue(floor.touches(new Vec3(0.5, 0.92, 0)), "standing on it");
+		assertFalse(floor.touches(new Vec3(1.2, 0.92, 0)), "beside it");
+		assertFalse(ceiling.touches(new Vec3(100, 65, 100)));
+	}
+
 	@Test
 	void onlyTheFrontOfTheDiscIsAnEntrance() {
 		assertTrue(in.crossed(new Vec3(0, 1, 0.5), new Vec3(0, 1, -0.2)));

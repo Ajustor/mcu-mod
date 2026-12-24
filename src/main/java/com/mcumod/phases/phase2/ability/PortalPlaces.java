@@ -7,7 +7,9 @@ import com.mcumod.core.network.DestinationPayload;
 import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Realms;
+import com.mcumod.core.portal.Tilt;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import java.util.Optional;
@@ -129,6 +131,13 @@ public final class PortalPlaces {
 		PICKED.remove(player.getUUID());
 	}
 
+	/** Remembers where the player opens a portal from: that place stays in their list until the next one. */
+	static void opened(ServerPlayer player) {
+		if (MirrorDimension.isMirror(player.level())) return;
+		player.setAttached(McuAttachments.DESTINATIONS, of(player).openedFrom(
+				new PortalMark(GlobalPos.of(player.level().dimension(), player.blockPosition()), player.getYRot())));
+	}
+
 	/** Mana on top of the portal's own: the further, the harder. */
 	public static float distanceCost(ResourceKey<Level> from, BlockPos here, GlobalPos there) {
 		if (!there.dimension().equals(from)) return 100f;
@@ -192,6 +201,40 @@ public final class PortalPlaces {
 			}
 		}
 		return best != null ? Optional.of(best) : hollow(level, ideal);
+	}
+
+	/** Height of a flat ring over the feet: just out of reach of someone standing, within that of a jump. */
+	private static final double JUMP = 2.6, DROP = 3;
+	/** Under a ceiling, a little lower: a head that bumps into it has its eyes through the ring. */
+	private static final double UNDER = 0.3;
+	private static final double DEPTH = 6;
+
+	/** The near end of a flat pair: on the ground under one's feet, right below them in the air, or overhead. */
+	static SlingPortal.End flatEntry(ServerPlayer player, ServerLevel level, Tilt tilt) {
+		Vec3 middle = Vec3.atBottomCenterOf(player.blockPosition()), feet = new Vec3(middle.x, player.getY(), middle.z);
+		float yaw = net.minecraft.util.Mth.wrapDegrees(player.getYRot() + 180f);
+		if (tilt == Tilt.CEILING) return SlingPortal.End.flat(level, feet.with(net.minecraft.core.Direction.Axis.Y, overhead(level, feet, JUMP)), yaw, tilt);
+		HitResult ground = level.clip(new ClipContext(player.position().add(0, 0.2, 0), player.position().add(0, -DEPTH, 0),
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		double y = ground.getType() == HitResult.Type.MISS ? player.getY() - 1 : ground.getLocation().y;
+		return new SlingPortal.End(level, new Vec3(middle.x, y, middle.z), yaw, tilt);
+	}
+
+	/** Its far end: one lands, or stands, exactly on the chosen place if there is room, else on the best spot around. */
+	static SlingPortal.End flatExit(ServerLevel level, PortalMark mark, Tilt tilt) {
+		BlockPos wanted = mark.place().pos();
+		boolean fine = passes(level, wanted) && !level.getBlockState(wanted.below()).getCollisionShape(level, wanted.below()).isEmpty();
+		BlockPos pos = fine ? wanted : landing(level, wanted, mark.yaw()).orElseGet(() -> forced(level, wanted));
+		Vec3 feet = Vec3.atBottomCenterOf(pos);
+		if (tilt == Tilt.FLOOR) return new SlingPortal.End(level, feet, mark.yaw(), tilt);
+		return SlingPortal.End.flat(level, feet.with(net.minecraft.core.Direction.Axis.Y, overhead(level, feet, DROP)), mark.yaw(), tilt);
+	}
+
+	private static double overhead(ServerLevel level, Vec3 feet, double height) {
+		BlockPos pos = BlockPos.containing(feet.add(0, 0.2, 0));
+		int room = 2;
+		while (room < 5 && isFree(level, pos.above(room))) room++;
+		return Math.min(feet.y + height, pos.getY() + room - UNDER);
 	}
 
 	/** Where the ring hangs when {@link #landing} finds nothing: right there, half in the wall. */

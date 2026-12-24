@@ -40,7 +40,7 @@ git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
 Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crater`, `tesseract_shrine`, `vibranium_meteorite`, `sanctum`, `morag_vault` ou `dark_monolith` (dans les zones pas encore explorées par une version plus ancienne).
 - **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**). On ne voit que les voies que l'on possède.
 - **Pouvoir de départ** : à la première connexion, chacun choisit une voie, livrée avec son équipement, ou reste un simple humain. `config/mcu.json`, `starting_power` : `choice` (choisir), `none` (humain), `random` (au hasard) ou une voie imposée à tous (`iron_man`, `soldier`, `thor`, `hulk`, `mystic`, `agent`, `panther`, `spider`, `ant_man`). En jeu : `/mcu config starting_power <valeur>` (opérateur). Pour un seul monde : règle de jeu « Pouvoir de départ ».
-- **Portails** : on voit et on traverse en direct, même à des milliers de blocs ou dans une autre dimension ; destinations personnelles (**N**), puis coordonnées libres.
+- **Portails** : on voit et on traverse en direct, même à des milliers de blocs ou dans une autre dimension ; à plat sous ses pieds ou au-dessus de sa tête selon où l'on regarde ; on mine à travers ; destinations personnelles (**N**), puis coordonnées libres.
 
 Suite du projet et façon de le reprendre : [`docs/04-reprise.md`](docs/04-reprise.md).
 

@@ -156,6 +156,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new Phase2Scenes(ctx, sp, ground).places();
 				return;
 			}
+			if ("flat".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase2Scenes(ctx, sp, ground).flatPortals();
+				return;
+			}
 			if ("portal".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase2Scenes(ctx, sp, ground).liveView();
 				return;

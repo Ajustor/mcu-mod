@@ -423,6 +423,7 @@ final class McuTranslations {
 		add("message.mcu.not_here", "Not from here", "Impossible d'ici");
 		add("message.mcu.too_many_places", "Too many places: forget one first", "Trop de lieux : oubliez-en un d'abord");
 		add("message.mcu.out_of_world", "There is nothing there", "Il n'y a rien là-bas");
+		add("screen.mcu.last_portal", "Last portal", "Dernier portail");
 		add("screen.mcu.destinations", "Destinations", "Destinations");
 		add("screen.mcu.place_name", "Name of this place", "Nom de ce lieu");
 		add("screen.mcu.save_place", "Remember here", "Mémoriser ici");
@@ -511,7 +512,7 @@ final class McuTranslations {
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");
-		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; to a destination you just picked, or crouching to the last one. Press next to it to close it", "Maintenir : portail vers le point visé ; vers la destination que vous venez de choisir, ou accroupi vers la dernière. Appuyer à côté pour le fermer");
+		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; to a destination you just picked, or crouching to the last one. Looking at your feet or straight up, it lies flat and leads to the last destination. Press next to it to close it", "Maintenir : portail vers le point visé ; vers la destination que vous venez de choisir, ou accroupi vers la dernière. En regardant vos pieds ou tout en haut, il s'ouvre à plat et mène à la dernière destination. Appuyer à côté pour le fermer");
 		skill("sling_mark", "Destinations", "Destinations", "Your remembered places: save, name and choose where your next portal leads", "Vos lieux mémorisés : enregistrer, nommer et choisir où mène votre prochain portail");
 		skill("portal_coordinates", "Cosmic Coordinates", "Coordonnées cosmiques", "Portals to any coordinates, in any dimension. The further, the more mana", "Des portails vers n'importe quelles coordonnées, dans toute dimension. Plus c'est loin, plus cela coûte de mana");
 		skill("mirror_dimension", "Mirror Dimension", "Dimension Miroir", "Hold: enter a lasting parallel world, unseen from the real one. Press again to leave where you stand", "Maintenir : entrer dans un monde parallèle durable, invisible depuis le vrai. Appuyer de nouveau pour en sortir là où vous êtes");

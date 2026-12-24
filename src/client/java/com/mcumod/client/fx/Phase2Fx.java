@@ -132,12 +132,18 @@ public final class Phase2Fx {
 		ChannelFx.add(MysticAbilities.PORTAL, (level, p, tick) -> {
 			Vec3 look = Vec3.directionFromRotation(0f, p.getYRot());
 			Vec3 side = look.cross(UP).normalize();
-			Vec3 center = p.position().add(look.scale(2.6)).add(0, SlingPortal.RADIUS, 0);
+			com.mcumod.core.portal.Tilt tilt = com.mcumod.core.portal.Tilt.of(p);
+			Vec3 up = tilt == com.mcumod.core.portal.Tilt.UPRIGHT ? UP : look;
+			Vec3 center = switch (tilt) {
+				case UPRIGHT -> p.position().add(look.scale(2.6)).add(0, SlingPortal.RADIUS, 0);
+				case FLOOR -> p.position().add(0, 0.1, 0);
+				case CEILING -> p.position().add(0, 2.6, 0);
+			};
 			RandomSource random = level.getRandom();
 			for (int i = 0; i < 26; i++) {
 				double a = (tick + random.nextDouble()) * 0.9 + (i % 2) * Math.PI;
-				Vec3 out = side.scale(Math.cos(a)).add(0, Math.sin(a), 0);
-				Vec3 along = side.scale(-Math.sin(a)).add(0, Math.cos(a), 0).scale(0.06 + random.nextDouble() * 0.1);
+				Vec3 out = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+				Vec3 along = side.scale(-Math.sin(a)).add(up.scale(Math.cos(a))).scale(0.06 + random.nextDouble() * 0.1);
 				Vec3 at = center.add(out.scale(SlingPortal.RADIUS));
 				level.addParticle(i % 3 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.WAX_ON, at.x, at.y, at.z, along.x, along.y, along.z);
 			}

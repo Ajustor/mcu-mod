@@ -248,6 +248,13 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).
 Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule paire par joueur ; jamais sauvegardés.
 
+*À plat* (`Tilt`). En regardant à plus de 60° vers le bas, l'anneau s'ouvre sous les pieds : on tombe d'un anneau suspendu au plus à 3 blocs au-dessus de la destination, sans dégâts.
+À plus de 60° vers le haut, il s'ouvre au-dessus de la tête (2,6 blocs, moins sous un plafond) : on y entre en sautant ou en volant, et on sort du sol de la destination.
+Il mène toujours à la dernière destination choisie, sans s'accroupir ; s'il n'y en a pas, rien ne s'ouvre et rien n'est dépensé. Un anneau au sol va toujours avec un anneau suspendu : le bas reste le bas.
+Le sol empêche les pieds de franchir l'anneau : c'est le contact qui fait passer (`PortalFrame.touches`), et l'œil y descend en 0,26 s. Qui sort du sol n'est repris qu'après avoir quitté l'anneau.
+
+*Atteindre.* On mine et on utilise les blocs à travers un portail de la même dimension, à sa portée habituelle (`PortalReach`, revérifié par `SlingPortal.reaches`). Ni les créatures, ni les blocs d'une autre dimension.
+
 *Vue.* `WorldView` rend le monde une seconde fois depuis l'autre bout (entités, particules, blocs qui changent) :
 deux vues au plus, à moins de 48 blocs. Si ce rendu échoue : vue peinte (`PortalView`) ou tourbillon.
 
@@ -262,7 +269,7 @@ le nom de la dimension (`mcu:portal_world*`). `ForeignWorlds` (client) en fait u
 En traversant, ce monde devient celui du joueur, sans écran de chargement, et l'ancien prend sa place derrière le portail.
 *Traversée.* `PortalCrossing` déplace le joueur dans l'image même du passage, puis `SlingPortal.stepThrough` vérifie côté serveur.
 
-*Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
+*Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). S'y ajoute « Dernier portail », gratuit et hors des 24 : l'endroit d'où l'on a ouvert son dernier portail, remplacé à chaque ouverture (sauf dans la dimension Miroir). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
 permet n'importe quelles coordonnées. Surcoût en mana : 1 par 40 blocs (160 au plus), 100 pour une autre dimension, payé à l'ouverture.
 L'autre bout se pose sur le meilleur sol libre alentour (48 blocs près en hauteur), sinon dans le creux le plus proche, à la surface de l'eau ou en l'air, sinon dans la roche même : un portail n'est jamais refusé faute de place. On en sort au premier endroit où l'on tient, à 5 blocs au plus ; si tout est muré, on reste de son côté (`portal_blocked`). Visée à moins de 4 blocs : il s'ouvre au-delà de l'obstacle (`beyond`, 24 blocs).
 

@@ -62,6 +62,19 @@ class DestinationsTest {
 	}
 
 	@Test
+	void theLastPortalIsReplacedByTheNext() {
+		assertSame(three, three.choose(Destinations.LAST));
+		Destinations opened = three.openedFrom(at(50));
+		assertEquals(Optional.of(at(3)), opened.target(), "the choice stays");
+		assertEquals(3, opened.places().size());
+		Destinations back = opened.choose(Destinations.LAST);
+		assertEquals(Optional.of(at(50)), back.target());
+		assertEquals(Optional.of(at(60)), back.openedFrom(at(60)).target());
+		assertEquals(Optional.empty(), back.remove(Destinations.LAST).target());
+		assertEquals(Optional.of(at(3)), opened.remove(Destinations.LAST).target());
+	}
+
+	@Test
 	void theListIsBounded() {
 		Destinations all = Destinations.NONE;
 		for (int i = 0; i < 60; i++) all = all.add("a name that is much too long to fit in the list", at(i));

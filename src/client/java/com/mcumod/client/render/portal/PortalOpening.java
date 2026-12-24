@@ -124,9 +124,9 @@ public final class PortalOpening {
 	}
 
 	/** Where the ring is being drawn, from the top, relative to its centre. */
-	static Vec3 head(Vec3 right, double ring) {
+	static Vec3 head(Vec3 right, Vec3 up, double ring) {
 		double angle = angle(ring);
-		return right.scale(Math.cos(angle)).add(0, Math.sin(angle), 0);
+		return right.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
 	}
 
 	static double angle(double ring) {
@@ -134,9 +134,9 @@ public final class PortalOpening {
 	}
 
 	private void sparks(ClientLevel level, PortalFrame frame) {
-		Vec3 right = frame.normal().cross(new Vec3(0, 1, 0)).normalize();
-		Vec3 out = head(right, ring);
-		Vec3 along = out.subtract(head(right, ring + 0.02)).normalize();
+		Vec3 right = frame.right(), up = frame.up();
+		Vec3 out = head(right, up, ring);
+		Vec3 along = out.subtract(head(right, up, ring + 0.02)).normalize();
 		Vec3 at = frame.center().add(out.scale(frame.radius()));
 		RandomSource random = level.getRandom();
 		for (int i = 0; i < 6; i++) {

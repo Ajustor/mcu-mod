@@ -23,6 +23,7 @@
 		"RenderPipelinesInvoker",
 		"LevelExtractorAccessor",
 		"CameraMixin",
+		"LocalPlayerMixin",
 		"ParticleEngineMixin",
 		"SoundManagerMixin",
 		"ClientPacketListenerMixin",

@@ -14,6 +14,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.network.OpenDestinationsPayload;
 import com.mcumod.core.portal.PortalMark;
+import com.mcumod.core.portal.Tilt;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -193,12 +194,18 @@ public final class MysticAbilities {
 		}
 	}
 
-	/** Hold to draw the circle. Opens towards what one looks at, or towards the mark while crouching. */
+	/**
+	 * Hold to draw the circle. Opens towards what one looks at, or towards the mark while crouching. Looking at one's feet
+	 * or straight up, the ring lies flat there and always leads to the mark.
+	 */
 	private static final class Portal extends PlayerAbility.Channeled {
 		/** Time left to the far end to load once the gesture is complete. */
 		private static final int PATIENCE = 200;
 		/** Chosen when the gesture started: standing up or walking meanwhile changes nothing. */
-		private final Map<UUID, PortalMark> remote = new HashMap<>();
+		private final Map<UUID, Remote> remote = new HashMap<>();
+
+		private record Remote(PortalMark mark, Tilt tilt) {
+		}
 
 		Portal() {
 			super(PORTAL, PATH, mana(60f, 60), mana(0f, 0), 18, 18 + PATIENCE);
@@ -224,7 +231,8 @@ public final class MysticAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			remote.remove(player.getUUID());
-			if (!player.isShiftKeyDown() && !PortalPlaces.picked(player)) return true;
+			Tilt tilt = Tilt.of(player);
+			if (tilt == Tilt.UPRIGHT && !player.isShiftKeyDown() && !PortalPlaces.picked(player)) return true;
 			PortalMark mark = PortalPlaces.of(player).target().orElse(null);
 			ServerLevel there = mark == null ? null : level.getServer().getLevel(mark.place().dimension());
 			if (there == null || MirrorDimension.isMirror(level)) {
@@ -237,14 +245,16 @@ public final class MysticAbilities {
 				return false;
 			}
 			PortalPlaces.prepare(there, mark.place().pos());
-			remote.put(player.getUUID(), mark);
+			remote.put(player.getUUID(), new Remote(mark, tilt));
 			return true;
 		}
 
 		@Override
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
-			PortalMark mark = remote.get(player.getUUID());
-			Exit exit;
+			Remote far = remote.get(player.getUUID());
+			PortalMark mark = far == null ? null : far.mark();
+			Tilt tilt = far == null ? Tilt.UPRIGHT : far.tilt();
+			SlingPortal.End exit;
 			if (mark == null) {
 				exit = aim(player, level);
 			} else {
@@ -256,7 +266,7 @@ public final class MysticAbilities {
 					player.sendOverlayMessage(Component.translatable("message.mcu.portal_unreachable"));
 					return false;
 				}
-				exit = arrive(there, mark);
+				exit = tilt == Tilt.UPRIGHT ? arrive(there, mark) : PortalPlaces.flatExit(there, mark, tilt.opposite());
 				// The distance is only paid once the way is open: letting go early costs no more than an ordinary portal.
 				if (exit != null && !PortalPlaces.pay(player, PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
 					player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
@@ -265,9 +275,11 @@ public final class MysticAbilities {
 			}
 			remote.remove(player.getUUID());
 			if (exit == null) return false;
-			BlockPos entry = PortalPlaces.entry(player, level);
+			SlingPortal.End entry = tilt == Tilt.UPRIGHT ? upright(level, PortalPlaces.entry(player, level), player.getYRot() + 180f)
+					: PortalPlaces.flatEntry(player, level, tilt);
 			PortalPlaces.used(player);
-			SlingPortal.open(player.getUUID(), level, entry, Mth.wrapDegrees(player.getYRot() + 180f), exit.level(), exit.pos(), Mth.wrapDegrees(exit.yaw()));
+			PortalPlaces.opened(player);
+			SlingPortal.open(player.getUUID(), entry, exit);
 			level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.7f);
 			return false;
 		}
@@ -283,25 +295,26 @@ public final class MysticAbilities {
 			});
 		}
 
-		private record Exit(ServerLevel level, BlockPos pos, float yaw) {
+		private static SlingPortal.End upright(ServerLevel level, BlockPos pos, float yaw) {
+			return new SlingPortal.End(level, Vec3.atBottomCenterOf(pos), Mth.wrapDegrees(yaw), Tilt.UPRIGHT);
 		}
 
 		private static Vec3 ahead(Player player) {
 			return Vec3.directionFromRotation(0f, player.getYRot());
 		}
 
-		private static Exit arrive(ServerLevel there, PortalMark mark) {
+		private static SlingPortal.End arrive(ServerLevel there, PortalMark mark) {
 			BlockPos pos = PortalPlaces.landing(there, mark.place().pos(), mark.yaw()).orElseGet(() -> PortalPlaces.forced(there, mark.place().pos()));
-			return new Exit(there, pos, mark.yaw());
+			return upright(there, pos, mark.yaw());
 		}
 
 		/** Where the far end goes: always somewhere, even without room for it. */
-		private static Exit aim(ServerPlayer player, ServerLevel level) {
+		private static SlingPortal.End aim(ServerPlayer player, ServerLevel level) {
 			Vec3 end = Combat.lookEnd(player, PORTAL_RANGE);
-			if (end.distanceTo(player.getEyePosition()) < 4) return new Exit(level, PortalPlaces.beyond(player, level), player.getYRot());
+			if (end.distanceTo(player.getEyePosition()) < 4) return upright(level, PortalPlaces.beyond(player, level), player.getYRot());
 			BlockPos pos = PortalPlaces.exit(player, level, end).orElse(null);
 			if (pos == null) pos = floor(level, BlockPos.containing(end.subtract(ahead(player).scale(1.5))));
-			return new Exit(level, pos, player.getYRot());
+			return upright(level, pos, player.getYRot());
 		}
 
 		/** Climbs out of the ground, or settles down onto it when it is close. */

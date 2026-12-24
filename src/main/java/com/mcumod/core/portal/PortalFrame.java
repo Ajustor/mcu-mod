@@ -3,17 +3,54 @@ package com.mcumod.core.portal;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * An upright round opening: its centre and the direction one faces when walking out of it. Pure maths shared by the
+ * A round opening, upright or lying flat ({@link Tilt}): its centre and the direction one faces when walking out of it. Pure maths shared by the
  * server (crossing) and the client (view through the portal), so that what is seen is exactly where one arrives.
  *
- * @param yaw Minecraft yaw of the exit direction, in degrees
+ * @param yaw   Minecraft yaw of the exit direction, in degrees; for a flat one, which way its top points, reversed
+ * @param pitch Minecraft pitch of the exit direction: see {@link Tilt}
  */
-public record PortalFrame(Vec3 center, float yaw, double radius) {
+public record PortalFrame(Vec3 center, float yaw, float pitch, double radius) {
+
+	public PortalFrame(Vec3 center, float yaw, double radius) {
+		this(center, yaw, 0f, radius);
+	}
 
 	/** Direction of someone walking OUT of this opening. */
 	public Vec3 normal() {
+		if (!isUpright()) return new Vec3(0, facesUp() ? 1 : -1, 0);
 		double a = Math.toRadians(yaw);
 		return new Vec3(-Math.sin(a), 0, Math.cos(a));
+	}
+
+	public boolean isUpright() {
+		return Math.abs(pitch) < 45;
+	}
+
+	/** Lies on the ground. */
+	public boolean facesUp() {
+		return pitch <= -45;
+	}
+
+	/** Along the disc, level. */
+	public Vec3 right() {
+		double a = Math.toRadians(yaw);
+		return new Vec3(-Math.cos(a), 0, -Math.sin(a));
+	}
+
+	/** Along the disc, towards its top. */
+	public Vec3 up() {
+		return right().cross(normal());
+	}
+
+	/** Feet on a disc that lies on the ground: the ground itself keeps them from ever crossing it. */
+	public boolean touches(Vec3 feet) {
+		double side = side(feet);
+		return facesUp() && side > -0.6 && side < 0.3 && above(feet, radius * 0.8);
+	}
+
+	/** Within that distance of the vertical line through the middle. */
+	public boolean above(Vec3 position, double distance) {
+		return position.subtract(center).multiply(1, 0, 1).lengthSqr() <= distance * distance;
 	}
 
 	/** Yaw difference applied to whoever goes in here and comes out of {@code exit}. */
@@ -21,6 +58,7 @@ public record PortalFrame(Vec3 center, float yaw, double radius) {
 		return exit.yaw - yaw + 180f;
 	}
 
+	/** A turn around the vertical is enough for flat pairs too, as one end faces up and the other down. */
 	public Vec3 rotate(Vec3 v, PortalFrame exit) {
 		double a = Math.toRadians(turn(exit));
 		double cos = Math.cos(a), sin = Math.sin(a);

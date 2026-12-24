@@ -70,8 +70,19 @@ public class DestinationScreen extends Screen {
 		return minecraft.player != null && (Bifrost.able(minecraft.player) || Bifrost.atGate(minecraft.player)) ? List.copyOf(Realms.all()) : List.of();
 	}
 
+	/** Between the realms and the places: where one's last portal was opened from. */
+	private int lasts() {
+		return destinations().last().isPresent() ? 1 : 0;
+	}
+
 	private int rows() {
-		return realms().size() + destinations().places().size();
+		return realms().size() + lasts() + destinations().places().size();
+	}
+
+	/** Index of a row below the realms, as the server knows it. */
+	private int index(int row) {
+		int index = row - realms().size() - lasts();
+		return index < 0 ? Destinations.LAST : index;
 	}
 
 	@Override
@@ -165,12 +176,14 @@ public class DestinationScreen extends Screen {
 				g.text(font, kind, left() + WIDTH - 26 - font.width(kind), y + 3, 0xFF8A9098);
 				continue;
 			}
-			int index = i - realms.size();
-			Destinations.Place place = all.places().get(index);
+			int index = index(i);
+			boolean last = index == Destinations.LAST;
+			PortalMark at = last ? all.last().orElseThrow() : all.places().get(index).at();
+			String label = last ? Component.translatable("screen.mcu.last_portal").getString() : all.places().get(index).name();
 			boolean chosen = index == all.chosen() && all.realm().isEmpty();
 			if (chosen || i == hovered) g.fill(left() + 6, y, left() + WIDTH - 6, y + ROW - 1, chosen ? 0xFF3A2A12 : 0xFF20252A);
-			g.text(font, font.plainSubstrByWidth(place.name(), 116), left() + 10, y + 3, chosen ? AMBER : 0xFFE0E0E0);
-			String where = where(player, place.at().place());
+			g.text(font, font.plainSubstrByWidth(label, 116), left() + 10, y + 3, chosen ? AMBER : last ? 0xFFFFE3A0 : 0xFFE0E0E0);
+			String where = where(player, at.place());
 			g.text(font, where, left() + WIDTH - 26 - font.width(where), y + 3, 0xFF8A9098);
 			g.text(font, "x", left() + WIDTH - 16, y + 3, i == hovered && onDelete(mouseX) ? 0xFFFF5555 : 0xFF6A6F75);
 		}
@@ -198,7 +211,7 @@ public class DestinationScreen extends Screen {
 		if (row < 0) return super.mouseClicked(event, doubled);
 		List<Realm> realms = realms();
 		if (row < realms.size()) send(DestinationPayload.realm(realms.get(row).id()));
-		else send(DestinationPayload.onPlace(onDelete(event.x()) ? DestinationPayload.REMOVE : DestinationPayload.CHOOSE, row - realms.size()));
+		else send(DestinationPayload.onPlace(onDelete(event.x()) ? DestinationPayload.REMOVE : DestinationPayload.CHOOSE, index(row)));
 		return true;
 	}
 

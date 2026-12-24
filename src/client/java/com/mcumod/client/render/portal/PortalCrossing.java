@@ -29,6 +29,17 @@ public final class PortalCrossing {
 	/** Going to another dimension takes a word from the server: until then the eye stays on the threshold. */
 	private static Vec3 threshold;
 	private static long waitUntil;
+	/** Standing on a ring that lies on the ground: the eye goes down to it before one falls through, this long, in ms. */
+	private static final long SINKING = 260, RISING = 200;
+	/** The eye stops this far from a flat ring: any nearer, it would see past its edge or through the ground. */
+	private static final double BRINK = 0.25;
+	private static long sinkingSince;
+	/** Coming out of the ground: where the eye was, compared to where it should be now. */
+	private static Vec3 rising = Vec3.ZERO;
+	private static long risingSince;
+	private static Vec3 moved;
+	/** Came out of the ground there: one has to step off that ring before it takes one back. */
+	private static Vec3 resting;
 
 	private PortalCrossing() {
 	}
@@ -41,9 +52,24 @@ public final class PortalCrossing {
 		return between(level, from, to, false);
 	}
 
-	/** Where to keep the camera while waiting to be on the other side, or null. */
+	/** Where to keep the camera while going through or waiting to be on the other side, or null. */
 	public static Vec3 threshold() {
-		return threshold;
+		return threshold != null ? threshold : moved;
+	}
+
+	/** The ring under the player's feet that is about to take them, or null. */
+	private static Passage below(LocalPlayer player, Vec3 feet) {
+		if (resting != null) {
+			if (new Vec3(resting.x, feet.y, resting.z).distanceTo(feet) < SlingPortal.RADIUS && Math.abs(resting.y - feet.y) < 4) return null;
+			resting = null;
+		}
+		if (player.isSpectator()) return null;
+		for (Entity entity : ((ClientLevel) player.level()).entitiesForRendering()) {
+			if (!(entity instanceof SlingPortal portal) || portal.isRemoved() || !PortalOpening.isPassable(portal)) continue;
+			PortalFrame here = portal.frame();
+			if (here.touches(feet) && portal.exitFrame().isPresent()) return new Passage(portal, here, portal.exitFrame().get());
+		}
+		return null;
 	}
 
 	private static Passage between(Level level, Vec3 from, Vec3 to, boolean elsewhere) {
@@ -60,10 +86,12 @@ public final class PortalCrossing {
 
 	public static void beforeCamera(DeltaTracker delta) {
 		LocalPlayer player = Minecraft.getInstance().player;
+		moved = null;
 		if (player != null) ForeignWorlds.adjustEye(player);
 		if (player == null || player.isPassenger() || player.isVehicle() || !player.isAlive()) {
 			lastEye = null;
 			threshold = null;
+			sinkingSince = 0;
 			return;
 		}
 		float partial = delta.getGameTimeDeltaPartialTick(!player.level().tickRateManager().isEntityFrozen(player));
@@ -72,6 +100,26 @@ public final class PortalCrossing {
 			if (lastPlayer == player && Util.getMillis() < waitUntil) return;
 			threshold = null;
 			lastEye = null;
+		}
+		long now = Util.getMillis();
+		Passage below = below(player, player.getPosition(partial));
+		if (below == null) sinkingSince = 0;
+		else {
+			if (sinkingSince == 0) sinkingSince = now;
+			double part = Math.min(1, (now - sinkingSince) / (double) SINKING);
+			lastEye = eye;
+			lastPlayer = player;
+			if (part < 1) {
+				double brink = Math.min(eye.y, below.here().center().y + BRINK);
+				moved = new Vec3(eye.x, eye.y + (brink - eye.y) * part * part, eye.z);
+				return;
+			}
+			sinkingSince = 0;
+			if (below.portal().exit().orElseThrow().dimension().equals(player.level().dimension())) {
+				stepThrough(player, below);
+				lastEye = player.getEyePosition(partial);
+			} else leave(player, below, eye);
+			return;
 		}
 		if (lastEye != null && lastPlayer == player) {
 			Passage away = between(player.level(), lastEye, eye, true);
@@ -82,27 +130,41 @@ public final class PortalCrossing {
 			Passage passage = between(player.level(), lastEye, eye);
 			if (passage != null) {
 				stepThrough(player, passage);
-				eye = player.getEyePosition(partial);
+				Vec3 arrived = player.getEyePosition(partial);
+				if (passage.there().facesUp()) {
+					Vec3 seen = passage.here().map(eye, passage.there());
+					rising = new Vec3(seen.x, Math.max(seen.y, passage.there().center().y + BRINK), seen.z).subtract(arrived);
+					risingSince = now;
+				}
+				eye = arrived;
 			}
 		}
+		if (now - risingSince < RISING) moved = eye.add(rising.scale(1 - (now - risingSince) / (double) RISING));
 		lastEye = eye;
 		lastPlayer = player;
 	}
 
 	private static void leave(LocalPlayer player, Passage passage, Vec3 eye) {
 		PortalFrame here = passage.here(), there = passage.there();
-		threshold = eye.add(here.normal().scale(0.06 - here.side(eye)));
+		threshold = eye.add(here.normal().scale((here.isUpright() ? 0.06 : BRINK) - here.side(eye)));
 		waitUntil = Util.getMillis() + 3000;
-		Vec3 to = SlingPortal.arrival(player.position(), here, there);
+		resting = there.facesUp() ? there.center() : null;
+		Vec3 to = SlingPortal.arrival(player.position(), player.getEyeHeight(), here, there);
 		ClientPlayNetworking.send(new PortalStepPayload(passage.portal().getId(), to, player.getYRot() + here.turn(there), player.getXRot()));
+	}
+
+	/** Where one was a tick ago, as if it had been on this side. */
+	private static Vec3 before(Vec3 then, Vec3 feet, Vec3 now, PortalFrame here, PortalFrame there) {
+		return there.isUpright() ? SlingPortal.arrival(then, 0, here, there) : now.add(here.rotate(then.subtract(feet), there));
 	}
 
 	private static void stepThrough(LocalPlayer player, Passage passage) {
 		PortalFrame here = passage.here(), there = passage.there();
 		Vec3 feet = player.position();
-		Vec3 now = SlingPortal.arrival(feet, here, there);
-		Vec3 old = SlingPortal.arrival(new Vec3(player.xo, player.yo, player.zo), here, there);
-		Vec3 older = SlingPortal.arrival(new Vec3(player.xOld, player.yOld, player.zOld), here, there);
+		Vec3 now = SlingPortal.arrival(feet, player.getEyeHeight(), here, there);
+		Vec3 old = before(new Vec3(player.xo, player.yo, player.zo), feet, now, here, there);
+		Vec3 older = before(new Vec3(player.xOld, player.yOld, player.zOld), feet, now, here, there);
+		resting = there.facesUp() ? there.center() : null;
 		float turn = here.turn(there);
 		player.setPos(now);
 		player.xo = old.x;
