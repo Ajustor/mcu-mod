@@ -1,5 +1,12 @@
 package com.mcumod.phases.phase3.item;
 
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
+import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
@@ -19,7 +26,24 @@ public final class Phase3Suits {
 	/** Hank Pym's suit, repaired by Scott Lang: the regulator, and a helmet that talks to ants. */
 	public static final SuitDefinition ANT_MAN = new SuitDefinition("ant_man", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN);
+	/** Civil War: opens for its wearer like the Mark 43, and studies who it fights. */
+	public static final SuitDefinition MARK_46 = new SuitDefinition("mark46", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
+			ActionSlot.SLOT_6, Phase3SuitWeapons.ANALYSIS,
+			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS)));
+
+	/** Homecoming: the one that fishes people out of trouble. */
+	public static final SuitDefinition MARK_47 = new SuitDefinition("mark47", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+			ActionSlot.SECONDARY, Phase2SuitWeapons.SHOULDER_MUNITIONS,
+			ActionSlot.SLOT_6, Phase2SuitWeapons.INFRARED,
+			ActionSlot.SLOT_7, Phase3SuitWeapons.RESCUE)));
+
+	/** Infinity War: nanites kept on the chest. What the second key does depends on the weapon they make ({@link NanoSuit}). */
+	public static final SuitDefinition MARK_50 = new SuitDefinition("mark50", SuitEquipMode.NANOTECH, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+			ActionSlot.SLOT_6, NanoSuit.SWITCH,
+			ActionSlot.SLOT_7, NanoSuit.REPAIR)));
+
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_46, MARK_47, MARK_50);
 
 	private Phase3Suits() {
 	}

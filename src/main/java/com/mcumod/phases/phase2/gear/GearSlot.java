@@ -25,8 +25,8 @@ public enum GearSlot {
 			case FINGER -> List.of(Phase2Items.SLING_RING);
 			case BADGE -> List.of(Phase2Items.SHIELD_BADGE);
 			case HANDS -> List.of(Phase2Items.WIDOW_BITE);
-			case BELT_1 -> List.of(Phase2Items.GRAPPLE_GUN, Phase2Items.MARK_5_CASE, Phase2Items.VERONICA_BEACON);
-			case BELT_2 -> List.of(Phase2Items.VERONICA_BEACON, Phase2Items.MARK_5_CASE, Phase2Items.GRAPPLE_GUN);
+			case BELT_1 -> List.of(Phase2Items.GRAPPLE_GUN, Phase2Items.MARK_5_CASE, Phase2Items.VERONICA_BEACON, Phase3Items.NANO_HOUSING);
+			case BELT_2 -> List.of(Phase2Items.VERONICA_BEACON, Phase2Items.MARK_5_CASE, Phase2Items.GRAPPLE_GUN, Phase3Items.NANO_HOUSING);
 			case BACK -> List.of(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST));
 		};
 	}

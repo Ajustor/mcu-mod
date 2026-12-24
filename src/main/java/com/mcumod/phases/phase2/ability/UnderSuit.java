@@ -44,7 +44,7 @@ public final class UnderSuit {
 	/** A piece that closes over whatever is worn already. */
 	public static boolean goesOver(ItemStack stack) {
 		return stack.getItem() instanceof MarkSuitPieceItem piece && switch (piece.equipMode()) {
-			case SUITCASE, POD, ORBITAL -> true;
+			case SUITCASE, POD, ORBITAL, NANOTECH -> true;
 			default -> false;
 		};
 	}

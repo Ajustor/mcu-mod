@@ -306,6 +306,7 @@ final class ArsenalScenes extends HeroScenes {
 		tap(InputConstants.KEY_J, 10);
 		check("Mark 42 walks off on its own", sentry() != null && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
 		shot("46a_remote_out");
+		ctx.waitTicks(40); // it shuts first
 		view(CameraType.FIRST_PERSON, 90, 12); // west
 		double x = sentry().getX();
 		tap(InputConstants.KEY_J, 50);

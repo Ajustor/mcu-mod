@@ -1,5 +1,7 @@
 package com.mcumod.client.render;
 
+import net.minecraft.client.player.LocalPlayer;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.core.attachment.McuAttachments;
@@ -49,6 +51,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private final Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>> models = new EnumMap<>(EquipmentSlot.class);
 	/** Parts of a chestplate that comes apart; empty for the other suits. */
 	private final Map<SuitPart, HumanoidModel<HumanoidRenderState>> parts = new EnumMap<>(SuitPart.class);
+	/** Cut open, for the suits one steps into; empty for the others. */
+	private final Map<EquipmentSlot, OpenSuitModel> opened = new EnumMap<>(EquipmentSlot.class);
+	private final OpenSuitModel lining;
+	/** Made of nanites: dissolves instead of closing piece by piece, and its arm changes. */
+	private final Nano nano;
+	private final Map<NanoSuit.Weapon, HumanoidModel<HumanoidRenderState>> tools = new EnumMap<>(NanoSuit.Weapon.class);
+	private final Map<NanoSuit.Weapon, Nano> toolLooks = new EnumMap<>(NanoSuit.Weapon.class);
 	private final Identifier texture;
 	private final RenderType emissive;
 	/** Its lamps are veins that light up with the energy kept (Black Panther), not eyes and repulsors always on. */
@@ -66,6 +75,24 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		if (comesApart(suit)) {
 			for (SuitPart part : CHEST_PARTS) parts.put(part, new HumanoidModel<>(context.bakeLayer(layer(suitId, part))));
 		}
+		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
+			nano = Nano.of(suitId);
+			for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) {
+				tools.put(weapon, new HumanoidModel<>(context.bakeLayer(toolLayer(weapon))));
+				toolLooks.put(weapon, Nano.of(weapon.id.path()));
+			}
+		} else {
+			nano = null;
+		}
+		if (opens(suit)) {
+			for (SuitPiece piece : suit.pieces()) {
+				EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+				opened.put(slot, new OpenSuitModel(context.bakeLayer(openLayer(suitId, slot)), slot == EquipmentSlot.FEET));
+			}
+			lining = new OpenSuitModel(context.bakeLayer(LINING), false);
+		} else {
+			lining = null;
+		}
 		CURRENT.put(suitId, this);
 	}
 
@@ -77,6 +104,15 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		if (comesApart(suit)) {
 			for (SuitPart part : CHEST_PARTS) ModelLayerRegistry.registerModelLayer(layer(suit.id(), part), () -> SuitModelLoader.loadPart(suit.id(), part));
+		}
+		if (opens(suit)) {
+			for (SuitPiece piece : suit.pieces()) {
+				EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+				ModelLayerRegistry.registerModelLayer(openLayer(suit.id(), slot), () -> SuitModelLoader.loadOpen(suit.id(), slot.getName()));
+			}
+		}
+		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
+			for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) ModelLayerRegistry.registerModelLayer(toolLayer(weapon), () -> SuitModelLoader.loadTool(weapon.id.path()));
 		}
 		ArmorRenderer.register(context -> new SuitArmorRenderer(suit, context),
 				Phase1Items.SUITS.get(suit.id()).values().toArray(ItemLike[]::new));
@@ -92,6 +128,66 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		return suit.equipMode() == SuitEquipMode.MODULAR_ASSEMBLY;
 	}
 
+	private static final ModelLayerLocation LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "main");
+	private static final Identifier LINING_TEXTURE = McuMod.id("textures/entity/suit_lining.png");
+
+	/** One look of the nanites: the swarm running ahead, then the finished metal behind it. */
+	private record Nano(RenderType swarm, RenderType metal, RenderType solid, RenderType glow) {
+
+		static Nano of(String id) {
+			Identifier texture = McuMod.id("textures/entity/suit/" + id + ".png"), mask = McuMod.id("textures/entity/suit/" + id + "_mask.png");
+			return new Nano(RenderTypes.entityCutoutDissolve(McuMod.id("textures/entity/suit/" + id + "_swarm.png"), mask), RenderTypes.entityCutoutDissolve(texture, mask),
+					RenderTypes.entityCutout(texture), RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/suit/" + id + "_emissive.png")));
+		}
+
+		/** The dissolve compares the opacity of the colour with the mask. */
+		static int reach(float part) {
+			return Math.round(255 * Math.clamp(part, 0f, 1f)) << 24 | 0xFFFFFF;
+		}
+	}
+
+	private static ModelLayerLocation toolLayer(NanoSuit.Weapon weapon) {
+		return new ModelLayerLocation(McuMod.id("suit_" + weapon.id.path()), "arm");
+	}
+
+	/** Swarm first, metal a little behind it, lamps once it is done. */
+	private static void flow(Nano look, HumanoidModel<HumanoidRenderState> model, float part, PoseStack pose, SubmitNodeCollector collector,
+			HumanoidRenderState state, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		if (part >= 1f) {
+			ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, look.solid, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+			ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, look.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1, null, 0);
+			return;
+		}
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, look.swarm, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Nano.reach(part), null, 0);
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, look.metal, light, OverlayTexture.NO_OVERLAY, Nano.reach(part * 1.12f - 0.12f), null, 0);
+	}
+
+	private static void flowHand(Nano look, HumanoidModel<HumanoidRenderState> model, float part, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
+		ModelPart sleeve = right ? model.rightArm : model.leftArm;
+		sleeve.loadPose(arm.storePose());
+		if (part >= 1f) {
+			collector.submitModelPart(sleeve, pose, look.solid, light, OverlayTexture.NO_OVERLAY, null);
+			collector.order(1).submitModelPart(sleeve, pose, look.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+			return;
+		}
+		collector.submitModelPart(sleeve, pose, look.swarm, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, Nano.reach(part));
+		collector.order(1).submitModelPart(sleeve, pose, look.metal, light, OverlayTexture.NO_OVERLAY, null, Nano.reach(part * 1.12f - 0.12f));
+	}
+
+	/** Once, before any suit. */
+	public static void registerLining() {
+		ModelLayerRegistry.registerModelLayer(LINING, SuitModelLoader::loadLining);
+	}
+
+	/** It can stand empty: the Marks 43 and later, and the Mark 42 under remote control. */
+	private static boolean opens(SuitDefinition suit) {
+		return suit.equipMode() == SuitEquipMode.WALK_IN || comesApart(suit);
+	}
+
+	private static ModelLayerLocation openLayer(String suitId, EquipmentSlot slot) {
+		return new ModelLayerLocation(McuMod.id("suit_" + suitId), "open_" + slot.getName());
+	}
+
 	private static ModelLayerLocation layer(String suitId, SuitPart part) {
 		return new ModelLayerLocation(McuMod.id("suit_" + suitId), "chest_" + part.id());
 	}
@@ -104,6 +200,14 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	public static void renderHand(ItemStack chest, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float closed) {
 		SuitArmorRenderer suit = of(chest);
 		if (suit == null) return;
+		LocalPlayer me = Minecraft.getInstance().player;
+		if (suit.nano != null && me != null) {
+			float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+			flowHand(suit.nano, suit.models.get(EquipmentSlot.CHEST), BodyAnim.nano(me, partial), pose, collector, light, arm, right);
+			BodyAnim.Tool tool = right ? BodyAnim.tool(me, partial) : null;
+			if (tool != null) flowHand(suit.toolLooks.get(tool.weapon()), suit.tools.get(tool.weapon()), tool.grown(), pose, collector, light, arm, true);
+			return;
+		}
 		if (SuitParts.isShare(chest)) {
 			for (SuitPart part : SuitParts.of(chest)) {
 				if (part != SuitPart.TORSO) suit.hand(suit.parts.get(part), pose, collector, light, arm, right, closed);
@@ -162,6 +266,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		HumanoidModel<HumanoidRenderState> model = models.get(slot);
 		if (model == null) return;
+		if (state.getDataOrDefault(McuRenderData.OPENING, 0f) > 0f && opened.containsKey(slot)) {
+			OpenSuitModel open = opened.get(slot);
+			collector.submitModel(open, state, pose, RenderTypes.entityCutout(texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+			collector.order(1).submitModel(open, state, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+			if (slot == EquipmentSlot.CHEST) collector.submitModel(lining, state, pose, RenderTypes.entityCutout(LINING_TEXTURE), light, OverlayTexture.NO_OVERLAY, 0);
+			return;
+		}
 		float helmet = slot == EquipmentSlot.HEAD ? state.getDataOrDefault(McuRenderData.HELMET, 1f) : 1f;
 		if (helmet < 1f) {
 			if (helmet <= 0f) return;
@@ -189,6 +300,19 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private void piece(HumanoidModel<HumanoidRenderState> model, float closed, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
 			HumanoidRenderState state, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		if (model == null) return;
+		if (nano != null && !McuRenderData.isGhost(state)) {
+			float part = state.getDataOrDefault(McuRenderData.NANO, 1f);
+			BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? state.getData(McuRenderData.NANO_TOOL) : null;
+			if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
+			if (part < 1f || !stack.hasFoil()) {
+				flow(nano, model, part, pose, collector, state, light, wearer);
+				ItemStack[] under = part < 1f ? state.getData(McuRenderData.NANO_UNDER) : null;
+				ItemStack below = under == null ? ItemStack.EMPTY : under[pieceOf(slot).ordinal()];
+				SuitArmorRenderer other = of(below);
+				if (other != null && other != this) other.piece(other.models.get(slot), 1f, pose, collector, below, state, slot, light, wearer);
+				return;
+			}
+		}
 		pose.pushPose();
 		int overlay = OverlayTexture.NO_OVERLAY;
 		if (closed < 1f) {

@@ -434,6 +434,110 @@ def mark43():
     return suit
 
 
+def lamp(back):
+    """Small round light set in a plate."""
+    def paint(face, x, y, w, h):
+        return CYAN if face == "front" and 0 < x < w - 1 and 0 < y < h - 1 else back(face, x, y, w, h)
+    return paint
+
+
+def mark46():
+    """Bleeding edge before its time: dark red and silver, gold kept for the face, small lights all over."""
+    p = PAL["mark46"]
+    r, s = plate(hexc(p["red"]), 81), plate(hexc(p["silver"]), 82)
+    suit = of("mark46", "red", "silver")
+    suit["head"] = of("mark46")["head"]
+    suit["chest"] += [
+        Box("body", -4.2, 1.2, -3.9, 1.5, 1.5, 0.5, lamp(s)), Box("body", 2.7, 1.2, -3.9, 1.5, 1.5, 0.5, lamp(s)),
+        Box("body", -3.6, 9.2, -3.1, 1.5, 1.5, 0.5, lamp(r)), Box("body", 2.1, 9.2, -3.1, 1.5, 1.5, 0.5, lamp(r)),
+        Box("body", -4.6, 0, -2.4, 9, 1, 1, s),
+        Box("arm", -2.2, -1.2, -3.2, 1.5, 1.5, 0.5, lamp(r)), Box("arm", -4, 4.6, -1.5, 1, 4, 3, s),
+    ]
+    suit["legs"] += [Box("leg", -1, 2.2, -3.2, 1.5, 1.5, 0.5, lamp(s))]
+    suit["feet"] += [Box("leg", -1, 7.2, -3.3, 1.5, 1.5, 0.5, lamp(r))]
+    return suit
+
+
+def mark47():
+    """Red shoulders and chest over a gold body, silver at the joints."""
+    p = PAL["mark47"]
+    r, g, s = plate(hexc(p["red"]), 83), plate(hexc(p["gold"]), 84), plate(hexc(p["silver"]), 85)
+    red, gold = of("mark47"), of("mark47", "gold", "silver")
+    suit = {"head": red["head"], "legs": gold["legs"], "feet": red["feet"],
+            "chest": [b for b in red["chest"] if b.part == "body"] + [b for b in gold["chest"] if b.part == "arm"]}
+    suit["chest"] += [
+        Box("arm", -4.7, -2.8, -2.5, 5, 2.5, 5, r, rot=(0, 0, -6)), Box("arm", -4, 1.4, -1.5, 1, 2, 3, s),
+        Box("body", -4.3, 4.6, -3.2, 1, 4, 1, s, rot=(0, 0, -10)), Box("body", 3.3, 4.6, -3.2, 1, 4, 1, s, rot=(0, 0, 10)),
+    ]
+    suit["legs"] += [Box("leg", -2.9, 1, -1.5, 1, 4, 3, r)]
+    return suit
+
+
+def mark50():
+    """Nanotech: one skin without joints, dark red with thin gold lines, a wide housing on the chest."""
+    p = PAL["mark50"]
+    red, gold, silver = (hexc(p[k]) for k in ("red", "gold", "silver"))
+    r, g = plate(red, 91), plate(gold, 92)
+    suit = of("mark50")
+    suit["head"] = of("mark50")["head"]
+    base = of("mark50", "red", "red")
+    suit["legs"], suit["feet"] = base["legs"], base["feet"]
+    suit["chest"] = [b for b in base["chest"] if b.part == "arm" or b.size not in ((2.5, 1.5, 1), (2, 1.5, 1))]
+    suit["chest"] += [
+        Box("body", -4.4, 0.4, -3.5, 0.5, 6.5, 1, g, rot=(0, 0, -16)), Box("body", 3.9, 0.4, -3.5, 0.5, 6.5, 1, g, rot=(0, 0, 16)),
+        Box("body", -3, 6.8, -3, 0.5, 4.5, 1, g, rot=(0, 0, -12)), Box("body", 2.5, 6.8, -3, 0.5, 4.5, 1, g, rot=(0, 0, 12)),
+        Box("body", -3, 1, -3.7, 6, 0.5, 0.5, g), Box("body", -2, 5.6, -3.7, 4, 0.5, 0.5, g),
+        Box("arm", -3.9, -1, -0.5, 0.5, 9, 1, g), Box("arm", -1.5, 1, -2.9, 1, 6, 0.5, g),
+    ]
+    suit["legs"] += [Box("leg", -0.5, 0.6, -3, 1, 5, 0.5, g), Box("leg", -2.7, 0.6, -0.5, 0.5, 5.5, 1, g)]
+    suit["feet"] += [Box("leg", -0.5, 6.4, -3, 1, 4, 0.5, g)]
+    return suit
+
+
+def nano_tools():
+    """What the right arm of the Mark 50 turns into. -y is the shoulder, +y goes past the fist."""
+    p = PAL["mark50"]
+    red, gold, silver = (hexc(p[k]) for k in ("red", "gold", "silver"))
+    r, g, s, k = plate(red, 93), plate(gold, 94), plate(silver, 95), plate(TI_DARK, 96)
+
+    def edge(face, x, y, w, h):
+        return CYAN if face in ("front", "back") else s(face, x, y, w, h)
+
+    def muzzle(face, x, y, w, h):
+        if face != "bottom":
+            return k(face, x, y, w, h)
+        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+        return ARC if d < 1.6 else CYAN if d < 3 else TI_DARK
+
+    def field(face, x, y, w, h):
+        """Outside of the shield: a lamp, a silver ring around it, seams running out to a gold rim."""
+        if face not in ("right", "left"):
+            return g(face, x, y, w, h)
+        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+        dx, dy = abs(x - (w - 1) / 2), abs(y - (h - 1) / 2)
+        if d < 2.2:
+            return CYAN
+        if d < 3.8:
+            return s(face, x, y, w, h)
+        if y in (0, h - 1) or (w > h and x in (0, w - 1)):
+            return shade(gold, 1.05)
+        if abs(dx - dy) < 0.6 or 6.6 < d < 7.4:
+            return shade(red, 0.55)
+        return metal(shade(red, 1.15 if d < 6.6 else 0.95), x, y, 97, 0.06)
+
+    cuff = Box("arm", -3.5, 4.5, -2.5, 5, 4, 5, r, grow=0.15)
+    return {
+        "nano_blade": [cuff, Box("arm", -1.5, 8, -1.5, 1, 3, 3, g), Box("arm", -1.5, 10.5, -1.5, 1, 12, 2.5, s),
+                       Box("arm", -1.5, 10.5, 1, 1, 12, 0.5, edge, grow=0.05), Box("arm", -1.5, 22.5, -0.5, 1, 2, 1.5, s)],
+        "nano_shield": [cuff, Box("arm", -5, -1, -4, 1, 13, 8, field), Box("arm", -4.9, 1, -6, 1, 9, 12, field, grow=-0.05),
+                        Box("arm", -4.8, -2.5, -2.5, 0.5, 16, 5, g), Box("arm", -4, 4, -1, 1, 3, 2, k)],
+        "nano_cannon": [Box("arm", -4, 2.5, -3, 6, 7, 6, r), Box("arm", -4.5, 3.5, -1.5, 7, 4, 3, g), Box("arm", -3.5, 9.5, -2.5, 5, 5, 5, k),
+                        Box("arm", -4, 13.5, -3, 6, 2, 6, muzzle), Box("arm", -4, 10.5, -3, 6, 0.5, 6, edge)],
+        "nano_hammer": [cuff, Box("arm", -2, 8, -1, 2, 7, 2, k), Box("arm", -4, 14, -4.5, 6, 6, 9, r),
+                        Box("arm", -4.5, 13.5, -5.5, 7, 7, 2, s), Box("arm", -4.5, 13.5, 3.5, 7, 7, 2, s), Box("arm", -4.2, 16.5, -3, 6.5, 1, 6, edge)],
+    }
+
+
 def cloak():
     """Cloak of Levitation: high collar, two clasps, long flared back with a gold woven hem."""
     p = PAL["cloak_of_levitation"]
@@ -1216,11 +1320,13 @@ def hulk():
 SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3": mark3,
          "mark4": mark4, "mark5": mark5, "mark6": mark6, "mark7": mark7,
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
-         "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak,
+         "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
          "hulk": hulk}
-BODIES = {"hulk"}           # no item for these
+TOOLS = nano_tools()
+SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
+BODIES = {"hulk", *TOOLS}   # no item for these
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 
@@ -1277,6 +1383,42 @@ def pack(boxes):
     return height
 
 
+def nanites(name, boxes, height, tex):
+    """Mask of the dissolve (opacity = when a pixel is reached) and the swarm that runs ahead of the metal."""
+    origin = (0, 3.5, -3) if name == "mark50" else (-6, 7, 0)
+    spots, far = {}, 0
+    for b in boxes:
+        (px0, py0, side), (x0, y0, z0), (w, h, d) = PIVOTS[b.part][0], b.pos, b.size
+        for face, rect in b.faces().items():
+            u, v, fw, fh = (int(c * PX) for c in rect)
+            for j in range(fh):
+                for i in range(fw):
+                    a, c = (i + 0.5) / PX, (j + 0.5) / PX
+                    x, y, z = {"front": (x0 + a, y0 + c, z0), "back": (x0 + w - a, y0 + c, z0 + d), "right": (x0, y0 + c, z0 + d - a),
+                               "left": (x0 + w, y0 + c, z0 + a), "top": (x0 + a, y0, z0 + d - c), "bottom": (x0 + a, y0 + h, z0 + c)}[face]
+                    # Feet are further than the head: both are reached last.
+                    down = y + py0 - origin[1]
+                    dist = math.sqrt((x + px0 - origin[0]) ** 2 + (down * (1.0 if down > 0 else 1.55)) ** 2 + (0.6 * (z - origin[2])) ** 2)
+                    spots[u + b.uv[0] * PX + i, v + b.uv[1] * PX + j] = dist
+                    far = max(far, dist)
+
+    def mask(x, y):
+        t = spots.get((x, y))
+        if t is None:
+            return CLEAR
+        cell = noise(x // 2, (y + x // 2 % 2) // 2, 98)
+        return (255, 255, 255, max(2, min(250, round(18 + 218 * t / far + 14 * cell))))
+
+    def swarm(x, y):
+        if (x, y) not in spots:
+            return CLEAR
+        n = noise(x // 2, (y + x // 2 % 2) // 2, 99)
+        return (190, 248, 255, 255) if n > 0.55 else (225, 160, 60, 255) if n > 0.2 else (70, 14, 20, 255) if n > -0.4 else (36, 38, 44, 255)
+
+    write_png(tex / f"{name}_mask.png", ATLAS_W * PX, height * PX, mask)
+    write_png(tex / f"{name}_swarm.png", ATLAS_W * PX, height * PX, swarm)
+
+
 def main():
     for name, build in SUITS.items():
         slots = build()
@@ -1294,6 +1436,8 @@ def main():
         write_png(tex / f"{name}.png", ATLAS_W * PX, height * PX, lambda x, y: px[y][x])
         write_png(tex / f"{name}_emissive.png", ATLAS_W * PX, height * PX,
                   lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
+        if name == "mark50" or name in TOOLS:
+            nanites(name, boxes, height, tex)
         model = {"texture_size": [ATLAS_W, height], "slots": {}}
         for slot, bs in slots.items():
             parts = model["slots"].setdefault(slot, {})

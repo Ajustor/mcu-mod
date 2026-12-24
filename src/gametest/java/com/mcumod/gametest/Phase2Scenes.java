@@ -944,7 +944,7 @@ final class Phase2Scenes extends HeroScenes {
 			SuitSentry sentry = p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst();
 			p.interactOn(sentry, InteractionHand.MAIN_HAND, Vec3.ZERO);
 		});
-		ctx.waitTicks(5);
+		ctx.waitTicks(60);
 		check("stepping into the sentry", wears(Phase2Suits.MARK_43) && count(Phase2Entities.SUIT_SENTRY) == 0);
 	}
 

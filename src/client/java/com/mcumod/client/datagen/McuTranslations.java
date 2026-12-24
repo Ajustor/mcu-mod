@@ -345,6 +345,22 @@ final class McuTranslations {
 		add("message.mcu.no_part", "%s: no answer", "%s : aucune réponse");
 		suit("mark43", "Mark XLIII", "Mark XLIII");
 		suit("mark44", "Hulkbuster", "Hulkbuster");
+		suit("mark46", "Mark XLVI", "Mark XLVI");
+		suit("mark47", "Mark XLVII", "Mark XLVII");
+		suit("mark50", "Mark L", "Mark L");
+		item("nano_housing", "Nanite Housing", "Boîtier de nanites");
+		skill("nano_blade", "Nanite Blade", "Lame de nanites", "The arm becomes a blade that cuts everything in front", "Le bras devient une lame qui tranche tout devant vous");
+		skill("nano_shield", "Nanite Shield", "Bouclier de nanites", "Hold: stops every blow from the front, each costs nanites", "Maintenir : arrête tous les coups de face, chacun coûte des nanites");
+		skill("nano_cannon", "Nanite Cannon", "Canon de nanites", "One heavy shot that goes through a whole line", "Un tir puissant qui traverse toute une ligne");
+		skill("nano_hammer", "Nanite Hammer", "Marteau de nanites", "Hits the ground and sends everything around flying", "Frappe le sol et projette tout autour");
+		skill("nano_switch", "Change Weapon", "Changer d'arme", "Blade, shield, cannon, hammer. Crouch for the one before", "Lame, bouclier, canon, marteau. S'accroupir pour revenir à la précédente");
+		skill("nano_repair", "Nanite Repair", "Réparation", "Mends the whole suit and heals you", "Répare toute l'armure et vous soigne");
+		add("message.mcu.nano_reactor", "This suit needs the nanotech arc reactor", "Cette armure a besoin du réacteur Arc nanotechnologique");
+		add("message.mcu.nothing_to_repair", "Nothing to repair", "Rien à réparer");
+		skill("combat_analysis", "Combat Analysis", "Analyse de combat", "For ten seconds you hit the one you look at harder, and they hurt you less", "Pendant dix secondes, vous frappez plus fort celui que vous regardez et il vous blesse moins");
+		skill("rescue_thrusters", "Rescue Thrusters", "Propulseurs de sauvetage", "Hold: carry whoever you look at, release to throw them. A falling friend lands softly", "Maintenir : porte celui que vous regardez, relâcher pour le lancer. Un allié qui tombe atterrit en douceur");
+		add("message.mcu.studied", "F.R.I.D.A.Y. is studying %s", "F.R.I.D.A.Y. étudie : %s");
+		add("message.mcu.no_target", "Nobody in sight", "Personne en vue");
 		item("veronica_beacon", "Veronica Beacon", "Balise Veronica");
 		skill("jackhammer", "Jackhammer", "Marteau-piqueur", "Hold: the Hulkbuster pounds whatever is in front of it", "Maintenir : la Hulkbuster martèle tout ce qui est devant elle");
 		skill("shoulder_munitions", "Shoulder Munitions", "Munitions d'épaule", "Hits up to twelve targets at once", "Touche jusqu'à douze cibles à la fois");
@@ -354,6 +370,7 @@ final class McuTranslations {
 		skill("spare_module", "Spare Module", "Module de rechange", "Veronica replaces the most damaged part", "Veronica remplace la partie la plus abîmée");
 		skill("sleeping_gas", "Sleeping Gas", "Gaz soporifique", "Monsters in front drop asleep; players are slowed", "Les monstres devant vous s'endorment, les joueurs sont ralentis");
 		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
+		add("message.mcu.land_first", "Land first: the suit opens on its feet", "Posez-vous d'abord : l'armure s'ouvre debout");
 		add("message.mcu.carrier_mark43", "The Hulkbuster goes over a complete Mark XLIII", "La Hulkbuster s'enfile par-dessus une Mark XLIII complète");
 		item("captain_america_helmet", "Captain America's Cowl", "Casque de Captain America");
 		item("captain_america_chestplate", "Captain America's Uniform", "Uniforme de Captain America");
@@ -457,6 +474,9 @@ final class McuTranslations {
 
 	private static void phase2Advancements() {
 		advancement("mark42", "The Prodigal Son", "Le fils prodigue", "Build the Mark XLII chestplate", "Fabriquez le plastron Mark XLII");
+		advancement("mark46", "Team Iron Man", "Team Iron Man", "Build the Mark XLVI chestplate", "Fabriquez le plastron de la Mark XLVI");
+		advancement("mark50", "Bleeding Edge", "À la pointe", "Build the housing of the Mark L", "Fabriquez le boîtier de la Mark L");
+		advancement("mark47", "Friendly Neighbourhood Rescue", "À la rescousse", "Build the Mark XLVII chestplate", "Fabriquez le plastron de la Mark XLVII");
 		advancement("mark43", "Peace in Our Time", "La paix à notre époque", "Build the Mark XLIII chestplate", "Fabriquez le plastron Mark XLIII");
 		advancement("shield_badge", "Trust the System", "Faites confiance au système", "Get a S.H.I.E.L.D. badge", "Obtenez un insigne du S.H.I.E.L.D.");
 		advancement("sling_ring", "Forget Everything You Know", "Oubliez tout ce que vous savez", "Get a sling ring", "Obtenez un anneau de lancement");

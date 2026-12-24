@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase2.item;
 
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -70,12 +73,25 @@ public class SuitCarrierItem extends Item {
 	/** Puts the suit on or stores it. False, with a word to the player, when neither can be done. */
 	public static boolean toggle(ServerPlayer player, ItemStack carrier) {
 		if (!(carrier.getItem() instanceof SuitCarrierItem item) || player.getCooldowns().isOnCooldown(carrier)) return false;
+		// Nanites take a moment to flow back: NanoSuit stores them at the end.
+		if (item.suit.equipMode() == SuitEquipMode.NANOTECH && !isLoaded(carrier) && NanoSuit.fold(player)) return true;
+		return item.move(player, carrier);
+	}
+
+	/** Puts it on or stores it, at once. */
+	private boolean move(ServerPlayer player, ItemStack carrier) {
 		ItemStack before = carrier.copy();
 		boolean isWorn = !player.getInventory().contains(s -> s == carrier);
-		boolean done = isLoaded(carrier) ? item.deploy(player, carrier) : item.store(player, carrier);
+		boolean done = isLoaded(carrier) ? deploy(player, carrier) : store(player, carrier);
 		if (done && isWorn) Gear.replace(player, before, carrier);
 		if (done) player.getCooldowns().addCooldown(carrier, COOLDOWN);
 		return done;
+	}
+
+	/** The empty carrier of that suit takes it back now. */
+	public static boolean storeNow(ServerPlayer player, SuitDefinition suit) {
+		ItemStack carrier = find(player, s -> ((SuitCarrierItem) s.getItem()).suit == suit && !isLoaded(s));
+		return !carrier.isEmpty() && ((SuitCarrierItem) carrier.getItem()).move(player, carrier);
 	}
 
 	private boolean deploy(ServerPlayer player, ItemStack carrier) {
@@ -85,9 +101,11 @@ public class SuitCarrierItem extends Item {
 		}
 		if (UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
 		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
+		if (suit.equipMode() == SuitEquipMode.NANOTECH && ArcReactor.of(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
 		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		SuitCarrier.deliver(player.level(), player, suit, pieces);
+		if (suit.equipMode() == SuitEquipMode.NANOTECH) NanoSuit.form(player, pieces);
+		else SuitCarrier.deliver(player.level(), player, suit, pieces);
 		return true;
 	}
 
@@ -110,7 +128,7 @@ public class SuitCarrierItem extends Item {
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 		UnderSuit.update(player);
 		if (suit == Phase2Suits.HULKBUSTER) wearAgain(player, Phase2Suits.MARK_43);
-		SuitCarrier.takeAway(player.level(), player, suit);
+		if (suit.equipMode() != SuitEquipMode.NANOTECH) SuitCarrier.takeAway(player.level(), player, suit);
 		return true;
 	}
 

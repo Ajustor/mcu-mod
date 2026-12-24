@@ -33,6 +33,9 @@ public final class Phase3Abilities {
 		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
 				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
 		AntAbilities.register(McuCore.ABILITIES);
+		Phase3SuitWeapons.register(McuCore.ABILITIES);
+		NanoSuit.register(McuCore.ABILITIES);
+		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? ant(slot) : null);
 		skillTrees();
 	}

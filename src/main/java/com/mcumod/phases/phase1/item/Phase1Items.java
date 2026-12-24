@@ -167,7 +167,7 @@ public final class Phase1Items {
 			// a non-swappable one (no right-click equip); the rule itself is enforced server-side by
 			// Phase1SuitRules for the first, ArmorSlotMixin for the second.
 			Item.Properties props = new Item.Properties().humanoidArmor(material, type).rarity(rarity);
-			if (def.isStationOnly() || def.isOrbital()) {
+			if (def.isStationOnly() || def.isCarrierOnly()) {
 				props.component(DataComponents.EQUIPPABLE, Equippable.builder(type.getSlot())
 						.setEquipSound(material.equipSound())
 						.setAsset(material.assetId())

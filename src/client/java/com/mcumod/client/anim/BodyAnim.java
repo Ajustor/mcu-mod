@@ -1,5 +1,8 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.client.fx.NanoFx;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.fx.ThrusterFx;
@@ -72,6 +75,14 @@ public final class BodyAnim {
 	/** Null until first seen, like the Hulk. */
 	private Boolean open;
 	private long moved = Long.MIN_VALUE / 2;
+	/** When the Mark 50 began to spread, and to flow back. */
+	private long formed = Long.MIN_VALUE / 2, folded = Long.MIN_VALUE / 2;
+	private boolean folds;
+	/** What was worn when it spread: seen until covered, and again when it leaves. */
+	private final ItemStack[] under = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+	private NanoSuit.Weapon tool = NanoSuit.Weapon.BLADE;
+	private float toolNow, toolBefore;
+	private long toolUsed = Long.MIN_VALUE / 2;
 	private Set<SuitPart> chest = Set.of();
 	private final long[] parted = new long[SuitPart.values().length];
 	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
@@ -109,8 +120,54 @@ public final class BodyAnim {
 		return ALL.computeIfAbsent(player, p -> new BodyAnim());
 	}
 
+	/** What the nanites make at the end of the right arm. */
+	public record Tool(NanoSuit.Weapon weapon, float grown) {
+	}
+
+	/** Null when it is just a hand. */
+	public static Tool tool(Player player, float partial) {
+		BodyAnim anim = of(player);
+		float grown = Mth.lerp(partial, anim.toolBefore, anim.toolNow);
+		return grown <= 0.01f ? null : new Tool(anim.tool, grown);
+	}
+
+	/** How much of the body the Mark 50 covers, 0 to 1. */
+	public static float nano(Player player, float partial) {
+		BodyAnim anim = of(player);
+		long time = player.level().getGameTime();
+		float on = Mth.clamp((time - anim.formed + partial) / NanoSuit.FORM, 0f, 1f);
+		return anim.folds ? Math.min(on, Mth.clamp(1f - (time - anim.folded + partial) / NanoSuit.FOLD, 0f, 1f)) : on;
+	}
+
+	/** What the Mark 50 is flowing over, by piece; null when none of it can be seen. */
+	public static ItemStack[] underNano(Player player) {
+		BodyAnim anim = of(player);
+		return anim.folds || player.level().getGameTime() - anim.formed <= NanoSuit.FORM ? anim.under : null;
+	}
+
+	private void nano(ClientLevel level, Player player, long time) {
+		boolean folding = player.getAttachedOrElse(McuAttachments.NANO_FOLDING, false);
+		if (folding && !folds) folded = time;
+		folds = folding;
+		if (time - formed < NanoSuit.FORM || folding) NanoFx.flow(level, player, nano(player, 0f));
+		NanoSuit.Weapon wanted = NanoSuit.Weapon.of(player);
+		if (channel.equals(NanoSuit.Weapon.SHIELD.id.toString())) toolUsed = time;
+		toolBefore = toolNow;
+		boolean out = time - toolUsed < TOOL_STAYS && NanoSuit.armed(player);
+		if (tool != wanted || !out) {
+			toolNow = Math.max(0f, toolNow - 0.34f);
+			if (toolNow == 0f) tool = wanted;
+		} else {
+			toolNow = Math.min(1f, toolNow + 0.2f);
+		}
+	}
+
+	/** Ticks a weapon stays out after it was used. */
+	private static final int TOOL_STAYS = 100;
+
 	/** A power was just used. */
 	public static void cast(Player player, String ability) {
+		if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
 		Gesture gesture = Gesture.of(ability);
 		if (gesture != null) of(player).play(gesture, player.level().getGameTime());
 	}
@@ -145,6 +202,7 @@ public final class BodyAnim {
 		long time = level.getGameTime();
 		suit(level, player, time);
 		hulk(level, player, time);
+		nano(level, player, time);
 		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 		if (open != null && open != opened) moved = time;
 		open = opened;
@@ -174,6 +232,10 @@ public final class BodyAnim {
 		} else if (grip != WallCrawl.NONE) {
 			boolean moves = player.position().distanceToSqr(player.xo, player.yo, player.zo) > 1.0E-4;
 			target = Gesture.CRAWL.at(moves ? time : 0);
+		} else if (time - formed < NanoSuit.FORM || folds) {
+			target = Gesture.FLOW.at(0);
+		} else if (SuitStep.isStepping(player)) {
+			target = Gesture.STEP_IN.at(0);
 		} else if (time - awaited < KEEP_OPEN) {
 			target = Gesture.ASSEMBLE.at(0);
 		}
@@ -297,7 +359,13 @@ public final class BodyAnim {
 			if (item == worn[i]) continue;
 			Item old = worn[i];
 			worn[i] = item;
-			if (first) continue;
+			if (first || SuitStep.isStepping(player)) continue; // the plates themselves were seen closing
+			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) {
+				formed = time;
+				under[i] = old == null ? ItemStack.EMPTY : new ItemStack(old);
+				continue;
+			}
+			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
 			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
 				clamped[i] = time;
 				closed = true;

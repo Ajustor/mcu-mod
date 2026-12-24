@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.item;
 
+import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.SerumItem;
@@ -21,6 +22,9 @@ public final class Phase3Items {
 		HeroHealth.add("spider_man", 10);
 		Phase1Items.suit(Phase3Suits.ANT_MAN, Phase1Items.material("ant_man", 32, new int[]{2, 5, 6, 2}, 2f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.EPIC);
 		HeroHealth.add("ant_man", 10);
+		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{4, 7, 9, 4}, 4.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 	}
 
 	/** The herb crushed and drunk, as Zuri prepares it. */
@@ -35,6 +39,8 @@ public final class Phase3Items {
 
 	/** A vial of Hank Pym's secret. */
 	public static final Item PYM_PARTICLES = Phase1Items.register("pym_particles", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+	/** Where the Mark 50 is kept: worn on the belt or carried. */
+	public static final Item NANO_HOUSING = Phase1Items.register("nano_housing", p -> new SuitCarrierItem(p, Phase3Suits.MARK_50), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	/** What flies when a disc is thrown; the suit makes them as it goes. */
 	public static final Item BLUE_DISC = Phase1Items.register("pym_disc_blue", Item::new, new Item.Properties());
 	public static final Item RED_DISC = Phase1Items.register("pym_disc_red", Item::new, new Item.Properties());
@@ -44,7 +50,7 @@ public final class Phase3Items {
 
 	/** Everything with a flat icon, in creative tab order. */
 	public static List<Item> all() {
-		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES);
+		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING);
 	}
 
 	public static void bootstrap() {

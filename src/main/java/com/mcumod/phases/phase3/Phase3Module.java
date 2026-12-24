@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3;
 
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase3.ability.AntAbilities;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
@@ -37,6 +38,7 @@ public final class Phase3Module implements PhaseModule {
 				PantherAbilities.update(player);
 				SpiderAbilities.update(player);
 				AntAbilities.update(player);
+				NanoSuit.update(player);
 			});
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase3Items.all()

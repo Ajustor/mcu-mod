@@ -1,5 +1,6 @@
 package com.mcumod.client.render;
 
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
@@ -68,7 +69,7 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 
 		// The suits of Stark have a housing of their own shape; under clothes, one sees the reactor itself.
 		ArcReactor reactor = ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
-		if (suit != null && suit.isPowered()) reactor = suit == Phase1Suits.MARK_VI ? ArcReactor.NEW_ELEMENT : ArcReactor.PALLADIUM;
+		if (suit != null && suit.isPowered()) reactor = suit == Phase1Suits.MARK_VI ? ArcReactor.NEW_ELEMENT : suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH : ArcReactor.PALLADIUM;
 		RenderType look = switch (reactor) {
 			case PALLADIUM -> RENDER_TYPE;
 			case REFINED -> REFINED;

@@ -27,9 +27,9 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.STATION_ONLY;
 	}
 
-	/** Never put on by hand: only its beacon does it, over the suit that goes underneath. */
-	public boolean isOrbital() {
-		return equipMode == SuitEquipMode.ORBITAL;
+	/** Never put on by hand: only its beacon or its housing does it, over what goes underneath. */
+	public boolean isCarrierOnly() {
+		return equipMode == SuitEquipMode.ORBITAL || equipMode == SuitEquipMode.NANOTECH;
 	}
 
 	/** A suit of Iron Man, run by the reactor; the others are clothes. */

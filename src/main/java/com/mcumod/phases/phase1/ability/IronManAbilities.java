@@ -210,7 +210,7 @@ public final class IronManAbilities {
 	}
 
 	/** Hands are what keeps the older suits still in the air: firing from them pushes the wearer back. */
-	static void recoil(ServerPlayer player, double push) {
+	public static void recoil(ServerPlayer player, double push) {
 		if (player.getAbilities().flying && !SuitTraits.of(player, SuitPiece.CHEST).steady()) launch(player, player.getLookAngle().scale(-push));
 	}
 

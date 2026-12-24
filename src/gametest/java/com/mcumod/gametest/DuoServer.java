@@ -74,6 +74,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "mark5" -> Phase2Items.MARK_5_CASE;
 			case "mark7" -> Phase2Items.MARK_7_BRACELETS;
 			case "mark44" -> Phase2Items.VERONICA_BEACON;
+			case "mark50" -> com.mcumod.phases.phase3.item.Phase3Items.NANO_HOUSING;
 			default -> null;
 		};
 		if (relic != null) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(relic));
@@ -83,6 +84,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			List<ItemStack> pieces = new ArrayList<>();
 			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(carrier.suit(), piece)));
 			p.getMainHandItem().set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+			if (path.equals("mark50")) p.setAttached(McuAttachments.ARC_REACTOR, com.mcumod.core.progression.ArcReactor.NANOTECH.ordinal());
 			if (carrier.suit() == Phase2Suits.HULKBUSTER) {
 				for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, piece)));
 			}

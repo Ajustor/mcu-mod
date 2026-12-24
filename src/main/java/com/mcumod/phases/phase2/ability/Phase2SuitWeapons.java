@@ -122,6 +122,7 @@ public final class Phase2SuitWeapons {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			if (Hulkbuster.wearsAll(player, Phase2Suits.MARK_42)) {
 				if (MirrorDimension.isMirror(level)) return false; // the suit would be left behind
+				if (!SuitCall.canStepOut(player)) return false;
 				SuitSentry.stepOut(level, player);
 				player.setAttached(McuAttachments.REMOTE_SUIT, true);
 				return true;
@@ -131,6 +132,7 @@ public final class Phase2SuitWeapons {
 				player.setAttached(McuAttachments.REMOTE_SUIT, false);
 				return false;
 			}
+			if (suit.isBusy()) return false;
 			Vec3 end = Combat.lookEnd(player, REMOTE_RANGE);
 			LivingEntity enemy = Combat.alongBeam(player, end, 0.6).stream().filter(e -> e != suit).findFirst().orElse(null);
 			suit.order(enemy, end);

@@ -47,6 +47,8 @@ final class Phase2Client {
 		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.SUIT_CARRIER, SuitCarrierRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.SUIT_SENTRY, SuitSentryRenderer::new);
+		SuitArmorRenderer.registerLining();
+		com.mcumod.client.anim.SuitStep.register();
 		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
 
 		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) ->

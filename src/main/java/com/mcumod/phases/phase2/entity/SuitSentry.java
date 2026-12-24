@@ -1,5 +1,14 @@
 package com.mcumod.phases.phase2.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import com.mcumod.core.suit.WalkInSequence.Phase;
+import com.mcumod.core.suit.WalkInSequence;
 import net.minecraft.util.Prediction;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.suit.SuitPiece;
@@ -40,6 +49,16 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
+	private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	/** Who is stepping in or out, by entity id. */
+	private static final EntityDataAccessor<Integer> RIDER = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	private static final double REACH = 5;
+
+	/** Ticks since the plates started to move. Counted on both sides, never saved: a suit is loaded closed. */
+	private int clock;
+	/** Where it turns to while it opens. Server only. */
+	private float facing;
+
 	private UUID owner;
 	private boolean summoned;
 
@@ -66,11 +85,126 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			sentry.setGuaranteedDrop(slot);
 			wearer.setItemSlot(slot, ItemStack.EMPTY);
 		}
+		sentry.begin(Phase.LEAVE, wearer);
 		level.addFreshEntity(sentry);
-		// The wearer ends up just in front of the open suit.
-		Vec3 front = wearer.position().add(Vec3.directionFromRotation(0f, wearer.getYRot()).scale(1.1));
-		if (level.noCollision(wearer, wearer.getBoundingBox().move(front.subtract(wearer.position())))) wearer.teleportTo(front.x, front.y, front.z);
-		level.playSound(null, sentry.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.4f);
+	}
+
+	// ------------------------------------------------------------------------------------------------ stepping in and out
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(PHASE, 0);
+		builder.define(RIDER, -1);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+		if (PHASE.equals(key)) clock = 0;
+	}
+
+	public Phase phase() {
+		return Phase.values()[entityData.get(PHASE)];
+	}
+
+	/** Opening, open or closing: it does nothing else meanwhile. */
+	public boolean isBusy() {
+		return phase() != Phase.IDLE;
+	}
+
+	public int clock() {
+		return clock;
+	}
+
+	public int riderId() {
+		return entityData.get(RIDER);
+	}
+
+	public float openness(float partial) {
+		return WalkInSequence.open(phase(), clock + partial);
+	}
+
+	private void begin(Phase phase, Player rider) {
+		facing = getYRot();
+		if (phase == Phase.ENTER) {
+			Vec3 to = rider.position().subtract(position());
+			if (to.horizontalDistanceSqr() > 0.01) facing = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+		}
+		clock = 0;
+		entityData.set(RIDER, rider == null ? -1 : rider.getId());
+		entityData.set(PHASE, phase.ordinal());
+		setTarget(null);
+		getNavigation().stop();
+		summoned = false;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (!isBusy()) return;
+		clock++;
+		if (level() instanceof ServerLevel level) sequence(level);
+		yBodyRot = yHeadRot = getYRot();
+	}
+
+	private void sequence(ServerLevel level) {
+		Phase phase = phase();
+		if (clock <= WalkInSequence.PLATES && phase == Phase.ENTER) setYRot(Mth.rotLerp(0.3f, getYRot(), facing));
+		if (phase != Phase.SHUT && !(level.getEntity(riderId()) instanceof ServerPlayer rider && rider.isAlive() && !rider.isSpectator() && distanceTo(rider) < REACH)) {
+			boolean moving = openness(0f) > 0f;
+			begin(moving ? Phase.SHUT : Phase.IDLE, null);
+			return;
+		}
+		if (clock == 1 && phase != Phase.SHUT) {
+			level.playSound(null, blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.4f);
+		} else if (clock == (phase == Phase.SHUT ? 1 : WalkInSequence.PLATES + WalkInSequence.STEP)) {
+			level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
+		}
+		if (clock < WalkInSequence.length(phase)) return;
+		if (phase == Phase.ENTER && level.getEntity(riderId()) instanceof ServerPlayer rider) dress(level, rider);
+		begin(Phase.IDLE, null);
+	}
+
+	/** The plates are shut: the suit and its wearer are one. The only moment the pieces change hands. */
+	private void dress(ServerLevel level, ServerPlayer player) {
+		if (isRemoved() || isBolted(player)) return;
+		for (SuitPiece piece : SuitPiece.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			ItemStack mine = getItemBySlot(slot).copy();
+			if (mine.isEmpty()) continue;
+			ItemStack before = player.getItemBySlot(slot).copy();
+			player.setItemSlot(slot, mine);
+			setItemSlot(slot, ItemStack.EMPTY);
+			if (!before.isEmpty() && !player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
+		}
+		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
+		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.35, 0.7, 0.35, 0.03);
+		discard();
+	}
+
+	/** Wears something only a gantry takes off. */
+	private static boolean isBolted(Player player) {
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return true;
+		}
+		return false;
+	}
+
+	@Override
+	protected boolean isImmobile() {
+		return super.isImmobile() || isBusy();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isBusy() && super.isPushable();
+	}
+
+	@Override
+	protected void doPush(Entity other) {
+		if (!isBusy()) super.doPush(other);
 	}
 
 	public boolean belongsTo(Player player) {
@@ -157,20 +291,9 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (!belongsTo(player)) return InteractionResult.PASS;
-		if (level() instanceof ServerLevel level && !isRemoved()) {
-			for (SuitPiece piece : SuitPiece.values()) {
-				EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
-				ItemStack mine = getItemBySlot(slot).copy();
-				if (mine.isEmpty()) continue;
-				ItemStack before = player.getItemBySlot(slot).copy();
-				player.setItemSlot(slot, mine);
-				setItemSlot(slot, ItemStack.EMPTY);
-				if (!before.isEmpty() && !player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
-			}
-			player.teleportTo(getX(), getY(), getZ());
-			level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
-			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 20, 0.4, 0.8, 0.4, 0.05);
-			discard();
+		if (player instanceof ServerPlayer server && !isRemoved() && !isBusy() && getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem) {
+			if (isBolted(player)) server.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
+			else begin(Phase.ENTER, player);
 		}
 		return InteractionResult.SUCCESS;
 	}

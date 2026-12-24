@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -17,9 +18,28 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 	private static final Identifier FRAME = McuMod.id("textures/entity/suit_sentry.png");
 
 	public SuitSentryRenderer(EntityRendererProvider.Context context) {
-		super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
+		super(context, new Frame(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
 		addLayer(new HumanoidArmorLayer<>(this,
 				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel<HumanoidRenderState>::new), context.getEquipmentRenderer()));
+	}
+
+	/** Not there once the suit is open: it has to be hollow. */
+	private static final class Frame extends HumanoidModel<HumanoidRenderState> {
+		Frame(ModelPart root) {
+			super(root);
+		}
+
+		@Override
+		public void setupAnim(HumanoidRenderState state) {
+			super.setupAnim(state);
+			root().visible = state.getDataOrDefault(McuRenderData.OPENING, 0f) <= 0f;
+		}
+	}
+
+	@Override
+	public void extractRenderState(SuitSentry sentry, HumanoidRenderState state, float partial) {
+		super.extractRenderState(sentry, state, partial);
+		state.setData(McuRenderData.OPENING, sentry.openness(partial));
 	}
 
 	@Override

@@ -90,6 +90,9 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder mark42 = task("mark42", mark7, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
 		AdvancementHolder mark43 = add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
 				has(Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST)));
+		AdvancementHolder mark46 = task("mark46", mark43, Phase1Items.piece(Phase3Suits.MARK_46, SuitPiece.CHEST));
+		AdvancementHolder mark47 = task("mark47", mark46, Phase1Items.piece(Phase3Suits.MARK_47, SuitPiece.CHEST));
+		add("mark50", mark47, Phase3Items.NANO_HOUSING, AdvancementType.CHALLENGE, has(Phase3Items.NANO_HOUSING));
 		add("hulkbuster", mark43, Phase2Items.VERONICA_BEACON, AdvancementType.GOAL, has(Phase2Items.VERONICA_BEACON));
 		AdvancementHolder badge = task("shield_badge", root, Phase2Items.SHIELD_BADGE);
 		task("shield_suit", badge, Phase1Items.piece(Costumes.SHIELD_SUIT, SuitPiece.CHEST));

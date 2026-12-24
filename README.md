@@ -28,7 +28,8 @@ git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
 ## Contenu
 - **Phase 1** : prototype de vol, Mark I à X (station d'enfilage, valise de la Mark V, bracelets et pod de la Mark VII), Réacteur Arc, bouclier en vibranium, Mjolnir, Hulk, Tesseract, minerais et structures.
 - **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres du Pouvoir et de Réalité, Mark 42 et 43, Hulkbuster.
-- **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups), Spider-Man (balancement au bout d'une toile, murs et plafonds, toiles qui immobilisent, sens d'araignée), Ant-Man (rétrécir, devenir géant, disques Pym, fourmis).
+- **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups), Spider-Man (balancement au bout d'une toile, murs et plafonds, toiles qui immobilisent, sens d'araignée), Ant-Man (rétrécir, devenir géant, disques Pym, fourmis), Mark 46 et 47, Mark 50 (nanites : lame, bouclier, canon ou marteau).
+- **Armures qui s'ouvrent** : les Mark 43, 46 et 47 s'ouvrent pour laisser entrer et sortir leur porteur (**B** pour en sortir, clic droit pour y entrer), la Mark 42 aussi quand on la pilote à distance (**J**).
 - **Villageois** : maître des arts mystiques (un dans chaque Sanctum, il vend le livre qui apprend la magie), ingénieur Stark, marchand du Wakanda. Chacun a son bloc de métier à fabriquer.
 
 **Réacteur Arc** : quatre versions, chacune fabriquée à partir de la précédente (palladium, perfectionné, nouvel élément, nanotechnologique). Plus d'énergie, plus de dégâts, moins de chaleur. Clic droit pour poser la nouvelle, l'ancienne est rendue.

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond_block",
+    "G": "minecraft:glowstone",
+    "M": "mcu:gold_titanium_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "MGM",
+    "VDV",
+    "MGM"
+  ],
+  "result": {
+    "id": "mcu:nano_housing"
+  }
+}

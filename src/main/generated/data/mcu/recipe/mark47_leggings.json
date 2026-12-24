@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "mcu:repulsor_emitter",
+    "G": "minecraft:gold_block",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "mcu:mark46_leggings",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "MGM",
+    "EPE",
+    "MVM"
+  ],
+  "result": {
+    "id": "mcu:mark47_leggings"
+  }
+}

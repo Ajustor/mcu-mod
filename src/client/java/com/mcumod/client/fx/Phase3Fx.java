@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
@@ -21,6 +22,33 @@ public final class Phase3Fx {
 	public static void register() {
 		WebFx.register();
 		PymFx.register();
+		CastFxHandler.add(Phase3SuitWeapons.ANALYSIS, (level, p) -> {
+			var enemy = Phase3SuitWeapons.aimed(p, Phase3SuitWeapons.ANALYSIS_RANGE);
+			if (enemy != null) {
+				// A grid of light sweeps over them.
+				var box = enemy.getBoundingBox().inflate(0.15);
+				for (int i = 0; i <= 4; i++) {
+					double y = box.minY + (box.maxY - box.minY) * i / 4;
+					Vec3 a = new Vec3(box.minX, y, box.minZ), b = new Vec3(box.maxX, y, box.minZ), c = new Vec3(box.maxX, y, box.maxZ), d = new Vec3(box.minX, y, box.maxZ);
+					BeamRenderer.later(i * 2, a, b, 0x5FE6FF, 0.03f, 8);
+					BeamRenderer.later(i * 2, b, c, 0x5FE6FF, 0.03f, 8);
+					BeamRenderer.later(i * 2, c, d, 0x5FE6FF, 0.03f, 8);
+					BeamRenderer.later(i * 2, d, a, 0x5FE6FF, 0.03f, 8);
+				}
+			}
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_ACTIVATE, 0.6f, 1.8f);
+		});
+		ChannelFx.add(Phase3SuitWeapons.RESCUE, (level, p, tick) -> {
+			var enemy = Phase3SuitWeapons.aimed(p, Phase3SuitWeapons.RESCUE_RANGE);
+			if (enemy == null) return;
+			var box = enemy.getBoundingBox();
+			for (int i = 0; i < 4; i++) { // four small jets under what they carry
+				double x = i % 2 == 0 ? box.minX : box.maxX, z = i < 2 ? box.minZ : box.maxZ;
+				level.addParticle(ParticleTypes.SMALL_FLAME, x, box.minY, z, 0, -0.12, 0);
+				if (tick % 3 == 0) level.addParticle(ParticleTypes.SMOKE, x, box.minY - 0.2, z, 0, -0.05, 0);
+			}
+			if (tick % 5 == 1) CastFxHandler.sound(level, enemy, SoundEvents.FIRECHARGE_USE, 0.4f, 1.8f);
+		});
 		CastFxHandler.add(PantherAbilities.CLAWS, (level, p) -> {
 			Vec3 look = p.getLookAngle();
 			Vec3 side = Vec3.directionFromRotation(0f, p.getYRot()).cross(UP).normalize();

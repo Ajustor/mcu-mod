@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -72,6 +73,7 @@ final class DuoScenes {
 		else if ("suitup".equals(System.getenv("MCU_DUO_STORY"))) suitUp();
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
+		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -678,6 +680,82 @@ final class DuoScenes {
 			pause(70);
 			check(name + ": still standing (" + health() + ")", health() > 6);
 		}
+	}
+
+	/** The Mark 50 as the other player sees it and feels it. */
+	private void nano() {
+		if (host) prepare();
+		round("start", null, null);
+		round("form", "mark50", "none");
+		if (host) tap(InputConstants.KEY_B);
+		else {
+			check("the other one is seen being covered", until(60, () -> covered() > 0.2f && covered() < 0.8f));
+			shot("n_forming");
+		}
+		check("all of it on, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_50) == SuitPiece.values().length && covered() >= 1f));
+		if (host) server("gamerule pvp true");
+		String[] weapons = {"blade", "shield", "cannon", "hammer"};
+		for (int i = 0; i < weapons.length; i++) {
+			String name = weapons[i];
+			int wanted = i;
+			round(name, null, null);
+			place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
+			if (host && i > 0) tap(InputConstants.KEY_N);
+			check(name + ": chosen, for both", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
+					.anyMatch(p -> p.getAttachedOrElse(McuAttachments.NANO_WEAPON, 0) == wanted && com.mcumod.phases.phase3.ability.NanoSuit.wears(p, SuitPiece.CHEST)))));
+			pause(15);
+			pendingHealth = health();
+			meet(name + "_aimed");
+			if (i == 1) {
+				if (host) {
+					ctx.getInput().holdKey(InputConstants.KEY_G);
+					pause(12);
+					signal("tony_guards", "");
+					await("steve_struck");
+					pause(10);
+					check("the shield stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
+					ctx.getInput().releaseKey(InputConstants.KEY_G);
+				} else {
+					await("tony_guards");
+					pause(10);
+					check("the shield is seen", tool() == 1);
+					shot("n_shield");
+					ctx.getInput().pressMouse(1);
+					pause(10);
+					signal("steve_struck", "");
+				}
+			} else if (host) {
+				tap(InputConstants.KEY_G);
+			} else {
+				hurt("nano " + name + " hurts another player", true);
+				pause(4);
+				check(name + " is seen", tool() == wanted);
+				shot("n_" + name);
+				check(name + ": still standing (" + health() + ")", health() > 6);
+			}
+			meet(name + "_done");
+		}
+		round("fold", null, null);
+		if (host) tap(InputConstants.KEY_B);
+		else {
+			check("the other one is seen losing it", until(60, () -> covered() > 0.2f && covered() < 0.8f));
+			shot("n_folding");
+		}
+		check("all of it gone, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_50) == 0));
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** How much of whoever wears the Mark 50 is covered. */
+	private float covered() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> com.mcumod.phases.phase3.ability.NanoSuit.wears(p, SuitPiece.CHEST))
+				.map(p -> com.mcumod.client.anim.BodyAnim.nano(p, 0f)).findFirst().orElse(0f));
+	}
+
+	/** The weapon their arm has become, -1 for none. */
+	private int tool() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> com.mcumod.phases.phase3.ability.NanoSuit.wears(p, SuitPiece.CHEST))
+				.map(p -> com.mcumod.client.anim.BodyAnim.tool(p, 0f)).filter(java.util.Objects::nonNull).map(t -> t.weapon().ordinal()).findFirst().orElse(-1));
 	}
 
 	/** The other heroes, all played by Tony against an ordinary Steve. */

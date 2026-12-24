@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mark47",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:nano_housing"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mark50.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:nano_housing"
+    },
+    "title": {
+      "translate": "advancements.mcu.mark50.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

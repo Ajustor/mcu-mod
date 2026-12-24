@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "E": "mcu:repulsor_emitter",
+    "P": "mcu:mark43_leggings",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TET",
+    "DPD",
+    "TET"
+  ],
+  "result": {
+    "id": "mcu:mark46_leggings"
+  }
+}

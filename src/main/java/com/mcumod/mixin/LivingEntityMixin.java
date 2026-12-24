@@ -1,5 +1,6 @@
 package com.mcumod.mixin;
 
+import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import net.minecraft.world.phys.Vec3;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.WallCrawl;
@@ -55,6 +56,7 @@ public abstract class LivingEntityMixin {
 
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
 	private float mcu$weakSpots(float damage, ServerLevel level, DamageSource source) {
+		damage = Phase3SuitWeapons.studied((LivingEntity) (Object) this, source, damage);
 		return (Object) this instanceof Player player ? SuitTraits.exposed(player, source, damage) : damage;
 	}
 }

@@ -52,6 +52,9 @@
     "gold": "#C9A45E",
     "red": "#7A141C"
   },
+  "mark46": {"red": "#8E1B22", "gold": "#C9A45C", "silver": "#A9AFB7"},
+  "mark50": {"red": "#8F1420", "gold": "#D3A13F", "silver": "#8E959E"},
+  "mark47": {"red": "#A3222B", "gold": "#CFA64B", "silver": "#B9BEC6"},
   "mark43": {
     "red": "#A01620",
     "gold": "#D8B46C"

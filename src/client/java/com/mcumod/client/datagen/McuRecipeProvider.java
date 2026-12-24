@@ -193,6 +193,25 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('R', Items.DYE.pick(DyeColor.RED)).define('M', alloy).define('D', Items.DIAMOND).define('P', before));
 				}
 
+				// Marks 46 and 47: each rebuilt from the one before.
+				for (SuitPiece piece : SuitPiece.values()) {
+					Item mark43 = Phase1Items.piece(Phase2Suits.MARK_43, piece), mark46 = Phase1Items.piece(Phase3Suits.MARK_46, piece);
+					piece(Phase3Suits.MARK_46, piece, mark43, b -> b.pattern("TET").pattern("DPD").pattern("TET")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('E', emitter).define('D', Items.DIAMOND).define('P', mark43));
+					piece(Phase3Suits.MARK_47, piece, mark46, b -> b.pattern("MGM").pattern("EPE").pattern("MVM")
+							.define('M', alloy).define('G', Items.GOLD_BLOCK).define('E', emitter).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', mark46));
+				}
+
+				// Mark 50: nanites instead of plates, in a housing of their own.
+				for (SuitPiece piece : SuitPiece.values()) {
+					Item mark47 = Phase1Items.piece(Phase3Suits.MARK_47, piece);
+					piece(Phase3Suits.MARK_50, piece, mark47, b -> b.pattern("VDV").pattern("EPE").pattern("DRD")
+							.define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND).define('E', emitter).define('R', Items.REDSTONE_BLOCK).define('P', mark47));
+				}
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.NANO_HOUSING)
+						.pattern("MGM").pattern("VDV").pattern("MGM").define('M', alloy).define('G', Items.GLOWSTONE).define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND_BLOCK)
+						.unlockedBy("has_mark50", has(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))), "nano_housing");
+
 				// Mark 44: built to hold the Hulk. Blocks of iron, pistons and vibranium where it hurts.
 				Item under = Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST);
 				piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET, under, b -> b.pattern("BMB").pattern("MEM")

@@ -1,5 +1,7 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
@@ -60,6 +62,8 @@ public enum Gesture {
 	CALL(14, (a, p) -> p.right(-1.75f, 0.45f, 0f)),
 	/** Open, waiting for the pieces of a suit. */
 	ASSEMBLE(1, (a, p) -> p.right(-0.15f, 0f, 0.95f).left(-0.15f, 0f, -0.95f).legs(0.16f)),
+	/** Arms a little apart, inside an open suit. */
+	STEP_IN(1, (a, p) -> p.right(0f, 0f, 0.3f).left(0f, 0f, -0.3f).legs(0.07f)),
 	/** The suit is complete: fists down, chest out. */
 	READY(14, (a, p) -> p.right(a < 6 ? -0.5f : 0.12f, 0f, 0.22f).left(a < 6 ? -0.5f : 0.12f, 0f, -0.22f).legs(0.1f).lean(a < 6 ? 6f : -5f)),
 	/** Throws a line, then draws it in with both hands. */
@@ -70,6 +74,13 @@ public enum Gesture {
 	HEAD_DOWN(1, (a, p) -> p.right(-0.25f, 0f, 0.05f).left(-2.7f, 0f, -0.25f).legs(0.3f)),
 	/** On a wall: one hand after the other. */
 	CRAWL(1, (a, p) -> p.right(-2.5f + 0.5f * (float) Math.sin(a * 0.45), 0f, 0.35f).left(-2.5f - 0.5f * (float) Math.sin(a * 0.45), 0f, -0.35f).legs(0.3f)),
+	/** One hand held out towards what it carries. */
+	LIFTING(1, (a, p) -> p.right(-1.57f, -0.1f, 0f).left(-0.2f, 0f, -0.35f).legs(0.12f).aim()),
+	/** Nanites run over the body: chest offered, hands open. */
+	FLOW(1, (a, p) -> p.right(0.12f, 0f, 0.42f).left(0.12f, 0f, -0.42f).legs(0.1f).lean(-5f)),
+	/** Forearm across the body, shield outwards. */
+	GUARD(1, (a, p) -> p.right(-1.35f, -1.15f, 0f).legs(0.12f).lean(8f).aim()),
+	SLASH(9, (a, p) -> p.right(a < 2 ? -2.3f : -1.0f, a < 2 ? 0.7f : -1.0f, 0f).lean(8f)),
 	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f));
 
 	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
@@ -165,6 +176,14 @@ public enum Gesture {
 		put(RELEASE, PantherAbilities.BURST);
 		put(LEAP, PantherAbilities.POUNCE);
 		put(TEMPLE, PantherAbilities.SIGHT);
+		put(TEMPLE, Phase3SuitWeapons.ANALYSIS);
+		put(LIFTING, Phase3SuitWeapons.RESCUE);
+		put(SLASH, NanoSuit.Weapon.BLADE.id);
+		put(GUARD, NanoSuit.Weapon.SHIELD.id);
+		put(POINT, NanoSuit.Weapon.CANNON.id);
+		put(SMASH, NanoSuit.Weapon.HAMMER.id);
+		put(CALL, NanoSuit.SWITCH);
+		put(CHEST, NanoSuit.REPAIR);
 		put(POINT, SpiderAbilities.SHOT);
 		put(PULLING, SpiderAbilities.PULL);
 		put(HANG, SpiderAbilities.SWING);

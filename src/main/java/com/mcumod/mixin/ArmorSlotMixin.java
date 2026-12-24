@@ -20,6 +20,6 @@ public abstract class ArmorSlotMixin {
 
 	@Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
 	private void mcu$onlyFromOrbit(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-		if (stack.getItem() instanceof MarkSuitPieceItem piece && piece.suit().isOrbital()) cir.setReturnValue(false);
+		if (stack.getItem() instanceof MarkSuitPieceItem piece && piece.suit().isCarrierOnly()) cir.setReturnValue(false);
 	}
 }
