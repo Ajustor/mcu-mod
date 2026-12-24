@@ -215,6 +215,7 @@
   "message.mcu.carrier_busy": "Take off your suit at the gantry first",
   "message.mcu.carrier_coming": "The suit is still on its way",
   "message.mcu.carrier_empty": "Empty: put its pieces in your inventory, then use it",
+  "message.mcu.carrier_layers": "Take off the suit you are wearing first",
   "message.mcu.carrier_mark43": "The Hulkbuster goes over a complete Mark XLIII",
   "message.mcu.carrier_reactor": "It takes an arc reactor to power this suit",
   "message.mcu.cast.locked": "Skill not learned yet",

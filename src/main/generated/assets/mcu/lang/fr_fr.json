@@ -215,6 +215,7 @@
   "message.mcu.carrier_busy": "Retirez d'abord votre armure au portique",
   "message.mcu.carrier_coming": "L'armure est encore en train d'arriver",
   "message.mcu.carrier_empty": "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le",
+  "message.mcu.carrier_layers": "Retirez d'abord l'armure que vous portez",
   "message.mcu.carrier_mark43": "La Hulkbuster s'enfile par-dessus une Mark XLIII complète",
   "message.mcu.carrier_reactor": "Il faut un réacteur Arc pour alimenter cette armure",
   "message.mcu.cast.locked": "Compétence pas encore apprise",

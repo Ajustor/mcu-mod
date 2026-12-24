@@ -83,6 +83,7 @@ public class SuitCarrierItem extends Item {
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return refuse(player, "message.mcu.carrier_busy");
 		}
+		if (UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
 		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
 		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);

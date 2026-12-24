@@ -325,6 +325,7 @@ final class McuTranslations {
 		add("message.mcu.no_suit", "No suit answers", "Aucune armure ne répond");
 		add("message.mcu.no_carrier", "You no longer have what this suit is stored in", "Vous n'avez plus de quoi ranger cette armure");
 		add("message.mcu.carrier_reactor", "It takes an arc reactor to power this suit", "Il faut un réacteur Arc pour alimenter cette armure");
+		add("message.mcu.carrier_layers", "Take off the suit you are wearing first", "Retirez d'abord l'armure que vous portez");
 		add("message.mcu.carrier_busy", "Take off your suit at the gantry first", "Retirez d'abord votre armure au portique");
 		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");
 	}

@@ -117,7 +117,7 @@ public final class McuAttachments {
 			b -> b.persistent(GearContents.CODEC).copyOnDeath()
 					.syncWith(GearContents.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
 
-	/** What the Hulkbuster was put on over, by piece. It takes no room in the inventory. Saved, server-only. */
+	/** What a suitcase suit, a pod suit or the Hulkbuster was put on over, by piece. It takes no room in the inventory. Saved, server-only. */
 	public static final AttachmentType<GearContents> UNDER_SUIT = AttachmentRegistry.create(McuMod.id("under_suit"),
 			b -> b.persistent(GearContents.CODEC).copyOnDeath());
 

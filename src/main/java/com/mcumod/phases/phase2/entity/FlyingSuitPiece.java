@@ -2,8 +2,6 @@ package com.mcumod.phases.phase2.entity;
 
 import net.minecraft.server.level.ServerPlayer;
 import com.mcumod.phases.phase2.ability.UnderSuit;
-import com.mcumod.phases.phase2.item.Phase2Suits;
-import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.core.suit.SuitPiece;
 import net.minecraft.util.Prediction;
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
@@ -146,7 +144,7 @@ public class FlyingSuitPiece extends Entity {
 			SuitPiece piece = stack.getItem() instanceof MarkSuitPieceItem item ? item.piece() : SuitPiece.CHEST;
 			ItemStack joined = SuitParts.join(before, stack);
 			target.setItemSlot(slot(), joined.isEmpty() ? stack : joined);
-			boolean over = stack.is(Phase1Items.piece(Phase2Suits.HULKBUSTER, piece)) && !before.is(stack.getItem());
+			boolean over = UnderSuit.goesOver(stack) && !before.is(stack.getItem());
 			stack = joined.isEmpty() ? before : ItemStack.EMPTY;
 			if (over && !stack.isEmpty() && UnderSuit.keep((ServerPlayer) target, piece, stack)) stack = ItemStack.EMPTY;
 		}

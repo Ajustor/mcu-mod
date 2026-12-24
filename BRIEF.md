@@ -149,7 +149,7 @@ La `v1.0` valide **la boucle cœur** en solo et sur serveur privé 2 joueurs (le
 - **Équilibre de saturation** : désaturer légèrement les aplats de base (16x/32x) pour garder l'intégration Minecraft, et réserver les hautes valeurs/luminosités aux calques émissifs (`_emissive.png`) et particules.
 - **Cohérence inter-phases** : centraliser les palettes de référence dans un document/JSON du dépôt pour que les textures Blockbench, le HUD et l'éclairage dynamique restent alignés.
 
-## 11. Ce que j'attends de toi (Agent Claude)
+## 11. Ce que j'attends de toi
 1. **Audit initial de la cible 26.3** : lister les points de vigilance / inconnues de la version Fabric 26.3 (y compris faisabilité/compatibilité d'un rendu type *Immersive Portals* et shaders) et proposer un plan de vérification avant de figer le `build.gradle`.
 2. **Blueprint de dépôt** : arborescence complète, classes clés (`AbilityId`, `ResourcePool`, `CastPipeline`, `SuitController`, `SuitEquipMode`, `ArmorGantryBlockEntity`, `ArcReactorLayerRenderer`, `PortalLink` / `SlingPortalRenderer`, `MirrorDimensionManager`, `ModPhases`), protocole réseau et stratégie de sauvegarde.
 3. **Squelette de code initial** : classes d'exemple propres et commentées (enregistrement modulaire par phase + exemple d'ability avec cooldown passant par `CastPipeline` + squelette de layer joueur pour le réacteur Arc + machine à états de la station d'enfilage).

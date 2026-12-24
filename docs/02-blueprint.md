@@ -21,7 +21,7 @@ mcu-mod/
 │   ├── 02-blueprint.md             ce document
 │   ├── 03-blockbench-datagen-checklist.md
 │   ├── palette.json                charte couleurs MCU (source unique)
-│   └── superpowers/plans/…         plan d'implémentation
+│   └── plans/…                     plan d'implémentation
 ├── tools/                          générateurs Python : textures, modèles 3D, icônes, worldgen, butins
 └── src/
     ├── main/java/com/mcumod/
@@ -133,6 +133,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - **Costumes** (`Costumes`) : Captain America, armure asgardienne (Thor), robes mystiques (Doctor Strange), combinaison du S.H.I.E.L.D. Dessinés comme les armures (`gen_suit_models.py`), mais sans pouvoir : `SuitDefinition.isPowered()` est faux, donc ni réacteur, ni étincelles à l'enfilage, ni vol. La cape de lévitation va aussi dans la case « Dos » de l'équipement (`CLOAKED`, dessinée par `CloakLayer`), pour se porter par-dessus la tunique.
 - **Hulk** : muscles dans `suit_models/hulk.json`, dessinés par `HulkLayer` sur la peau verte. La transformation suit une seule courbe, `HulkAbilities.bulk` (trois poussées en 34 ticks, retour en 24) : le serveur en tire la taille, le client la peau, les muscles, le geste (`TRANSFORM`, `CALM`) et les effets (`HulkFx`). `BodyAnim` la déclenche en voyant `transformed` changer, quelle qu'en soit la cause.
 - **Casque** : la touche U (`ToggleHelmetPayload`, `SuitTraits.toggleHelmet`) ouvre ou ferme celui de toute armure ou costume du mod, sans le retirer. Ouvert, il ne protège plus ; un autre casque arrive toujours fermé. La Hulkbuster s'ouvre d'un coup sur le visage, son casque et celui de la Mark 43 ensemble.
+- **Par-dessus** (`UnderSuit`) : la Mark V, la Mark VII et la Hulkbuster se ferment sur ce qui est déjà porté. Rien ne passe par l'inventaire ; chaque pièce du dessous revient quand celle du dessus s'en va. Une seule couche à la fois.
 - **Points de vie en plus** (`HeroHealth`), armure complète : prototype 4, Mark I 10, II 12, III et IV 14, V 8, VI 16, VII à IX 18, X 20, 42 16, 43 20, Hulkbuster 40. Chaque pièce en donne sa part : plastron 40 %, jambes 25 %, casque 20 %, bottes 15 %. Les pouvoirs de Thor donnent 20, marteau en main ou non ; avec une armure, le meilleur des deux compte. La barre garde sa proportion quand elle change, et survit à une déconnexion.
 - Avant la Mark VII, tirer des paumes en vol fait reculer (`IronManAbilities.recoil`).
 - `HeavyMissile` : roquette, missile de poignet, grenade, antibunker. Aucun n'abîme les blocs.

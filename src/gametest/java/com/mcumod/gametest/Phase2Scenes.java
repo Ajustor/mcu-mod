@@ -1157,6 +1157,9 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(10);
 		use();
 		check(id + ": pieces go into their carrier", stored(suit) == 0 && loaded() == 4);
+		server(p -> {
+			for (int i = 0; i < 36; i++) if (p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+		});
 		ctx.waitTicks(90);
 		shot(prefix + "a_" + id + "_carried");
 		use();
@@ -1167,7 +1170,7 @@ final class Phase2Scenes extends HeroScenes {
 		for (int i = 0; i < 100 && !wears(suit); i++) ctx.waitTicks(1);
 		check(id + ": worn", wears(suit));
 		check(id + ": with its wear and enchantments", worn(suit));
-		check(id + ": the hat was given back", test(p -> p.getInventory().contains(new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET))));
+		check(id + ": the hat stays underneath, and nothing moves in a full inventory", under() == 1 && cobblestone() == 35 * 64 && onGround().equals("[]"));
 		ctx.waitTicks(90);
 		check(id + ": nothing left behind", count(Phase2Entities.SUIT_CARRIER) == 0 && count(Phase2Entities.FLYING_SUIT_PIECE) == 0);
 		shot(prefix + "c_" + id + "_worn");
@@ -1176,6 +1179,7 @@ final class Phase2Scenes extends HeroScenes {
 		tap(InputConstants.KEY_B, 14);
 		shot(prefix + "d_" + id + "_put_away");
 		check(id + ": put away with the key", !wears(suit) && stored(suit) == 0 && loaded() == 4);
+		check(id + ": the hat is on again", under() == 0 && onGround().equals("[]") && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(net.minecraft.world.item.Items.LEATHER_HELMET)));
 		ctx.waitTicks(90);
 		refill();
 		tap(InputConstants.KEY_B, 3);
