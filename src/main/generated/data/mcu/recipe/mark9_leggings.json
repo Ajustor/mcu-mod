@@ -5,12 +5,12 @@
     "E": "mcu:repulsor_emitter",
     "G": "minecraft:gold_ingot",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark8_leggings"
+    "P": "minecraft:diamond_leggings"
   },
   "pattern": [
     "GEG",
     "MPM",
-    "G G"
+    "GEG"
   ],
   "result": {
     "id": "mcu:mark9_leggings"

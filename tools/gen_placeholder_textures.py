@@ -60,6 +60,15 @@ def ring(core, frame):
     return px
 
 
+def arm_plate(x, y):
+    """Pale machined metal: a darker rim, a seam, rivets in the corners. The renderer tints it."""
+    if x in (0, 15) or y in (0, 15):
+        return rgba("#8E959E")
+    if (x in (2, 13) and y in (2, 13)) or x == 7:
+        return rgba("#A2A9B2")
+    return rgba("#E3E8EE" if y < 5 else "#D2D8DF")
+
+
 def main():
     cyan, frame = rgba(IM["arc_core"]), rgba(IM["titanium"])
     write_png(ASSETS / "item" / "arc_reactor.png", 16, 16, ring(cyan, frame))
@@ -68,7 +77,7 @@ def main():
     g = PAL["gantry"]
     write_png(ASSETS / "block" / "armor_gantry.png", 16, 16,
               lambda x, y: rgba(g["status_cyan"]) if (y == 7 and 3 <= x <= 12) else shaded(rgba(g["titanium"]), rgba(g["titanium_shade"]))(x, y, 16, 16))
-    write_png(ASSETS / "block" / "p1_armor_gantry_arm.png", 16, 16, lambda x, y: shaded(rgba(g["titanium"]), rgba(g["titanium_shade"]))(x, y, 16, 16))
+    write_png(ASSETS / "block" / "p1_armor_gantry_arm.png", 16, 16, arm_plate)
     # emissive light texture is white: the renderer tints it (cyan idle / amber running)
     write_png(ASSETS / "block" / "p1_armor_gantry_emissive.png", 16, 16, lambda x, y: (255, 255, 255, 255))
     print("placeholder textures written to", ASSETS)

@@ -18,6 +18,9 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -248,6 +251,64 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		} else {
 			suit.empty(suit.models.get(slot), pose, collector, light);
 		}
+	}
+
+	/** A piece on its way from the gantry's rack to the wearer, plate by plate. Origin: the middle of the platform. */
+	static void renderPlates(ItemStack stack, SuitPiece piece, float part, ArmorGantryRenderState state, PoseStack pose, SubmitNodeCollector collector) {
+		SuitArmorRenderer suit = of(stack);
+		HumanoidModel<HumanoidRenderState> model = suit == null ? null : suit.models.get(ArmorGantryBlockEntity.slotOf(piece));
+		if (model == null) return;
+		float[] l = state.limbs;
+		suit.plates(model.head, GantryArms.Limb.HEAD, 0, l[0], l[1], 0f, piece, part, state, pose, collector);
+		suit.plates(model.body, GantryArms.Limb.BODY, 0, 0f, 0f, 0f, piece, part, state, pose, collector);
+		suit.plates(model.rightArm, GantryArms.Limb.ARMS, -1, l[2], l[3], l[4], piece, part, state, pose, collector);
+		suit.plates(model.leftArm, GantryArms.Limb.ARMS, 1, l[5], l[6], l[7], piece, part, state, pose, collector);
+		suit.plates(model.rightLeg, GantryArms.Limb.LEGS, 0, 0f, 0f, l[8], piece, part, state, pose, collector);
+		suit.plates(model.leftLeg, GantryArms.Limb.LEGS, 0, 0f, 0f, -l[8], piece, part, state, pose, collector);
+	}
+
+	/** @param side of the arm: its boxes are not centred on the shoulder */
+	private void plates(ModelPart limb, GantryArms.Limb which, int side, float xRot, float yRot, float zRot, SuitPiece piece, float part,
+			ArmorGantryRenderState state, PoseStack pose, SubmitNodeCollector collector) {
+		int trip = GantryArms.tripOf(piece.ordinal(), which), count = 0;
+		while (limb.hasChild("box" + count)) count++;
+		if (trip < 0 || count == 0) return;
+		float fitted = GantryArms.fitted(piece.ordinal(), trip, part) * (1f - state.giveUp);
+		pose.pushPose();
+		pose.translate(state.wearer.x * fitted, state.wearer.y * fitted, Mth.lerp(fitted, GantryArms.RACK_Z, state.wearer.z));
+		pose.rotateDegrees(Axis.YP, Mth.wrapDegrees(state.wearerYaw) * fitted);
+		float size = Mth.lerp(fitted, 1f, state.wearerSize);
+		pose.scale(-size, -size, size);
+		pose.translate(0f, -1.501f, 0f);
+		PartPose joint = limb.getInitialPose(); // the part itself keeps the pose of whoever was drawn last
+		pose.translate(joint.x() / 16f, joint.y() / 16f, joint.z() / 16f);
+		pose.rotate(new Quaternionf().rotationZYX(zRot * fitted, yRot * fitted, xRot * fitted));
+		for (int i = 0; i < count; i++) {
+			ModelPart box = limb.getChild("box" + i);
+			float shut = GantryArms.shut(piece.ordinal(), trip, part, i, count), open = fitted * (1f - shut) * (state.ownEyes ? 0.4f : 1f);
+			// Through the wearer's eyes, the face plates come down but nothing stays in front of them.
+			if (state.ownEyes && which == GantryArms.Limb.HEAD && (i == 0 || fitted < 1f || shut >= 1f)) continue;
+			pose.pushPose();
+			if (open > 0f) {
+				PartPose at = box.getInitialPose();
+				float x = at.x() / 16f, y = at.y() / 16f, z = at.z() / 16f, outX = x - side / 16f, outZ = z, far = (float) Math.sqrt(outX * outX + outZ * outZ);
+				if (far > 0.04f) { // straight out of the body, turned like a shutter
+					pose.translate(outX / far * 0.3f * open, (i % 3 - 1) * 0.07f * open, outZ / far * 0.3f * open);
+					pose.rotateAround(new Quaternionf().rotationAxis(0.9f * open, outZ / far, 0f, -outX / far), x, y, z);
+				} else { // the shell
+					pose.translate(x, y, z);
+					float loose = 1f + 0.3f * open;
+					pose.scale(loose, 1f, loose);
+					pose.translate(-x, -y, -z);
+				}
+			}
+			float hot = shut > 0f && fitted >= 1f ? Mth.clamp(1.6f - 1.6f * GantryArms.shut(piece.ordinal(), trip, part - 0.09f, i, count), 0f, 1f) : 0f;
+			int overlay = hot > 0f ? flash(hot * 0.8f) : OverlayTexture.NO_OVERLAY;
+			collector.submitModelPart(box, pose, RenderTypes.entityCutout(texture), state.lightCoords, overlay, null);
+			if (!veins) collector.order(1).submitModelPart(box, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+			pose.popPose();
+		}
+		pose.popPose();
 	}
 
 	private void empty(HumanoidModel<HumanoidRenderState> model, PoseStack pose, SubmitNodeCollector collector, int light) {

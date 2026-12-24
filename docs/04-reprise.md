@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 24 décembre 2026, version **1.0.0-alpha.13**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 24 décembre 2026, version **1.0.0-alpha.15**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -13,6 +13,8 @@
 | Phase 1 et Phase 2 | faites |
 | Phase 3 : Black Panther, Spider-Man, Ant-Man, Mark 46/47/50, Stormbreaker, Bifrost | faits |
 | Asgard | fait (alpha.13) |
+| Portails à plat (sol, plafond), minage à travers, « Dernier portail » | fait (alpha.14) |
+| Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15) |
 | **Nidavellir** | **à faire, prochaine étape** |
 | **Gant de l'Infini** | à faire, ensuite |
 | Séance de finitions | à faire ensemble, une fois la phase terminée |
@@ -54,6 +56,7 @@ Ruines et faible gravité.
 - **Portails** : moteur maison ; ils ne s'ouvrent que quand l'autre côté est prêt, et **jamais de refus par manque de place**.
 - **Dimension Miroir** : un monde parallèle durable, où l'on peut avoir une base et se cacher.
 - **Capacités maintenues** : elles durent tant que la touche est tenue et que l'énergie suffit.
+- **Recettes des armures** : aucune ne demande une armure précédente ; seuls les réacteurs s'enchaînent.
 - **Armures** : celles qui s'ouvrent dans les films s'ouvrent vraiment pour laisser entrer et sortir.
 - **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.

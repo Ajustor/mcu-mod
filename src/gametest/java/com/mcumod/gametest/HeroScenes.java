@@ -693,13 +693,16 @@ class HeroScenes {
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {
+		long seed = sp.getServer().computeOnServer(s -> s.overworld().getSeed());
+		McuMod.LOGGER.info("[check] seed {}", seed);
 		for (int i = 0; i < RUINS.length; i++) {
 			String name = RUINS[i];
 			Block mark = MARKS[i];
 			java.util.Set<BlockPos> seen = new java.util.HashSet<>();
 			int missing = 0;
-			for (int j = 0; j < 12; j++) {
-				BlockPos from = BlockPos.containing(Math.cos(j * 0.524) * 5000, 0, Math.sin(j * 0.524) * 5000);
+			for (int j = 0; j < 24; j++) {
+				int away = j < 12 ? 5000 : 9000;
+				BlockPos from = BlockPos.containing(Math.cos(j * 0.524) * away, 0, Math.sin(j * 0.524) * away);
 				String wrong = sp.getServer().computeOnServer(s -> {
 					var level = s.overworld();
 					var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)

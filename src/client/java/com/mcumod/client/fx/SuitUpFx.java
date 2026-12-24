@@ -2,6 +2,7 @@ package com.mcumod.client.fx;
 
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.suit.SuitPiece;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -32,7 +33,9 @@ public final class SuitUpFx {
 
 	public static void clamp(ClientLevel level, Player player, Vec3 at) {
 		burst(level, at, 12, player.getScale() * 0.4);
-		for (int i = 0; i < 3; i++) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, level.getRandom().nextGaussian() * 0.05, 0.03, level.getRandom().nextGaussian() * 0.05);
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean inOwnEyes = player == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson() && at.distanceTo(player.getEyePosition()) < 0.5;
+		for (int i = 0; i < 3 && !inOwnEyes; i++) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, level.getRandom().nextGaussian() * 0.05, 0.03, level.getRandom().nextGaussian() * 0.05);
 		DynamicLights.flash(at, 11, 5);
 	}
 

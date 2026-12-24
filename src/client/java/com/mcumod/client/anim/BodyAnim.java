@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.fx.GantryFx;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.client.fx.NanoFx;
 import com.mcumod.phases.phase3.ability.NanoSuit;
@@ -112,6 +113,7 @@ public final class BodyAnim {
 			for (Entity e : level.entitiesForRendering()) {
 				if (e instanceof FlyingSuitPiece piece && piece.wearerId() >= 0) awaiting.add(piece.wearerId());
 			}
+			for (Player player : level.players()) if (GantryFx.tick(level, player)) awaiting.add(player.getId());
 			for (Player player : level.players()) of(player).tick(level, player, awaiting.contains(player.getId()));
 		});
 	}
@@ -367,8 +369,12 @@ public final class BodyAnim {
 			}
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
 			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
-				clamped[i] = time;
 				closed = true;
+				if (GantryFx.isHandled(level, player)) {
+					SuitUpFx.release(level, player, piece);
+					continue;
+				}
+				clamped[i] = time;
 				SuitUpFx.clamp(level, player, piece);
 			} else if (old instanceof MarkSuitPieceItem off && off.suit().isPowered()) {
 				SuitUpFx.release(level, player, piece);
@@ -405,6 +411,19 @@ public final class BodyAnim {
 		float[] parts = new float[anim.parted.length];
 		for (int i = 0; i < parts.length; i++) parts[i] = Mth.clamp((time - anim.parted[i] + partial) / CLAMP, 0f, 1f);
 		return new Frame(pose, clamp, parts);
+	}
+
+	/** Limbs of somebody standing still, in radians: head x, y; right arm x, y, z; left arm x, y, z; legs apart. */
+	public static float[] standing(Player player, float partial) {
+		float[] p = frame(player, partial).pose, out = new float[9];
+		out[0] = player.getXRot(partial) * Mth.DEG_TO_RAD;
+		out[1] = Mth.wrapDegrees(Mth.rotLerp(partial, player.yHeadRotO, player.yHeadRot) - Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot)) * Mth.DEG_TO_RAD;
+		for (int i = 0; i < 3; i++) {
+			out[2 + i] = p[RX + i] * p[RIGHT];
+			out[5 + i] = p[LX + i] * p[LEFT];
+		}
+		out[8] = p[LEGS];
+		return out;
 	}
 
 	/** How far that piece has closed, 0 to 1. For one's own first person arm. */

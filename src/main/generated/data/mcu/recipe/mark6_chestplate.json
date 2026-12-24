@@ -5,12 +5,12 @@
     "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark4_chestplate"
+    "P": "minecraft:iron_chestplate"
   },
   "pattern": [
-    " E ",
+    "MEM",
     "DPD",
-    " M "
+    "MMM"
   ],
   "result": {
     "id": "mcu:mark6_chestplate"

@@ -41,7 +41,7 @@ src/main/generated/                     ← datagen uniquement, versionné
     data/minecraft/tags/block/{mineable/pickaxe,needs_iron_tool}.json
 ```
 
-Datagen couvre : **modèles** (items + bloc), **blockstates**, **recettes** (dont Mark II/III ← prototype), **tags** (réparation par suit, outil de minage), **loot** (station), **lang fr_fr + en_us**. Les fichiers `equipment/*.json` sont écrits à la main (format vérifié contre `minecraft:iron`).
+Datagen couvre : **modèles** (items + bloc), **blockstates**, **recettes**, **tags** (réparation par suit, outil de minage), **loot** (station), **lang fr_fr + en_us**. Les fichiers `equipment/*.json` sont écrits à la main (format vérifié contre `minecraft:iron`).
 
 Règle : toute nouvelle clé de traduction est ajoutée dans `McuTranslations` (anglais et français sur la même ligne).
 

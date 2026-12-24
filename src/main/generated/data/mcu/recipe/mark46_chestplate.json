@@ -4,7 +4,7 @@
   "key": {
     "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
-    "P": "mcu:mark43_chestplate",
+    "P": "minecraft:diamond_chestplate",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [

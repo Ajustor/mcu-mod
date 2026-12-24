@@ -35,14 +35,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * Phase 1 progression, in film order. Mjolnir and the Tesseract are found, never crafted.
- * <pre>
- *   palladium ──► arc reactor, repulsor emitter ──► prototype rig ──► consumed by Mark II and Mark III
- *   iron blocks + flint and steel + gunpowder ──► Mark I (a cave, a box of scraps)
- *   titanium ──► Mark II;  gold + titanium ──► alloy ──► Mark III ──► Mark IV ──► Mark VI ──► Mark VII + bracelets
- *   titanium + pistons ──► Mark V + its suitcase
- *   vibranium ──► shield;  serum ──► gamma serum
- * </pre>
+ * No suit asks for another one: whoever has the materials builds the one they want, the later ones being dearer.
+ * Reactors do grow out of each other. Mjolnir and the Tesseract are found, never crafted.
  */
 public class McuRecipeProvider extends FabricRecipeProvider {
 
@@ -128,29 +122,25 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				piece(Phase1Suits.MARK_I, SuitPiece.BOOTS, iron, b -> b.pattern("M M").pattern("BGB")
 						.define('B', Items.IRON_BLOCK).define('M', iron).define('G', Items.GUNPOWDER));
 
-				stark(Phase1Suits.MARK_II, Phase1Items.TITANIUM_INGOT, Items.REDSTONE, protoChest, protoBoots);
-				stark(Phase1Suits.MARK_III, Phase1Items.GOLD_TITANIUM_INGOT, Items.DYE.pick(DyeColor.RED), protoChest, protoBoots);
+				stark(Phase1Suits.MARK_II, Phase1Items.TITANIUM_INGOT, Items.REDSTONE);
+				stark(Phase1Suits.MARK_III, Phase1Items.GOLD_TITANIUM_INGOT, Items.DYE.pick(DyeColor.RED));
 
-				// Each successor is the suit before it, rebuilt.
+				// Any suit can be built without the ones before it: plates and circuits around an ordinary piece of armour.
 				Item gold = Phase1Items.GOLD_TITANIUM_INGOT, repulsor = Phase1Items.REPULSOR_EMITTER;
 				for (SuitPiece piece : SuitPiece.values()) {
-					Item three = Phase1Items.piece(Phase1Suits.MARK_III, piece), four = Phase1Items.piece(Phase1Suits.MARK_IV, piece), six = Phase1Items.piece(Phase1Suits.MARK_VI, piece);
-					piece(Phase1Suits.MARK_IV, piece, three, b -> b.pattern(" M ").pattern("QPQ").pattern(" M ")
-							.define('M', gold).define('Q', Items.QUARTZ).define('P', three));
-					piece(Phase1Suits.MARK_VI, piece, four, b -> b.pattern(" E ").pattern("DPD").pattern(" M ")
-							.define('M', gold).define('E', repulsor).define('D', Items.DIAMOND).define('P', four));
-					piece(Phase1Suits.MARK_VII, piece, six, b -> b.pattern("MEM").pattern(" P ").pattern("MEM")
-							.define('M', gold).define('E', repulsor).define('P', six));
-				}
-				for (SuitPiece piece : SuitPiece.values()) {
-					Item seven = Phase1Items.piece(Phase1Suits.MARK_VII, piece), eight = Phase1Items.piece(Phase1Suits.MARK_VIII, piece),
-							nine = Phase1Items.piece(Phase1Suits.MARK_IX, piece);
-					piece(Phase1Suits.MARK_VIII, piece, seven, b -> b.pattern(" C ").pattern("TPT").pattern(" M ")
-							.define('M', gold).define('C', Items.COMPARATOR).define('T', Phase1Items.TITANIUM_INGOT).define('P', seven));
-					piece(Phase1Suits.MARK_IX, piece, eight, b -> b.pattern("GEG").pattern("MPM").pattern("G G")
-							.define('M', gold).define('E', repulsor).define('G', Items.GOLD_INGOT).define('P', eight));
-					piece(Phase1Suits.MARK_X, piece, nine, b -> b.pattern("TDT").pattern("MPM").pattern("TDT")
-							.define('M', gold).define('D', Items.DIAMOND).define('T', Phase1Items.TITANIUM_INGOT).define('P', nine));
+					Item plain = armour(piece, false), strong = armour(piece, true);
+					piece(Phase1Suits.MARK_IV, piece, gold, b -> b.pattern("MQM").pattern("QPQ").pattern("MQM")
+							.define('M', gold).define('Q', Items.QUARTZ).define('P', plain));
+					piece(Phase1Suits.MARK_VI, piece, gold, b -> b.pattern("MEM").pattern("DPD").pattern("MMM")
+							.define('M', gold).define('E', repulsor).define('D', Items.DIAMOND).define('P', plain));
+					piece(Phase1Suits.MARK_VII, piece, gold, b -> b.pattern("MEM").pattern("TPT").pattern("MEM")
+							.define('M', gold).define('E', repulsor).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
+					piece(Phase1Suits.MARK_VIII, piece, gold, b -> b.pattern("MCM").pattern("TPT").pattern("MCM")
+							.define('M', gold).define('C', Items.COMPARATOR).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
+					piece(Phase1Suits.MARK_IX, piece, gold, b -> b.pattern("GEG").pattern("MPM").pattern("GEG")
+							.define('M', gold).define('E', repulsor).define('G', Items.GOLD_INGOT).define('P', strong));
+					piece(Phase1Suits.MARK_X, piece, gold, b -> b.pattern("TDT").pattern("MPM").pattern("TDT")
+							.define('M', gold).define('D', Items.DIAMOND).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 				}
 				// Mark V: thin plates and hinges, folded in a suitcase.
 				Item titanium = Phase1Items.TITANIUM_INGOT, hinge = Items.PISTON;
@@ -191,41 +181,31 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('M', alloy).define('E', emitter).define('C', Items.COMPARATOR));
 				piece(Phase2Suits.MARK_42, SuitPiece.BOOTS, emitter, b -> b.pattern("MCM").pattern("E E")
 						.define('M', alloy).define('E', emitter).define('C', Items.COMPARATOR));
-				// Mark 43: the Mark 42 rebuilt sturdier, with a mind of its own.
 				for (SuitPiece piece : SuitPiece.values()) {
-					Item before = Phase1Items.piece(Phase2Suits.MARK_42, piece);
-					piece(Phase2Suits.MARK_43, piece, before, b -> b.pattern("RMR").pattern("DPD").pattern("RMR")
-							.define('R', Items.DYE.pick(DyeColor.RED)).define('M', alloy).define('D', Items.DIAMOND).define('P', before));
-				}
-
-				// Marks 46 and 47: each rebuilt from the one before.
-				for (SuitPiece piece : SuitPiece.values()) {
-					Item mark43 = Phase1Items.piece(Phase2Suits.MARK_43, piece), mark46 = Phase1Items.piece(Phase3Suits.MARK_46, piece);
-					piece(Phase3Suits.MARK_46, piece, mark43, b -> b.pattern("TET").pattern("DPD").pattern("TET")
-							.define('T', Phase1Items.TITANIUM_INGOT).define('E', emitter).define('D', Items.DIAMOND).define('P', mark43));
-					piece(Phase3Suits.MARK_47, piece, mark46, b -> b.pattern("MGM").pattern("EPE").pattern("MVM")
-							.define('M', alloy).define('G', Items.GOLD_BLOCK).define('E', emitter).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', mark46));
-				}
-
-				// Mark 50: nanites instead of plates, in a housing of their own.
-				for (SuitPiece piece : SuitPiece.values()) {
-					Item mark47 = Phase1Items.piece(Phase3Suits.MARK_47, piece);
-					piece(Phase3Suits.MARK_50, piece, mark47, b -> b.pattern("VDV").pattern("EPE").pattern("DRD")
-							.define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND).define('E', emitter).define('R', Items.REDSTONE_BLOCK).define('P', mark47));
+					Item strong = armour(piece, true);
+					// Mark 43: sturdier, with a mind of its own.
+					piece(Phase2Suits.MARK_43, piece, alloy, b -> b.pattern("RMR").pattern("DPD").pattern("MEM")
+							.define('R', Items.DYE.pick(DyeColor.RED)).define('M', alloy).define('D', Items.DIAMOND).define('E', emitter).define('P', strong));
+					piece(Phase3Suits.MARK_46, piece, emitter, b -> b.pattern("TET").pattern("DPD").pattern("TET")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('E', emitter).define('D', Items.DIAMOND).define('P', strong));
+					piece(Phase3Suits.MARK_47, piece, alloy, b -> b.pattern("MGM").pattern("EPE").pattern("MVM")
+							.define('M', alloy).define('G', Items.GOLD_BLOCK).define('E', emitter).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', strong));
+					// Mark 50: nanites instead of plates, in a housing of their own.
+					piece(Phase3Suits.MARK_50, piece, Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("VDV").pattern("EPE").pattern("DRD")
+							.define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND).define('E', emitter).define('R', Items.REDSTONE_BLOCK).define('P', strong));
 				}
 				save(shaped(RecipeCategory.COMBAT, Phase3Items.NANO_HOUSING)
 						.pattern("MGM").pattern("VDV").pattern("MGM").define('M', alloy).define('G', Items.GLOWSTONE).define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND_BLOCK)
 						.unlockedBy("has_mark50", has(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))), "nano_housing");
 
 				// Mark 44: built to hold the Hulk. Blocks of iron, pistons and vibranium where it hurts.
-				Item under = Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST);
-				piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET, under, b -> b.pattern("BMB").pattern("MEM")
+				piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET, emitter, b -> b.pattern("BMB").pattern("MEM")
 						.define('B', Items.IRON_BLOCK).define('M', alloy).define('E', emitter));
-				piece(Phase2Suits.HULKBUSTER, SuitPiece.CHEST, under, b -> b.pattern("BVB").pattern("HEH").pattern("BMB")
+				piece(Phase2Suits.HULKBUSTER, SuitPiece.CHEST, emitter, b -> b.pattern("BVB").pattern("HEH").pattern("BMB")
 						.define('B', Items.IRON_BLOCK).define('V', Phase1Items.VIBRANIUM_INGOT).define('H', Items.PISTON).define('E', emitter).define('M', alloy));
-				piece(Phase2Suits.HULKBUSTER, SuitPiece.LEGS, under, b -> b.pattern("BMB").pattern("H H").pattern("B B")
+				piece(Phase2Suits.HULKBUSTER, SuitPiece.LEGS, emitter, b -> b.pattern("BMB").pattern("H H").pattern("B B")
 						.define('B', Items.IRON_BLOCK).define('M', alloy).define('H', Items.PISTON));
-				piece(Phase2Suits.HULKBUSTER, SuitPiece.BOOTS, under, b -> b.pattern("H H").pattern("BEB")
+				piece(Phase2Suits.HULKBUSTER, SuitPiece.BOOTS, emitter, b -> b.pattern("H H").pattern("BEB")
 						.define('B', Items.IRON_BLOCK).define('H', Items.PISTON).define('E', emitter));
 				save(shaped(RecipeCategory.COMBAT, Phase2Items.VERONICA_BEACON)
 						.pattern("TET").pattern("ROR").pattern("TPT").define('T', Phase1Items.TITANIUM_INGOT).define('E', emitter)
@@ -247,11 +227,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 
 				// What the others wear: tailored from leather, or from diamond for the armour of Asgard.
 				Item[] leather = {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS};
-				Item[] diamond = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
 				SuitPiece[] pieces = {SuitPiece.HELMET, SuitPiece.CHEST, SuitPiece.LEGS, SuitPiece.BOOTS};
 				Item blue = Items.DYE.pick(DyeColor.BLUE), red = Items.DYE.pick(DyeColor.RED), black = Items.DYE.pick(DyeColor.BLACK);
 				for (int i = 0; i < 4; i++) {
-					Item base = leather[i], strong = diamond[i];
+					Item base = leather[i], strong = armour(pieces[i], true);
 					piece(Costumes.CAPTAIN_AMERICA, pieces[i], Phase1Items.VIBRANIUM_SHIELD, b -> b.pattern(" T ").pattern("BPB").pattern("RWR")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('R', red).define('W', Items.DYE.pick(DyeColor.WHITE)));
 					piece(Costumes.ASGARDIAN, pieces[i], Phase1Items.MJOLNIR, b -> b.pattern("TAT").pattern("GPG").pattern(" R ")
@@ -319,12 +298,23 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.unlockedBy("has_vessel", has(Phase2Items.AETHER_VESSEL)).save(output, key("reality_stone"));
 			}
 
-			/** Mark II onwards: sheet metal {@code m}, accent {@code x}, and the prototype pieces built into chest and boots. */
-			private void stark(SuitDefinition suit, Item m, Item x, Item protoChest, Item protoBoots) {
+			/** Mark II onwards: sheet metal {@code m}, accent {@code x}, and emitters in chest and boots. */
+			private void stark(SuitDefinition suit, Item m, Item x) {
+				Item emitter = Phase1Items.REPULSOR_EMITTER;
 				piece(suit, SuitPiece.HELMET, m, b -> b.pattern("MXM").pattern("MLM").define('M', m).define('X', x).define('L', Items.GLASS_PANE));
-				piece(suit, SuitPiece.CHEST, protoChest, b -> b.pattern("M M").pattern("MPM").pattern("XMX").define('M', m).define('X', x).define('P', protoChest));
+				piece(suit, SuitPiece.CHEST, m, b -> b.pattern("M M").pattern("MPM").pattern("XMX").define('M', m).define('X', x).define('P', emitter));
 				piece(suit, SuitPiece.LEGS, m, b -> b.pattern("MMM").pattern("X X").pattern("M M").define('M', m).define('X', x));
-				piece(suit, SuitPiece.BOOTS, protoBoots, b -> b.pattern("MPM").pattern("X X").define('M', m).define('X', x).define('P', protoBoots));
+				piece(suit, SuitPiece.BOOTS, m, b -> b.pattern("MPM").pattern("X X").define('M', m).define('X', x).define('P', emitter));
+			}
+
+			/** The ordinary armour a suit is built around. */
+			private static Item armour(SuitPiece piece, boolean diamond) {
+				return switch (piece) {
+					case HELMET -> diamond ? Items.DIAMOND_HELMET : Items.IRON_HELMET;
+					case CHEST -> diamond ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE;
+					case LEGS -> diamond ? Items.DIAMOND_LEGGINGS : Items.IRON_LEGGINGS;
+					case BOOTS -> diamond ? Items.DIAMOND_BOOTS : Items.IRON_BOOTS;
+				};
 			}
 
 			private void piece(SuitDefinition suit, SuitPiece piece, Item unlock, UnaryOperator<ShapedRecipeBuilder> shape) {

@@ -1610,7 +1610,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(Phase1Items.SPENT_LASERS, true));
 		check("the station takes the suit off", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
 		for (int i = 0; i < 260 && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()); i++) ctx.waitTicks(1);
-		ctx.waitTicks(80);
+		ctx.waitTicks(130); // the chest leaves first, the arms still have the rest to take apart
 		check("and puts it back on", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
 		waitFor(Phase1Suits.MARK_VI);
 		ctx.waitTicks(40);

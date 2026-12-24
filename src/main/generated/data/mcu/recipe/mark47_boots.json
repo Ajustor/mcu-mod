@@ -5,7 +5,7 @@
     "E": "mcu:repulsor_emitter",
     "G": "minecraft:gold_block",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark46_boots",
+    "P": "minecraft:diamond_boots",
     "V": "mcu:vibranium_ingot"
   },
   "pattern": [

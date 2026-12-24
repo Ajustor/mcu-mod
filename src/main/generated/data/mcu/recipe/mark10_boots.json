@@ -4,7 +4,7 @@
   "key": {
     "D": "minecraft:diamond",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark9_boots",
+    "P": "minecraft:diamond_boots",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [

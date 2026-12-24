@@ -32,6 +32,21 @@ class GantrySequenceTest {
 		assertEquals(List.of(SuitPiece.HELMET, SuitPiece.CHEST, SuitPiece.LEGS, SuitPiece.BOOTS), runToEnd(seq));
 	}
 
+	/** Put on once the arms are done with it, taken off before they start. */
+	@Test
+	void aPieceIsOnTheRackWhileTheArmsHandleIt() {
+		GantrySequence on = new GantrySequence(), off = new GantrySequence();
+		on.start(GantrySequence.Phase.ASSEMBLING);
+		off.start(GantrySequence.Phase.DISASSEMBLING);
+		int first = 0, firstOff = 0;
+		for (int i = 1; i <= on.totalTicks(); i++) {
+			if (on.tick() == GantrySequence.Step.TRANSFER && first == 0) first = i;
+			if (off.tick() == GantrySequence.Step.TRANSFER && firstOff == 0) firstOff = i;
+		}
+		assertEquals(GantrySequence.LEAD_IN_TICKS + GantrySequence.TICKS_PER_PIECE, first);
+		assertEquals(GantrySequence.LEAD_IN_TICKS + 1, firstOff);
+	}
+
 	@Test
 	void cannotStartWhileRunningAndStopResets() {
 		GantrySequence seq = new GantrySequence();

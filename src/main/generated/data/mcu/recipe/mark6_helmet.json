@@ -5,12 +5,12 @@
     "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark4_helmet"
+    "P": "minecraft:iron_helmet"
   },
   "pattern": [
-    " E ",
+    "MEM",
     "DPD",
-    " M "
+    "MMM"
   ],
   "result": {
     "id": "mcu:mark6_helmet"

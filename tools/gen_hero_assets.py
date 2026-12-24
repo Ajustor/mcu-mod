@@ -180,18 +180,31 @@ def ores(metals=None):
                 "elements": [base, layer("#ore", deep)]})
 
 
+# A cast bar lying across the slot: bright top, its long side in shadow, the short end between the two.
+INGOT = ("................",
+         "................",
+         "................",
+         "..........oo....",
+         "........oohhoo..",
+         "......oohhllhloo",
+         "....oohhllllllso",
+         "..oohhllllllssdo",
+         ".ohhllllllssdddo",
+         "oehllllllssdddo.",
+         "oeeellllssddoo..",
+         "oeeeelssdddo....",
+         "oeeeeesddoo.....",
+         ".ooeeesdo.......",
+         "...oooo.........",
+         "................")
+
+
 def ingot(light, dark):
+    tones = {".": CLEAR, "o": shade(rgba(dark), 0.5), "h": shade(rgba(light), 1.3), "l": shade(rgba(light), 1.05),
+             "s": shade(rgba(dark), 1.3), "d": shade(rgba(dark), 0.95), "e": shade(rgba(dark), 1.12)}
+
     def px(x, y):
-        # slanted bar, vanilla-like proportions
-        u, v = x - 0.0, y + x * 0.35
-        if not (2 <= x <= 13 and 7.2 <= v <= 14.2):
-            return CLEAR
-        border = x in (2, 13) or v < 8.0 or v > 13.4
-        if border:
-            return shade(rgba(dark), 0.6)
-        if v < 10.2:
-            return shade(rgba(light), 1.12 if (x + y) % 5 else 1.25)
-        return shade(rgba(dark), 1.1 if v < 12 else 0.9)
+        return tones[INGOT[y][x]]
     return px
 
 

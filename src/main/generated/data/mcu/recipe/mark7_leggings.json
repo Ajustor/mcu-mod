@@ -4,11 +4,12 @@
   "key": {
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark6_leggings"
+    "P": "minecraft:diamond_leggings",
+    "T": "mcu:titanium_ingot"
   },
   "pattern": [
     "MEM",
-    " P ",
+    "TPT",
     "MEM"
   ],
   "result": {

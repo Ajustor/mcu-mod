@@ -3,13 +3,13 @@
   "category": "equipment",
   "key": {
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark3_helmet",
+    "P": "minecraft:iron_helmet",
     "Q": "minecraft:quartz"
   },
   "pattern": [
-    " M ",
+    "MQM",
     "QPQ",
-    " M "
+    "MQM"
   ],
   "result": {
     "id": "mcu:mark4_helmet"

@@ -1,10 +1,14 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.GantrySequence;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -19,12 +23,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Armor gantry renderer — placeholder geometry until the Blockbench model {@code p1_armor_gantry} lands.
- *
- * <p>Two mechanical arms hang from an overhead frame and travel down to the piece being fitted
- * (boots at the feet → helmet at head height), clamp, then go back up. Status light: cyan when idle and loaded,
- * amber while running. Animation is a pure function of (phase, time), so every client renders the same frame
- * from the same synced state (acceptance criterion 1).
+ * The frame of the armor gantry, the suit hanging behind it and the four arms that put it on (see {@link GantryArms}).
+ * Status light: cyan when idle and loaded, amber while running. The picture is a pure function of phase and time, so
+ * every client draws the same frame from the same synced state.
  */
 public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlockEntity, ArmorGantryRenderState> {
 
@@ -35,8 +36,6 @@ public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlock
 
 	private static final int CYAN = 0xFF5FE6FF;
 	private static final int AMBER = 0xFFFFB347;
-	/** Fitting height of each piece above the platform, in blocks (index = SuitPiece ordinal). */
-	private static final float[] PIECE_HEIGHT = {1.15f, 1.55f, 2.2f, 2.75f};
 	private static final float FRAME_TOP = 3.3f;
 
 	public ArmorGantryRenderer(BlockEntityRendererProvider.Context context) {
@@ -52,38 +51,56 @@ public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlock
 			Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(be, state, partialTick, cameraPos, crumbling);
 		GantrySequence seq = be.sequence();
-		state.phase = seq.phase();
-		state.time = seq.isRunning() ? Math.min(seq.ticks() + partialTick, seq.totalTicks()) : 0f;
+		state.phase = seq.isRunning() ? seq.phase() : be.shownPhase();
+		state.giveUp = 0f;
+		if (seq.isRunning()) {
+			state.time = Math.min(seq.ticks() + partialTick, seq.totalTicks());
+		} else {
+			state.time = be.shownTicks();
+			float folding = be.foldingTicks() + partialTick;
+			if (be.shownTicks() >= seq.totalTicks()) state.time += folding;
+			else state.giveUp = Math.min(1f, folding / GantrySequence.TICKS_PER_PIECE);
+		}
 		int count = 0;
 		for (SuitPiece p : SuitPiece.values()) {
 			state.rack[p.ordinal()] = be.rackPiece(p);
 			if (!be.rackPiece(p).isEmpty()) count++;
 		}
 		Vec3 platform = be.platformCenter();
-		state.platformFree = be.getLevel() == null
-				|| be.getLevel().getNearestPlayer(platform.x, platform.y, platform.z, 1.3, false) == null;
+		Player wearer = be.getLevel() == null ? null : be.getLevel().getNearestPlayer(platform.x, platform.y, platform.z, 1.3, false);
+		state.platformFree = wearer == null;
+		if (wearer != null) {
+			Minecraft minecraft = Minecraft.getInstance();
+			state.ownEyes = wearer == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
+			state.wearer = wearer.getPosition(partialTick).subtract(platform);
+			state.wearerSize = 0.9375f * wearer.getScale(); // players are drawn a little smaller than their model
+			state.limbs = BodyAnim.standing(wearer, partialTick);
+			state.wearerYaw = 180f - Mth.rotLerp(partialTick, wearer.yBodyRotO, wearer.yBodyRot);
+		}
 		state.rackCount = count;
 	}
 
 	@Override
 	public void submit(ArmorGantryRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		float armY = FRAME_TOP - 0.2f;
-		float reach = 0f;
-		if (state.phase != GantrySequence.Phase.IDLE) {
-			float t = Math.max(0f, state.time - GantrySequence.LEAD_IN_TICKS);
-			int index = Math.min(SuitPiece.values().length - 1, (int) (t / GantrySequence.TICKS_PER_PIECE));
-			if (state.phase == GantrySequence.Phase.DISASSEMBLING) index = SuitPiece.values().length - 1 - index;
-			float local = (t % GantrySequence.TICKS_PER_PIECE) / GantrySequence.TICKS_PER_PIECE; // 0..1 within piece
-			// down (0→0.4), hold + clamp (0.4→0.7), up (0.7→1)
-			float descend = local < 0.4f ? local / 0.4f : local < 0.7f ? 1f : 1f - (local - 0.7f) / 0.3f;
-			descend = Mth.clamp(descend, 0f, 1f);
-			armY = Mth.lerp(smooth(descend), FRAME_TOP - 0.2f, PIECE_HEIGHT[index]);
-			reach = local >= 0.4f && local < 0.7f ? 0.12f : 0f; // arms close in to clamp
-		}
-		final float y = armY;
-		final float r = reach;
+		GantryArms.Moment moment = GantryArms.at(state.phase, state.time), rest = GantryArms.at(GantrySequence.Phase.IDLE, 0);
 		int light = state.lightCoords;
-		rack(state, poseStack, collector, armY);
+		rack(state, moment, poseStack, collector);
+
+		// Arms follow whoever does not stand quite in the middle, less so when they are away from them.
+		Vec3 aside = state.phase == GantrySequence.Phase.IDLE ? Vec3.ZERO : new Vec3(state.wearer.x, 0, state.wearer.z);
+		double near = Mth.clamp(1 - moment.carrier().z / GantryArms.RACK_Z, 0, 1);
+		Vec3 carrier = GantryArms.mix(moment.carrier(), rest.carrier(), state.giveUp), tool = GantryArms.mix(moment.tool(), rest.tool(), state.giveUp);
+		double kept = 1 - state.giveUp, toolNear = moment.working() ? 1 : 0;
+		float spin = moment.working() ? state.time * 1.4f : 0f;
+		poseStack.pushPose();
+		poseStack.translate(0.5f, 1f, 0.5f);
+		collector.submitCustomGeometry(poseStack, ARM, (pose, vc) -> {
+			for (int side = -1; side <= 1; side += 2) {
+				GantryArms.carrier(pose, vc, new Vec3(side * carrier.x, carrier.y, carrier.z).add(aside.scale(near * kept)), side, light);
+				GantryArms.tool(pose, vc, new Vec3(side * tool.x, tool.y, tool.z).add(aside.scale(toolNear * kept)), side, spin, light);
+			}
+		});
+		poseStack.popPose();
 
 		poseStack.pushPose();
 		poseStack.translate(0.5f, 0f, 0.5f);
@@ -92,9 +109,8 @@ public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlock
 			GeometryUtil.box(pose, vc, -0.6f, FRAME_TOP, 0.35f, 0.6f, FRAME_TOP + 0.12f, 0.55f, 0xFFFFFFFF, light);
 			GeometryUtil.box(pose, vc, -0.6f, 0.0f, 0.42f, -0.48f, FRAME_TOP, 0.55f, 0xFFFFFFFF, light);
 			GeometryUtil.box(pose, vc, 0.48f, 0.0f, 0.42f, 0.6f, FRAME_TOP, 0.55f, 0xFFFFFFFF, light);
-			// left & right arms: carriage on the post + horizontal reach toward the wearer
-			GeometryUtil.box(pose, vc, -0.62f, y - 0.08f, 0.2f, -0.3f + r, y + 0.08f, 0.45f, 0xFFFFFFFF, light);
-			GeometryUtil.box(pose, vc, 0.3f - r, y - 0.08f, 0.2f, 0.62f, y + 0.08f, 0.45f, 0xFFFFFFFF, light);
+			// the rail the suit hangs from
+			GeometryUtil.box(pose, vc, -0.04f, FRAME_TOP + 0.02f, 0.55f, 0.04f, FRAME_TOP + 0.1f, 1.0f, 0xFF4A4F58, light);
 		});
 		boolean running = state.phase != GantrySequence.Phase.IDLE;
 		int color = running ? AMBER : CYAN;
@@ -105,22 +121,23 @@ public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlock
 		poseStack.popPose();
 	}
 
-	/** Waiting suit: standing on the free platform. During a sequence: the piece being fitted hangs from the arms. */
-	private static void rack(ArmorGantryRenderState state, PoseStack pose, SubmitNodeCollector collector, float armY) {
-		boolean idle = state.phase == GantrySequence.Phase.IDLE;
-		if (idle && !state.platformFree) return;
-		int current = -1;
-		if (!idle) {
-			int index = Math.min(SuitPiece.values().length - 1,
-					(int) (Math.max(0f, state.time - GantrySequence.LEAD_IN_TICKS) / GantrySequence.TICKS_PER_PIECE));
-			current = state.phase == GantrySequence.Phase.DISASSEMBLING ? SuitPiece.values().length - 1 - index : index;
-		}
+	/** Waiting suit: standing on the platform when it is free, else hanging behind it but for what the arms are fitting. */
+	private static void rack(ArmorGantryRenderState state, GantryArms.Moment moment, PoseStack pose, SubmitNodeCollector collector) {
+		boolean standing = state.phase == GantrySequence.Phase.IDLE && state.platformFree;
 		for (SuitPiece piece : SuitPiece.values()) {
 			ItemStack stack = state.rack[piece.ordinal()];
-			if (stack == null || stack.isEmpty() || (!idle && piece.ordinal() != current)) continue;
+			if (stack == null || stack.isEmpty()) continue;
+			// Fitted a moment ago, but the server has not said yet that it is worn.
+			boolean done = state.phase == GantrySequence.Phase.ASSEMBLING && state.giveUp == 0f
+					&& (moment.piece() > piece.ordinal() || moment.piece() < 0 && state.time > GantrySequence.LEAD_IN_TICKS);
 			pose.pushPose();
-			pose.translate(0.5f, 1f + (idle ? 0f : armY - PIECE_HEIGHT[piece.ordinal()]), 0.5f);
-			SuitArmorRenderer.renderEmpty(stack, ArmorGantryBlockEntity.slotOf(piece), pose, collector, state.lightCoords);
+			pose.translate(0.5, 1, 0.5);
+			if (done || moment.piece() == piece.ordinal()) {
+				SuitArmorRenderer.renderPlates(stack, piece, done ? 1f : moment.part(), state, pose, collector);
+			} else {
+				if (!standing) pose.translate(0, 0, GantryArms.RACK_Z);
+				SuitArmorRenderer.renderEmpty(stack, ArmorGantryBlockEntity.slotOf(piece), pose, collector, state.lightCoords);
+			}
 			pose.popPose();
 		}
 	}
@@ -128,9 +145,5 @@ public class ArmorGantryRenderer implements BlockEntityRenderer<ArmorGantryBlock
 	@Override
 	public boolean shouldRenderOffScreen() {
 		return true; // the frame is taller than the block
-	}
-
-	private static float smooth(float x) {
-		return x * x * (3f - 2f * x);
 	}
 }

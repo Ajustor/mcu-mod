@@ -16,6 +16,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -61,7 +62,7 @@ public final class RuinStructure extends Structure {
 		// The features refuse to stand on water: better no ruin at all than one that is announced and missing.
 		if (!inWater && surface > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG)) return Optional.empty();
 		BlockPos origin = new BlockPos(x, surface, z);
-		return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new Piece(feature, origin))));
+		return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new Piece(feature, origin, inWater))));
 	}
 
 	private static int height(GenerationContext context, int x, int z, Heightmap.Types type) {
@@ -76,21 +77,28 @@ public final class RuinStructure extends Structure {
 	/** Only as wide as its middle, so that it is drawn once, from the chunk it stands in. */
 	private static final class Piece extends StructurePiece {
 
-		private final Identifier feature;
+		/** As far as a ruin may move: the widest one still fits in the chunks around, all that may be written to. */
+		private static final int SHIFT = 8;
 
-		Piece(Identifier feature, BlockPos origin) {
+		private final Identifier feature;
+		private final boolean inWater;
+
+		Piece(Identifier feature, BlockPos origin, boolean inWater) {
 			super(PIECE, 0, new BoundingBox(origin));
 			this.feature = feature;
+			this.inWater = inWater;
 		}
 
 		Piece(CompoundTag tag) {
 			super(PIECE, tag);
 			this.feature = Identifier.parse(tag.getStringOr("feature", ""));
+			this.inWater = tag.getBooleanOr("in_water", true);
 		}
 
 		@Override
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
 			tag.putString("feature", feature.toString());
+			tag.putBoolean("in_water", inWater);
 		}
 
 		@Override
@@ -103,7 +111,35 @@ public final class RuinStructure extends Structure {
 				McuMod.LOGGER.error("Unknown feature {}", feature);
 				return;
 			}
-			drawing.place(level, generator, random, level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE_WG, middle));
+			drawing.place(level, generator, random, inWater ? surface(level, middle) : dryGround(level, middle));
+		}
+
+		private static BlockPos surface(WorldGenLevel level, BlockPos at) {
+			return level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE_WG, at);
+		}
+
+		/**
+		 * Caves are dug after the place was chosen and announced: one may have opened there, full of water. The nearest
+		 * dry ground then, or the water filled up to stand on.
+		 */
+		private static BlockPos dryGround(WorldGenLevel level, BlockPos middle) {
+			BlockPos best = null;
+			for (BlockPos near : BlockPos.betweenClosed(middle.offset(-SHIFT, 0, -SHIFT), middle.offset(SHIFT, 0, SHIFT))) {
+				if (best != null && flat(near, middle) >= flat(best, middle)) continue;
+				BlockPos top = surface(level, near);
+				if (level.getFluidState(top.below()).isEmpty()) best = top;
+			}
+			if (best != null) return best;
+			BlockPos top = surface(level, middle);
+			for (BlockPos.MutableBlockPos pos = top.below().mutable(); pos.getY() > level.getMinY() && !level.getFluidState(pos).isEmpty(); pos.move(0, -1, 0)) {
+				level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+			}
+			return top;
+		}
+
+		private static int flat(BlockPos a, BlockPos b) {
+			int dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
+			return dx * dx + dz * dz;
 		}
 	}
 }

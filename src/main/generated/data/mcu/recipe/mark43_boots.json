@@ -3,14 +3,15 @@
   "category": "equipment",
   "key": {
     "D": "minecraft:diamond",
+    "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark42_boots",
+    "P": "minecraft:diamond_boots",
     "R": "minecraft:red_dye"
   },
   "pattern": [
     "RMR",
     "DPD",
-    "RMR"
+    "MEM"
   ],
   "result": {
     "id": "mcu:mark43_boots"

@@ -4,7 +4,8 @@ package com.mcumod.core.suit;
  * Pure state machine of the armor gantry (no Minecraft types, unit-tested).
  *
  * <p>Anti-duplication rule: a piece is never copied. During assembly, each step MOVES exactly one piece from the
- * gantry rack to the wearer at the moment {@link Step#TRANSFER} is returned; during disassembly, the reverse.
+ * gantry rack to the wearer at the moment {@link Step#TRANSFER} is returned; during disassembly, the reverse, but
+ * before the arms take the piece apart rather than after they have put it together.
  * Interrupting the sequence at any point therefore leaves every piece in exactly one place.
  */
 public final class GantrySequence {
@@ -15,9 +16,9 @@ public final class GantrySequence {
 	public enum Step { NONE, TRANSFER }
 
 	/** Ticks spent on each piece: arms move in, piece clamps, sparks, lock. */
-	public static final int TICKS_PER_PIECE = 20;
+	public static final int TICKS_PER_PIECE = 36;
 	/** Small lead-in before the first piece (arms unfold, sound). */
-	public static final int LEAD_IN_TICKS = 10;
+	public static final int LEAD_IN_TICKS = 16;
 
 	private Phase phase = Phase.IDLE;
 	private int ticks;
@@ -59,14 +60,14 @@ public final class GantrySequence {
 
 	/**
 	 * Advances one tick. Returns {@link Step#TRANSFER} on the tick where {@link #currentPiece()} must be moved
-	 * (end of its slot, once the arms have "locked" it). After handling it, the owner checks
+	 * (end of its slot, once the arms have "locked" it; start of its slot when taken off). After handling it, the owner checks
 	 * {@link #isComplete()} and calls {@link #stop()}.
 	 */
 	public Step tick() {
 		if (phase == Phase.IDLE || ticks >= totalTicks()) return Step.NONE;
 		ticks++;
-		boolean endOfPieceSlot = ticks > LEAD_IN_TICKS && (ticks - LEAD_IN_TICKS) % TICKS_PER_PIECE == 0;
-		return endOfPieceSlot ? Step.TRANSFER : Step.NONE;
+		int at = phase == Phase.ASSEMBLING ? 0 : 1;
+		return ticks > LEAD_IN_TICKS && (ticks - LEAD_IN_TICKS) % TICKS_PER_PIECE == at ? Step.TRANSFER : Step.NONE;
 	}
 
 	public boolean isComplete() {

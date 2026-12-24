@@ -3,13 +3,13 @@
   "category": "equipment",
   "key": {
     "M": "mcu:gold_titanium_ingot",
-    "P": "mcu:mark3_boots",
+    "P": "minecraft:iron_boots",
     "Q": "minecraft:quartz"
   },
   "pattern": [
-    " M ",
+    "MQM",
     "QPQ",
-    " M "
+    "MQM"
   ],
   "result": {
     "id": "mcu:mark4_boots"

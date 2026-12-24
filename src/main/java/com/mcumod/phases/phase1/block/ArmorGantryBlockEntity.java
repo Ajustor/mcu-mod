@@ -52,6 +52,9 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 	private final NonNullList<ItemStack> rack = NonNullList.withSize(SuitPiece.values().length, ItemStack.EMPTY);
 	private final GantrySequence sequence = new GantrySequence();
 	private UUID operator;
+	/** Client: the sequence being shown, which outlives the real one until the arms are folded. */
+	private GantrySequence.Phase shown = GantrySequence.Phase.IDLE;
+	private int shownTicks, folding;
 
 	public ArmorGantryBlockEntity(BlockPos pos, BlockState state) {
 		super(Phase1Blocks.ARMOR_GANTRY_ENTITY, pos, state);
@@ -170,7 +173,28 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 
 	/** Client: advance locally between server updates for a smooth animation. Never moves items. */
 	public static void clientTick(Level level, BlockPos pos, BlockState state, ArmorGantryBlockEntity be) {
-		if (be.sequence.isRunning() && !be.sequence.isComplete()) be.sequence.tick();
+		if (be.sequence.isRunning()) {
+			if (!be.sequence.isComplete()) be.sequence.tick();
+			be.shown = be.sequence.phase();
+			be.shownTicks = be.sequence.ticks();
+			be.folding = 0;
+		} else if (be.shown != GantrySequence.Phase.IDLE && ++be.folding >= GantrySequence.TICKS_PER_PIECE) {
+			be.shown = GantrySequence.Phase.IDLE;
+		}
+	}
+
+	/** Client: what the arms are doing, or have just done. */
+	public GantrySequence.Phase shownPhase() {
+		return shown;
+	}
+
+	public int shownTicks() {
+		return shownTicks;
+	}
+
+	/** Client: ticks since the sequence ended, 0 while it runs. */
+	public int foldingTicks() {
+		return folding;
 	}
 
 	private void transfer(ServerPlayer player, SuitPiece piece) {

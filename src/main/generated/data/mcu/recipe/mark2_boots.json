@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "M": "mcu:titanium_ingot",
-    "P": "mcu:prototype_rig_boots",
+    "P": "mcu:repulsor_emitter",
     "X": "minecraft:redstone"
   },
   "pattern": [

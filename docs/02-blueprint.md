@@ -158,8 +158,10 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - `DynamicLights.flash` éclaire le décor quelques ticks : tirs, impacts, explosions.
 - Essais filmés à deux joueurs : `tools/duo/run.sh 0.075 motion` et `suitup`.
 
-**Crafts** : le plastron et les bottes de la **Mark II** et de la **Mark III** consomment respectivement le **harnais** et les **bottes du prototype**. Le Réacteur Arc est le point d'entrée (il débloque la voie Iron Man, nécessaire pour la station et les répulseurs).
-Chaque pièce des Mark IV, VI et VII se fabrique à partir de la pièce précédente (III → IV → VI → VII → VIII → IX → X). La Mark V est à part : titane et pistons.
+**Crafts** : aucune armure ne demande la précédente, on fabrique directement celle qu'on veut. Mark I, II, III, V, 42 et Hulkbuster : plaques, répulseurs et mécanismes. Mark IV et VI : autour d'une pièce d'armure en fer ; Mark VII à X, 43, 46, 47 et 50 : en diamant.
+Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier débloque la voie Iron Man, nécessaire pour la station et les répulseurs.
+
+**Station d'enfilage** (`ArmorGantryRenderer`, `GantryArms`) : l'armure attend accrochée derrière le portique. Deux bras porteurs vont chercher chaque partie (jambes, bassin, torse, bras, tête), plaques écartées ; une fois autour du corps, dans sa vraie pose, les plaques (`boxN` du modèle) se referment une à une pendant que deux bras outils, fixés au socle, les vissent. 36 ticks par pièce, 8 s en tout, puis tout se replie ; le retrait est le même film à l'envers : la pièce passe donc au râtelier avant d'être démontée. L'image ne dépend que de la phase et du temps, l'échange des pièces reste au serveur (`GantrySequence`).
 
 **Valise et bracelets** (`SuitCarrierItem`, paquet `phase2` car ils partagent les pièces volantes) : ils contiennent les vraies pièces, avec leur usure et leurs enchantements.
 - *Ranger* : utiliser l'objet vide, pièces portées ou dans l'inventaire. *Enfiler* : utiliser l'objet plein (réacteur Arc nécessaire). La touche `suit_call` (B) fait les deux.
@@ -229,9 +231,9 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Orbe / Pierre du Pouvoir | caveau de Morag (plages, marais) | onde de pouvoir G |
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, un porte-armure ou l'armure partie seule (J) |
-| Mark 43 | fabriquée à partir de la Mark 42 | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
-| Mark 46, 47 | chacune fabriquée à partir de la précédente | comme la Mark 43 |
-| Mark 50 | fabriquée à partir de la Mark 47, avec son boîtier de nanites | boîtier ou `suit_call` (B), réacteur nanotechnologique obligatoire : elle coule du réacteur, par-dessus ce qui est porté, et y retourne |
+| Mark 43 | fabriquée | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
+| Mark 46, 47 | fabriquées | comme la Mark 43 |
+| Mark 50 | fabriquée, avec son boîtier de nanites | boîtier ou `suit_call` (B), réacteur nanotechnologique obligatoire : elle coule du réacteur, par-dessus ce qui est porté, et y retourne |
 | Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 reste dessous (`UnderSuit`, hors de l'inventaire) et se retrouve dès que la pièce du dessus s'en va. Taille ×1,65, 40 points de vie de plus, `jackhammer` (G) maintenu |
 
 **Ouverture** (`WalkInSequence`, calcul pur testé ; `SuitSentry`) : le visage se lève, le plastron s'ouvre en deux battants, bras et jambes s'écartent, le joueur entre à reculons ou sort en marchant, puis tout se referme.
@@ -343,7 +345,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
 - `SanctumFeature` y installe un maître et son pupitre.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque.
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
 
 ## 9. Scènes de test en jeu
 
