@@ -76,6 +76,8 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder serum = add("serum", root, Phase1Items.SUPER_SOLDIER_SERUM, AdvancementType.TASK, drank(Phase1Items.SUPER_SOLDIER_SERUM));
 		add("gamma", serum, Phase1Items.GAMMA_SERUM, AdvancementType.GOAL, drank(Phase1Items.GAMMA_SERUM));
 		AdvancementHolder mjolnir = add("mjolnir", root, Phase1Items.MJOLNIR, AdvancementType.GOAL, has(Phase1Items.MJOLNIR));
+		AdvancementHolder uru = task("uru", mjolnir, Phase3Items.RAW_URU);
+		add("stormbreaker", uru, Phase3Items.STORMBREAKER, AdvancementType.CHALLENGE, has(Phase3Items.STORMBREAKER));
 		task("asgardian", mjolnir, Phase1Items.piece(Costumes.ASGARDIAN, SuitPiece.CHEST));
 		AdvancementHolder herb = task("heart_shaped_herb", vibranium, Phase3Blocks.HEART_SHAPED_HERB_ITEM);
 		add("heart_shaped_elixir", herb, Phase3Items.HEART_SHAPED_ELIXIR, AdvancementType.GOAL, drank(Phase3Items.HEART_SHAPED_ELIXIR));

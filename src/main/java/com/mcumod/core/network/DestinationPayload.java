@@ -11,7 +11,8 @@ import net.minecraft.resources.Identifier;
 /**
  * C2S: a request from the destinations screen. The server checks everything again.
  *
- * @param action {@link #SAVE} (name: here), {@link #CHOOSE} / {@link #REMOVE} (index), {@link #AIM} (pos, dimension)
+ * @param action {@link #SAVE} (name: here), {@link #CHOOSE} / {@link #REMOVE} (index), {@link #AIM} (pos, dimension),
+ *               {@link #REALM} (its id as {@code dimension})
  */
 public record DestinationPayload(int action, int index, String name, BlockPos pos, Identifier dimension) implements CustomPacketPayload {
 
@@ -19,6 +20,7 @@ public record DestinationPayload(int action, int index, String name, BlockPos po
 	public static final int CHOOSE = 1;
 	public static final int REMOVE = 2;
 	public static final int AIM = 3;
+	public static final int REALM = 4;
 	private static final Identifier NOWHERE = McuMod.id("none");
 
 	public static final Type<DestinationPayload> TYPE = new Type<>(McuMod.id("destination"));
@@ -40,6 +42,10 @@ public record DestinationPayload(int action, int index, String name, BlockPos po
 
 	public static DestinationPayload aim(BlockPos pos, Identifier dimension) {
 		return new DestinationPayload(AIM, 0, "", pos, dimension);
+	}
+
+	public static DestinationPayload realm(Identifier realm) {
+		return new DestinationPayload(REALM, 0, "", BlockPos.ZERO, realm);
 	}
 
 	@Override

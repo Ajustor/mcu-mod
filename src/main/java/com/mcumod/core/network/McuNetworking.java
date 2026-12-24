@@ -1,5 +1,6 @@
 package com.mcumod.core.network;
 
+import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.ability.SuitTraits;
@@ -40,7 +41,10 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenStartPayload.TYPE, OpenStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BifrostTravelPayload.TYPE, BifrostTravelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldPayload.TYPE, PortalWorldPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldClosePayload.TYPE, PortalWorldClosePayload.CODEC);
@@ -69,6 +73,7 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(DestinationPayload.TYPE, (payload, context) ->
 				PortalPlaces.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> ModularSuit.toggle(context.player(), payload.part()));
+		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();

@@ -164,6 +164,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> PYM_SIZE = AttachmentRegistry.create(McuMod.id("pym_size"),
 			b -> b.persistent(com.mojang.serialization.Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** A newcomer who has not said yet what they begin as. Saved, server-only. */
+	public static final AttachmentType<Boolean> CHOOSING_POWER = AttachmentRegistry.create(McuMod.id("choosing_power"),
+			b -> b.persistent(Codec.BOOL).copyOnDeath());
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

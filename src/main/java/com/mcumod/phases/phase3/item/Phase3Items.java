@@ -1,5 +1,12 @@
 package com.mcumod.phases.phase3.item;
 
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -41,6 +48,18 @@ public final class Phase3Items {
 	public static final Item PYM_PARTICLES = Phase1Items.register("pym_particles", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
 	/** Where the Mark 50 is kept: worn on the belt or carried. */
 	public static final Item NANO_HOUSING = Phase1Items.register("nano_housing", p -> new SuitCarrierItem(p, Phase3Suits.MARK_50), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+	public static final Item RAW_URU = Phase1Items.register("raw_uru", Item::new, new Item.Properties().fireResistant().rarity(Rarity.RARE));
+	public static final Item URU_INGOT = Phase1Items.register("uru_ingot", Item::new, new Item.Properties().fireResistant().rarity(Rarity.RARE));
+	/** Given by Groot for the handle of an axe; the last ones lie in the vaults of Morag. */
+	public static final Item GROOT_BRANCH = Phase1Items.register("groot_branch", Item::new, new Item.Properties().rarity(Rarity.RARE));
+	/** Forged, not earned: it obeys whoever has the powers of Thor, worthy or not. */
+	public static final Item STORMBREAKER = Phase1Items.register("stormbreaker",
+			p -> new ThorWeaponItem(p, new ThorWeaponItem.Might(14f, 5f, 2, 14f, 10f, 2, 9, 0.5f, true),
+					player -> player.isCreative() || HeroPowers.has(player, ThorAbilities.PATH), "message.mcu.not_thor"),
+			new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).attributes(ItemAttributeModifiers.builder()
+					.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 12, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.build()));
 	/** What flies when a disc is thrown; the suit makes them as it goes. */
 	public static final Item BLUE_DISC = Phase1Items.register("pym_disc_blue", Item::new, new Item.Properties());
 	public static final Item RED_DISC = Phase1Items.register("pym_disc_red", Item::new, new Item.Properties());
@@ -50,7 +69,7 @@ public final class Phase3Items {
 
 	/** Everything with a flat icon, in creative tab order. */
 	public static List<Item> all() {
-		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING);
+		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH);
 	}
 
 	public static void bootstrap() {

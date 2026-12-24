@@ -179,7 +179,8 @@ final class McuTranslations {
 		add("message.mcu.worthy", "You are worthy.", "Vous en êtes digne.");
 		add("message.mcu.unworthy", "You are no longer worthy.", "Vous n'êtes plus digne.");
 		add("message.mcu.not_worthy", "It will not move. Prove your worth by fighting monsters", "Il ne bouge pas. Prouvez votre valeur en combattant des monstres");
-		add("message.mcu.hammer_silent", "Mjolnir does not answer", "Mjolnir ne répond pas");
+		add("message.mcu.hammer_silent", "Your weapon does not answer", "Votre arme ne répond pas");
+		add("message.mcu.not_thor", "Only the God of Thunder can lift it", "Seul le dieu du tonnerre peut la soulever");
 		add("message.mcu.hulk_armor", "No armour can hold this", "Aucune armure ne résisterait");
 		add("message.mcu.hulk_calm", "Not angry enough", "Pas assez en colère");
 		add("message.mcu.cast.no_gear", "%s: needs other gear", "%s : il faut un autre équipement");
@@ -223,6 +224,11 @@ final class McuTranslations {
 		item("super_soldier_serum", "Super Soldier Serum", "Sérum du super-soldat");
 		item("gamma_serum", "Gamma Serum", "Sérum gamma");
 		item("mjolnir", "Mjolnir", "Mjolnir");
+		item("stormbreaker", "Stormbreaker", "Stormbreaker");
+		item("raw_uru", "Raw Uru", "Uru brut");
+		item("uru_ingot", "Uru Ingot", "Lingot d'Uru");
+		item("groot_branch", "Groot's Branch", "Rameau de Groot");
+		block("uru_ore", "Uru Ore", "Minerai d'Uru");
 
 		block("armor_gantry", "Armor Gantry", "Station d'enfilage");
 		block("palladium_ore", "Palladium Ore", "Minerai de palladium");
@@ -276,9 +282,9 @@ final class McuTranslations {
 		skill("shield_slam", "Shield Slam", "Frappe au sol", "Shockwave around you", "Onde de choc autour de vous");
 		skill("soldier_strength", "Strength", "Force", "+15% damage per rank", "+15 % de dégâts par rang");
 
-		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir. When it is out of your hands, calls it from wherever it is", "Lance Mjolnir. Quand vous ne l'avez plus, l'appelle d'où qu'il soit");
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir or Stormbreaker. With empty hands, calls it from wherever it is", "Lance Mjolnir ou Stormbreaker. Les mains vides, les appelle d'où qu'ils soient");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
-		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The hammer pulls you along", "Le marteau vous entraîne");
+		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The weapon pulls you along. With Stormbreaker, look down from the sky: it strikes the ground, harder from higher", "L'arme vous entraîne. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut");
 		skill("chain_lightning", "Chain Lightning", "Éclair en chaîne", "+1 extra target per rank", "+1 cible supplémentaire par rang");
 		skill("asgardian_might", "Asgardian Might", "Puissance asgardienne", "More health and strength", "Plus de vie et de force");
 		skill("thunderstorm", "Thunderstorm", "Orage", "Hold: lightning rains around you", "Maintenir : la foudre pleut autour de vous");
@@ -316,6 +322,8 @@ final class McuTranslations {
 		advancement("shield", "The First Avenger", "Le premier Avenger", "Forge the vibranium shield", "Forgez le bouclier en vibranium");
 		advancement("serum", "Project Rebirth", "Projet Renaissance", "Drink the Super Soldier Serum", "Buvez le sérum du super-soldat");
 		advancement("gamma", "Always Angry", "Toujours en colère", "Drink the Gamma Serum", "Buvez le sérum gamma");
+		advancement("uru", "Heart of a Star", "Le cœur d'une étoile", "Find raw Uru at the very bottom of the world", "Trouvez de l'Uru brut tout au fond du monde");
+		advancement("stormbreaker", "Bring Me Thanos!", "Amenez-moi Thanos !", "Forge Stormbreaker", "Forgez Stormbreaker");
 		advancement("mjolnir", "Whosoever Holds This Hammer", "Quiconque tient ce marteau", "Lift Mjolnir", "Soulevez Mjolnir");
 		advancement("tesseract", "A Door to the Other End of Space", "Une porte vers l'autre bout de l'espace", "Find the Tesseract", "Trouvez le Tesseract");
 	}
@@ -423,12 +431,41 @@ final class McuTranslations {
 		add("screen.mcu.coordinates_locked", "Learn Cosmic Coordinates to open portals anywhere", "Apprenez Coordonnées cosmiques pour ouvrir un portail n'importe où");
 		add("screen.mcu.aimed_at", "Next portal: %s", "Prochain portail : %s");
 		add("screen.mcu.aim", "Aim", "Viser");
+		add("realm.mcu.midgard", "Midgard (Earth)", "Midgard (la Terre)");
+		add("screen.mcu.realm", "realm", "royaume");
+		add("screen.mcu.bifrost_hint", "Click a place or a realm: the Bifrost will lead there", "Cliquez un lieu ou un royaume : le Bifrost y mènera");
+		add("message.mcu.bifrost_next", "The Bifrost will lead there: hold the key", "Le Bifrost y mènera : maintenez la touche");
+		add("message.mcu.bifrost_hold", "Hold until the sky opens", "Maintenez jusqu'à ce que le ciel s'ouvre");
+		add("message.mcu.bifrost_nowhere", "Choose a destination first: crouch and press the same key", "Choisissez d'abord une destination : accroupissez-vous et appuyez sur la même touche");
+		add("message.mcu.bifrost_mirror", "The Bifrost does not reach the Mirror Dimension", "Le Bifrost n'atteint pas la dimension miroir");
+		add("message.mcu.bifrost_crouch", "The Bifrost is opening: crouch to go along", "Le Bifrost s'ouvre : accroupissez-vous pour partir aussi");
+		skill("bifrost", "Bifrost", "Bifrost", "Hold with Stormbreaker: the rainbow bridge carries you, your pets and the players crouching beside you. Crouch to choose where", "Maintenir avec Stormbreaker : le pont arc-en-ciel vous emporte avec vos animaux et les joueurs accroupis près de vous. S'accroupir pour choisir où");
 		add("screen.mcu.destination_hint", "Click a place: your next portal leads there", "Cliquez un lieu : votre prochain portail y mènera");
 		add("dimension.mcu.minecraft.overworld", "Overworld", "Surface");
 		add("dimension.mcu.minecraft.the_nether", "Nether", "Nether");
 		add("dimension.mcu.minecraft.the_end", "The End", "End");
 		add("message.mcu.no_mark", "Choose a destination first", "Choisissez d'abord une destination");
-		add("message.mcu.portal_too_close", "Look further away", "Regardez plus loin");
+		add("screen.mcu.start", "Who are you?", "Qui êtes-vous ?");
+		add("screen.mcu.start_go", "Begin", "Commencer");
+		add("screen.mcu.start_powers", "First powers", "Premiers pouvoirs");
+		add("screen.mcu.start_kit", "Comes with", "Fourni avec");
+		add("screen.mcu.start_hint", "Later: close this and type /mcu choose", "Plus tard : fermez, puis tapez /mcu choose");
+		add("start.mcu.human", "Ordinary human", "Simple humain");
+		add("message.mcu.already_chosen", "You have already chosen what you begin as", "Vous avez déjà choisi votre départ");
+		add("message.mcu.starting_power", "Starting power: %s", "Pouvoir de départ : %s");
+		add("gamerule.mcu.starting_power", "Starting power", "Pouvoir de départ");
+		add("gamerule.mcu.starting_power.description", "Newcomers may begin with a power and its equipment, as set in config/mcu.json", "Les nouveaux joueurs peuvent commencer avec un pouvoir et son équipement, selon config/mcu.json");
+		add("start.mcu.human.desc", "No power: find yours in the world. Every path stays open to you.", "Aucun pouvoir : trouvez le vôtre dans le monde. Toutes les voies vous restent ouvertes.");
+		add("start.mcu.iron_man.desc", "An arc reactor in the chest, and nothing else: the suits are yours to build.", "Un réacteur Arc dans la poitrine, et rien d'autre : les armures, c'est à vous de les construire.");
+		add("start.mcu.soldier.desc", "The super soldier serum: faster, stronger, with a shield that always comes back.", "Le sérum du super-soldat : plus rapide, plus fort, et un bouclier qui revient toujours.");
+		add("start.mcu.thor.desc", "Worthy of Mjolnir from the first day. Stay so: it leaves whoever harms the innocent.", "Digne de Mjolnir dès le premier jour. Restez-le : il quitte qui s'en prend aux innocents.");
+		add("start.mcu.hulk.desc", "Gamma rays in the blood. Anger does the rest, no equipment needed.", "Des rayons gamma dans le sang. La colère fait le reste, sans aucun équipement.");
+		add("start.mcu.mystic.desc", "A pupil of Kamar-Taj: shields of light, and portals drawn with the sling ring.", "Élève de Kamar-Taj : boucliers de lumière, et portails tracés avec l'anneau de fronde.");
+		add("start.mcu.agent.desc", "No power, but the means of an agency: badge, electric gauntlets and grapple.", "Pas de pouvoir, mais les moyens d'une agence : insigne, gants électriques et grappin.");
+		add("start.mcu.panther.desc", "The heart-shaped herb in the blood: faster, stronger, higher jumps. And a vibranium suit.", "L'herbe-cœur dans le sang : plus rapide, plus fort, des sauts plus hauts. Et une combinaison de vibranium.");
+		add("start.mcu.spider.desc", "Bitten: swing from your webs, climb walls, sense danger coming.", "Une morsure : balancez-vous à vos toiles, grimpez aux murs, sentez venir le danger.");
+		add("start.mcu.ant_man.desc", "The suit that shrinks you to the size of an insect, or makes a giant of you.", "La combinaison qui vous réduit à la taille d'un insecte, ou fait de vous un géant.");
+		add("message.mcu.portal_blocked", "The other side is walled up", "L'autre côté est entièrement muré");
 		add("message.mcu.only_a_reflection", "It is only a reflection", "Ce n'est qu'un reflet");
 		add("message.mcu.mirror_guest", "The Mirror Dimension: /mcu return to go back", "Dimension Miroir : /mcu return pour rentrer");
 		add("message.mcu.mirror_shattered", "The Mirror Dimension throws you out", "La Dimension Miroir vous rejette");

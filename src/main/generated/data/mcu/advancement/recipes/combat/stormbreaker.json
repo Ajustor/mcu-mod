@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "mcu:stormbreaker"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_uru": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:uru_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_uru"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mcu:stormbreaker"
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package com.mcumod.client;
 
+import com.mcumod.client.fx.BifrostFx;
 import com.mcumod.client.fx.NanoFx;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.client.fx.Phase3Fx;
@@ -24,6 +25,7 @@ final class Phase3Client {
 		HeroHud.gauge(new HeroHud.Gauge(PantherAbilities.KINETIC, 0xFFA66BFF, 0xFF6E6880, PantherAbilities.MIN_BURST / PantherAbilities.KINETIC.max(), (p, pool) -> true));
 		HeroHud.gauge(new HeroHud.Gauge(NanoSuit.NANITES, 0xFFE8C15A, 0xFFFF6A3D, 0.15f, (p, pool) -> true));
 		NanoFx.register();
+		BifrostFx.register();
 		PymAntRenderer.register();
 		EntityRendererRegistry.register(Phase3Entities.PYM_ANT, PymAntRenderer::new);
 		EntityRendererRegistry.register(Phase3Entities.PYM_DISC, context -> new ThrownItemRenderer<>(context, 0.6f, true));

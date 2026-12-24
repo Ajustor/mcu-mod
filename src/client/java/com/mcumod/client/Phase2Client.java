@@ -1,5 +1,8 @@
 package com.mcumod.client;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.mcumod.core.network.OpenStartPayload;
+import com.mcumod.client.gui.StartScreen;
 import com.mcumod.client.fx.MysticFx;
 import com.mcumod.client.fx.Phase2Fx;
 import com.mcumod.client.fx.SuitFx;
@@ -39,6 +42,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 /** Client side of Phase 2. */
 final class Phase2Client {
 
+	private static boolean choosing;
+
 	private Phase2Client() {
 	}
 
@@ -69,6 +74,14 @@ final class Phase2Client {
 		PortalView.register();
 		LivePortals.register();
 		ForeignWorlds.register();
+		// Asked while the world is still loading: shown once there is something behind it.
+		ClientPlayNetworking.registerGlobalReceiver(OpenStartPayload.TYPE, (payload, context) -> choosing = true);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> choosing = false);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!choosing || client.player == null || client.gui.screen() != null || client.gui.overlay() != null) return;
+			choosing = false;
+			client.setScreenAndShow(new StartScreen());
+		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new DestinationScreen()));
 	}

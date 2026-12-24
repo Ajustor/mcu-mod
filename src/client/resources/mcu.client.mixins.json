@@ -25,7 +25,8 @@
 		"CameraMixin",
 		"ParticleEngineMixin",
 		"SoundManagerMixin",
-		"ClientPacketListenerMixin"
+		"ClientPacketListenerMixin",
+		"LevelLoadingScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

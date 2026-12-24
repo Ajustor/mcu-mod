@@ -41,8 +41,10 @@ public final class Phase3Module implements PhaseModule {
 				NanoSuit.update(player);
 			});
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase3Items.all()
-				.forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
+			Phase3Items.all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
+			out.accept(new ItemStack(Phase3Items.STORMBREAKER), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out ->
 				out.accept(new ItemStack(Phase3Blocks.HEART_SHAPED_HERB_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}

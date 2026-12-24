@@ -39,6 +39,16 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;
 		}
+		if ("start".equals(System.getenv("MCU_SHOWCASE"))) {
+			StartScenes.play(ctx);
+			return;
+		}
+		if ("ruins".equals(System.getenv("MCU_SHOWCASE"))) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+				HeroScenes.ruins(sp);
+			}
+			return;
+		}
 		if ("worldgen".equals(System.getenv("MCU_SHOWCASE"))) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
 				HeroScenes.worldgen(ctx, sp);
@@ -146,6 +156,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			if ("nano".equals(System.getenv("MCU_SHOWCASE"))) {
 				new NanoScenes(ctx, sp, ground).run();
+				return;
+			}
+			if ("bifrost".equals(System.getenv("MCU_SHOWCASE"))) {
+				new AsgardScenes(ctx, sp, ground).bifrost();
+				return;
+			}
+			if ("storm".equals(System.getenv("MCU_SHOWCASE"))) {
+				new AsgardScenes(ctx, sp, ground).stormbreaker();
 				return;
 			}
 			if ("pack".equals(System.getenv("MCU_SHOWCASE"))) {

@@ -68,6 +68,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				smelt(Phase1Items.TITANIUM_INGOT, 0.8f, Phase1Items.RAW_TITANIUM, Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE);
 				oreBlasting(List.of(Phase1Items.RAW_VIBRANIUM, Phase1Blocks.VIBRANIUM_ORE), RecipeCategory.MISC, CookingBookCategory.MISC,
 						Phase1Items.VIBRANIUM_INGOT, 2f, 400, "vibranium_ingot"); // an ordinary furnace is not hot enough
+				oreBlasting(List.of(Phase3Items.RAW_URU, Phase1Blocks.URU_ORE), RecipeCategory.MISC, CookingBookCategory.MISC,
+						Phase3Items.URU_INGOT, 3f, 600, "uru_ingot");
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.STORMBREAKER)
+						.pattern("UUU").pattern("UGU").pattern(" G ").define('U', Phase3Items.URU_INGOT).define('G', Phase3Items.GROOT_BRANCH)
+						.unlockedBy("has_uru", has(Phase3Items.URU_INGOT)), "stormbreaker");
 				shapeless(RecipeCategory.MISC, Phase1Items.GOLD_TITANIUM_INGOT, 2)
 						.requires(Items.GOLD_INGOT, 2).requires(Phase1Items.TITANIUM_INGOT, 2)
 						.unlockedBy("has_titanium", has(Phase1Items.TITANIUM_INGOT)).save(output, key("gold_titanium_ingot"));

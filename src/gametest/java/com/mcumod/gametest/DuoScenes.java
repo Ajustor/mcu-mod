@@ -74,6 +74,7 @@ final class DuoScenes {
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
+		else if ("bifrost".equals(System.getenv("MCU_DUO_STORY"))) bifrost();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -759,6 +760,99 @@ final class DuoScenes {
 	}
 
 	/** The other heroes, all played by Tony against an ordinary Steve. */
+	/** The rainbow bridge seen from outside, taken together, and in one's way; then the axe against another player. */
+	private void bifrost() {
+		if (host) prepare();
+		round("start", "stormbreaker", "none");
+		if (host) {
+			server("gamerule pvp true");
+			place(TONY, "minecraft:overworld", "400.5 -60 0.5 180 0");
+			pause(60);
+			ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(com.mcumod.core.network.DestinationPayload.save("There")));
+			pause(20);
+		}
+		// Standing by: seen from outside, and left behind.
+		round("alone", null, null);
+		place(STEVE, "minecraft:overworld", "60.5 -60 11.5 180 -8");
+		pause(20);
+		meet("watching");
+		if (host) {
+			keep(InputConstants.KEY_N, 60);
+			release(InputConstants.KEY_N);
+			check("carried away", until(80, () -> me().x > 390));
+		} else {
+			check("the axe is seen raised", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p ->
+					p != mc.player && p.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).isActive()))));
+			pause(20);
+			shot("r_raised");
+			check("the column is seen from outside", until(80, this::column));
+			pause(4);
+			shot("r_column");
+			check("the other one is gone", until(60, () -> players(here()) == 1));
+			pause(20);
+			shot("r_runes_left");
+			check("whoever does not crouch stays", me().x < 100);
+		}
+		meet("gone");
+		// Crouching beside them: taken along.
+		round("together", null, null);
+		place(STEVE, "minecraft:overworld", "62.5 -60 1.5 90 0");
+		pause(20);
+		if (!host) ctx.getInput().holdKey(options -> options.keyShift);
+		pause(10);
+		meet("side_by_side");
+		if (host) {
+			keep(InputConstants.KEY_N, 60);
+			release(InputConstants.KEY_N);
+		}
+		check("both carried", until(140, () -> me().x > 390 && players(here()) == 2));
+		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
+		pause(15);
+		shot("r_together");
+		meet("arrived");
+		// In the way of the arrival.
+		round("thrown", null, null);
+		place(STEVE, "minecraft:overworld", "402.5 -60 0.5 90 0");
+		pause(40);
+		meet("in_the_way");
+		if (host) {
+			keep(InputConstants.KEY_N, 60);
+			release(InputConstants.KEY_N);
+			until(80, () -> me().x > 390);
+		} else {
+			Vec3 stood = me();
+			check("thrown out of the circle", until(160, () -> me().distanceTo(stood) > 2));
+			shot("r_thrown_back");
+		}
+		meet("landed");
+		// And what the axe does to another player.
+		round("axe", null, null);
+		if (host) tap(InputConstants.KEY_G);
+		else {
+			hurt("Stormbreaker hurts another player", true);
+			pause(20);
+			check("still standing (" + health() + ")", health() > 6);
+		}
+		meet("struck");
+		round("dive", null, null);
+		place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
+		if (host) {
+			pause(6);
+			tap(InputConstants.KEY_V);
+		} else {
+			hurt("so does the dive", true);
+			pause(20);
+			check("still standing after it (" + health() + ")", health() > 6);
+		}
+		meet("dived");
+		if (!host) leave();
+	}
+
+	private boolean column() {
+		return ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.anyMatch(e -> e instanceof com.mcumod.phases.phase3.bifrost.BifrostColumn));
+	}
+
 	/** The heroes of Phase 3 against another player, whom Tony is. */
 	private void phase3() {
 		if (host) prepare();

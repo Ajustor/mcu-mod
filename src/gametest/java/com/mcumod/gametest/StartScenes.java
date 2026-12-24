@@ -1,0 +1,161 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.gui.StartScreen;
+import com.mcumod.core.McuConfig;
+import com.mcumod.core.attachment.GearContents;
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+
+/** The first minute of a newcomer, by the mouse, then what comes with each power. */
+final class StartScenes {
+
+	private static void check(String what, boolean ok) {
+		McuMod.LOGGER.info("[check] {} {}", ok ? "ok" : "FAIL", what);
+	}
+
+	private static boolean test(TestSingleplayerContext sp, Predicate<ServerPlayer> what) {
+		return sp.getServer().computeOnServer(s -> what.test(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	private static boolean asked(ClientGameTestContext ctx) {
+		for (int i = 0; i < 100; i++) {
+			if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof StartScreen)) return true;
+			ctx.waitTick();
+		}
+		return false;
+	}
+
+	/** In the units of the interface, from the middle of the screen. */
+	private static void click(ClientGameTestContext ctx, int dx, int dy) {
+		double[] at = ctx.computeOnClient(mc -> {
+			double scale = mc.getWindow().getGuiScale();
+			return new double[]{(mc.getWindow().getGuiScaledWidth() / 2 + dx) * scale, (mc.getWindow().getGuiScaledHeight() / 2 + dy) * scale};
+		});
+		ctx.getInput().setCursorPos(at[0], at[1]);
+		ctx.waitTicks(2);
+		ctx.getInput().pressMouse(1); // the left one
+		ctx.waitTicks(4);
+	}
+
+	static void play(ClientGameTestContext ctx) {
+		Path file = FabricLoader.getInstance().getConfigDir().resolve("mcu.json");
+		check("settings file written", Files.exists(file));
+		McuConfig.setStartingPower(McuConfig.CHOICE);
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			check("a newcomer is asked", asked(ctx));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("80_human");
+			ctx.setScreen(() -> null);
+			ctx.waitTicks(5);
+			check("closed without a word: still waiting", test(sp, p -> StartingPower.isChoosing(p) && HeroPowers.profile(p).paths().isEmpty()));
+			sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "mcu choose"));
+			check("asked again on demand", asked(ctx));
+			// Rows are 17 high, from 24 under the top of a 330 x 214 panel; the button is at its bottom right.
+			for (int row = 1; row <= 9; row++) {
+				click(ctx, -100, -107 + 24 + row * 17 + 8);
+				ctx.takeScreenshot("81_row_" + row);
+			}
+			click(ctx, -100, -107 + 24 + 17 + 8);
+			click(ctx, 60, 107 - 30);
+			ctx.waitTicks(10);
+			check("Iron Man, reactor in the chest", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p)));
+			check("and nothing else", test(sp, p -> p.getInventory().isEmpty() && !Gear.wears(p, Phase2Items.MARK_5_CASE)));
+			sp.getServer().runOnServer(s -> StartingPower.choose(s.getPlayerList().getPlayers().getFirst(), "thor"));
+			check("one choice only", test(sp, p -> !HeroPowers.has(p, "thor")));
+			for (HeroPath path : HeroPath.all()) {
+				sp.getServer().runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+					p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+					p.setAttached(McuAttachments.GEAR, GearContents.EMPTY);
+					p.getInventory().clearContent();
+					StartingPower.give(p, path.id());
+				});
+				ctx.waitTicks(30);
+				check(path.id() + ": has the power", test(sp, p -> HeroPowers.has(p, path.id())));
+				int kit = StartingPower.kit(path.id()).size();
+				check(path.id() + ": and its " + kit + " things, none lost", test(sp, p -> StartingPower.kit(path.id()).stream().allMatch(item ->
+						p.getInventory().contains(s -> s.is(item.getItem())) || Gear.wears(p, item.getItem())
+								|| item.is(Phase1Items.ARC_REACTOR) && HeroPowers.has(p, HeroProfile.IRON_MAN))));
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("82_" + path.id());
+				if (path.id().equals("spider") || path.id().equals("panther")) powers(ctx, sp, path.id());
+			}
+			check("Mjolnir is still in the inventory of the worthy", test(sp, p -> {
+				p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+				p.getInventory().clearContent();
+				StartingPower.give(p, "thor");
+				return p.getInventory().contains(new ItemStack(Phase1Items.MJOLNIR));
+			}));
+		}
+		begin(ctx, "spider", "a power set for everyone", p -> HeroPowers.has(p, "spider") && !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
+		begin(ctx, McuConfig.RANDOM, "a power drawn at random", p -> HeroPowers.profile(p).paths().size() == 1);
+		begin(ctx, McuConfig.NONE, "nothing asked, nothing given", p -> HeroPowers.profile(p).paths().isEmpty() && !StartingPower.isChoosing(p));
+	}
+
+	/** By their keys, without a single skill point. */
+	private static void powers(ClientGameTestContext ctx, TestSingleplayerContext sp, String path) {
+		boolean spider = path.equals("spider");
+		check(path + ": a stronger body", test(sp, p -> p.getAttributeValue(Attributes.ATTACK_DAMAGE) > 1.01 && p.getAttributeValue(Attributes.JUMP_STRENGTH) > 0.43));
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			p.teleportTo(p.getX(), p.getY(), p.getZ());
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+			var at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(spider ? 6 : 2));
+			var golem = net.minecraft.world.entity.EntityTypes.IRON_GOLEM.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			golem.setNoAi(true);
+			golem.snapTo(at);
+			p.level().addFreshEntity(golem);
+		});
+		ctx.waitTicks(10);
+		ctx.getInput().pressKey(InputConstants.KEY_R);
+		ctx.waitTicks(12);
+		ctx.takeScreenshot("83_" + path);
+		check(path + ": R works at once", sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).stream()
+				.anyMatch(e -> spider ? e.hasAttached(McuAttachments.WEBBED) : e.getHealth() < e.getMaxHealth())));
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).forEach(net.minecraft.world.entity.Entity::discard));
+		if (!spider) return;
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			var source = s.createCommandSourceStack().withSuppressedOutput();
+			int x = p.getBlockX(), y = p.getBlockY(), z = p.getBlockZ();
+			s.getCommands().performPrefixedCommand(source, "fill " + (x - 2) + " " + y + " " + (z - 3) + " " + (x + 2) + " " + (y + 9) + " " + (z - 3) + " minecraft:stone");
+			s.getCommands().performPrefixedCommand(source, "tp @a " + (x + 0.5) + " " + y + " " + (z - 1.5) + " 180 0");
+		});
+		ctx.waitTicks(10);
+		double low = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getY());
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.getInput().holdKeyFor(options -> options.keyJump, 3);
+		ctx.waitTicks(25);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		check("spider: climbs walls at once", test(sp, p -> p.getAttachedOrElse(McuAttachments.WALL_GRIP, 0) == WallCrawl.WALL && p.getY() > low + 2));
+	}
+
+	private static void begin(ClientGameTestContext ctx, String how, String what, Predicate<ServerPlayer> ok) {
+		McuConfig.setStartingPower(how);
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			ctx.waitTicks(20);
+			check(what, test(sp, ok) && ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof StartScreen)));
+		}
+	}
+}

@@ -2,6 +2,7 @@ package com.mcumod.core.portal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +29,15 @@ class DestinationsTest {
 	}
 
 	private final Destinations three = Destinations.NONE.add("Home", at(1)).add("  ", at(2)).add("Mine", at(3));
+
+	@Test
+	void aRealmIsForTheBifrostOnly() {
+		PortalMark mark = new PortalMark(net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, net.minecraft.core.BlockPos.ZERO), 0f);
+		Destinations towards = Destinations.NONE.add("Home", mark).towards(net.minecraft.resources.Identifier.fromNamespaceAndPath("mcu", "midgard"));
+		assertEquals(java.util.Optional.of(mark), towards.target(), "portals still open to the chosen place");
+		assertTrue(towards.realm().isPresent());
+		assertTrue(towards.choose(0).realm().isEmpty());
+	}
 
 	@Test
 	void aNewPlaceIsChosenAndNamed() {

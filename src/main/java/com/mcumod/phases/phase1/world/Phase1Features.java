@@ -30,7 +30,7 @@ public final class Phase1Features {
 		type("vibranium_meteorite", VibraniumMeteoriteFeature.CODEC);
 		type("tesseract_shrine", TesseractShrineFeature.CODEC);
 
-		for (String ore : List.of("ore_palladium", "ore_titanium")) {
+		for (String ore : List.of("ore_palladium", "ore_titanium", "ore_uru")) {
 			BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), Decoration.UNDERGROUND_ORES, placed(ore));
 		}
 		// Titanium loves mountains; vibranium only fell on Wakanda.

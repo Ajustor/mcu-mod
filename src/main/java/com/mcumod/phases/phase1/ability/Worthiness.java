@@ -3,7 +3,7 @@ package com.mcumod.phases.phase1.ability;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -51,24 +51,20 @@ public final class Worthiness {
 		}
 	}
 
-	/** Mjolnir does not stay with the unworthy: it falls at their feet. The worthy become Thor's heirs. */
+	/** Thor's weapons do not stay with those they do not obey: they fall at their feet. The worthy become Thor's heirs. */
 	public static void enforce(ServerPlayer player) {
 		HammerCall.update(player);
-		if (!HammerCall.carries(player)) return;
-		if (isWorthy(player)) {
-			for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-				ItemStack stack = player.getInventory().getItem(i);
-				if (stack.is(Phase1Items.MJOLNIR)) HammerCall.claim(stack, player);
-			}
-			HeroPowers.grantPath(player, ThorAbilities.PATH);
-			return;
-		}
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
 			ItemStack stack = player.getInventory().getItem(i);
-			if (!stack.is(Phase1Items.MJOLNIR)) continue;
+			if (!(stack.getItem() instanceof ThorWeaponItem weapon)) continue;
+			if (weapon.obeys(player)) {
+				HammerCall.claim(stack, player);
+				HeroPowers.grantPath(player, ThorAbilities.PATH);
+				continue;
+			}
 			player.getInventory().setItem(i, ItemStack.EMPTY);
 			player.spawnAtLocation(player.level(), stack); // stands there at once, see RestingMjolnir
+			player.sendOverlayMessage(Component.translatable(weapon.refusal()));
 		}
-		player.sendOverlayMessage(Component.translatable("message.mcu.not_worthy"));
 	}
 }

@@ -3,8 +3,8 @@ package com.mcumod.phases.phase1.entity;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.HammerCall;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
-import com.mcumod.phases.phase1.ability.Worthiness;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -20,8 +20,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,12 +34,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Mjolnir left somewhere: it drops like the heavy thing it is and stands there, head down, until somebody worthy
- * takes it. Replaces the floating item however it came to fall ({@code ItemEntityMixin}).
+ * Mjolnir or Stormbreaker left somewhere: it drops like the heavy thing it is and stands there, head down, until
+ * somebody it obeys takes it. Replaces the floating item however it came to fall ({@code ItemEntityMixin}).
  */
 public class RestingMjolnir extends Entity {
 
 	private static final EntityDataAccessor<ItemStack> STACK = SynchedEntityData.defineId(RestingMjolnir.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDimensions AXE = EntityDimensions.fixed(0.8f, 1.5f);
 	private static final byte TUGGED = 60;
 	/** Ticks it trembles when the unworthy pull. */
 	public static final int TREMBLE = 8;
@@ -74,6 +77,22 @@ public class RestingMjolnir extends Entity {
 	}
 
 	@Override
+	public EntityDimensions getDimensions(Pose pose) {
+		return getItem().is(Phase1Items.MJOLNIR) ? super.getDimensions(pose) : AXE;
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+		if (STACK.equals(key)) refreshDimensions();
+	}
+
+	@Override
+	protected Component getTypeName() {
+		return getItem().getItemName();
+	}
+
+	@Override
 	public void tick() {
 		super.tick();
 		if (tremble > 0) tremble--;
@@ -103,8 +122,8 @@ public class RestingMjolnir extends Entity {
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
 		if (!(player instanceof ServerPlayer server) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		if (isRemoved()) return InteractionResult.PASS;
-		if (!Worthiness.isWorthy(player)) {
-			server.sendOverlayMessage(Component.translatable("message.mcu.not_worthy"));
+		if (getItem().getItem() instanceof ThorWeaponItem weapon && !weapon.obeys(player)) {
+			server.sendOverlayMessage(Component.translatable(weapon.refusal()));
 			level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 0.6f);
 			level.broadcastEntityEvent(this, TUGGED);
 			return InteractionResult.SUCCESS_SERVER;

@@ -22,7 +22,10 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.ChunkPos;
@@ -46,6 +49,8 @@ public class SlingPortal extends Entity {
 	private static final double WATCH = 5;
 	/** How far from the middle of the ring someone going through may be, their speed included. */
 	private static final double REACH = 7;
+	/** How far from a walled up ring one may come out. */
+	private static final int GAP = 5;
 	private static final EntityDataAccessor<Optional<GlobalPos>> EXIT =
 			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.OPTIONAL_GLOBAL_POS);
 	private static final EntityDataAccessor<Float> EXIT_YAW =
@@ -199,7 +204,11 @@ public class SlingPortal extends Entity {
 		for (Entity entity : level.getEntities(this, getBoundingBox().inflate(WATCH), e -> e.isAlive() && !e.isPassenger() && !(e instanceof SlingPortal) && !stepsThrough(e))) {
 			Vec3 now = middle(entity, entity.position());
 			Vec3 before = lastSeen.getOrDefault(entity.getId(), middle(entity, entity.oldPosition()));
-			if (here.crossed(before, now)) send(entity, here);
+			if (here.crossed(before, now)) {
+				Vec3 to = here.map(entity.position(), partner.frame());
+				if (entity instanceof LivingEntity) to = partner.free(entity, to);
+				if (to != null) send(entity, here, to); // else walled up on the other side: they stay
+			}
 			else seen.put(entity.getId(), now);
 		}
 		lastSeen = seen;
@@ -217,7 +226,7 @@ public class SlingPortal extends Entity {
 	public static void stepThrough(ServerPlayer player, int portalId, Vec3 to, float yaw, float pitch) {
 		if (player.level().getEntity(portalId) instanceof SlingPortal portal && portal.allows(player, to)) {
 			if (portal.partner.level() != player.level()) {
-				portal.send(player, portal.frame(), to);
+				portal.send(player, portal.frame(), portal.partner.free(player, to));
 				return;
 			}
 			Vec3 free = portal.partner.free(player, to);
@@ -229,6 +238,10 @@ public class SlingPortal extends Entity {
 			player.resetFallDistance();
 			player.level().playSound(player, to.x, to.y, to.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.4f, 1.6f);
 			return;
+		}
+		if (player.level().getEntity(portalId) instanceof SlingPortal portal && portal.partner != null && !portal.partner.isRemoved()
+				&& portal.partner.free(player, portal.partner.position()) == null) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.portal_blocked"));
 		}
 		player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
 	}
@@ -242,7 +255,7 @@ public class SlingPortal extends Entity {
 	}
 
 	/** Where someone coming out at {@code to} fits: there, or in front of the ring if something is in the way. Null if nowhere. */
-	private Vec3 free(ServerPlayer player, Vec3 to) {
+	private Vec3 free(Entity player, Vec3 to) {
 		if (player.noPhysics || fits(player, to)) return to;
 		Vec3 out = frame().normal(), side = new Vec3(-out.z, 0, out.x);
 		Vec3 best = null;
@@ -250,19 +263,22 @@ public class SlingPortal extends Entity {
 			Vec3 at = position().add(out.scale(ahead)).add(side.scale(aside)).add(0, up, 0);
 			if ((best == null || at.distanceToSqr(to) < best.distanceToSqr(to)) && fits(player, at)) best = at;
 		}
+		if (best != null) return best;
+		// The ring is caught in a wall: the nearest gap.
+		for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-GAP, -GAP, -GAP), blockPosition().offset(GAP, GAP, GAP))) {
+			Vec3 at = Vec3.atBottomCenterOf(pos);
+			if ((best == null || at.distanceToSqr(position()) < best.distanceToSqr(position())) && fits(player, at)
+					&& !level().getFluidState(pos).is(FluidTags.LAVA)) best = at;
+		}
 		return best;
 	}
 
-	private boolean fits(ServerPlayer player, Vec3 feet) {
+	private boolean fits(Entity player, Vec3 feet) {
 		return level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(feet).deflate(0.05));
 	}
 
 	private static Vec3 middle(Entity entity, Vec3 position) {
 		return position.add(0, Math.min(entity.getBbHeight() / 2, RADIUS), 0);
-	}
-
-	private void send(Entity entity, PortalFrame here) {
-		send(entity, here, here.map(entity.position(), partner.frame()));
 	}
 
 	private void send(Entity entity, PortalFrame here, Vec3 out) {

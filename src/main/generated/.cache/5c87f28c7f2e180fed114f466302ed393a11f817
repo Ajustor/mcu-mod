@@ -9,6 +9,7 @@ c7796b08b76ca101faaf5cd7e1b8a1f21cfdf078 assets/mcu/blockstates/mystic_lectern.j
 df42127a9a4f9d57c8f34780b7b3f5ab1f145e4a assets/mcu/blockstates/stark_workbench.json
 5c42c155197e6db53897f0bb0c30075853f2529a assets/mcu/blockstates/tesseract.json
 7a991207fdfe9acc75806b46afffdf1578a1bdde assets/mcu/blockstates/titanium_ore.json
+15fefbec58a4db2361261ffd299fab3fb6513670 assets/mcu/blockstates/uru_ore.json
 52a3c293365b5b8c29ac411616ab7ea494e23105 assets/mcu/blockstates/vibranium_ore.json
 2cff2a287d2cbc61fdc1b6fe68dc5b57530ae068 assets/mcu/blockstates/wakandan_stall.json
 61cc5dccbc3b4f087488d43bfe0f915a22e91caf assets/mcu/items/aether_vessel.json
@@ -41,6 +42,7 @@ c81a5e100df2f10e505d8363a78f8e8a174ef7f3 assets/mcu/items/eye_of_agamotto.json
 2aff6450189f87fdecca3538c61b55f5fa907e74 assets/mcu/items/gamma_serum.json
 e9314218ece998924999122b7e7372b727e910c6 assets/mcu/items/gold_titanium_ingot.json
 00a2b39e6656bfb8a327f810a13af27adfe9d371 assets/mcu/items/grapple_gun.json
+47f4984dfe2ad2b86550aa9aa66dd3bf983cdb8d assets/mcu/items/groot_branch.json
 2dc84d1abf943a975ac000095a1df22421cfe6ea assets/mcu/items/heart_shaped_elixir.json
 bc5dcf06e51e2d437a502a8ec5a47466b62e8011 assets/mcu/items/heart_shaped_herb.json
 269090f01942c72dd37be43de036c59055d28afd assets/mcu/items/mark10_boots.json
@@ -127,6 +129,7 @@ ed8fa156ffcd84713906b17e8cf75809bc11b19b assets/mcu/items/prototype_rig_chestpla
 1b6d903d57e483f1f1f66b00d8d44108dfcebbd9 assets/mcu/items/pym_particles.json
 adf7b58495e8275ebf9be8a8d5aabb00f57435f1 assets/mcu/items/raw_palladium.json
 1817e21eae3765d93cc0e65faa8db70dc6903cae assets/mcu/items/raw_titanium.json
+bd9c174acbd452a426474adf45418009e10a0df1 assets/mcu/items/raw_uru.json
 771ce92c22ad1e492e119082b22fc6d5a9a3855b assets/mcu/items/raw_vibranium.json
 b527a007e783b1765ee26fe7aa767d2a9dc96aa0 assets/mcu/items/reality_stone.json
 055372e5a0a1fa52f657e1b1fe1caef3cf835c3f assets/mcu/items/repulsor_emitter.json
@@ -141,10 +144,13 @@ b0625e5e657107a5ad736b70206fd0113a05077b assets/mcu/items/spider_jar.json
 4fb7a3eac765c97b516725ee01bf1dae74a0c399 assets/mcu/items/spider_man_helmet.json
 c89c027387682083aad9b99ce11f6a72568920b5 assets/mcu/items/spider_man_leggings.json
 b610887d69f37a90e1f63a7d7e1ce2e03ec74a89 assets/mcu/items/stark_workbench.json
+2d40c8208f2b22983e0df99cfc851265dd765a98 assets/mcu/items/stormbreaker.json
 c002584aa926f7a4ee8c63e22e613fbb96e1ce80 assets/mcu/items/super_soldier_serum.json
 763983ef5c64584d620e4e0fe08f6ea91c5c0a0c assets/mcu/items/tesseract.json
 d6785d970ff33fae62387c5d9cf0a80b0165bfa7 assets/mcu/items/titanium_ingot.json
 604abe8e5d9a1a253b83b71818244f9d32936a6e assets/mcu/items/titanium_ore.json
+0e2eb86ad5fac117fdc77b81f795742264c6deae assets/mcu/items/uru_ingot.json
+0ed3d6e6c340c7ed778ffba34a30ec06760a7dd7 assets/mcu/items/uru_ore.json
 0030f10d636a8f782e8d33fc350a831b774f9628 assets/mcu/items/veronica_beacon.json
 cfcefe4f888d3914e887673860ab35cae5efc3de assets/mcu/items/vibranium_ingot.json
 7e1923c128e8729fb5d55103995d5329209095f6 assets/mcu/items/vibranium_ore.json
@@ -180,6 +186,7 @@ eb59ec1cef5098a4f76ec5fdcf331245407a2df0 assets/mcu/models/item/containment_orb.
 a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json
 208d2344703a9b93d7ec5beb0e01ca4112546602 assets/mcu/models/item/gold_titanium_ingot.json
 2d058263160cd45b18b014fd187234a87144f8db assets/mcu/models/item/grapple_gun.json
+f06fc82c4222ac90abde11ae50f4fdba7a5bcd6f assets/mcu/models/item/groot_branch.json
 6a311ece52e97167eaa92c829097793bdefb3ce1 assets/mcu/models/item/heart_shaped_elixir.json
 45cd76f419fe1691f9df592e86d36d0c84f68914 assets/mcu/models/item/mark10_boots.json
 a17df84edff6f6c3f554354e6ed0672d017a3c4c assets/mcu/models/item/mark10_chestplate.json
@@ -261,6 +268,7 @@ ba6211037d3a572ff2b497e375e942186ece5141 assets/mcu/models/item/power_orb.json
 b89e1eddf9115fb4c6c5df00a8c86297945702d9 assets/mcu/models/item/pym_particles.json
 b602c7dffa37b75efe78fcc9a1f7a40727a06e04 assets/mcu/models/item/raw_palladium.json
 5868ac57ee4a8a5d20b3f7c2e52b4078eae5c705 assets/mcu/models/item/raw_titanium.json
+32972e850150ada2bd96d36f6c04ccfa69f1920e assets/mcu/models/item/raw_uru.json
 089e5f121c48dd597ff22e4dca12a75d11b32477 assets/mcu/models/item/raw_vibranium.json
 e8bd6114ad6fc19d04aaf4d25d34c164c4935f14 assets/mcu/models/item/reality_stone.json
 7ded9a6a5eaa27563437bb13598713305b1c11cf assets/mcu/models/item/repulsor_emitter.json
@@ -276,6 +284,7 @@ d7dc4bd944081d89f4875ce053b3dc524202c43f assets/mcu/models/item/spider_man_boots
 35293b189753957b4c09c22c4ea74935115cad13 assets/mcu/models/item/spider_man_leggings.json
 2c81c7b2d161ae5a1b9b442bf78eae5cbb47c640 assets/mcu/models/item/super_soldier_serum.json
 5d746a0fddf7b0fe06707c0ce294385c1f675056 assets/mcu/models/item/titanium_ingot.json
+fc9f577d9c82cf80c975ba89c0d2649fd6497793 assets/mcu/models/item/uru_ingot.json
 6599e0ec41c136c76b1a0a557c0c83678281e262 assets/mcu/models/item/veronica_beacon.json
 501a4bfff52c52ff1721f72f7fb102575b0701dc assets/mcu/models/item/vibranium_ingot.json
 826ecf0cf9d9ca04616476e5c56316dc82d838e4 assets/mcu/models/item/web_shooters.json

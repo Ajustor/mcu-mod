@@ -18,6 +18,7 @@ import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +59,7 @@ public final class HeroHud {
 		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p)));
 		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p)));
 		gauge(new Gauge(ResourceType.STAMINA, 0xFF7BE36A, 0xFFFF6A3D, 0.2f, (p, pool) -> pool.ratio(ResourceType.STAMINA) < 1f
-				|| p.isHolding(Phase1Items.VIBRANIUM_SHIELD) || p.isHolding(Phase1Items.MJOLNIR)));
+				|| p.isHolding(Phase1Items.VIBRANIUM_SHIELD) || p.isHolding(ThorWeaponItem::is)));
 		gauge(new Gauge(HulkAbilities.RAGE, 0xFFD4FF3A, 0xFF7A8A2A, 0.5f, (p, pool) -> true));
 		HudElementRegistry.addLast(McuMod.id("hero_hud"), HeroHud::extract);
 	}

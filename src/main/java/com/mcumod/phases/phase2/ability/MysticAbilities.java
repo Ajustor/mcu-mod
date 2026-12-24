@@ -224,7 +224,7 @@ public final class MysticAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			remote.remove(player.getUUID());
-			if (!player.isShiftKeyDown() && !PortalPlaces.picked(player)) return aim(player, level) != null;
+			if (!player.isShiftKeyDown() && !PortalPlaces.picked(player)) return true;
 			PortalMark mark = PortalPlaces.of(player).target().orElse(null);
 			ServerLevel there = mark == null ? null : level.getServer().getLevel(mark.place().dimension());
 			if (there == null || MirrorDimension.isMirror(level)) {
@@ -256,7 +256,7 @@ public final class MysticAbilities {
 					player.sendOverlayMessage(Component.translatable("message.mcu.portal_unreachable"));
 					return false;
 				}
-				exit = arrive(player, there, mark);
+				exit = arrive(there, mark);
 				// The distance is only paid once the way is open: letting go early costs no more than an ordinary portal.
 				if (exit != null && !PortalPlaces.pay(player, PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
 					player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
@@ -290,22 +290,15 @@ public final class MysticAbilities {
 			return Vec3.directionFromRotation(0f, player.getYRot());
 		}
 
-		private static Exit arrive(ServerPlayer player, ServerLevel there, PortalMark mark) {
-			BlockPos pos = PortalPlaces.landing(there, mark.place().pos(), mark.yaw()).orElse(null);
-			if (pos == null) {
-				player.sendOverlayMessage(Component.translatable("message.mcu.portal_no_room"));
-				return null;
-			}
+		private static Exit arrive(ServerLevel there, PortalMark mark) {
+			BlockPos pos = PortalPlaces.landing(there, mark.place().pos(), mark.yaw()).orElseGet(() -> PortalPlaces.forced(there, mark.place().pos()));
 			return new Exit(there, pos, mark.yaw());
 		}
 
-		/** Where the far end would be, or null after telling the player why not. */
+		/** Where the far end goes: always somewhere, even without room for it. */
 		private static Exit aim(ServerPlayer player, ServerLevel level) {
 			Vec3 end = Combat.lookEnd(player, PORTAL_RANGE);
-			if (end.distanceTo(player.getEyePosition()) < 4) {
-				player.sendOverlayMessage(Component.translatable("message.mcu.portal_too_close"));
-				return null;
-			}
+			if (end.distanceTo(player.getEyePosition()) < 4) return new Exit(level, PortalPlaces.beyond(player, level), player.getYRot());
 			BlockPos pos = PortalPlaces.exit(player, level, end).orElse(null);
 			if (pos == null) pos = floor(level, BlockPos.containing(end.subtract(ahead(player).scale(1.5))));
 			return new Exit(level, pos, player.getYRot());

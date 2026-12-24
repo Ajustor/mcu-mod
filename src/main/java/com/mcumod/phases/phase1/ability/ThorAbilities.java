@@ -10,7 +10,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
-import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** Thor's powers: all but calling it need Mjolnir in hand, hence to be worthy (see {@link Worthiness}). */
+/** Thor's powers: all but calling it need Mjolnir or Stormbreaker in hand, and that it obeys (see {@link Worthiness}). */
 public final class ThorAbilities {
 
 	public static final String PATH = "thor";
@@ -36,6 +36,8 @@ public final class ThorAbilities {
 	public static final AbilityId STORM = AbilityId.mcu("thunderstorm");
 	/** Not cast by a key of its own: what {@link #THROW} does without the hammer. Names the gesture. */
 	public static final AbilityId CALL = AbilityId.mcu("mjolnir_call");
+	/** What {@link #FLIGHT} ends with when Stormbreaker is flown at the ground ({@link ThunderDive}). Names the gesture. */
+	public static final AbilityId DIVE = AbilityId.mcu("thunder_dive");
 	/** Passive: lightning jumps to more enemies. */
 	public static final String CHAIN = "chain_lightning";
 
@@ -52,7 +54,25 @@ public final class ThorAbilities {
 	}
 
 	public static boolean wields(Player player) {
-		return SoldierAbilities.handHolding(player, Phase1Items.MJOLNIR) != null && Worthiness.isWorthy(player);
+		return hand(player) != null;
+	}
+
+	/** The hand holding a weapon of Thor that obeys, or null. */
+	public static InteractionHand hand(Player player) {
+		for (InteractionHand hand : InteractionHand.values()) {
+			if (player.getItemInHand(hand).getItem() instanceof ThorWeaponItem weapon && weapon.obeys(player)) return hand;
+		}
+		return null;
+	}
+
+	/** Of the weapon in hand: only while {@link #wields}. */
+	static ThorWeaponItem.Might might(Player player) {
+		return ((ThorWeaponItem) player.getItemInHand(hand(player)).getItem()).might();
+	}
+
+	static void shock(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity target, float damage) {
+		float share = target instanceof Player ? might.players() : 1f;
+		Combat.burn(target, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage) * share);
 	}
 
 	private static AbilityCost stamina(float amount, int cooldown) {
@@ -60,33 +80,34 @@ public final class ThorAbilities {
 	}
 
 	/** A bolt from the sky: only visual, so it neither burns the scenery nor turns villagers into witches. */
-	private static void bolt(ServerPlayer player, ServerLevel level, Vec3 at, float damage, Predicate<LivingEntity> spare) {
-		LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
-		if (bolt != null) {
-			bolt.snapTo(at);
-			bolt.setCause(player);
-			bolt.setVisualOnly(true);
-			level.addFreshEntity(bolt);
-		}
+	private static void bolt(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, Vec3 at, float damage, Predicate<LivingEntity> spare) {
+		light(player, level, at);
 		List<LivingEntity> hit = Combat.inRadius(player, at, 2.5).stream().filter(spare.negate()).toList();
-		for (LivingEntity e : hit) {
-			Combat.burn(e, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage));
-		}
-		if (!hit.isEmpty()) chain(player, level, hit.getFirst(), damage * 0.5f, spare);
+		for (LivingEntity e : hit) shock(player, level, might, e, damage);
+		if (!hit.isEmpty()) chain(player, level, might, hit.getFirst(), damage * 0.5f, spare);
 	}
 
-	/** Lightning jumping from {@code from} to the nearest enemies: one per rank of Chain Lightning. */
-	public static void chain(ServerPlayer player, ServerLevel level, LivingEntity from, float damage, Predicate<LivingEntity> spare) {
-		int jumps = HeroPowers.rank(player, CHAIN);
+	static void light(ServerPlayer player, ServerLevel level, Vec3 at) {
+		LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+		if (bolt == null) return;
+		bolt.snapTo(at);
+		bolt.setCause(player);
+		bolt.setVisualOnly(true);
+		level.addFreshEntity(bolt);
+	}
+
+	/** Lightning jumping from {@code from} to the nearest enemies: one per rank of Chain Lightning, more with Stormbreaker. */
+	public static void chain(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity from, float damage, Predicate<LivingEntity> spare) {
+		int jumps = HeroPowers.rank(player, CHAIN) + might.jumps();
 		sparks(level, from.getBoundingBox().getCenter());
-		for (LivingEntity next : Combat.inRadius(player, from.position(), 7)) {
+		for (LivingEntity next : Combat.inRadius(player, from.position(), might.reach())) {
 			if (jumps <= 0) return;
 			if (next == from || spare.test(next)) continue;
 			jumps--;
 			Vec3 a = from.getBoundingBox().getCenter();
 			Vec3 b = next.getBoundingBox().getCenter();
 			for (double t = 0; t <= 1; t += 0.08) sparks(level, a.lerp(b, t));
-			Combat.burn(next, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage));
+			shock(player, level, might, next, damage);
 		}
 	}
 
@@ -116,9 +137,10 @@ public final class ThorAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			InteractionHand hand = SoldierAbilities.handHolding(player, Phase1Items.MJOLNIR);
+			InteractionHand hand = hand(player);
+			ThorWeaponItem.Might might = might(player);
 			ThrownMjolnir thrown = new ThrownMjolnir(level, player, player.getItemInHand(hand).copy());
-			thrown.configure(HeroPowers.damage(player, PATH, 10f), 0);
+			thrown.configure(HeroPowers.damage(player, PATH, might.thrown()), might.bounces());
 			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.8f, 0.1f);
 			player.setItemInHand(hand, ItemStack.EMPTY);
 			level.addFreshEntity(thrown);
@@ -142,7 +164,8 @@ public final class ThorAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Vec3 end = Combat.lookEnd(player, STRIKE_RANGE);
 			List<LivingEntity> aimed = Combat.alongBeam(player, end, 0.6);
-			bolt(player, level, aimed.isEmpty() ? end : aimed.getFirst().position(), 10f, e -> false);
+			ThorWeaponItem.Might might = might(player);
+			bolt(player, level, might, aimed.isEmpty() ? end : aimed.getFirst().position(), might.bolt(), e -> false);
 			return true;
 		}
 	}
@@ -160,6 +183,7 @@ public final class ThorAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			if (ThunderDive.start(player)) return true;
 			player.setDeltaMovement(player.getLookAngle().scale(1.9).add(0, 0.35, 0));
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
 			FallGuard.protect(player, 100);
@@ -196,7 +220,7 @@ public final class ThorAbilities {
 				at = near.get(level.getRandom().nextInt(near.size())).position();
 			}
 			// Nobody aims a storm: villagers, golems and pets are spared.
-			bolt(player, level, at, 8f, e -> !(e instanceof net.minecraft.world.entity.monster.Enemy));
+			bolt(player, level, might(player), at, might(player).storm(), e -> !(e instanceof net.minecraft.world.entity.monster.Enemy));
 			return true;
 		}
 	}

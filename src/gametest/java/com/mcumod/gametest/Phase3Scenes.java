@@ -339,6 +339,48 @@ final class Phase3Scenes extends HeroScenes {
 			command("fill 50 " + t + " -28 71 " + (t + 6) + " -13 minecraft:air");
 		}
 
+		// In the thick of the rock, not a gap around: it opens all the same, but nobody ends up in the stone.
+		int t = top + 3;
+		command("fill 50 " + (t - 10) + " -40 71 " + (t + 10) + " -8 minecraft:stone");
+		command("fill 58 " + (t + 11) + " -23 62 " + (t + 50) + " -16 minecraft:stone");
+		command(edge + "0");
+		look(CameraType.FIRST_PERSON, 180, 0);
+		refill();
+		ctx.waitTicks(74);
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		key(InputConstants.KEY_V, 24);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(140);
+		check("walled up: it still opens", portalEnds() == 2);
+		shot("62_walled_up");
+		key(InputConstants.KEY_W, 5);
+		ctx.waitTicks(15);
+		check("walled up: nobody goes in (" + playerZ() + ")", playerZ() > -8 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		command("fill 50 " + (t - 10) + " -12 71 " + (t + 10) + " -8 minecraft:air");
+		command("fill 50 " + t + " -40 71 " + (t + 10) + " -13 minecraft:air");
+		command("fill 58 " + (t + 11) + " -23 62 " + (t + 50) + " -16 minecraft:air");
+
+		// In a tunnel two blocks high, nose against a wall.
+		command("fill 58 " + top + " 6 62 " + (top + 5) + " 13 minecraft:stone");
+		command("fill 60 " + top + " 9 60 " + (top + 1) + " 13 minecraft:air");
+		command("tp @a 60.5 " + top + " 12.5 180 10");
+		look(CameraType.FIRST_PERSON, 180, 10);
+		refill();
+		ctx.waitTicks(74);
+		key(InputConstants.KEY_V, 24);
+		ctx.waitTicks(40);
+		check("in a tunnel: opens", portalEnds() == 2);
+		shot("63_in_a_tunnel");
+		key(InputConstants.KEY_W, 14);
+		ctx.waitTicks(20);
+		check("in a tunnel: out beyond the wall (" + playerZ() + ")", playerZ() < 6 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		command("fill 58 " + top + " 6 62 " + (top + 5) + " 13 minecraft:air");
+		refill();
+		ctx.waitTicks(74);
+
 		// Let go too early: nothing lost.
 		command(edge + "0");
 		refill();
@@ -714,6 +756,10 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(30);
 		check("back from death as large as before", scale() == 1f && test(p -> com.mcumod.phases.phase3.ability.PymSize.of(p) == 0));
+	}
+
+	private int portalEnds() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SLING_PORTAL, e -> true).size());
 	}
 
 	private int count() {

@@ -43,6 +43,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	@Override
 	public void onInitializeServer() {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
+		com.mcumod.core.McuConfig.setStartingPower(com.mcumod.core.McuConfig.NONE);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
@@ -101,6 +102,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				if (path.equals("mark42")) p.getInventory().add(stack);
 				else p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack);
 			}
+			return;
+		}
+		if (path.equals("stormbreaker")) {
+			HeroPowers.grantPath(p, "thor");
+			HeroScenes.maxOut(p, "thor");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.phases.phase3.item.Phase3Items.STORMBREAKER));
+			heal(p);
 			return;
 		}
 		if (path.equals("thor")) p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));

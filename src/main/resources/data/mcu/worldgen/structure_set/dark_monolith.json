@@ -3,7 +3,11 @@
     "type": "minecraft:random_spread",
     "salt": 1898686051,
     "separation": 6,
-    "spacing": 19
+    "spacing": 19,
+    "exclusion_zone": {
+      "other_set": "minecraft:woodland_mansions",
+      "chunk_count": 6
+    }
   },
   "structures": [
     {

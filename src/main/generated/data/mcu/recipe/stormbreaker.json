@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "mcu:groot_branch",
+    "U": "mcu:uru_ingot"
+  },
+  "pattern": [
+    "UUU",
+    "UGU",
+    " G "
+  ],
+  "result": {
+    "id": "mcu:stormbreaker"
+  }
+}

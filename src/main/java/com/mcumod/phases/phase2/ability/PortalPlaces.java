@@ -6,8 +6,10 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.DestinationPayload;
 import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
+import com.mcumod.core.portal.Realms;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.bifrost.Bifrost;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +22,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -28,7 +31,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
-/** Rules of the far destinations of portals: saving and choosing them, what they cost, where one can set foot. */
+/** Rules of the far destinations of portals and of the Bifrost: saving and choosing them, what they cost, where one can set foot. */
 public final class PortalPlaces {
 
 	/** Skill allowing any coordinates. */
@@ -56,29 +59,40 @@ public final class PortalPlaces {
 	}
 
 	public static void handle(ServerPlayer player, DestinationPayload request) {
-		if (!player.isAlive() || HeroPowers.rank(player, "sling_mark") == 0) return;
+		if (!player.isAlive() || !sorcerer(player) && !Bifrost.able(player)) return;
 		Destinations before = of(player);
 		Destinations after = switch (request.action()) {
 			case DestinationPayload.SAVE -> save(player, before, request.name());
 			case DestinationPayload.CHOOSE -> before.choose(request.index());
 			case DestinationPayload.REMOVE -> before.remove(request.index());
 			case DestinationPayload.AIM -> aim(player, before, request);
+			case DestinationPayload.REALM -> Bifrost.able(player) && Realms.get(request.dimension()).isPresent() ? before.towards(request.dimension()) : before;
 			default -> before;
 		};
 		if (!after.equals(before)) player.setAttached(McuAttachments.DESTINATIONS, after);
 		boolean picks = request.action() == DestinationPayload.CHOOSE || request.action() == DestinationPayload.AIM && !after.equals(before);
-		if (picks && after.target().isPresent()) {
+		boolean bridge = Bifrost.able(player) && (picks || request.action() == DestinationPayload.REALM);
+		if (bridge) player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_next"));
+		if (picks && sorcerer(player) && after.target().isPresent()) {
 			PICKED.add(player.getUUID());
-			player.sendOverlayMessage(Component.translatable("message.mcu.portal_next"));
+			if (!bridge) player.sendOverlayMessage(Component.translatable("message.mcu.portal_next"));
 		} else {
 			PICKED.remove(player.getUUID());
 		}
 	}
 
+	/** How far around a gap is looked for, and how far beyond a wall. */
+	private static final int HOLLOW = 8, BEYOND = 24;
+
+	private static boolean sorcerer(ServerPlayer player) {
+		return HeroPowers.rank(player, "sling_mark") > 0;
+	}
+
+	/** Magic has its price; Stormbreaker's bearer only has to look around. */
 	private static Destinations save(ServerPlayer player, Destinations places, String name) {
 		if (MirrorDimension.isMirror(player.level())) return refuse(player, places, "message.mcu.not_here");
 		if (places.places().size() >= Destinations.MAX_PLACES) return refuse(player, places, "message.mcu.too_many_places");
-		if (!pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
+		if (!Bifrost.able(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
 		return places.add(name, new PortalMark(GlobalPos.of(player.level().dimension(), player.blockPosition()), player.getYRot()));
 	}
 
@@ -126,11 +140,11 @@ public final class PortalPlaces {
 	}
 
 	/** Starts loading the far end, without making the server wait for it. */
-	static void prepare(ServerLevel level, BlockPos pos) {
+	public static void prepare(ServerLevel level, BlockPos pos) {
 		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(pos), 3);
 	}
 
-	static boolean isLoaded(ServerLevel level, BlockPos pos) {
+	public static boolean isLoaded(ServerLevel level, BlockPos pos) {
 		ChunkPos center = ChunkPos.containing(pos);
 		for (int x = -1; x <= 1; x++) {
 			for (int z = -1; z <= 1; z++) {
@@ -143,9 +157,10 @@ public final class PortalPlaces {
 	/**
 	 * Where a portal to {@code wanted} opens: one step behind it, so that crossing brings one exactly there. If that is
 	 * blocked, the best spot around: on ground, clear of water, lava and walls, in the same room, under a low ceiling if
-	 * there is nothing better. Straight above or below when there is nothing around at all.
+	 * there is nothing better. Straight above or below when there is nothing around at all; then any hollow, even without
+	 * ground. Empty only in the thick of the rock.
 	 */
-	static Optional<BlockPos> landing(ServerLevel level, BlockPos wanted, float yaw) {
+	public static Optional<BlockPos> landing(ServerLevel level, BlockPos wanted, float yaw) {
 		Vec3 out = Vec3.directionFromRotation(0f, yaw);
 		BlockPos ideal = BlockPos.containing(Vec3.atBottomCenterOf(wanted).subtract(out));
 		Vec3 eye = Vec3.atBottomCenterOf(wanted).add(0, 1.4, 0);
@@ -167,7 +182,45 @@ public final class PortalPlaces {
 				least = cost;
 			}
 		}
-		return Optional.ofNullable(best);
+		return best != null ? Optional.of(best) : hollow(level, ideal);
+	}
+
+	/** Where the ring hangs when {@link #landing} finds nothing: right there, half in the wall. */
+	static BlockPos forced(ServerLevel level, BlockPos wanted) {
+		return wanted.atY(Math.clamp(wanted.getY(), level.getMinY() + 1, level.getMaxY() - 3));
+	}
+
+	/** The nearest gap a body fits in, lava excepted. Hanging above water, down on it. */
+	private static Optional<BlockPos> hollow(ServerLevel level, BlockPos around) {
+		BlockPos best = null;
+		for (BlockPos pos : BlockPos.betweenClosed(around.offset(-HOLLOW, -HOLLOW, -HOLLOW), around.offset(HOLLOW, HOLLOW, HOLLOW))) {
+			if (level.isOutsideBuildHeight(pos) || best != null && pos.distSqr(around) >= best.distSqr(around)) continue;
+			if (holds(level, pos) && holds(level, pos.above())) best = pos.immutable();
+		}
+		if (best == null) return Optional.empty();
+		for (int down = 0; down < SEARCH && isFree(level, best.below(down)); down++) {
+			if (level.getFluidState(best.below(down + 1)).is(FluidTags.WATER)) return Optional.of(best.below(down));
+		}
+		return Optional.of(best);
+	}
+
+	private static boolean holds(ServerLevel level, BlockPos pos) {
+		return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && !level.getFluidState(pos).is(FluidTags.LAVA);
+	}
+
+	/** Looking at something too near: beyond it, on the first ground where one can step out. */
+	static BlockPos beyond(ServerPlayer player, ServerLevel level) {
+		Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());
+		BlockPos feet = BlockPos.containing(player.position().add(0, 0.2, 0));
+		for (int away = 5; away <= BEYOND; away++) {
+			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());
+			for (int up : new int[]{0, 1, -1, 2, -2, 3, -3}) {
+				BlockPos pos = at.above(up);
+				if (stands(level, pos) && passes(level, BlockPos.containing(Vec3.atBottomCenterOf(pos).add(ahead)))) return pos;
+			}
+		}
+		BlockPos near = BlockPos.containing(player.position().add(ahead.scale(5))).atY(feet.getY());
+		return hollow(level, near).orElseGet(() -> forced(level, near));
 	}
 
 	/** What stands in the way of a ring there: a low ceiling, walls at its sides, and worst, nowhere to step out to. */
@@ -204,6 +257,11 @@ public final class PortalPlaces {
 		for (double away = 2.6; away > 1.2; away -= 0.4) {
 			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());
 			for (BlockPos pos : new BlockPos[]{at, at.above(), at.below()}) if (stands(level, pos)) return pos;
+		}
+		// A low tunnel: the ring bites into its ceiling.
+		for (double away = 2.6; away > 1.2; away -= 0.4) {
+			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());
+			if (passes(level, at) && !isFree(level, at.below())) return at;
 		}
 		for (double away = 1; away < 2; away += 0.4) {
 			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());

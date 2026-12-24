@@ -133,7 +133,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Hulkbuster | `jackhammer` | module de rechange | gaz soporifique | | |
 
 - **Mjolnir au sol** (`RestingMjolnir`) : jeté, perdu ou refusé, le marteau n'est jamais un objet flottant. Il tombe, reste debout tête en bas, ne disparaît pas et ne craint rien. Clic droit : un joueur digne le prend, il tremble à peine pour les autres.
-- **Appel du marteau** (`HammerCall`) : le propriétaire est le dernier joueur digne à l'avoir porté, le marteau le retient (`mcu:hammer_owner`). Sans le marteau sur lui, sa touche de lancer (G) l'appelle, sans coût : il revient d'un chunk endormi, d'une autre dimension ou du vide, et fait demi-tour en plein vol. Les marteaux posés sont notés dans l'attachement `mcu:hammers` de l'Overworld. Une armure garde sa propre touche G : assigner alors le lancer à une autre touche. Un marteau rangé dans un coffre ou porté par un autre ne vient pas.
+- **Appel du marteau** (`HammerCall`) : le propriétaire est le dernier joueur à qui il a obéi, le marteau le retient (`mcu:hammer_owner`). Sans le marteau sur lui, sa touche de lancer (G) l'appelle, sans coût : il revient d'un chunk endormi, d'une autre dimension ou du vide, et fait demi-tour en plein vol. Les marteaux posés sont notés dans l'attachement `mcu:hammers` de l'Overworld. Une armure garde sa propre touche G : assigner alors le lancer à une autre touche. Un marteau rangé dans un coffre ou porté par un autre ne vient pas.
 - **Équipement de héros** (touche I ou bouton au-dessus de l'inventaire ; `phases/phase2/gear`) : cou (Œil d'Agamotto), poitrine (réacteur), poignets (bracelets Mark VII), doigt (anneau), insigne (S.H.I.E.L.D.), mains (Morsure de la Veuve), ceinture ×2 (grappin, mallette Mark V, balise Veronica). Ce qui est porté marche comme dans l'inventaire. Le réacteur n'est pas rangé là : la case montre et change celui de la poitrine, verrouillée tant qu'une armure est portée. Tout le reste tombe à la mort, sauf `keep_inventory`. Nouvel objet : `GearSlot.items()`, puis `MysticAbilities.carries` ou `Gear.wears`. L'ordre de `GearSlot` est le format de sauvegarde.
 - **Touches** : `InputRouter` donne à chaque touche le choix du joueur s'il est utilisable, sinon ce que propose l'équipement ; deux capacités s'échangent (`KeyAssignment`). Souris : gauche = 1, droite = 3, toujours passer par `InputConstants.MOUSE_BUTTON_*`.
 - **Costumes** (`Costumes`) : Captain America, armure asgardienne (Thor), robes mystiques (Doctor Strange), combinaison du S.H.I.E.L.D. Dessinés comme les armures (`gen_suit_models.py`), mais sans pouvoir : `SuitDefinition.isPowered()` est faux, donc ni réacteur, ni étincelles à l'enfilage, ni vol. La cape de lévitation va aussi dans la case « Dos » de l'équipement (`CLOAKED`, dessinée par `CloakLayer`), pour se porter par-dessus la tunique.
@@ -212,7 +212,9 @@ Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/n
 
 Voies : `iron_man` (Réacteur Arc), `soldier` (sérum), `thor` (soulever Mjolnir), `hulk` (sérum gamma). Chaque capacité lancée ou monstre tué
 donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Huit emplacements de touches : R G V Z B N H J (réassignables).
-Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>`, `/mcu xp <voie> <quantité>`.
+Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>` (avec son équipement), `/mcu xp <voie> <quantité>`, `/mcu config starting_power <valeur>`.
+
+**Pouvoir de départ** (`StartingPower`, `McuConfig`, scène `start`) : ne concerne que les nouveaux joueurs (aucun temps de jeu, aucune voie). `config/mcu.json` dit comment (`choice`, `none`, `random` ou une voie), la règle de jeu `mcu:starting_power` si ce monde le fait. C'est la configuration du serveur qui compte. `StartScreen` se rouvre à la connexion suivante ou par `/mcu choose` tant que rien n'est choisi ; une seule réponse est acceptée. `StartingPower.kit` liste ce que chaque voie reçoit : une nouvelle voie doit y être ajoutée. Thor reçoit aussi la dignité nécessaire pour Mjolnir.
 
 ## 8. Phase 2 (v2.0)
 
@@ -261,7 +263,7 @@ En traversant, ce monde devient celui du joueur, sans écran de chargement, et l
 
 *Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
 permet n'importe quelles coordonnées. Surcoût en mana : 1 par 40 blocs (160 au plus), 100 pour une autre dimension, payé à l'ouverture.
-L'autre bout se pose sur le premier sol sûr à 48 blocs près en hauteur, sinon le portail est refusé.
+L'autre bout se pose sur le meilleur sol libre alentour (48 blocs près en hauteur), sinon dans le creux le plus proche, à la surface de l'eau ou en l'air, sinon dans la roche même : un portail n'est jamais refusé faute de place. On en sort au premier endroit où l'on tient, à 5 blocs au plus ; si tout est muré, on reste de son côté (`portal_blocked`). Visée à moins de 4 blocs : il s'ouvre au-delà de l'obstacle (`beyond`, 24 blocs).
 
 **Dimension Miroir.** Les 9×9 chunks autour du lanceur sont recopiés (blocs et lumière) ; coffres vides, aucun butin. On y emmène les monstres
 à moins de 8 blocs et les joueurs accroupis à moins de 4. Un coup reçu interrompt l'incantation (portail aussi). Sortie : réappuyer sur la touche (gratuit), 3 min, plus de 64 blocs du centre, chute dans le vide, mort (retour vivant),
@@ -272,7 +274,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin` et `nano` ; à deux joueurs, `phase3` et `nano`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker) et `bifrost` ; à deux joueurs, `phase3`, `nano` et `bifrost`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -304,12 +306,27 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Pose et retrait** : `NANO_FOLDING` prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
 - **Dessin** : `*_mask.png` (`gen_suit_models.py`) donne à chaque point l'instant où les nanites l'atteignent, `*_swarm.png` l'essaim qui précède le métal. L'opacité de la couleur fait avancer le tout (`entityCutoutDissolve`). Les armes sont des modèles du bras droit, sur le même principe.
 
+**Stormbreaker** (`ThorWeaponItem`, commun avec Mjolnir)
+- **Obtention** : 5 lingots d'Uru et 2 rameaux de Groot. Uru : un filon de 3 au plus tous les trois chunks, entre y -64 et -36, au haut fourneau seulement. Rameaux : deux dans chaque coffre de Morag.
+- **À qui elle obéit** : à la voie `thor`, digne ou non. Les autres la voient tomber à leurs pieds. `Might` dit ce que chaque arme vaut (dégâts, rebonds, portée des éclairs, part gardée contre les joueurs).
+- **Mêmes touches que Mjolnir**, en plus fort : le lancer va d'un ennemi à l'autre (3 au plus) sans rebondir sur les murs, les éclairs sautent sur 2 cibles de plus. Entre joueurs, la moitié des dégâts.
+- **Plongeon** (`ThunderDive`) : V en l'air en regardant le sol (35° au moins). L'impact frappe autour, jusqu'à 7,5 blocs et 18 dégâts selon la hauteur.
+- **Les deux à la fois** : G lance l'arme en main ; sans arme de Thor en main, G rappelle celle qui manque, une à chaque appui. Les entités gardent leurs noms d'origine (`thrown_mjolnir`, `resting_mjolnir`), l'arme est dans l'objet qu'elles portent.
+
+**Bifrost** (`phases/phase3/bifrost`, compétence `bifrost`, voie `thor` niveau 5)
+- **Destinations** : les lieux de l'écran N (ici sans mana ni magie), et les royaumes (`Realms`), que le Bifrost connaît sans y être allé. Un seul pour l'instant : Midgard, le point de départ du monde. Une nouvelle planète s'ajoute avec `Realms.register`.
+- **Voyage** : 2 s de charge, qu'un coup reçu interrompt, puis on attend que l'arrivée soit chargée (10 s au plus). La colonne frappe, soulève, et 16 ticks plus tard tout le monde est ailleurs (`BifrostSequence`). 60 d'endurance, rendus si le voyage n'a pas lieu.
+- **Passagers** : le porteur, les joueurs accroupis et les animaux apprivoisés debout, à moins de 4,5 blocs. Un joueur debout n'est jamais emporté.
+- **Arrivée** : les monstres et les joueurs adverses sont repoussés à 7 blocs à la ronde, une fois ; ni villageois, ni bétail. Le cercle de runes n'est que de la lumière (`BifrostColumn`, jamais sauvegardé) : aucun bloc ne change, il s'efface en 30 s.
+- **Vue** : les couleurs cachent le changement de monde ; elles remplacent aussi l'écran de chargement (`LevelLoadingScreenMixin`).
+- Ni depuis la dimension miroir, ni vers elle.
+
 **Villageois** (`village/McuVillagers`, scène `villagers`)
 - Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).
 - Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
 - `SanctumFeature` y installe un maître et son pupitre.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`.
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque.
 
 ## 9. Scènes de test en jeu
 

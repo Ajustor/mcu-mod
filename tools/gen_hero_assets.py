@@ -142,8 +142,10 @@ def tesseract():
 METALS = {"palladium": ("#C9CDD3", "#8E9BB0"), "titanium": ("#8E9AA6", "#5A6672"), "vibranium": ("#8F7BFF", "#3E2F8F")}
 
 
-def ores():
-    for name, (light, dark) in METALS.items():
+def ores(metals=None):
+    """Vibranium and Uru only lie in deepslate, and shine."""
+    for name, (light, dark) in (metals or METALS).items():
+        deep = name in ("vibranium", "uru")
         seed = sum(map(ord, name))
 
         def overlay(x, y):
@@ -158,7 +160,7 @@ def ores():
                     return rgba(dark, 170)
             return CLEAR
         write_png(TEX / "block" / f"{name}_ore_overlay.png", 16, 16, overlay)
-        variants = [("vibranium_ore", "deepslate")] if name == "vibranium" else [(f"{name}_ore", "stone"), (f"deepslate_{name}_ore", "deepslate")]
+        variants = [(f"{name}_ore", "deepslate")] if deep else [(f"{name}_ore", "stone"), (f"deepslate_{name}_ore", "deepslate")]
         for block, rock in variants:
             def layer(tex, glow):
                 faces = {}
@@ -175,7 +177,7 @@ def ores():
                 "parent": "minecraft:block/block",
                 "textures": {"particle": f"minecraft:block/{rock}", "rock": f"minecraft:block/{rock}", "top": top,
                              "ore": f"mcu:block/{name}_ore_overlay"},
-                "elements": [base, layer("#ore", name == "vibranium")]})
+                "elements": [base, layer("#ore", deep)]})
 
 
 def ingot(light, dark):

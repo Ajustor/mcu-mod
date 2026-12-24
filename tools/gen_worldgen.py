@@ -41,8 +41,9 @@ def ore(name, stone, deepslate, size, count, low, high, exposed_loss=0.0, rarity
         {"type": "minecraft:biome"}]})
 
 
-def structure(name, spacing, biomes, in_water=False):
-    """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it."""
+def structure(name, spacing, biomes, in_water=False, away_from="villages"):
+    """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it. Those of the game that
+    share its biomes would be built over it: it keeps six chunks away from them."""
     write("feature", name, {"type": f"mcu:{name}"})
     tags = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / f"{name}.json"
     tags.parent.mkdir(parents=True, exist_ok=True)
@@ -52,7 +53,8 @@ def structure(name, spacing, biomes, in_water=False):
         data["in_water"] = True
     write("structure", name, data)
     write("structure_set", name, {"placement": {"type": "minecraft:random_spread", "salt": zlib.crc32(name.encode()) % 2 ** 31,
-                                                "separation": spacing // 3, "spacing": spacing},
+                                                "separation": spacing // 3, "spacing": spacing,
+                                                "exclusion_zone": {"other_set": f"minecraft:{away_from}", "chunk_count": 6}},
                                   "structures": [{"structure": f"mcu:{name}", "weight": 1}]})
 
 
@@ -61,11 +63,13 @@ ore("ore_palladium", "mcu:palladium_ore", "mcu:deepslate_palladium_ore", 5, 4, -
 ore("ore_titanium", "mcu:titanium_ore", "mcu:deepslate_titanium_ore", 7, 5, -32, 64)
 ore("ore_titanium_mountain", "mcu:titanium_ore", "mcu:deepslate_titanium_ore", 8, 10, 40, 200)
 ore("ore_vibranium", "mcu:vibranium_ore", "mcu:vibranium_ore", 3, 1, -64, -20, 0.8)
+# Uru: fallen from Nidavellir and sunk to the very bottom, a couple of blocks every third chunk
+ore("ore_uru", "mcu:uru_ore", "mcu:uru_ore", 3, 1, -64, -36, 0.5, rarity=3)
 # Spacing in chunks: one try per square of that size, kept if the biome is right.
 structure("mjolnir_crater", 24, ["#is_badlands", "desert", "plains"])                      # New Mexico
 structure("tesseract_shrine", 26, ["#is_taiga", "snowy_plains"])                           # Norway
 structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"])                        # Wakanda
 structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"])                # Himalaya
 structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], in_water=True)      # a flooded world
-structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"])
+structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], away_from="woodland_mansions")
 print("worldgen written to", OUT)

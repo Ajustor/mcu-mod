@@ -3,16 +3,20 @@ package com.mcumod.phases.phase1.entity;
 import com.mcumod.core.entity.ReturningWeapon;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** Mjolnir in flight. Each target struck is also hit by a small arc of lightning (more with Chain Lightning). */
+/** Mjolnir or Stormbreaker in flight. Each target struck is also hit by a small arc of lightning (more with Chain Lightning). */
 public class ThrownMjolnir extends ReturningWeapon {
 
 	public ThrownMjolnir(EntityType<? extends ThrownMjolnir> type, Level level) {
@@ -28,6 +32,25 @@ public class ThrownMjolnir extends ReturningWeapon {
 		return Phase1Items.MJOLNIR;
 	}
 
+	private ThorWeaponItem.Might might() {
+		return ((ThorWeaponItem) (getItem().getItem() instanceof ThorWeaponItem w ? w : Phase1Items.MJOLNIR)).might();
+	}
+
+	@Override
+	protected boolean glances() {
+		return false;
+	}
+
+	@Override
+	protected float against(Entity target, float damage) {
+		return target instanceof Player ? damage * might().players() : damage;
+	}
+
+	@Override
+	protected Component getTypeName() {
+		return getItem().getItemName();
+	}
+
 	@Override
 	protected int maxOutboundTicks() {
 		return 24;
@@ -35,7 +58,7 @@ public class ThrownMjolnir extends ReturningWeapon {
 
 	@Override
 	protected void onStrike(ServerLevel level, LivingEntity target) {
-		if (getOwner() instanceof ServerPlayer owner) ThorAbilities.chain(owner, level, target, 3f, e -> false);
+		if (getOwner() instanceof ServerPlayer owner) ThorAbilities.chain(owner, level, might(), target, might().arc(), e -> false);
 	}
 
 	@Override

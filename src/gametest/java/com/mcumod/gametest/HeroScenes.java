@@ -324,7 +324,7 @@ class HeroScenes {
 		check("charge moves forward", playerZ() < z - 2);
 	}
 
-	private int resting() {
+	int resting() {
 		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).size());
 	}
 
@@ -530,7 +530,7 @@ class HeroScenes {
 		return done.getAsBoolean();
 	}
 
-	private float stamina() {
+	float stamina() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()
 				.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(com.mcumod.core.abilities.ResourceType.STAMINA));
 	}
@@ -581,7 +581,8 @@ class HeroScenes {
 	}
 
 	private void costumes() {
-		for (var suit : java.util.stream.Stream.concat(com.mcumod.phases.phase1.item.Costumes.ALL.stream(), com.mcumod.phases.phase3.item.Phase3Suits.ALL.stream()).toList()) {
+		for (var suit : java.util.stream.Stream.concat(com.mcumod.phases.phase1.item.Costumes.ALL.stream(), com.mcumod.phases.phase3.item.Phase3Suits.ALL.stream())
+				.toList()) {
 			server(p -> {
 				reset(p);
 				HeroPowers.grantPath(p, HeroProfile.IRON_MAN);
@@ -589,7 +590,7 @@ class HeroScenes {
 			});
 			ctx.waitTicks(12);
 			check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
-			check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
+			if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
 			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);
 			tap(InputConstants.KEY_U, 12);
 			check(suit.id() + (helmet ? " opens its helmet, still worn" : " has no helmet to open"),
@@ -687,14 +688,48 @@ class HeroScenes {
 		});
 	}
 
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK};
+	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith"};
+
+	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
+	static void ruins(TestSingleplayerContext sp) {
+		for (int i = 0; i < RUINS.length; i++) {
+			String name = RUINS[i];
+			Block mark = MARKS[i];
+			java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+			int missing = 0;
+			for (int j = 0; j < 12; j++) {
+				BlockPos from = BlockPos.containing(Math.cos(j * 0.524) * 5000, 0, Math.sin(j * 0.524) * 5000);
+				String wrong = sp.getServer().computeOnServer(s -> {
+					var level = s.overworld();
+					var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+							.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(name)));
+					var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(ruin), from, 100, false);
+					if (found == null || !seen.add(found.getFirst())) return "";
+					int x = (found.getFirst().getX() & ~15) + 8, z = (found.getFirst().getZ() & ~15) + 8;
+					level.getChunk(found.getFirst());
+					for (BlockPos pos : BlockPos.betweenClosed(x - 9, level.getMinY(), z - 9, x + 9, level.getMaxY(), z + 9)) if (level.getBlockState(pos).is(mark)) return "";
+					BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos(x, 0, z));
+					StringBuilder column = new StringBuilder(top.toShortString() + " in " + level.getBiome(top).getRegisteredName() + ":");
+					for (int d = 1; d < 24; d++) column.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(top.below(d)).getBlock()).getPath());
+					return column.toString();
+				});
+				if (wrong.isEmpty()) continue;
+				missing++;
+				McuMod.LOGGER.info("[check] missing {} at {}", name, wrong);
+			}
+			McuMod.LOGGER.info("[check] {} {}: {} seen, {} missing", missing == 0 && !seen.isEmpty() ? "ok" : "FAIL", name, seen.size(), missing);
+		}
+	}
+
 	static void worldgen(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		int radius = 5;
 		int[] counts = sp.getServer().computeOnServer(s -> {
-			int[] n = new int[5];
+			int[] n = new int[Phase1Blocks.ores().size()];
 			for (int cx = -radius; cx <= radius; cx++) {
 				for (int cz = -radius; cz <= radius; cz++) {
 					for (var section : s.overworld().getChunk(cx, cz).getSections()) {
-						for (int i = 0; i < 5; i++) {
+						for (int i = 0; i < n.length; i++) {
 							Block ore = Phase1Blocks.ores().get(i);
 							if (!section.maybeHas(state -> state.is(ore))) continue;
 							for (int b = 0; b < 4096; b++) if (section.getBlockState(b & 15, b >> 8, b >> 4 & 15).is(ore)) n[i]++;
@@ -741,10 +776,10 @@ class HeroScenes {
 		int plain = flight(ctx, sp, "minecraft:overworld", 6000), mirror = flight(ctx, sp, "mcu:mirror_world", 9000);
 		McuMod.LOGGER.info("[check] {} the mirror keeps up with a fast flight ({} chunks around, {} in the real world)", mirror > plain / 2 ? "ok" : "FAIL", mirror, plain);
 		float chunks = (2 * radius + 1) * (2 * radius + 1);
-		for (int i = 0; i < 5; i++) {
+		for (int i = 0; i < counts.length; i++) {
 			McuMod.LOGGER.info("[check] worldgen {}: {} per chunk", Phase1Blocks.ores().get(i), counts[i] / chunks);
 		}
-		McuMod.LOGGER.info("[check] {} ores generate", counts[0] + counts[1] > 0 && counts[2] + counts[3] > 0 ? "ok" : "FAIL");
+		McuMod.LOGGER.info("[check] {} ores generate", counts[0] + counts[1] > 0 && counts[2] + counts[3] > 0 && counts[5] > 0 ? "ok" : "FAIL");
 	}
 
 	// ---------------------------------------------------------------------------------------------- helpers

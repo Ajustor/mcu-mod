@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
+import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -28,6 +29,7 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		float yaw;
 		float pitch;
 		boolean returning;
+		boolean axe;
 	}
 
 	@Override
@@ -41,6 +43,7 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		state.yaw = hammer.getYRot(partialTick);
 		state.pitch = hammer.getXRot(partialTick);
 		state.returning = hammer.isReturning();
+		state.axe = hammer.getItem().is(Phase3Items.STORMBREAKER);
 		itemModels.updateForNonLiving(state.item, hammer.getItem(), ItemDisplayContext.NONE, hammer);
 	}
 
@@ -49,8 +52,13 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		pose.pushPose();
 		pose.translate(0f, state.boundingBoxHeight / 2f, 0f);
 		pose.rotateDegrees(Axis.YP, state.yaw);
-		pose.rotateDegrees(Axis.XP, (state.returning ? -90f : 90f) - state.pitch);
-		if (!state.returning) pose.rotateDegrees(Axis.YP, state.ageInTicks * 35f);
+		if (state.axe) { // end over end, edge first
+			pose.rotateDegrees(Axis.YP, 90f);
+			pose.rotateDegrees(Axis.ZP, state.ageInTicks * (state.returning ? -48f : 48f));
+		} else {
+			pose.rotateDegrees(Axis.XP, (state.returning ? -90f : 90f) - state.pitch);
+			if (!state.returning) pose.rotateDegrees(Axis.YP, state.ageInTicks * 35f);
+		}
 		state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		pose.popPose();
 		super.submit(state, pose, collector, camera);

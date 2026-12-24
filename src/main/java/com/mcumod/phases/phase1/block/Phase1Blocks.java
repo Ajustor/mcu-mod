@@ -47,6 +47,8 @@ public final class Phase1Blocks {
 	public static final Block DEEPSLATE_TITANIUM_ORE = ore("deepslate_titanium_ore", 4.5f, SoundType.DEEPSLATE);
 	/** Fell from space: only under Wakanda-like lands (savannas, jungles) and inside meteorites. */
 	public static final Block VIBRANIUM_ORE = ore("vibranium_ore", 25f, SoundType.DEEPSLATE);
+	/** Forged in the heart of a star: a few splinters fell to Earth and sank as deep as they could. */
+	public static final Block URU_ORE = ore("uru_ore", 30f, SoundType.DEEPSLATE);
 
 	public static final Block MJOLNIR_ROCK = block("mjolnir_rock", MjolnirRockBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 5).sound(SoundType.STONE));
@@ -57,7 +59,7 @@ public final class Phase1Blocks {
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {
-		return List.of(PALLADIUM_ORE, DEEPSLATE_PALLADIUM_ORE, TITANIUM_ORE, DEEPSLATE_TITANIUM_ORE, VIBRANIUM_ORE);
+		return List.of(PALLADIUM_ORE, DEEPSLATE_PALLADIUM_ORE, TITANIUM_ORE, DEEPSLATE_TITANIUM_ORE, VIBRANIUM_ORE, URU_ORE);
 	}
 
 	private static Block ore(String name, float hardness, SoundType sound) {

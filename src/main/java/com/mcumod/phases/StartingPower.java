@@ -1,0 +1,149 @@
+package com.mcumod.phases;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.McuConfig;
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.network.OpenStartPayload;
+import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.Worthiness;
+import com.mcumod.phases.phase1.item.Costumes;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.gear.GearSlot;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.ability.AntAbilities;
+import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+
+/**
+ * What one begins the game as: an ordinary human, or a hero with everything their power depends on. {@link McuConfig}
+ * says how it is decided, the game rule whether this world does it at all. Only newcomers are concerned.
+ */
+public final class StartingPower {
+
+	/** Also offered by the game among the rules of a world being created. */
+	public static final GameRule<Boolean> RULE = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.PLAYER)
+			.buildAndRegister(McuMod.id("starting_power"));
+
+	private StartingPower() {
+	}
+
+	public static void register() {
+		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> joined(connection.player));
+	}
+
+	private static void joined(ServerPlayer player) {
+		String how = McuConfig.startingPower();
+		if (how.equals(McuConfig.NONE) || !player.level().getGameRules().get(RULE)) return;
+		if (isChoosing(player)) { // left before saying
+			ServerPlayNetworking.send(player, OpenStartPayload.INSTANCE);
+			return;
+		}
+		boolean isNew = player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0 && HeroPowers.profile(player).paths().isEmpty();
+		if (!isNew) return;
+		if (how.equals(McuConfig.CHOICE)) {
+			offer(player);
+			return;
+		}
+		List<HeroPath> paths = List.copyOf(HeroPath.all());
+		give(player, how.equals(McuConfig.RANDOM) ? paths.get(player.getRandom().nextInt(paths.size())).id() : how);
+	}
+
+	public static boolean isChoosing(ServerPlayer player) {
+		return player.getAttachedOrElse(McuAttachments.CHOOSING_POWER, false);
+	}
+
+	/** Lets them choose, now or later. */
+	public static void offer(ServerPlayer player) {
+		player.setAttached(McuAttachments.CHOOSING_POWER, true);
+		ServerPlayNetworking.send(player, OpenStartPayload.INSTANCE);
+	}
+
+	/** Their answer, once: empty to stay human. */
+	public static void choose(ServerPlayer player, String path) {
+		if (!isChoosing(player) || !player.isAlive() || !path.isEmpty() && HeroPath.byId(path) == null) return;
+		player.setAttached(McuAttachments.CHOOSING_POWER, false);
+		if (!path.isEmpty()) give(player, path);
+	}
+
+	/** The power and what it cannot do without. Nothing for those who already have it. */
+	public static void give(ServerPlayer player, String path) {
+		if (HeroPowers.has(player, path)) return;
+		if (path.equals(ThorAbilities.PATH)) {
+			HeroProfile profile = HeroPowers.profile(player);
+			player.setAttached(McuAttachments.HERO_PROFILE, profile.withValor(Math.max(profile.valor(), Worthiness.REQUIRED)));
+		}
+		for (ItemStack stack : kit(path)) equip(player, stack);
+		HeroPowers.grantPath(player, path);
+	}
+
+	/** Also read by the client, to show what comes with each power. */
+	public static List<ItemStack> kit(String path) {
+		return switch (path) {
+			case HeroProfile.IRON_MAN -> List.of(new ItemStack(Phase1Items.ARC_REACTOR)); // the suits are theirs to build
+			case SoldierAbilities.PATH -> with(Costumes.CAPTAIN_AMERICA, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
+			case ThorAbilities.PATH -> with(Costumes.ASGARDIAN, new ItemStack(Phase1Items.MJOLNIR));
+			case HulkAbilities.PATH -> List.of(); // it is in the blood
+			case MysticAbilities.PATH -> with(Costumes.MYSTIC_ROBES, new ItemStack(Phase2Items.SLING_RING));
+			case AgentAbilities.PATH -> with(Costumes.SHIELD_SUIT, new ItemStack(Phase2Items.SHIELD_BADGE),
+					new ItemStack(Phase2Items.WIDOW_BITE), new ItemStack(Phase2Items.GRAPPLE_GUN));
+			case PantherAbilities.PATH -> with(Phase3Suits.BLACK_PANTHER);
+			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
+			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);
+			default -> List.of();
+		};
+	}
+
+	private static List<ItemStack> with(SuitDefinition suit, ItemStack... items) {
+		List<ItemStack> all = new ArrayList<>(List.of(items));
+		all.addAll(pieces(suit));
+		return all;
+	}
+
+	private static List<ItemStack> pieces(SuitDefinition suit) {
+		List<ItemStack> pieces = new ArrayList<>();
+		for (SuitPiece piece : SuitPiece.values()) if (suit.pieces().contains(piece)) pieces.add(new ItemStack(Phase1Items.piece(suit, piece)));
+		return pieces;
+	}
+
+	/** Worn where it is worn if that place is free, in the inventory otherwise. */
+	private static void equip(ServerPlayer player, ItemStack stack) {
+		if (stack.has(DataComponents.EQUIPPABLE)) {
+			EquipmentSlot slot = player.getEquipmentSlotForItem(stack);
+			if (slot.isArmor() && player.getItemBySlot(slot).isEmpty()) {
+				player.setItemSlot(slot, stack);
+				return;
+			}
+		}
+		for (GearSlot slot : GearSlot.values()) {
+			if (!slot.accepts(stack) || !Gear.get(player, slot).isEmpty()) continue;
+			Gear.set(player, slot, stack);
+			return;
+		}
+		player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+	}
+}

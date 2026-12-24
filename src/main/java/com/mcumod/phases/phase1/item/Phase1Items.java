@@ -28,6 +28,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase1.ability.Worthiness;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -104,7 +105,8 @@ public final class Phase1Items {
 					.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
 
 	/** Never crafted: found in its crater, and only by the worthy. */
-	public static final Item MJOLNIR = register("mjolnir", MjolnirItem::new,
+	public static final Item MJOLNIR = register("mjolnir",
+			p -> new ThorWeaponItem(p, new ThorWeaponItem.Might(10f, 3f, 0, 10f, 8f, 0, 7, 1f, false), Worthiness::isWorthy, "message.mcu.not_worthy"),
 			new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)
 					.attributes(ItemAttributeModifiers.builder()
 							.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 9,
@@ -117,7 +119,7 @@ public final class Phase1Items {
 	public static final DataComponentType<Boolean> SPENT_LASERS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			McuMod.id("spent_lasers"), DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
-	/** The last worthy player who carried this Mjolnir: they can call it. */
+	/** The last player this Mjolnir or Stormbreaker obeyed: they can call it. */
 	public static final DataComponentType<java.util.UUID> HAMMER_OWNER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			McuMod.id("hammer_owner"), DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC)
 					.networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());

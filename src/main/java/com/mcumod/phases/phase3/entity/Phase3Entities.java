@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.entity;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.bifrost.BifrostColumn;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,6 +19,10 @@ public final class Phase3Entities {
 	/** Never saved: they go home with whoever called them. */
 	public static final EntityType<PymAnt> PYM_ANT = register("pym_ant",
 			EntityType.Builder.<PymAnt>of(PymAnt::new, MobCategory.MISC).sized(0.6f, 0.4f).eyeHeight(0.25f).clientTrackingRange(8).noSave());
+
+	/** Never saved: a trace of light. */
+	public static final EntityType<BifrostColumn> BIFROST = register("bifrost",
+			EntityType.Builder.<BifrostColumn>of(BifrostColumn::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(16).noSave().fireImmune());
 
 	private Phase3Entities() {
 	}

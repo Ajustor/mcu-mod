@@ -3,6 +3,7 @@ package com.mcumod.phases.phase1;
 import com.mcumod.core.phase.ModPhase;
 import com.mcumod.core.phase.PhaseModule;
 import com.mcumod.phases.phase1.ability.HammerCall;
+import com.mcumod.phases.phase1.ability.ThunderDive;
 import com.mcumod.phases.phase1.ability.Phase1Abilities;
 import com.mcumod.phases.phase1.ability.Worthiness;
 import com.mcumod.phases.phase1.world.Phase1Features;
@@ -33,6 +34,7 @@ public final class Phase1Module implements PhaseModule {
 		Phase1SuitRules.register();
 		Worthiness.register();
 		HammerCall.register();
+		ThunderDive.register();
 		Phase1Features.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {

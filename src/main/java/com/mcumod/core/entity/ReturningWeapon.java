@@ -60,6 +60,16 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		this.bounces = bounces;
 	}
 
+	/** Whether it flies off a wall, rather than turning back there. */
+	protected boolean glances() {
+		return true;
+	}
+
+	/** What the blow is worth on this target. */
+	protected float against(Entity target, float damage) {
+		return damage;
+	}
+
 	protected abstract int maxOutboundTicks();
 
 	protected abstract void onStrike(ServerLevel level, LivingEntity target);
@@ -120,7 +130,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		if (!(level() instanceof ServerLevel server)) return;
 		Entity target = hit.getEntity();
 		alreadyHit.add(target.getUUID());
-		target.hurtServer(server, damageSources().thrown(this, getOwner()), damage);
+		target.hurtServer(server, damageSources().thrown(this, getOwner()), against(target, damage));
 		target.push(getDeltaMovement().normalize().scale(0.5));
 		if (target instanceof LivingEntity living) onStrike(server, living);
 		impactSound(true);
@@ -132,7 +142,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		super.onHitBlock(hit);
 		if (level().isClientSide()) return;
 		impactSound(false);
-		if (bounces <= 0) {
+		if (bounces <= 0 || !glances()) {
 			startReturn();
 			return;
 		}

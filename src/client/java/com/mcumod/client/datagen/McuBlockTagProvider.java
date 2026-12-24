@@ -23,7 +23,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		builder(BlockTags.NEEDS_IRON_TOOL).add(Phase1Blocks.ARMOR_GANTRY_KEY);
 		for (Block ore : Phase1Blocks.ores()) {
 			builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ore));
-			builder(ore == Phase1Blocks.VIBRANIUM_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
+			builder(ore == Phase1Blocks.VIBRANIUM_ORE || ore == Phase1Blocks.URU_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
 		}
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(McuVillagers.STARK_ENGINEER.block()));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));

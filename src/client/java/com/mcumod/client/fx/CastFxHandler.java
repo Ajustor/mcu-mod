@@ -62,6 +62,18 @@ public final class CastFxHandler {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.3);
 			sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.9f, 0.7f);
 		});
+		add(ThorAbilities.DIVE, (level, p) -> {
+			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 60, 0.7);
+			ring(level, p, ParticleTypes.CLOUD, 40, 0.5);
+			for (int i = 0; i < 8; i++) {
+				double a = i * Math.PI / 4 + 0.3;
+				BeamRenderer.add(p.position().add(0, 0.2, 0), p.position().add(Math.cos(a) * 5, 0.3 + level.getRandom().nextDouble(), Math.sin(a) * 5), 0xBFD8FF, 0.12f, 6);
+			}
+			BeamRenderer.glow(p.position().add(0, 0.4, 0), 0xBFD8FF, 2.4f, 8);
+			DynamicLights.flash(p.position().add(0, 1, 0), 15, 12);
+			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4f, 0.6f);
+			sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 1f, 0.8f);
+		});
 		add(HulkAbilities.CLAP, (level, p) -> {
 			Vec3 at = ChannelFx.hand(p, 1.2);
 			level.addParticle(ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 0, 0, 0);

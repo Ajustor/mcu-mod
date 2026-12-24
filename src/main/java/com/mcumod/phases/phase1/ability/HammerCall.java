@@ -8,15 +8,18 @@ import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.entity.RestingMjolnir;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -26,13 +29,14 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The hammer comes when its owner calls, wherever it stands: far away, in another dimension, in the void. The owner
- * is the last worthy player who carried it; the hammer itself remembers them ({@link Phase1Items#HAMMER_OWNER}).
+ * Mjolnir or Stormbreaker comes when its owner calls, wherever it stands: far away, in another dimension, in the void.
+ * The owner is the last player it obeyed; the weapon itself remembers them ({@link Phase1Items#HAMMER_OWNER}).
  */
 public final class HammerCall {
 
@@ -54,23 +58,24 @@ public final class HammerCall {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> CALLS.clear());
 	}
 
-	public static boolean carries(Player player) {
-		return player.getInventory().contains(s -> s.is(Phase1Items.MJOLNIR));
-	}
-
-	/** Without the hammer, but it stands or flies somewhere and would come. Also read by the HUD. */
+	/** Nothing of Thor's in hand, but a weapon stands or flies somewhere and would come. Also read by the HUD. */
 	public static boolean canCall(Player player) {
-		return player.getAttachedOrElse(McuAttachments.HAMMER_AWAY, false) && Worthiness.isWorthy(player) && !carries(player);
+		return player.getAttachedOrElse(McuAttachments.HAMMER_AWAY, false) && !ThorAbilities.wields(player);
 	}
 
-	/** The worthy who takes it becomes its owner. */
+	/** One is enough of each: a second Mjolnir left somewhere stays there. */
+	private static boolean comes(Player player, Item weapon) {
+		return weapon instanceof ThorWeaponItem thor && thor.obeys(player) && !player.getInventory().contains(s -> s.is(weapon));
+	}
+
+	/** Whoever it obeys becomes its owner by taking it. */
 	public static void claim(ItemStack hammer, Player player) {
 		if (!player.getUUID().equals(hammer.get(Phase1Items.HAMMER_OWNER))) hammer.set(Phase1Items.HAMMER_OWNER, player.getUUID());
 	}
 
 	/** Lights or not the call on its owner's keys. */
 	public static void update(ServerPlayer player) {
-		boolean away = !carries(player) && (inFlight(player).isPresent() || nearest(player).isPresent());
+		boolean away = !inFlight(player).isEmpty() || nearest(player).isPresent();
 		if (away != player.getAttachedOrElse(McuAttachments.HAMMER_AWAY, false)) player.setAttached(McuAttachments.HAMMER_AWAY, away);
 	}
 
@@ -78,7 +83,8 @@ public final class HammerCall {
 	public static void rests(RestingMjolnir hammer, ServerLevel level) {
 		UUID owner = hammer.getItem().get(Phase1Items.HAMMER_OWNER);
 		if (owner == null) return;
-		HammerPlaces.Place place = new HammerPlaces.Place(owner, GlobalPos.of(level.dimension(), hammer.blockPosition()));
+		HammerPlaces.Place place = new HammerPlaces.Place(owner, GlobalPos.of(level.dimension(), hammer.blockPosition()),
+				BuiltInRegistries.ITEM.getKey(hammer.getItem().getItem()));
 		HammerPlaces places = places(level.getServer());
 		if (!place.equals(places.hammers().get(hammer.getUUID()))) save(level.getServer(), places.with(hammer.getUUID(), place));
 	}
@@ -91,10 +97,9 @@ public final class HammerCall {
 	/** Turns it back in mid-flight, or makes it leave the place where it stands. */
 	public static void call(ServerPlayer player) {
 		if (CALLS.containsKey(player.getUUID())) return;
-		Optional<ThrownMjolnir> flying = inFlight(player);
-		if (flying.isPresent()) {
-			if (flying.get().isReturning()) return;
-			flying.get().comeBack();
+		for (ThrownMjolnir flying : inFlight(player)) {
+			if (flying.isReturning()) continue;
+			flying.comeBack();
 			gesture(player);
 			return;
 		}
@@ -151,15 +156,18 @@ public final class HammerCall {
 		new ServerPlayerCaster(player).emitCastEvent(ThorAbilities.CALL, ActionSlot.SECONDARY);
 	}
 
-	private static Optional<ThrownMjolnir> inFlight(ServerPlayer player) {
+	private static List<ThrownMjolnir> inFlight(ServerPlayer player) {
 		return ((ServerLevel) player.level()).getEntities(Phase1Entities.THROWN_MJOLNIR, h -> !h.isRemoved() && h.getOwner() == player)
-				.stream().findFirst().map(ThrownMjolnir.class::cast);
+				.stream().map(ThrownMjolnir.class::cast).toList();
 	}
 
-	/** In the player's dimension first. */
+	/** Of those standing somewhere, neither carried nor on their way: in the player's dimension first. */
 	private static Optional<Map.Entry<UUID, HammerPlaces.Place>> nearest(ServerPlayer player) {
+		List<ThrownMjolnir> flying = inFlight(player);
 		return places(player.level().getServer()).hammers().entrySet().stream()
 				.filter(e -> e.getValue().owner().equals(player.getUUID()))
+				.filter(e -> comes(player, BuiltInRegistries.ITEM.getValue(e.getValue().weapon())))
+				.filter(e -> flying.stream().noneMatch(f -> BuiltInRegistries.ITEM.getKey(f.getItem().getItem()).equals(e.getValue().weapon())))
 				.min(Comparator.comparingDouble(e -> e.getValue().at().dimension() == player.level().dimension()
 						? e.getValue().at().pos().distSqr(player.blockPosition()) : Double.MAX_VALUE));
 	}

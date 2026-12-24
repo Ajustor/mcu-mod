@@ -1,6 +1,7 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.core.abilities.AbilityId;
@@ -163,9 +164,10 @@ public enum Gesture {
 		put(CHEST, IronManAbilities.UNIBEAM);
 		put(BRACE, SuitWeapons.SHOULDER_GUNS, Phase2SuitWeapons.SHOULDER_MUNITIONS, IronManAbilities.MISSILES);
 		put(WIDE, SuitWeapons.FLANK_REPULSORS, MysticAbilities.NOVA, MysticAbilities.MIRROR, StoneAbilities.REALITY_WARP, Phase2SuitWeapons.SPARE_MODULE);
-		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT);
+		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID);
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
 		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
+		put(SMASH, ThorAbilities.DIVE);
 		put(CLAP, HulkAbilities.CLAP);
 		put(LEAP, HulkAbilities.LEAP, IronManAbilities.ROCKET_JUMP);
 		put(CIRCLE, MysticAbilities.PORTAL);

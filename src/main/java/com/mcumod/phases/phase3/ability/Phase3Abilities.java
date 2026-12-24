@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -37,8 +40,14 @@ public final class Phase3Abilities {
 		NanoSuit.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? ant(slot) : null);
+		Bifrost.register();
+		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, the key says so unless it opens the places of a sorcerer.
+		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && (Bifrost.able(player)
+				|| Bifrost.holds(player) && !HeroPowers.has(player, MysticAbilities.PATH)) ? Bifrost.ID : null);
 		skillTrees();
 	}
+
+	private static final int HELD_PRIORITY = 220;
 
 	private static AbilityId panther(ActionSlot slot) {
 		return switch (slot) {
@@ -76,6 +85,7 @@ public final class Phase3Abilities {
 	}
 
 	private static void skillTrees() {
+		SkillTree.register(SkillNode.ability(Bifrost.ID, ThorAbilities.PATH, 3, 0, 2, 5, "asgardian_might"));
 		String panther = HeroPath.register(new HeroPath(PantherAbilities.PATH, 0xFFA98BFF)).id();
 		SkillTree.register(SkillNode.ability(PantherAbilities.CLAWS, panther, 0, 0, 0, 1));
 		SkillTree.register(SkillNode.ability(PantherAbilities.BURST, panther, 0, 1, 0, 1));

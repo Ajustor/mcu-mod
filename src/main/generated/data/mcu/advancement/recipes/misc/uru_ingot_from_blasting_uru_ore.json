@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "mcu:uru_ingot_from_blasting_uru_ore"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_uru_ore": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:uru_ore"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_uru_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mcu:uru_ingot_from_blasting_uru_ore"
+    ]
+  }
+}
