@@ -256,7 +256,7 @@ public final class SpiderAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return armed(player) && !player.getAbilities().flying && !player.isPassenger() && !player.isInWater();
+			return armed(player) && PymSize.of(player) == PymSize.NORMAL && !player.getAbilities().flying && !player.isPassenger() && !player.isInWater();
 		}
 
 		@Override

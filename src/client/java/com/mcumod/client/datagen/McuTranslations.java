@@ -57,6 +57,31 @@ final class McuTranslations {
 		phase2Advancements();
 		panther();
 		spider();
+		ant();
+	}
+
+	private static void ant() {
+		path("ant_man", "Ant-Man", "Ant-Man");
+		item("pym_particles", "Pym Particles", "Particules Pym");
+		item("pym_disc_blue", "Shrinking Disc", "Disque réducteur");
+		item("pym_disc_red", "Growing Disc", "Disque agrandisseur");
+		item("ant_man_helmet", "Ant-Man Helmet", "Casque d'Ant-Man");
+		item("ant_man_chestplate", "Ant-Man Suit", "Combinaison d'Ant-Man");
+		item("ant_man_leggings", "Ant-Man Leggings", "Jambières d'Ant-Man");
+		item("ant_man_boots", "Ant-Man Boots", "Bottes d'Ant-Man");
+		add("entity.mcu.pym_ant", "Ant", "Fourmi");
+		add("entity.mcu.pym_disc", "Pym Disc", "Disque Pym");
+		add("message.mcu.no_room", "Not enough room to grow here", "Pas assez de place pour grandir ici");
+		skill("shrink", "Shrink", "Rétrécir", "The size of an ant: goes anywhere, falls without harm, unseen from afar, and still hits like a man. Again to grow back", "La taille d'une fourmi : passe partout, tombe sans mal, invisible de loin, et frappe toujours comme un homme. Réappuyez pour regrandir");
+		skill("pym_disc", "Pym Disc", "Disque Pym", "Blue: shrinks and weakens an enemy for ten seconds. Crouching, red: makes an ally, a beast or an ant grow, and bursts on anything else", "Bleu : rétrécit et affaiblit un ennemi dix secondes. Accroupi, rouge : agrandit un allié, une bête ou une fourmi, et éclate sur tout le reste");
+		skill("giant", "Giant-Man", "Giant-Man", "Nine blocks tall for twenty-five seconds: sweeping blows, long strides, and the ground shakes where you land. Staying too long wears you out", "Neuf blocs de haut pendant vingt-cinq secondes : coups larges, grandes enjambées, et le sol tremble où vous retombez. Rester trop longtemps épuise");
+		skill("ant_swarm", "Ant Swarm", "Colonie", "Calls ants that fight with you for forty-five seconds. Crouching, sends them home", "Appelle des fourmis qui se battent avec vous quarante-cinq secondes. Accroupi, les renvoie");
+		skill("giant_endurance", "Giant Endurance", "Endurance de géant", "Five more seconds as a giant per rank", "Cinq secondes de plus en géant par rang");
+		skill("ant_colony", "Larger Colony", "Colonie nombreuse", "Two more ants per rank", "Deux fourmis de plus par rang");
+		skill("ant_strength", "Focused Strength", "Force concentrée", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("pym_regulator", "Tuned Regulator", "Régulateur affiné", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		advancement("pym_particles", "Hank's Secret", "Le secret de Hank", "Make Pym particles", "Fabriquez des particules Pym");
+		advancement("ant_man", "Tic Tac", "Tic Tac", "Mend the suit of Ant-Man", "Remettez en état la combinaison d'Ant-Man");
 	}
 
 	private static void spider() {
@@ -355,6 +380,9 @@ final class McuTranslations {
 
 		add("message.mcu.portal_reaching", "Reaching that far place... keep holding", "Le lieu est lointain... maintenez la touche");
 		add("message.mcu.portal_unreachable", "That place is out of reach for now", "Ce lieu reste hors de portée pour l'instant");
+		add("message.mcu.portal_next", "Your next portal leads there", "Votre prochain portail y mène");
+		add("message.mcu.portal_view_failed", "Another mod prevents portals from showing the other side; they still work. See the game log.", "Un autre mod empêche les portails de montrer l'autre côté ; ils fonctionnent quand même. Voir le journal du jeu.");
+		add("message.mcu.portal_hold", "Hold the key until the circle is whole", "Maintenez la touche jusqu'à ce que le cercle soit complet");
 		add("message.mcu.portal_no_room", "No room for a portal there", "Pas de place pour un portail là-bas");
 		add("message.mcu.not_here", "Not from here", "Impossible d'ici");
 		add("message.mcu.too_many_places", "Too many places: forget one first", "Trop de lieux : oubliez-en un d'abord");
@@ -367,7 +395,7 @@ final class McuTranslations {
 		add("screen.mcu.coordinates_locked", "Learn Cosmic Coordinates to open portals anywhere", "Apprenez Coordonnées cosmiques pour ouvrir un portail n'importe où");
 		add("screen.mcu.aimed_at", "Next portal: %s", "Prochain portail : %s");
 		add("screen.mcu.aim", "Aim", "Viser");
-		add("screen.mcu.destination_hint", "Click a place, then crouch and open a portal", "Cliquez un lieu, puis ouvrez un portail accroupi");
+		add("screen.mcu.destination_hint", "Click a place: your next portal leads there", "Cliquez un lieu : votre prochain portail y mènera");
 		add("dimension.mcu.minecraft.overworld", "Overworld", "Surface");
 		add("dimension.mcu.minecraft.the_nether", "Nether", "Nether");
 		add("dimension.mcu.minecraft.the_end", "The End", "End");
@@ -393,8 +421,8 @@ final class McuTranslations {
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");
-		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; crouch: to the chosen destination. Press next to it to close it", "Maintenir : portail vers le point visé ; accroupi : vers la destination choisie. Appuyer à côté pour le fermer");
-		skill("sling_mark", "Destinations", "Destinations", "Your remembered places: save, name and choose where crouching portals lead", "Vos lieux mémorisés : enregistrer, nommer et choisir où mènent vos portails accroupis");
+		skill("sling_portal", "Portal", "Portail", "Hold: portal to where you look; to a destination you just picked, or crouching to the last one. Press next to it to close it", "Maintenir : portail vers le point visé ; vers la destination que vous venez de choisir, ou accroupi vers la dernière. Appuyer à côté pour le fermer");
+		skill("sling_mark", "Destinations", "Destinations", "Your remembered places: save, name and choose where your next portal leads", "Vos lieux mémorisés : enregistrer, nommer et choisir où mène votre prochain portail");
 		skill("portal_coordinates", "Cosmic Coordinates", "Coordonnées cosmiques", "Portals to any coordinates, in any dimension. The further, the more mana", "Des portails vers n'importe quelles coordonnées, dans toute dimension. Plus c'est loin, plus cela coûte de mana");
 		skill("mirror_dimension", "Mirror Dimension", "Dimension Miroir", "Hold: enter a lasting parallel world, unseen from the real one. Press again to leave where you stand", "Maintenir : entrer dans un monde parallèle durable, invisible depuis le vrai. Appuyer de nouveau pour en sortir là où vous êtes");
 		skill("spell_weaving", "Spell Weaving", "Tissage de sorts", "1: shield then bolt = nova. 2: whip, whip, bolt = Crimson Bands", "1 : bouclier puis trait = nova. 2 : fouet, fouet, trait = Bandes cramoisies");

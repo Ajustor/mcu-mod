@@ -32,6 +32,8 @@ public final class Phase3Abilities {
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spider(slot) : null);
 		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
 				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
+		AntAbilities.register(McuCore.ABILITIES);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? ant(slot) : null);
 		skillTrees();
 	}
 
@@ -51,6 +53,16 @@ public final class Phase3Abilities {
 			case SECONDARY -> SpiderAbilities.PULL;
 			case UTILITY -> SpiderAbilities.SWING;
 			case ULTIMATE -> SpiderAbilities.SENSE;
+			default -> null;
+		};
+	}
+
+	private static AbilityId ant(ActionSlot slot) {
+		return switch (slot) {
+			case PRIMARY -> AntAbilities.SHRINK;
+			case SECONDARY -> AntAbilities.DISC;
+			case UTILITY -> AntAbilities.GIANT;
+			case ULTIMATE -> AntAbilities.ANTS;
 			default -> null;
 		};
 	}
@@ -78,5 +90,15 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.ability(SpiderAbilities.SENSE, spider, 2, 0, 1, 3, "web_pull"));
 		SkillTree.register(SkillNode.passive("spider_strength", spider, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, SpiderAbilities.FLUID));
 		SkillTree.register(SkillNode.passive("spider_agility", spider, 3, 0, 4, 3, Passive.COST, 0.12f, "spider_sense"));
+
+		String ant = HeroPath.register(new HeroPath(AntAbilities.PATH, 0xFFE0502E)).id();
+		SkillTree.register(SkillNode.ability(AntAbilities.SHRINK, ant, 0, 0, 0, 1));
+		SkillTree.register(SkillNode.ability(AntAbilities.DISC, ant, 0, 1, 0, 1));
+		SkillTree.register(SkillNode.ability(AntAbilities.GIANT, ant, 1, 0, 1, 2, "shrink"));
+		SkillTree.register(SkillNode.ability(AntAbilities.ANTS, ant, 1, 1, 1, 1, "pym_disc"));
+		SkillTree.register(SkillNode.passive(AntAbilities.ENDURANCE, ant, 2, 0, 2, 3, Passive.SPECIAL, 1f, "giant"));
+		SkillTree.register(SkillNode.passive(AntAbilities.COLONY, ant, 2, 1, 2, 2, Passive.SPECIAL, 1f, "ant_swarm"));
+		SkillTree.register(SkillNode.passive("ant_strength", ant, 3, 0, 4, 3, Passive.DAMAGE, 0.15f, AntAbilities.ENDURANCE));
+		SkillTree.register(SkillNode.passive("pym_regulator", ant, 3, 1, 4, 3, Passive.COST, 0.12f, AntAbilities.COLONY));
 	}
 }

@@ -55,6 +55,7 @@ public class McuModelProvider extends FabricModelProvider {
 		}
 		for (Item flat : Phase2Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py
 		items.itemModelOutput.accept(Phase1Items.MJOLNIR, ItemModelUtils.plainModel(McuMod.id("item/mjolnir")));

@@ -29,6 +29,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 
@@ -62,7 +63,11 @@ public final class LivePortals {
 	private static RenderTarget target;
 	private static Camera eye;
 	private static GpuTextureView light;
-	private static boolean failed;
+	/** Another mod may trip over a view: it is tried again, unless it keeps happening in this world. */
+	private static final int MAX_FAILURES = 4;
+	private static final long RETRY_MS = 3000;
+	private static int failures;
+	private static long retryAt;
 	private static long lastCost;
 	private static CameraRenderState lastEye;
 	private static boolean startOver;
@@ -75,7 +80,9 @@ public final class LivePortals {
 		McuMod.LOGGER.debug("Portal pipeline {}", PIPELINE.getLocation());
 		// Views hold threads of their own with Sodium: left there, they would keep the game from closing.
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
-			if (minecraft.level == null && hasViews()) clear();
+			if (minecraft.level != null) return;
+			failures = 0;
+			if (hasViews()) clear();
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> clear());
 	}
@@ -133,7 +140,8 @@ public final class LivePortals {
 	}
 
 	static PortalOpening.Inside inside(SlingPortal portal) {
-		if (failed) return PortalOpening.Inside.READY;
+		if (failures >= MAX_FAILURES) return PortalOpening.Inside.READY;
+		if (resting()) return PortalOpening.Inside.PREPARING;
 		for (WorldView view : VIEWS) {
 			if (view.portalId == portal.getId() && view.idleFrames == 0) {
 				return view.surface() != null ? PortalOpening.Inside.READY : PortalOpening.Inside.PREPARING;
@@ -163,7 +171,7 @@ public final class LivePortals {
 	private static void drawViews(GraphicsResourceAllocator pool, CameraRenderState eye, Matrix4f lens) {
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
-		if (failed || level == null || minecraft.player == null) return;
+		if (failures >= MAX_FAILURES || resting() || level == null || minecraft.player == null) return;
 		GameRenderState main = minecraft.gameRenderer.gameRenderState();
 		if (startOver) clear();
 		VIEWS.removeIf(view -> {
@@ -186,8 +194,10 @@ public final class LivePortals {
 			}
 		} catch (RuntimeException | LinkageError e) {
 			// Portals keep working with their painted view; better than a crash in someone's world.
-			McuMod.LOGGER.error("Views through portals are off until the game restarts", e);
-			failed = true;
+			failures++;
+			retryAt = System.currentTimeMillis() + RETRY_MS;
+			McuMod.LOGGER.error("A view through a portal failed ({} of {})", failures, MAX_FAILURES, e);
+			if (failures == MAX_FAILURES) minecraft.player.sendSystemMessage(Component.translatable("message.mcu.portal_view_failed"));
 			giveBack(minecraft);
 			clear();
 		}
@@ -197,6 +207,10 @@ public final class LivePortals {
 			return true;
 		});
 		lastCost = System.nanoTime() - start;
+	}
+
+	private static boolean resting() {
+		return failures > 0 && System.currentTimeMillis() < retryAt;
 	}
 
 	/** What a view was drawing when it failed is shared with the main one, which would not start its own frame. */

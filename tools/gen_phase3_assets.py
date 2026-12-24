@@ -222,7 +222,62 @@ def spider():
     write_png(TEX / "entity" / "webbed.png", 128, 128, threads)
 
 
+def ant():
+    """Ant-Man: vial, discs, the ant's coat, icons."""
+    red, blue, dark, silver, sky = "#E0402E", "#3FA9FF", "#141418", "#B9C0CA", "#2A1416"
+
+    def small(i):
+        def px(x, y):
+            for inside, colour in reversed(i.ops):
+                if inside(x + 0.5, y + 0.5):
+                    return shade(colour, 1.1 - 0.25 * y / 32)
+            return CLEAR
+        return px
+
+    def man(i, x, y, s, colour):
+        """Standing, feet at y."""
+        return i.disc(x, y - 9 * s, 1.9 * s, colour).line(x, y - 7 * s, x, y - 3.5 * s, 3 * s, colour) \
+            .line(x - 1 * s, y - 4 * s, x - 1.6 * s, y, 1.6 * s, colour).line(x + 1 * s, y - 4 * s, x + 1.6 * s, y, 1.6 * s, colour) \
+            .line(x - 2 * s, y - 6.6 * s, x - 3 * s, y - 3 * s, 1.3 * s, colour).line(x + 2 * s, y - 6.6 * s, x + 3 * s, y - 3 * s, 1.3 * s, colour)
+
+    def insect(i, x, y, s, colour):
+        """From the side, head to the right."""
+        for d in (-3, 0, 3):
+            i.line(x + d * 0.5 * s, y, x + d * 1.1 * s, y - 2.2 * s, 0.9 * s, colour).line(x + d * 1.1 * s, y - 2.2 * s, x + d * 1.7 * s, y + 3.6 * s, 0.9 * s, colour)
+        return i.disc(x - 5 * s, y - 0.4 * s, 3.1 * s, colour).disc(x, y, 1.9 * s, colour).disc(x + 4 * s, y - 1 * s, 2.2 * s, colour) \
+            .line(x + 5 * s, y - 2.5 * s, x + 7.5 * s, y - 5 * s, 0.8 * s, colour)
+
+    man(man(Icon(sky), 10, 28, 2.2, "#6B2A28"), 25, 28, 0.75, red).line(16, 10, 23, 17, 1.4, blue).line(23, 17, 23, 13, 1.4, blue).line(23, 17, 19, 17, 1.4, blue).save("shrink")
+    man(man(Icon(sky), 18, 31, 2.8, red), 5, 30, 0.7, silver).save("giant")
+    Icon(sky).disc(13, 14, 9, silver).disc(13, 14, 7, "#20405E").disc(13, 14, 4, blue).disc(23, 23, 6.5, silver).disc(23, 23, 4.8, "#5E2020").disc(23, 23, 2.6, red).save("pym_disc")
+    insect(insect(insect(Icon("#D99A4E"), 10, 9, 0.9, dark), 22, 16, 0.9, dark), 11, 25, 0.9, dark).save("ant_swarm")
+    man(Icon(sky), 13, 30, 2.4, red).disc(25, 8, 5.5, silver).disc(25, 8, 4.2, dark).line(25, 8, 25, 5, 1, "#FFFFFF").line(25, 8, 27, 9, 1, "#FFFFFF").save("giant_endurance")
+    i = insect(Icon("#D99A4E"), 13, 20, 1.4, dark)
+    i.line(25, 4, 25, 12, 2, "#9BE06A").line(21, 8, 29, 8, 2, "#9BE06A").save("ant_colony")
+    Icon(red).poly([(8, 12), (20, 9), (25, 14), (24, 22), (12, 25), (7, 20)], dark).line(11, 13, 12, 18, 1, red).line(15, 12, 16, 17, 1, red).line(19, 11, 20, 16, 1, red).save("ant_strength")
+    Icon(sky).disc(16, 16, 11, silver).disc(16, 16, 8.5, dark).disc(16, 16, 3, red).line(16, 16, 22, 10, 1.6, "#FFFFFF").save("pym_regulator")
+
+    vial = Icon("#000000").poly([(10, 7), (22, 7), (22, 28), (19, 31), (13, 31), (10, 28)], silver).poly([(12, 9), (20, 9), (20, 27), (18, 29), (14, 29), (12, 27)], "#7A1410") \
+        .poly([(12, 14), (20, 14), (20, 27), (18, 29), (14, 29), (12, 27)], red).line(14, 16, 14, 26, 1.3, "#FFC2B0").poly([(9, 2), (23, 2), (23, 7), (9, 7)], "#5A616C").line(10, 4, 22, 4, 1, silver)
+    write_png(TEX / "item" / "pym_particles.png", 32, 32, small(vial))
+    for name, colour, deep in (("blue", blue, "#1B4468"), ("red", red, "#6A1B14")):
+        d = Icon("#000000").disc(16, 16, 12, silver).disc(16, 16, 9.5, deep).disc(16, 16, 6, colour).disc(14.5, 14.5, 2, "#FFFFFF")
+        write_png(TEX / "item" / f"pym_disc_{name}.png", 32, 32, small(d))
+
+    def coat(x, y):
+        c = shade((43, 23, 18, 255), 0.9 + 0.35 * noise(x, y, 161))
+        if x >= 16 and y < 10:
+            c = shade(c, 1.35 if y % 3 == 0 else 0.95)                      # rings of the abdomen
+        if y >= 20:
+            c = shade(c, 0.8)
+        if 12 <= y < 19 and 4 <= x < 8 and y in (17, 18) and x in (4, 7) or 12 <= y < 19 and (x, y) in ((3, 17), (8, 17)):
+            return (10, 8, 10, 255)                                         # eyes
+        return c
+    write_png(TEX / "entity" / "pym_ant.png", 64, 32, coat)
+
+
 if __name__ == "__main__":
+    ant()
     spider()
     reactors()
     herb()

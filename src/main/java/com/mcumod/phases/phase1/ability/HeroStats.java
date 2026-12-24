@@ -5,6 +5,7 @@ import com.mcumod.core.progression.HeroPowers;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -57,7 +58,7 @@ public final class HeroStats {
 	}
 
 	/** One bonus, on or off. Also for the bodies of later phases. */
-	public static void set(ServerPlayer player, Holder<Attribute> attribute, Identifier id, boolean on, double amount, Operation op) {
+	public static void set(LivingEntity player, Holder<Attribute> attribute, Identifier id, boolean on, double amount, Operation op) {
 		AttributeInstance instance = player.getAttribute(attribute);
 		if (instance == null) return;
 		AttributeModifier current = instance.getModifier(id);

@@ -166,6 +166,7 @@ public final class ForeignWorlds {
 		}
 		minecraft.level = level;
 		((LevelExtractorAccessor) minecraft.levelExtractor).mcu$setLevel(level);
+		VoxyBridge.arrived(level);
 		minecraft.setCameraEntity(null);
 		minecraft.particleEngine.setLevel(level);
 		minecraft.gameRenderer.setLevel(level);

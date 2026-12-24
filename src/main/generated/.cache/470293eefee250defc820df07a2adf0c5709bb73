@@ -1,9 +1,14 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/MCU recipes
 1fe280f5bfc92813379311f6415622c648df03d2 data/mcu/advancement/recipes/brewing/gamma_serum.json
 c1513a44def5dbdc3f90748575d2c66e614fa115 data/mcu/advancement/recipes/brewing/heart_shaped_elixir.json
+5152eaa56d5f7e7ac935ffb81b2ce01571ddfc2a data/mcu/advancement/recipes/brewing/pym_particles.json
 29923f7d0ababb4380d81f44a0f999e59dc02a84 data/mcu/advancement/recipes/brewing/spider_jar.json
 1b0ba9f42b4e1da7236f8b7c06e48d1d76fabde7 data/mcu/advancement/recipes/brewing/super_soldier_serum.json
 884d9a8a4f69883f2fb5c2a1de4f136e0ebb1cd9 data/mcu/advancement/recipes/combat/aether_vessel.json
+2e44358da3c316a7995b2dfd4d9ee09baf4b9b5e data/mcu/advancement/recipes/combat/ant_man_boots.json
+70ba9f612af5073257cc3b32c891ec664b3def9f data/mcu/advancement/recipes/combat/ant_man_chestplate.json
+abc26dc1c6706330e8674ab1cb46a611c05e8196 data/mcu/advancement/recipes/combat/ant_man_helmet.json
+8c6e6d17d4a2aa0a208a8ea6ef099c720aa2fc30 data/mcu/advancement/recipes/combat/ant_man_leggings.json
 8941d8560fb31aaab3f660b5ac551b693b50ad6d data/mcu/advancement/recipes/combat/arc_reactor.json
 755563300d7001bc466c5c57bcd0cb7484880acd data/mcu/advancement/recipes/combat/arc_reactor_mark2.json
 39e431184b9e7b80de6690a89c6d41f53830286e data/mcu/advancement/recipes/combat/arc_reactor_nanotech.json
@@ -115,6 +120,10 @@ f1185aaef9abffed133ecdfc9adff91e9d1f73ce data/mcu/advancement/recipes/tools/shie
 2fd880f79d9637e15c1fad81c2b6bb1f7b9b3699 data/mcu/advancement/recipes/tools/sling_ring.json
 ac9f3911b9c9b29c273599696c71fc8083f693a2 data/mcu/advancement/recipes/tools/web_shooters.json
 318f31cdef98e77aa7094e9688ac87008c78769c data/mcu/recipe/aether_vessel.json
+099912f78b2b9494850121dcbc9bc8f1a46167e4 data/mcu/recipe/ant_man_boots.json
+5406cb2496ee0acfe1658b3a1267989bde70e140 data/mcu/recipe/ant_man_chestplate.json
+4bb0a024c7967c5251d44163cc68e1647d54df49 data/mcu/recipe/ant_man_helmet.json
+128f57d16e633c05e684fd1b49fb019ca26e77df data/mcu/recipe/ant_man_leggings.json
 3cb39a123856bd2c1a4748576123c0e3269aaab8 data/mcu/recipe/arc_reactor.json
 cde1cf5449051157984d23d3abe9400f7a45b1f3 data/mcu/recipe/arc_reactor_mark2.json
 7d060135e9349125b7c2fc4eba679814400c2398 data/mcu/recipe/arc_reactor_nanotech.json
@@ -204,6 +213,7 @@ b7b53ade7064ed8503978e1bf607e6ba5ed3fad8 data/mcu/recipe/palladium_ingot_from_bl
 67f170c455c3c21336c88b979315b9dd385ad551 data/mcu/recipe/power_stone.json
 3d5fbb5944b6811401445507ed9c30d9a60beb13 data/mcu/recipe/prototype_rig_boots.json
 dd6ee9e9e7e339d0fdd1c30595314d9edd1063e7 data/mcu/recipe/prototype_rig_chestplate.json
+92bc8eabf7ed60adbfb2468b2ed9f7b3a0c0fb99 data/mcu/recipe/pym_particles.json
 9413bd3b2f04b39fd87c13e4038c1f2599d7e781 data/mcu/recipe/reality_stone.json
 d18cf7764c6201460183a54c8ff508d0fb047d8c data/mcu/recipe/repulsor_emitter.json
 0438ced57a92c7d4d3e5b6a5e1cb24853b0ca7ae data/mcu/recipe/shield_badge.json

@@ -1071,6 +1071,84 @@ def spider_man():
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
+def ant_man():
+    """Scott Lang's suit: red leather crossed by black bands, silver tubes and regulator belt, a silver helmet with red
+    lenses, a breathing grille and two short feelers."""
+    p = PAL["ant_man"]
+    red, black, silver, lens, tube = (hexc(p[k]) for k in ("red", "black", "silver", "lens", "tube"))
+    r_, k_, s_ = cloth(red, 151, 0.06), cloth(black, 152, 0.06), plate(silver, 153)
+
+    def helmet(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face == "front":
+            if 5 <= y <= 9 and 1 <= m <= 6 and not (y == 5 and m > 4) and not (y == 9 and m < 3):
+                return shade(lens, 1.3 - 0.12 * (y - 5)) if 6 <= y <= 8 and 2 <= m <= 5 else shade(black, 0.8)
+            if y >= 11:
+                return shade(black, 1.2) if x % 2 and 3 <= m else shade(silver, 0.7)      # breathing grille
+            return shade(silver, 1.1 if m == 7 else 0.95)
+        if face == "bottom":
+            return shade(black, 0.7)
+        if face in ("right", "left") and 4 <= x <= 11 and 5 <= y <= 11:
+            return shade(red, 0.9) if 6 <= y <= 10 and 5 <= x <= 10 else shade(black, 0.9)
+        if face in ("top", "back") and m >= 6:
+            return shade(red, 1.0)
+        return s_(face, x, y, w, h)
+
+    def jaw(face, x, y, w, h):
+        return shade(silver, 0.75 if y % 2 else 1.0)
+
+    head = [Box("head", -4, -8, -4, 8, 8, 8, helmet, grow=0.55),
+            Box("head", -2, -2, -5.2, 4, 2, 1, jaw),
+            Box("head", -5.1, -5.5, -1.5, 0.5, 3, 3, s_), Box("head", 4.6, -5.5, -1.5, 0.5, 3, 3, s_),
+            Box("head", -4.2, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, -14)), Box("head", 3.7, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, 14))]
+
+    def torso(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face in ("front", "back"):
+            if y < 3 and m < 5:
+                return k_(face, x, y, w, h)
+            if abs((7 - m) - y * 0.55 + 1) < 1.1 and y < 14:
+                return shade(tube, 0.95 if y % 2 else 0.75)                 # tubes running down from the shoulders
+            if m < 2 + (y > 12) or 14 <= y <= 16:
+                return k_(face, x, y, w, h)
+            return r_(face, x, y, w, h)
+        return k_(face, x, y, w, h) if face in ("right", "left") else shade(red, 0.9)
+
+    def sleeve(face, x, y, w, h):
+        if y >= 18 or face == "bottom":
+            return k_(face, x, y, w, h)
+        if y in (7, 13):
+            return shade(silver, 0.8)
+        return k_(face, x, y, w, h) if 8 <= y <= 12 and face != "front" else r_(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 20 or face == "top" else k_(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return r_(face, x, y, w, h) if face in ("right", "left") and y < 14 or 9 <= y <= 12 and face == "front" else k_(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        if face == "top" or y < 13 and face != "bottom":
+            return None
+        return shade(silver, 0.8) if y == 13 and face != "bottom" else shade(black, 0.7) if face == "bottom" or y >= 22 else r_(face, x, y, w, h)
+
+    def regulator(face, x, y, w, h):
+        if face == "front" and math.hypot(x - (w - 1) / 2, y - (h - 1) / 2) < 1.6:
+            return lens
+        return shade(silver, 1.1 if y == 0 else 0.8)
+
+    def vial(face, x, y, w, h):
+        return shade(lens if x % 2 else tube, 0.95)
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.3)
+    chest += [Box("body", -1.5, 2, -2.9, 3, 3, 0.5, regulator),
+              Box("body", -3, 1, 2.2, 6, 6, 1.5, s_), Box("body", -2, 2, 3.6, 1, 4, 0.5, vial), Box("body", 1, 2, 3.6, 1, 4, 0.5, vial)]
+    arms += [Box("arm", -3.4, 7, -1, 0.5, 2, 2, regulator)]
+    legs += [Box("body", -4.5, 10, -2.5, 9, 1.5, 5, lambda f, x, y, w, h: shade(silver, 0.9 if x % 4 else 0.6)),
+             Box("body", -1.5, 9.5, -3, 3, 2.5, 0.5, regulator)]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -1140,7 +1218,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
          "mark42": mark42, "mark43": mark43, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
-         "black_panther": black_panther, "spider_man": spider_man,
+         "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
          "hulk": hulk}
 BODIES = {"hulk"}           # no item for these
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}

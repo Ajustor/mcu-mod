@@ -71,7 +71,7 @@ public final class SodiumBridge {
 	/** Does something that names another level without the main terrain leaving its own. */
 	static void keepingLevel(Runnable action) {
 		keepingLevel = true;
-		try {
+		try (VoxyBridge.Pause quiet = VoxyBridge.pause()) {
 			action.run();
 		} finally {
 			keepingLevel = false;

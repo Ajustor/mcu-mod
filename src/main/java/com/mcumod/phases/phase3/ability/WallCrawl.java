@@ -30,7 +30,8 @@ public final class WallCrawl {
 	public static boolean able(Player player) {
 		return HeroPowers.has(player, SpiderAbilities.PATH) && !HeroPowers.profile(player).transformed() && player.isAlive() && !player.isSpectator()
 				&& !player.getAbilities().flying && !player.onGround() && !player.isInWater() && !player.isPassenger()
-				&& !player.isFallFlying() && !player.isSleeping() && !player.hasAttached(McuAttachments.WEB_LINE);
+				&& !player.isFallFlying() && !player.isSleeping() && !player.hasAttached(McuAttachments.WEB_LINE)
+				&& PymSize.of(player) == PymSize.NORMAL;
 	}
 
 	/** What there is within reach: a wall first, else a ceiling. */

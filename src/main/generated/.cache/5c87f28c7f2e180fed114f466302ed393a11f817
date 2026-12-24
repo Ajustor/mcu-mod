@@ -9,6 +9,10 @@ dbc73b175ccc1f0c03628d004e30e38845796b33 assets/mcu/blockstates/mjolnir_rock.jso
 7a991207fdfe9acc75806b46afffdf1578a1bdde assets/mcu/blockstates/titanium_ore.json
 52a3c293365b5b8c29ac411616ab7ea494e23105 assets/mcu/blockstates/vibranium_ore.json
 61cc5dccbc3b4f087488d43bfe0f915a22e91caf assets/mcu/items/aether_vessel.json
+962a0f23649a3ed0b4051c1a1aacf767105e32b6 assets/mcu/items/ant_man_boots.json
+19907d6a9dc257b072bfb43ceaf3339a7b8e3afe assets/mcu/items/ant_man_chestplate.json
+384c60d44eac4bf94230eb2bb88313cc042334c3 assets/mcu/items/ant_man_helmet.json
+f2811327b72624beeaa758d3f464b3d692b561a5 assets/mcu/items/ant_man_leggings.json
 565b517faf604f1bcd19962db384b1bd13645e61 assets/mcu/items/arc_reactor.json
 2fc6205f85291ff52104640190ddfca4a3e8c099 assets/mcu/items/arc_reactor_mark2.json
 01a61bdd83b31ed5007e9faca04ba43489041bfc assets/mcu/items/arc_reactor_nanotech.json
@@ -100,6 +104,9 @@ a131555ace938d021433d58bbbf023d7b1c3a713 assets/mcu/items/mystic_robes_chestplat
 71fc6d5966e23133ee0dea0e8c4a708edcc97caf assets/mcu/items/power_stone.json
 2275b07bb924ef7cdbd1f274d820af4c43a3fb11 assets/mcu/items/prototype_rig_boots.json
 ed8fa156ffcd84713906b17e8cf75809bc11b19b assets/mcu/items/prototype_rig_chestplate.json
+21344c7135e970919946ecf3f3f6ec0edccca702 assets/mcu/items/pym_disc_blue.json
+9864298a95103dcca79066b34f48e848fa40eeb1 assets/mcu/items/pym_disc_red.json
+1b6d903d57e483f1f1f66b00d8d44108dfcebbd9 assets/mcu/items/pym_particles.json
 adf7b58495e8275ebf9be8a8d5aabb00f57435f1 assets/mcu/items/raw_palladium.json
 1817e21eae3765d93cc0e65faa8db70dc6903cae assets/mcu/items/raw_titanium.json
 771ce92c22ad1e492e119082b22fc6d5a9a3855b assets/mcu/items/raw_vibranium.json
@@ -127,6 +134,10 @@ bf0cdb5eaeca2b7f68492344cbff84dc00d2fada assets/mcu/items/vibranium_shield.json
 5ee3ed685e786627a309ea123853465fae825d13 assets/mcu/items/widow_bite.json
 c2608382c20e2b98f74073226d738ce42c2d8247 assets/mcu/models/block/armor_gantry.json
 b9ae08bcfa1ac0742fe118fcdad6eb11f057ae09 assets/mcu/models/item/aether_vessel.json
+02c1d7cdbe8f124d318b3e3879ce70b60a27e959 assets/mcu/models/item/ant_man_boots.json
+f2f3734f768fe8b3dff7da77bca849fe5d22d609 assets/mcu/models/item/ant_man_chestplate.json
+7b89fa985bffba18526a65334e48649568be5236 assets/mcu/models/item/ant_man_helmet.json
+7fa5c1b6821c97521e7f4c507930c76f22ad59f8 assets/mcu/models/item/ant_man_leggings.json
 8321430ebec74e2a3c83c1d7fbaf3422bb1e50d1 assets/mcu/models/item/arc_reactor.json
 0461197b9b173141be8651fecf69ab6122944433 assets/mcu/models/item/arc_reactor_mark2.json
 0b01f57ccf27bad5301f08b5dcc4094dcae91740 assets/mcu/models/item/arc_reactor_nanotech.json
@@ -211,6 +222,9 @@ ba6211037d3a572ff2b497e375e942186ece5141 assets/mcu/models/item/power_orb.json
 38ad7e8e7a7f83d349ca52d48d43980ba3b0121b assets/mcu/models/item/power_stone.json
 22e06767c3cbb1a888095f4cd64a1b33f0c3f785 assets/mcu/models/item/prototype_rig_boots.json
 24d3f59cca25caf7a601157c53777953cce1ef4e assets/mcu/models/item/prototype_rig_chestplate.json
+0ec6c69daf3d436fecd9b60391dddf1e43240a30 assets/mcu/models/item/pym_disc_blue.json
+08072dc4f423be1aeed71041c1aa73f9a642985a assets/mcu/models/item/pym_disc_red.json
+b89e1eddf9115fb4c6c5df00a8c86297945702d9 assets/mcu/models/item/pym_particles.json
 b602c7dffa37b75efe78fcc9a1f7a40727a06e04 assets/mcu/models/item/raw_palladium.json
 5868ac57ee4a8a5d20b3f7c2e52b4078eae5c705 assets/mcu/models/item/raw_titanium.json
 089e5f121c48dd597ff22e4dca12a75d11b32477 assets/mcu/models/item/raw_vibranium.json

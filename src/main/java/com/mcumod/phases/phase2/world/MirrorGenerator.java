@@ -70,6 +70,8 @@ public final class MirrorGenerator extends FlatLevelSource {
 			int source = from.getSectionIndexFromSectionY(y);
 			if (source < 0 || source >= from.getSectionsCount()) continue;
 			LevelChunkSection section = from.getSection(source).copy();
+			// Mods that keep counts of their own (Lithium) fill them here only; without them the first plant to grow crashes.
+			section.recalcBlockCounts();
 			to.getSections()[to.getSectionIndexFromSectionY(y)] = section;
 		}
 		// Chests and signs exist, but empty and blank: "DUMMY" is how the game's own generation asks for a new one.

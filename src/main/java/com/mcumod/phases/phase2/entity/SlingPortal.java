@@ -220,8 +220,10 @@ public class SlingPortal extends Entity {
 				portal.send(player, portal.frame(), to);
 				return;
 			}
-			player.absSnapTo(to.x, to.y, to.z, yaw, pitch);
+			Vec3 free = portal.partner.free(player, to);
+			player.absSnapTo(free.x, free.y, free.z, yaw, pitch);
 			player.connection.resetPosition();
+			if (free != to) player.connection.teleport(free.x, free.y, free.z, yaw, pitch);
 			PortalSight.refresh(player);
 			player.level().getChunkSource().move(player);
 			player.resetFallDistance();
@@ -236,8 +238,23 @@ public class SlingPortal extends Entity {
 		if (!player.isAlive() || player.isPassenger() || !Double.isFinite(to.lengthSqr())) return false;
 		PortalFrame here = frame(), there = partner.frame();
 		return player.position().distanceTo(here.center()) < REACH && to.distanceTo(there.center()) < REACH
-				&& here.map(player.position(), there).distanceTo(to) < REACH
-				&& (player.noPhysics || partner.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(to).deflate(0.05)));
+				&& here.map(player.position(), there).distanceTo(to) < REACH && (player.noPhysics || partner.free(player, to) != null);
+	}
+
+	/** Where someone coming out at {@code to} fits: there, or in front of the ring if something is in the way. Null if nowhere. */
+	private Vec3 free(ServerPlayer player, Vec3 to) {
+		if (player.noPhysics || fits(player, to)) return to;
+		Vec3 out = frame().normal(), side = new Vec3(-out.z, 0, out.x);
+		Vec3 best = null;
+		for (double up : new double[]{0, 0.5, 1}) for (double ahead : new double[]{0.4, 0.8, 1.2, 0.1}) for (double aside : new double[]{0, -0.5, 0.5, -1, 1}) {
+			Vec3 at = position().add(out.scale(ahead)).add(side.scale(aside)).add(0, up, 0);
+			if ((best == null || at.distanceToSqr(to) < best.distanceToSqr(to)) && fits(player, at)) best = at;
+		}
+		return best;
+	}
+
+	private boolean fits(ServerPlayer player, Vec3 feet) {
+		return level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(feet).deflate(0.05));
 	}
 
 	private static Vec3 middle(Entity entity, Vec3 position) {

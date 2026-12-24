@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "K": "minecraft:black_dye",
+    "P": "minecraft:leather_boots",
+    "R": "minecraft:red_dye",
+    "T": "mcu:titanium_ingot",
+    "Y": "mcu:pym_particles"
+  },
+  "pattern": [
+    "RTR",
+    "KPK",
+    "RYR"
+  ],
+  "result": {
+    "id": "mcu:ant_man_boots"
+  }
+}

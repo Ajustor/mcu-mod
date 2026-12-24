@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.fabricmc.fabric.impl.client.rendering.LevelRendererExtensions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
@@ -98,7 +99,7 @@ final class WorldView implements AutoCloseable {
 				minecraft.getShaderManager(), minecraft.gameRenderer, width, height);
 		((LevelRendererAccessor) renderer).mcu$setLevelRenderState(state);
 		extractor = new LevelExtractor(minecraft, state, renderer);
-		try (SodiumBridge.Loan ignored = SodiumBridge.lend(renderer, fog)) {
+		try (VoxyBridge.Pause quiet = VoxyBridge.pause(); SodiumBridge.Loan ignored = SodiumBridge.lend(renderer, fog)) {
 			extractor.setLevel(level);
 		}
 		textureId = McuMod.id("portal_world/" + count++);
@@ -325,8 +326,14 @@ final class WorldView implements AutoCloseable {
 		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
 		RenderSystem.backupProjectionMatrix();
 		LivePortals.begin(target);
-		try (SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
-			extractor.extract(minecraft.getDeltaTracker(), camera, partial);
+		try (VoxyBridge.Pause quiet = VoxyBridge.pause(); SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
+			LivePortals.lookWith(camera);
+			try {
+				tellOtherMods();
+				extractor.extract(minecraft.getDeltaTracker(), camera, partial);
+			} finally {
+				LivePortals.lookWith(null);
+			}
 			if (foreign) state.particlesRenderState.reset(); // they belong to the player's surroundings
 			state.playerCompiledSectionCallback = null;
 			state.blockOutlineRenderState = null;
@@ -355,6 +362,15 @@ final class WorldView implements AutoCloseable {
 			RenderSystem.restoreProjectionMatrix();
 			RenderSystem.setGlobalSettingsUniform(mainGlobals);
 			restoreShared(main, mainCamera, partial);
+		}
+	}
+
+	/** Fabric tells other mods what is being drawn, but only gets ready for the game's own view: they would be handed nothing. */
+	private void tellOtherMods() {
+		try {
+			if ((Object) extractor instanceof LevelRendererExtensions fabric) fabric.fabric_prepareLevelExtractionContext(minecraft.getDeltaTracker());
+		} catch (LinkageError e) {
+			// Not part of Fabric's public API: another version may do without it.
 		}
 	}
 

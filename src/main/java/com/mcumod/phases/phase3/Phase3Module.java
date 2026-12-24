@@ -1,6 +1,8 @@
 package com.mcumod.phases.phase3;
 
+import com.mcumod.phases.phase3.ability.AntAbilities;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.core.phase.ModPhase;
 import com.mcumod.core.phase.PhaseModule;
 import com.mcumod.phases.phase1.Phase1SuitRules;
@@ -26,11 +28,13 @@ public final class Phase3Module implements PhaseModule {
 	public void register() {
 		Phase3Items.bootstrap();
 		Phase3Blocks.bootstrap();
+		Phase3Entities.bootstrap();
 		Phase3Abilities.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD == 0) server.getPlayerList().getPlayers().forEach(player -> {
 				PantherAbilities.update(player);
 				SpiderAbilities.update(player);
+				AntAbilities.update(player);
 			});
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Phase3Items.all()

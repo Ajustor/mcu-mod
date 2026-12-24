@@ -9,6 +9,9 @@ import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -18,7 +21,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Rules of the far destinations of portals: saving and choosing them, what they cost, where one can set foot. */
 public final class PortalPlaces {
@@ -27,6 +35,11 @@ public final class PortalPlaces {
 	public static final String COORDINATES = "portal_coordinates";
 	private static final float SAVE_COST = 20f;
 	private static final int SEARCH = 48;
+	private static final int AROUND = 6;
+	/** How far from what one looks at the far end may be set, down and up. */
+	private static final int EXIT_DOWN = 24, EXIT_UP = 32;
+	/** Whoever just picked a place: their next portal leads there, crouching or not. */
+	private static final Set<UUID> PICKED = ConcurrentHashMap.newKeySet();
 
 	private PortalPlaces() {
 	}
@@ -53,6 +66,13 @@ public final class PortalPlaces {
 			default -> before;
 		};
 		if (!after.equals(before)) player.setAttached(McuAttachments.DESTINATIONS, after);
+		boolean picks = request.action() == DestinationPayload.CHOOSE || request.action() == DestinationPayload.AIM && !after.equals(before);
+		if (picks && after.target().isPresent()) {
+			PICKED.add(player.getUUID());
+			player.sendOverlayMessage(Component.translatable("message.mcu.portal_next"));
+		} else {
+			PICKED.remove(player.getUUID());
+		}
 	}
 
 	private static Destinations save(ServerPlayer player, Destinations places, String name) {
@@ -75,6 +95,15 @@ public final class PortalPlaces {
 	private static Destinations refuse(ServerPlayer player, Destinations unchanged, String why) {
 		player.sendSystemMessage(Component.translatable(why));
 		return unchanged;
+	}
+
+	/** Whether the next portal goes to the chosen place even without crouching. */
+	static boolean picked(ServerPlayer player) {
+		return PICKED.contains(player.getUUID());
+	}
+
+	static void used(ServerPlayer player) {
+		PICKED.remove(player.getUUID());
 	}
 
 	/** Mana on top of the portal's own: the further, the harder. */
@@ -111,19 +140,106 @@ public final class PortalPlaces {
 		return true;
 	}
 
-	/** The nearest spot straight above or below where a portal fits on solid ground, clear of water and lava. */
-	static Optional<BlockPos> landing(ServerLevel level, BlockPos wanted) {
+	/**
+	 * Where a portal to {@code wanted} opens: one step behind it, so that crossing brings one exactly there. If that is
+	 * blocked, the best spot around: on ground, clear of water, lava and walls, in the same room, under a low ceiling if
+	 * there is nothing better. Straight above or below when there is nothing around at all.
+	 */
+	static Optional<BlockPos> landing(ServerLevel level, BlockPos wanted, float yaw) {
+		Vec3 out = Vec3.directionFromRotation(0f, yaw);
+		BlockPos ideal = BlockPos.containing(Vec3.atBottomCenterOf(wanted).subtract(out));
+		Vec3 eye = Vec3.atBottomCenterOf(wanted).add(0, 1.4, 0);
 		int top = Math.min(level.getMaxY(), level.getMinY() + level.dimensionType().logicalHeight() - 1) - 3;
-		for (int away = 0; away <= SEARCH; away++) {
-			for (int side = 1; side >= (away == 0 ? 1 : -1); side -= 2) {
-				BlockPos pos = wanted.above(away * side);
-				if (pos.getY() <= level.getMinY() || pos.getY() > top) continue;
-				BlockPos below = pos.below();
-				if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) continue;
-				if (isFree(level, pos) && isFree(level, pos.above()) && isFree(level, pos.above(2))) return Optional.of(pos);
+		BlockPos best = null;
+		double least = Double.MAX_VALUE;
+		for (int x = -AROUND; x <= AROUND; x++) for (int z = -AROUND; z <= AROUND; z++) {
+			int tall = Math.abs(x) <= 1 && Math.abs(z) <= 1 ? SEARCH : AROUND;
+			for (int y = -tall; y <= tall; y++) {
+				BlockPos pos = ideal.offset(x, y, z);
+				double cost = Math.sqrt(x * x + z * z) + Math.abs(y) * 1.2;
+				if (cost >= least || pos.getY() <= level.getMinY() || pos.getY() > top) continue;
+				if (level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty() || !isFree(level, pos) || !isFree(level, pos.above())) continue;
+				cost += crowding(level, pos, out);
+				if (cost < least && level.clip(new ClipContext(eye, Vec3.atBottomCenterOf(pos).add(0, 1.4, 0), ClipContext.Block.COLLIDER,
+						ClipContext.Fluid.NONE, CollisionContext.empty())).getType() != HitResult.Type.MISS) cost += 4; // another room
+				if (cost >= least) continue;
+				best = pos;
+				least = cost;
 			}
 		}
-		return Optional.empty();
+		return Optional.ofNullable(best);
+	}
+
+	/** What stands in the way of a ring there: a low ceiling, walls at its sides, and worst, nowhere to step out to. */
+	private static double crowding(ServerLevel level, BlockPos pos, Vec3 out) {
+		double cost = isFree(level, pos.above(2)) ? 0 : 3;
+		Vec3 feet = Vec3.atBottomCenterOf(pos), side = new Vec3(-out.z, 0, out.x);
+		for (int s = -1; s <= 1; s += 2) if (!passes(level, BlockPos.containing(feet.add(side.scale(s))))) cost += 1.5;
+		if (!passes(level, BlockPos.containing(feet.add(out)))) cost += 12;
+		else if (!passes(level, BlockPos.containing(feet.add(out.scale(2))))) cost += 1;
+		return cost;
+	}
+
+	private static boolean passes(ServerLevel level, BlockPos pos) {
+		return isFree(level, pos) && isFree(level, pos.above());
+	}
+
+	private static boolean stands(ServerLevel level, BlockPos pos) {
+		BlockPos below = pos.below();
+		return !level.getBlockState(below).getCollisionShape(level, below).isEmpty() && opens(level, pos);
+	}
+
+	/** Nothing in the way of the ring, whatever is under it. */
+	private static boolean opens(ServerLevel level, BlockPos pos) {
+		return isFree(level, pos) && isFree(level, pos.above()) && isFree(level, pos.above(2));
+	}
+
+	/**
+	 * Where the near end goes: a step or two ahead, on ground at about the height of one's feet. At the edge of a cliff it
+	 * hangs right in front of the edge, where one can walk into it: never lower, out of sight.
+	 */
+	static BlockPos entry(ServerPlayer player, ServerLevel level) {
+		Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());
+		BlockPos feet = BlockPos.containing(player.position().add(0, 0.2, 0));
+		for (double away = 2.6; away > 1.2; away -= 0.4) {
+			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());
+			for (BlockPos pos : new BlockPos[]{at, at.above(), at.below()}) if (stands(level, pos)) return pos;
+		}
+		for (double away = 1; away < 2; away += 0.4) {
+			BlockPos at = BlockPos.containing(player.position().add(ahead.scale(away))).atY(feet.getY());
+			if (opens(level, at)) return at;
+		}
+		return feet; // nose against a wall
+	}
+
+	/**
+	 * Where the far end goes for someone looking at {@code hit}: on ground, as near as possible to that point, at the foot
+	 * of a wall or on top of it. Never in a cave behind the wall. Empty if there is nowhere to stand around.
+	 */
+	static Optional<BlockPos> exit(ServerPlayer player, ServerLevel level, Vec3 hit) {
+		boolean solid = !level.noCollision(AABB.ofSize(hit, 0.1, 0.1, 0.1)); // or the open sky
+		Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());
+		BlockPos best = null;
+		double least = Double.MAX_VALUE;
+		for (double step = -1.5; step <= 3; step += 1.5) {
+			BlockPos column = BlockPos.containing(hit.add(ahead.scale(step)));
+			for (int up = -(solid ? EXIT_DOWN : SEARCH + EXIT_DOWN); up <= EXIT_UP; up++) {
+				BlockPos pos = column.above(up);
+				// A little further up is better than all the way down.
+				double cost = (up < 0 ? -1.5 * up : up) + Math.abs(step + 1.5) * 0.4;
+				if (cost >= least || !stands(level, pos) || !level.canSeeSky(pos.above(2)) && !sees(player, level, pos)) continue;
+				cost += crowding(level, pos, ahead);
+				if (cost >= least) continue;
+				best = pos;
+				least = cost;
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	private static boolean sees(ServerPlayer player, ServerLevel level, BlockPos pos) {
+		return level.clip(new ClipContext(player.getEyePosition(), Vec3.atBottomCenterOf(pos).add(0, 1.4, 0), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
 	}
 
 	private static boolean isFree(ServerLevel level, BlockPos pos) {

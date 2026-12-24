@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import net.minecraft.world.phys.Vec3;
+import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mcumod.core.attachment.McuAttachments;
@@ -38,6 +39,12 @@ public abstract class LivingEntityMixin {
 	private Vec3 mcu$hold(Vec3 speed) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		return WallCrawl.holds(self) ? new Vec3(speed.x, WallCrawl.climb(self, speed.y), speed.z) : speed;
+	}
+
+	/** Nobody watches the floor for a man the size of an ant. */
+	@ModifyReturnValue(method = "getVisibilityPercent", at = @At("RETURN"))
+	private double mcu$tiny(double visibility) {
+		return PymSize.isSmall((LivingEntity) (Object) this) ? visibility * 0.15 : visibility;
 	}
 
 	/** One neither bumps into nor aims at someone who stands in the other world. */

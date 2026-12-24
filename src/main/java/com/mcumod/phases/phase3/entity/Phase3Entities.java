@@ -1,0 +1,33 @@
+package com.mcumod.phases.phase3.entity;
+
+import com.mcumod.McuMod;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+/** Phase 3 entity types. Ids are frozen. */
+public final class Phase3Entities {
+
+	public static final EntityType<PymDisc> PYM_DISC = register("pym_disc",
+			EntityType.Builder.<PymDisc>of(PymDisc::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2));
+	/** Never saved: they go home with whoever called them. */
+	public static final EntityType<PymAnt> PYM_ANT = register("pym_ant",
+			EntityType.Builder.<PymAnt>of(PymAnt::new, MobCategory.MISC).sized(0.6f, 0.4f).eyeHeight(0.25f).clientTrackingRange(8).noSave());
+
+	private Phase3Entities() {
+	}
+
+	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+	}
+
+	public static void bootstrap() {
+		FabricDefaultAttributeRegistry.register(PYM_ANT, PymAnt.attributes());
+	}
+}

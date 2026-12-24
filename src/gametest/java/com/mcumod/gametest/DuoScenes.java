@@ -816,6 +816,73 @@ final class DuoScenes {
 			tap(InputConstants.KEY_R);
 			await("web_done");
 		}
+		// Ant-Man: seen, struck, and striking at every size.
+		if (host) server("fill 56 -60 14 65 -50 14 minecraft:air");
+		round("ant", "none", "ant_man");
+		place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
+		place(TONY, "minecraft:overworld", "60.5 -60 3 180 35");
+		pause(20);
+		if (host) {
+			signal("ant_ready", "");
+			await("small");
+			check("the other one is seen small", until(40, () -> otherScale() == 0.125f));
+			pause(4);
+			shot("a_small");
+			float before = health();
+			ctx.runOnClient(mc -> {
+				var other = mc.level.players().stream().filter(p -> p != mc.player).findFirst().orElseThrow();
+				mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.getBoundingBox().getCenter());
+			});
+			pause(3);
+			check("and can be aimed at", ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult));
+			ctx.getInput().pressKey(options -> options.keyAttack);
+			signal("struck", "");
+			await("giant");
+			place(TONY, "minecraft:overworld", "60.5 -60 14 180 -10");
+			check("the other one is seen as a giant", until(60, () -> otherScale() == 5f));
+			pause(5);
+			shot("a_giant");
+			signal("seen_giant", "");
+			await("disc_ready");
+			place(TONY, "minecraft:overworld", "60.5 -60 6 180 0");
+			pause(12);
+			signal("disc_go", "");
+			check("a disc shrinks another player", until(60, () -> ctx.computeOnClient(mc -> mc.player.getScale() < 0.3f)));
+			signal("disc_done", "");
+			check("and it wears off", until(260, () -> ctx.computeOnClient(mc -> mc.player.getScale() == 1f)));
+			signal("over", "");
+		} else {
+			await("ant_ready");
+			tap(InputConstants.KEY_R);
+			pause(14);
+			float before = health();
+			signal("small", "");
+			await("struck");
+			check("a small one can still be hurt", until(40, () -> health() < before));
+			pause(25);
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
+			pause(10);
+			tap(InputConstants.KEY_V);
+			pause(25);
+			signal("giant", "");
+			await("seen_giant");
+			double z = ctx.computeOnClient(mc -> mc.player.getZ());
+			ctx.runOnClient(mc -> mc.player.setYRot(180f));
+			keep(InputConstants.KEY_W, 40);
+			release(InputConstants.KEY_W);
+			check("a giant walks far on a server", ctx.computeOnClient(mc -> mc.player.getZ()) < z - 8);
+			pause(45);
+			tap(InputConstants.KEY_V);
+			pause(30);
+			check("and comes back to size", ctx.computeOnClient(mc -> mc.player.getScale() == 1f));
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 0 0");
+			pause(10);
+			signal("disc_ready", "");
+			await("disc_go");
+			tap(InputConstants.KEY_G);
+			await("disc_done");
+			await("over");
+		}
 		meet("end");
 		if (!host) leave();
 	}
@@ -1090,6 +1157,10 @@ final class DuoScenes {
 	private void release(int key) {
 		ctx.getInput().releaseKey(key);
 		pause(1);
+	}
+
+	private float otherScale() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p != mc.player).map(p -> p.getScale()).findFirst().orElse(-1f));
 	}
 
 	private float health() {

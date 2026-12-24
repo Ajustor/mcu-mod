@@ -152,6 +152,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Long> DANGER = AttachmentRegistry.create(McuMod.id("danger"),
 			b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
 
+	/** Size asked of the Pym particles: -1 small, 0 as born, 1 giant. Saved: whoever left small in a hole comes back small. */
+	public static final AttachmentType<Integer> PYM_SIZE = AttachmentRegistry.create(McuMod.id("pym_size"),
+			b -> b.persistent(com.mojang.serialization.Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

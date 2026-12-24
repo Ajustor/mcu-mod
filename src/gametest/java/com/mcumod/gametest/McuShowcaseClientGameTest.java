@@ -133,6 +133,19 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			if ("spider".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase3Scenes(ctx, sp, ground).spider();
 				return;
+			}			if ("ant".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase3Scenes(ctx, sp, ground).ant();
+				return;
+			}			if ("pack".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase3Scenes(ctx, sp, ground).pack();
+				return;
+			}
+			if ("ravine".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase3Scenes(ctx, sp, ground).ravine();
+				return;
+			}			if ("ant".equals(System.getenv("MCU_SHOWCASE"))) {
+				new Phase3Scenes(ctx, sp, ground).ant();
+				return;
 			}
 			if ("panther".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase3Scenes(ctx, sp, ground).panther();

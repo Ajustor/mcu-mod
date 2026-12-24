@@ -1,5 +1,6 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Advancements
 730314c0ed08de5100894e553dcb80aa37be73c5 data/mcu/advancement/aether.json
+c99bd2c0eb7bd971f4141ce37acc9a6c7535bf90 data/mcu/advancement/ant_man.json
 4140af2add667665a6004d84ee2b5d3d3424d11b data/mcu/advancement/arc_reactor.json
 79f45e2db17c0444ca4e97f9fc5475cda243599c data/mcu/advancement/arc_reactor_mark2.json
 be491f4628e1a53d60569de71a1483f3adeca908 data/mcu/advancement/arc_reactor_nanotech.json
@@ -30,6 +31,7 @@ dae6bdd678c7247a82f8431dda76dcc83f588a21 data/mcu/advancement/mark9.json
 561f3c8b4ed5ac8d7d44d3b47570780c1e1b12ad data/mcu/advancement/mystic_robes.json
 0bfdf4d7343e88e708b473ce8fef283f17924379 data/mcu/advancement/power_orb.json
 75d8555f0fe3ff8729dc3cae7531874aa5c94ac1 data/mcu/advancement/prototype_rig.json
+3ec2aaf8bd1ec4c832d5d3f5a294a47d59e7946f data/mcu/advancement/pym_particles.json
 749cd0cfede1f0f74b0099467d2036038b64f451 data/mcu/advancement/root.json
 e24b97a140a007124eff474d3d80fa4563e81fa7 data/mcu/advancement/serum.json
 b85f6b4a1b9e29b302927e384309ce172194e54a data/mcu/advancement/shield.json

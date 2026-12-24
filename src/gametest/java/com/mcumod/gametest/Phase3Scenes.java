@@ -266,6 +266,359 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.getInput().releaseKey(code);
 	}
 
+	/** Portals from the edge of a ravine: over to the other side, and to a place remembered. */
+	void ravine() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+		server(p -> {
+			HeroPowers.grantPath(p, "mystic");
+			maxOut(p, "mystic");
+			p.getInventory().add(new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SLING_RING));
+		});
+		int by = (int) Math.round(playerY()), top = by + 14;
+		// Two cliffs fourteen blocks high, twelve apart; the far one three blocks higher.
+		command("fill 50 " + by + " 0 71 " + (top - 1) + " 14 minecraft:stone");
+		command("fill 50 " + by + " -28 71 " + (top + 2) + " -13 minecraft:stone");
+		String edge = "tp @a 60.5 " + top + " 0.6 180 ";
+
+		// Looking at the face of the other cliff, at its top, and over it.
+		for (float pitch : new float[]{12, -4}) {
+			command(edge + pitch);
+			look(CameraType.FIRST_PERSON, 180, pitch);
+			ctx.waitTicks(10);
+			opened("pitch " + pitch, false, top, -13, top + 3);
+		}
+		// Over it, at the sky: down on the ground beyond.
+		command(edge + "-20");
+		look(CameraType.FIRST_PERSON, 180, -20);
+		ctx.waitTicks(10);
+		opened("sky", false, top, -28, by);
+		// The place remembered, from the edge.
+		command("tp @a 60.5 " + (top + 3) + " -20.5 180 0");
+		ctx.waitTicks(10);
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("Cliff")));
+		command(edge + "0");
+		look(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(10);
+		opened("remembered place", true, top, -13, top + 3);
+
+		// Picked in the list: no need to crouch, once.
+		command(edge + "0");
+		look(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(10);
+		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.onPlace(com.mcumod.core.network.DestinationPayload.CHOOSE, 0)));
+		opened("picked place", false, top, -13, top + 3);
+
+		// Things built on the remembered place since then.
+		String[] works = {
+				"fill 60 T -20 60 U -20 minecraft:stone", // a pillar right on it
+				"fill 57 T -24 64 U -17 minecraft:stone hollow", // a room around it
+				"fill 60 T -30 60 V -10 minecraft:air", // a corridor two high and one wide
+				"fill 57 T -23 64 T -18 minecraft:water"}; // a pool
+		for (int i = 0; i < works.length; i++) {
+			int t = top + 3;
+			if (i == 2) command("fill 50 " + t + " -28 71 " + (t + 5) + " -13 minecraft:stone");
+			command(works[i].replace("T", "" + t).replace("U", "" + (t + 5)).replace("V", "" + (t + 1)));
+			command(edge + "0");
+			look(CameraType.FIRST_PERSON, 180, 0);
+			refill();
+			ctx.waitTicks(74);
+			ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+			ctx.waitTicks(3);
+			key(InputConstants.KEY_V, 24);
+			ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+			ctx.waitTicks(30);
+			shot("61_built_over_" + i);
+			key(InputConstants.KEY_W, 12);
+			ctx.waitTicks(20);
+			check("built over " + i + ": arrives (" + playerZ() + ", " + playerY() + ")", playerZ() < -12 && playerZ() > -30 && Math.abs(playerY() - t) < 6.1
+					&& test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
+			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+			command("fill 50 " + t + " -28 71 " + (t + 6) + " -13 minecraft:air");
+		}
+
+		// Let go too early: nothing lost.
+		command(edge + "0");
+		refill();
+		ctx.waitTicks(64);
+		key(InputConstants.KEY_V, 6);
+		ctx.waitTicks(4);
+		check("a circle left unfinished costs nothing", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA) > 495));
+		shot("60_unfinished");
+	}
+
+	private void opened(String what, boolean crouching, int feet, int before, int level) {
+		refill();
+		ctx.waitTicks(64);
+		if (crouching) ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		key(InputConstants.KEY_V, 24);
+		if (crouching) ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(30);
+		String[] seen = new String[1];
+		boolean[] good = new boolean[2];
+		server(p -> {
+			var ends = p.level().getEntitiesOfClass(com.mcumod.phases.phase2.entity.SlingPortal.class, p.getBoundingBox().inflate(120));
+			ends.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+			seen[0] = p.position() + " " + ends.stream().map(e -> e.position().toString()).toList();
+			if (ends.size() != 2) return;
+			good[0] = Math.abs(ends.get(0).getY() - feet) < 1.1 && ends.get(0).distanceTo(p) < 3.2;
+			good[1] = ends.get(1).getZ() < before && Math.abs(ends.get(1).getY() - level) < 0.1;
+		});
+		check(what + ": the other side is really drawn", ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) {
+				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && com.mcumod.client.render.portal.LivePortals.isLive(portal)) return true;
+			}
+			return false;
+		}));
+		shot("60_" + what.replaceAll("[^a-z0-9]+", "_"));
+		check(what + ": entrance in front of one's feet " + seen[0], good[0]);
+		check(what + ": exit on top of the other cliff", good[1]);
+		if (good[0] && good[1]) {
+			key(InputConstants.KEY_W, 22);
+			ctx.waitTicks(20);
+			check(what + ": walked across (" + playerZ() + ", " + playerY() + ")", playerZ() < before && Math.abs(playerY() - level) < 0.1);
+			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		} else {
+			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		}
+		ctx.waitTicks(5);
+	}
+
+	/** Along with other mods (MCU_EXTRA_MODS): a portal really drawn, and plants that grow in the mirror. */
+	void pack() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+		server(p -> {
+			HeroPowers.grantPath(p, "mystic");
+			maxOut(p, "mystic");
+			p.getInventory().add(new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SLING_RING));
+			String grown;
+			try {
+				ServerLevel mirror = p.level().getServer().getLevel(com.mcumod.phases.phase2.world.MirrorDimension.KEY);
+				var at = new net.minecraft.core.BlockPos(4808, mirror.getMinY() + 20, 4808);
+				mirror.getChunk(at);
+				mirror.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.KELP.defaultBlockState());
+				mirror.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+				grown = null;
+			} catch (RuntimeException e) {
+				grown = e.toString();
+			}
+			McuMod.LOGGER.info("[check] {} a plant grows in the mirror {}", grown == null ? "ok" : "FAIL", grown == null ? "" : grown);
+		});
+		int by = (int) Math.round(playerY()), top = by + 14;
+		command("fill 50 " + by + " 0 71 " + (top - 1) + " 14 minecraft:stone");
+		command("fill 50 " + by + " -28 71 " + (top + 2) + " -13 minecraft:stone");
+		command("summon minecraft:cow 60.5 " + (top + 3) + " -20");
+		for (int i = 0; i < 2; i++) {
+			command("tp @a 60.5 " + top + " 0.6 180 -4");
+			look(CameraType.FIRST_PERSON, 180, -4);
+			ctx.waitTicks(10);
+			opened("pack " + i, false, top, -13, top + 3);
+		}
+	}
+
+	private float scale() {
+		return ctx.computeOnClient(mc -> mc.player.getScale());
+	}
+
+	/** Ant-Man: every size, the places they fit in, the discs, the ants. */
+	void ant() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+		server(p -> {
+			for (com.mcumod.core.suit.SuitPiece piece : com.mcumod.core.suit.SuitPiece.values()) {
+				p.setItemSlot(com.mcumod.phases.phase1.block.ArmorGantryBlockEntity.slotOf(piece),
+						new ItemStack(com.mcumod.phases.phase1.item.Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, piece)));
+			}
+		});
+		ctx.waitTicks(30);
+		check("the suit makes an Ant-Man", test(p -> HeroPowers.has(p, "ant_man")));
+		server(p -> maxOut(p, "ant_man"));
+		ctx.waitTicks(4);
+		ctx.setScreen(SkillScreen::new);
+		ctx.waitTicks(4);
+		shot("40a_skills_ant");
+		ctx.setScreen(() -> null);
+		double y = playerY();
+
+		// Small, seen from outside, then through its own eyes.
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("40b_suit");
+		tap(InputConstants.KEY_R, 3);
+		shot("40c_shrinking");
+		ctx.waitTicks(10);
+		check("an eighth of a man (" + scale() + ")", Math.abs(scale() - 0.125f) < 0.001f);
+		shot("40d_small");
+		look(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(6);
+		shot("40e_small_eyes");
+		int by = (int) Math.round(y);
+
+		// Under a slab half a block above the floor, ten blocks long: nobody else fits.
+		command("fill 58 " + by + " -12 63 " + by + " -3 minecraft:stone_slab[type=top]");
+		command("fill 58 " + (by + 1) + " -12 63 " + (by + 2) + " -3 minecraft:stone");
+		command("tp @a 60.5 " + by + " -1.5 180 0");
+		look(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(4);
+		key(InputConstants.KEY_W, 60);
+		double deep = playerZ();
+		check("walks into a gap of half a block (" + deep + ")", deep < -4.5 && test(p -> p.onGround()));
+		shot("40f_in_the_gap");
+		if (deep > -12) {
+			command("tp @a 60.5 " + by + " -7.5 180 0");
+			refill();
+			ctx.waitTicks(14);
+			tap(InputConstants.KEY_R, 20);
+			check("does not grow without room", Math.abs(scale() - 0.125f) < 0.001f && test(p -> p.getHealth() >= p.getMaxHealth()));
+			// Without the suit, small until there is room, then as before.
+			server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY));
+			ctx.waitTicks(30);
+			check("still small there without the suit, and unhurt (" + scale() + ")", scale() < 0.3f && test(p -> p.getHealth() >= p.getMaxHealth()));
+			command("fill 58 " + by + " -12 63 " + (by + 2) + " -3 minecraft:air");
+			ctx.waitTicks(20);
+			check("and grows as soon as there is room", scale() == 1f);
+			server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
+					new ItemStack(com.mcumod.phases.phase1.item.Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, com.mcumod.core.suit.SuitPiece.CHEST))));
+		}
+
+		// Falls like an ant.
+		refill();
+		ctx.waitTicks(16);
+		tap(InputConstants.KEY_R, 12);
+		check("small again", Math.abs(scale() - 0.125f) < 0.001f);
+		command("tp @a 60.5 " + (by + 30) + " 0.5 180 0");
+		ctx.waitTicks(80);
+		check("a fall of thirty blocks does not hurt", test(p -> p.onGround() && p.getHealth() >= p.getMaxHealth()));
+
+		// A small fist still hits hard; and against a wall one grows beside it, not into it.
+		target(-2);
+		look(CameraType.FIRST_PERSON, 180, -10);
+		command("fill 57 " + by + " 1 64 " + (by + 3) + " 1 minecraft:stone_bricks");
+		command("tp @a 60.5 " + by + " 0.92 180 -10");
+		refill();
+		ctx.waitTicks(16);
+		tap(InputConstants.KEY_R, 14);
+		check("grows back beside a wall (" + scale() + ", " + playerZ() + ")", scale() == 1f && test(p -> p.level().noCollision(p)));
+		command("fill 57 " + by + " 1 64 " + (by + 3) + " 1 minecraft:air");
+
+		// Blue disc on the golem.
+		target(-7);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		refill();
+		ctx.waitTicks(26);
+		tap(InputConstants.KEY_G, 3);
+		shot("41a_disc");
+		ctx.waitTicks(16);
+		check("the disc shrinks the golem", test(p -> golemOf(p).getScale() < 0.3f));
+		shot("41b_small_golem");
+
+		// Ants.
+		refill();
+		ctx.waitTicks(4);
+		float hp = health();
+		tap(InputConstants.KEY_Z, 12);
+		int ants = count();
+		check("ants come (" + ants + ")", ants == 8);
+		shot("42a_ants");
+		ctx.waitTicks(30);
+		look(CameraType.THIRD_PERSON_BACK, 180, 25);
+		ctx.waitTicks(20);
+		shot("42b_ants_fighting");
+		check("and bite the golem (" + hp + " -> " + health() + ")", health() < hp);
+		ctx.waitTicks(120);
+		check("the golem is itself again", test(p -> golemOf(p) == null || golemOf(p).getScale() == 1f));
+
+		// Nothing to bite: they stay around their friend, who is smaller than they are.
+		command("kill @e[type=iron_golem]");
+		server(p -> { p.setLastHurtMob(null); p.setLastHurtByMob(null); });
+		refill();
+		tap(InputConstants.KEY_R, 14);
+		look(CameraType.THIRD_PERSON_BACK, 200, 20);
+		ctx.waitTicks(120);
+		shot("42c_among_the_ants");
+		tap(InputConstants.KEY_R, 14);
+		look(CameraType.FIRST_PERSON, 200, 45);
+		ctx.waitTicks(20);
+		shot("42d_ants_at_ones_feet");
+
+		// A red disc on a friend makes it larger.
+		server(p -> p.level().getEntitiesOfClass(com.mcumod.phases.phase3.entity.PymAnt.class, p.getBoundingBox().inflate(60)).forEach(net.minecraft.world.entity.Entity::discard));
+		command("kill @e[type=iron_golem]");
+		command("summon minecraft:cow 60.5 " + by + " -5.5 {NoAI:1b}");
+		view(CameraType.FIRST_PERSON, 180, 8);
+		refill();
+		ctx.waitTicks(26);
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_G, 24);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		check("a red disc makes a cow twice as large", test(p -> p.level().getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, p.getBoundingBox().inflate(20)).stream().anyMatch(c -> c.getScale() > 1.9f)));
+		shot("41c_large_cow");
+		command("kill @e[type=cow]");
+
+		// Giant, not under a roof.
+		command("fill 57 " + (by + 4) + " -3 64 " + (by + 4) + " 4 minecraft:stone");
+		refill();
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_V, 20);
+		check("no giant under a roof", scale() == 1f);
+		command("fill 57 " + (by + 4) + " -3 64 " + (by + 4) + " 4 minecraft:air");
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		refill();
+		ctx.waitTicks(62);
+		tap(InputConstants.KEY_V, 5);
+		shot("43a_growing");
+		ctx.waitTicks(16);
+		check("nine blocks tall (" + scale() + ")", Math.abs(scale() - 5f) < 0.001f);
+		shot("43b_giant");
+		check("as healthy as before, in proportion", test(p -> p.getMaxHealth() >= 40 && p.getHealth() >= p.getMaxHealth() - 1));
+		command("fill 50 " + by + " -14 70 " + (by + 1) + " -8 minecraft:stone_bricks");
+		target(-6);
+		look(CameraType.FIRST_PERSON, 180, 30);
+		ctx.waitTicks(4);
+		shot("43c_giant_eyes");
+		key(InputConstants.KEY_W, 30);
+		check("steps over a wall of two blocks (" + playerY() + ")", playerY() > y + 1.5);
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		command("fill 50 " + by + " -14 70 " + (by + 1) + " -8 minecraft:air");
+		ctx.waitTicks(20);
+		target(-3);
+		command("tp @a 60.5 " + by + " 0.5 180 10");
+		ctx.waitTicks(4);
+		hp = health();
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(24);
+		shot("43d_stomp");
+		ctx.waitTicks(10);
+		check("the ground shakes under a giant (" + hp + " -> " + health() + ")", health() < hp);
+		server(p -> com.mcumod.phases.phase3.ability.PymSize.of(p));
+		ctx.waitTicks(720);
+		check("a giant does not last", scale() == 1f && test(p -> p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS) || p.getMaxHealth() < 35));
+
+		// Death gives the ordinary size back.
+		refill();
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_R, 14);
+		command("kill @a");
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(30);
+		check("back from death as large as before", scale() == 1f && test(p -> com.mcumod.phases.phase3.ability.PymSize.of(p) == 0));
+	}
+
+	private int count() {
+		int[] n = new int[1];
+		server(p -> n[0] = p.level().getEntitiesOfClass(com.mcumod.phases.phase3.entity.PymAnt.class, p.getBoundingBox().inflate(40)).size());
+		return n[0];
+	}
+
 	void spider() {
 		command("gamerule spawn_mobs false");
 		command("gamemode survival @a");

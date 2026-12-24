@@ -224,7 +224,7 @@ public final class MysticAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			remote.remove(player.getUUID());
-			if (!player.isShiftKeyDown()) return aim(player, level) != null;
+			if (!player.isShiftKeyDown() && !PortalPlaces.picked(player)) return aim(player, level) != null;
 			PortalMark mark = PortalPlaces.of(player).target().orElse(null);
 			ServerLevel there = mark == null ? null : level.getServer().getLevel(mark.place().dimension());
 			if (there == null || MirrorDimension.isMirror(level)) {
@@ -265,10 +265,22 @@ public final class MysticAbilities {
 			}
 			remote.remove(player.getUUID());
 			if (exit == null) return false;
-			BlockPos entry = floor(level, BlockPos.containing(player.position().add(ahead(player).scale(2.6))));
+			BlockPos entry = PortalPlaces.entry(player, level);
+			PortalPlaces.used(player);
 			SlingPortal.open(player.getUUID(), level, entry, Mth.wrapDegrees(player.getYRot() + 180f), exit.level(), exit.pos(), Mth.wrapDegrees(exit.yaw()));
 			level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.7f);
 			return false;
+		}
+
+		/** Let go before the circle was whole: say so, and give back what it cost. */
+		@Override
+		public void channelEnd(AbilityContext ctx, int elapsed) {
+			if (elapsed >= chargeTicks()) return;
+			ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
+				remote.remove(player.getUUID());
+				player.sendOverlayMessage(Component.translatable("message.mcu.portal_hold"));
+				if (!player.isCreative()) ctx.caster().setResources(ctx.caster().resources().add(ResourceType.MYSTIC_MANA, ctx.caster().adjustCost(this, cost()).amount()));
+			});
 		}
 
 		private record Exit(ServerLevel level, BlockPos pos, float yaw) {
@@ -279,25 +291,24 @@ public final class MysticAbilities {
 		}
 
 		private static Exit arrive(ServerPlayer player, ServerLevel there, PortalMark mark) {
-			BlockPos pos = PortalPlaces.landing(there, mark.place().pos()).orElse(null);
+			BlockPos pos = PortalPlaces.landing(there, mark.place().pos(), mark.yaw()).orElse(null);
 			if (pos == null) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.portal_no_room"));
 				return null;
 			}
-			// One step behind the place when there is room, so that crossing brings one exactly there.
-			BlockPos behind = BlockPos.containing(Vec3.atBottomCenterOf(pos).subtract(Vec3.directionFromRotation(0f, mark.yaw())));
-			boolean room = PortalPlaces.landing(there, behind).filter(behind::equals).isPresent();
-			return new Exit(there, room ? behind : pos, mark.yaw());
+			return new Exit(there, pos, mark.yaw());
 		}
 
 		/** Where the far end would be, or null after telling the player why not. */
 		private static Exit aim(ServerPlayer player, ServerLevel level) {
 			Vec3 end = Combat.lookEnd(player, PORTAL_RANGE);
-			if (end.distanceTo(player.getEyePosition()) < 6) {
+			if (end.distanceTo(player.getEyePosition()) < 4) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.portal_too_close"));
 				return null;
 			}
-			return new Exit(level, floor(level, BlockPos.containing(end.subtract(ahead(player).scale(1.5)))), player.getYRot());
+			BlockPos pos = PortalPlaces.exit(player, level, end).orElse(null);
+			if (pos == null) pos = floor(level, BlockPos.containing(end.subtract(ahead(player).scale(1.5))));
+			return new Exit(level, pos, player.getYRot());
 		}
 
 		/** Climbs out of the ground, or settles down onto it when it is close. */

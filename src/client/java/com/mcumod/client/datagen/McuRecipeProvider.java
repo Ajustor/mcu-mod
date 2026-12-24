@@ -233,6 +233,8 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('T', Phase1Items.TITANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('P', strong).define('R', red));
 					piece(Phase3Suits.SPIDER_MAN, pieces[i], Phase3Items.WEB_SHOOTERS, b -> b.pattern("RSR").pattern("BPB").pattern("STS")
 							.define('R', red).define('S', Items.STRING).define('B', blue).define('P', base).define('T', Phase1Items.TITANIUM_INGOT));
+					piece(Phase3Suits.ANT_MAN, pieces[i], Phase3Items.PYM_PARTICLES, b -> b.pattern("RTR").pattern("KPK").pattern("RYR")
+							.define('R', red).define('T', Phase1Items.TITANIUM_INGOT).define('K', black).define('P', base).define('Y', Phase3Items.PYM_PARTICLES));
 					piece(Phase3Suits.BLACK_PANTHER, pieces[i], Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("KVK").pattern("TPT").pattern("K K")
 							.define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					if (i == 0) continue; // bare-headed
@@ -251,6 +253,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("PEP").pattern("GFG").pattern("PBP").define('P', Phase1Items.RAW_PALLADIUM).define('E', Items.SPIDER_EYE)
 						.define('G', Items.GLOWSTONE_DUST).define('F', Items.FERMENTED_SPIDER_EYE).define('B', Items.GLASS_BOTTLE)
 						.unlockedBy("has_spider_eye", has(Items.SPIDER_EYE)), "spider_jar");
+				// Two vials at a time: red to grow, blue to shrink.
+				save(shaped(RecipeCategory.BREWING, Phase3Items.PYM_PARTICLES, 2)
+						.pattern("RQR").pattern("BPB").pattern("LGL").define('R', Items.REDSTONE).define('Q', Items.QUARTZ).define('B', Items.GLASS_BOTTLE)
+						.define('P', Phase1Items.RAW_PALLADIUM).define('L', Items.LAPIS_LAZULI).define('G', Items.GLOWSTONE_DUST)
+						.unlockedBy("has_palladium", has(Phase1Items.RAW_PALLADIUM)), "pym_particles");
 				save(shaped(RecipeCategory.TOOLS, Phase3Items.WEB_SHOOTERS)
 						.pattern("SCS").pattern("IRI").pattern("SCS").define('S', Items.STRING).define('C', Items.COPPER_INGOT)
 						.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)

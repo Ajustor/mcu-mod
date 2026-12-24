@@ -263,7 +263,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther` et `spider` ; à deux joueurs, `phase3`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant` et `ravine` ; à deux joueurs, `phase3`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -278,6 +278,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Murs et plafonds** (`WallCrawl`) : sauter contre un mur en avançant pour s'y tenir, avancer pour monter, regarder en bas ou s'accroupir pour descendre, sauter pour s'élancer. Au plafond on a la tête en bas, et les yeux aussi (`AvatarMixin`) ; V y laisse descendre au bout d'un fil. Le jeu du joueur annonce sa prise (`mcu:grip`, C2S), le serveur la vérifie et ne le prend pas pour un tricheur qui flotte.
 - **Sens** : prévient de qui prend le joueur pour cible ; éveillé, il évite les coups directs contre 10 d'endurance chacun. Ni la magie, ni les explosions.
 
+**Ant-Man** (voie `ant_man`)
+- **Combinaison** (costume `ant_man`) : elle ouvre la voie et demande des particules Pym pour sa fabrication.
+- **Tailles** (`PymSize`, attachement `PYM_SIZE` sauvegardé et synchronisé) : petit (×0,125) R, géant (×5, temps limité puis épuisement) V. Rien ne grandit sans la place nécessaire. Ni toile, ni escalade hors de la taille normale.
+- **Disques** G (`PymDisc`) : le bleu rétrécit la cible 10 s, le rouge (accroupi) agrandit un allié ou un animal.
+- **Fourmis** Z (`PymAnt`) : escouade qui attaque la cible du joueur ; accroupi, elle repart.
+
 **Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`.
 
 ## 9. Scènes de test en jeu
@@ -285,7 +291,9 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
 `heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
-`MCU_EXTRA_MODS=<chemin d'un .jar>` joue la scène avec un autre mod, Sodium par exemple.
+`MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
+
+**Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
 `tools/duo/run.sh [délai en secondes] [portals|fight|heroes]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
