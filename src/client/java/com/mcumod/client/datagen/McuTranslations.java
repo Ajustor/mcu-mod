@@ -58,6 +58,17 @@ final class McuTranslations {
 		panther();
 		spider();
 		ant();
+		villagers();
+	}
+
+	private static void villagers() {
+		item("mystic_tome", "Book of the Mystic Arts", "Livre des arts mystiques");
+		block("mystic_lectern", "Lectern of Kamar-Taj", "Pupitre de Kamar-Taj");
+		block("stark_workbench", "Stark Workbench", "Établi Stark");
+		block("wakandan_stall", "Wakandan Stall", "Étal wakandais");
+		add("entity.mcu.villager.mystic_master", "Master of the Mystic Arts", "Maître des arts mystiques");
+		add("entity.mcu.villager.stark_engineer", "Stark Engineer", "Ingénieur Stark");
+		add("entity.mcu.villager.wakandan_trader", "Wakandan Trader", "Marchand du Wakanda");
 	}
 
 	private static void ant() {

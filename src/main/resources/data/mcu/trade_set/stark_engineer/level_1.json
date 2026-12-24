@@ -1,0 +1,5 @@
+{
+ "amount": 2,
+ "random_sequence": "mcu:trade_set/stark_engineer/level_1",
+ "trades": "#mcu:stark_engineer/level_1"
+}

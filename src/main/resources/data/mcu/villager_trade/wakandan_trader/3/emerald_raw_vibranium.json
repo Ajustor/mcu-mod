@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:raw_vibranium"
+ },
+ "max_uses": 2,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 26,
+  "id": "minecraft:emerald"
+ },
+ "xp": 18
+}

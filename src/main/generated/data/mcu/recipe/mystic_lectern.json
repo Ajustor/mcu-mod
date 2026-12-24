@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "B": "minecraft:book",
+    "D": "minecraft:dark_oak_planks"
+  },
+  "pattern": [
+    "ABA",
+    "DDD",
+    " D "
+  ],
+  "result": {
+    "id": "mcu:mystic_lectern"
+  }
+}

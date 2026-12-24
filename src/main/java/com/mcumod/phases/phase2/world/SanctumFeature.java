@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.world;
 
+import com.mcumod.village.McuVillagers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.DyeColor;
 import com.mojang.serialization.MapCodec;
@@ -49,6 +50,8 @@ public record SanctumFeature() implements LootRuin {
 		LootRuin.put(level, origin.offset(-4, 0, -3), Blocks.BOOKSHELF);
 		LootRuin.put(level, origin.offset(4, 0, -3), Blocks.BOOKSHELF);
 		LootRuin.chest(level, random, origin.offset(0, 0, -4), Direction.SOUTH, "sanctum");
+		LootRuin.put(level, origin.offset(3, 0, -2), McuVillagers.MYSTIC_MASTER.block());
+		McuVillagers.settle(level, origin.offset(1, 0, -1), McuVillagers.MYSTIC_MASTER);
 		return true;
 	}
 }

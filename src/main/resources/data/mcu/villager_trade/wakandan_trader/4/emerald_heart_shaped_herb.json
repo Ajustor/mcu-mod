@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:heart_shaped_herb"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 32,
+  "id": "minecraft:emerald"
+ },
+ "xp": 20
+}

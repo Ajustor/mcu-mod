@@ -284,6 +284,11 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Disques** G (`PymDisc`) : le bleu rétrécit la cible 10 s, le rouge (accroupi) agrandit un allié ou un animal.
 - **Fourmis** Z (`PymAnt`) : escouade qui attaque la cible du joueur ; accroupi, elle repart.
 
+**Villageois** (`village/McuVillagers`, scène `villagers`)
+- Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).
+- Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
+- `SanctumFeature` y installe un maître et son pupitre.
+
 **Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`.
 
 ## 9. Scènes de test en jeu

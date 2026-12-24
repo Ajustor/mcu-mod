@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:mystic_robes_chestplate"
+ },
+ "max_uses": 3,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 34,
+  "id": "minecraft:emerald"
+ },
+ "xp": 30
+}

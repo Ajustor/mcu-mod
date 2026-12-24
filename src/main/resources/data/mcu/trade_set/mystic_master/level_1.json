@@ -1,0 +1,5 @@
+{
+ "amount": 2,
+ "random_sequence": "mcu:trade_set/mystic_master/level_1",
+ "trades": "#mcu:mystic_master/level_1"
+}

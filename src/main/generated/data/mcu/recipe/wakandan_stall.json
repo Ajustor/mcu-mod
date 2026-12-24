@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "B": "minecraft:blackstone",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "AGA",
+    "BBB",
+    "BBB"
+  ],
+  "result": {
+    "id": "mcu:wakandan_stall"
+  }
+}

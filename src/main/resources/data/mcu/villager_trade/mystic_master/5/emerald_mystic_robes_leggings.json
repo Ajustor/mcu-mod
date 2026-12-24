@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:mystic_robes_leggings"
+ },
+ "max_uses": 3,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 28,
+  "id": "minecraft:emerald"
+ },
+ "xp": 30
+}

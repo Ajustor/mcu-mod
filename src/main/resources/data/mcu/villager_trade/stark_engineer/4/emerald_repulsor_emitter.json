@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:repulsor_emitter"
+ },
+ "max_uses": 4,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 24,
+  "id": "minecraft:emerald"
+ },
+ "xp": 18
+}

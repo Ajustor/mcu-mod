@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TGT",
+    "IRI",
+    "I I"
+  ],
+  "result": {
+    "id": "mcu:stark_workbench"
+  }
+}

@@ -1,5 +1,6 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -24,7 +25,8 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 			builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ore));
 			builder(ore == Phase1Blocks.VIBRANIUM_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
 		}
-		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(McuVillagers.STARK_ENGINEER.block()));
+		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}
 
 	private static ResourceKey<Block> key(Block block) {

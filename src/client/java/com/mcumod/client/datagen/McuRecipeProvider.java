@@ -1,5 +1,6 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.village.McuVillagers;
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
@@ -249,6 +250,16 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.requires(Phase3Blocks.HEART_SHAPED_HERB_ITEM).requires(Items.GLASS_BOTTLE).requires(Phase1Items.RAW_VIBRANIUM)
 						.unlockedBy("has_herb", has(Phase3Blocks.HEART_SHAPED_HERB_ITEM)).save(output, key("heart_shaped_elixir"));
 
+				save(shaped(RecipeCategory.DECORATIONS, McuVillagers.MYSTIC_MASTER.item())
+						.pattern("ABA").pattern("DDD").pattern(" D ").define('A', Items.AMETHYST_SHARD).define('B', Items.BOOK).define('D', Items.DARK_OAK_PLANKS)
+						.unlockedBy("has_amethyst", has(Items.AMETHYST_SHARD)), "mystic_lectern");
+				save(shaped(RecipeCategory.DECORATIONS, McuVillagers.STARK_ENGINEER.item())
+						.pattern("TGT").pattern("IRI").pattern("I I").define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GLASS_PANE)
+						.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
+						.unlockedBy("has_titanium", has(Phase1Items.TITANIUM_INGOT)), "stark_workbench");
+				save(shaped(RecipeCategory.DECORATIONS, McuVillagers.WAKANDAN_TRADER.item())
+						.pattern("AGA").pattern("BBB").pattern("BBB").define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('B', Items.BLACKSTONE)
+						.unlockedBy("has_blackstone", has(Items.BLACKSTONE)), "wakandan_stall");
 				save(shaped(RecipeCategory.BREWING, Phase3Items.SPIDER_JAR)
 						.pattern("PEP").pattern("GFG").pattern("PBP").define('P', Phase1Items.RAW_PALLADIUM).define('E', Items.SPIDER_EYE)
 						.define('G', Items.GLOWSTONE_DUST).define('F', Items.FERMENTED_SPIDER_EYE).define('B', Items.GLASS_BOTTLE)

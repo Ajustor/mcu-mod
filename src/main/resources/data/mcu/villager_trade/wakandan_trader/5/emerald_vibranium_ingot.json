@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:vibranium_ingot"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.05,
+ "wants": {
+  "count": 48,
+  "id": "minecraft:emerald"
+ },
+ "xp": 30
+}

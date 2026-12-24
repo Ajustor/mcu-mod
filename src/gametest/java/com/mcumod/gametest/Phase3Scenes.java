@@ -422,6 +422,109 @@ final class Phase3Scenes extends HeroScenes {
 		}
 	}
 
+	/** The mod's villagers: they find their block, trade at every level, teach magic, and one lives in each sanctum. */
+	void villagers() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+		int by = (int) Math.round(playerY());
+		var jobs = com.mcumod.village.McuVillagers.all();
+		command("fill 50 " + by + " -12 71 " + (by + 4) + " 6 minecraft:air");
+		for (int i = 0; i < jobs.size(); i++) {
+			int x = 56 + i * 4;
+			String block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(jobs.get(i).block()).toString();
+			// A pen for each: nobody takes the job of another.
+			command("fill " + (x - 1) + " " + by + " -7 " + (x + 1) + " " + by + " -4 minecraft:oak_fence outline");
+			command("setblock " + x + " " + by + " -6 " + block);
+			command("summon minecraft:villager " + x + ".5 " + by + " -4.6 {Rotation:[0f,0f]}");
+		}
+		ctx.waitTicks(200);
+		server(p -> {
+			for (int i = 0; i < jobs.size(); i++) {
+				var job = jobs.get(i);
+				var at = new net.minecraft.world.phys.Vec3(56.5 + i * 4, p.getY(), -5);
+				var around = p.level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, net.minecraft.world.phys.AABB.ofSize(at, 3.5, 4, 5));
+				boolean works = around.size() == 1 && around.getFirst().getVillagerData().profession().is(job.key());
+				McuMod.LOGGER.info("[check] {} {} takes the job by the block", works ? "ok" : "FAIL", job.key().identifier());
+				StringBuilder offers = new StringBuilder();
+				boolean all = true;
+				for (int level = 1; level <= 5; level++) {
+					var trader = EntityTypes.VILLAGER.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					trader.setVillagerData(trader.getVillagerData().withProfession(p.level().registryAccess(), job.key()).withLevel(level));
+					var list = trader.getOffers();
+					all &= list.size() == 2;
+					for (var offer : list) offers.append(level).append(": ").append(offer.getCostA()).append(" -> ").append(offer.getResult()).append("; ");
+				}
+				McuMod.LOGGER.info("[check] {} {} trades at every level: {}", all ? "ok" : "FAIL", job.key().identifier(), offers);
+			}
+			boolean before = HeroPowers.has(p, "mystic");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.village.McuVillagers.MYSTIC_TOME));
+			p.getMainHandItem().use(p.level(), p, InteractionHand.MAIN_HAND);
+			McuMod.LOGGER.info("[check] {} the tome teaches magic", !before && HeroPowers.has(p, "mystic") ? "ok" : "FAIL");
+		});
+		command("tp @a 60.5 " + by + " 0.5 180 8");
+		look(CameraType.FIRST_PERSON, 180, 8);
+		ctx.waitTicks(100);
+		shot("70_villagers");
+		for (int i = 0; i < jobs.size(); i++) {
+			command("tp @a " + (56.5 + i * 4) + " " + by + " -1.6 180 14");
+			look(CameraType.FIRST_PERSON, 180, 14);
+			ctx.waitTicks(20);
+			shot("71_" + jobs.get(i).key().identifier().getPath());
+		}
+		// Trading, through the screen of the game.
+		command("fill 50 " + by + " -12 71 " + (by + 1) + " -1 minecraft:air");
+		command("kill @e[type=minecraft:villager]");
+		for (int i = 0; i < jobs.size(); i++) {
+			command("setblock " + (59 + i * 2) + " " + by + " -4 " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(jobs.get(i).block()));
+		}
+		command("tp @a 61.5 " + by + " -0.6 180 32");
+		look(CameraType.FIRST_PERSON, 180, 32);
+		ctx.waitTicks(20);
+		shot("72_job_blocks");
+		command("fill 50 " + by + " -12 71 " + (by + 1) + " -1 minecraft:air");
+		command("summon minecraft:villager 61.5 " + by + " -2.4 {NoAI:1b,Rotation:[0f,0f],Xp:1,VillagerData:{profession:\"mcu:mystic_master\",level:1,type:\"minecraft:plains\"}}");
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.EMERALD, 30));
+			p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.BOOK));
+		});
+		look(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(20);
+		ctx.getInput().pressMouse(3);
+		ctx.waitTicks(15);
+		shot("73_trading");
+		check("the trading screen opens", ctx.computeOnClient(mc -> mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu));
+		server(p -> {
+			// What the client sends when one picks the first offer, then takes the result.
+			if (!(p.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu)) return;
+			var offers = menu.getOffers();
+			for (int i = 0; i < offers.size(); i++) if (offers.get(i).getResult().is(com.mcumod.village.McuVillagers.MYSTIC_TOME)) {
+				menu.setSelectionHint(i);
+				menu.tryMoveItems(i);
+			}
+			menu.quickMoveStack(p, 2);
+			p.closeContainer(); // gives the change back
+			boolean bought = p.getInventory().contains(s -> s.is(com.mcumod.village.McuVillagers.MYSTIC_TOME));
+			int left = p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+			McuMod.LOGGER.info("[check] {} the book is bought for 24 emeralds ({} left)", bought && left == 6 ? "ok" : "FAIL", left);
+		});
+		ctx.waitTicks(5);
+
+		command("place feature mcu:sanctum 100 " + by + " 0");
+		ctx.waitTicks(20);
+		server(p -> {
+			var home = new net.minecraft.world.phys.AABB(90, by - 3, -10, 110, by + 10, 10);
+			var masters = p.level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, home,
+					v -> v.getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key()));
+			McuMod.LOGGER.info("[check] {} a master lives in the sanctum ({})", masters.size() == 1 ? "ok" : "FAIL", masters.size());
+		});
+		command("tp @a 100.5 " + by + " 6.5 180 4");
+		look(CameraType.FIRST_PERSON, 180, 4);
+		ctx.waitTicks(60);
+		shot("74_sanctum");
+	}
+
 	private float scale() {
 		return ctx.computeOnClient(mc -> mc.player.getScale());
 	}

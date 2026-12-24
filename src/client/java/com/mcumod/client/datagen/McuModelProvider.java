@@ -1,5 +1,6 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.village.McuVillagers;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -34,6 +35,7 @@ public class McuModelProvider extends FabricModelProvider {
 		existing(blocks, Phase1Blocks.TESSERACT);
 		existing(blocks, Phase1Blocks.MJOLNIR_ROCK);
 		existing(blocks, Phase3Blocks.HEART_SHAPED_HERB); // tools/gen_phase3_assets.py
+		for (McuVillagers.Job job : McuVillagers.all()) existing(blocks, job.block()); // tools/gen_villagers.py
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {
@@ -54,6 +56,7 @@ public class McuModelProvider extends FabricModelProvider {
 			items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		}
 		for (Item flat : Phase2Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		items.generateFlatItem(McuVillagers.MYSTIC_TOME, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
