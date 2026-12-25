@@ -174,7 +174,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 **Réacteur Arc — pose / retrait**
 - *Pose* : clic droit avec l'item « Réacteur Arc » en main → consommé, `HeroProfile.ironMan = true` (persiste à la mort, visible par tous).
 - *Retrait* : **accroupi + clic droit main vide sur la station d'armure** → l'item est rendu, `ironMan = false`. Refusé pendant une séquence d'assemblage ou si une pièce de Mark / du prototype est portée (il faut d'abord se faire désassembler).
-**Armures en 3D** : `tools/gen_suit_models.py` décrit chaque armure en boîtes et génère géométrie (`suit_models/<suit>.json`), texture et texture lumineuse. `SuitModelLoader` les charge, `SuitArmorRenderer` les dessine à la place de l'armure vanilla. Ajouter une armure = une fonction dans le script + `SuitArmorRenderer.register(...)`. Essai rapide : `MCU_SHOWCASE=mark3`.
+**Armures en 3D** : `tools/gen_suit_models.py` décrit chaque armure en boîtes et génère géométrie (`suit_models/<suit>.json`), texture et texture lumineuse. `SuitModelLoader` les charge, `SuitArmorRenderer` les dessine à la place de l'armure vanilla. `panel` dessine les joints et les motifs d'une plaque, `helmet` est le casque commun, `classic` le corps des Mark II et III. Aperçu hors du jeu : `tools/preview_suits.py`. Ajouter une armure = une fonction dans le script + `SuitArmorRenderer.register(...)`. Essai rapide : `MCU_SHOWCASE=mark3`.
 
 **Bouclier en 3D** : `tools/gen_shield_model.py` génère les textures et les modèles (porté / en garde) ; en vol, `ThrownShieldRenderer` le fait tourner à plat. Essai rapide de cette seule scène : `MCU_SHOWCASE=shield ./gradlew runClientGameTest`.
 

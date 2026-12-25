@@ -10,6 +10,7 @@
     "arc_emissive": "#5FE6FF"
   },
   "mark1": {
+    "steel": "#7B7872",
     "scrap_iron": "#3C3C3C",
     "scrap_shade": "#242424",
     "rust": "#4A2E18",
@@ -26,9 +27,10 @@
     "frame_shade": "#474C50",
     "copper": "#B0643A"
   },
+  "mark3": {"red": "#8C0D18", "gold": "#B8924A"},
   "mark4": {
     "red": "#96101C",
-    "gold": "#D9B268"
+    "gold": "#C09A4C"
   },
   "mark5": {
     "red": "#A11520",
@@ -37,27 +39,29 @@
   },
   "mark6": {
     "red": "#8E0E1A",
-    "gold": "#E0B860"
+    "gold": "#C7A04A"
   },
   "mark7": {
     "red": "#8A0F1A",
-    "gold": "#D2A652",
+    "gold": "#BF9A47",
+    "silver": "#B9BEC4",
     "pod": "#7E848B"
   },
-  "mark8": {"red": "#8C121C", "gold": "#DDB45E", "silver": "#AEB4BA"},
-  "mark9": {"red": "#A3161F", "gold": "#E2BC62"},
-  "mark10": {"red": "#5E0C16", "gold": "#CFA254", "silver": "#C3C8CD"},
-  "mark44": {"red": "#8E1620", "gold": "#CDA050", "steel": "#6F757C"},
+  "mark8": {"red": "#8C121C", "gold": "#C29C4C", "silver": "#AEB4BA"},
+  "mark9": {"red": "#A3161F", "gold": "#C9A24C"},
+  "mark10": {"red": "#5E0C16", "gold": "#B98F45", "silver": "#C3C8CD"},
+  "mark44": {"red": "#8E1620", "gold": "#BC9248", "steel": "#6F757C"},
   "mark42": {
-    "gold": "#C9A45E",
-    "red": "#7A141C"
+    "gold": "#BD9A5C",
+    "red": "#6E0F19",
+    "silver": "#B4B9BF"
   },
-  "mark46": {"red": "#8E1B22", "gold": "#C9A45C", "silver": "#A9AFB7"},
-  "mark50": {"red": "#8F1420", "gold": "#D3A13F", "silver": "#8E959E"},
-  "mark47": {"red": "#A3222B", "gold": "#CFA64B", "silver": "#B9BEC6"},
+  "mark46": {"red": "#8E1B22", "gold": "#B8954F", "silver": "#A9AFB7"},
+  "mark50": {"red": "#8F1420", "gold": "#C2923A", "silver": "#8E959E"},
+  "mark47": {"red": "#A3222B", "gold": "#BE9742", "silver": "#B9BEC6"},
   "mark43": {
     "red": "#A01620",
-    "gold": "#D8B46C"
+    "gold": "#BE9A54"
   },
   "cloak_of_levitation": {
     "cloth": "#8E1B22",
