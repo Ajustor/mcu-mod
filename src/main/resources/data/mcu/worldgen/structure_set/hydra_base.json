@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1257739175,
+    "separation": 7,
+    "spacing": 22,
+    "exclusion_zone": {
+      "other_set": "minecraft:pillager_outposts",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "mcu:hydra_base",
+      "weight": 1
+    }
+  ]
+}

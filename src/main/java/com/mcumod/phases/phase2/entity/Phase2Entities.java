@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase2.synth.Synthezoid;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,6 +23,9 @@ public final class Phase2Entities {
 	public static final EntityType<SuitSentry> SUIT_SENTRY = register("suit_sentry",
 			EntityType.Builder.of(SuitSentry::new, MobCategory.MISC).sized(0.7f, 1.95f).eyeHeight(1.7f).clientTrackingRange(8).fireImmune());
 
+	public static final EntityType<Synthezoid> SYNTHEZOID = register("synthezoid",
+			EntityType.Builder.of(Synthezoid::new, MobCategory.MISC).sized(0.6f, 1.9f).eyeHeight(1.65f).clientTrackingRange(8).updateInterval(2).fireImmune());
+
 	private Phase2Entities() {
 	}
 
@@ -32,5 +36,6 @@ public final class Phase2Entities {
 
 	public static void bootstrap() {
 		FabricDefaultAttributeRegistry.register(SUIT_SENTRY, SuitSentry.attributes());
+		FabricDefaultAttributeRegistry.register(SYNTHEZOID, Synthezoid.attributes());
 	}
 }

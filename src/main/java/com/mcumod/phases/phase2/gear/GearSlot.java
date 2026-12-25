@@ -19,7 +19,7 @@ public enum GearSlot {
 	/** Everything that fits; the first one is drawn in the empty slot. */
 	public List<Item> items() {
 		return switch (this) {
-			case NECK -> List.of(Phase2Items.EYE_OF_AGAMOTTO);
+			case NECK -> List.of(Phase2Items.EYE_OF_AGAMOTTO, Phase2Items.EYE_EMPTY);
 			case REACTOR -> Phase1Items.reactors();
 			case WRISTS -> List.of(Phase2Items.MARK_7_BRACELETS, Phase3Items.WEB_SHOOTERS);
 			case FINGER -> List.of(Phase2Items.SLING_RING);

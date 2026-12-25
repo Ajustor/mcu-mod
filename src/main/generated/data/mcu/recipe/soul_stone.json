@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:soul_vessel"
+  ],
+  "result": {
+    "id": "mcu:soul_stone"
+  }
+}

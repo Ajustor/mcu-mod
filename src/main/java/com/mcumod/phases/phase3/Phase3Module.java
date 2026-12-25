@@ -14,6 +14,7 @@ import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
+import com.mcumod.phases.phase3.vormir.Vormir;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,6 +38,7 @@ public final class Phase3Module implements PhaseModule {
 		Phase3Abilities.register();
 		Asgard.register();
 		Nidavellir.register();
+		Vormir.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD == 0) server.getPlayerList().getPlayers().forEach(player -> {
 				PantherAbilities.update(player);

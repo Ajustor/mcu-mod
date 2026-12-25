@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -78,6 +79,9 @@ public class SlingPortal extends Entity {
 	private static final EntityDataAccessor<Boolean> FORMED =
 			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.BOOLEAN);
 	private static final int FORMING = 12;
+	/** Opened by the Space Stone: blue smoke instead of sparks. */
+	private static final EntityDataAccessor<Boolean> SMOKE =
+			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.BOOLEAN);
 
 	/** Open pair of each sorcerer: opening another one closes it. */
 	private static final Map<UUID, SlingPortal> OPEN = new ConcurrentHashMap<>();
@@ -112,10 +116,16 @@ public class SlingPortal extends Entity {
 	}
 
 	public static void open(UUID owner, End a, End b) {
+		open(owner, a, b, false);
+	}
+
+	public static void open(UUID owner, End a, End b, boolean smoke) {
 		if (b.tilt() != a.tilt().opposite()) throw new IllegalArgumentException(a.tilt() + " does not go with " + b.tilt());
 		close(owner);
 		SlingPortal first = create(owner, a);
 		SlingPortal second = create(owner, b);
+		first.entityData.set(SMOKE, smoke);
+		second.entityData.set(SMOKE, smoke);
 		first.link(second);
 		second.link(first);
 		first.keepLoaded();
@@ -224,6 +234,10 @@ public class SlingPortal extends Entity {
 		return new Vec3(out.x, Math.max(out.y, there.center().y - RADIUS), out.z);
 	}
 
+	public boolean isSmoke() {
+		return entityData.get(SMOKE);
+	}
+
 	public boolean isFormed() {
 		return entityData.get(FORMED);
 	}
@@ -241,12 +255,16 @@ public class SlingPortal extends Entity {
 		builder.define(EXIT_PITCH, 0f);
 		builder.define(EXIT_LIFT, 0f);
 		builder.define(FORMED, false);
+		builder.define(SMOKE, false);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if (!(level() instanceof ServerLevel level)) return;
+		if (!(level() instanceof ServerLevel level)) {
+			if (isSmoke()) smoulder();
+			return;
+		}
 		if (tickCount > LIFETIME || partner == null || partner.isRemoved()) {
 			closeBoth();
 			return;
@@ -257,6 +275,17 @@ public class SlingPortal extends Entity {
 		}
 		if (tickCount == FORMING) entityData.set(FORMED, true);
 		if (isFormed()) carry(level);
+	}
+
+	/** Smoke rolling off the edge. Client only. */
+	private void smoulder() {
+		PortalFrame ring = frame();
+		for (int i = 0; i < 5; i++) {
+			double a = random.nextDouble() * Math.PI * 2, r = RADIUS * (0.9 + random.nextDouble() * 0.25);
+			Vec3 out = ring.right().scale(Math.cos(a)).add(ring.up().scale(Math.sin(a)));
+			Vec3 at = ring.center().add(out.scale(r)).add(ring.normal().scale(random.nextGaussian() * 0.08));
+			level().addParticle(new DustColorTransitionOptions(i == 0 ? 0xA8DCFF : 0x2E6BFF, 0x0A1440, 1.1f + random.nextFloat()), at.x, at.y, at.z, out.x * 0.05, 0.02, out.z * 0.05);
+		}
 	}
 
 	private void carry(ServerLevel level) {

@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 25 décembre 2026, après la version **1.0.0-alpha.16**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 25 décembre 2026, après la version **1.0.0-alpha.17**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -17,18 +17,12 @@
 | Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15) |
 | Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
-| **Pierres et Gant de l'Infini** | **à faire, prochaine étape** |
-| Séance de finitions | à faire ensemble, une fois la phase terminée |
+| Six pierres, base d'HYDRA, Vormir, Vision, Ultron, esprit transféré, Gant et claquement de doigts | fait (alpha.17) |
+| **Séance de finitions** | **prochaine étape**, à faire ensemble |
 | Titan | plus tard |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
-
-### Gant de l'Infini
-- Six pierres. Existent déjà : Puissance (`POWER_STONE`), Réalité (`REALITY_STONE`), l'Espace sous la forme du Tesseract, le Temps sous celle de l'Œil d'Agamotto. **Manquent : l'Esprit et l'Âme** (lieu et façon de les obtenir à décider).
-- Le brief demande un « cadre de puissance / contrecoup » : chaque pierre donne un pouvoir, et s'en servir coûte à qui n'est pas de taille.
-- Le Gant se forge à Nidavellir : une ligne de plus dans `StarCrucibleBlockEntity.FORGE`.
-- À décider : comment on sort une pierre de son objet (Tesseract, Œil) et si on peut la reprendre.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
@@ -48,6 +42,7 @@ Ruines et faible gravité.
 - **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
 - **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, le sérum, Thor, Spider-Man et Black Panther ; Thor exclut le réacteur ; Spider-Man et Black Panther s'excluent. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
 - **Heimdall et le Bifrost** : tout porteur des pouvoirs de Thor peut appeler Heimdall ; seule Stormbreaker commande le Bifrost, Mjolnir ne l'appelle pas.
+- **Pierres** : le Tesseract ne se brise qu'accroupi ; l'Âme ne coûte qu'un animal apprivoisé ; le claquement de doigts touche aussi joueurs et animaux, dans toutes les zones chargées. Seuls Hulk, Thor et les corps synthétiques encaissent deux fois mieux.
 - **Écrans** (`Sheet`) : une fiche d'atelier, unie, deux coins coupés, une seule couleur, celle du héros, pour ce que l'on possède ; ni lueur ni ornement. En filigrane, l'objet du héros en plan technique (`tools/gen_blueprints.py`). Cliquer une compétence l'explique, un bouton l'apprend.
 - **Portails** : moteur maison ; ils ne s'ouvrent que quand l'autre côté est prêt, et **jamais de refus par manque de place**.
 - **Dimension Miroir** : un monde parallèle durable, où l'on peut avoir une base et se cacher.

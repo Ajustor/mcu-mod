@@ -55,7 +55,7 @@ public final class Phase1Blocks {
 	public static final Block TESSERACT = block("tesseract", TesseractBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.DIAMOND).strength(3f, 1200f).noOcclusion().randomTicks().lightLevel(s -> 15).sound(SoundType.AMETHYST));
 	public static final BlockItem TESSERACT_ITEM = registerBlockItem(TESSERACT,
-			new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
+			com.mcumod.core.item.ItemHints.hint(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), "tesseract"));
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {
@@ -69,7 +69,7 @@ public final class Phase1Blocks {
 		return block;
 	}
 
-	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+	public static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, McuMod.id(name));
 		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
 	}

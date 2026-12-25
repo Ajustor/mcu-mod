@@ -15,7 +15,11 @@ import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase1.ability.TesseractBlink;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.synth.SynthAbilities;
 import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +30,8 @@ public final class Phase2Abilities {
 
 	private static final int HELD_PRIORITY = 210;
 	private static final int INNATE_PRIORITY = 40;
+	/** The powers of a synthetic body: over what is held or worn, under the stones and what is in the hand of a sorcerer. */
+	private static final int SYNTHETIC_PRIORITY = 205;
 	private static final int COMBO_WINDOW = 60;
 
 	private Phase2Abilities() {
@@ -36,6 +42,10 @@ public final class Phase2Abilities {
 		MysticAbilities.register(registry);
 		AgentAbilities.register(registry);
 		StoneAbilities.register(registry);
+		registry.register(new SpacePortal());
+		registry.register(new SpacePortal.Places());
+		GauntletAbilities.register(registry);
+		SynthAbilities.register(registry);
 		registry.register(new SuitCall());
 		registry.register(new Hulkbuster.Jackhammer());
 		Phase2SuitWeapons.register(registry);
@@ -46,11 +56,23 @@ public final class Phase2Abilities {
 				COMBO_WINDOW, MysticAbilities.BANDS));
 
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> {
-			if (slot == ActionSlot.SECONDARY && holds(player, Phase2Items.POWER_ORB, Phase2Items.POWER_STONE)) return StoneAbilities.POWER_BLAST;
-			if (slot == ActionSlot.SECONDARY && holds(player, Phase2Items.AETHER_VESSEL, Phase2Items.REALITY_STONE)) return StoneAbilities.REALITY_WARP;
+			AbilityId worn = GauntletAbilities.of(player, slot);
+			if (worn != null) return worn;
+			if (slot == ActionSlot.PRIMARY && holds(player, Phase2Items.LOKI_SCEPTER)) return StoneAbilities.SCEPTER_BOLT;
+			if (slot == ActionSlot.SECONDARY) {
+				if (InfinityStone.POWER.inHand(player)) return StoneAbilities.POWER_BLAST;
+				if (InfinityStone.REALITY.inHand(player)) return StoneAbilities.REALITY_WARP;
+				if (InfinityStone.MIND.inHand(player)) return StoneAbilities.MIND_SWAY;
+				if (InfinityStone.TIME.inHand(player)) return StoneAbilities.TIME_FREEZE;
+				if (InfinityStone.SPACE.inHand(player)) return SpacePortal.ID;
+				if (InfinityStone.SOUL.inHand(player)) return StoneAbilities.SOUL_SIGHT;
+			}
+			if (slot == ActionSlot.UTILITY && InfinityStone.SPACE.inHand(player)) return TesseractBlink.ID;
+			if (slot == ActionSlot.SLOT_6 && InfinityStone.SPACE.inHand(player)) return SpacePortal.PLACES;
 			if (slot == ActionSlot.ULTIMATE && holds(player, Phase2Items.EYE_OF_AGAMOTTO)) return MysticAbilities.TIME_STOP;
 			return null;
 		});
+		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
 		// The sling ring in hand turns the main keys into spells, whatever else the player is.
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> holds(player, Phase2Items.SLING_RING) ? spell(player, slot) : null);
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> {

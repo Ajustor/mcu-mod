@@ -281,6 +281,21 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('P', Items.COPPER_INGOT).define('E', Items.ENDER_EYE)
 						.unlockedBy("has_ender_eye", has(Items.ENDER_EYE)), "sling_ring");
 
+				save(shaped(RecipeCategory.DECORATIONS, Phase2Items.CRADLE_ITEM)
+						.pattern("GGG").pattern("QVQ").pattern("IRI").define('G', Items.GLASS).define('Q', Items.QUARTZ_BLOCK).define('V', Phase1Items.VIBRANIUM_INGOT)
+						.define('I', Items.IRON_BLOCK).define('R', Items.REDSTONE_BLOCK)
+						.unlockedBy("has_vibranium", has(Phase1Items.VIBRANIUM_INGOT)), "regeneration_cradle");
+				save(shaped(RecipeCategory.MISC, Phase2Items.VIBRANIUM_BODY)
+						.pattern(" V ").pattern("VDV").pattern("V V").define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND_BLOCK)
+						.unlockedBy("has_cradle", has(Phase2Items.CRADLE_ITEM)), "vibranium_body");
+				save(shaped(RecipeCategory.MISC, Phase2Items.ULTRON_BODY)
+						.pattern("ETE").pattern("TVT").pattern("TRT").define('E', Phase1Items.REPULSOR_EMITTER).define('T', Phase1Items.TITANIUM_INGOT)
+						.define('V', Phase1Items.VIBRANIUM_INGOT).define('R', Items.REDSTONE_BLOCK)
+						.unlockedBy("has_cradle", has(Phase2Items.CRADLE_ITEM)), "ultron_body");
+				save(shaped(RecipeCategory.MISC, Phase2Items.NEURAL_LINK)
+						.pattern("TRT").pattern("E E").define('T', Phase1Items.TITANIUM_INGOT).define('R', Items.REDSTONE_BLOCK).define('E', Items.ENDER_PEARL)
+						.unlockedBy("has_cradle", has(Phase2Items.CRADLE_ITEM)), "neural_link");
+
 				// Infinity Stones can be sealed, never made.
 				save(shaped(RecipeCategory.MISC, Phase2Items.CONTAINMENT_ORB)
 						.pattern("TOT").pattern("OVO").pattern("TOT").define('T', Phase1Items.TITANIUM_INGOT)
@@ -294,6 +309,14 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.unlockedBy("has_orb", has(Phase2Items.POWER_ORB)).save(output, key("power_stone"));
 				shapeless(RecipeCategory.MISC, Phase2Items.REALITY_STONE).requires(Phase2Items.AETHER_VESSEL)
 						.unlockedBy("has_vessel", has(Phase2Items.AETHER_VESSEL)).save(output, key("reality_stone"));
+				shapeless(RecipeCategory.COMBAT, Phase2Items.SPACE_VESSEL).requires(Phase2Items.CONTAINMENT_ORB).requires(Phase2Items.SPACE_STONE)
+						.unlockedBy("has_stone", has(Phase2Items.SPACE_STONE)).save(output, key("space_vessel"));
+				shapeless(RecipeCategory.COMBAT, Phase2Items.SOUL_VESSEL).requires(Phase2Items.CONTAINMENT_ORB).requires(Phase2Items.SOUL_STONE)
+						.unlockedBy("has_stone", has(Phase2Items.SOUL_STONE)).save(output, key("soul_vessel"));
+				shapeless(RecipeCategory.MISC, Phase2Items.SOUL_STONE).requires(Phase2Items.SOUL_VESSEL)
+						.unlockedBy("has_vessel", has(Phase2Items.SOUL_VESSEL)).save(output, key("soul_stone"));
+				shapeless(RecipeCategory.MISC, Phase2Items.SPACE_STONE).requires(Phase2Items.SPACE_VESSEL)
+						.unlockedBy("has_vessel", has(Phase2Items.SPACE_VESSEL)).save(output, key("space_stone"));
 			}
 
 			/** Mark II onwards: sheet metal {@code m}, accent {@code x}, and emitters in chest and boots. */

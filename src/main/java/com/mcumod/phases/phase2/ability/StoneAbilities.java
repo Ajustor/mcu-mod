@@ -9,8 +9,14 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -20,12 +26,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * First Infinity Stones. No mortal body can contain them: a bare stone fills the OVERLOAD gauge just by being
+ * The Infinity Stones. No mortal body can contain them: a bare stone fills the OVERLOAD gauge just by being
  * carried, a contained one only when used. A full gauge bursts, and its bearer is the first victim.
  */
 public final class StoneAbilities {
@@ -35,6 +41,13 @@ public final class StoneAbilities {
 
 	public static final AbilityId POWER_BLAST = AbilityId.mcu("power_blast");
 	public static final AbilityId REALITY_WARP = AbilityId.mcu("reality_warp");
+	public static final AbilityId MIND_SWAY = AbilityId.mcu("mind_sway");
+	public static final AbilityId TIME_FREEZE = AbilityId.mcu("time_freeze");
+	public static final AbilityId SOUL_SIGHT = AbilityId.mcu("soul_sight");
+	/** The scepter's own weapon: free, it is what it was made for. */
+	public static final AbilityId SCEPTER_BOLT = AbilityId.mcu("scepter_bolt");
+
+	public static final double BOLT_RANGE = 32, SWAY_RANGE = 24;
 
 	/** From empty to the burst in 5 s with a bare stone. */
 	private static final float BARE_PER_TICK = 1.35f;
@@ -46,18 +59,28 @@ public final class StoneAbilities {
 	public static void register(AbilityRegistry registry) {
 		registry.register(new PowerBlast());
 		registry.register(new RealityWarp());
+		registry.register(new MindSway());
+		registry.register(new TimeFreeze());
+		registry.register(new SoulSight());
+		registry.register(new ScepterBolt());
 	}
 
 	public static void update(ServerPlayer player, int period) {
 		if (player.isCreative() || player.isSpectator()) return;
-		if (MysticAbilities.carries(player, Phase2Items.POWER_STONE) || MysticAbilities.carries(player, Phase2Items.REALITY_STONE)) {
+		if (InfinityStone.carriesBare(player)) {
 			overload(player, BARE_PER_TICK * period);
 			player.sendOverlayMessage(Component.translatable("message.mcu.stone_burns"));
 		}
 	}
 
-	private static void overload(ServerPlayer player, float amount) {
-		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES).add(OVERLOAD, amount);
+	/** Gods, monsters of gamma and bodies of metal bear twice as much. */
+	private static boolean isMighty(Player player) {
+		return HeroPowers.has(player, HulkAbilities.PATH) || HeroPowers.has(player, ThorAbilities.PATH) || SyntheticBody.is(player);
+	}
+
+	public static void overload(ServerPlayer player, float amount) {
+		if (player.isCreative()) return;
+		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES).add(OVERLOAD, isMighty(player) ? amount / 2 : amount);
 		if (pool.isSaturated(OVERLOAD)) {
 			pool = pool.add(OVERLOAD, -OVERLOAD.max());
 			burst(player);
@@ -73,61 +96,135 @@ public final class StoneAbilities {
 		player.hurtServer(level, player.damageSources().magic(), 10f);
 	}
 
+	/** The first living thing one looks at. */
+	public static LivingEntity aimed(LivingEntity from, double range) {
+		var hit = Combat.alongBeam(from, Combat.lookEnd(from, range), 0.4);
+		return hit.isEmpty() ? null : hit.getFirst();
+	}
+
 	private abstract static class Stone extends PlayerAbility {
-		private final Item contained;
-		private final Item bare;
+		private final InfinityStone stone;
 		private final float strain;
 
-		Stone(AbilityId id, Item contained, Item bare, float strain, int cooldown) {
+		Stone(AbilityId id, InfinityStone stone, float strain, int cooldown) {
 			super(id, null, AbilityCost.free(cooldown));
-			this.contained = contained;
-			this.bare = bare;
+			this.stone = stone;
 			this.strain = strain;
 		}
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SoldierAbilities.handHolding(player, contained) != null || SoldierAbilities.handHolding(player, bare) != null;
+			return stone.inHand(player);
 		}
 
 		@Override
 		protected final boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			unleash(player, level);
-			if (!player.isCreative()) overload(player, strain);
+			if (!unleash(player, level)) return false;
+			overload(player, strain);
 			return true;
 		}
 
-		abstract void unleash(ServerPlayer player, ServerLevel level);
+		/** False: nothing happened, nothing is paid. */
+		abstract boolean unleash(ServerPlayer player, ServerLevel level);
 	}
 
 	/** Power Stone: a purple wave that tears through everything ahead. */
 	private static final class PowerBlast extends Stone {
 		PowerBlast() {
-			super(POWER_BLAST, Phase2Items.POWER_ORB, Phase2Items.POWER_STONE, 38f, 30);
+			super(POWER_BLAST, InfinityStone.POWER, 38f, 30);
 		}
 
 		@Override
-		void unleash(ServerPlayer player, ServerLevel level) {
+		boolean unleash(ServerPlayer player, ServerLevel level) {
 			for (LivingEntity e : Combat.inCone(player, 18, 28)) {
 				e.hurtServer(level, player.damageSources().indirectMagic(player, player), 20f);
 				Combat.knock(e, player.getLookAngle(), 1.8, 0.5);
 			}
+			return true;
 		}
 	}
 
 	/** Reality Stone (Aether): solid ground stops being a certainty for enemies around. */
 	private static final class RealityWarp extends Stone {
 		RealityWarp() {
-			super(REALITY_WARP, Phase2Items.AETHER_VESSEL, Phase2Items.REALITY_STONE, 34f, 80);
+			super(REALITY_WARP, InfinityStone.REALITY, 34f, 80);
 		}
 
 		@Override
-		void unleash(ServerPlayer player, ServerLevel level) {
+		boolean unleash(ServerPlayer player, ServerLevel level) {
 			for (LivingEntity e : Combat.inRadius(player, player.position(), 11)) {
 				e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 60, 1, false, true));
 				e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 2, false, true));
 				e.setDeltaMovement(Vec3.ZERO);
 			}
+			return true;
+		}
+	}
+
+	/** Mind Stone: whoever one looks at fights at one's side for a minute. */
+	private static final class MindSway extends Stone {
+		MindSway() {
+			super(MIND_SWAY, InfinityStone.MIND, 26f, 60);
+		}
+
+		@Override
+		boolean unleash(ServerPlayer player, ServerLevel level) {
+			LivingEntity target = aimed(player, SWAY_RANGE);
+			if (target == null) return false;
+			if (!(target instanceof Mob mob) || !MindControl.canSway(target)) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.strong_mind", target.getDisplayName()));
+				return false;
+			}
+			MindControl.sway(mob, player, MindControl.LASTS);
+			level.sendParticles(ParticleTypes.ENCHANT, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 40, 0.3, 0.3, 0.3, 0.6);
+			player.sendOverlayMessage(Component.translatable("message.mcu.swayed", mob.getDisplayName()));
+			return true;
+		}
+	}
+
+	/** Time Stone without the Eye: no spell to tame it, it costs what the others do. */
+	private static final class TimeFreeze extends Stone {
+		TimeFreeze() {
+			super(TIME_FREEZE, InfinityStone.TIME, 42f, 400);
+		}
+
+		@Override
+		boolean unleash(ServerPlayer player, ServerLevel level) {
+			MysticAbilities.stopTime(player, level);
+			return true;
+		}
+	}
+
+	/** Soul Stone: every living soul around shows through walls, on the screen of its bearer alone. */
+	private static final class SoulSight extends Stone {
+		SoulSight() {
+			super(SOUL_SIGHT, InfinityStone.SOUL, 18f, 220);
+		}
+
+		@Override
+		boolean unleash(ServerPlayer player, ServerLevel level) {
+			return true;
+		}
+	}
+
+	private static final class ScepterBolt extends PlayerAbility {
+		ScepterBolt() {
+			super(SCEPTER_BOLT, null, AbilityCost.free(16));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return SoldierAbilities.handHolding(player, Phase2Items.LOKI_SCEPTER) != null;
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			LivingEntity target = aimed(player, BOLT_RANGE);
+			if (target != null) {
+				target.hurtServer(level, player.damageSources().indirectMagic(player, player), 8f);
+				Combat.knock(target, player.getLookAngle(), 0.9, 0.25);
+			}
+			return true;
 		}
 	}
 }

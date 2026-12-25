@@ -3,6 +3,7 @@ package com.mcumod.phases.phase1.item;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
@@ -52,7 +53,7 @@ public class ThorWeaponItem extends Item implements ThrowableWeapon {
 	}
 
 	public boolean obeys(Player player) {
-		return HeroPowers.against(player, ThorAbilities.PATH) == null && obeys.test(player);
+		return SyntheticBody.of(player) != SyntheticBody.ULTRON && HeroPowers.against(player, ThorAbilities.PATH) == null && obeys.test(player);
 	}
 
 	/** What it answers to whoever it does not obey. */

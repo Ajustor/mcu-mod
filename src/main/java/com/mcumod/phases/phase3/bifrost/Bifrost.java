@@ -23,6 +23,7 @@ import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
+import com.mcumod.phases.phase3.vormir.Vormir;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -129,7 +130,7 @@ public final class Bifrost {
 
 	/** Within earshot of Heimdall or of Eitri, who open the way to anyone. Also read by the client. */
 	public static boolean atGate(Player player) {
-		return (Asgard.isAsgard(player.level()) || Nidavellir.isNidavellir(player.level())) && !player.level().getEntitiesOfClass(Asgardian.class, player.getBoundingBox().inflate(EARSHOT),
+		return (Asgard.isAsgard(player.level()) || Nidavellir.isNidavellir(player.level()) || Vormir.isVormir(player.level())) && !player.level().getEntitiesOfClass(Asgardian.class, player.getBoundingBox().inflate(EARSHOT),
 				a -> a.isAlive() && a.role().gatekeeper()).isEmpty();
 	}
 

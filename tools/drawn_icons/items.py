@@ -60,6 +60,24 @@ SHEETS = [
         ("veronica_beacon", "chunky red metal cube beacon with a glowing cyan lamp on top"),
         ("arc_reactor_mark2", "round silver steel disc with a ring of ten golden rectangular blocks around a big glowing cyan-white centre"),
     ]),
+    (MAGENTA, [
+        ("space_stone", "faceted vivid blue gemstone, oval cut, white glint"),
+        ("mind_stone", "faceted vivid golden yellow gemstone, oval cut, white glint"),
+        ("time_stone", "faceted vivid emerald green gemstone, oval cut, white glint"),
+        ("soul_stone", "faceted vivid orange gemstone, oval cut, white glint"),
+        ("space_vessel", "engraved dark steel sphere opened by a slit showing a bright blue glow"),
+        ("soul_vessel", "engraved dark steel sphere opened by a slit showing a bright orange glow"),
+        ("eye_of_agamotto_empty", "antique gold round amulet seen from the front, eye-shaped opening in its middle, empty and black inside"),
+        ("neural_link", "sleek silver headband with two round glowing cyan discs for the temples"),
+        ("vibranium_body", "dark red and silver metal humanoid torso with head, featureless face, arms cut at the shoulders, an empty round socket on the forehead"),
+        ("ultron_body", "grey steel robot torso with head, angular metal face plates, two dim red eyes, arms cut at the shoulders"),
+        ("infinity_gauntlet", "large golden armored left glove, open palm, six empty round sockets on the knuckles and back"),
+        ("infinity_gauntlet_full", "large golden armored left glove closed into a fist, six glowing gems of six colours on the knuckles and back"),
+        ("ultron_head", "grey steel robot head, angular metal face, two glowing red eyes, front view"),
+        (None, "golden armored glove fist seen from the side with coloured gems"),
+        (None, "faceted vivid orange gemstone in a teardrop cut"),
+        (None, "round silver metal disc with a glowing cyan centre and thin wires"),
+    ]),
 ]
 
 

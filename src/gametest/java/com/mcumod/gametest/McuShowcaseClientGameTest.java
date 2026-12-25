@@ -187,6 +187,22 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new NanoScenes(ctx, sp, ground).run();
 				return;
 			}
+			if ("stones".equals(System.getenv("MCU_SHOWCASE"))) {
+				new StoneScenes(ctx, sp, ground).stones();
+				return;
+			}
+			if ("vormir".equals(System.getenv("MCU_SHOWCASE"))) {
+				new VormirScenes(ctx, sp, ground).play();
+				return;
+			}
+			if ("gauntlet".equals(System.getenv("MCU_SHOWCASE"))) {
+				new GauntletScenes(ctx, sp, ground).play();
+				return;
+			}
+			if ("synth".equals(System.getenv("MCU_SHOWCASE"))) {
+				new SynthScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("conflicts".equals(System.getenv("MCU_SHOWCASE"))) {
 				new ConflictScenes(ctx, sp).play();
 				return;

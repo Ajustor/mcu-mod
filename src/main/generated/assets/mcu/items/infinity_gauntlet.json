@@ -1,0 +1,175 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mcu:item/infinity_gauntlet"
+            },
+            {
+              "type": "minecraft:condition",
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_space"
+              },
+              "property": "minecraft:custom_model_data"
+            },
+            {
+              "type": "minecraft:condition",
+              "index": 1,
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_mind"
+              },
+              "property": "minecraft:custom_model_data"
+            },
+            {
+              "type": "minecraft:condition",
+              "index": 2,
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_reality"
+              },
+              "property": "minecraft:custom_model_data"
+            },
+            {
+              "type": "minecraft:condition",
+              "index": 3,
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_power"
+              },
+              "property": "minecraft:custom_model_data"
+            },
+            {
+              "type": "minecraft:condition",
+              "index": 4,
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_time"
+              },
+              "property": "minecraft:custom_model_data"
+            },
+            {
+              "type": "minecraft:condition",
+              "index": 5,
+              "on_false": {
+                "type": "minecraft:empty"
+              },
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "mcu:item/infinity_gauntlet_soul"
+              },
+              "property": "minecraft:custom_model_data"
+            }
+          ]
+        },
+        "when": [
+          "gui",
+          "ground",
+          "fixed"
+        ]
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "mcu:item/infinity_gauntlet_worn"
+        },
+        {
+          "type": "minecraft:condition",
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_space"
+          },
+          "property": "minecraft:custom_model_data"
+        },
+        {
+          "type": "minecraft:condition",
+          "index": 1,
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_mind"
+          },
+          "property": "minecraft:custom_model_data"
+        },
+        {
+          "type": "minecraft:condition",
+          "index": 2,
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_reality"
+          },
+          "property": "minecraft:custom_model_data"
+        },
+        {
+          "type": "minecraft:condition",
+          "index": 3,
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_power"
+          },
+          "property": "minecraft:custom_model_data"
+        },
+        {
+          "type": "minecraft:condition",
+          "index": 4,
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_time"
+          },
+          "property": "minecraft:custom_model_data"
+        },
+        {
+          "type": "minecraft:condition",
+          "index": 5,
+          "on_false": {
+            "type": "minecraft:empty"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "mcu:item/infinity_gauntlet_worn_soul"
+          },
+          "property": "minecraft:custom_model_data"
+        }
+      ]
+    },
+    "property": "minecraft:display_context"
+  }
+}

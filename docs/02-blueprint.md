@@ -245,7 +245,34 @@ B seul appelle tout ce qui manque, ou renvoie tout si rien ne manque. Les partie
 Le jeu n'a que quatre emplacements : torse, bras et gants sont des *parts* du même plastron (`SuitParts`, composant `mcu:suit_parts`), chacune avec son nom, son icône et sa part de protection. Réunies, elles redonnent le plastron d'origine, enchantements et usure compris.
 Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'établi, ni à l'enclume, ni à la meule (`IngredientMixin`, `RepairItemRecipeMixin`, `AnvilMenuMixin`, `GrindstoneMenuMixin`). Le répulseur demande un gant (le gauche seul tire de la main gauche), l'unibeam et les missiles le torse, le vol les bottes, le pilotage à distance l'armure entière. Essai : `MCU_SHOWCASE=parts`.
 
-**Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage.
+**Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage, moitié moins à `hulk`, `thor` et aux corps synthétiques.
+
+**Pierres de l'Infini** (`phases/phase2/stone`, scène `stones`)
+- `InfinityStone` : les six, l'objet nu, ce qui la contient. `inHand` vaut aussi pour le Gant. `StoneVesselItem` : l'Œil et le sceptre, avec et sans pierre (deux objets, ceux des anciens mondes restent pleins).
+- `MindControl` : attachement `SWAYED`, vérifié à chaque choix de cible (`LivingEntityMixin`), entretenu par `MobMixin`. Refusent : tag `mcu:strong_minds`.
+- `SpacePortal` : les portails des sorciers, en fumée bleue, sans anneau ni mana.
+- Base d'HYDRA (`HydraBaseFeature`) : le sceptre dans un coffre, cinq gardes (des illageois nommés).
+
+**Gant de l'Infini** (`InfinityGauntletItem`, `GauntletAbilities`, scène `gauntlet`)
+- Composant `mcu:gauntlet_stones` (pierres présentes, pierre en service). Le modèle lit les drapeaux de `custom_model_data`, écrits au même endroit ; textures et gemmes : `tools/gen_gauntlet.py`.
+
+| Pierre | R | G |
+|---|---|---|
+| Espace | saut | portail en fumée |
+| Esprit | un monstre combat pour vous, 1 min | tous les monstres à 18 blocs, 30 s |
+| Réalité | soulève et affaiblit | monstres en animaux, projectiles en bulles (sauf marteau, bouclier et trident lancés) |
+| Pouvoir | onde | rayon continu qui détruit les blocs (l'obsidienne tient) |
+| Temps | arrêt du temps | dix secondes en arrière (`TimeTrail`, seulement tant que le Gant est en main) |
+| Âme | vue à travers les murs | l'âme arrachée soigne et combat 30 s |
+
+- `Snap` : `Mob` et joueurs de tous les niveaux chargés, mélangés, exactement la moitié ; ils tombent en poussière en cinq secondes. Épargnés : tag `mcu:snap_proof` (boss, armures parties seules, corps synthétiques), gardiens des mondes, corps endormis, joueurs en créatif. Un animal apprivoisé laisse ce qu'il portait. Dégâts `mcu:snap`, qu'aucun totem n'arrête. Dix minutes de repos ensuite, seulement si le claquement a eu lieu : `CooldownTracker.start` ne raccourcit jamais un repos en cours, un canal peut donc en fixer un plus long que son coût.
+
+**Vision, Ultron et l'esprit transféré** (`phases/phase2/synth`, scène `synth`)
+- `CradleBlock` : deux blocs, `CONTENT` de 0 à 3. La foudre à moins de 6 blocs éveille Vision.
+- `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
+- `SynthMind` : le corps laissé est un `Mannequin` du jeu, endormi, avec l'armure portée ; `OwnBody` garde le profil et le lieu, dont les chunks sont rechargés au retour. Restent avec le corps les voies qui sont dans le sang ; suivent celles qui s'apprennent (`SyntheticBody.LEARNT`). D'une machine à l'autre (`move`), `OwnBody` ne change pas : le vrai corps dort toujours, ou reste perdu.
+- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- Textures et modèles : `tools/gen_synth.py`.
 
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).
 Appuyer sur V à côté d'un de ses portails les ferme. Durée 30 s ; une seule paire par joueur ; jamais sauvegardés.
@@ -349,22 +376,28 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Eitri** : gardien comme Heimdall (`Role.gatekeeper`), géant, il ouvre le même choix de destinations.
 - Textures, ciel, butin et données du monde : `tools/gen_nidavellir.py`.
 
+**Vormir** (`phases/phase3/vormir`, dimension `mcu:vormir`, scène `vormir`)
+- **Plan** : `VormirPlan`, une colonne à la fois (`Column`), testé. Un sentier de dalles monte sans un saut jusqu'aux deux tours ; derrière l'autel, le vide.
+- **Sacrifice** (`SoulSacrifice`) : seulement un animal apprivoisé par le joueur, à 8 blocs de l'autel. Un premier clic dit le prix, le second, accroupi, l'accepte. Autant de fois qu'on veut. Si le joueur part entre-temps, la pierre l'attend sur l'autel.
+- **Gardien** (`Role.KEEPER`) : au pied du sentier, il explique et ouvre le choix de destinations.
+- Textures, ciel et données du monde : `tools/gen_vormir.py`.
+
 **Villageois** (`village/McuVillagers`, scène `villagers`)
 - Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).
 - Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
 - `SanctumFeature` y installe un maître et son pupitre.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les six ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les sept ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`.
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

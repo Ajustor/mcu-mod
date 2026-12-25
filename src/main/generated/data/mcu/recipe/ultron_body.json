@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "E": "mcu:repulsor_emitter",
+    "R": "minecraft:redstone_block",
+    "T": "mcu:titanium_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "ETE",
+    "TVT",
+    "TRT"
+  ],
+  "result": {
+    "id": "mcu:ultron_body"
+  }
+}

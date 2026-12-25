@@ -6,7 +6,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.combat.Combat;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase2.stone.InfinityStone;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The Space Stone, barely tamed: step through space to where you look. Needs the Tesseract in hand. */
+/** The Space Stone, barely tamed: step through space to where you look. Needs the Tesseract in hand, or the stone itself. */
 public final class TesseractBlink extends PlayerAbility {
 
 	public static final AbilityId ID = AbilityId.mcu("tesseract_blink");
@@ -28,7 +28,7 @@ public final class TesseractBlink extends PlayerAbility {
 
 	@Override
 	protected boolean canUse(Player player) {
-		return SoldierAbilities.handHolding(player, Phase1Blocks.TESSERACT_ITEM) != null;
+		return InfinityStone.SPACE.inHand(player);
 	}
 
 	@Override

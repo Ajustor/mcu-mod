@@ -106,7 +106,7 @@ public class DestinationScreen extends Screen {
 			send(DestinationPayload.save(name.getValue()));
 			name.setValue("");
 		}));
-		if (HeroPowers.rank(player, PortalPlaces.COORDINATES) == 0) return;
+		if (!PortalPlaces.knowsCoordinates(player)) return;
 
 		dimensions = player.connection.levels().stream().filter(key -> !key.equals(MirrorDimension.KEY)).map(key -> key.identifier())
 				.sorted(Comparator.comparing(id -> !id.equals(player.level().dimension().identifier()))).toList();
@@ -203,7 +203,7 @@ public class DestinationScreen extends Screen {
 			g.text(font, "x", left() + WIDTH - 16, y + 3, i == hovered && onDelete(mouseX) ? Sheet.REFUSED : Sheet.SOFT);
 		}
 		int y = listTop() + ROWS * ROW + 32;
-		if (HeroPowers.rank(player, PortalPlaces.COORDINATES) == 0) {
+		if (!PortalPlaces.knowsCoordinates(player)) {
 			if (HeroPowers.has(player, MysticAbilities.PATH)) g.textWithWordWrap(font, Component.translatable("screen.mcu.coordinates_locked"), left() + 8, y + 2, WIDTH - 16, Sheet.SOFT);
 		} else {
 			boolean aimed = all.chosen() == Destinations.COORDINATES && all.coordinates().isPresent() && all.realm().isEmpty();

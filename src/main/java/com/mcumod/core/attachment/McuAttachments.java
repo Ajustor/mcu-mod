@@ -168,6 +168,18 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> CHOOSING_POWER = AttachmentRegistry.create(McuMod.id("choosing_power"),
 			b -> b.persistent(Codec.BOOL).copyOnDeath());
 
+	/** Follows somebody's will. Synced to everyone, whose own game must not aim at an ally. Saved: a minute is a minute. */
+	public static final AttachmentType<Sway> SWAYED = AttachmentRegistry.create(McuMod.id("swayed"),
+			b -> b.persistent(Sway.CODEC).syncWith(Sway.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
+	/** The body a player's mind is in, see {@code SyntheticBody}. Synced to everyone, who must see it. Gone with that body. */
+	public static final AttachmentType<Integer> SYNTHETIC = AttachmentRegistry.create(McuMod.id("synthetic"),
+			b -> b.persistent(Codec.INT).initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+	/** Where one's own body sleeps. Server only, kept after death: whoever dies in the machine is given their life back. */
+	public static final AttachmentType<com.mcumod.phases.phase2.synth.OwnBody> OWN_BODY = AttachmentRegistry.create(McuMod.id("own_body"),
+			b -> b.persistent(com.mcumod.phases.phase2.synth.OwnBody.CODEC).copyOnDeath());
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

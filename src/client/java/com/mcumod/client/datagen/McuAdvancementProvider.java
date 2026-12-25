@@ -87,7 +87,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("spider_man", shooters, Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST)));
 		AdvancementHolder pym = task("pym_particles", root, Phase3Items.PYM_PARTICLES);
 		add("ant_man", pym, Phase1Items.piece(Phase3Suits.ANT_MAN, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.ANT_MAN, SuitPiece.CHEST)));
-		add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
+		AdvancementHolder tesseract = add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
 
 		AdvancementHolder mark42 = task("mark42", mark7, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
 		AdvancementHolder mark43 = add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
@@ -105,6 +105,15 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("mirror_dimension", ring, Items.AMETHYST_SHARD, AdvancementType.GOAL,
 				ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(MirrorDimension.KEY));
 		add("power_orb", vibranium, Phase2Items.POWER_ORB, AdvancementType.GOAL, has(Phase2Items.POWER_ORB));
+		add("space_stone", tesseract, Phase2Items.SPACE_STONE, AdvancementType.GOAL, has(Phase2Items.SPACE_STONE));
+		AdvancementHolder scepter = add("loki_scepter", badge, Phase2Items.LOKI_SCEPTER, AdvancementType.GOAL, has(Phase2Items.LOKI_SCEPTER));
+		AdvancementHolder mind = task("mind_stone", scepter, Phase2Items.MIND_STONE);
+		AdvancementHolder cradle = task("regeneration_cradle", mind, Phase2Items.CRADLE_ITEM);
+		task("vibranium_body", cradle, Phase2Items.VIBRANIUM_BODY);
+		task("ultron_body", cradle, Phase2Items.ULTRON_BODY);
+		add("neural_link", cradle, Phase2Items.NEURAL_LINK, AdvancementType.GOAL, has(Phase2Items.NEURAL_LINK));
+		add("infinity_gauntlet", vibranium, Phase2Items.INFINITY_GAUNTLET, AdvancementType.CHALLENGE, has(Phase2Items.INFINITY_GAUNTLET));
+		add("soul_stone", vibranium, Phase2Items.SOUL_STONE, AdvancementType.CHALLENGE, has(Phase2Items.SOUL_STONE));
 		add("aether", vibranium, Phase2Items.AETHER_VESSEL, AdvancementType.GOAL, has(Phase2Items.AETHER_VESSEL));
 	}
 

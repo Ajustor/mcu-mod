@@ -1,5 +1,14 @@
 package com.mcumod.client.datagen;
 
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.properties.select.DisplayContext;
+import net.minecraft.client.renderer.item.properties.conditional.CustomModelDataProperty;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.EmptyModel;
+import net.minecraft.client.data.models.model.TextureMapping;
+import java.util.Locale;
+import java.util.ArrayList;
+import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
@@ -12,11 +21,14 @@ import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import java.util.List;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.mcumod.phases.phase2.synth.CradleBlock;
 import net.minecraft.world.item.Item;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
@@ -44,11 +56,17 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block block : List.of(AsgardBlocks.GOLD, AsgardBlocks.TRIM, AsgardBlocks.PILLAR, AsgardBlocks.LEAVES, AsgardBlocks.SEA_FALL)) existing(blocks, block); // tools/gen_asgard_world.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(AsgardBlocks.BRIDGE).with(PropertyDispatch.initial(RainbowBridgeBlock.HUE)
 				.generate(hue -> BlockModelGenerators.plainVariant(McuMod.id("block/rainbow_bridge_" + hue)))));
+		VormirBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_vormir.py
+		existing(blocks, VormirBlocks.ALTAR);
 		// tools/gen_nidavellir.py
 		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(NidavellirBlocks.CRUCIBLE).with(PropertyDispatch.initial(StarCrucibleBlock.FILL)
 				.generate(fill -> BlockModelGenerators.plainVariant(McuMod.id("block/star_crucible" + new String[]{"", "_filled", "_molten"}[fill])))));
+		// tools/gen_synth.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Phase2Items.CRADLE).with(PropertyDispatch.initial(CradleBlock.PART, CradleBlock.CONTENT)
+				.generate((part, content) -> BlockModelGenerators.plainVariant(McuMod.id("block/regeneration_cradle_" + part.getSerializedName() + "_" + content))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		for (McuVillagers.Job job : McuVillagers.all()) existing(blocks, job.block()); // tools/gen_villagers.py
 	}
 
@@ -70,6 +88,12 @@ public class McuModelProvider extends FabricModelProvider {
 			items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		}
 		for (Item flat : Phase2Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		for (Item scepter : List.of(Phase2Items.LOKI_SCEPTER, Phase2Items.SCEPTER_EMPTY)) items.itemModelOutput.accept(scepter,
+				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(scepter).getPath()))); // tools/gen_scepter.py
+		items.itemModelOutput.accept(Phase2Items.INFINITY_GAUNTLET, ItemModelUtils.select(new DisplayContext(), gauntlet("infinity_gauntlet_worn", "infinity_gauntlet_worn_"),
+				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED), gauntlet("infinity_gauntlet", "infinity_gauntlet_"))));
+		ModelTemplates.FLAT_ITEM.create(McuMod.id("item/infinity_gauntlet"), TextureMapping.layer0(Phase2Items.INFINITY_GAUNTLET), items.modelOutput);
+		items.itemModelOutput.accept(Phase2Items.CRADLE_ITEM, ItemModelUtils.plainModel(McuMod.id("item/regeneration_cradle")));
 		items.generateFlatItem(McuVillagers.MYSTIC_TOME, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
@@ -81,5 +105,16 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}
+	}
+
+	/** The glove, and each gem it holds: flags of the custom model data, in the order of the stones (tools/gen_gauntlet.py). */
+	private static ItemModel.Unbaked gauntlet(String glove, String gem) {
+		List<ItemModel.Unbaked> parts = new ArrayList<>();
+		parts.add(ItemModelUtils.plainModel(McuMod.id("item/" + glove)));
+		for (InfinityStone stone : InfinityStone.values()) {
+			parts.add(ItemModelUtils.conditional(new CustomModelDataProperty(stone.ordinal()),
+					ItemModelUtils.plainModel(McuMod.id("item/" + gem + stone.name().toLowerCase(Locale.ROOT))), new EmptyModel.Unbaked()));
+		}
+		return ItemModelUtils.composite(parts.toArray(ItemModel.Unbaked[]::new));
 	}
 }

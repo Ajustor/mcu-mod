@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:shield_badge",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:loki_scepter"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.loki_scepter.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:loki_scepter"
+    },
+    "title": {
+      "translate": "advancements.mcu.loki_scepter.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

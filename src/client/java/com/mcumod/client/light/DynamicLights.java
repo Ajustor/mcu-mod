@@ -4,7 +4,7 @@ import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.fx.ChannelFx;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.phases.phase1.entity.HeavyMissile;
 import com.mcumod.phases.phase1.entity.MicroMissile;
@@ -66,8 +66,11 @@ public final class DynamicLights {
 	public static void register() {
 		provider(e -> e instanceof MicroMissile ? 8 : e instanceof HeavyMissile ? 11 : 0);
 		provider(ThrusterFx::light);
-		provider(e -> e instanceof Player p && (p.getMainHandItem().is(Phase1Blocks.TESSERACT_ITEM)
-				|| p.getOffhandItem().is(Phase1Blocks.TESSERACT_ITEM)) ? 13 : 0);
+		provider(e -> {
+			if (!(e instanceof Player p)) return 0;
+			for (InfinityStone stone : InfinityStone.values()) if (stone.inHand(p)) return 13;
+			return 0;
+		});
 		provider(e -> {
 			if (!(e instanceof Player p)) return 0;
 			ChannelState state = p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);

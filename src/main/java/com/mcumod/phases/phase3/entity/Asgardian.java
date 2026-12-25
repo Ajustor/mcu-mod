@@ -58,7 +58,9 @@ public class Asgardian extends AbstractVillager {
 		/** Sells Uru. */
 		SMITH("smith", Items.MACE, 80, 0),
 		/** The last dwarf of Nidavellir, and a giant. He calls Heimdall for whoever wants to leave. */
-		EITRI("eitri", null, 200, 0);
+		EITRI("eitri", null, 200, 0),
+		/** The hooded one who keeps the Soul Stone on Vormir, and guides others to what he cannot have. */
+		KEEPER("keeper", null, 200, 0);
 
 		public static final Codec<Role> CODEC = StringRepresentable.fromEnum(Role::values);
 		private final String name;
@@ -74,7 +76,7 @@ public class Asgardian extends AbstractVillager {
 
 		/** Whom nothing hurts nor moves, and who opens the way to other worlds. */
 		public boolean gatekeeper() {
-			return this == HEIMDALL || this == EITRI;
+			return this == HEIMDALL || this == EITRI || this == KEEPER;
 		}
 
 		@Override
@@ -164,6 +166,10 @@ public class Asgardian extends AbstractVillager {
 		if (hand != InteractionHand.MAIN_HAND || !isAlive()) return super.mobInteract(player, hand);
 		if (!(player instanceof ServerPlayer visitor) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		switch (role()) {
+			case KEEPER -> {
+				visitor.sendSystemMessage(Component.translatable("message.mcu.keeper_price"));
+				Bifrost.ask(visitor, role());
+			}
 			case HEIMDALL, EITRI -> Bifrost.ask(visitor, role());
 			case SMITH -> {
 				if (isTrading()) break;

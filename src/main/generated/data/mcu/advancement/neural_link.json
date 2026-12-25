@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:regeneration_cradle",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:neural_link"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.neural_link.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:neural_link"
+    },
+    "title": {
+      "translate": "advancements.mcu.neural_link.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

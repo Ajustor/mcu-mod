@@ -3,6 +3,7 @@ package com.mcumod.phases.phase3.nidavellir;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.StarForge.Work;
 import java.util.LinkedHashMap;
@@ -49,11 +50,14 @@ public class StarCrucibleBlockEntity extends BlockEntity {
 	static {
 		FORGE.add("mjolnir", Map.of(Phase3Items.URU_INGOT, 5, Items.LEATHER, 2), () -> Phase1Items.MJOLNIR);
 		FORGE.add("stormbreaker", Map.of(Phase3Items.URU_INGOT, 5, Phase3Items.GROOT_BRANCH, 2), () -> Phase3Items.STORMBREAKER);
+		FORGE.add("infinity_gauntlet", Map.of(Phase3Items.URU_INGOT, 5, Items.GOLD_BLOCK, 2), () -> Phase2Items.INFINITY_GAUNTLET);
 	}
 
 	private final NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
 	private int melted;
 	private long held = Long.MIN_VALUE / 2;
+	/** Last time the handle was touched, for whatever reason. */
+	private long touched = Long.MIN_VALUE / 2;
 	private boolean open;
 
 	public StarCrucibleBlockEntity(BlockPos pos, BlockState state) {
@@ -135,8 +139,11 @@ public class StarCrucibleBlockEntity extends BlockEntity {
 	/** Called again and again while the handle is held. */
 	void hold(ServerPlayer player) {
 		long now = level.getGameTime();
+		// Said once, not again and again to somebody who keeps the handle down.
+		boolean still = now - touched <= GRIP;
+		touched = now;
 		if (FORGE.ready(contents()) == null) {
-			if (now - held > GRIP) tell(player);
+			if (!still) tell(player);
 			return;
 		}
 		if (!open) turn(true);

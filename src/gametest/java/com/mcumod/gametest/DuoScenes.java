@@ -77,6 +77,7 @@ final class DuoScenes {
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
 		else if ("bifrost".equals(System.getenv("MCU_DUO_STORY"))) bifrost();
 		else if ("asgard".equals(System.getenv("MCU_DUO_STORY"))) asgard();
+		else if ("snap".equals(System.getenv("MCU_DUO_STORY"))) snap();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -890,6 +891,43 @@ final class DuoScenes {
 			check("I stay", in(Asgard.KEY));
 		}
 		meet("home");
+		if (!host) leave();
+	}
+
+	/** One of them in the body of Vision, seen by the other; then a snap, again and again until the other one is gone. */
+	private void snap() {
+		if (host) prepare();
+		round("vision", "vision", "none");
+		check("Tony in the body of Vision, for both", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.core.progression.SyntheticBody.is(host ? mc.player : other(mc)))));
+		check("his own body asleep, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		shot("t_vision");
+		meet("vision_seen");
+		if (host) keep(InputConstants.KEY_Z, 40);
+		check("back in his own body, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
+				&& !ctx.computeOnClient(mc -> com.mcumod.core.progression.SyntheticBody.is(host ? mc.player : other(mc)))));
+		if (host) release(InputConstants.KEY_Z);
+		boolean gone = false, spared = false;
+		for (int i = 0; i < 9 && !(gone && spared); i++) {
+			round("snap" + i, "gauntlet", "none");
+			if (host) {
+				server("summon minecraft:cow 64 -60 -8");
+				pause(5);
+				keep(InputConstants.KEY_Z, 75);
+				release(InputConstants.KEY_Z);
+				check("the bearer lives, barely (" + health() + ")", until(20, () -> health() > 0 && health() <= 4));
+			}
+			meet("snapped" + i);
+			if (!host) {
+				boolean dust = until(130, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying()));
+				if (dust) shot("t_dust");
+				signal("fate" + i, dust ? "dust" : "alive");
+			}
+			await("fate" + i);
+			if (read("fate" + i).equals("dust")) gone = true;
+			else spared = true;
+		}
+		check("another player may turn to dust", gone);
+		McuMod.LOGGER.info("[duo] spared at least once: {}", spared);
 		if (!host) leave();
 	}
 

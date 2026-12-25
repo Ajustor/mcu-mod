@@ -21,6 +21,8 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -61,7 +63,7 @@ public final class PortalPlaces {
 	}
 
 	public static void handle(ServerPlayer player, DestinationPayload request) {
-		if (!player.isAlive() || !sorcerer(player) && !rides(player)) return;
+		if (!player.isAlive() || !opens(player) && !rides(player)) return;
 		Destinations before = of(player);
 		Destinations after = switch (request.action()) {
 			case DestinationPayload.SAVE -> save(player, before, request.name());
@@ -79,7 +81,7 @@ public final class PortalPlaces {
 		}
 		boolean bridge = Bifrost.able(player) && (picks || request.action() == DestinationPayload.REALM);
 		if (bridge) player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_next"));
-		if (picks && sorcerer(player) && after.target().isPresent()) {
+		if (picks && opens(player) && after.target().isPresent()) {
 			PICKED.add(player.getUUID());
 			if (!bridge) player.sendOverlayMessage(Component.translatable("message.mcu.portal_next"));
 		} else {
@@ -95,26 +97,32 @@ public final class PortalPlaces {
 		return Bifrost.able(player) || Bifrost.atGate(player);
 	}
 
-	private static boolean sorcerer(ServerPlayer player) {
-		return HeroPowers.rank(player, "sling_mark") > 0;
+	/** A sorcerer, or whoever holds the Space Stone. */
+	private static boolean opens(ServerPlayer player) {
+		return HeroPowers.rank(player, "sling_mark") > 0 || InfinityStone.SPACE.inHand(player);
 	}
 
 	/** Magic has its price; Stormbreaker's bearer only has to look around. */
 	private static Destinations save(ServerPlayer player, Destinations places, String name) {
 		if (MirrorDimension.isMirror(player.level())) return refuse(player, places, "message.mcu.not_here");
 		if (places.places().size() >= Destinations.MAX_PLACES) return refuse(player, places, "message.mcu.too_many_places");
-		if (!rides(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
+		if (!rides(player) && !InfinityStone.SPACE.inHand(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
 		return places.add(name, new PortalMark(GlobalPos.of(player.level().dimension(), player.blockPosition()), player.getYRot()));
 	}
 
 	private static Destinations aim(ServerPlayer player, Destinations places, DestinationPayload request) {
-		if (HeroPowers.rank(player, COORDINATES) == 0) return places;
+		if (!knowsCoordinates(player)) return places;
 		ServerLevel level = player.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, request.dimension()));
 		if (level == null || MirrorDimension.isMirror(level) || !level.getWorldBorder().isWithinBounds(request.pos())
 				|| level.isOutsideBuildHeight(request.pos().getY())) {
 			return refuse(player, places, "message.mcu.out_of_world");
 		}
 		return places.aim(new PortalMark(GlobalPos.of(level.dimension(), request.pos()), player.getYRot()));
+	}
+
+	/** Anywhere at all: a sorcerer has to learn it, the Space Stone knows. Read by both sides. */
+	public static boolean knowsCoordinates(Player player) {
+		return HeroPowers.rank(player, COORDINATES) > 0 || InfinityStone.SPACE.inHand(player);
 	}
 
 	private static Destinations refuse(ServerPlayer player, Destinations unchanged, String why) {

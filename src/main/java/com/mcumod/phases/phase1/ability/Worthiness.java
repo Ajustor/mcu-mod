@@ -3,6 +3,7 @@ package com.mcumod.phases.phase1.ability;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.ChatFormatting;
@@ -33,7 +34,7 @@ public final class Worthiness {
 	}
 
 	public static boolean isWorthy(Player player) {
-		return player.isCreative() || HeroPowers.profile(player).valor() >= REQUIRED;
+		return player.isCreative() || SyntheticBody.of(player) == SyntheticBody.VISION || HeroPowers.profile(player).valor() >= REQUIRED;
 	}
 
 	private static void judge(ServerPlayer player, LivingEntity victim) {
@@ -59,7 +60,7 @@ public final class Worthiness {
 			if (!(stack.getItem() instanceof ThorWeaponItem weapon)) continue;
 			if (weapon.obeys(player)) {
 				HammerCall.claim(stack, player);
-				HeroPowers.grantPath(player, ThorAbilities.PATH);
+				if (!SyntheticBody.is(player)) HeroPowers.grantPath(player, ThorAbilities.PATH); // Vision lifts it, he is not its heir
 				continue;
 			}
 			player.getInventory().setItem(i, ItemStack.EMPTY);

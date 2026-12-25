@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.attachment.Sway;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +30,8 @@ public final class Combat {
 		if (target.isSpectator() || (target instanceof Player p && p.isCreative())) return false;
 		if (attacker == null) return true;
 		if (target instanceof OwnableEntity pet && pet.getOwner() == attacker) return false;
+		Sway sway = target.getAttached(McuAttachments.SWAYED);
+		if (sway != null && sway.master().equals(attacker.getUUID())) return false;
 		// Not only the damage: where players may not fight, they are not pushed, slowed or bound either.
 		if (target instanceof Player victim && attacker instanceof Player player && !player.canHarmPlayer(victim)) return false;
 		return !attacker.isAlliedTo(target);

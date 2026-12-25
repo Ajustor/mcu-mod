@@ -57,8 +57,6 @@ public final class Phase1Abilities {
 			case ULTIMATE -> ThorAbilities.STORM;
 			default -> null;
 		});
-		provide(HELD_PRIORITY, AbilitySource.RELIC, slot -> player -> slot == ActionSlot.UTILITY
-				&& SoldierAbilities.handHolding(player, Phase1Blocks.TESSERACT_ITEM) != null ? TesseractBlink.ID : null);
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player ->
 				SoldierAbilities.handHolding(player, Phase1Items.VIBRANIUM_SHIELD) == null ? null : switch (slot) {
 					case SECONDARY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.SLAM : null;

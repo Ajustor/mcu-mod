@@ -4,6 +4,10 @@ Usage: python tools/gen_phase2_assets.py
 """
 import math
 
+import numpy as np
+from PIL import Image
+
+from gen_asgard_world import clouds, smooth
 from gen_hero_assets import ASSETS, TEX, Icon, dump
 from gen_placeholder_textures import CLEAR, PAL, ROOT, rgba, write_png
 from gen_suit_textures import noise, shade
@@ -92,6 +96,18 @@ def portal_textures():
         return (255, 255, 255, int(255 * v)) if v > 0.02 else CLEAR
     write_png(TEX / "entity" / "portal_ring.png", n, n, ring)
 
+    # Smoke of the Space Stone: a thick torn ring, clear in the middle.
+    size = np.arange(n) / n * 2 - 1
+    u, v = np.meshgrid(size, size)
+    r, a = np.hypot(u, v), np.arctan2(v, u)
+    d = np.stack([np.cos(a) * 1.4, np.sin(a) * 1.4, r * 2.6], -1)
+    puffs, wisps = clouds(d * 1.7, 71), clouds(d * 4.2 + 9, 83)
+    edge = 0.7 + 0.30 * (puffs - 0.5) + 0.12 * (wisps - 0.5)
+    body = smooth(0.62, 0.72, r) * (1 - smooth(edge + 0.02, edge + 0.2, r)) * (1 - smooth(0.86, 0.98, r))
+    alpha = np.clip(body * (0.55 + 0.9 * wisps), 0, 1)
+    light = 0.62 + 0.38 * puffs + 0.25 * (1 - smooth(0.68, 0.8, r))
+    Image.fromarray(np.dstack([np.clip(light * 255, 0, 255)] * 3 + [alpha * 255]).astype(np.uint8)).save(TEX / "entity" / "portal_smoke.png", optimize=True)
+
     def swirl(x, y):
         dx, dy = (x + 0.5) / 64 - 1, (y + 0.5) / 64 - 1
         r, a = math.hypot(dx, dy), math.atan2(dy, dx)
@@ -145,6 +161,10 @@ def loot():
           [item("minecraft:prismarine_crystals", 5, 2, 6), item("minecraft:diamond", 2, 1, 2), item("mcu:raw_palladium", 4, 2, 5), item("mcu:raw_vibranium", 1)], (3, 5))
     chest("dark_monolith", [[item("mcu:reality_stone")]],
           [item("minecraft:redstone", 5, 4, 12), item("minecraft:obsidian", 4, 2, 5), item("mcu:raw_titanium", 4, 2, 6), item("minecraft:netherite_scrap", 1)], (3, 5))
+
+    chest("hydra_base", [[item("mcu:loki_scepter")]],
+          [item("minecraft:iron_ingot", 6, 3, 8), item("minecraft:redstone", 5, 4, 12), item("minecraft:arrow", 4, 4, 16), item("mcu:raw_titanium", 4, 2, 6),
+           item("minecraft:emerald", 3, 1, 4), item("mcu:raw_vibranium", 1, 1, 2)], (4, 7))
 
 
 if __name__ == "__main__":

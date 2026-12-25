@@ -12,6 +12,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -55,6 +61,20 @@ public class TesseractBlock extends Block {
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (!level.getBlockTicks().hasScheduledTick(pos, this)) level.scheduleTick(pos, this, PERIOD);
+	}
+
+	/** Mined, it comes along whole. Crouching, one breaks it for good, and only what it held is left. */
+	@Override
+	public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
+		if (!player.isShiftKeyDown()) {
+			super.playerDestroy(level, player, pos, state, entity, tool);
+			return;
+		}
+		Vec3 at = Vec3.atCenterOf(pos);
+		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 120, 0.2, 0.2, 0.2, 0.6);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 60, 0.3, 0.3, 0.3, 0.4);
+		level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.6f);
+		popResource(level, pos, new ItemStack(Phase2Items.SPACE_STONE));
 	}
 
 	@Override

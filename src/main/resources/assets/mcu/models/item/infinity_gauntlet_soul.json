@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "mcu:item/infinity_gauntlet_soul"
+ }
+}

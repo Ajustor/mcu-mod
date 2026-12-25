@@ -699,8 +699,8 @@ class HeroScenes {
 		});
 	}
 
-	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK};
-	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith"};
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED)};
+	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base"};
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {
@@ -754,8 +754,8 @@ class HeroScenes {
 			return n;
 		});
 		// Ruins are too rare to be met in a few chunks: asked for as /locate does, then looked at.
-		Block[] marks = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK};
-		String[] ruins = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith"};
+		Block[] marks = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED)};
+		String[] ruins = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base"};
 		for (int i = 0; i < ruins.length; i++) {
 			var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(ruins[i]));
 			Block mark = marks[i];

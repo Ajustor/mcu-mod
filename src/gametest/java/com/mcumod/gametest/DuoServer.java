@@ -105,6 +105,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			return;
 		}
+		if (path.equals("gauntlet")) {
+			p.setItemInHand(InteractionHand.MAIN_HAND, com.mcumod.phases.phase2.stone.InfinityGauntletItem.complete());
+			return;
+		}
+		if (path.equals("vision")) {
+			com.mcumod.phases.phase2.synth.SynthMind.enter(p, com.mcumod.phases.phase2.synth.Synthezoid.create(p.level(), 1, p.position().add(1.5, 0, 0), 180f, p));
+			return;
+		}
 		if (path.equals("stormbreaker")) {
 			HeroPowers.grantPath(p, "thor");
 			HeroScenes.maxOut(p, "thor");

@@ -51,6 +51,10 @@ public final class HeroPowers {
 
 	/** Says why when a power cannot be had: ask before anything is used up. */
 	public static boolean refuses(Player player, String path) {
+		if (SyntheticBody.is(player) && !SyntheticBody.LEARNT.contains(path) && !has(player, path)) {
+			if (player instanceof ServerPlayer server) server.sendOverlayMessage(Component.translatable("message.mcu.synth_refuses").withStyle(ChatFormatting.RED));
+			return true;
+		}
 		String other = against(player, path);
 		if (other == null) return false;
 		if (player instanceof ServerPlayer server) server.sendOverlayMessage(conflict(path, other));

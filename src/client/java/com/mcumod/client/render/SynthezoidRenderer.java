@@ -1,0 +1,130 @@
+package com.mcumod.client.render;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.fx.BeamRenderer;
+import com.mcumod.client.light.DynamicLights;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.synth.Synthezoid;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.function.ToIntFunction;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+
+/** Vision, Ultron and his drones; also their looks on a player whose mind is in one of them (tools/gen_synth.py). */
+public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, SynthezoidRenderer.State, HumanoidModel<SynthezoidRenderer.State>> {
+
+	private static final Identifier[] SKINS = {null, McuMod.id("textures/entity/synth/vision.png"), McuMod.id("textures/entity/synth/ultron.png"),
+			McuMod.id("textures/entity/synth/drone.png")};
+	private static final Identifier CAPE_TEXTURE = McuMod.id("textures/entity/synth/cape.png");
+	private static final ModelLayerLocation BODY = new ModelLayerLocation(McuMod.id("synthezoid"), "main");
+	private static final ModelLayerLocation CAPE = new ModelLayerLocation(McuMod.id("synthezoid"), "cape");
+	public static final int MIND = 0xFFD23F, RED = 0xFF3030;
+
+	public static final class State extends HumanoidRenderState {
+		private int kind = SyntheticBody.VISION;
+	}
+
+	public static Identifier skin(int kind) {
+		return SKINS[Mth.clamp(kind, 1, SKINS.length - 1)];
+	}
+
+	/** Nothing but the cape, following the body it hangs from. */
+	private static final class CapeModel extends HumanoidModel<HumanoidRenderState> {
+		private final ModelPart cape;
+
+		CapeModel(ModelPart root) {
+			super(root);
+			cape = body.getChild("cape");
+		}
+
+		static LayerDefinition layer() {
+			MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0f);
+			PartDefinition root = mesh.getRoot();
+			root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO).addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+			PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
+			body.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(0, 0).addBox(-6, 0, 0, 12, 21, 1), PartPose.offsetAndRotation(0, 0.1f, 2.15f, 0.08f, 0, 0));
+			for (String limb : new String[]{"right_arm", "left_arm", "right_leg", "left_leg"}) root.addOrReplaceChild(limb, CubeListBuilder.create(), PartPose.ZERO);
+			return LayerDefinition.create(mesh, 32, 32);
+		}
+
+		@Override
+		public void setupAnim(HumanoidRenderState state) {
+			super.setupAnim(state);
+			cape.xRot += Math.min(1f, state.walkAnimationSpeed) * 0.6f + Mth.sin(state.ageInTicks * 0.07f) * 0.04f;
+		}
+	}
+
+	/** The golden cape of Vision, on him or on whoever took his body. */
+	public static final class Cape<S extends HumanoidRenderState, M extends HumanoidModel<? super S>> extends RenderLayer<S, M> {
+		private final CapeModel model;
+		private final ToIntFunction<S> kind;
+
+		public Cape(RenderLayerParent<S, M> parent, EntityRendererProvider.Context context, ToIntFunction<S> kind) {
+			super(parent);
+			this.model = new CapeModel(context.bakeLayer(CAPE));
+			this.kind = kind;
+		}
+
+		@Override
+		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+			if (state.isInvisible || McuRenderData.isGhost(state) || kind.applyAsInt(state) != SyntheticBody.VISION || !state.chestEquipment.isEmpty()) return;
+			collector.submitModel(model, state, pose, RenderTypes.entityCutout(CAPE_TEXTURE), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		}
+	}
+
+	public SynthezoidRenderer(EntityRendererProvider.Context context) {
+		super(context, new HumanoidModel<>(context.bakeLayer(BODY)), 0.5f);
+		addLayer(new Cape<>(this, context, state -> state.kind));
+	}
+
+	public static void register() {
+		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0f), 64, 64));
+		ModelLayerRegistry.registerModelLayer(CAPE, CapeModel::layer);
+		EntityRendererRegistry.register(Phase2Entities.SYNTHEZOID, SynthezoidRenderer::new);
+		Synthezoid.beam = (synth, end) -> {
+			// Vision fires from his forehead, Ultron's drones from the palm.
+			boolean vision = synth.kind() == SyntheticBody.VISION;
+			var from = synth.getEyePosition().add(synth.getViewVector(1f).scale(0.35)).add(0, vision ? 0.18 : -0.5, 0);
+			BeamRenderer.add(from, end, vision ? MIND : RED, vision ? 0.13f : 0.09f, 7);
+			DynamicLights.flash(from, 11, 5);
+			DynamicLights.flash(end, 12, 6);
+		};
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(Synthezoid synth, State state, float partialTick) {
+		super.extractRenderState(synth, state, partialTick);
+		state.kind = synth.kind();
+		state.setData(McuRenderData.GHOST, synth.isPhasing());
+	}
+
+	@Override
+	public Identifier getTextureLocation(State state) {
+		return skin(state.kind);
+	}
+}

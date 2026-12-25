@@ -1,0 +1,111 @@
+package com.mcumod.phases.phase2.stone;
+
+import com.mcumod.phases.phase2.item.Phase2Items;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.Level;
+
+/**
+ * Forged in the light of a star to hold the six stones. Crouch and use it to set one that is carried; in the inventory, right
+ * click it with a stone to set it, with nothing to take out the one in use.
+ */
+public class InfinityGauntletItem extends Item {
+
+	public InfinityGauntletItem(Properties properties) {
+		super(properties);
+	}
+
+	public static GauntletStones stones(ItemStack stack) {
+		return stack.getOrDefault(Phase2Items.GAUNTLET_STONES, GauntletStones.EMPTY);
+	}
+
+	public static ItemStack put(ItemStack stack, GauntletStones stones) {
+		stack.set(Phase2Items.GAUNTLET_STONES, stones);
+		// What the model shows, one flag per stone.
+		List<Boolean> shown = new ArrayList<>();
+		for (int i = 0; i < GauntletStones.STONES; i++) shown.add(stones.has(i));
+		stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), shown, List.of(), List.of()));
+		return stack;
+	}
+
+	public static ItemStack complete() {
+		return put(new ItemStack(Phase2Items.INFINITY_GAUNTLET), new GauntletStones(GauntletStones.ALL, 0));
+	}
+
+	/** The gauntlet somebody wears on either hand, or nothing. Both sides. */
+	public static ItemStack worn(Player player) {
+		if (player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getMainHandItem();
+		return player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET) ? player.getOffhandItem() : ItemStack.EMPTY;
+	}
+
+	public static boolean wears(Player player, InfinityStone stone) {
+		ItemStack worn = worn(player);
+		return !worn.isEmpty() && stones(worn).has(stone.ordinal());
+	}
+
+	/** The one whose powers answer the keys, or null. */
+	public static InfinityStone selected(Player player) {
+		ItemStack worn = worn(player);
+		GauntletStones stones = worn.isEmpty() ? GauntletStones.EMPTY : stones(worn);
+		return stones.isEmpty() ? null : InfinityStone.values()[stones.selected()];
+	}
+
+	private static InfinityStone stoneOf(ItemStack stack) {
+		for (InfinityStone stone : InfinityStone.values()) if (stack.is(stone.bare())) return stone;
+		return null;
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (!player.isShiftKeyDown()) return InteractionResult.PASS;
+		if (!(player instanceof ServerPlayer bearer)) return InteractionResult.SUCCESS;
+		ItemStack gauntlet = player.getItemInHand(hand);
+		GauntletStones stones = stones(gauntlet);
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			ItemStack carried = player.getInventory().getItem(i);
+			InfinityStone stone = stoneOf(carried);
+			if (stone == null || stones.has(stone.ordinal())) continue;
+			bearer.sendOverlayMessage(Component.translatable("message.mcu.gauntlet_set", carried.getHoverName(), Integer.bitCount(stones.set()) + 1));
+			carried.shrink(1);
+			put(gauntlet, stones.with(stone.ordinal()));
+			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.7f);
+			level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.6f);
+			return InteractionResult.SUCCESS_SERVER;
+		}
+		bearer.sendOverlayMessage(Component.translatable("message.mcu.gauntlet_none"));
+		return InteractionResult.FAIL;
+	}
+
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack gauntlet, ItemStack carried, Slot slot, ClickAction action, Player player, SlotAccess cursor) {
+		if (action != ClickAction.SECONDARY || !slot.allowModification(player)) return false;
+		GauntletStones stones = stones(gauntlet);
+		if (carried.isEmpty()) {
+			if (stones.isEmpty()) return false;
+			cursor.set(new ItemStack(InfinityStone.values()[stones.selected()].bare()));
+			put(gauntlet, stones.without(stones.selected()));
+			player.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 0.7f);
+			return true;
+		}
+		InfinityStone stone = stoneOf(carried);
+		if (stone == null || stones.has(stone.ordinal())) return false;
+		carried.shrink(1);
+		put(gauntlet, stones.with(stone.ordinal()));
+		player.playSound(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f, 1.2f);
+		return true;
+	}
+}

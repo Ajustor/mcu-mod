@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:space_vessel"
+  ],
+  "result": {
+    "id": "mcu:space_stone"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:regeneration_cradle",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:vibranium_body"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.vibranium_body.description"
+    },
+    "icon": {
+      "id": "mcu:vibranium_body"
+    },
+    "title": {
+      "translate": "advancements.mcu.vibranium_body.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

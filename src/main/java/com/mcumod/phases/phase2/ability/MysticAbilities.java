@@ -198,7 +198,7 @@ public final class MysticAbilities {
 	 * Hold to draw the circle. Opens towards what one looks at, or towards the mark while crouching. Looking at one's feet
 	 * or straight up, the ring lies flat there and always leads to the mark.
 	 */
-	private static final class Portal extends PlayerAbility.Channeled {
+	static class Portal extends PlayerAbility.Channeled {
 		/** Time left to the far end to load once the gesture is complete. */
 		private static final int PATIENCE = 200;
 		/** Chosen when the gesture started: standing up or walking meanwhile changes nothing. */
@@ -208,7 +208,21 @@ public final class MysticAbilities {
 		}
 
 		Portal() {
-			super(PORTAL, PATH, mana(60f, 60), mana(0f, 0), 18, 18 + PATIENCE);
+			this(PORTAL, PATH, mana(60f, 60));
+		}
+
+		Portal(AbilityId id, String path, AbilityCost cost) {
+			super(id, path, cost, AbilityCost.FREE, 18, 18 + PATIENCE);
+		}
+
+		/** Mana on top of the portal's own. */
+		protected float distanceCost(ServerPlayer player, ServerLevel level, PortalMark mark) {
+			return PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place());
+		}
+
+		/** Blue smoke instead of sparks. */
+		protected boolean smoke() {
+			return false;
 		}
 
 		@Override
@@ -239,8 +253,8 @@ public final class MysticAbilities {
 				player.sendOverlayMessage(Component.translatable("message.mcu.no_mark"));
 				return false;
 			}
-			if (!PortalPlaces.canPay(player, ctx.caster().adjustCost(this, cost()).amount()
-					+ PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
+			float far = distanceCost(player, level, mark);
+			if (far > 0 && !PortalPlaces.canPay(player, ctx.caster().adjustCost(this, cost()).amount() + far)) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
 				return false;
 			}
@@ -268,7 +282,7 @@ public final class MysticAbilities {
 				}
 				exit = tilt == Tilt.UPRIGHT ? arrive(there, mark) : PortalPlaces.flatExit(there, mark, tilt.opposite());
 				// The distance is only paid once the way is open: letting go early costs no more than an ordinary portal.
-				if (exit != null && !PortalPlaces.pay(player, PortalPlaces.distanceCost(level.dimension(), player.blockPosition(), mark.place()))) {
+				if (exit != null && !PortalPlaces.pay(player, distanceCost(player, level, mark))) {
 					player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
 					exit = null;
 				}
@@ -279,8 +293,8 @@ public final class MysticAbilities {
 					: PortalPlaces.flatEntry(player, level, tilt);
 			PortalPlaces.used(player);
 			PortalPlaces.opened(player);
-			SlingPortal.open(player.getUUID(), entry, exit);
-			level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1f, 0.7f);
+			SlingPortal.open(player.getUUID(), entry, exit, smoke());
+			level.playSound(null, player.blockPosition(), smoke() ? SoundEvents.PORTAL_TRAVEL : SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, smoke() ? 0.35f : 1f, smoke() ? 1.6f : 0.7f);
 			return false;
 		}
 
@@ -291,7 +305,7 @@ public final class MysticAbilities {
 			ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
 				remote.remove(player.getUUID());
 				player.sendOverlayMessage(Component.translatable("message.mcu.portal_hold"));
-				if (!player.isCreative()) ctx.caster().setResources(ctx.caster().resources().add(ResourceType.MYSTIC_MANA, ctx.caster().adjustCost(this, cost()).amount()));
+				if (!player.isCreative()) ctx.caster().setResources(ctx.caster().resources().add(cost().resource(), ctx.caster().adjustCost(this, cost()).amount()));
 			});
 		}
 
@@ -379,12 +393,16 @@ public final class MysticAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			FrozenZones.add(level.getServer(), new ProjectionZone(UUID.randomUUID(), player.getUUID(),
-					level.dimension().identifier().toString(), player.position(), TIME_RADIUS,
-					level.getServer().overworld().getGameTime() + TIME_TICKS));
-			level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.6f);
+			stopTime(player, level);
 			return true;
 		}
+	}
+
+	static void stopTime(ServerPlayer player, ServerLevel level) {
+		FrozenZones.add(level.getServer(), new ProjectionZone(UUID.randomUUID(), player.getUUID(),
+				level.dimension().identifier().toString(), player.position(), TIME_RADIUS,
+				level.getServer().overworld().getGameTime() + TIME_TICKS));
+		level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.6f);
 	}
 
 	/** Combo mandala → bolt: the shield bursts outwards. */

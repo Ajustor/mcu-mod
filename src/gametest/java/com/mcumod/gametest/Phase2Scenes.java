@@ -1099,6 +1099,10 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 63.5, 125, 5);
 		ctx.waitTicks(50);
 		shot("31b_mark43_sentry");
+		// It does nothing until its plates are shut again.
+		int waited = 50;
+		for (; waited < 200 && sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> e.getHealth() < e.getMaxHealth()).isEmpty() && !s.overworld().getEntities(EntityTypes.HUSK, e -> true).isEmpty()); waited += 5) ctx.waitTicks(5);
+		McuMod.LOGGER.info("[check] the sentry took {} ticks", waited);
 		check("sentry shoots monsters", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> e.getHealth() >= e.getMaxHealth()).isEmpty()));
 		command("kill @e[type=minecraft:husk]");
 		command("execute as @a at @s run tp @s ~12 ~ ~");

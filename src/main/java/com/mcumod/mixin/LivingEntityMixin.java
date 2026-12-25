@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
+import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.world.phys.Vec3;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.WallCrawl;
@@ -27,6 +28,12 @@ public abstract class LivingEntityMixin {
 	private void mcu$stealth(CallbackInfoReturnable<Boolean> cir) {
 		if (((LivingEntity) (Object) this).getAttachedOrElse(McuAttachments.STEALTH, false)
 				|| SuitWeapons.isCovered((LivingEntity) (Object) this)) cir.setReturnValue(false);
+	}
+
+	/** The Mind Stone decides whom they hate. */
+	@Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
+	private void mcu$sway(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
+		if (!MindControl.mayAttack((LivingEntity) (Object) this, target)) cir.setReturnValue(false);
 	}
 
 	/** Hands that stick make a ladder of any wall. */

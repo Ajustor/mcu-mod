@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:infinity_gauntlet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.infinity_gauntlet.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:infinity_gauntlet"
+    },
+    "title": {
+      "translate": "advancements.mcu.infinity_gauntlet.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

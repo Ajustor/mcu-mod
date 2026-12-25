@@ -21,7 +21,7 @@ from sheets import SHEETS  # noqa: E402
 
 TEX = HERE.parent / "src/main/resources/assets/mcu/textures"
 PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#22331A", "mystic": "#38230F",
-         "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244"}
+         "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244", "stone": "#241C2E", "vision": "#34141E", "ultron": "#262A30"}
 SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
 PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1, ("gui/ability", "nano_switch"): 1,

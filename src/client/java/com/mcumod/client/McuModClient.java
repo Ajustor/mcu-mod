@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.client.render.ArcReactorLayer;
 import com.mcumod.client.render.CloakLayer;
+import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.client.render.HulkLayer;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.client.render.ArmorGantryRenderer;
@@ -25,7 +27,9 @@ import com.mcumod.phases.phase1.item.Phase1Suits;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 /** Client entrypoint: rendering, HUD, input, FX. No gameplay state lives here. */
 public final class McuModClient implements ClientModInitializer {
@@ -39,6 +43,7 @@ public final class McuModClient implements ClientModInitializer {
 				helper.register(new ArcReactorLayer(avatar));
 				helper.register(new HulkLayer(avatar, context));
 				helper.register(new CloakLayer(avatar));
+				helper.register(new SynthezoidRenderer.Cape<AvatarRenderState, PlayerModel>(avatar, context, state -> state.getDataOrDefault(McuRenderData.SYNTHETIC, 0)));
 			}
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);

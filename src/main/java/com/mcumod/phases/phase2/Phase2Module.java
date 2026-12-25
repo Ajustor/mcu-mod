@@ -8,6 +8,10 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.phase.ModPhase;
 import com.mcumod.core.phase.PhaseModule;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.phase2.synth.SynthMind;
+import com.mcumod.phases.phase2.synth.Synthezoid;
 import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -24,8 +28,11 @@ import com.mcumod.phases.phase2.entity.SuitCarrier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.DarkMonolithFeature;
+import com.mcumod.phases.phase2.world.HydraBaseFeature;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase2.world.MoragVaultFeature;
 import com.mcumod.phases.phase2.world.SanctumFeature;
@@ -61,12 +68,18 @@ public final class Phase2Module implements PhaseModule {
 		Phase2Abilities.register();
 		MirrorDimension.register();
 		structures();
+		CradleBlock.register();
+		SynthMind.register();
+		HoverFlight.addSource(new HoverFlight.Source(SyntheticBody::is, ResourceType.STAMINA, 0f));
 
 		HoverFlight.addSource(new HoverFlight.Source(player -> HeroPowers.has(player, MysticAbilities.PATH)
 				&& (player.getItemBySlot(EquipmentSlot.CHEST).is(cloak()) || Gear.wears(player, cloak())),
 				ResourceType.MYSTIC_MANA, 1.1f));
 		ServerLifecycleEvents.SERVER_STOPPED.register(SlingPortal::clear);
-		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> SuitCarrier.followOwner(player, from));
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
+			SuitCarrier.followOwner(player, from);
+			Synthezoid.followOwner(player, from);
+		});
 		PortalSight.register();
 		PortalWorlds.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -76,6 +89,8 @@ public final class Phase2Module implements PhaseModule {
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
 			out.accept(new ItemStack(Phase2Items.MARK_5_CASE), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+			for (Item other : new Item[]{Phase2Items.LOKI_SCEPTER, Phase2Items.CRADLE_ITEM, Phase2Items.INFINITY_GAUNTLET}) out.accept(new ItemStack(other), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+			out.accept(InfinityGauntletItem.complete(), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 			Phase2Items.all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 		});
 	}
@@ -99,6 +114,8 @@ public final class Phase2Module implements PhaseModule {
 		}
 		AgentAbilities.update(player, Phase1SuitRules.PERIOD);
 		StoneAbilities.update(player, Phase1SuitRules.PERIOD);
+		GauntletAbilities.update(player);
+		SynthMind.update(player);
 		MirrorDimension.update(player);
 	}
 
@@ -106,6 +123,7 @@ public final class Phase2Module implements PhaseModule {
 		type("sanctum", SanctumFeature.CODEC);
 		type("morag_vault", MoragVaultFeature.CODEC);
 		type("dark_monolith", DarkMonolithFeature.CODEC);
+		type("hydra_base", HydraBaseFeature.CODEC);
 	}
 
 	private static void type(String name, MapCodec<? extends Feature> codec) {

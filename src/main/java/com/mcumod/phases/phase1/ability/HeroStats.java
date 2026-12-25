@@ -2,6 +2,7 @@ package com.mcumod.phases.phase1.ability;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.SyntheticBody;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class HeroStats {
 
 	private static final Identifier SOLDIER = McuMod.id("super_soldier");
+	private static final Identifier SYNTHETIC = McuMod.id("synthetic_body");
 	private static final Identifier HULK = McuMod.id("hulk");
 	private static final Identifier ASGARD = McuMod.id("asgardian_might");
 
@@ -48,6 +50,11 @@ public final class HeroStats {
 		set(player, Attributes.STEP_HEIGHT, HULK, hulk, 0.6, Operation.ADD_VALUE);
 		set(player, Attributes.BLOCK_BREAK_SPEED, HULK, hulk, 6, Operation.ADD_VALUE);
 		set(player, Attributes.ENTITY_INTERACTION_RANGE, HULK, hulk, 1, Operation.ADD_VALUE);
+		boolean synthetic = SyntheticBody.is(player);
+		set(player, Attributes.MAX_HEALTH, SYNTHETIC, synthetic, 30, Operation.ADD_VALUE);
+		set(player, Attributes.ARMOR, SYNTHETIC, synthetic, 16, Operation.ADD_VALUE);
+		set(player, Attributes.ATTACK_DAMAGE, SYNTHETIC, synthetic, 7, Operation.ADD_VALUE);
+		set(player, Attributes.KNOCKBACK_RESISTANCE, SYNTHETIC, synthetic, 0.7, Operation.ADD_VALUE);
 		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
 	}
 

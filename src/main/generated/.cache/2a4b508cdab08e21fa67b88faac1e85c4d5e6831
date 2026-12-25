@@ -1,6 +1,7 @@
 // 26.3	-999999999-01-01T00:00:00	MCU Chronological Mod/Tags for minecraft:block
 b1a069129b6ee9ce4316d50af6f505f5960cf926 data/minecraft/tags/block/leaves.json
 2a6dfee710616048b69905b46e6afb5378a0f4d1 data/minecraft/tags/block/mineable/axe.json
-c20993ab62a7d9069084f1db23925e3684324067 data/minecraft/tags/block/mineable/pickaxe.json
+59588ff3d7faf7db33c3f518cf03d56d37e29169 data/minecraft/tags/block/mineable/pickaxe.json
+3a49fdcb50e15a9c2b5bbed2e1d6bdd9e1de5e26 data/minecraft/tags/block/mineable/shovel.json
 d21e4c68d2cf112370f5bd7b5cdffc9a83033b4b data/minecraft/tags/block/needs_diamond_tool.json
 40cd710b4615d3a0f89bf6d85b6588713ea31571 data/minecraft/tags/block/needs_iron_tool.json

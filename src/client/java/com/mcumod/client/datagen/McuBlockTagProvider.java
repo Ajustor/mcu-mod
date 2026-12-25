@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import java.util.concurrent.CompletableFuture;
@@ -27,8 +28,10 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 			builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(ore));
 			builder(ore == Phase1Blocks.VIBRANIUM_ORE || ore == Phase1Blocks.URU_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
 		}
-		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(McuVillagers.STARK_ENGINEER.block()));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(com.mcumod.phases.phase2.item.Phase2Items.CRADLE)).add(key(McuVillagers.STARK_ENGINEER.block()));
 		for (Block block : AsgardBlocks.all()) builder(block == AsgardBlocks.LEAVES ? BlockTags.LEAVES : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
+		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}

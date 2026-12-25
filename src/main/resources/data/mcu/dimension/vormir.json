@@ -1,0 +1,18 @@
+{
+ "type": "mcu:vormir",
+ "generator": {
+  "type": "mcu:vormir",
+  "settings": {
+   "biome": "mcu:vormir",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

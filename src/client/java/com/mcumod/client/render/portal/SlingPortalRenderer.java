@@ -28,6 +28,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 
 	private static final Identifier SWIRL = McuMod.id("textures/entity/portal_swirl.png");
 	private static final RenderType RING = RenderTypes.eyes(McuMod.id("textures/entity/portal_ring.png"));
+	private static final RenderType SMOKE = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/portal_smoke.png"));
 	private static final int SEGMENTS = 40;
 	private static final int AMBER = 0xFFB12E, PALE = 0xFFE3A0;
 
@@ -43,6 +44,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 		float ring;
 		float iris;
 		int portalId;
+		boolean smoke;
 	}
 
 	@Override
@@ -56,6 +58,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 		state.frame = portal.frame();
 		state.center = state.frame.center().subtract(portal.position());
 		state.portalId = portal.getId();
+		state.smoke = portal.isSmoke();
 		state.view = PortalView.of(portal).orElse(null);
 		PortalOpening opening = PortalOpening.of(portal);
 		state.ring = opening.ring();
@@ -82,6 +85,11 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 			disc(collector, pose, RenderTypes.eyes(texture), center.add(normal.scale(0.01)), right, up, radius, state.iris, spin);
 		}
 		float age = state.ageInTicks;
+		if (state.smoke) {
+			smoke(state, pose, collector, center, normal, age);
+			super.submit(state, pose, collector, camera);
+			return;
+		}
 		// The texture leaves a margin around the ring for the sparks: its circle sits at 78 % of the half side.
 		double size = SlingPortal.RADIUS / 0.78;
 		for (int side = -1; side <= 1; side += 2) {
@@ -102,6 +110,19 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 			}
 		}
 		super.submit(state, pose, collector, camera);
+	}
+
+	/** The Space Stone tears a hole: dark blue smoke rolling around its edge, brighter inside. It gathers, then opens. */
+	private static void smoke(State state, PoseStack pose, SubmitNodeCollector collector, Vec3 center, Vec3 normal, float age) {
+		double grown = SlingPortal.RADIUS / 0.7 * (0.25 + 0.75 * Math.min(1, state.ring) * (state.ring < 1 ? 0.8 : 0.8 + 0.2 * state.iris));
+		int[] colors = {0x14246E, 0x2456D8, 0x6FB8FF};
+		for (int side = -1; side <= 1; side += 2) for (int i = 0; i < colors.length; i++) {
+			double breath = 1 + 0.04 * Math.sin(age * 0.11 + i * 2.1);
+			RuneDisc.submit(collector.order(1 + i), pose, SMOKE, center.add(normal.scale(side * (0.03 + 0.05 * i))), normal, grown * breath * (1.14 - 0.11 * i),
+					(i % 2 == 0 ? 1 : -1) * age * (0.02 + 0.016 * i), RuneDisc.argb(colors[i], 0.95f - 0.12f * i));
+		}
+		// Before there is a way through, the hole is only a bright spot.
+		if (state.iris < 1) RuneDisc.submit(collector.order(4), pose, RING, center.add(normal.scale(0.12)), normal, grown * (0.2 + 0.7 * state.iris), age * 0.4, RuneDisc.argb(0xA8DCFF, 1f - state.iris * 0.8f));
 	}
 
 	/** The part of the ring drawn so far, sparks included. */

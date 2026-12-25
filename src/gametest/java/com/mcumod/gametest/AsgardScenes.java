@@ -537,6 +537,12 @@ final class AsgardScenes extends HeroScenes {
 		holdHandle(210);
 		check("and Mjolnir", until(60, () -> standing(Phase1Items.MJOLNIR) == 1));
 		ctx.getInput().releaseKey(options -> options.keyUse);
+		pour(Phase3Items.URU_INGOT, 5);
+		pour(net.minecraft.world.item.Items.GOLD_BLOCK, 2);
+		holdHandle(210);
+		check("and the Infinity Gauntlet", until(60, () -> test(p -> p.getInventory().countItem(com.mcumod.phases.phase2.item.Phase2Items.INFINITY_GAUNTLET)
+				+ p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(com.mcumod.phases.phase2.item.Phase2Items.INFINITY_GAUNTLET)).size() == 1)));
+		ctx.getInput().releaseKey(options -> options.keyUse);
 		command("gamemode survival @a");
 
 		command("execute in mcu:nidavellir run tp @a 60 60 0");

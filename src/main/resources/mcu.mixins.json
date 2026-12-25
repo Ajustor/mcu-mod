@@ -8,6 +8,7 @@
 		"EquippableMixin",
 		"ItemEntityMixin",
 		"LivingEntityMixin",
+		"MobMixin",
 		"PlayerMixin",
 		"ServerLevelMixin",
 		"LevelChunkMixin",

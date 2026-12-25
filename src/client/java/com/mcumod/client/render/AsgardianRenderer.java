@@ -62,10 +62,10 @@ public class AsgardianRenderer extends HumanoidMobRenderer<Asgardian, AsgardianR
 		@Override
 		public void setupAnim(State state) {
 			super.setupAnim(state);
-			hat.visible = state.role == Asgardian.Role.GUARD || state.role == Asgardian.Role.HEIMDALL;
+			hat.visible = state.role != Asgardian.Role.CITIZEN && state.role != Asgardian.Role.SMITH && state.role != Asgardian.Role.EITRI;
 			wings.visible = state.role == Asgardian.Role.GUARD;
 			horns.visible = state.role == Asgardian.Role.HEIMDALL;
-			robe.visible = state.role == Asgardian.Role.CITIZEN;
+			robe.visible = state.role == Asgardian.Role.CITIZEN || state.role == Asgardian.Role.KEEPER;
 			cape.visible = state.role != Asgardian.Role.SMITH && state.role != Asgardian.Role.EITRI;
 			float stride = Math.min(1f, state.walkAnimationSpeed);
 			cape.xRot += stride * 0.55f + Mth.sin(state.ageInTicks * 0.06f) * 0.03f;

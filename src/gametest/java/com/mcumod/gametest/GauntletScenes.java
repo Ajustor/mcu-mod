@@ -1,0 +1,274 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.phase2.synth.Synthezoid;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** The Infinity Gauntlet: setting the stones, both powers of each, and the snap. */
+final class GauntletScenes extends HeroScenes {
+
+	private static final int R = InputConstants.KEY_R, KG = InputConstants.KEY_G, V = InputConstants.KEY_V, Z = InputConstants.KEY_Z;
+
+	GauntletScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int ground) {
+		super(ctx, sp, ground);
+	}
+
+	void play() {
+		command("gamerule spawn_mobs false");
+		command("gamerule advance_time false");
+		command("gamerule send_command_feedback false");
+		command("time set midnight");
+		command("gamemode survival @a");
+		setting();
+		powers();
+		snap();
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private void wear(InfinityStone selected) {
+		server(p -> {
+			reset(p);
+			p.setItemInHand(InteractionHand.MAIN_HAND, InfinityGauntletItem.put(new ItemStack(Phase2Items.INFINITY_GAUNTLET), new GauntletStones(GauntletStones.ALL, selected.ordinal())));
+		});
+		refill();
+		calm();
+		ctx.waitTicks(5);
+	}
+
+	/** Nothing left of the strain of the power before. */
+	private void calm() {
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(StoneAbilities.OVERLOAD, -100f)));
+	}
+
+	private float strain() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(StoneAbilities.OVERLOAD));
+	}
+
+	private int count(EntityType<?> type) {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (ServerLevel level : s.getAllLevels()) n += level.getEntities(type, e -> e.isAlive()).size();
+			return n;
+		});
+	}
+
+	private int set() {
+		return sp.getServer().computeOnServer(s -> InfinityGauntletItem.stones(s.getPlayerList().getPlayers().getFirst().getMainHandItem()).set());
+	}
+
+	private void crouchUse() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(2);
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(5);
+	}
+
+	private void setting() {
+		server(p -> {
+			reset(p);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.INFINITY_GAUNTLET));
+		});
+		view(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(10);
+		shot("g1_empty");
+		tap(R, 3);
+		check("empty, it does nothing", strain() == 0);
+		int expected = 0;
+		for (InfinityStone stone : InfinityStone.values()) {
+			server(p -> p.getInventory().setItem(4, new ItemStack(stone.bare())));
+			crouchUse();
+			expected |= 1 << stone.ordinal();
+			check(stone + " set", set() == expected && test(p -> !InfinityStone.carriesBare(p) && InfinityGauntletItem.selected(p) == stone));
+			if (stone == InfinityStone.REALITY) shot("g2_half");
+			calm();
+		}
+		shot("g3_complete");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		ctx.waitTicks(4);
+		shot("g4_on_the_hand");
+		float before = strain();
+		ctx.waitTicks(60);
+		check("held in it, the stones no longer burn", strain() <= before && test(p -> p.getHealth() >= p.getMaxHealth()));
+		server(p -> p.getInventory().setItem(3, new ItemStack(Phase2Items.INFINITY_GAUNTLET)));
+		ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		ctx.waitTicks(5);
+		shot("g5_inventory");
+		ctx.runOnClient(mc -> mc.player.closeContainer());
+		// Right click on it in the inventory, with nothing on the cursor, as the screen does it.
+		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, 36, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player));
+		ctx.waitTicks(3);
+		check("the one in use comes out in the inventory", set() == (GauntletStones.ALL & ~(1 << InfinityStone.SOUL.ordinal())) && test(p -> p.inventoryMenu.getCarried().is(Phase2Items.SOUL_STONE)));
+		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, 36, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player));
+		ctx.waitTicks(3);
+		check("and goes back in", set() == GauntletStones.ALL && test(p -> p.inventoryMenu.getCarried().isEmpty()));
+	}
+
+	private void husk(double x, double z, String more) {
+		command("summon minecraft:husk " + x + " " + y + " " + z + " {PersistenceRequired:1b" + more + "}");
+	}
+
+	private void sweep() {
+		command("kill @e[type=!player]");
+		ctx.waitTicks(3);
+		command("kill @e[type=item]");
+	}
+
+	private void powers() {
+		wear(InfinityStone.SPACE);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		tap(V, 4);
+		check("V: the next stone", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.MIND));
+
+		// Mind
+		for (int i = 0; i < 4; i++) husk(56.5 + i * 2.5, -7.5, "");
+		ctx.waitTicks(3);
+		tap(KG, 4);
+		shot("g6_mind_storm");
+		check("Mind: they all obey", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> MindControl.masterOf(h) != null).size()) == 4);
+		sweep();
+
+		wear(InfinityStone.REALITY);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		for (int i = 0; i < 3; i++) husk(58.5 + i * 2, -7.5, ",NoAI:1b");
+		command("summon minecraft:arrow 60.5 " + (y + 3) + " -5.5 {NoGravity:1b,Motion:[0.0,0.0,0.01]}");
+		ctx.waitTicks(3);
+		tap(KG, 5);
+		check("Reality: no monster left, no arrow", count(EntityTypes.HUSK) == 0 && count(EntityTypes.ARROW) == 0);
+		check("three animals instead", sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.animal.Animal.class), a -> true).size()) == 3);
+		shot("g7_reality");
+		sweep();
+
+		wear(InfinityStone.POWER);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:stone");
+		command("fill 57 " + y + " -16 64 " + (y + 6) + " -16 minecraft:obsidian");
+		husk(60.5, -6.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(KG);
+		ctx.waitTicks(30);
+		shot("g8_power_beam");
+		ctx.waitTicks(20);
+		ctx.getInput().releaseKey(KG);
+		ctx.waitTicks(3);
+		check("Power: nobody survives the beam", count(EntityTypes.HUSK) == 0);
+		check("it digs", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -11)).isAir()));
+		check("obsidian holds", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -16)).is(Blocks.OBSIDIAN)));
+		check("it strains the body (" + strain() + ")", strain() > 15);
+		command("fill 57 " + y + " -16 64 " + (y + 6) + " -10 minecraft:air");
+		sweep();
+
+		wear(InfinityStone.TIME);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		command("summon minecraft:cow 60.5 " + y + " -4.5 {NoAI:1b}");
+		ctx.waitTicks(50);
+		command("damage @p 9 minecraft:mob_attack");
+		command("tp @a 75.5 " + y + " 12.5 0 0");
+		command("tp @e[type=cow] 66.5 " + y + " 3.5");
+		ctx.waitTicks(20);
+		check("hurt and elsewhere", test(p -> p.getHealth() < p.getMaxHealth() - 3 && p.getX() > 70));
+		tap(KG, 4);
+		check("Time: back where one was, unhurt", test(p -> Math.abs(p.getX() - 60.5) < 1.5 && Math.abs(p.getZ() - 0.5) < 1.5 && p.getHealth() >= p.getMaxHealth() - 0.5));
+		check("the cow too", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, c -> c.distanceToSqr(60.5, y, -4.5) < 1).size()) == 1);
+		shot("g9_rewind");
+		sweep();
+
+		wear(InfinityStone.SOUL);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		server(p -> p.setHealth(8f));
+		husk(60.5, -6.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		tap(KG, 3);
+		shot("g10_soul");
+		check("Soul: it is torn out and obeys", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.entityTags().contains(GauntletAbilities.TORN) && MindControl.masterOf(h) != null).size()) == 1);
+		check("one heals", ownHealth() > 12);
+		check("it kills whom it came from", until(300, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.isAlive() && !h.entityTags().contains(GauntletAbilities.TORN)).isEmpty())));
+		command("kill @e[type=item]");
+		server(p -> p.level().getEntities(EntityTypes.HUSK, h -> true).forEach(h -> h.kill(p.level())));
+		ctx.waitTicks(25);
+		check("and leaves nothing behind", count(EntityTypes.HUSK) == 0 && count(EntityTypes.ITEM) == 0);
+		sweep();
+
+		// The jump last, it takes one away.
+		wear(InfinityStone.SPACE);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		tap(R, 5);
+		check("Space: the jump (z " + playerZ() + ")", playerZ() < -10);
+	}
+
+	private void snap() {
+		wear(InfinityStone.SPACE);
+		sweep();
+		view(CameraType.FIRST_PERSON, 180, 0);
+		for (int i = 0; i < 20; i++) command("summon minecraft:cow " + (50 + i) + ".5 " + y + " -" + (6 + i % 5) + ".5 {NoAI:1b}");
+		for (int i = 0; i < 20; i++) command("summon minecraft:husk " + (50 + i) + ".5 " + y + " -" + (13 + i % 5) + ".5 {NoAI:1b,PersistenceRequired:1b}");
+		server(p -> Synthezoid.create(p.level(), SyntheticBody.VISION, new Vec3(63.5, y, 40.5), 0, p).guard());
+		// Loaded in another world.
+		command("execute in minecraft:the_nether run forceload add 0 0");
+		ctx.waitTicks(60);
+		for (int i = 0; i < 10; i++) command("execute in minecraft:the_nether run summon minecraft:piglin " + (1 + i) + " 100 5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,IsImmuneToZombification:1b}");
+		ctx.waitTicks(10);
+		int cows = count(EntityTypes.COW), husks = count(EntityTypes.HUSK), piglins = count(EntityTypes.PIGLIN);
+		int living = sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (ServerLevel level : s.getAllLevels()) for (var e : level.getAllEntities()) if (e instanceof Mob mob && mob.isAlive() && !(e instanceof Synthezoid)) n++;
+			return n;
+		});
+		check("a crowd in two worlds (" + cows + ", " + husks + ", " + piglins + ", " + living + " in all)", cows == 20 && husks == 20 && piglins == 10);
+		calm();
+		ctx.getInput().holdKey(Z);
+		ctx.waitTicks(30);
+		ctx.getInput().releaseKey(Z);
+		ctx.waitTicks(40);
+		check("let go too early, nothing", count(EntityTypes.COW) == 20);
+		ctx.getInput().holdKey(Z);
+		ctx.waitTicks(45);
+		shot("g11_fingers_pressed");
+		ctx.waitTicks(17);
+		shot("g12_snap");
+		ctx.waitTicks(10);
+		ctx.getInput().releaseKey(Z);
+		ctx.waitTicks(35);
+		shot("g13_dust");
+		ctx.waitTicks(100);
+		int left = sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (ServerLevel level : s.getAllLevels()) for (var e : level.getAllEntities()) if (e instanceof Mob mob && mob.isAlive() && !(e instanceof Synthezoid)) n++;
+			return n;
+		});
+		check("half of them, exactly (" + living + " then " + left + ")", left == living - living / 2);
+		check("in both worlds, and of every kind (" + count(EntityTypes.COW) + ", " + count(EntityTypes.HUSK) + ", " + count(EntityTypes.PIGLIN) + ")",
+				count(EntityTypes.COW) < 20 && count(EntityTypes.HUSK) < 20 && count(EntityTypes.PIGLIN) < 10);
+		check("not twice in a row", test(p -> !p.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(GauntletAbilities.SNAP.toString(), p.level().getGameTime() + 6000)));
+		check("Vision is spared", count(Phase2Entities.SYNTHEZOID) == 1);
+		check("nothing falls to the ground", count(EntityTypes.ITEM) == 0);
+		check("the bearer barely survives (" + ownHealth() + ")", test(p -> p.isAlive() && p.getHealth() <= 4));
+		shot("g14_after");
+		command("execute in minecraft:the_nether run forceload remove all");
+	}
+}

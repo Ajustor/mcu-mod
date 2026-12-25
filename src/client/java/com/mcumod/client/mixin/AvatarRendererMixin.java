@@ -2,6 +2,9 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.SynthezoidRenderer;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.HeroProfile;
@@ -45,7 +48,8 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.BULK, bulk);
 		state.setData(McuRenderData.HULK, bulk >= HulkLayer.SKIN);
 		if (bulk > 0f && bulk < 1f) state.scale = 1f + HulkAbilities.SIZE * bulk; // smoother than what the server tells each tick
-		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity));
+		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity) || entity instanceof Player weightless && SynthAbilities.isWeightless(weightless));
+		state.setData(McuRenderData.SYNTHETIC, SyntheticBody.of(entity));
 		state.setData(McuRenderData.KINETIC, entity.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false));
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
@@ -89,12 +93,14 @@ public abstract class AvatarRendererMixin {
 			at = @At("HEAD"), cancellable = true)
 	private void mcu$hulkSkin(AvatarRenderState state, CallbackInfoReturnable<Identifier> cir) {
 		if (Boolean.TRUE.equals(state.getData(McuRenderData.HULK))) cir.setReturnValue(McuRenderData.HULK_SKIN);
+		else if (state.getDataOrDefault(McuRenderData.SYNTHETIC, 0) != 0) cir.setReturnValue(SynthezoidRenderer.skin(state.getData(McuRenderData.SYNTHETIC)));
 	}
 
 	/** First person: Hulk's fist. */
 	@ModifyVariable(method = "renderHand", at = @At("HEAD"), argsOnly = true)
 	private Identifier mcu$hulkFist(Identifier skin) {
 		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && SyntheticBody.is(player)) return SynthezoidRenderer.skin(SyntheticBody.of(player));
 		return player != null && mcu$isGreen(player) ? McuRenderData.HULK_SKIN : skin;
 	}
 

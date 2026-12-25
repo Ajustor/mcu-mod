@@ -1,0 +1,32 @@
+{
+ "attributes": {
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {}
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:white_ash"
+     },
+     "probability": 0.004
+    }
+   ],
+   "modifier": "append"
+  }
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#6b5a86",
+  "grass_color": "#6a5a6a",
+  "foliage_color": "#6a5a6a"
+ },
+ "features": [],
+ "has_precipitation": false,
+ "temperature": 0.5
+}

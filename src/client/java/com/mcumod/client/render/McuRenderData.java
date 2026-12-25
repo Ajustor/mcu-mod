@@ -17,6 +17,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Boolean> IRON_MAN = RenderStateDataKey.create(() -> "mcu:iron_man");
 	/** Player is currently the Hulk. */
 	public static final RenderStateDataKey<Boolean> HULK = RenderStateDataKey.create(() -> "mcu:hulk");
+	/** The synthetic body their mind is in, 0 for their own. */
+	public static final RenderStateDataKey<Integer> SYNTHETIC = RenderStateDataKey.create(() -> "mcu:synthetic");
 	/** How much of the Hulk they are, 0 to 1, while transforming too. */
 	public static final RenderStateDataKey<Float> BULK = RenderStateDataKey.create(() -> "mcu:bulk");
 	/** Seen from the Mirror Dimension, while they are in the real world. */

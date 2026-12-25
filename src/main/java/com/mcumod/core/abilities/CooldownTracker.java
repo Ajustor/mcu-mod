@@ -24,10 +24,11 @@ public record CooldownTracker(Map<String, Long> readyAt) {
 		return Math.max(0L, readyAt.getOrDefault(abilityId, 0L) - now);
 	}
 
+	/** Never shortens a rest already running: a channel may have set a longer one than its cost says. */
 	public CooldownTracker start(String abilityId, long now, int ticks) {
 		if (ticks <= 0) return this;
 		Map<String, Long> m = new HashMap<>(readyAt);
-		m.put(abilityId, now + ticks);
+		m.merge(abilityId, now + ticks, Math::max);
 		return new CooldownTracker(m);
 	}
 
