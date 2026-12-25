@@ -1,0 +1,145 @@
+"""Ability icons and items cut out of the drawn sheets of tools/drawn_icons, into 32x32 textures.
+
+    python gen_drawn_icons.py                 # writes every icon and item
+    python gen_drawn_icons.py --out DIR       # every candidate, elsewhere, to compare them
+
+The sheets were drawn by an image model, from the descriptions in drawn_icons/sheets.py (abilities, on black) and
+drawn_icons/items.py (items, on a colour that is cut out). It refuses protected characters: heroes.py draws those in code.
+Each drawing is cropped, scaled to fill the icon and outlined; ability icons lie over the colour of their hero path.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "drawn_icons"))
+import heroes  # noqa: E402
+import items  # noqa: E402
+from sheets import SHEETS  # noqa: E402
+
+TEX = HERE.parent / "src/main/resources/assets/mcu/textures"
+PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#22331A", "mystic": "#38230F",
+         "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244"}
+SIZE, ROOM = 32, 30
+# Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
+PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1, ("gui/ability", "nano_switch"): 1,
+        ("gui/ability", "quick_gestures"): 1, ("gui/ability", "suit_call"): 1, ("gui/ability", "wrist_missile"): 1,
+        **{("item", name): 1 for name in ("arc_reactor_mark2", "eye_of_agamotto", "gamma_serum", "grapple_gun", "groot_branch",
+                                          "repulsor_emitter", "sling_ring")}}
+# The icons of heroes.py
+HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hulk_transform": "hulk", "thunderclap": "hulk",
+          "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
+          "hammer_flight": "thor", "mjolnir_throw": "thor",
+          "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider"}
+
+
+def span(lit):
+    """From the first lit line to the last, without a thin strip alone against an edge: it belongs to the next drawing."""
+    edges = np.flatnonzero(np.diff(np.pad(lit.astype(int), 1)))
+    runs = list(zip(edges[::2], edges[1::2]))
+    thin = len(lit) * .06
+    if len(runs) > 1 and runs[0][0] == 0 and runs[0][1] < thin:
+        runs.pop(0)
+    if len(runs) > 1 and runs[-1][1] == len(lit) and runs[-1][1] - runs[-1][0] < thin:
+        runs.pop()
+    return runs[0][0], runs[-1][1]
+
+
+def cell(sheet, index):
+    """One cell of a sheet, without its very edge."""
+    w, h = sheet.width / 4, sheet.height / 4
+    x, y = index % 4 * w, index // 4 * h
+    return sheet.crop((round(x + w * .015), round(y + h * .015), round(x + w * .985), round(y + h * .985)))
+
+
+def crop(im, lit):
+    """Cropped to what is lit."""
+    cols, rows = span(lit.mean(axis=0) > .012), span(lit.mean(axis=1) > .012)
+    return im.crop((cols[0], rows[0], cols[1], rows[1]))
+
+
+def ability(drawing, path):
+    return icon(crop(drawing, np.asarray(drawing).max(axis=2) > 60), path)
+
+
+def item(drawing, magenta):
+    """Cut out of its background, which is green or magenta, with a dark outline of its own colours."""
+    c = np.asarray(drawing, float)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    spill = np.clip(np.minimum(r, b) - g if magenta else g - np.maximum(r, b), 0, 255)
+    alpha = 1 - np.clip((spill - 60) / 90, 0, 1)
+    c = c - spill[..., None] * ((1, 0, 1) if magenta else (0, 1, 0)) * (spill > 25)[..., None]
+    im = crop(Image.fromarray(np.dstack([np.clip(c, 0, 255), alpha * 255]).astype("uint8")), alpha > .5)
+    k = ROOM / max(im.size)
+    size = tuple(max(1, round(v * k)) for v in im.size)
+    small = im.resize(size, Image.Resampling.BOX)                       # weighs colours by opacity
+    solid = np.asarray(small)[..., 3] > 127
+    rgb = ImageEnhance.Color(small.convert("RGB").filter(ImageFilter.UnsharpMask(1, 50, 0))).enhance(1.05)
+    out = np.zeros((SIZE, SIZE, 4), "uint8")
+    x, y = (SIZE - size[0]) // 2, (SIZE - size[1]) // 2
+    flat = np.asarray(rgb.quantize(32, dither=Image.Dither.NONE).convert("RGB"))
+    out[y:y + size[1], x:x + size[0]][solid] = np.dstack([flat, np.full(solid.shape, 255)])[solid]
+    full = out.astype(float)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        near = np.roll(full, (dy, dx), (0, 1))
+        rim = (out[..., 3] == 0) & (near[..., 3] > 0)
+        out[rim] = np.dstack([near[..., :3] * .22, near[..., 3]])[rim]
+    return Image.fromarray(out)
+
+
+def icon(drawing, path):
+    k = ROOM / max(drawing.size)
+    size = tuple(max(1, round(v * k)) for v in drawing.size)
+    small = drawing.resize(size, Image.Resampling.BOX).filter(ImageFilter.UnsharpMask(1, 70, 0))
+    small = ImageEnhance.Brightness(ImageEnhance.Color(small).enhance(1.05)).enhance(1.08)
+    art = np.zeros((SIZE, SIZE, 3))
+    x, y = (SIZE - size[0]) // 2, (SIZE - size[1]) // 2
+    art[y:y + size[1], x:x + size[0]] = np.asarray(small, float)
+    # On black, brightness is also opacity: glows fade into the background by themselves.
+    alpha = np.clip((art.max(axis=2) - 14) / 60, 0, 1)
+    solid = np.pad(alpha, 1)
+    near = np.max([solid[1 + dy:33 + dy, 1 + dx:33 + dx] for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))], axis=0)
+    base = np.array([int(PATHS[path][i:i + 2], 16) for i in (1, 3, 5)], float)
+    back = base * np.linspace(1.12, .77, SIZE)[:, None, None] * np.ones((SIZE, SIZE, 1))
+    back *= (1 - .65 * near)[..., None]
+    out = back * (1 - alpha[..., None]) + art * alpha[..., None]
+    return Image.fromarray(np.clip(out, 0, 255).astype("uint8")).quantize(40, dither=Image.Dither.NONE).convert("RGBA")
+
+
+def candidates():
+    """Every drawing: folder, name, how many of that name came before, and the way to make its texture."""
+    seen = {}
+    for n, sheet in enumerate(SHEETS, 1):
+        image = Image.open(HERE / "drawn_icons" / f"sheet{n}.png").convert("RGB")
+        for i, (name, path, _) in enumerate(sheet):
+            seen[name] = seen.get(name, -1) + 1
+            yield "gui/ability", name, seen[name], lambda d=cell(image, i), p=path: ability(d, p)
+    for name, drawing in heroes.draw().items():
+        yield "gui/ability", name, 0, lambda d=drawing, p=HEROES[name]: ability(d, p)
+    seen = {}
+    for n, (background, sheet) in enumerate(items.SHEETS, 1):
+        image = Image.open(HERE / "drawn_icons" / f"items{n}.png").convert("RGB")
+        for i, (name, _) in enumerate(sheet):
+            if name is None:
+                continue
+            seen[name] = seen.get(name, -1) + 1
+            yield "item", name, seen[name], lambda d=cell(image, i), m=background is items.MAGENTA: item(d, m)
+
+
+def main():
+    out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else None
+    count = 0
+    for folder, name, n, make in candidates():
+        if out:
+            (out / folder).mkdir(parents=True, exist_ok=True)
+            make().save(out / folder / f"{name}.{n}.png")
+        elif n == PICK.get((folder, name), 0):
+            make().save(TEX / folder / f"{name}.png")
+            count += 1
+    print(f"{count} icons and items written to {TEX}" if not out else f"candidates written to {out}")
+
+
+if __name__ == "__main__":
+    main()

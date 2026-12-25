@@ -1,4 +1,4 @@
-"""Phase 2 assets: relics, gadgets and stones, runes and portal textures, ability icons, Mirror Dimension, loot chests.
+"""Phase 2 assets: badge, runes and portal textures, Mirror Dimension, loot chests.
 
 Usage: python tools/gen_phase2_assets.py
 """
@@ -13,7 +13,7 @@ STONES, MYSTIC = PAL["infinity_stones"], PAL["mystic_arts"]
 
 
 class Sprite(Icon):
-    """Same primitives as an ability icon, on a transparent background and with a dark outline."""
+    """Same primitives as Icon, on a transparent background and with a dark outline."""
 
     def __init__(self):
         super().__init__("#000000")
@@ -34,51 +34,11 @@ class Sprite(Icon):
         write_png(TEX / "item" / f"{name}.png", 32, 32, px)
 
 
-def items():
-    brass, dark, steel, black = "#C99A3F", "#7A5820", "#8E969E", "#2A2D33"
-    # Two-finger ring: two loops under a bar engraved with runes
-    s = Sprite().disc(11, 21, 6.5, brass, 4).disc(21, 21, 6.5, brass, 4).poly([(4, 8), (28, 8), (28, 15), (4, 15)], brass)
-    for x in (8, 13, 18, 23):
-        s.line(x, 10, x + 1.5, 13, 1.2, dark)
-    s.save("sling_ring")
-    # Eye of Agamotto: open brass eye, green stone
-    Sprite().line(4, 2, 12, 10, 1.6, dark).line(28, 2, 20, 10, 1.6, dark).disc(16, 19, 11.5, brass).disc(16, 19, 9.5, dark) \
-        .poly([(6, 19), (16, 11), (26, 19), (16, 27)], brass).disc(16, 19, 5, "#0F5A38").disc(16, 19, 4, STONES["time"]) \
-        .disc(15, 18, 1.8, "#C8FFE4").save("eye_of_agamotto")
-    # S.H.I.E.L.D. badge: leather wallet with a round eagle
+def badge():
+    """S.H.I.E.L.D. badge: leather wallet with a round eagle."""
+    black = "#2A2D33"
     Sprite().poly([(4, 4), (28, 4), (28, 28), (4, 28)], black).poly([(6, 6), (26, 6), (26, 26), (6, 26)], "#3A3F48") \
         .disc(16, 16, 8.5, "#C9CED4").disc(16, 16, 7, black).poly([(16, 11), (22, 12), (18, 16), (17, 21), (15, 21), (14, 16), (10, 12)], "#C9CED4").save("shield_badge")
-    # Widow's Bite: bracelet with charged cartridges
-    s = Sprite().disc(16, 16, 12.5, black, 8)
-    for i in range(10):
-        a = i * math.pi / 5
-        s.line(16 + 9 * math.cos(a), 16 + 9 * math.sin(a), 16 + 12 * math.cos(a), 16 + 12 * math.sin(a), 2, "#6FC4FF" if i % 2 else steel)
-    s.poly([(11, 1), (21, 1), (21, 8), (11, 8)], steel).poly([(13, 3), (19, 3), (19, 6), (13, 6)], "#BFE8FF").save("widow_bite")
-    # Grapple gun
-    Sprite().poly([(3, 11), (21, 9), (21, 15), (12, 16), (11, 26), (5, 26), (7, 16), (3, 16)], black).poly([(6, 12), (18, 10.5), (18, 13), (6, 14)], steel) \
-        .line(21, 12, 25, 12, 1.6, steel).line(25, 12, 29, 7, 1.8, "#C9CED4").line(25, 12, 30, 12, 1.8, "#C9CED4").line(25, 12, 29, 17, 1.8, "#C9CED4").save("grapple_gun")
-
-    def orb(core, glow):
-        s = Sprite().disc(16, 16, 12.5, "#6A6F78").disc(16, 16, 11, "#8E969E")
-        s.poly([(4, 14), (28, 14), (28, 18), (4, 18)], black)
-        for x in (8, 16, 24):
-            s.line(x, 5 if x == 16 else 8, x, 13, 1.2, black).line(x, 19, x, 27 if x == 16 else 24, 1.2, black)
-        s.disc(16, 16, 6, black).disc(16, 16, 4.5, core)
-        return s.disc(15, 15, 1.8, glow)
-    orb("#3A3F48", "#5A6068").save("containment_orb")
-    orb(STONES["power"], "#E7C6FF").save("power_orb")
-    # Aether vessel: glass flask holding a red fluid that never rests
-    red = STONES["reality"]
-    Sprite().poly([(9, 3), (23, 3), (23, 6), (9, 6)], steel).poly([(9, 26), (23, 26), (23, 29), (9, 29)], steel) \
-        .poly([(10, 6), (22, 6), (22, 26), (10, 26)], "#4A0A14").disc(14, 12, 3.6, red).disc(18, 17, 4, red).disc(14, 22, 3.2, red) \
-        .line(14, 12, 18, 17, 3, red).line(18, 17, 14, 22, 3, red).disc(17, 16, 1.4, "#FF8A96").disc(13, 11, 1.2, "#FF8A96").save("aether_vessel")
-
-    def stone(colour, light, name):
-        c = rgba(colour)
-        Sprite().poly([(16, 4), (25, 11), (24, 23), (16, 28), (8, 23), (7, 11)], c).poly([(16, 4), (25, 11), (16, 13), (7, 11)], shade(c, 1.45)) \
-            .poly([(7, 11), (16, 13), (16, 28), (8, 23)], shade(c, 0.75)).poly([(12, 13), (16, 10), (20, 13), (16, 18)], light).save(name)
-    stone(STONES["power"], "#F0DCFF", "power_stone")
-    stone(red, "#FFC2C8", "reality_stone")
 
 
 # ------------------------------------------------------------------------------------------------ runes and portals
@@ -146,51 +106,6 @@ def portal_textures():
     write_png(TEX / "entity" / "suit_sentry.png", 64, 64, lambda x, y: CLEAR if x >= 32 and y < 16 else frame(x, y))
 
 
-# ------------------------------------------------------------------------------------------------ ability icons
-def icons():
-    myst, agent, iron = "#3A2410", "#20262E", "#4A1015"
-    amber, pale, white, red, steel = "#FFB12E", "#FFE3A0", "#FFFFFF", "#E0243C", "#8E969E"
-
-    def rune(i, cx, cy, r, colour=amber):
-        i.disc(cx, cy, r, colour, r - 1.3).disc(cx, cy, r * 0.62, colour, r * 0.62 - 1)
-        for k in range(4):
-            a, b = k * math.pi / 2, (k + 1) * math.pi / 2
-            i.line(cx + r * math.cos(a), cy + r * math.sin(a), cx + r * math.cos(b), cy + r * math.sin(b), 1.1, colour)
-        return i
-    rune(Icon(myst), 9, 23, 7).line(11, 21, 29, 4, 4, amber).line(11, 21, 29, 4, 1.6, white).save("eldritch_bolt")
-    w = Icon(myst)
-    pts = [(4 + 24 * t / 14, 16 + 10 * math.sin(t / 14 * 6.6) * (1 - t / 28)) for t in range(15)]
-    for a, b in zip(pts, pts[1:]):
-        w.line(*a, *b, 3, amber).line(*a, *b, 1.1, pale)
-    w.save("eldritch_whip")
-    rune(rune(Icon(myst), 16, 16, 14), 16, 16, 6, pale).save("mandala_shield")
-    Icon(myst).disc(16, 16, 11, "#6FB7E8").poly([(5, 20), (12, 13), (17, 19), (21, 15), (27, 20), (23, 26), (10, 26)], "#4E8A4A") \
-        .disc(16, 16, 13.5, amber, 10.5).rays(16, 16, 13, 16, 14, 1.4, pale, 0.2).save("sling_portal")
-    Icon(myst).poly([(16, 29), (8, 16), (24, 16)], amber).disc(16, 12, 9, amber).disc(16, 12, 4.5, myst).save("sling_mark")
-    Icon(myst).disc(16, 16, 12, amber, 10.6).line(2, 16, 30, 16, 1.6, pale).line(16, 2, 16, 30, 1.6, pale).disc(16, 16, 4.5, amber).disc(16, 16, 2, white).save("portal_coordinates")
-    Icon("#26313E").poly([(16, 2), (28, 12), (22, 29), (8, 27), (4, 11)], "#8FA3B8").poly([(16, 2), (18, 16), (4, 11)], "#C6D6E6") \
-        .poly([(28, 12), (18, 16), (22, 29)], "#5E7388").line(16, 2, 18, 16, 1, white).line(18, 16, 4, 11, 1, white).line(18, 16, 22, 29, 1, white).line(18, 16, 28, 12, 1, white).line(18, 16, 8, 27, 1, white).save("mirror_dimension")
-    Icon("#0E3526").disc(16, 16, 13, "#38E8B0", 11).line(16, 16, 16, 7, 2, white).line(16, 16, 22, 19, 2, white).disc(16, 16, 2.2, white) \
-        .rays(16, 16, 9, 11, 12, 1.2, "#38E8B0").save("time_stop")
-    rune(Icon(myst).rays(16, 16, 9, 16, 16, 2, pale), 16, 16, 9).save("rune_nova")
-    Icon(myst).disc(16, 8, 4, steel).poly([(11, 13), (21, 13), (19, 29), (13, 29)], steel).line(5, 14, 27, 19, 2.4, red).line(5, 20, 27, 24, 2.4, red).line(27, 13, 5, 25, 2.4, red).save("crimson_bands")
-    rune(Icon(myst).line(3, 16, 29, 16, 2, pale), 16, 16, 9).disc(3, 16, 3, white).disc(29, 16, 3, white).save("spell_weaving")
-    Icon(myst).disc(16, 10, 5, pale).poly([(6, 28), (9, 17), (23, 17), (26, 28)], pale).disc(16, 21, 3, amber).disc(16, 16, 15, amber, 13.6).save("inner_focus")
-    Icon(myst).poly([(12, 28), (10, 15), (13, 14), (14, 5), (17, 5), (17, 13), (20, 6), (23, 7), (21, 17), (22, 28)], pale).line(3, 8, 8, 12, 1.6, amber).line(2, 16, 7, 17, 1.6, amber).line(25, 14, 30, 11, 1.6, amber).save("quick_gestures")
-    rune(Icon(myst), 16, 16, 14).star(16, 16, 9, white).save("eldritch_mastery")
-
-    Icon(agent).disc(16, 9, 5, "#4A5562").poly([(6, 29), (9, 16), (23, 16), (26, 29)], "#4A5562").line(3, 29, 29, 3, 2.4, "#9AD8FF").save("stealth")
-    Icon(agent).disc(11, 20, 8, steel, 5).bolt(14, 3, 1.75, "#6FC4FF").bolt(15.4, 6, 1.2, white).save("widow_bite")
-    Icon(agent).line(4, 28, 21, 11, 1.8, steel).line(21, 11, 21, 3, 2.4, white).line(21, 11, 29, 11, 2.4, white).line(21, 11, 28, 4, 2.4, white).save("grapple")
-    Icon(agent).poly([(16, 2), (20, 20), (16, 24), (12, 20)], "#C9CED4").poly([(9, 21), (23, 21), (23, 24), (9, 24)], steel).line(16, 24, 16, 30, 3, "#5A4632").save("ambush")
-    Icon(agent).disc(16, 16, 13, steel, 11).disc(16, 16, 8, steel, 6).disc(16, 16, 3, red).save("field_training")
-    Icon(agent).poly([(8, 11), (24, 11), (24, 20), (20, 25), (10, 25), (8, 20)], steel).line(12, 11, 12, 17, 1, agent).line(16, 11, 16, 17, 1, agent).line(20, 11, 20, 17, 1, agent).rays(16, 17, 13, 16, 9, 1.6, white).save("combat_training")
-    Icon("#2A1240").disc(12, 20, 7, STONES["power"]).disc(12, 20, 3.5, "#F0DCFF").poly([(16, 14), (31, 2), (31, 20), (18, 21)], "#A64DFF").poly([(17, 16), (31, 7), (31, 14)], "#F0DCFF").save("power_blast")
-    Icon("#3A0810").disc(16, 16, 12, red, 10).line(6, 20, 13, 12, 2.6, red).line(13, 12, 19, 21, 2.6, red).line(19, 21, 26, 11, 2.6, red).disc(16, 16, 2.5, "#FFC2C8").save("reality_warp")
-    Icon(iron).poly([(16, 3), (22, 8), (21, 13), (11, 13), (10, 8)], "#D8B46C").poly([(9, 16), (23, 16), (21, 27), (11, 27)], "#A01620").disc(16, 20, 2.4, "#BFF6FF") \
-        .line(2, 9, 7, 12, 1.8, "#5FE6FF").line(30, 9, 25, 12, 1.8, "#5FE6FF").line(2, 24, 7, 22, 1.8, "#5FE6FF").line(30, 24, 25, 22, 1.8, "#5FE6FF").save("suit_call")
-
-
 # ------------------------------------------------------------------------------------------------ data
 def mirror_dimension():
     """Same height as the overworld (chunks are copied 1:1), empty, cold fog, nothing spawns."""
@@ -236,10 +151,9 @@ def loot():
 
 
 if __name__ == "__main__":
-    items()
+    badge()
     mandala()
     portal_textures()
-    icons()
     mirror_dimension()
     loot()
     print("phase 2 assets written to", ASSETS)

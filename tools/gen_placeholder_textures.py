@@ -70,8 +70,6 @@ def arm_plate(x, y):
 
 
 def main():
-    cyan, frame = rgba(IM["arc_core"]), rgba(IM["titanium"])
-    write_png(ASSETS / "item" / "arc_reactor.png", 16, 16, ring(cyan, frame))
     write_png(ASSETS / "entity" / "p1_arc_reactor_layer_emissive.png", 16, 16, ring((255, 255, 255, 255), (200, 240, 255, 200)))
 
     g = PAL["gantry"]

@@ -1,13 +1,12 @@
-"""What brings a suit to its owner: the Mark V suitcase and the Mark VII pod with its bracelets.
+"""What brings a suit to its owner: the Mark V suitcase and the Mark VII pod.
 
-Outputs: item models (closed, open), their textures, item definitions for the models no item owns, the bracelets'
-icon and the triangular reactor of the Mark VI.
+Outputs: item models (closed, open), their textures, item definitions for the models no item owns, and
+the triangular reactor of the Mark VI.
 Usage: python tools/gen_carriers.py
 """
 import math
 
 from gen_hero_assets import ASSETS, TEX, dump, six
-from gen_phase2_assets import Sprite
 from gen_placeholder_textures import CLEAR, PAL, rgba, write_png
 from gen_shield_model import box, t
 from gen_suit_textures import metal, shade
@@ -145,30 +144,9 @@ def definitions():
         dump(ASSETS / "items" / f"{name}.json", {"model": {"type": "minecraft:model", "model": f"mcu:item/{name}"}})
 
 
-def bracelets():
-    steel, dark, gold, red = "#9AA1A8", "#3A3F45", PAL["mark7"]["gold"], PAL["mark7"]["red"]
-    s = Sprite()
-    for cx, cy in ((21, 11), (11, 21)):
-        s.disc(cx, cy, 9, steel, 5.6).disc(cx, cy, 7.6, dark, 6.8)
-        s.poly([(cx - 4, cy - 10), (cx + 4, cy - 10), (cx + 4, cy - 4.5), (cx - 4, cy - 4.5)], red)
-        s.poly([(cx - 3, cy - 9), (cx + 3, cy - 9), (cx + 3, cy - 8), (cx - 3, cy - 8)], gold).disc(cx, cy - 6.4, 1.5, PAL["iron_man"]["arc_core"])
-    s.save("mark7_bracelets")
-
-
-def beacon():
-    s = Sprite()
-    s.poly([(7, 11), (25, 11), (27, 29), (5, 29)], PAL["mark44"]["red"]).poly([(9, 14), (23, 14), (24, 20), (8, 20)], "#22262B")
-    s.disc(16, 24.5, 3.2, PAL["mark44"]["gold"]).disc(16, 24.5, 1.9, PAL["iron_man"]["arc_core"])
-    s.line(16, 11, 16, 4, 1.6, "#9AA1A8").disc(16, 3.5, 2, PAL["iron_man"]["arc_core"])
-    s.line(10, 17, 13, 17, 1, "#5FE6FF").line(13, 17, 15, 15, 1, "#5FE6FF").line(15, 15, 17, 19, 1, "#5FE6FF").line(17, 19, 22, 17, 1, "#5FE6FF")
-    s.save("veronica_beacon")
-
-
 if __name__ == "__main__":
     textures()
     case_models()
     pod_models()
     definitions()
-    bracelets()
-    beacon()
     print("carriers written to", ASSETS)

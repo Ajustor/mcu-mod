@@ -6,7 +6,7 @@ Usage: python tools/gen_villagers.py
 import json
 import math
 
-from gen_hero_assets import ASSETS, TEX, Icon, dump
+from gen_hero_assets import ASSETS, TEX, dump
 from gen_placeholder_textures import CLEAR, ROOT, rgba, write_png
 from gen_shield_model import box
 from gen_suit_textures import noise, shade
@@ -282,27 +282,6 @@ def blocks():
         glowing(box(9, 13, 8, 13, 14.2, 11, faces("#metal", (4, 4, 8, 8))), 8), box(9, 13, 3, 12, 13.6, 6, faces("#side", (4, 4, 8, 8)))])
 
 
-def tome():
-    """A thick red book closed by a mandala."""
-    ops = Icon("#000000")
-    ops.poly([(6, 5), (24, 3), (28, 6), (28, 27), (10, 30), (6, 27)], "#3A1210")
-    ops.poly([(9, 27), (27, 25), (27, 27.5), (10, 29.4)], "#EFDDB0")
-    ops.poly([(7, 5.6), (24.4, 3.8), (26.6, 24.6), (8.6, 26.8)], "#8C2A22")
-    ops.disc(16.6, 15.2, 7.4, "#FFB347", 6.2).disc(16.6, 15.2, 4.4, "#FFB347", 3.5).disc(16.6, 15.2, 1.6, "#FFF0C2")
-    for i in range(4):
-        a = i * math.pi / 4
-        ops.line(16.6 - 6.4 * math.cos(a), 15.2 - 6.4 * math.sin(a), 16.6 + 6.4 * math.cos(a), 15.2 + 6.4 * math.sin(a), 0.7, "#E0862E")
-    for x, y in ((8.6, 7), (24, 5.2), (10, 25), (25.4, 23)):
-        ops.disc(x, y, 1.6, "#D9A83A")
-
-    def px(x, y):
-        for inside, colour in reversed(ops.ops):
-            if inside(x + 0.5, y + 0.5):
-                return shade(colour, 1.1 - 0.25 * (y / 32) + 0.05 * noise(x, y, 6))
-        return CLEAR
-    write_png(TEX / "item" / "mystic_tome.png", 32, 32, px)
-
-
 if __name__ == "__main__":
     trades()
     for job, paint in (("mystic_master", mystic), ("stark_engineer", stark), ("wakandan_trader", wakanda)):
@@ -311,5 +290,4 @@ if __name__ == "__main__":
         write_png(TEX / "entity" / "zombie_villager" / "profession" / f"{job}.png", 64, 64,
                   lambda x, y, p=paint: (lambda c: c if len(c) > 3 and c[3] == 0 else shade(c, 0.72))(p(x, y)))
     blocks()
-    tome()
     print("villagers:", ", ".join(TRADES))

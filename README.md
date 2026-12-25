@@ -16,7 +16,7 @@ Prérequis : JDK **25+** (Minecraft 26.3 exige Java 25).
 # si JAVA_HOME système < 25 :
 JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew build        # compile + tests unitaires
 JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew runDatagen    # régénère src/main/generated (démarre un env. client)
-cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_carriers.py && python gen_worldgen.py   # assets dessinés en code
+cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_carriers.py && python gen_worldgen.py && python gen_drawn_icons.py   # assets dessinés en code
 ```
 
 Pousser un tag `v…` construit le `.jar` sur GitHub avec la version du tag ; il se récupère dans **Actions**, sur l'exécution, sous *Artifacts* (`.github/workflows/build.yml`) :

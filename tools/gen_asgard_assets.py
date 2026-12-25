@@ -1,11 +1,11 @@
-"""Stormbreaker, Uru and the Bifrost: ore, materials, 3D axe, icons, column of light and burnt runes.
+"""Stormbreaker, Uru and the Bifrost: ore, 3D axe, column of light and burnt runes.
 
 Usage: python tools/gen_asgard_assets.py
 """
 import colorsys
 import math
 
-from gen_hero_assets import ASSETS, TEX, THOR, Icon, dump, ingot, ores, raw, six, t, box
+from gen_hero_assets import ASSETS, TEX, dump, ores, six, t, box
 from gen_placeholder_textures import CLEAR, rgba, write_png
 from gen_suit_textures import metal, noise, shade
 
@@ -15,18 +15,6 @@ BARK, STEEL, GLOW = "#6B4F33", "#5D6672", "#9FE4FF"
 
 def materials():
     ores({"uru": (EMBER, SLAG)})
-    write_png(TEX / "item" / "raw_uru.png", 16, 16, raw(EMBER, SLAG, 47))
-    write_png(TEX / "item" / "uru_ingot.png", 16, 16, ingot("#C9B7A2", "#5A4C4C"))
-    b = Icon("#000000").line(5, 28, 26, 5, 4.6, "#4A3522").line(5, 27, 25, 5, 2.6, "#8A6A44").line(14, 18, 9, 11, 2.6, "#5C4229") \
-        .line(19, 12, 26, 15, 2.4, "#5C4229").poly([(9, 12), (3, 8), (5, 3), (10, 6)], "#6FA845").poly([(26, 15), (31, 13), (31, 20), (27, 20)], "#6FA845") \
-        .poly([(24, 7), (24, 0), (30, 2), (29, 7)], "#8CC75A").line(4, 5, 9, 11, 0.8, "#3F6B2A")
-
-    def px(x, y):
-        for inside, colour in reversed(b.ops):
-            if inside(x * 2 + 1, y * 2 + 1):
-                return shade(colour, 1.0 + 0.12 * noise(x, y, 3))
-        return CLEAR
-    write_png(TEX / "item" / "groot_branch.png", 16, 16, px)
 
 
 def stormbreaker():
@@ -156,17 +144,8 @@ def bifrost():
     write_png(TEX / "entity" / "bifrost_runes.png", m, m, runes(True))
 
 
-def icons():
-    sky = "#1B2340"
-    i = Icon(sky)
-    for k, colour in enumerate(RAINBOW):
-        i.poly([(9 + 2 * k, 0), (11 + 2 * k, 0), (11 + 2 * k, 24), (9 + 2 * k, 24)], colour)
-    i.disc(16, 25, 11, "#FFFFFF", 9.6).disc(16, 25, 6.5, "#FFFFFF", 5.2).line(16, 12, 16, 24, 2, "#FFFFFF").save("bifrost")
-
-
 if __name__ == "__main__":
     materials()
     stormbreaker()
     bifrost()
-    icons()
     print("Asgard assets written to", ASSETS)

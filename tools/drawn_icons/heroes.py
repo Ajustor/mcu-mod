@@ -1,0 +1,273 @@
+"""The ability icons the image service refuses to draw (star shield, Thor's hammer, Hulk, Spider-Man), drawn in code.
+
+Same look as the sheets: shaded shapes with a dark outline, on black. Coordinates go from 0 to 32.
+"""
+import math
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+K = 8                       # canvas pixels per unit
+N = 32 * K
+SKIN, SKIN_DARK, HAIR, SHORTS = "#5FC23C", "#3F9A2C", "#2C6A30", "#8A4BD0"
+RED, BLUE, WHITE, STEEL, WOOD = "#E02A2A", "#2E62D8", "#F4F6FA", "#A9B4C2", "#A8683A"
+YELLOW, LIME, SPARK, WEB, ROCK = "#FFD83A", "#D8FF5A", "#8FD6FF", "#F2F6FC", "#A9794C"
+
+
+def rgb(colour):
+    return np.array([int(colour[i:i + 2], 16) for i in (1, 3, 5)], float)
+
+
+class Drawing:
+    def __init__(self):
+        self.art = np.zeros((N, N, 3))
+
+    # ---- masks
+    def _mask(self, paint):
+        im = Image.new("L", (N, N))
+        paint(ImageDraw.Draw(im))
+        return im
+
+    def _put(self, mask, colour, outline=.7, round_=1.6, flat=False):
+        """Lays a shape down: a dark rim, then the colour in a few shades, lit from the top left."""
+        if outline:
+            rim = np.asarray(mask.filter(ImageFilter.GaussianBlur(outline * K * .6)), float) > 40
+            self.art[rim] = 0
+        inside = np.asarray(mask) > 127
+        c = np.broadcast_to(rgb(colour), (N, N, 3))
+        if not flat:
+            h = np.asarray(mask.filter(ImageFilter.GaussianBlur(round_ * K)), float) / 255
+            gy, gx = np.gradient(h)
+            light = (gx * .6 + gy * .8) * K * round_ * 1.5
+            light = np.round(np.clip(light, -1, 1) * 3) / 3          # few shades, as in pixel art
+            up, down = np.clip(light, 0, 1)[..., None], np.clip(-light, 0, 1)[..., None]
+            c = c * (1 - .55 * down) + (255 - c) * .45 * up
+        self.art[inside] = c[inside]
+        return self
+
+    # ---- shapes
+    def poly(self, points, colour, **kw):
+        return self._put(self._mask(lambda d: d.polygon([(x * K, y * K) for x, y in points], fill=255)), colour, **kw)
+
+    def oval(self, cx, cy, rx, ry, colour, **kw):
+        return self._put(self._mask(lambda d: d.ellipse([(cx - rx) * K, (cy - ry) * K, (cx + rx) * K, (cy + ry) * K], fill=255)), colour, **kw)
+
+    def path(self, points, w, colour, **kw):
+        """A thick line with round ends and joints: limbs, fingers, ropes."""
+        def paint(d):
+            p = [(x * K, y * K) for x, y in points]
+            d.line(p, fill=255, width=round(w * K))
+            for x, y in p:
+                d.ellipse([x - w * K / 2, y - w * K / 2, x + w * K / 2, y + w * K / 2], fill=255)
+        return self._put(self._mask(paint), colour, **kw)
+
+    def arc(self, cx, cy, r, a1, a2, w, colour, **kw):
+        n = 24
+        pts = [(cx + r * math.cos(math.radians(a1 + (a2 - a1) * i / n)), cy + r * math.sin(math.radians(a1 + (a2 - a1) * i / n))) for i in range(n + 1)]
+        return self.path(pts, w, colour, **{"flat": True, "outline": 0, **kw})
+
+    def rays(self, cx, cy, r0, r1, n, w, colour, start=0.0, turn=360.0):
+        """Spikes, thick at the root."""
+        for i in range(n):
+            a = math.radians(start + turn * i / n)
+            c, s = math.cos(a), math.sin(a)
+            r = r1 if i % 2 == 0 else r0 + (r1 - r0) * .7
+            self.poly([(cx + c * r0 - s * w / 2, cy + s * r0 + c * w / 2), (cx + c * r, cy + s * r), (cx + c * r0 + s * w / 2, cy + s * r0 - c * w / 2)],
+                      colour, flat=True, outline=0)
+        return self
+
+    def star(self, cx, cy, r, colour):
+        pts = [(cx + (r if i % 2 == 0 else r * .42) * math.cos(-math.pi / 2 + i * math.pi / 5),
+                cy + (r if i % 2 == 0 else r * .42) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+        return self.poly(pts, colour, flat=True, outline=0)
+
+    # ---- things
+    def shield(self, cx, cy, r):
+        for k, colour in ((1, RED), (.78, WHITE), (.56, RED), (.38, BLUE)):
+            self.oval(cx, cy, r * k, r * k, colour, outline=.7 if k == 1 else 0, round_=1.2 if k == 1 else .5)
+        self.star(cx, cy, r * .37, WHITE)
+        return self.arc(cx, cy, r * .88, 195, 250, r * .1, "#FFB0A8")
+
+    def hammer(self, cx, cy, angle, s=1.0):
+        """Head at (cx, cy), handle towards the angle, in degrees (90 is down)."""
+        a = math.radians(angle)
+        ux, uy, vx, vy = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
+
+        def at(u, v):
+            return cx + s * (u * ux + v * vx), cy + s * (u * uy + v * vy)
+        self.path([at(4, 0), at(15, 0)], 2.8 * s, WOOD, round_=.8)
+        for u in (7, 10, 13):
+            self.path([at(u, -1), at(u + 1, 1)], .8 * s, "#6A3C1E", flat=True, outline=0)
+        self.path([at(16, 0), at(16.4, 0)], 3.2 * s, STEEL, round_=.8)
+        self.poly([at(-5, -7), at(-3.5, -9), at(3.5, -9), at(5, -7), at(5, 7), at(3.5, 9), at(-3.5, 9), at(-5, 7)], STEEL, round_=1.5)
+        for v in (-6.2, 6.2):
+            self.path([at(-4.4, v), at(4.4, v)], .7 * s, "#5E6A7A", flat=True, outline=0)
+        return self.path([at(-2, -3), at(-2, 3)], .9 * s, "#E4ECF4", flat=True, outline=0)
+
+    def fist(self, cx, cy, s, colour, dark, flip=1):
+        """From the front: four folded fingers, the thumb across. flip = -1: pointing down."""
+        def at(x, y):
+            return cx + x * s, cy + y * s * flip
+        self.path([at(0, 6), at(0, 13)], 11 * s, colour)
+        self.poly([at(-9, -5), at(-7, -8), at(7, -8), at(9, -5), at(9, 5), at(6, 9), at(-6, 9), at(-9, 5)], dark)
+        for i, x in enumerate((-6.6, -2.2, 2.2, 6.6)):
+            self.path([at(x, -5.6 + .7 * abs(i - 1.3)), at(x, 1.4)], 4.3 * s, colour, round_=.9, outline=.5)
+        return self.path([at(-7.5, 4.6), at(-3, 6), at(3.4, 4.6)], 4.2 * s, colour, round_=.9)
+
+    def mask(self, cx, cy, s):
+        """Spider-Man, from the front."""
+        self.poly([(cx + s * x, cy + s * y) for x, y in ((-5, -9.4), (0, -10.6), (5, -9.4), (8, -5), (8.2, 0), (6.4, 5.4), (3, 9.6), (0, 10.6), (-3, 9.6), (-6.4, 5.4), (-8.2, 0), (-8, -5))], RED)
+        for a in range(0, 360, 45):
+            x, y = math.cos(math.radians(a + 22.5)), math.sin(math.radians(a + 22.5))
+            self.path([(cx, cy + s), (cx + s * 7 * x, cy + s + s * 8 * y)], .5 * s, "#8E1218", flat=True, outline=0)
+        for d in (-1, 1):
+            self.poly([(cx + d * s * x, cy + s * y) for x, y in ((1.2, 1.6), (6.9, -3.6), (7, .8), (4.8, 4), (2.4, 4))], WHITE, round_=.6, outline=.9)
+        return self
+
+    def limbs(self, *parts):
+        """Each part: (width, colour, points)."""
+        for w, colour, points in parts:
+            self.path(points, w, colour, round_=.8, outline=.5)
+        return self
+
+    def wave(self, x, y, angle, length, colour, w=1.4):
+        a = math.radians(angle)
+        pts = []
+        for i in range(17):
+            t = i / 16 * length
+            o = math.sin(i / 16 * 2.2 * math.pi) * 1.3
+            pts.append((x + math.cos(a) * t - math.sin(a) * o, y + math.sin(a) * t + math.cos(a) * o))
+        return self.path(pts, w, colour, flat=True, outline=0)
+
+    def image(self):
+        return Image.fromarray(np.clip(self.art, 0, 255).astype("uint8"))
+
+
+def spidey(d, head, chest, hips, arms, legs, s=1.0):
+    """A small Spider-Man: red above, blue legs with red boots."""
+    for hip, knee, foot in legs:
+        mid = ((knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2)
+        d.limbs((3 * s, BLUE, [hip, knee, mid]), (3 * s, RED, [mid, foot]))
+    d.limbs((5 * s, BLUE, [chest, hips]), (4.6 * s, RED, [chest, ((chest[0] + hips[0]) / 2, (chest[1] + hips[1]) / 2)]))
+    for points in arms:
+        d.limbs((2.6 * s, RED, points))
+    return d.oval(*head, 3.4 * s, 3.8 * s, RED, round_=.8)
+
+
+def draw():
+    out = {}
+
+    def new(name):
+        out[name] = Drawing()
+        return out[name]
+
+    # ---- Hulk
+    new("hulk_might").rays(16, 14, 9, 17, 16, 3.6, LIME, 11).fist(16, 14, 1.12, SKIN, SKIN_DARK)
+
+    d = new("ground_smash")
+    d.rays(16, 26, 4, 17, 9, 4, YELLOW, 190, 180)
+    d.fist(16, 11, 1.05, SKIN, SKIN_DARK, -1)
+    for pts in ([(0, 32), (1, 25), (6, 22), (11, 26), (12, 32)], [(20, 32), (21, 26), (26, 22), (31, 25), (32, 32)], [(9, 32), (12, 26), (16, 28), (20, 26), (23, 32)]):
+        d.poly(pts, ROCK, round_=1)
+    for x, y, r in ((3, 15, 1.7), (29, 14, 1.9), (6, 9, 1.1), (27, 7, 1.2)):
+        d.oval(x, y, r, r, ROCK, round_=.6, outline=.4)
+
+    d = new("thunderclap")
+    d.rays(16, 14, 3, 16, 14, 4, "#FFFFFF", 0)
+    for k in (-1, 1):
+        def at(x, y, k=k):
+            return 16 + k * x, y
+        d.path([at(15, 28), at(9, 20)], 7.4, SKIN)
+        for i, y in enumerate((6, 9, 12.2, 15.4)):
+            d.path([at(9.5, 17 - i * .4), at(3 + i * .5, y)], 3.6, SKIN, round_=.8, outline=.5)
+        d.oval(*at(8, 18), 5, 5.2, SKIN)
+        d.path([at(8, 19), at(3, 20.5)], 3.4, SKIN, round_=.8, outline=.5)
+
+    d = new("hulk_transform")
+    d.poly([(6, 7), (10, 2), (16, .8), (22, 2), (26, 7), (27, 14), (26, 23), (21, 30), (11, 30), (6, 23), (5, 14)], SKIN, round_=2.4)
+    for k in (-1, 1):
+        d.oval(16 + k * 11.6, 16.5, 2, 3.2, SKIN, round_=.8)
+    d.poly([(5, 13), (5, 6), (9, 1.4), (16, 0), (23, 1.4), (27, 6), (27, 13), (24.6, 9), (22, 10.4), (19, 7.4), (16, 10), (13, 7.4), (10, 10.4), (7.4, 9)], HAIR, round_=1.2)
+    for k in (-1, 1):
+        d.poly([(16 + k * x, y) for x, y in ((1.4, 17.4), (8.8, 14), (8, 18.2), (3, 19))], "#FFFFFF", flat=True, outline=.8)
+        d.oval(16 + k * 4.6, 17.2, 1.1, 1.3, "#1F7A2A", flat=True, outline=0)
+        d.path([(16 + k * 1.4, 15.6), (16 + k * 9.4, 12)], 2.6, SKIN_DARK, round_=.7, outline=.4)
+    d.path([(16, 18), (16, 21)], 3.2, SKIN, round_=.9, outline=.3)
+    d.poly([(10, 24), (22, 24), (21, 27.6), (11, 27.6)], "#FFFFFF", flat=True, outline=.8)
+    for x in (13, 16, 19):
+        d.path([(x, 24), (x, 27.6)], .5, "#1E4A1C", flat=True, outline=0)
+
+    d = new("hulk_leap")
+    for x, y, r in ((5, 29, 3), (11, 30, 3.4), (18, 30, 3.2), (25, 29, 3), (29, 30, 2)):
+        d.oval(x, y, r, r * .8, "#D8C8A8", round_=1, outline=.4)
+    d.limbs((4.8, SKIN, [(12, 17), (8, 20), (10, 25)]), (4.8, SKIN, [(18, 17), (23, 18), (21, 24)]), (5.6, SHORTS, [(13, 16), (10, 19)]), (5.6, SHORTS, [(17, 16), (21, 17.6)]))
+    d.limbs((5, SKIN, [(10, 9), (4, 9), (3, 3)]), (5, SKIN, [(20, 9), (26, 7), (28, 2.6)]))
+    d.poly([(8, 7), (15, 5.4), (22, 7), (20.4, 15), (10.4, 15)], SKIN, round_=1.6)
+    d.oval(15, 4.6, 3.2, 3.6, SKIN, round_=.8).poly([(11.8, 4), (12.4, .8), (17.6, .8), (18.2, 4), (15, 2.6)], HAIR, round_=.6, outline=0)
+
+    # ---- Captain America
+    new("shield_ricochet").path([(3, 27), (9, 4), (17, 14)], 2.6, YELLOW, flat=True).shield(21, 20, 10.4).poly([(.6, 21), (7.4, 22.6), (2, 30.6)], YELLOW, flat=True)
+
+    d = new("shield_slam")
+    d.rays(16, 25, 7, 18, 15, 4, SPARK, 180, 190)
+    d.shield(16, 14, 12.4)
+    d.path([(1, 29), (8, 27.4), (16, 27), (24, 27.4), (31, 29)], 2.6, "#FFFFFF", flat=True)
+    d.path([(12, 31), (15, 28), (18, 31.4)], 1, YELLOW, flat=True, outline=0)
+
+    d = new("shield_throw_basic")
+    for x, y, w in ((1, 8, 1.6), (0, 15, 2.4), (1, 22, 1.6), (4, 27.4, 1.2)):
+        d.path([(x, y), (17, y)], w, "#CFE2FF", flat=True, outline=0)
+    d.shield(20, 16, 11.6)
+
+    d = new("soldier_charge")
+    for x, y in ((0, 9), (0, 15), (0, 21)):
+        d.path([(x + .8, y), (9, y)], 1.6, "#CFE2FF", flat=True, outline=0)
+    d.limbs((4, BLUE, [(12, 19), (8, 24), (3, 25)]), (4, BLUE, [(13, 19), (18, 23), (16, 28)]), (4, RED, [(5, 24.8), (2.6, 26)]), (4, RED, [(16.4, 27), (17.6, 29.4)]))
+    d.limbs((7, BLUE, [(15, 11), (12.4, 18)]), (2, WHITE, [(10.4, 17.6), (14.6, 18.6)]))
+    d.oval(17, 5.4, 4, 4.2, BLUE, round_=.9).oval(18.8, 7.4, 2.2, 1.6, "#F0B890", round_=.5, outline=0)
+    d.shield(23, 15, 8.6)
+
+    # ---- Thor
+    d = new("hammer_flight")
+    for x, y, l, w in ((2, 17, 9, 2), (7, 23, 9, 2.6), (15, 29, 9, 2)):
+        d.path([(x, y + 3), (x + l, y + 3 - l)], w, SPARK, flat=True, outline=0)
+    d.hammer(21, 10, 135, 1.02)
+
+    d = new("mjolnir_throw")
+    d.arc(16, 16, 14, 150, 285, 2.4, "#FFFFFF").arc(16, 16, 14, -30, 105, 2.4, SPARK)
+    d.hammer(13.4, 12.4, 45, .92)
+    for pts in ([(25, 3), (22, 8), (26, 8), (23, 13)], [(4, 22), (8, 23), (6, 27), (10, 28)]):
+        d.path(pts, 1.3, YELLOW, flat=True)
+
+    # ---- Spider-Man
+    d = new("spider_sense")
+    for a, x, y in ((-160, 7, 14), (-125, 10, 9), (-90, 16, 7), (-55, 22, 9), (-20, 25, 14)):
+        d.wave(x, y, a, 8, YELLOW, 1.8)
+    d.mask(16, 20.6, .98)
+
+    d = new("spider_agility")                       # leaping, one leg stretched behind, the other folded
+    for x, y in ((1, 17), (4, 22), (13, 29)):
+        d.path([(x, y + 4), (x + 5, y - 1)], 1.6, "#CFE2FF", flat=True, outline=0)
+    spidey(d, (23, 8.4), (18.6, 12.6), (13, 17.6), [[(18, 11.6), (13, 7), (16, 2.4)], [(19.6, 13.6), (25.4, 16), (30, 12.4)]],
+           [((12.4, 17), (7, 20), (2.6, 28)), ((13.6, 18.4), (20.6, 20.6), (18, 28))], 1.3)
+    d.poly([(23.4, 9), (27, 6.8), (26.8, 10.2)], WHITE, flat=True, outline=.4)
+
+    d = new("web_swing")
+    d.path([(30, 1), (13, 13)], 1.6, WEB, flat=True)
+    spidey(d, (8, 14), (10.6, 18), (15, 22.4), [[(10.6, 17), (15.6, 16.6), (17, 10.4)], [(10.4, 18.6), (6, 21.4), (2.6, 19)]],
+           [((15, 22.4), (21, 21), (25, 26)), ((14.6, 23), (17, 28), (24, 30))], 1.25)
+    d.poly([(5, 14.4), (8.4, 12.8), (8, 16)], WHITE, flat=True, outline=.4)
+
+    d = new("web_pull")
+    d.path([(31, 1), (1, 31)], 2.6, WEB, round_=.6)
+    for i in range(7):
+        x = 28.6 - i * 4.2
+        d.path([(x - 1, 32 - x - 1), (x + 1, 32 - x + 1)], .6, "#8FA2BC", flat=True, outline=0)
+    d.path([(31, 29), (20, 20)], 8, RED, round_=1.4)
+    d.path([(27.8, 21.6), (22.6, 27)], 1, "#8E1218", flat=True, outline=0)
+    d.oval(17.4, 17.4, 6.4, 6.4, RED, round_=1.6)
+    for i in range(4):
+        x, y = 10.4 + i * 3.2, 16.4 - i * 3.2
+        d.path([(x, y), (x + 4, y + 4)], 3.4, RED, round_=.8, outline=.5)
+    d.path([(14, 23), (19, 21.6), (21, 17.4)], 3.4, RED, round_=.8, outline=.5)
+    return {name: d.image() for name, d in out.items()}
