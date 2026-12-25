@@ -115,6 +115,24 @@ final class ConflictScenes {
 		sp.getServer().runCommand("execute as @a run mcu path hulk");
 		ctx.waitTicks(5);
 		check("the command makes room", test(p -> HeroPowers.profile(p).paths().equals(Set.of("hulk", "mystic"))));
+
+		// Thor and a sorcerer: N stays with the places of the portals, the call goes on another key.
+		server(p -> {
+			p.getInventory().clearContent();
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("thor").with("mystic"));
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+		});
+		check("a sorcerer's N keeps to the portals, the call is offered beside", test(p -> {
+			var caster = new com.mcumod.core.abilities.PlayerCaster(p);
+			return !key(p, com.mcumod.core.abilities.ActionSlot.SLOT_6).equals("heimdall_call")
+					&& com.mcumod.core.McuCore.INPUT_ROUTER.offers(caster).contains(com.mcumod.phases.phase3.bifrost.Bifrost.CALL);
+		}));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_8, "mcu:heimdall_call")));
+		check("put on J, it works there", test(p -> key(p, com.mcumod.core.abilities.ActionSlot.SLOT_8).equals("heimdall_call")));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private static String key(ServerPlayer player, com.mcumod.core.abilities.ActionSlot slot) {
+		return com.mcumod.core.McuCore.INPUT_ROUTER.resolve(new com.mcumod.core.abilities.PlayerCaster(player), slot).map(g -> g.ability().path()).orElse("");
 	}
 }

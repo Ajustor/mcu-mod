@@ -254,7 +254,8 @@ public class SkillScreen extends Screen {
 		HeroPath current = HeroPath.byId(path);
 
 		SkillNode hovered = nodeAt(mouseX, mouseY);
-		SkillNode told = hovered != null && picked == null ? hovered : shown != null ? shown : SkillTree.ofPath(path).iterator().next();
+		if (shown == null) shown = SkillTree.ofPath(path).iterator().next();
+		SkillNode told = hovered != null && picked == null ? hovered : shown;
 		Sheet.sheet(g, left(), top(), panelWidth(), HEIGHT);
 		tabs(g, mouseX, mouseY);
 		header(g, progress, current, mouseX, mouseY);
@@ -384,7 +385,7 @@ public class SkillScreen extends Screen {
 			y += 10;
 		}
 		int rank = HeroPowers.rank(player, node.id());
-		boolean buyable = progress.canBuy(node);
+		boolean ready = progress.canBuy(node), buyable = ready && node == shown; // the button is for the one clicked
 		List<Component> lacks = new ArrayList<>();
 		if (rank < node.maxRank() && !buyable) {
 			for (String parent : node.requires()) {
@@ -401,11 +402,11 @@ public class SkillScreen extends Screen {
 		if (node.maxRank() > 1) g.text(font, Component.translatable("screen.mcu.rank", rank, node.maxRank()), x, buyable ? bottom - 8 : foot - 12, Sheet.SOFT);
 		int room = (node.maxRank() > 1 ? (buyable ? bottom - 8 : foot - 12) : foot) - y - 6;
 		Sheet.paragraph(g, font, Component.translatable("skill.mcu." + node.id() + ".desc"), x, y + 2, w, room, Sheet.INK);
-		for (Component lack : lacks) foot += Sheet.paragraph(g, font, lack, x, foot, w, 100, Sheet.REFUSED);
+		for (Component lack : lacks) foot += Sheet.paragraph(g, font, lack, x, foot, w, 100, ready ? Sheet.SOFT : Sheet.REFUSED);
 		if (tip) Sheet.paragraph(g, font, how, x, foot, w, 100, Sheet.SOFT);
 		if (buyable) {
 			Sheet.key(g, font, Component.translatable(rank > 0 ? "screen.mcu.improve" : "screen.mcu.learn", node.cost()), x, learnY(), w, 17,
-					current.color(), node == shown && onLearn(mouseX, mouseY));
+					current.color(), onLearn(mouseX, mouseY));
 		}
 	}
 
