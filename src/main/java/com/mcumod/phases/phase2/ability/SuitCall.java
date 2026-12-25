@@ -16,6 +16,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
@@ -29,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * One key for the suits that need no gantry: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a
- * sentry, Mark V, VII and the Hulkbuster go back to their carrier), otherwise calls one: the carrier in hand, Mark 42 pieces from the
+ * sentry, the Hulkbuster stays open, Mark V and VII go back to their carrier, and so does the Hulkbuster when crouching), otherwise calls one: the carrier in hand, Mark 42 pieces from the
  * inventory, armour stands or its own walk, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}).
  */
 public final class SuitCall extends PlayerAbility {
@@ -70,6 +71,12 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+		if (Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) && !player.isShiftKeyDown() && !MirrorDimension.isMirror(level)) {
+			if (SuitCarrier.isDelivering(player) || !canStepOut(player)) return false;
+			SuitSentry.stepOut(level, player);
+			player.sendOverlayMessage(Component.translatable("message.mcu.hulkbuster_waits"));
+			return true;
+		}
 		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50}) {
 			if (!wears(player, suit)) continue;
 			ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && !SuitCarrierItem.isLoaded(s));
@@ -85,8 +92,10 @@ public final class SuitCall extends PlayerAbility {
 		}
 		SuitDefinition standing = walkIn(player);
 		if (standing == Phase2Suits.MARK_43) {
-			ItemStack beacon = player.isShiftKeyDown() ? SuitCarrierItem.find(player, s -> s.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(s)) : player.getMainHandItem();
-			if (beacon.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(beacon)) return SuitCarrierItem.toggle(player, beacon);
+			// Loaded, it sends the Hulkbuster; empty, it takes back the one left standing.
+			boolean waiting = SuitSentry.hulkbusterOf(player) != null;
+			ItemStack beacon = player.isShiftKeyDown() ? SuitCarrierItem.find(player, s -> s.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(s) != waiting) : player.getMainHandItem();
+			if (beacon.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(beacon) != waiting) return SuitCarrierItem.toggle(player, beacon);
 		}
 		if (standing != null) {
 			if (MirrorDimension.isMirror(level)) return false; // the suit would be left behind
@@ -97,7 +106,7 @@ public final class SuitCall extends PlayerAbility {
 		ItemStack carrier = SuitCarrierItem.find(player, s -> SuitCarrierItem.isLoaded(s) && !s.is(Phase2Items.VERONICA_BEACON));
 		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		if (ModularSuit.callAll(player)) return true;
-		SuitSentry sentry = level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player))
+		SuitSentry sentry = level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player) && !s.isHulkbuster())
 				.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 		if (sentry != null) {
 			if (sentry.isBusy()) return false;

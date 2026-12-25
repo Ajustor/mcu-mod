@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -40,6 +41,12 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 	public void extractRenderState(SuitSentry sentry, HumanoidRenderState state, float partial) {
 		super.extractRenderState(sentry, state, partial);
 		state.setData(McuRenderData.OPENING, sentry.openness(partial));
+	}
+
+	/** As players are: the suit is the same size with nobody in it. */
+	@Override
+	protected void scale(HumanoidRenderState state, PoseStack pose) {
+		pose.scale(0.9375f, 0.9375f, 0.9375f);
 	}
 
 	@Override

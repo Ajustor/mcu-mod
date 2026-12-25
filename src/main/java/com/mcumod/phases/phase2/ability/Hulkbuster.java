@@ -38,6 +38,9 @@ public final class Hulkbuster {
 	private static final float AGAINST_PLAYERS = 0.15f;
 	private static final Identifier FRAME = McuMod.id("hulkbuster");
 
+	/** How much bigger than its wearer. */
+	public static final double GROWTH = 0.65;
+
 	private Hulkbuster() {
 	}
 
@@ -53,7 +56,7 @@ public final class Hulkbuster {
 	/** The body only grows once the frame is complete. */
 	public static void update(ServerPlayer player) {
 		boolean on = wearsAll(player, Phase2Suits.HULKBUSTER);
-		HeroStats.set(player, Attributes.SCALE, FRAME, on, 0.65, Operation.ADD_VALUE);
+		HeroStats.set(player, Attributes.SCALE, FRAME, on, GROWTH, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.ATTACK_DAMAGE, FRAME, on, 9, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.ATTACK_KNOCKBACK, FRAME, on, 1.5, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.KNOCKBACK_RESISTANCE, FRAME, on, 1, Operation.ADD_VALUE);

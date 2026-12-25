@@ -16,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
 /** Stepping back into an open suit, or out of it. One's own game does the walking, the server only checks. */
 public final class SuitStep {
 
-	private static final double AHEAD = 1.3;
+	/** For a suit of human size. */
+	private static final double AHEAD = 1.3, EYES = 1.62;
 
 	/** When each player was last seen getting in or out. */
 	private static final Map<Player, Long> SEEN = new WeakHashMap<>();
@@ -58,15 +59,16 @@ public final class SuitStep {
 		Phase phase = current.phase();
 		if (from == null) {
 			from = player.position();
-			to = phase == Phase.ENTER ? from : out(player);
+			to = phase.isEntering() ? from : out(player);
 		}
 		float inside = WalkInSequence.inside(phase, current.clock());
-		Vec3 suit = current.position(), place = to.lerp(suit, inside);
+		// In the Hulkbuster one is up in its chest, eyes at the height of its own.
+		Vec3 suit = current.position().add(0, EYES * (current.getScale() - 1), 0), place = to.lerp(suit, inside);
 		double speed = place.distanceTo(new Vec3(player.xo, player.yo, player.zo));
 		player.setPos(place);
 		player.setDeltaMovement(Vec3.ZERO);
 		if (speed > 0.01) player.walkAnimation.update((float) Math.min(1.0, speed * 4), 0.4f, 1f);
-		if (phase != Phase.ENTER || current.clock() <= WalkInSequence.PLATES) return;
+		if (!phase.isEntering() || current.clock() <= WalkInSequence.PLATES) return;
 		// Back to the suit, then in.
 		float turn = current.clock() >= WalkInSequence.PLATES + WalkInSequence.STEP ? 1f : 0.35f;
 		player.setYRot(player.getYRot() + turn * Mth.wrapDegrees(current.getYRot() - player.getYRot()));
@@ -76,7 +78,8 @@ public final class SuitStep {
 
 	/** Just in front of the suit, or where one is when there is a wall. */
 	private static Vec3 out(LocalPlayer player) {
-		Vec3 step = Vec3.directionFromRotation(0f, current.getYRot()).scale(AHEAD);
-		return player.level().noCollision(player, player.getBoundingBox().move(step)) ? current.position().add(step) : current.position();
+		Vec3 step = Vec3.directionFromRotation(0f, current.getYRot()).scale(AHEAD * current.getScale());
+		Vec3 out = current.position().add(step);
+		return player.level().noCollision(player, player.getBoundingBox().move(out.subtract(player.position()))) ? out : current.position();
 	}
 }

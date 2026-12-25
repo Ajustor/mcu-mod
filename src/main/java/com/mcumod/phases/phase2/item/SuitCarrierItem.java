@@ -13,6 +13,7 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.gear.Gear;
 import java.util.ArrayList;
 import java.util.List;
@@ -123,6 +124,12 @@ public class SuitCarrierItem extends Item {
 				continue;
 			}
 			player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(wanted)).findFirst().ifPresent(s -> pieces.add(s.split(1)));
+		}
+		SuitSentry standing = pieces.isEmpty() && suit == Phase2Suits.HULKBUSTER ? SuitSentry.hulkbusterOf(player) : null;
+		if (standing != null) {
+			SuitCarrier.takeAway(player.level(), player, suit, standing.position());
+			carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(standing.takeApart()));
+			return true;
 		}
 		if (pieces.isEmpty()) return refuse(player, "message.mcu.carrier_empty");
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));

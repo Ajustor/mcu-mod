@@ -1511,7 +1511,106 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		String ground = onGround();
+		// Out of it, and in again.
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		tap(InputConstants.KEY_B, 8);
+		shot("38i1_out");
+		ctx.waitTicks(8);
+		shot("38i2_out");
+		check("a man again while it opens", test(p -> p.getBbHeight() < 1.9f) && under() == 0 && wears(Phase2Suits.MARK_43));
+		ctx.waitTicks(6);
+		shot("38i3_out");
+		ctx.waitTicks(20);
+		shot("38i4_out");
+		check("it stands open", standing() == com.mcumod.core.suit.WalkInSequence.Phase.OPEN);
+		check("its wearer is out, the Mark 43 as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && Math.abs(position().z + 2.1) < 4);
+		check("nothing in the inventory nor on the ground", cobblestone() == 35 * 64 && onGround().equals(ground) && stored(Phase2Suits.HULKBUSTER) == 0);
+		ctx.waitTicks(100);
+		check("it stays open", standing() == com.mcumod.core.suit.WalkInSequence.Phase.OPEN);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		var middle = suitAt();
+		for (int round = 0; round < 4; round++) {
+			command("tp @a ~3000 ~20 ~");
+			boolean unloaded = false;
+			for (int i = 0; i < 40 && !unloaded; i++) {
+				ctx.waitTicks(10);
+				unloaded = standing() == null;
+			}
+			command("tp @a " + middle.x + " " + middle.y + " " + (middle.z - 4.5) + " 0 2");
+			for (int i = 0; i < 200 && standing() == null; i++) ctx.waitTicks(1);
+			String at = describe();
+			ctx.waitTicks(5); // its size is only worked out on its first tick
+			check("unloaded (" + unloaded + ") then loaded again: open, as big, whole (" + at + ", then " + describe() + ")", unloaded && describe().equals("OPEN, 4 pieces, 3.2 high, 200/200"));
+		}
+		for (int side : new int[]{0, 3, -3}) {
+			var from = middle.add(side, 0, side == 0 ? -4.5 : -3);
+			float turn = (float) Math.toDegrees(Math.atan2(from.x - middle.x, middle.z - from.z));
+			command("tp @a " + from.x + " " + from.y + " " + from.z + " " + turn + " 2");
+			ctx.waitTicks(8);
+			shot("38j0_open_" + side);
+		}
+		ItemStack[] bare = new ItemStack[1];
+		server(p -> {
+			bare[0] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).copy();
+			p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, ItemStack.EMPTY);
+		});
+		board();
+		ctx.waitTicks(3);
+		check("not without a complete Mark 43", standing() == com.mcumod.core.suit.WalkInSequence.Phase.OPEN);
+		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, bare[0]));
+		ctx.waitTicks(3);
+		board();
+		ctx.waitTicks(20);
+		command("execute as @a at @s run tp @s ~10 ~ ~");
+		ctx.waitTicks(35);
+		check("walked away half way: open again", standing() == com.mcumod.core.suit.WalkInSequence.Phase.OPEN && wears(Phase2Suits.MARK_43));
+		command("execute as @a at @s run tp @s ~-10 ~ ~-1.5");
+		ctx.waitTicks(5);
+		board();
+		view(CameraType.THIRD_PERSON_FRONT, 0, 5);
+		ctx.waitTicks(20);
+		shot("38j1_in");
+		ctx.waitTicks(7);
+		shot("38j2_in");
+		ctx.waitTicks(6);
+		shot("38j3_in");
+		ctx.waitTicks(20);
+		shot("38j4_in");
+		check("closed on its wearer, the Mark 43 underneath", wears(Phase2Suits.HULKBUSTER) && under() == 4 && standing() == null && test(p -> p.getBbHeight() > 2.8f));
+		check("still nothing moved", cobblestone() == 35 * 64 && onGround().equals(ground));
+		refill();
+		ctx.waitTicks(60);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		tap(InputConstants.KEY_B, 2);
+		for (int i = 0; i < 9; i++) {
+			shot("38k" + i + "_first_out");
+			ctx.waitTicks(4);
+		}
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> mc.player.setYRot(0));
+		ctx.waitTicks(3);
+		board();
+		for (int i = 0; i < 12; i++) {
+			ctx.waitTicks(4);
+			shot("38l" + (char) ('a' + i) + "_first_in");
+		}
+		check("in again, in first person", wears(Phase2Suits.HULKBUSTER) && under() == 4);
+		refill();
+		ctx.waitTicks(60);
+		tap(InputConstants.KEY_B, 45);
+		refill();
+		ctx.waitTicks(30);
+		use();
+		check("the beacon takes back the one standing", standing() == null && loaded() == 4 && wears(Phase2Suits.MARK_43) && onGround().equals(ground));
+		ctx.waitTicks(100);
+		use();
+		waitFor(Phase2Suits.HULKBUSTER);
+		ctx.waitTicks(100);
+		refill();
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
 		tap(InputConstants.KEY_B, 16);
+		ctx.getInput().releaseKey(options -> options.keyShift);
 		check("sent back, the Mark 43 is on again, as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && loaded() == 4 && stored(Phase2Suits.MARK_43) == 0 && under() == 0);
 		check("the inventory did not move, nothing fell (" + ground + " -> " + onGround() + ")", cobblestone() == 35 * 64 && onGround().equals(ground));
 		server(p -> {
@@ -1533,6 +1632,32 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(30);
 		check("human again after death", test(p -> p.getBbHeight() < 1.9f));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** What the Hulkbuster left standing is doing, or null when there is none. */
+	private com.mcumod.core.suit.WalkInSequence.Phase standing() {
+		return sp.getServer().computeOnServer(s -> {
+			var suit = com.mcumod.phases.phase2.entity.SuitSentry.hulkbusterOf(s.getPlayerList().getPlayers().getFirst());
+			return suit == null ? null : suit.phase();
+		});
+	}
+
+	private String describe() {
+		return sp.getServer().computeOnServer(s -> {
+			var suit = com.mcumod.phases.phase2.entity.SuitSentry.hulkbusterOf(s.getPlayerList().getPlayers().getFirst());
+			if (suit == null) return "gone";
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (!suit.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).isEmpty()) n++;
+			return suit.phase() + ", " + n + " pieces, " + Math.round(suit.getBbHeight() * 10) / 10.0 + " high, " + Math.round(suit.getHealth()) + "/" + Math.round(suit.getMaxHealth());
+		});
+	}
+
+	private net.minecraft.world.phys.Vec3 suitAt() {
+		return sp.getServer().computeOnServer(s -> com.mcumod.phases.phase2.entity.SuitSentry.hulkbusterOf(s.getPlayerList().getPlayers().getFirst()).position());
+	}
+
+	private void board() {
+		server(p -> p.interactOn(com.mcumod.phases.phase2.entity.SuitSentry.hulkbusterOf(p), InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
 	}
 
 	static ItemStack beacon() {

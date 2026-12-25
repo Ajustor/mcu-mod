@@ -69,7 +69,13 @@ public class SuitCarrier extends Entity {
 
 	/** The pieces are already stored: only shows the case folding, or the pod leaving. */
 	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit) {
+		takeAway(level, owner, suit, null);
+	}
+
+	/** @param at where the suit stood, or null in front of its owner */
+	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit, Vec3 at) {
 		SuitCarrier carrier = create(level, owner, suit);
+		if (at != null) carrier.snapTo(at);
 		carrier.land(level);
 		level.addFreshEntity(carrier);
 	}

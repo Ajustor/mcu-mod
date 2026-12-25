@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 25 décembre 2026, après la version **1.0.0-alpha.18**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 25 décembre 2026, après la version **1.0.0-alpha.19**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -27,7 +27,7 @@
 ### Finitions
 À voir ensemble. Points déjà relevés :
 - Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Restent les costumes des autres héros. Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
-- Proposé, sans réponse : une Hulkbuster qui s'ouvre pour son porteur.
+- Hulkbuster qui s'ouvre : faite. B l'ouvre et on en descend en Mark 43 ; elle reste debout, ouverte. Clic droit pour remonter ; accroupi + B, ou la balise, la renvoie à Veronica.
 
 ### Voyages spatiaux
 Un moyen de changer de planète sans le Bifrost, à penser avec les autres planètes.

@@ -92,7 +92,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 				opened.put(slot, new OpenSuitModel(context.bakeLayer(openLayer(suitId, slot)), slot == EquipmentSlot.FEET));
 			}
-			lining = new OpenSuitModel(context.bakeLayer(LINING), false);
+			lining = new OpenSuitModel(context.bakeLayer(isWide(suit) ? WIDE_LINING : LINING), false);
 		} else {
 			lining = null;
 		}
@@ -111,7 +111,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		if (opens(suit)) {
 			for (SuitPiece piece : suit.pieces()) {
 				EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
-				ModelLayerRegistry.registerModelLayer(openLayer(suit.id(), slot), () -> SuitModelLoader.loadOpen(suit.id(), slot.getName()));
+				ModelLayerRegistry.registerModelLayer(openLayer(suit.id(), slot), () -> SuitModelLoader.loadOpen(suit.id(), slot.getName(), isWide(suit)));
 			}
 		}
 		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
@@ -131,7 +131,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		return suit.equipMode() == SuitEquipMode.MODULAR_ASSEMBLY;
 	}
 
-	private static final ModelLayerLocation LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "main");
+	private static final ModelLayerLocation LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "main"), WIDE_LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "wide");
 	private static final Identifier LINING_TEXTURE = McuMod.id("textures/entity/suit_lining.png");
 
 	/** One look of the nanites: the swarm running ahead, then the finished metal behind it. */
@@ -179,12 +179,18 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 
 	/** Once, before any suit. */
 	public static void registerLining() {
-		ModelLayerRegistry.registerModelLayer(LINING, SuitModelLoader::loadLining);
+		ModelLayerRegistry.registerModelLayer(LINING, () -> SuitModelLoader.loadLining(false));
+		ModelLayerRegistry.registerModelLayer(WIDE_LINING, () -> SuitModelLoader.loadLining(true));
 	}
 
-	/** It can stand empty: the Marks 43 and later, and the Mark 42 under remote control. */
+	/** It can stand empty: the Marks 43 and later, the Hulkbuster, and the Mark 42 under remote control. */
 	private static boolean opens(SuitDefinition suit) {
-		return suit.equipMode() == SuitEquipMode.WALK_IN || comesApart(suit);
+		return suit.equipMode() == SuitEquipMode.WALK_IN || suit.equipMode() == SuitEquipMode.ORBITAL || comesApart(suit);
+	}
+
+	/** Far bigger than whoever is in it. */
+	private static boolean isWide(SuitDefinition suit) {
+		return suit.equipMode() == SuitEquipMode.ORBITAL;
 	}
 
 	private static ModelLayerLocation openLayer(String suitId, EquipmentSlot slot) {

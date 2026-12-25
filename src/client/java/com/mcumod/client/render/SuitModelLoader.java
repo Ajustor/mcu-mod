@@ -97,6 +97,8 @@ final class SuitModelLoader {
 	}
 
 	private static final Cut HEAD = new Cut(-1f, 0f, -8f), BODY = new Cut(0f, -4.5f, 0f), ARM = new Cut(0f, -3.4f, 0f), LEG = new Cut(0f, -2.4f, 0f);
+	/** The Hulkbuster is a barrel: its doors hang from the sides of it. */
+	private static final Cut WIDE_BODY = new Cut(0f, -6.8f, 0f), WIDE_ARM = new Cut(0f, -8f, 0f), WIDE_LEG = new Cut(0f, -4f, 0f);
 
 	/** What an arm turns into: boxes of the right arm alone. */
 	static LayerDefinition loadTool(String id) {
@@ -115,33 +117,34 @@ final class SuitModelLoader {
 	}
 
 	/** Same boxes as {@link #load}, sorted by hinge for {@link OpenSuitModel}. */
-	static LayerDefinition loadOpen(String suitId, String slot) {
+	static LayerDefinition loadOpen(String suitId, String slot, boolean wide) {
 		JsonObject json = read("/assets/mcu/suit_models/" + suitId + ".json");
 		JsonArray size = json.getAsJsonArray("texture_size");
-		return LayerDefinition.create(openMesh(json.getAsJsonObject("slots").getAsJsonObject(slot)), size.get(0).getAsInt(), size.get(1).getAsInt());
+		return LayerDefinition.create(openMesh(json.getAsJsonObject("slots").getAsJsonObject(slot), wide), size.get(0).getAsInt(), size.get(1).getAsInt());
 	}
 
 	/** Dark padding seen inside once it is open. Hidden in the wearer when it is closed. */
-	static LayerDefinition loadLining() {
-		return LayerDefinition.create(openMesh(read("/assets/mcu/suit_models/lining.json").getAsJsonObject("parts")), 64, 64);
+	static LayerDefinition loadLining(boolean wide) {
+		return LayerDefinition.create(openMesh(read("/assets/mcu/suit_models/lining.json").getAsJsonObject("parts"), wide), 64, 64);
 	}
 
-	private static MeshDefinition openMesh(JsonObject parts) {
+	private static MeshDefinition openMesh(JsonObject parts, boolean wide) {
+		Cut torso = wide ? WIDE_BODY : BODY, sleeve = wide ? WIDE_ARM : ARM, trouser = wide ? WIDE_LEG : LEG;
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 		PartDefinition head = openPart(root, parts, "head", "head", PartPose.ZERO, HEAD, false);
 		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-		openPart(root, parts, "body", "body", PartPose.ZERO, BODY, false);
-		openPart(root, parts, "arm", "right_arm", PartPose.offset(-5f, 2f, 0f), ARM, false);
-		openPart(root, parts, "arm", "left_arm", PartPose.offset(5f, 2f, 0f), ARM, true);
-		openPart(root, parts, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), LEG, false);
-		openPart(root, parts, "leg", "left_leg", PartPose.offset(1.9f, 12f, 0f), LEG, true);
+		openPart(root, parts, "body", "body", PartPose.ZERO, torso, false);
+		openPart(root, parts, "arm", "right_arm", PartPose.offset(-5f, 2f, 0f), sleeve, false);
+		openPart(root, parts, "arm", "left_arm", PartPose.offset(5f, 2f, 0f), sleeve, true);
+		openPart(root, parts, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), trouser, false);
+		openPart(root, parts, "leg", "left_leg", PartPose.offset(1.9f, 12f, 0f), trouser, true);
 		return mesh;
 	}
 
 	private static PartDefinition openPart(PartDefinition root, JsonObject parts, String source, String name, PartPose pose, Cut cut, boolean mirror) {
 		PartDefinition part = root.addOrReplaceChild(name, CubeListBuilder.create(), pose);
-		boolean twoDoors = cut == BODY;
+		boolean twoDoors = cut == BODY || cut == WIDE_BODY;
 		float side = mirror ? -1f : 1f;
 		PartPose hinge = PartPose.offset(side * cut.hingeX, cut.hingeY, cut.z);
 		PartDefinition right = part.addOrReplaceChild(cut == HEAD ? OpenSuitModel.VISOR : twoDoors ? OpenSuitModel.RIGHT : OpenSuitModel.DOOR, CubeListBuilder.create(), hinge);

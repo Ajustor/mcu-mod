@@ -29,4 +29,17 @@ class WalkInSequenceTest {
 		assertEquals(0f, WalkInSequence.inside(Phase.LEAVE, WalkInSequence.length(Phase.LEAVE)));
 		assertTrue(WalkInSequence.inside(Phase.LEAVE, 0) == 1f);
 	}
+
+	@Test
+	void theHulkbusterStaysOpenBetweenTheTwo() {
+		assertEquals(0f, WalkInSequence.open(Phase.EXIT, 0));
+		assertEquals(1f, WalkInSequence.inside(Phase.EXIT, WalkInSequence.PLATES));
+		assertEquals(1f, WalkInSequence.open(Phase.EXIT, WalkInSequence.length(Phase.EXIT)));
+		assertEquals(0f, WalkInSequence.inside(Phase.EXIT, WalkInSequence.length(Phase.EXIT)));
+		assertEquals(1f, WalkInSequence.open(Phase.OPEN, 100000));
+		assertEquals(1f, WalkInSequence.open(Phase.BOARD, 0));
+		assertEquals(1f, WalkInSequence.open(Phase.BOARD, WalkInSequence.PLATES + WalkInSequence.STEP));
+		assertEquals(1f, WalkInSequence.inside(Phase.BOARD, WalkInSequence.PLATES + WalkInSequence.STEP));
+		assertEquals(0f, WalkInSequence.open(Phase.BOARD, WalkInSequence.length(Phase.BOARD)));
+	}
 }

@@ -15,6 +15,13 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
+import com.mcumod.phases.phase2.ability.UnderSuit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,6 +52,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Mark 43 in sentry mode, or Mark 42 under remote control: the empty suit guards the place and shoots monsters. Its owner steps in by using it.
+ * The Hulkbuster only stands there, wide open, until its owner climbs back in or sends it back to Veronica.
  * The pieces are its equipment, and always drop if it is destroyed.
  */
 public class SuitSentry extends PathfinderMob implements RangedAttackMob {
@@ -53,8 +61,9 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	/** Who is stepping in or out, by entity id. */
 	private static final EntityDataAccessor<Integer> RIDER = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
 	private static final double REACH = 5;
+	private static final double HULKBUSTER_HEALTH = 200;
 
-	/** Ticks since the plates started to move. Counted on both sides, never saved: a suit is loaded closed. */
+	/** Ticks since the plates started to move. Counted on both sides, never saved: a suit is loaded closed, the Hulkbuster open. */
 	private int clock;
 	/** Where it turns to while it opens. Server only. */
 	private float facing;
@@ -85,8 +94,34 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			sentry.setGuaranteedDrop(slot);
 			wearer.setItemSlot(slot, ItemStack.EMPTY);
 		}
-		sentry.begin(Phase.LEAVE, wearer);
+		if (sentry.isHulkbuster()) {
+			sentry.getAttribute(Attributes.SCALE).setBaseValue(1 + Hulkbuster.GROWTH);
+			sentry.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HULKBUSTER_HEALTH);
+			sentry.setHealth((float) HULKBUSTER_HEALTH);
+			sentry.refreshDimensions();
+			// The same tick: its wearer is a man in a Mark 43 again.
+			UnderSuit.update((ServerPlayer) wearer);
+			Hulkbuster.update((ServerPlayer) wearer);
+		}
+		sentry.begin(sentry.isHulkbuster() ? Phase.EXIT : Phase.LEAVE, wearer);
 		level.addFreshEntity(sentry);
+	}
+
+	/** The Hulkbuster this player left standing somewhere around, or null. */
+	public static SuitSentry hulkbusterOf(ServerPlayer player) {
+		return player.level().getEntities(Phase2Entities.SUIT_SENTRY, s -> !s.isRemoved() && s.isHulkbuster() && s.belongsTo(player)).stream().findFirst().orElse(null);
+	}
+
+	/** Its pieces, to be stored; it is gone. */
+	public List<ItemStack> takeApart() {
+		List<ItemStack> pieces = new ArrayList<>();
+		for (SuitPiece piece : SuitPiece.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			if (!getItemBySlot(slot).isEmpty()) pieces.add(getItemBySlot(slot).copy());
+			setItemSlot(slot, ItemStack.EMPTY);
+		}
+		discard();
+		return pieces;
 	}
 
 	// ------------------------------------------------------------------------------------------------ stepping in and out
@@ -127,7 +162,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	private void begin(Phase phase, Player rider) {
 		facing = getYRot();
-		if (phase == Phase.ENTER) {
+		if (phase.isEntering()) {
 			Vec3 to = rider.position().subtract(position());
 			if (to.horizontalDistanceSqr() > 0.01) facing = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
 		}
@@ -150,25 +185,30 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	private void sequence(ServerLevel level) {
 		Phase phase = phase();
-		if (clock <= WalkInSequence.PLATES && phase == Phase.ENTER) setYRot(Mth.rotLerp(0.3f, getYRot(), facing));
-		if (phase != Phase.SHUT && !(level.getEntity(riderId()) instanceof ServerPlayer rider && rider.isAlive() && !rider.isSpectator() && distanceTo(rider) < REACH)) {
+		if (phase == Phase.OPEN) return;
+		if (clock <= WalkInSequence.PLATES && phase.isEntering()) setYRot(Mth.rotLerp(0.3f, getYRot(), facing));
+		if (phase != Phase.SHUT && phase != Phase.EXIT && !(level.getEntity(riderId()) instanceof ServerPlayer rider && rider.isAlive() && !rider.isSpectator() && distanceTo(rider) < REACH)) {
 			boolean moving = openness(0f) > 0f;
-			begin(moving ? Phase.SHUT : Phase.IDLE, null);
+			// The Hulkbuster opens again if its plates had begun to close.
+			if (isHulkbuster()) begin(openness(0f) < 1f ? Phase.EXIT : Phase.OPEN, null);
+			else begin(moving ? Phase.SHUT : Phase.IDLE, null);
 			return;
 		}
-		if (clock == 1 && phase != Phase.SHUT) {
+		if (clock == 1 && phase != Phase.SHUT && phase != Phase.BOARD) {
 			level.playSound(null, blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.4f);
-		} else if (clock == (phase == Phase.SHUT ? 1 : WalkInSequence.PLATES + WalkInSequence.STEP)) {
+		} else if (phase != Phase.EXIT && clock == (phase == Phase.SHUT ? 1 : WalkInSequence.PLATES + WalkInSequence.STEP)) {
 			level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
 		}
 		if (clock < WalkInSequence.length(phase)) return;
-		if (phase == Phase.ENTER && level.getEntity(riderId()) instanceof ServerPlayer rider) dress(level, rider);
-		begin(Phase.IDLE, null);
+		if (phase.isEntering() && level.getEntity(riderId()) instanceof ServerPlayer rider) dress(level, rider);
+		if (!isRemoved()) begin(isHulkbuster() ? phase == Phase.EXIT ? Phase.OPEN : Phase.EXIT : Phase.IDLE, null);
 	}
 
 	/** The plates are shut: the suit and its wearer are one. The only moment the pieces change hands. */
 	private void dress(ServerLevel level, ServerPlayer player) {
 		if (isRemoved() || isBolted(player)) return;
+		boolean over = isHulkbuster();
+		if (over && !canBoard(player)) return;
 		for (SuitPiece piece : SuitPiece.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			ItemStack mine = getItemBySlot(slot).copy();
@@ -176,12 +216,19 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			ItemStack before = player.getItemBySlot(slot).copy();
 			player.setItemSlot(slot, mine);
 			setItemSlot(slot, ItemStack.EMPTY);
+			if (over && !before.isEmpty() && UnderSuit.keep(player, piece, before)) continue;
 			if (!before.isEmpty() && !player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
 		}
+		if (over) Hulkbuster.update(player);
 		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
 		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.35, 0.7, 0.35, 0.03);
 		discard();
+	}
+
+	/** It closes over a complete Mark 43, and nothing else. */
+	private static boolean canBoard(ServerPlayer player) {
+		return Hulkbuster.wearsAll(player, Phase2Suits.MARK_43) && !UnderSuit.isFull(player) && HeroPowers.has(player, IronManAbilities.PATH);
 	}
 
 	/** Wears something only a gantry takes off. */
@@ -213,7 +260,16 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	/** A Mark 42, steered from afar by {@code remote_suit}. */
 	public boolean isRemote() {
-		return getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == Phase2Suits.MARK_42;
+		return isSuit(Phase2Suits.MARK_42);
+	}
+
+	/** Stands open, does nothing. */
+	public boolean isHulkbuster() {
+		return isSuit(Phase2Suits.HULKBUSTER);
+	}
+
+	private boolean isSuit(SuitDefinition suit) {
+		return getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit;
 	}
 
 	/** Shoot this one, or go and stand there. A player only gets a few shots: it takes another order to go on. */
@@ -291,9 +347,11 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (!belongsTo(player)) return InteractionResult.PASS;
-		if (player instanceof ServerPlayer server && !isRemoved() && !isBusy() && getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem) {
+		if (player instanceof ServerPlayer server && !isRemoved() && (!isBusy() || phase() == Phase.OPEN) && getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem) {
 			if (isBolted(player)) server.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
-			else begin(Phase.ENTER, player);
+			else if (!isHulkbuster()) begin(Phase.ENTER, player);
+			else if (canBoard(server)) begin(Phase.BOARD, player);
+			else server.sendOverlayMessage(Component.translatable("message.mcu.carrier_mark43"));
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -308,5 +366,6 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+		if (isHulkbuster()) entityData.set(PHASE, Phase.OPEN.ordinal());
 	}
 }

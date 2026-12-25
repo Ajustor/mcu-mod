@@ -385,6 +385,7 @@ final class McuTranslations {
 		skill("sleeping_gas", "Sleeping Gas", "Gaz soporifique", "Monsters in front drop asleep; players are slowed", "Les monstres devant vous s'endorment, les joueurs sont ralentis");
 		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
 		add("message.mcu.land_first", "Land first: the suit opens on its feet", "Posez-vous d'abord : l'armure s'ouvre debout");
+		add("message.mcu.hulkbuster_waits", "It waits for you: right-click to climb back in", "Elle vous attend : clic droit pour remonter");
 		add("message.mcu.carrier_mark43", "The Hulkbuster goes over a complete Mark XLIII", "La Hulkbuster s'enfile par-dessus une Mark XLIII complète");
 		item("captain_america_helmet", "Captain America's Cowl", "Casque de Captain America");
 		item("captain_america_chestplate", "Captain America's Uniform", "Uniforme de Captain America");
@@ -610,7 +611,7 @@ final class McuTranslations {
 		path("mystic", "Mystic Arts", "Arts mystiques");
 		path("agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
 
-		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off. Crouch: pick the parts of the Mark XLII", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire. Accroupi : choisir les parties de la Mark XLII");
+		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off; opens the Hulkbuster. Crouch: pick the parts of the Mark XLII, call the Hulkbuster or send it back", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire ; ouvre la Hulkbuster. Accroupi : choisir les parties de la Mark XLII, appeler ou renvoyer la Hulkbuster");
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");
