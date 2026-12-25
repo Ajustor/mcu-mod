@@ -5,6 +5,10 @@
 af4a4a36d7367ecfe1ec2ee7390c839ae336c45f data/mcu/loot_table/blocks/asgard_trim.json
 f85dc71ea28a1efb3061f8732356bb7fcd06cd10 data/mcu/loot_table/blocks/deepslate_palladium_ore.json
 067cd641acfdbb57167e3d4f8df9116dde35af7c data/mcu/loot_table/blocks/deepslate_titanium_ore.json
+ca81ca4fca95cbd63313e6d7095f5fc37a4c5369 data/mcu/loot_table/blocks/dwarven_brick.json
+dfae7b0eca96f97cce0c8f26703ebb62d2c0177e data/mcu/loot_table/blocks/dwarven_plate.json
+90a4bd8ed35e802b1253f142f0e53d75733cf2b9 data/mcu/loot_table/blocks/dwarven_rib.json
+caeb2f6e0acc313fed039768aee7ea8414e6eb38 data/mcu/loot_table/blocks/dwarven_steel.json
 78e104d919a0dbd8901019c19e8815f3cfaca668 data/mcu/loot_table/blocks/golden_leaves.json
 3a7cbf742b435dc8eb00f601a14d922e328b2106 data/mcu/loot_table/blocks/heart_shaped_herb.json
 cace95a63432503a3b5e542f8ac89c5b79007326 data/mcu/loot_table/blocks/mystic_lectern.json

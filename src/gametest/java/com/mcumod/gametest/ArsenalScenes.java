@@ -142,8 +142,9 @@ final class ArsenalScenes extends HeroScenes {
 		bar("Mark III without its chestplate", 28, p -> p.setItemSlot(EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
 		bar("Mark X", 40, p -> dress(p, Phase1Suits.MARK_X));
 		shot("41_health");
-		bar("Mark X on Thor, not both", 40, p -> HeroPowers.grantPath(p, "thor"));
+		bar("Mark X keeps Thor out: no more health", 40, p -> HeroPowers.grantPath(p, "thor"));
 		bar("Thor", 40, p -> {
+			p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE.with("thor"));
 			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), net.minecraft.world.item.ItemStack.EMPTY);
 		});
 		bar("nobody again", 20, p -> p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE));

@@ -1,0 +1,18 @@
+{
+ "type": "mcu:nidavellir",
+ "generator": {
+  "type": "mcu:nidavellir",
+  "settings": {
+   "biome": "mcu:nidavellir",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

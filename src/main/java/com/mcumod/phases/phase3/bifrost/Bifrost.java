@@ -22,6 +22,7 @@ import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,6 +62,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Bifrost {
 
 	public static final AbilityId ID = AbilityId.mcu("bifrost");
+	/** Until they open the bridge themselves, the powers of Thor only let one ask: Heimdall opens the way to Asgard, and sends them on from there. */
+	public static final AbilityId CALL = AbilityId.mcu("heimdall_call");
+	private static final Identifier ASGARD = McuMod.id("asgard");
 	/** Those nearer than this go along: players if they crouch, so that nobody is taken against their will. */
 	public static final double REACH = 4.5;
 	private static final double PUSH = 7, EARSHOT = 8;
@@ -92,7 +97,8 @@ public final class Bifrost {
 	}
 
 	public static void register() {
-		McuCore.ABILITIES.register(new Open());
+		McuCore.ABILITIES.register(new Open(ID));
+		McuCore.ABILITIES.register(new Open(CALL));
 		Realms.register(new Realm(McuMod.id("midgard"), Level.OVERWORLD, level -> {
 			LevelData.RespawnData spawn = level.getServer().getRespawnData();
 			return new PortalMark(spawn.globalPos(), spawn.yaw());
@@ -116,17 +122,22 @@ public final class Bifrost {
 		return holds(player) && HeroPowers.rank(player, ID.path()) > 0;
 	}
 
-	/** Within earshot of Heimdall, who opens the way to anyone. Also read by the client. */
-	public static boolean atGate(Player player) {
-		return Asgard.isAsgard(player.level()) && !player.level().getEntitiesOfClass(Asgardian.class, player.getBoundingBox().inflate(EARSHOT),
-				a -> a.isAlive() && a.role() == Asgardian.Role.HEIMDALL).isEmpty();
+	/** Heimdall hears whoever has the powers of Thor, even empty-handed; with Stormbreaker and the skill, the bridge is theirs. Also read by the client. */
+	public static boolean calls(Player player) {
+		return HeroPowers.has(player, ThorAbilities.PATH) && !able(player) && !MirrorDimension.isMirror(player.level()) && !Asgard.isAsgard(player.level());
 	}
 
-	/** Heimdall was spoken to: the next destination chosen is where he sends them, at once. */
-	public static void ask(ServerPlayer player) {
+	/** Within earshot of Heimdall or of Eitri, who open the way to anyone. Also read by the client. */
+	public static boolean atGate(Player player) {
+		return (Asgard.isAsgard(player.level()) || Nidavellir.isNidavellir(player.level())) && !player.level().getEntitiesOfClass(Asgardian.class, player.getBoundingBox().inflate(EARSHOT),
+				a -> a.isAlive() && a.role().gatekeeper()).isEmpty();
+	}
+
+	/** Heimdall was spoken to, or Eitri who calls him: the next destination chosen is where he sends them, at once. */
+	public static void ask(ServerPlayer player, Asgardian.Role gatekeeper) {
 		PortalPlaces.of(player); // synced before the screen opens
 		ASKED.put(player.getUUID(), player.level().getServer().getTickCount() + LISTENS);
-		player.sendOverlayMessage(Component.translatable("message.mcu.heimdall_where"));
+		player.sendOverlayMessage(Component.translatable("message.mcu." + gatekeeper.getSerializedName() + "_where"));
 		ServerPlayNetworking.send(player, new OpenDestinationsPayload());
 	}
 
@@ -167,6 +178,15 @@ public final class Bifrost {
 		} else {
 			mark = places.target().orElse(null);
 		}
+		return way(server, mark);
+	}
+
+	private static Optional<Way> toAsgard(MinecraftServer server) {
+		ServerLevel level = server.getLevel(Asgard.KEY);
+		return level == null ? Optional.empty() : way(server, Realms.get(ASGARD).orElseThrow().arrival().apply(level));
+	}
+
+	private static Optional<Way> way(MinecraftServer server, PortalMark mark) {
 		ServerLevel there = mark == null ? null : server.getLevel(mark.place().dimension());
 		return there == null || MirrorDimension.isMirror(there) ? Optional.empty() : Optional.of(new Way(there, mark.place().pos(), mark.yaw()));
 	}
@@ -177,14 +197,17 @@ public final class Bifrost {
 		/** Those the channel really carried off: the others get their strength back. */
 		private final Set<UUID> carried = new HashSet<>();
 
-		Open() {
-			super(ID, ThorAbilities.PATH, new AbilityCost(ResourceType.STAMINA, 60f, 0f, 100), new AbilityCost(ResourceType.STAMINA, 0f, 0f, 0),
+		private final boolean call;
+
+		Open(AbilityId id) {
+			super(id, ThorAbilities.PATH, new AbilityCost(ResourceType.STAMINA, 60f, 0f, 100), new AbilityCost(ResourceType.STAMINA, 0f, 0f, 0),
 					BifrostSequence.CHARGE, BifrostSequence.CHARGE + PATIENCE);
+			call = id.equals(CALL);
 		}
 
 		@Override
 		protected boolean canUse(Player player) {
-			return holds(player);
+			return call ? calls(player) : holds(player);
 		}
 
 		@Override
@@ -195,7 +218,7 @@ public final class Bifrost {
 		@Override
 		public boolean endPrevious(AbilityContext ctx) {
 			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
-			if (player == null || !player.isShiftKeyDown()) return false;
+			if (call || player == null || !player.isShiftKeyDown()) return false;
 			PortalPlaces.of(player); // synced before the screen opens
 			ASKED.remove(player.getUUID());
 			ServerPlayNetworking.send(player, new OpenDestinationsPayload());
@@ -210,7 +233,7 @@ public final class Bifrost {
 				player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_mirror"));
 				return false;
 			}
-			Way way = way(player).orElse(null);
+			Way way = (call ? toAsgard(level.getServer()) : way(player)).orElse(null);
 			if (way == null) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_nowhere"));
 				return false;

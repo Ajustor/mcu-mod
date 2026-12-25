@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 24 décembre 2026, version **1.0.0-alpha.15**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 25 décembre 2026, après la version **1.0.0-alpha.16**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -15,35 +15,28 @@
 | Asgard | fait (alpha.13) |
 | Portails à plat (sol, plafond), minage à travers, « Dernier portail » | fait (alpha.14) |
 | Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15) |
-| **Nidavellir** | **à faire, prochaine étape** |
-| **Gant de l'Infini** | à faire, ensuite |
+| Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
+| Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
+| **Pierres et Gant de l'Infini** | **à faire, prochaine étape** |
 | Séance de finitions | à faire ensemble, une fois la phase terminée |
 | Titan | plus tard |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
 
-### Nidavellir
-La forge des nains, autour d'une étoile mourante ; c'est là que se fabrique le Gant.
-
-Pistes :
-- Reprendre le modèle d'Asgard (`phases/phase3/asgard`) : un plan qui ne dépend que des coordonnées, un générateur, un type de dimension avec `"skybox": "end"`, un biome sans apparitions.
-- Enregistrer la destination avec `Realms.register` : le Bifrost et Heimdall y mènent alors aussitôt.
-- Ajouter son ciel dans la table `SKIES` de `PlanetSky`, sa texture dans un script `tools/gen_*.py`.
-- Prévoir un retour pour qui n'a pas Stormbreaker, comme Heimdall à Asgard, et une règle pour le vide.
-- La forge : un bloc ou un lieu qui sert à fabriquer le Gant, à partir d'Uru.
-
 ### Gant de l'Infini
 - Six pierres. Existent déjà : Puissance (`POWER_STONE`), Réalité (`REALITY_STONE`), l'Espace sous la forme du Tesseract, le Temps sous celle de l'Œil d'Agamotto. **Manquent : l'Esprit et l'Âme** (lieu et façon de les obtenir à décider).
 - Le brief demande un « cadre de puissance / contrecoup » : chaque pierre donne un pouvoir, et s'en servir coûte à qui n'est pas de taille.
+- Le Gant se forge à Nidavellir : une ligne de plus dans `StarCrucibleBlockEntity.FORGE`.
 - À décider : comment on sort une pierre de son objet (Tesseract, Œil) et si on peut la reprendre.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
 - Refaire les modèles 3D un par un d'après des photos de films, à déposer dans `references/` (dossier ignoré par Git ; vide pour l'instant).
 - Proposé, sans réponse : une Hulkbuster qui s'ouvre pour son porteur.
-- La mini-carte Diorama du modpack recouvre les icônes de capacités.
-- À Asgard, les citoyens et les gardes tués ne reviennent pas.
+
+### Voyages spatiaux
+Un moyen de changer de planète sans le Bifrost, à penser avec les autres planètes.
 
 ### Titan
 Ruines et faible gravité.
@@ -53,6 +46,9 @@ Ruines et faible gravité.
 - **Commandes** : vol par double espace ; lancer du marteau ou du bouclier avec accroupi + clic droit ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42).
 - **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
 - **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
+- **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, le sérum, Thor, Spider-Man et Black Panther ; Thor exclut le réacteur ; Spider-Man et Black Panther s'excluent. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
+- **Heimdall et le Bifrost** : tout porteur des pouvoirs de Thor peut appeler Heimdall ; seule Stormbreaker commande le Bifrost, Mjolnir ne l'appelle pas.
+- **Écrans** (`Sheet`) : une fiche d'atelier, unie, deux coins coupés, une seule couleur, celle du héros, pour ce que l'on possède ; ni lueur ni ornement. En filigrane, l'objet du héros en plan technique (`tools/gen_blueprints.py`). Cliquer une compétence l'explique, un bouton l'apprend.
 - **Portails** : moteur maison ; ils ne s'ouvrent que quand l'autre côté est prêt, et **jamais de refus par manque de place**.
 - **Dimension Miroir** : un monde parallèle durable, où l'on peut avoir une base et se cacher.
 - **Capacités maintenues** : elles durent tant que la touche est tenue et que l'énergie suffit.

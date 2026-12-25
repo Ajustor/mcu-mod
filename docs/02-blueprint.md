@@ -56,7 +56,7 @@ mcu-mod/
     │   ├── mixin/   AvatarRendererMixin (attachments → render state)
     │   ├── render/  ArcReactorLayer, ArmorGantryRenderer(+State), GeometryUtil, McuRenderData
     │   │   └── portal/ SlingPortalRenderer, LivePortals, WorldView (second rendu), PortalCrossing, PortalView (repli peint)
-    │   ├── hud/ gui/ HeroHud (jauges + barre de capacités), SkillScreen (touche K)
+    │   ├── hud/ gui/ HeroHud (jauges + barre de capacités), SkillScreen (touche K), Sheet (l'habillage commun des écrans)
     │   ├── light/   DynamicLights
     │   ├── input/   McuKeyMappings
     │   ├── fx/      CastFxHandler
@@ -284,7 +284,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker), `bifrost` et `asgard` ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker), `bifrost`, `asgard` et `nidavellir`, `conflicts` (pouvoirs incompatibles) ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -317,7 +317,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Dessin** : `*_mask.png` (`gen_suit_models.py`) donne à chaque point l'instant où les nanites l'atteignent, `*_swarm.png` l'essaim qui précède le métal. L'opacité de la couleur fait avancer le tout (`entityCutoutDissolve`). Les armes sont des modèles du bras droit, sur le même principe.
 
 **Stormbreaker** (`ThorWeaponItem`, commun avec Mjolnir)
-- **Obtention** : 5 lingots d'Uru et 2 rameaux de Groot. Uru : un filon de 3 au plus tous les trois chunks, entre y -64 et -36, au haut fourneau seulement. Rameaux : deux dans chaque coffre de Morag.
+- **Obtention** : forgée à Nidavellir, 5 lingots d'Uru et 2 rameaux de Groot. Uru : un filon de 3 au plus tous les trois chunks, entre y -64 et -36, au haut fourneau seulement. Rameaux : deux dans chaque coffre de Morag.
 - **À qui elle obéit** : à la voie `thor`, digne ou non. Les autres la voient tomber à leurs pieds. `Might` dit ce que chaque arme vaut (dégâts, rebonds, portée des éclairs, part gardée contre les joueurs).
 - **Mêmes touches que Mjolnir**, en plus fort : le lancer va d'un ennemi à l'autre (3 au plus) sans rebondir sur les murs, les éclairs sautent sur 2 cibles de plus. Entre joueurs, la moitié des dégâts.
 - **Plongeon** (`ThunderDive`) : V en l'air en regardant le sol (35° au moins). L'impact frappe autour, jusqu'à 7,5 blocs et 18 dégâts selon la hauteur.
@@ -329,16 +329,25 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Passagers** : le porteur, les joueurs accroupis et les animaux apprivoisés debout, à moins de 4,5 blocs. Un joueur debout n'est jamais emporté.
 - **Arrivée** : les monstres et les joueurs adverses sont repoussés à 7 blocs à la ronde, une fois ; ni villageois, ni bétail. Le cercle de runes n'est que de la lumière (`BifrostColumn`, jamais sauvegardé) : aucun bloc ne change, il s'efface en 30 s.
 - **Vue** : les couleurs cachent le changement de monde ; elles remplacent aussi l'écran de chargement (`LevelLoadingScreenMixin`).
+- **Appel à Heimdall** (`heimdall_call`) : qui a la voie `thor` appelle Heimdall, sans arme ni compétence à débloquer. Il mène à Asgard et nulle part ailleurs, puis on lui parle. Mjolnir ne commande pas le Bifrost ; Stormbreaker en main, N est le vrai Bifrost.
 - Ni depuis la dimension miroir, ni vers elle.
 
 **Asgard** (`phases/phase3/asgard`, dimension `mcu:asgard`)
 - **Plan** : `AsgardPlan` donne le matériau de chaque bloc à partir de ses seules coordonnées, sans classe du jeu ; `AsgardGenerator` le traduit en blocs, tronçon par tronçon. La cité est donc la même dans tous les mondes. Habitants et coffres sont posés à l'étape de décoration.
 - **Arrivée** : l'observatoire, au bout du pont. **Départ** : par le Bifrost, un portail, ou en parlant à Heimdall (`Bifrost.ask`), qui envoie n'importe qui vers un royaume ou un lieu retenu ; le serveur vérifie qu'on est à moins de 8 blocs de lui.
-- **Vide** : `Asgard.caught` ramène à l'observatoire. On peut y poser son lit pour y réapparaître, pas y dormir.
-- **Habitants** : `Asgardian`, une seule entité à quatre rôles (citoyen, garde, Heimdall, forgeron). Heimdall est invulnérable ; lui et le forgeron sont remis à leur poste s'ils manquent.
+- **Vide** : `RealmKeeper` (commun aux royaumes) ramène à l'observatoire. On peut y poser son lit pour y réapparaître, pas y dormir.
+- **Habitants** : `Asgardian`, une seule entité à cinq rôles (citoyen, garde, Heimdall, forgeron, et Eitri à Nidavellir). Heimdall est invulnérable ; lui et le forgeron sont remis à leur poste s'ils manquent. Citoyens et gardes sont remplacés cinq minutes après leur mort, reconnus à l'adresse de leur maison.
 - **Or d'Asgard** : blocs propres au mod, qui ne se fondent pas en lingots. La mer s'arrête sur un rebord de pierre ; ce qui tombe (`sea_fall`) n'est pas de l'eau et ne coule jamais.
 - **Ciel** : `PlanetSky`, une image par monde dont le type a `"skybox": "end"` ; le bon ciel se voit aussi à travers un portail.
 - Textures, ciel, échanges et butin : `tools/gen_asgard_world.py`.
+
+**Nidavellir** (`phases/phase3/nidavellir`, dimension `mcu:nidavellir`)
+- **Plan** : `NidavellirPlan` et `NidavellirGenerator`, sur le modèle d'Asgard. L'étoile au centre, le grand anneau autour, la forge au sud.
+- **Forge** : `StarCrucibleBlockEntity`. Le creuset n'accepte que ce qui mène à une œuvre (`StarForge`, règles pures). La commande de l'iris est un clic maintenu ; dix secondes de lumière fondent le métal, qui refroidit deux fois plus vite si on lâche. 3 dégâts par seconde, 1,5 avec la voie `thor`. L'arme finie se tient debout devant le creuset. Une œuvre de plus : une ligne dans `FORGE`.
+- **Étoile** : `StarRenderer`, une sphère dessinée sans brume autour des blocs, visible de tout l'anneau. Avec Living Horizons, `ExclusionsMixin` retire de nos mondes sa brume au sol, qui remplissait le vide.
+- **Lumière** : `StarForgeFx`, tant que l'iris est ouvert. L'étoile, l'iris, la commande et le creuset sont incassables.
+- **Eitri** : gardien comme Heimdall (`Role.gatekeeper`), géant, il ouvre le même choix de destinations.
+- Textures, ciel, butin et données du monde : `tools/gen_nidavellir.py`.
 
 **Villageois** (`village/McuVillagers`, scène `villagers`)
 - Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).

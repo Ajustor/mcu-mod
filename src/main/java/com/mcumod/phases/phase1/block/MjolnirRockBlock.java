@@ -43,6 +43,7 @@ public class MjolnirRockBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+		if (HeroPowers.refuses(player, ThorAbilities.PATH)) return InteractionResult.SUCCESS_SERVER;
 		if (!Worthiness.isWorthy(player)) {
 			serverPlayer.sendOverlayMessage(Component.translatable("message.mcu.not_worthy"));
 			level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5f, 0.6f);

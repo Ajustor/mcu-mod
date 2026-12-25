@@ -65,7 +65,7 @@ public class SuitPartsScreen extends Screen {
 		for (int i = 0; i < ZONES.size(); i++) {
 			Zone zone = ZONES.get(i);
 			if (mx >= zoneX(zone) && mx < zoneX(zone) + zone.w * UNIT && my >= zoneY(zone) && my < zoneY(zone) + zone.h * UNIT) return i;
-			int y = top() + 24 + i * ROW;
+			int y = top() + 28 + i * ROW;
 			if (mx >= left() + 104 && mx < left() + WIDTH - 6 && my >= y - 4 && my < y - 4 + ROW) return i;
 		}
 		return -1;
@@ -76,9 +76,8 @@ public class SuitPartsScreen extends Screen {
 		super.extractBackground(g, mouseX, mouseY, delta);
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
-		g.fill(left(), top(), left() + WIDTH, top() + HEIGHT, 0xE0121519);
-		g.outline(left(), top(), WIDTH, HEIGHT, GOLD);
-		g.centeredText(font, title, width / 2, top() + 7, GOLD);
+		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
+		g.text(font, title, left() + 108, top() + 9, GOLD);
 		Set<SuitPart> worn = ModularSuit.worn(player), coming = ModularSuit.coming(player), near = ModularSuit.near(player);
 		int hovered = zoneAt(mouseX, mouseY);
 		boolean blink = player.tickCount / 4 % 2 == 0;
@@ -86,21 +85,21 @@ public class SuitPartsScreen extends Screen {
 			Zone zone = ZONES.get(i);
 			SuitPart part = zone.part;
 			boolean on = worn.contains(part), flying = coming.contains(part), ready = near.contains(part);
-			int fill = on ? 0xFF9C1F24 : flying && blink ? 0xFF2E8FA6 : ready ? 0xFF1D3A46 : 0xFF22262B;
-			int edge = on ? GOLD : flying || ready ? 0xFF5FE6FF : 0xFF454B52;
+			int fill = on ? 0xFF9C1F24 : flying && blink ? Sheet.SOFT : ready ? Sheet.HOVER : Sheet.WELL;
+			int edge = on ? GOLD : flying || ready ? Sheet.INK : Sheet.EDGE;
 			int x = zoneX(zone), y = zoneY(zone), w = zone.w * UNIT, h = zone.h * UNIT;
 			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
 			g.outline(x + 1, y + 1, w - 2, h - 2, i == hovered ? 0xFFFFFFFF : edge);
 			String number = String.valueOf(i + 1);
 			g.text(font, number, x + (w - font.width(number)) / 2 + 1, y + h / 2 - 4, on ? 0xFFFFE9B8 : edge);
 
-			int line = top() + 24 + i * ROW;
-			if (i == hovered) g.fill(left() + 104, line - 4, left() + WIDTH - 6, line + ROW - 5, 0xFF20252A);
-			g.text(font, number + "  " + SuitParts.name(part).getString(), left() + 108, line, on || flying || ready ? 0xFFE0E0E0 : 0xFF6A6F75);
+			int line = top() + 28 + i * ROW;
+			if (i == hovered) g.fill(left() + 104, line - 4, left() + WIDTH - 6, line + ROW - 5, Sheet.HOVER);
+			g.text(font, number + "  " + SuitParts.name(part).getString(), left() + 108, line, on || flying || ready ? Sheet.INK : Sheet.SOFT);
 			Component state = Component.translatable("screen.mcu.part_" + (on ? "on" : flying ? "coming" : ready ? "ready" : "away"));
-			g.text(font, state, left() + WIDTH - 10 - font.width(state), line, edge);
+			g.text(font, state, left() + WIDTH - 10 - font.width(state), line, on ? GOLD : flying || ready ? Sheet.WHITE : Sheet.SOFT);
 		}
-		g.centeredText(font, Component.translatable("screen.mcu.suit_parts_hint"), width / 2, top() + HEIGHT - 12, 0xFF8A8A8A);
+		g.centeredText(font, Component.translatable("screen.mcu.suit_parts_hint"), width / 2, top() + HEIGHT - 12, Sheet.SOFT);
 	}
 
 	private void toggle(int zone) {

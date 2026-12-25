@@ -1257,7 +1257,8 @@ final class DuoScenes {
 					pause(12);
 					shot("d_jackhammer");
 					pause(50);
-					check("held to the end, they leave them standing (" + health() + ")", health() > 6 && health() < 13);
+					// Thirteen blows of 1.09 each: the key is let go just after the sixtieth tick.
+					check("held to the end, they leave them standing (" + health() + ")", health() > 5 && health() < 13);
 				}
 				meet("fists_done");
 				if (host) server("fill 58 -60 -4 62 -57 -4 minecraft:air");
@@ -1337,6 +1338,7 @@ final class DuoScenes {
 		}
 		meet(name + "_begins");
 		if (host) {
+			for (int i = 0; i < 4; i++) server("kill @e[type=minecraft:slime]"); // those left out of reach at the start, and what they split into
 			server("gamemode survival @a");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");

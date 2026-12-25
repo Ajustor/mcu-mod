@@ -3,6 +3,7 @@ package com.mcumod.phases.phase3.asgard;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase3.asgard.AsgardPlan.Mat;
+import com.mcumod.phases.phase3.realm.RealmKeeper;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumMap;
@@ -132,7 +133,7 @@ public final class AsgardGenerator extends FlatLevelSource {
 	@Override
 	public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
 		ChunkPos pos = chunk.getPos();
-		for (Asgard.Post post : Asgard.TOWNSFOLK) {
+		for (RealmKeeper.Post post : Asgard.TOWNSFOLK) {
 			if (post.pos().getX() >> 4 == pos.x() && post.pos().getZ() >> 4 == pos.z()) level.addFreshEntityWithPassengers(post.settle(level.getLevel()));
 		}
 		int[] chest = AsgardPlan.chest(AsgardPlan.isleIn(pos.x(), pos.z()));

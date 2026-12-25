@@ -6,7 +6,9 @@ import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Realm;
 import com.mcumod.core.portal.Realms;
+import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.world.MirrorDimension;
@@ -16,7 +18,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -33,10 +34,9 @@ import net.minecraft.resources.Identifier;
 public class DestinationScreen extends Screen {
 
 	private static final int WIDTH = 300;
-	private static final int HEIGHT = 214;
+	private static final int HEIGHT = 222;
 	private static final int ROW = 14;
 	private static final int ROWS = 8;
-	private static final int AMBER = 0xFFFFB12E;
 
 	private EditBox name;
 	private final EditBox[] position = new EditBox[3];
@@ -56,8 +56,13 @@ public class DestinationScreen extends Screen {
 		return Math.max(4, (height - HEIGHT) / 2);
 	}
 
+	/** That of the sorcerers, or of Thor when the way is the Bifrost. */
+	private int accent() {
+		return HeroPath.byId(realms().isEmpty() ? MysticAbilities.PATH : ThorAbilities.PATH).color();
+	}
+
 	private int listTop() {
-		return top() + 22;
+		return top() + 30;
 	}
 
 	private Destinations destinations() {
@@ -91,15 +96,16 @@ public class DestinationScreen extends Screen {
 		if (player == null) return;
 		int y = listTop() + ROWS * ROW + 8;
 		String typed = name == null ? "" : name.getValue();
-		name = new EditBox(font, left() + 8, y, 166, 18, Component.translatable("screen.mcu.place_name"));
+		name = new EditBox(font, left() + 13, y + 5, 156, 10, Component.translatable("screen.mcu.place_name"));
+		name.setBordered(false);
 		name.setMaxLength(Destinations.MAX_NAME);
-		name.setHint(Component.translatable("screen.mcu.place_name").withStyle(ChatFormatting.DARK_GRAY));
+		name.setHint(Component.translatable("screen.mcu.place_name").withStyle(ChatFormatting.GRAY));
 		name.setValue(typed);
 		addRenderableWidget(name);
-		addRenderableWidget(Button.builder(Component.translatable("screen.mcu.save_place"), b -> {
+		addRenderableWidget(new Sheet.Press(left() + 180, y, WIDTH - 188, 18, Component.translatable("screen.mcu.save_place"), 0, b -> {
 			send(DestinationPayload.save(name.getValue()));
 			name.setValue("");
-		}).bounds(left() + 180, y - 1, WIDTH - 188, 20).build());
+		}));
 		if (HeroPowers.rank(player, PortalPlaces.COORDINATES) == 0) return;
 
 		dimensions = player.connection.levels().stream().filter(key -> !key.equals(MirrorDimension.KEY)).map(key -> key.identifier())
@@ -109,17 +115,17 @@ public class DestinationScreen extends Screen {
 		y += 40;
 		for (int i = 0; i < 3; i++) {
 			String kept = position[i] == null ? String.valueOf(values[i]) : position[i].getValue();
-			position[i] = new EditBox(font, left() + 8 + i * 56, y, 52, 18, Component.literal("XYZ".substring(i, i + 1)));
+			position[i] = new EditBox(font, left() + 13 + i * 56, y + 5, 44, 10, Component.literal("XYZ".substring(i, i + 1)));
+			position[i].setBordered(false);
 			position[i].setMaxLength(9);
 			position[i].setValue(kept);
 			addRenderableWidget(position[i]);
 		}
-		addRenderableWidget(Button.builder(dimensionName(dimensions.get(dimension)), b -> {
+		addRenderableWidget(new Sheet.Press(left() + 178, y, 68, 18, dimensionName(dimensions.get(dimension)), 0, b -> {
 			dimension = (dimension + 1) % dimensions.size();
 			b.setMessage(dimensionName(dimensions.get(dimension)));
-		}).bounds(left() + 178, y - 1, 68, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("screen.mcu.aim"), b -> aim())
-				.bounds(left() + 250, y - 1, WIDTH - 258, 20).build());
+		}));
+		addRenderableWidget(new Sheet.Press(left() + 250, y, WIDTH - 258, 18, Component.translatable("screen.mcu.aim"), accent(), b -> aim()));
 	}
 
 	private void aim() {
@@ -155,14 +161,23 @@ public class DestinationScreen extends Screen {
 		super.extractBackground(g, mouseX, mouseY, delta);
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
-		g.fill(left(), top(), left() + WIDTH, top() + HEIGHT, 0xE0121519);
-		g.outline(left(), top(), WIDTH, HEIGHT, AMBER);
-		g.centeredText(font, title, width / 2, top() + 8, AMBER);
+		int accent = accent();
+		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
+		Sheet.plan(g, realms().isEmpty() ? MysticAbilities.PATH : ThorAbilities.PATH, left() + WIDTH / 2 - 48, listTop() + 16);
+		Sheet.title(g, font, title, left() + 10, top() + 8, WIDTH - 40, accent);
+		field(g, name, 166);
+		for (EditBox box : position) if (box != null) field(g, box, 52);
+		if (rows() > ROWS) {
+			int tall = ROWS * ROW, bar = tall * ROWS / rows();
+			g.fill(left() + WIDTH - 4, listTop(), left() + WIDTH - 3, listTop() + tall, Sheet.FAINT);
+			g.fill(left() + WIDTH - 5, listTop() + (tall - bar) * Math.min(scroll, rows() - ROWS) / (rows() - ROWS), left() + WIDTH - 3,
+					listTop() + (tall - bar) * Math.min(scroll, rows() - ROWS) / (rows() - ROWS) + bar, Sheet.SOFT);
+		}
 		Destinations all = destinations();
 		scroll = Math.clamp(scroll, 0, Math.max(0, rows() - ROWS));
 		List<Realm> realms = realms();
 		if (rows() == 0) {
-			g.centeredText(font, Component.translatable("screen.mcu.no_place"), width / 2, listTop() + ROWS * ROW / 2 - 4, 0xFF8A8A8A);
+			g.centeredText(font, Component.translatable("screen.mcu.no_place"), width / 2, listTop() + ROWS * ROW / 2 - 4, Sheet.SOFT);
 		}
 		int hovered = rowAt(mouseX, mouseY);
 		for (int i = scroll; i < Math.min(rows(), scroll + ROWS); i++) {
@@ -170,10 +185,10 @@ public class DestinationScreen extends Screen {
 			if (i < realms.size()) {
 				Realm realm = realms.get(i);
 				boolean chosen = all.realm().filter(realm.id()::equals).isPresent();
-				if (chosen || i == hovered) g.fill(left() + 6, y, left() + WIDTH - 6, y + ROW - 1, chosen ? 0xFF1E2C4A : 0xFF20252A);
-				g.text(font, Component.translatable(realm.name()), left() + 10, y + 3, chosen ? 0xFF9FE4FF : 0xFFC9D8FF);
+				row(g, y, chosen, i == hovered, accent);
+				g.text(font, Component.translatable(realm.name()), left() + 10, y + 3, chosen ? Sheet.WHITE : accent);
 				Component kind = Component.translatable("screen.mcu.realm");
-				g.text(font, kind, left() + WIDTH - 26 - font.width(kind), y + 3, 0xFF8A9098);
+				g.text(font, kind, left() + WIDTH - 26 - font.width(kind), y + 3, Sheet.SOFT);
 				continue;
 			}
 			int index = index(i);
@@ -181,21 +196,32 @@ public class DestinationScreen extends Screen {
 			PortalMark at = last ? all.last().orElseThrow() : all.places().get(index).at();
 			String label = last ? Component.translatable("screen.mcu.last_portal").getString() : all.places().get(index).name();
 			boolean chosen = index == all.chosen() && all.realm().isEmpty();
-			if (chosen || i == hovered) g.fill(left() + 6, y, left() + WIDTH - 6, y + ROW - 1, chosen ? 0xFF3A2A12 : 0xFF20252A);
-			g.text(font, font.plainSubstrByWidth(label, 116), left() + 10, y + 3, chosen ? AMBER : last ? 0xFFFFE3A0 : 0xFFE0E0E0);
+			row(g, y, chosen, i == hovered, accent);
+			g.text(font, font.plainSubstrByWidth(label, 116), left() + 10, y + 3, chosen ? Sheet.WHITE : Sheet.INK);
 			String where = where(player, at.place());
-			g.text(font, where, left() + WIDTH - 26 - font.width(where), y + 3, 0xFF8A9098);
-			g.text(font, "x", left() + WIDTH - 16, y + 3, i == hovered && onDelete(mouseX) ? 0xFFFF5555 : 0xFF6A6F75);
+			g.text(font, where, left() + WIDTH - 26 - font.width(where), y + 3, Sheet.SOFT);
+			g.text(font, "x", left() + WIDTH - 16, y + 3, i == hovered && onDelete(mouseX) ? Sheet.REFUSED : Sheet.SOFT);
 		}
 		int y = listTop() + ROWS * ROW + 32;
 		if (HeroPowers.rank(player, PortalPlaces.COORDINATES) == 0) {
-			if (HeroPowers.has(player, MysticAbilities.PATH)) g.textWithWordWrap(font, Component.translatable("screen.mcu.coordinates_locked"), left() + 8, y + 2, WIDTH - 16, 0xFF6A6F75);
+			if (HeroPowers.has(player, MysticAbilities.PATH)) g.textWithWordWrap(font, Component.translatable("screen.mcu.coordinates_locked"), left() + 8, y + 2, WIDTH - 16, Sheet.SOFT);
 		} else {
 			boolean aimed = all.chosen() == Destinations.COORDINATES && all.coordinates().isPresent() && all.realm().isEmpty();
 			g.text(font, aimed ? Component.translatable("screen.mcu.aimed_at", where(player, all.coordinates().get().place()))
-					: Component.translatable("screen.mcu.coordinates"), left() + 8, y + 4, aimed ? AMBER : 0xFFB0B0B0);
+					: Component.translatable("screen.mcu.coordinates"), left() + 8, y + 4, aimed ? accent : Sheet.SOFT);
 		}
-		g.centeredText(font, Component.translatable(realms.isEmpty() ? "screen.mcu.destination_hint" : "screen.mcu.bifrost_hint"), width / 2, top() + HEIGHT - 11, 0xFF8A8A8A);
+		g.centeredText(font, Component.translatable(realms.isEmpty() ? "screen.mcu.destination_hint" : "screen.mcu.bifrost_hint"), width / 2, top() + HEIGHT - 11, Sheet.SOFT);
+	}
+
+	private void row(GuiGraphicsExtractor g, int y, boolean chosen, boolean hovered, int accent) {
+		if (!chosen && !hovered) return;
+		g.fill(left() + 6, y, left() + WIDTH - 6, y + ROW - 1, Sheet.HOVER);
+		if (chosen) g.fill(left() + 6, y, left() + 8, y + ROW - 1, accent);
+	}
+
+	private static void field(GuiGraphicsExtractor g, EditBox box, int w) {
+		g.fill(box.getX() - 5, box.getY() - 5, box.getX() - 5 + w, box.getY() + 13, Sheet.WELL);
+		g.outline(box.getX() - 5, box.getY() - 5, w, 18, box.isFocused() ? Sheet.WHITE : Sheet.EDGE);
 	}
 
 	/** Distance when it means something, else the dimension. */

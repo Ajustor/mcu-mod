@@ -2,8 +2,10 @@ package com.mcumod.phases.phase1.item;
 
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.item.ThrowableWeapon;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import java.util.function.Predicate;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -50,11 +52,13 @@ public class ThorWeaponItem extends Item implements ThrowableWeapon {
 	}
 
 	public boolean obeys(Player player) {
-		return obeys.test(player);
+		return HeroPowers.against(player, ThorAbilities.PATH) == null && obeys.test(player);
 	}
 
-	public String refusal() {
-		return refusal;
+	/** What it answers to whoever it does not obey. */
+	public Component refusal(Player player) {
+		String other = HeroPowers.against(player, ThorAbilities.PATH);
+		return other == null ? Component.translatable(refusal) : HeroPowers.conflict(ThorAbilities.PATH, other);
 	}
 
 	@Override

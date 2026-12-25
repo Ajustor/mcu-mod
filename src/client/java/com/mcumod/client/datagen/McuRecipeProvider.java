@@ -36,7 +36,8 @@ import net.minecraft.world.level.ItemLike;
 
 /**
  * No suit asks for another one: whoever has the materials builds the one they want, the later ones being dearer.
- * Reactors do grow out of each other. Mjolnir and the Tesseract are found, never crafted.
+ * Reactors do grow out of each other. The Tesseract is found, never crafted; the weapons of Thor
+ * are forged in the light of a star (see {@code StarCrucibleBlockEntity}).
  */
 public class McuRecipeProvider extends FabricRecipeProvider {
 
@@ -64,9 +65,6 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						Phase1Items.VIBRANIUM_INGOT, 2f, 400, "vibranium_ingot"); // an ordinary furnace is not hot enough
 				oreBlasting(List.of(Phase3Items.RAW_URU, Phase1Blocks.URU_ORE), RecipeCategory.MISC, CookingBookCategory.MISC,
 						Phase3Items.URU_INGOT, 3f, 600, "uru_ingot");
-				save(shaped(RecipeCategory.COMBAT, Phase3Items.STORMBREAKER)
-						.pattern("UUU").pattern("UGU").pattern(" G ").define('U', Phase3Items.URU_INGOT).define('G', Phase3Items.GROOT_BRANCH)
-						.unlockedBy("has_uru", has(Phase3Items.URU_INGOT)), "stormbreaker");
 				shapeless(RecipeCategory.MISC, Phase1Items.GOLD_TITANIUM_INGOT, 2)
 						.requires(Items.GOLD_INGOT, 2).requires(Phase1Items.TITANIUM_INGOT, 2)
 						.unlockedBy("has_titanium", has(Phase1Items.TITANIUM_INGOT)).save(output, key("gold_titanium_ingot"));

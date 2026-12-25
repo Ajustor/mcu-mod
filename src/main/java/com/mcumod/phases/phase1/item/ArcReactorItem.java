@@ -52,7 +52,7 @@ public class ArcReactorItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack before = installed(player);
-		if (before.is(this)) return InteractionResult.FAIL;
+		if (before.is(this) || HeroPowers.refuses(player, HeroProfile.IRON_MAN)) return InteractionResult.FAIL;
 		if (player instanceof ServerPlayer serverPlayer) {
 			install(serverPlayer, reactor);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(),

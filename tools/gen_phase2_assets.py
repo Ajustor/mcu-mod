@@ -119,15 +119,12 @@ def mirror_dimension():
             "minecraft:visual/cloud_color": "#668fa3b8",
             "minecraft:visual/cloud_height": 192.33,
             "minecraft:visual/fog_color": MYSTIC["mirror_dimension"].lower(),
-            "minecraft:visual/fog_start_distance": 12.0,
-            "minecraft:visual/fog_end_distance": 72.0,
+            "minecraft:visual/fog_start_distance": 32.0,
+            "minecraft:visual/fog_end_distance": 192.0,
             "minecraft:visual/sky_color": "#5e7388"},
         "coordinate_scale": 1.0, "default_clock": "minecraft:overworld", "has_ceiling": False, "has_ender_dragon_fight": False,
         "has_skylight": True, "height": 384, "infiniburn": "#minecraft:infiniburn_overworld", "logical_height": 384, "min_y": -64,
         "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0})
-    dump(DATA / "dimension" / "mirror.json", {"type": "mcu:mirror", "generator": {"type": "minecraft:flat", "settings": {
-        "biome": "minecraft:the_void", "features": False, "lakes": False,
-        "layers": [{"block": "minecraft:air", "height": 1}], "structure_overrides": []}}})
 
 
 def loot():
@@ -144,7 +141,7 @@ def loot():
     # The ring always; one relic out of two, so that a second sanctum is worth finding.
     chest("sanctum", [[item("mcu:sling_ring")], [item("mcu:eye_of_agamotto"), item("mcu:cloak_of_levitation_chestplate")]],
           [item("minecraft:book", 6, 1, 4), item("minecraft:ender_pearl", 4, 1, 3), item("minecraft:amethyst_shard", 5, 2, 6), item("minecraft:gold_ingot", 4, 1, 4)], (3, 6))
-    chest("morag_vault", [[item("mcu:power_orb")]],
+    chest("morag_vault", [[item("mcu:power_orb")], [{**item("mcu:groot_branch"), "modifier": {"type": "minecraft:set_count", "count": 2}}]],
           [item("minecraft:prismarine_crystals", 5, 2, 6), item("minecraft:diamond", 2, 1, 2), item("mcu:raw_palladium", 4, 2, 5), item("mcu:raw_vibranium", 1)], (3, 5))
     chest("dark_monolith", [[item("mcu:reality_stone")]],
           [item("minecraft:redstone", 5, 4, 12), item("minecraft:obsidian", 4, 2, 5), item("mcu:raw_titanium", 4, 2, 6), item("minecraft:netherite_scrap", 1)], (3, 5))

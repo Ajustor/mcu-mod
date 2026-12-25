@@ -92,7 +92,7 @@ public final class StartingPower {
 
 	/** The power and what it cannot do without. Nothing for those who already have it. */
 	public static void give(ServerPlayer player, String path) {
-		if (HeroPowers.has(player, path)) return;
+		if (HeroPowers.has(player, path) || HeroPowers.refuses(player, path)) return;
 		if (path.equals(ThorAbilities.PATH)) {
 			HeroProfile profile = HeroPowers.profile(player);
 			player.setAttached(McuAttachments.HERO_PROFILE, profile.withValor(Math.max(profile.valor(), Worthiness.REQUIRED)));

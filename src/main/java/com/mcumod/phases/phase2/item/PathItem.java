@@ -24,7 +24,7 @@ public class PathItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (HeroPowers.has(player, path)) return InteractionResult.PASS;
+		if (HeroPowers.has(player, path) || HeroPowers.refuses(player, path)) return InteractionResult.PASS;
 		if (player instanceof ServerPlayer serverPlayer) HeroPowers.grantPath(serverPlayer, path);
 		return InteractionResult.SUCCESS;
 	}

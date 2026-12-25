@@ -1,0 +1,204 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "metal": "mcu:block/dwarven_plate",
+  "rib": "mcu:block/dwarven_rib",
+  "in": "mcu:block/star_heart",
+  "particle": "mcu:block/dwarven_plate"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    1
+   ],
+   "to": [
+    15,
+    3,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#metal"
+    },
+    "south": {
+     "texture": "#metal"
+    },
+    "east": {
+     "texture": "#metal"
+    },
+    "west": {
+     "texture": "#metal"
+    },
+    "up": {
+     "texture": "#metal"
+    },
+    "down": {
+     "texture": "#metal"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    0
+   ],
+   "to": [
+    16,
+    14,
+    2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rib"
+    },
+    "south": {
+     "texture": "#rib"
+    },
+    "east": {
+     "texture": "#rib"
+    },
+    "west": {
+     "texture": "#rib"
+    },
+    "up": {
+     "texture": "#rib"
+    },
+    "down": {
+     "texture": "#rib"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    14
+   ],
+   "to": [
+    16,
+    14,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rib"
+    },
+    "south": {
+     "texture": "#rib"
+    },
+    "east": {
+     "texture": "#rib"
+    },
+    "west": {
+     "texture": "#rib"
+    },
+    "up": {
+     "texture": "#rib"
+    },
+    "down": {
+     "texture": "#rib"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    2
+   ],
+   "to": [
+    2,
+    14,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rib"
+    },
+    "south": {
+     "texture": "#rib"
+    },
+    "east": {
+     "texture": "#rib"
+    },
+    "west": {
+     "texture": "#rib"
+    },
+    "up": {
+     "texture": "#rib"
+    },
+    "down": {
+     "texture": "#rib"
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    3,
+    2
+   ],
+   "to": [
+    16,
+    14,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rib"
+    },
+    "south": {
+     "texture": "#rib"
+    },
+    "east": {
+     "texture": "#rib"
+    },
+    "west": {
+     "texture": "#rib"
+    },
+    "up": {
+     "texture": "#rib"
+    },
+    "down": {
+     "texture": "#rib"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    3,
+    2
+   ],
+   "to": [
+    14,
+    12,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#in"
+    },
+    "south": {
+     "texture": "#in"
+    },
+    "east": {
+     "texture": "#in"
+    },
+    "west": {
+     "texture": "#in"
+    },
+    "up": {
+     "texture": "#in"
+    },
+    "down": {
+     "texture": "#in"
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}

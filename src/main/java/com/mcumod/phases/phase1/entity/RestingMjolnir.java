@@ -123,7 +123,7 @@ public class RestingMjolnir extends Entity {
 		if (!(player instanceof ServerPlayer server) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		if (isRemoved()) return InteractionResult.PASS;
 		if (getItem().getItem() instanceof ThorWeaponItem weapon && !weapon.obeys(player)) {
-			server.sendOverlayMessage(Component.translatable(weapon.refusal()));
+			server.sendOverlayMessage(weapon.refusal(player));
 			level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 0.6f);
 			level.broadcastEntityEvent(this, TUGGED);
 			return InteractionResult.SUCCESS_SERVER;

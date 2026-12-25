@@ -1,6 +1,5 @@
 package com.mcumod.phases.phase3.ability;
 
-import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.core.McuCore;
@@ -41,9 +40,9 @@ public final class Phase3Abilities {
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? ant(slot) : null);
 		Bifrost.register();
-		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, the key says so unless it opens the places of a sorcerer.
-		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && (Bifrost.able(player)
-				|| Bifrost.holds(player) && !HeroPowers.has(player, MysticAbilities.PATH)) ? Bifrost.ID : null);
+		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, one calls Heimdall like any bearer of the powers of Thor.
+		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.able(player) ? Bifrost.ID : null);
+		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.calls(player) ? Bifrost.CALL : null);
 		skillTrees();
 	}
 

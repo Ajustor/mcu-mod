@@ -52,27 +52,28 @@ public class GearScreen extends AbstractContainerScreen<GearMenu> {
 		super.init();
 		Component skills = Component.translatable("screen.mcu.skills");
 		int w = font.width(skills) + 10;
-		addRenderableWidget(Button.builder(skills, button -> {
+		addRenderableWidget(new Sheet.Press(leftPos + imageWidth - w - 10, topPos + 4, w, 14, skills, 0, button -> {
 			onClose();
 			minecraft.setScreenAndShow(new SkillScreen());
-		}).bounds(leftPos + imageWidth - w - 5, topPos + 4, w, 14).build());
+		}));
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractBackground(g, mouseX, mouseY, delta);
-		g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xF0121519);
-		g.outline(leftPos, topPos, imageWidth, imageHeight, GOLD);
+		Sheet.sheet(g, leftPos, topPos, imageWidth, imageHeight, 6);
 		int x0 = leftPos + 50, y0 = topPos + GearMenu.TOP - 1, x1 = leftPos + 124, y1 = y0 + 4 * GearMenu.ROW;
-		g.fill(x0, y0, x1, y1, 0xFF0B0D10);
+		g.fill(x0, y0, x1, y1, Sheet.WELL);
+		g.outline(x0, y0, x1 - x0, y1 - y0, Sheet.FAINT);
 		if (minecraft.player != null) {
 			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x0, y0, x1, y1, 30, 0.0625f, mouseX, mouseY, minecraft.player);
 		}
 		for (Slot slot : menu.slots) {
 			int x = leftPos + slot.x, y = topPos + slot.y;
 			boolean gear = slot instanceof GearMenu.Place;
-			g.fill(x - 1, y - 1, x + 17, y + 17, gear ? 0xFF2A2620 : 0xFF20252A);
-			g.outline(x - 1, y - 1, 18, 18, gear ? 0xFF7A6840 : 0xFF3A4046);
+			g.fill(x - 1, y - 1, x + 17, y + 17, Sheet.WELL);
+			g.outline(x - 1, y - 1, 18, 18, gear ? Sheet.EDGE : Sheet.FAINT);
+			if (gear && slot.hasItem()) g.fill(x - 1, y + 16, x + 17, y + 17, GOLD);
 		}
 		boolean ghosts = false;
 		for (Slot slot : menu.slots) {
@@ -83,14 +84,14 @@ public class GearScreen extends AbstractContainerScreen<GearMenu> {
 		if (!ghosts) return;
 		g.nextStratum();
 		for (Slot slot : menu.slots) {
-			if (slot instanceof GearMenu.Place && !slot.hasItem()) g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xC82A2620);
+			if (slot instanceof GearMenu.Place && !slot.hasItem()) g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xC80B1219);
 		}
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		g.text(font, title, 8, 7, GOLD, false);
-		g.text(font, playerInventoryTitle, 8, GearMenu.INVENTORY_Y - 11, 0xFFB0B0B0, false);
+		g.text(font, playerInventoryTitle, 8, GearMenu.INVENTORY_Y - 11, Sheet.SOFT, false);
 	}
 
 	@Override

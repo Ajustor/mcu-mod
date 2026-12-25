@@ -27,12 +27,13 @@ public class SerumItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (HeroPowers.has(player, path)) return InteractionResult.FAIL;
+		if (HeroPowers.has(player, path) || HeroPowers.refuses(player, path)) return InteractionResult.FAIL;
 		return super.use(level, player, hand);
 	}
 
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
+		if (user instanceof ServerPlayer player && HeroPowers.refuses(player, path)) return stack; // came by the other power while drinking
 		if (user instanceof ServerPlayer player && level instanceof ServerLevel server) {
 			HeroPowers.grantPath(player, path);
 			HeroStats.update(player);

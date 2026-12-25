@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "fill=0": {
+      "model": "mcu:block/star_crucible"
+    },
+    "fill=1": {
+      "model": "mcu:block/star_crucible_filled"
+    },
+    "fill=2": {
+      "model": "mcu:block/star_crucible_molten"
+    }
+  }
+}

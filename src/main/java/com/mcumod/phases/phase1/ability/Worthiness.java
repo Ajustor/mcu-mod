@@ -64,7 +64,7 @@ public final class Worthiness {
 			}
 			player.getInventory().setItem(i, ItemStack.EMPTY);
 			player.spawnAtLocation(player.level(), stack); // stands there at once, see RestingMjolnir
-			player.sendOverlayMessage(Component.translatable(weapon.refusal()));
+			player.sendOverlayMessage(weapon.refusal(player));
 		}
 	}
 }

@@ -44,10 +44,27 @@ public final class HeroPowers {
 		return base * (1f + bonus(player, path, SkillNode.Passive.DAMAGE) + power);
 	}
 
-	/** Opens a path (reactor installed, serum drunk, hammer lifted...). */
+	/** The power this player has that keeps another out, or null. Read by both sides. */
+	public static String against(Player player, String path) {
+		return has(player, path) ? null : PathConflicts.between(profile(player).paths(), path).stream().findFirst().orElse(null);
+	}
+
+	/** Says why when a power cannot be had: ask before anything is used up. */
+	public static boolean refuses(Player player, String path) {
+		String other = against(player, path);
+		if (other == null) return false;
+		if (player instanceof ServerPlayer server) server.sendOverlayMessage(conflict(path, other));
+		return true;
+	}
+
+	public static Component conflict(String path, String other) {
+		return Component.translatable("message.mcu.conflict", pathName(path), pathName(other)).withStyle(ChatFormatting.RED);
+	}
+
+	/** Opens a path (reactor installed, serum drunk, hammer lifted...), unless another power keeps it out. */
 	public static void grantPath(ServerPlayer player, String path) {
 		HeroProfile profile = profile(player);
-		if (profile.has(path)) return;
+		if (profile.has(path) || refuses(player, path)) return;
 		player.setAttached(McuAttachments.HERO_PROFILE, profile.with(path));
 		player.sendSystemMessage(Component.translatable("message.mcu.path_unlocked", pathName(path))
 				.withStyle(ChatFormatting.GOLD));

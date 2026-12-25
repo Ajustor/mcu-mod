@@ -164,7 +164,7 @@ public enum Gesture {
 		put(CHEST, IronManAbilities.UNIBEAM);
 		put(BRACE, SuitWeapons.SHOULDER_GUNS, Phase2SuitWeapons.SHOULDER_MUNITIONS, IronManAbilities.MISSILES);
 		put(WIDE, SuitWeapons.FLANK_REPULSORS, MysticAbilities.NOVA, MysticAbilities.MIRROR, StoneAbilities.REALITY_WARP, Phase2SuitWeapons.SPARE_MODULE);
-		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID);
+		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID, Bifrost.CALL);
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
 		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
 		put(SMASH, ThorAbilities.DIVE);

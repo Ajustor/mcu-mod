@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase3.asgard.Asgard;
+import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -33,7 +34,8 @@ public final class PlanetSky {
 		void mcu$setSky(Identifier sky);
 	}
 
-	private static final Map<ResourceKey<Level>, Identifier> SKIES = Map.of(Asgard.KEY, McuMod.id("textures/environment/asgard_sky.png"));
+	private static final Map<ResourceKey<Level>, Identifier> SKIES = Map.of(Asgard.KEY, McuMod.id("textures/environment/asgard_sky.png"),
+			Nidavellir.KEY, McuMod.id("textures/environment/nidavellir_sky.png"));
 	private static final int FACES = 6, INDICES = FACES * 6;
 	private static final float FAR = 100;
 	private static GpuBuffer cube;

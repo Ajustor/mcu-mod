@@ -1,6 +1,7 @@
 package com.mcumod.client.datagen;
 
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
+import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import java.util.concurrent.CompletableFuture;
@@ -28,6 +29,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		}
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(McuVillagers.STARK_ENGINEER.block()));
 		for (Block block : AsgardBlocks.all()) builder(block == AsgardBlocks.LEAVES ? BlockTags.LEAVES : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}
 

@@ -1,6 +1,7 @@
 package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.gui.Sheet;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.Ability;
@@ -16,6 +17,7 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.hud.HudSpace;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
@@ -41,6 +43,8 @@ public final class HeroHud {
 
 	private static final int WIDTH = 60;
 	private static final int CELL = 20;
+	/** Room for the name of the key, left of its cell. */
+	private static final int KEYS = 16;
 
 	/** A gauge and when to show it. Drawn bottom to top in registration order. */
 	public record Gauge(ResourceType type, int color, int alertColor, float alertBelow, BiPredicate<LocalPlayer, ResourcePool> visible) {
@@ -98,8 +102,10 @@ public final class HeroHud {
 			slots.add(slot);
 			abilities.add(shown.get());
 		}
-		int x = g.guiWidth() - CELL - 4;
-		int y = (g.guiHeight() - slots.size() * (CELL + 2)) / 2;
+		if (slots.isEmpty()) return;
+		HudSpace.Spot spot = HudSpace.column(g.guiWidth(), g.guiHeight(), CELL + 4 + KEYS, slots.size() * (CELL + 2), MinimapBridge.covered());
+		int x = spot.x() + KEYS;
+		int y = spot.y();
 		ChannelState channel = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
 		for (int i = 0; i < slots.size(); i++) {
 			Ability ability = McuCore.ABILITIES.get(abilities.get(i)).orElseThrow();
@@ -116,10 +122,11 @@ public final class HeroHud {
 				&& (cost.resource() == null || caster.resources().canAfford(cost.resource(), cost.amount()));
 		boolean active = channel.ability().equals(ability.id().toString())
 				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player);
-		g.fill(x, y, x + CELL, y + CELL, 0xAA101418);
-		g.outline(x, y, CELL, CELL, active ? 0xFFFFFFFF : usable ? 0xFF6E7479 : 0xFF33383D);
+		Sheet.plate(g, x, y, CELL, CELL, 0xD0111B26, 3, 0);
+		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? Sheet.EDGE : Sheet.FAINT, 3, 0);
 		icon(g, ability.id(), x + 2, y + 2, usable ? 0xFFFFFFFF : 0xFF5A5A5A);
 
+		if (usable) g.fill(x, y + CELL - 1, x + CELL, y + CELL, active ? Sheet.WHITE : Sheet.color(ability.id()));
 		long remaining = caster.cooldowns().remaining(ability.id().toString(), caster.gameTime());
 		if (remaining > 0 && !active) {
 			int h = Math.round((CELL - 2) * Math.min(1f, remaining / (float) Math.max(1, cost.cooldownTicks())));
@@ -131,7 +138,7 @@ public final class HeroHud {
 		}
 		String key = McuKeyMappings.key(slot).getTranslatedKeyMessage().getString();
 		if (key.length() > 5) key = key.substring(0, 5);
-		g.text(font, key, x - font.width(key) - 3, y + 6, usable ? 0xFFFFFFFF : 0xFF8A8A8A);
+		g.text(font, key, x - font.width(key) - 3, y + 6, usable ? Sheet.WHITE : Sheet.SOFT);
 	}
 
 	/** 16×16 ability icon: {@code textures/gui/ability/<id>.png}. */
@@ -145,7 +152,7 @@ public final class HeroHud {
 	}
 
 	private static void bar(GuiGraphicsExtractor g, int x, int y, float ratio, int color) {
-		g.fill(x - 1, y - 1, x + WIDTH + 1, y + 4, 0xAA101418);
+		g.fill(x - 1, y - 1, x + WIDTH + 1, y + 4, 0xD0111B26);
 		g.fill(x, y, x + Math.round(WIDTH * Math.clamp(ratio, 0f, 1f)), y + 3, color);
 	}
 }

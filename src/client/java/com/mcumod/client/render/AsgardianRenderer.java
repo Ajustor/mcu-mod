@@ -66,7 +66,7 @@ public class AsgardianRenderer extends HumanoidMobRenderer<Asgardian, AsgardianR
 			wings.visible = state.role == Asgardian.Role.GUARD;
 			horns.visible = state.role == Asgardian.Role.HEIMDALL;
 			robe.visible = state.role == Asgardian.Role.CITIZEN;
-			cape.visible = state.role != Asgardian.Role.SMITH;
+			cape.visible = state.role != Asgardian.Role.SMITH && state.role != Asgardian.Role.EITRI;
 			float stride = Math.min(1f, state.walkAnimationSpeed);
 			cape.xRot += stride * 0.55f + Mth.sin(state.ageInTicks * 0.06f) * 0.03f;
 			if (robe.visible) {

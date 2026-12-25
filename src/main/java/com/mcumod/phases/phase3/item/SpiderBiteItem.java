@@ -24,7 +24,7 @@ public class SpiderBiteItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (HeroPowers.has(player, SpiderAbilities.PATH)) return InteractionResult.FAIL;
+		if (HeroPowers.has(player, SpiderAbilities.PATH) || HeroPowers.refuses(player, SpiderAbilities.PATH)) return InteractionResult.FAIL;
 		if (player instanceof ServerPlayer bitten && level instanceof ServerLevel server) {
 			ItemStack jar = player.getItemInHand(hand);
 			jar.consume(1, player);

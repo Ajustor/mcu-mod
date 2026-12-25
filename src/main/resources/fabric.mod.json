@@ -37,6 +37,10 @@
 		{
 			"config": "mcu.sodium.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "mcu.horizons.mixins.json",
+			"environment": "client"
 		}
 	]
 }

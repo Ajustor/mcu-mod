@@ -18,6 +18,8 @@ import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.nidavellir.Nidavellir;
+import com.mcumod.phases.phase3.nidavellir.NidavellirPlan;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -373,6 +375,23 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(130);
 		check("never missing for long", count(Asgardian.Role.HEIMDALL) == 1);
 
+		// Citizens and guards: gone for five minutes, then others take their place.
+		command("execute in mcu:asgard run tp @a 0.5 71 14.5");
+		ctx.waitTicks(130);
+		command("execute in mcu:asgard run kill @e[type=mcu:asgardian]");
+		ctx.waitTicks(150);
+		check("the streets stay empty for a while", count(Asgardian.Role.CITIZEN) == 0 && count(Asgardian.Role.GUARD) == 0);
+		// The game's own "tick sprint" does not go any faster here: the framework paces the ticks.
+		int empty = sp.getServer().computeOnServer(s -> Asgard.keeper().hasten(3000));
+		ctx.waitTicks(210);
+		check("their absence is noticed, and they are not replaced too soon (" + empty + " posts)", empty >= 10 && count(Asgardian.Role.CITIZEN) == 0);
+		sp.getServer().runOnServer(s -> Asgard.keeper().hasten(3000));
+		ctx.waitTicks(130);
+		int back = count(Asgardian.Role.CITIZEN), guards = count(Asgardian.Role.GUARD);
+		check("then people live there again (" + back + " and " + guards + " guards)", back >= 6 && guards >= 2);
+		ctx.waitTicks(210);
+		check("nobody twice", count(Asgardian.Role.CITIZEN) == back && count(Asgardian.Role.GUARD) == guards);
+
 		// A sorcerer's portal: the other world and its sky, seen from this one.
 		view(CameraType.FIRST_PERSON, 180, 3);
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
@@ -391,6 +410,147 @@ final class AsgardScenes extends HeroScenes {
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
+	private void there(double x, double y, double z, float yaw, float pitch, String name) {
+		command("execute in mcu:nidavellir run tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(40);
+		shot(name);
+	}
+
+	/** Puts so many of these in the crucible, one click each time the hand is full. */
+	private void pour(net.minecraft.world.item.Item item, int count) {
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, count));
+			p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
+					new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(Nidavellir.CRUCIBLE), net.minecraft.core.Direction.UP, Nidavellir.CRUCIBLE, false));
+		});
+		ctx.waitTicks(3);
+	}
+
+	private int standing(net.minecraft.world.item.Item item) {
+		return sp.getServer().computeOnServer(s -> s.getLevel(Nidavellir.KEY).getEntities(com.mcumod.phases.phase1.entity.Phase1Entities.RESTING_MJOLNIR, h -> h.getItem().is(item)).size());
+	}
+
+	/** At the handle, in the light: the key really held down. */
+	private void holdHandle(int ticks) {
+		command("execute in mcu:nidavellir run tp @a 3.5 124 " + (NidavellirPlan.HANDLE_Z + 2) + ".2 180 35");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(10);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(ticks);
+	}
+
+	/** From the powers of Thor to Stormbreaker: Heimdall called, the way to Nidavellir, the light of the star. */
+	void nidavellir() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("gamerule send_command_feedback false");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "thor");
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
+			p.getInventory().clearContent(); // the powers are enough
+		});
+		check("Stormbreaker is no longer made at a table", sp.getServer().computeOnServer(s -> s.getRecipeManager().getRecipes().stream().noneMatch(r -> r.id().identifier().getPath().equals("stormbreaker"))));
+		settle();
+		refill();
+		ctx.getInput().holdKey(InputConstants.KEY_N);
+		ctx.waitTicks(30);
+		shot("65a_calling_heimdall");
+		check("Stormbreaker in hand but the bridge not learnt, one still calls Heimdall", test(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.STORMBREAKER));
+			boolean calls = Bifrost.calls(p) && !Bifrost.able(p);
+			p.getInventory().clearContent();
+			return calls;
+		}));
+		check("the powers of Thor call Heimdall, empty-handed", until(400, () -> in(Asgard.KEY)));
+		ctx.getInput().releaseKey(InputConstants.KEY_N);
+		ctx.waitTicks(130);
+		command("execute in mcu:asgard run tp @a 0.5 71 212 0 -5");
+		ctx.waitTicks(10);
+		interact(Asgardian.Role.HEIMDALL);
+		check("he asks where to", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
+		shot("65b_where_to");
+		ask(DestinationPayload.realm(McuMod.id("nidavellir")));
+		check("and sends one to the forge", until(400, () -> in(Nidavellir.KEY)));
+		ctx.waitTicks(130);
+		check("on firm ground, unhurt", test(p -> p.onGround() && Math.abs(p.getY() - NidavellirPlan.GROUND) < 0.6 && p.getHealth() >= p.getMaxHealth() - 1));
+		check("Eitri is there, alone", sp.getServer().computeOnServer(s -> s.getLevel(Nidavellir.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> true).size()) == 1);
+		shot("65c_arrival");
+		command("gamemode spectator @a");
+		ctx.runOnClient(mc -> mc.options.renderDistance().set(12));
+		ctx.waitTicks(100);
+		there(0.5, 200, 215, 180, 25, "65d_above");
+		there(120, 150, 110, 135, 8, "65e_ring");
+		there(0.5, 126, 133, 180, 2, "65f_forge");
+		there(3, 126.5, 116, -60, 0, "65g_eitri");
+		there(-45, 127, 110, 60, 0, "65h_deck");
+		there(0.5, 128, 60, 0, 0, "65i_from_the_star");
+		if ("views".equals(System.getenv("MCU_PART"))) return;
+		command("gamemode survival @a");
+		command("effect give @a minecraft:instant_health 1 5 true");
+		command("execute in mcu:nidavellir run tp @a 0.5 124 118.5 180 20");
+		ctx.waitTicks(10);
+
+		pour(Phase3Items.URU_INGOT, 8);
+		check("no more metal than needed", test(p -> p.getMainHandItem().getCount() == 3));
+		pour(Phase3Items.GROOT_BRANCH, 2);
+		check("the handle too", test(p -> p.getMainHandItem().isEmpty()));
+		pour(net.minecraft.world.item.Items.LEATHER, 2);
+		check("nothing that does not belong", test(p -> p.getMainHandItem().getCount() == 2));
+		shot("65j_filled");
+		server(p -> p.getInventory().clearContent());
+		command("effect clear @a");
+		holdHandle(25);
+		shot("65k_iris_open");
+		check("the iris opens, the metal melts, the star burns", sp.getServer().computeOnServer(s -> {
+			var state = s.getLevel(Nidavellir.KEY).getBlockState(Nidavellir.CRUCIBLE);
+			return state.getValue(com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock.FILL) == 2;
+		}) && test(p -> p.getHealth() < p.getMaxHealth()));
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		ctx.waitTicks(80);
+		check("let go, it closes and cools", standing(Phase3Items.STORMBREAKER) == 0 && sp.getServer().computeOnServer(s ->
+				s.getLevel(Nidavellir.KEY).getBlockState(Nidavellir.CRUCIBLE).getValue(com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock.FILL) == 1
+				&& !s.getLevel(Nidavellir.KEY).getBlockState(new BlockPos(0, NidavellirPlan.STAR_Y, NidavellirPlan.IRIS_Z)).getValue(com.mcumod.phases.phase3.nidavellir.ForgeIrisBlock.OPEN)));
+		float full = ownHealth();
+		command("effect give @a minecraft:instant_health 1 5 true");
+		holdHandle(80);
+		shot("65l_holding");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(20);
+		shot("65l_light");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(5);
+		check("Stormbreaker is forged", until(140, () -> standing(Phase3Items.STORMBREAKER) == 1));
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		check("its smith lives", test(p -> p.isAlive() && p.getHealth() > 0));
+		McuMod.LOGGER.info("[check] health left after forging: {} (before: {})", ownHealth(), full);
+		ctx.waitTicks(30);
+		command("execute in mcu:nidavellir run tp @a 0.5 124 121.5 180 25");
+		ctx.waitTicks(10);
+		shot("65m_forged");
+
+		command("effect give @a minecraft:instant_health 1 5 true");
+		pour(Phase3Items.URU_INGOT, 5);
+		pour(net.minecraft.world.item.Items.LEATHER, 2);
+		command("gamemode creative @a");
+		holdHandle(210);
+		check("and Mjolnir", until(60, () -> standing(Phase1Items.MJOLNIR) == 1));
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		command("gamemode survival @a");
+
+		command("execute in mcu:nidavellir run tp @a 60 60 0");
+		check("whoever falls is brought back", until(200, () -> test(p -> p.getY() > 122 && Math.abs(p.getX()) < 6)));
+		server(this::reset);
+		command("execute in mcu:nidavellir run tp @a 5 124 122 -120 -10");
+		ctx.waitTicks(10);
+		interact(Asgardian.Role.EITRI);
+		check("Eitri calls Heimdall for anyone", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
+		ask(DestinationPayload.realm(McuMod.id("midgard")));
+		check("home", until(400, () -> in(Level.OVERWORLD)));
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
 	private boolean in(ResourceKey<Level> level) {
 		return test(p -> p.level().dimension() == level);
 	}
@@ -402,9 +562,26 @@ final class AsgardScenes extends HeroScenes {
 		shot(name);
 	}
 
+	/** How many live at the same address as somebody else. */
+	private int doubles() {
+		return sp.getServer().computeOnServer(s -> {
+			var folk = s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.CITIZEN || a.role() == Asgardian.Role.GUARD);
+			return folk.size() - (int) folk.stream().map(a -> a.getHomePosition()).distinct().count();
+		});
+	}
+
 	/** The same world opened again, the player still in Asgard. */
 	void asgardReopened() {
 		command("gamemode spectator @a");
+		command("execute in mcu:asgard run tp @a 0.5 74 14.5 180 0");
+		ctx.waitTicks(130);
+		ctx.waitTicks(210); // those near the observatory are unloaded by then
+		int before = count(Asgardian.Role.CITIZEN) + count(Asgardian.Role.GUARD);
+		int missed = sp.getServer().computeOnServer(s -> Asgard.keeper().hasten(6000));
+		check("nobody is missed among those who are there (" + missed + ")", missed == 0);
+		ctx.waitTicks(230);
+		int after = count(Asgardian.Role.CITIZEN) + count(Asgardian.Role.GUARD);
+		check("they are known again after a reload: nobody is replaced (" + before + ", then " + after + ")", before > 6 && after == before && doubles() == 0);
 		command("execute in mcu:asgard run tp @a 0.5 80 -30 180 0");
 		ctx.waitTicks(20);
 		check("still in Asgard", in(Asgard.KEY));
@@ -462,7 +639,7 @@ final class AsgardScenes extends HeroScenes {
 	private void interact(Asgardian.Role role) {
 		sp.getServer().runOnServer(s -> {
 			var player = s.getPlayerList().getPlayers().getFirst();
-			s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			player.level().getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst().interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
 		});
 		ctx.waitTicks(10);
 	}
@@ -472,6 +649,7 @@ final class AsgardScenes extends HeroScenes {
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> {
 			w.tame(s.getPlayerList().getPlayers().getFirst());
 			w.setOrderedToSit(false);
+			w.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0); // within reach of the bridge when it strikes
 		}));
 	}
 

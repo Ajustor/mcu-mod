@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.gear;
 
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.progression.HeroPowers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -27,15 +29,17 @@ public class GearMenu extends AbstractContainerMenu {
 	public static final class Place extends Slot {
 
 		public final GearSlot gear;
+		private final Player player;
 
-		Place(Container container, GearSlot gear, int x, int y) {
+		Place(Container container, Player player, GearSlot gear, int x, int y) {
 			super(container, gear.ordinal(), x, y);
+			this.player = player;
 			this.gear = gear;
 		}
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			return gear.accepts(stack);
+			return gear.accepts(stack) && (gear != GearSlot.REACTOR || HeroPowers.against(player, HeroProfile.IRON_MAN) == null);
 		}
 
 		@Override
@@ -58,7 +62,7 @@ public class GearMenu extends AbstractContainerMenu {
 		super(Gear.MENU, id);
 		for (GearSlot slot : GearSlot.values()) {
 			int i = slot.ordinal();
-			addSlot(new Place(gear, slot, i < 4 ? 30 : i < 8 ? 128 : 150, TOP + i % 4 * ROW));
+			addSlot(new Place(gear, inventory.player, slot, i < 4 ? 30 : i < 8 ? 128 : 150, TOP + i % 4 * ROW));
 		}
 		EquipmentSlot[] armour = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 		Identifier[] icons = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,

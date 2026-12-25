@@ -12,6 +12,10 @@
     "mcu:asgard_gold",
     "mcu:asgard_trim",
     "mcu:asgard_pillar",
-    "mcu:rainbow_bridge"
+    "mcu:rainbow_bridge",
+    "mcu:dwarven_steel",
+    "mcu:dwarven_plate",
+    "mcu:dwarven_rib",
+    "mcu:dwarven_brick"
   ]
 }

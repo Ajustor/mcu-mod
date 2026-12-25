@@ -56,7 +56,9 @@ public class Asgardian extends AbstractVillager {
 		/** Sees all, opens the way to whoever asks. Nothing hurts him. */
 		HEIMDALL("heimdall", Items.GOLDEN_SWORD, 200, 0),
 		/** Sells Uru. */
-		SMITH("smith", Items.MACE, 80, 0);
+		SMITH("smith", Items.MACE, 80, 0),
+		/** The last dwarf of Nidavellir, and a giant. He calls Heimdall for whoever wants to leave. */
+		EITRI("eitri", null, 200, 0);
 
 		public static final Codec<Role> CODEC = StringRepresentable.fromEnum(Role::values);
 		private final String name;
@@ -68,6 +70,11 @@ public class Asgardian extends AbstractVillager {
 			this.held = held;
 			this.health = health;
 			this.damage = damage;
+		}
+
+		/** Whom nothing hurts nor moves, and who opens the way to other worlds. */
+		public boolean gatekeeper() {
+			return this == HEIMDALL || this == EITRI;
 		}
 
 		@Override
@@ -108,6 +115,7 @@ public class Asgardian extends AbstractVillager {
 		entityData.set(ROLE, role.ordinal());
 		getAttribute(Attributes.MAX_HEALTH).setBaseValue(role.health);
 		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(role.damage);
+		getAttribute(Attributes.SCALE).setBaseValue(role == Role.EITRI ? 1.75 : 1);
 		if (role.held != null) {
 			setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(role.held));
 			setDropChance(EquipmentSlot.MAINHAND, 0f);
@@ -115,8 +123,8 @@ public class Asgardian extends AbstractVillager {
 		if (level().isClientSide()) return;
 		goalSelector.removeAllGoals(goal -> true);
 		targetSelector.removeAllGoals(goal -> true);
-		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, role == Role.HEIMDALL ? 12f : 6f));
-		if (role == Role.HEIMDALL) return;
+		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, role.gatekeeper() ? 12f : 6f));
+		if (role.gatekeeper()) return;
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.6));
 		goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.5));
@@ -156,7 +164,7 @@ public class Asgardian extends AbstractVillager {
 		if (hand != InteractionHand.MAIN_HAND || !isAlive()) return super.mobInteract(player, hand);
 		if (!(player instanceof ServerPlayer visitor) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		switch (role()) {
-			case HEIMDALL -> Bifrost.ask(visitor);
+			case HEIMDALL, EITRI -> Bifrost.ask(visitor, role());
 			case SMITH -> {
 				if (isTrading()) break;
 				if (level.getGameTime() - restocked > RESTOCK) {
@@ -191,18 +199,18 @@ public class Asgardian extends AbstractVillager {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		if (role() == Role.HEIMDALL && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		if (role().gatekeeper() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		return super.hurtServer(level, source, amount);
 	}
 
 	@Override
 	public boolean canBeSeenAsEnemy() {
-		return role() != Role.HEIMDALL && super.canBeSeenAsEnemy();
+		return !role().gatekeeper() && super.canBeSeenAsEnemy();
 	}
 
 	@Override
 	public boolean isPushable() {
-		return role() != Role.HEIMDALL && super.isPushable();
+		return !role().gatekeeper() && super.isPushable();
 	}
 
 	@Override

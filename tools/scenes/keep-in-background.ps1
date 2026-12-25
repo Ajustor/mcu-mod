@@ -1,4 +1,5 @@
-# Keeps any Minecraft (java) window off-screen, at the bottom of the Z-order and never active.
+# Keeps the windows of the test games off-screen, at the bottom of the Z-order and never active.
+# Only games started from this repository: the game somebody is playing meanwhile is never touched.
 # Runs until -Seconds elapse. Logs to stdout.
 param([int]$Seconds = 900)
 Add-Type @"
@@ -25,10 +26,21 @@ $HWND_BOTTOM = [IntPtr]1
 $userWindow = [W]::GetForegroundWindow()
 $deadline = (Get-Date).AddSeconds($Seconds)
 $seen = @{}
+$repo = (Resolve-Path "$PSScriptRoot/../..").Path
+$ours = @{}
+function Test-Ours($p) {
+  $key = "$($p.Id) $($p.StartTime.Ticks)"
+  if (-not $ours.ContainsKey($key)) {
+    $line = [string](Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)").CommandLine
+    $ours[$key] = $line.Replace('/', '\').IndexOf($repo, [StringComparison]::OrdinalIgnoreCase) -ge 0
+  }
+  $ours[$key]
+}
 while ((Get-Date) -lt $deadline) {
   foreach ($p in Get-Process -Name java, javaw -ErrorAction SilentlyContinue) {
     $h = $p.MainWindowHandle
     if ($h -eq [IntPtr]::Zero -or $p.MainWindowTitle -notmatch 'Minecraft') { continue }
+    if (-not (Test-Ours $p)) { continue }
     $r = New-Object W+RECT
     [void][W]::GetWindowRect($h, [ref]$r)
     $ex = [W]::GetWindowLong($h, -20)

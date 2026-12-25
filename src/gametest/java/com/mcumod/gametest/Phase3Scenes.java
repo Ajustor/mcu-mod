@@ -431,6 +431,7 @@ final class Phase3Scenes extends HeroScenes {
 
 	/** Along with other mods (MCU_EXTRA_MODS): a portal really drawn, and plants that grow in the mirror. */
 	void pack() {
+		ctx.waitTicks(500); // some of them play a film on arrival, and hold the player still
 		command("gamerule spawn_mobs false");
 		command("gamemode survival @a");
 		command("time set noon");
@@ -461,6 +462,7 @@ final class Phase3Scenes extends HeroScenes {
 			look(CameraType.FIRST_PERSON, 180, -4);
 			ctx.waitTicks(10);
 			opened("pack " + i, false, top, -13, top + 3);
+			shot("60_pack_hud_" + i);
 		}
 	}
 

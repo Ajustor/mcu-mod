@@ -1,7 +1,9 @@
 package com.mcumod.core.progression;
 
 import com.mcumod.core.McuConfig;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -52,7 +54,9 @@ public final class McuCommands {
 						.executes(c -> {
 							String path = StringArgumentType.getString(c, "path");
 							if (HeroPath.byId(path) == null) return unknown(c.getSource().getPlayerOrException(), path);
-							StartingPower.give(c.getSource().getPlayerOrException(), path);
+							ServerPlayer player = c.getSource().getPlayerOrException();
+							PathConflicts.between(HeroPowers.profile(player).paths(), path).forEach(other -> forget(player, other));
+							StartingPower.give(player, path);
 							return 1;
 						})))
 				.then(Commands.literal("xp").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.argument("path", StringArgumentType.word())
@@ -63,6 +67,13 @@ public final class McuCommands {
 							HeroPowers.addXp(c.getSource().getPlayerOrException(), path, IntegerArgumentType.getInteger(c, "amount"));
 							return 1;
 						}))))));
+	}
+
+	/** An operator changes powers as they please: what cannot stay leaves. Its levels are kept. */
+	private static void forget(ServerPlayer player, String path) {
+		if (path.equals(HulkAbilities.PATH) && HulkAbilities.isHulk(player)) HulkAbilities.calm(player);
+		player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).without(path));
+		player.sendSystemMessage(Component.translatable("message.mcu.path_lost", HeroPowers.pathName(path)));
 	}
 
 	private static int unknown(ServerPlayer player, String path) {

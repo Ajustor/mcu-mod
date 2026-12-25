@@ -45,6 +45,7 @@ public final class BifrostFx {
 		EntityRendererRegistry.register(Phase3Entities.BIFROST, BifrostRenderer::new);
 		DynamicLights.provider(e -> e instanceof BifrostColumn column ? Math.round(15 * Math.max(BifrostSequence.column(column.age(0)), 0.7f * BifrostSequence.embers(column.age(0)))) : 0);
 		ChannelFx.add(Bifrost.ID, BifrostFx::opening);
+		ChannelFx.add(Bifrost.CALL, BifrostFx::opening);
 		ClientPlayNetworking.registerGlobalReceiver(BifrostTravelPayload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof DestinationScreen screen) screen.onClose(); // Heimdall sends them off at once
 			age = 0;

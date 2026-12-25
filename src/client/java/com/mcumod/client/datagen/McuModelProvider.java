@@ -16,6 +16,8 @@ import net.minecraft.world.item.Item;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
+import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
@@ -42,6 +44,11 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block block : List.of(AsgardBlocks.GOLD, AsgardBlocks.TRIM, AsgardBlocks.PILLAR, AsgardBlocks.LEAVES, AsgardBlocks.SEA_FALL)) existing(blocks, block); // tools/gen_asgard_world.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(AsgardBlocks.BRIDGE).with(PropertyDispatch.initial(RainbowBridgeBlock.HUE)
 				.generate(hue -> BlockModelGenerators.plainVariant(McuMod.id("block/rainbow_bridge_" + hue)))));
+		// tools/gen_nidavellir.py
+		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
+		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(NidavellirBlocks.CRUCIBLE).with(PropertyDispatch.initial(StarCrucibleBlock.FILL)
+				.generate(fill -> BlockModelGenerators.plainVariant(McuMod.id("block/star_crucible" + new String[]{"", "_filled", "_molten"}[fill])))));
 		for (McuVillagers.Job job : McuVillagers.all()) existing(blocks, job.block()); // tools/gen_villagers.py
 	}
 
