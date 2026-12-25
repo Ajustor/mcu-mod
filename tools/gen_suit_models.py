@@ -3,7 +3,7 @@
 Each suit is a list of boxes attached to the vanilla humanoid parts (right limbs only: left ones are mirrored).
 Outputs, per suit:
     assets/mcu/suit_models/<suit>.json                 boxes by slot and part, read by client SuitModelLoader
-    assets/mcu/textures/entity/suit/<suit>.png         packed texture, 2 texels per model unit
+    assets/mcu/textures/entity/suit/<suit>.png         packed texture, 4 texels per model unit (see suit_finish.py)
     assets/mcu/textures/entity/suit/<suit>_emissive.png  what glows in the dark (eyes, repulsors)
 
 Units are model pixels (1/16 block), relative to the part's pivot: -y is up, -z is the front, -x the wearer's right.
@@ -13,14 +13,20 @@ Usage: python tools/gen_suit_models.py
 import json
 import math
 
+import numpy as np
+from PIL import Image
+
 from gen_placeholder_textures import CLEAR, ROOT, write_png
 from gen_suit_textures import ARC, BLACK, CYAN, EYE, PAL, TI, TI_DARK, Mark3, hexc, metal, noise, shade
+from suit_finish import SCALE, coarse, fine, finish, inside, near
 
 ASSETS = ROOT / "src" / "main" / "resources" / "assets" / "mcu"
-PX = 2                      # texels per unit; box sizes must be multiples of 1/PX
+PX = 2                      # painted texels per unit, doubled by suit_finish; box sizes must be multiples of 1/PX
 ATLAS_W = 128               # units
+METAL = ("mark", "prototype", "nano")     # suits of metal all over: sheen on every box
 GLOWING = {EYE, ARC, CYAN}  # exact colours copied to the emissive texture
 VEIN = hexc(PAL["black_panther"]["vein"])
+REACTOR_OFF = shade(CYAN, 0.35)     # the light itself is ArcReactorLayer; icons show it lit
 GLOWS_AS = {VEIN: hexc(PAL["black_panther"]["glow"])}   # dull by day, another colour once charged
 
 
@@ -62,6 +68,7 @@ def plate(colour, seed=0, face_light=True):
         if (y == h - 1 and h > 2) or (w > 3 and x in (0, w - 1)):
             return shade(c, 0.74)
         return c
+    paint.metal = True
     return paint
 
 
@@ -101,24 +108,37 @@ def sleek(s):
         c = metal(red, x, y, 5, 0.05)
         return shade(c, 1.1) if face == "top" else shade(c, 0.85) if y >= h - 2 else c
 
+    @fine
     def mask(face, x, y, w, h):
-        """Gold faceplate, 7 x 6 units = 14 x 12 texels: slanted glowing eyes, cheek and mouth lines."""
+        """Gold faceplate, 28 x 24: brow plate, narrow slanted eyes in dark sockets, cheek plates, jaw cut at an angle."""
         if face != "front":
             return shade(gold, 0.8)
         m = min(x, w - 1 - x)                   # distance to the nearest side: symmetric drawing
-        if (y == 4 and 2 <= m <= 5) or (y == 3 and m == 2):
+        if m < (y - 15) * 0.55 or m < 2 - y:
+            return dark_red                     # the shell shows around the jaw
+        slant = y - (7.6 + m * 0.26)            # 0 on the axis of the eyes, lower towards the nose
+        if 3 <= m <= 10 and abs(slant) < 1.05:
             return EYE
-        if (y == 3 and 3 <= m <= 5) or (y == 2 and m == 2) or (y == 5 and 3 <= m <= 5):
-            return shade(gold, 0.55)            # eye sockets
-        if y >= 7 and m == 2 + (y - 7) // 3:
-            return shade(gold, 0.72)            # cheek seams
-        c = metal(gold, x, y, 6, 0.04)
-        return shade(c, 1.12) if y <= 1 else shade(c, 0.85) if m == 0 else c
+        if 2 <= m <= 11 and abs(slant) < 2.1:
+            return shade(gold, 0.30)
+        if 2 <= m <= 12 and -3.3 < slant < 0:
+            return shade(gold, 1.16)            # brow, catching the light
+        if y >= 12 and abs(m - 4.5 - (y - 12) * 0.36) < 0.6:
+            return shade(gold, 0.55)            # cheek plates
+        if m >= 12 and 11 <= y <= 17:
+            return shade(gold, 1.12)            # bridge of the nose
+        return shade(gold, 0.92) if y >= 12 and m < 4.5 + (y - 12) * 0.36 else gold
+    mask.metal = True
 
+    @fine
     def chin(face, x, y, w, h):
-        if face == "front" and y == 1 and 2 <= x < w - 2:
-            return shade(gold, 0.5)             # mouth slit
-        return plate(gold, 7)(face, x, y, w, h)
+        m = min(x, w - 1 - x)
+        if face == "front" and y == 2 and m >= 3:
+            return shade(gold, 0.34)            # mouth slit
+        if face == "front" and y > 3 and m == 5:
+            return shade(gold, 0.6)
+        return shade(gold, 0.6) if face == "bottom" else gold
+    chin.metal = True
 
     def ear(face, x, y, w, h):
         if face in ("right", "left"):
@@ -141,7 +161,7 @@ def sleek(s):
         if y >= 20:
             return TI_DARK
         if face == "front" and 5 <= x <= 10 and 4 <= y <= 9:
-            return shade(CYAN, 0.35)                                        # reactor off (armour stands)
+            return REACTOR_OFF                                        # reactor off (armour stands)
         if face in ("right", "left"):
             return shade(gold, 0.9) if 9 <= y <= 17 and 1 < x < w - 2 else metal(red, x, y, 8, 0.05)
         return shade(metal(red, x, y, 8, 0.05), 0.8)
@@ -380,7 +400,7 @@ def mark44():
         return ARC if d < 2 else CYAN if d < 3.6 else TI if d < 4.8 else TI_DARK
 
     def socket(face, x, y, w, h):
-        return shade(CYAN, 0.35) if face == "front" else k(face, x, y, w, h)
+        return REACTOR_OFF if face == "front" else k(face, x, y, w, h)
 
     chest = [
         Box("body", -7, -1, -5, 14, 7.5, 9.5, bolted), Box("body", -5, 6, -4, 10, 4, 7.5, k),
@@ -621,7 +641,7 @@ def mark1():
 
     def torso(face, x, y, w, h):
         if face == "front" and 6 <= x <= 9 and 5 <= y <= 8:
-            return shade(CYAN, 0.35)
+            return REACTOR_OFF
         return slab(7, 0.8)(face, x, y, w, h)
 
     chest = [
@@ -795,11 +815,16 @@ def captain_america():
             return dark
         if y >= 14 and face != "top":
             return r(face, x, y, w, h) if (x // 2) % 2 else w_(face, x, y, w, h)
-        if face == "front" and in_star(x - 7.5, y - 7.0, 6.0):
-            return white
-        if face == "back" and in_star(x - 7.5, y - 7.0, 6.0):
-            return shade(white, 0.9)
         return scales(face, x, y, w, h)
+
+    @fine
+    def starred(face, x, y, w, h):
+        if face in ("front", "back"):
+            if in_star(x - 15.5, y - 14.5, 11.6):
+                return white
+            if in_star(x - 15.5, y - 14.5, 14.2):
+                return dark
+        return coarse(torso, face, x, y, w, h)
 
     def sleeve(face, x, y, w, h):
         if face == "bottom" or y >= 14 and face != "top":
@@ -817,7 +842,7 @@ def captain_america():
     def boot(face, x, y, w, h):
         return None if face == "top" or y < 13 and face != "bottom" else shade(leather, 0.4) if face == "bottom" or y >= 23 else r(face, x, y, w, h)
 
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
+    chest, arms, legs, boots = full_body(starred, sleeve, leg, boot, hips)
     chest += [
         Box("body", -4.4, -0.3, -2.7, 2, 1, 5.5, b), Box("body", 2.4, -0.3, -2.7, 2, 1, 5.5, b),
         Box("body", -4.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, -7)), Box("body", 3.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, 7)),   # shield harness
@@ -1034,10 +1059,6 @@ def black_panther():
     def mask(face, x, y, w, h):
         m = min(x, w - 1 - x)
         if face == "front":
-            if (y, m) in ((7, 1), (7, 2), (8, 2), (8, 3), (8, 4), (9, 3), (9, 4), (9, 5)):
-                return shade(silver, 1.35)                                  # slanted eyes
-            if (y, m) in ((6, 0), (6, 1), (6, 2), (7, 3), (7, 4), (8, 5), (10, 5), (10, 4), (9, 2), (8, 1)):
-                return shade(weave, 0.45)
             if m == 7 and y < 7 or y < 6 and m == 3 + y // 2:
                 return VEIN                                                 # lines of the brow
             if y >= 12 and m == 4 or y == 13 and m > 4:
@@ -1050,10 +1071,20 @@ def black_panther():
             return VEIN
         return w_(face, x, y, w, h)
 
+    @fine
+    def eyed(face, x, y, w, h):
+        if face == "front":
+            far = inside([(2, 12.5), (6, 14), (12, 19), (7.5, 19.5)], min(x, w - 1 - x) + 0.5, y + 0.5)
+            if far < 0:
+                return shade(silver, 1.35)                                  # slanted eyes
+            if far < 1.7:
+                return shade(weave, 0.4)
+        return coarse(mask, face, x, y, w, h)
+
     def ear(face, x, y, w, h):
         return shade(panel, 1.6 if face == "top" else 0.8) if face != "front" else shade(weave, 0.7) if 0 < x < w - 1 and y else shade(panel, 1.5)
 
-    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.5),
+    head = [Box("head", -4, -8, -4, 8, 8, 8, eyed, grow=0.5),
             Box("head", -3.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, -10)), Box("head", 1.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, 10)),
             Box("head", -1, -3, -4.9, 2, 1.5, 0.5, pan), Box("head", -2, -1.6, -4.7, 4, 1.5, 0.5, pan)]
 
@@ -1108,47 +1139,61 @@ def spider_man():
     b_ = cloth(blue, 141, 0.05)
     black = hexc("#15151A")
 
-    def r_(face, x, y, w, h, cx=None, cy=2):
-        """Red cloth with webs: threads down from a centre, and arcs between them."""
-        c = shade(red, 1 + 0.05 * noise(x, y, 142))
-        cx = (w - 1) / 2 if cx is None else cx
-        dx, dy = abs(x - cx), y - cy
-        if face == "top":
-            c = shade(red, 1.1)
-        if face == "bottom":
-            return shade(red, 0.62)
-        arc = (dy - dx * 0.5) % 4
-        return shade(line, 1.6) if int(dx + 0.5) % 4 == 3 or 0 <= arc < 1 else c
+    @fine
+    def web(face, x, y, w, h, cx=None, cy=None):
+        """Red cloth with fine threads: around a centre, or straight down a limb."""
+        c = shade(red, (0.72 if face == "bottom" else 1) + 0.04 * noise(x // 2, y // 2, 142))
+        if cx is None:
+            sag = abs((x + 0.5) % 8 - 4) / 4                                # threads hang between two uprights
+            return shade(line, 1.5) if x % 8 == 0 or (y + round(2.2 * sag)) % 7 == 0 else c
+        dx, dy = x + 0.5 - cx, y + 0.5 - cy
+        r, sector = math.hypot(dx, dy), 2 * math.pi / 12
+        off = (math.atan2(dy, dx) + sector / 4) % sector - sector / 2       # from the nearest thread
+        ring = r * (1 + 0.16 * (1 - abs(off) / (sector / 2))) % 7.5
+        return shade(line, 1.5) if r > 3 and (r * abs(math.sin(off)) < 0.5 or ring < 1) else c
 
+    def r_(face, x, y, w, h):
+        return red
+
+    def webbed(plain):
+        """A usual painter whose plain red carries the web."""
+        @fine
+        def paint(face, x, y, w, h):
+            c = coarse(plain, face, x, y, w, h)
+            return web(face, x, y, w, h) if c == red else c
+        return paint
+
+    @fine
     def mask(face, x, y, w, h):
-        m = min(x, w - 1 - x)
         if face == "front":
             # Big slanted eyes, a black rim around the white.
-            white = {6: (2, 3), 7: (1, 5), 8: (1, 5), 9: (2, 5), 10: (3, 4)}
-            rim = {5: (1, 3), 6: (1, 5), 7: (0, 6), 8: (0, 6), 9: (1, 6), 10: (2, 5), 11: (3, 5)}
-            if y in white and white[y][0] <= m <= white[y][1]:
-                return shade(eye, 1.05 - 0.03 * (y - 6))
-            if y in rim and rim[y][0] <= m <= rim[y][1]:
-                return black
-            return r_(face, x, y, w, h, cy=8)
-        return r_(face, x, y, w, h, cy=8)
+            far = inside([(2.6, 11.5), (7.5, 13), (13, 18.6), (11.5, 21), (5.5, 21), (2.4, 17)], min(x, w - 1 - x) + 0.5, y + 0.5)
+            if far < 1.8:
+                return black if far > 0 else eye if far > -1 or y > 13 else shade(eye, 1.1)
+            return web(face, x, y, w, h, 16, 17)
+        return web(face, x, y, w, h, *((16, 16) if face in ("top", "back") else (None, None)))
 
     head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.4)]
 
-    def torso(face, x, y, w, h):
+    def flanks(face, x, y, w, h):
         m = min(x, w - 1 - x)
         if face in ("front", "back"):
-            u, v = abs(x - 7.5), y - (8 if face == "front" else 7)
-            big = 1 if face == "front" else 1.5
-            if u < 1 * big and -2 * big <= v <= 3 * big or v in (-2, 2) and u < 3 * big or v in (-4, 5) and 2 < u < 4 * big or abs(v) == 3 and 2 < u < 3.5:
-                return black                                                # the spider
             edge = 0 if y < 7 else 3 if y < 17 else 1
-            if m < edge:
-                return b_(face, x, y, w, h)
-            if m == edge and y >= 7:
-                return shade(line, 0.7)
-            return r_(face, x, y, w, h, cy=4)
-        return b_(face, x, y, w, h) if face in ("right", "left") and y > 6 else r_(face, x, y, w, h)
+            return b_(face, x, y, w, h) if m < edge else shade(line, 0.7) if m == edge and y >= 7 else red
+        return b_(face, x, y, w, h) if face in ("right", "left") and y > 6 else red
+
+    @fine
+    def torso(face, x, y, w, h):
+        if face in ("front", "back"):
+            u, v = abs(x + 0.5 - 16), y + 0.5 - 14
+            if face == "back":
+                u, v = u / 1.5, v / 1.5
+            legs_ = (((1, -1), (4.5, -3), (5, -8)), ((1, 0), (7, -1.5), (8, -5)), ((1, 1), (7, 2.5), (8, 6)), ((1, 2), (4.5, 5), (5, 10)))
+            if (u / 1.7) ** 2 + ((v - 2) / 4) ** 2 < 1 or (u / 1.5) ** 2 + ((v + 2.6) / 1.7) ** 2 < 1 \
+                    or any(near(u, v, *a, *b) < 0.62 for leg_ in legs_ for a, b in zip(leg_, leg_[1:])):
+                return black                                                # the spider
+        c = coarse(flanks, face, x, y, w, h)
+        return c if c != red else web(face, x, y, w, h, *((16, 12) if face in ("front", "back") else (None, None)))
 
     def sleeve(face, x, y, w, h):
         if face == "bottom" or face == "top" or y <= 6 or y >= 13 or face == "front" and 2 < x < 5:
@@ -1169,7 +1214,7 @@ def spider_man():
     def shooter(face, x, y, w, h):
         return shade(hexc("#3A3D45"), 1.3 if y == 0 else 0.9)
 
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.27)
+    chest, arms, legs, boots = full_body(torso, webbed(sleeve), leg, webbed(boot), webbed(hips), 0.27)
     arms += [Box("arm", -3.3, 7.4, -2.5, 4.5, 1, 5, shooter), Box("arm", -2, 7, -2.8, 2, 1.5, 0.5, shooter)]
     legs += [Box("body", -4.3, 10, -2.4, 8.5, 0.5, 5, lambda f, x, y, w, h: shade(line, 0.8))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
@@ -1185,8 +1230,6 @@ def ant_man():
     def helmet(face, x, y, w, h):
         m = min(x, w - 1 - x)
         if face == "front":
-            if 5 <= y <= 9 and 1 <= m <= 6 and not (y == 5 and m > 4) and not (y == 9 and m < 3):
-                return shade(lens, 1.3 - 0.12 * (y - 5)) if 6 <= y <= 8 and 2 <= m <= 5 else shade(black, 0.8)
             if y >= 11:
                 return shade(black, 1.2) if x % 2 and 3 <= m else shade(silver, 0.7)      # breathing grille
             return shade(silver, 1.1 if m == 7 else 0.95)
@@ -1198,10 +1241,18 @@ def ant_man():
             return shade(red, 1.0)
         return s_(face, x, y, w, h)
 
+    @fine
+    def lensed(face, x, y, w, h):
+        if face == "front":
+            far = inside([(3, 10), (8, 10.5), (13, 14), (12, 18.5), (6, 18.5), (3, 15)], min(x, w - 1 - x) + 0.5, y + 0.5)
+            if far < 1.6:
+                return shade(black, 0.8) if far > 0 else shade(lens, 1.35 - 0.06 * (y - 10))
+        return coarse(helmet, face, x, y, w, h)
+
     def jaw(face, x, y, w, h):
         return shade(silver, 0.75 if y % 2 else 1.0)
 
-    head = [Box("head", -4, -8, -4, 8, 8, 8, helmet, grow=0.55),
+    head = [Box("head", -4, -8, -4, 8, 8, 8, lensed, grow=0.55),
             Box("head", -2, -2, -5.2, 4, 2, 1, jaw),
             Box("head", -5.1, -5.5, -1.5, 0.5, 3, 3, s_), Box("head", 4.6, -5.5, -1.5, 0.5, 3, 3, s_),
             Box("head", -4.2, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, -14)), Box("head", 3.7, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, 14))]
@@ -1236,10 +1287,13 @@ def ant_man():
             return None
         return shade(silver, 0.8) if y == 13 and face != "bottom" else shade(black, 0.7) if face == "bottom" or y >= 22 else r_(face, x, y, w, h)
 
+    @fine
     def regulator(face, x, y, w, h):
-        if face == "front" and math.hypot(x - (w - 1) / 2, y - (h - 1) / 2) < 1.6:
-            return lens
-        return shade(silver, 1.1 if y == 0 else 0.8)
+        if face == "front":
+            d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+            if d < 3.9:
+                return lens if d < 2.9 else shade(black, 0.9)
+        return shade(silver, 0.95)
 
     def vial(face, x, y, w, h):
         return shade(lens if x % 2 else tube, 0.95)
@@ -1333,37 +1387,45 @@ PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -
 
 def item_icon(boxes, size=32, keep=lambda side, y: True):
     """Inventory icon: the piece itself seen from the front (orthographic, nearest face wins), with a dark outline."""
-    texels = []             # x0, y0, x1, y1, depth, colour
+    spots = []              # x, y, depth, colours: one per box and side
+    step = 1 / (PX * SCALE)
     for b in boxes:
         x, y, z = b.pos
-        w, h, _ = b.size
+        front = b.tex["front"]
         for px, py, side in PIVOTS[b.part]:
-            cols, rows = int(w * PX), int(h * PX)
-            for j in range(rows):
-                for i in range(cols):
-                    c = b.paint("front", i, j, cols, rows)
-                    if not c or c[3] == 0:
-                        continue
-                    if not keep(side, y + j / PX):
-                        continue
-                    left = side * (x + i / PX) if side > 0 else -(x + (i + 1) / PX)
-                    texels.append((px + left, py + y + j / PX, z - b.grow[2], c))
-    x0, x1 = min(t[0] for t in texels), max(t[0] for t in texels) + 1 / PX
-    y0, y1 = min(t[1] for t in texels), max(t[1] for t in texels) + 1 / PX
-    scale = (size - 3) / max(x1 - x0, y1 - y0)
-    ox, oy = (size - (x1 - x0) * scale) / 2, (size - (y1 - y0) * scale) / 2
-    img, depth = [[CLEAR] * size for _ in range(size)], [[1e9] * size for _ in range(size)]
-    for tx, ty, tz, c in texels:
-        u0, v0 = ox + (tx - x0) * scale, oy + (ty - y0) * scale
-        for v in range(math.floor(v0), math.ceil(v0 + scale / PX)):
-            for u in range(math.floor(u0), math.ceil(u0 + scale / PX)):
-                if 0 <= u < size and 0 <= v < size and tz < depth[v][u]:
-                    img[v][u], depth[v][u] = c, tz
+            rows = np.array([keep(side, y + j * step) for j in range(front.shape[0])])
+            art = np.where(rows[:, None, None], front, 0)
+            art[(art == REACTOR_OFF).all(-1)] = ARC
+            if side < 0:
+                art = art[:, ::-1]
+            if art[..., 3].any():
+                spots.append((px + (x if side > 0 else -(x + b.size[0])), py + y, z - b.grow[2], art))
+    lit = [(x + np.flatnonzero(a[..., 3].any(0)) * step, y + np.flatnonzero(a[..., 3].any(1)) * step) for x, y, _, a in spots]
+    x0, x1 = min(c.min() for c, _ in lit), max(c.max() for c, _ in lit) + step
+    y0, y1 = min(r.min() for _, r in lit), max(r.max() for _, r in lit) + step
+    big = size * 8
+    scale = (size - 2) * 8 / max(x1 - x0, y1 - y0)
+    ox, oy = (big - (x1 - x0) * scale) / 2, (big - (y1 - y0) * scale) / 2
+    img, depth = np.zeros((big, big, 4)), np.full((big, big), 1e9)
+    at_x, at_y = (np.arange(big) + 0.5 - ox) / scale + x0, (np.arange(big) + 0.5 - oy) / scale + y0
+    for x, y, z, art in spots:
+        i, j = np.floor((at_x - x) / step).astype(int), np.floor((at_y - y) / step).astype(int)
+        us, vs = np.flatnonzero((i >= 0) & (i < art.shape[1])), np.flatnonzero((j >= 0) & (j < art.shape[0]))
+        if not len(us) or not len(vs):
+            continue
+        here = np.ix_(vs, us)
+        c = art[np.ix_(j[vs], i[us])]
+        take = (c[..., 3] > 0) & (z < depth[here])
+        img[here] = np.where(take[..., None], c, img[here])
+        depth[here] = np.where(take, z, depth[here])
+    small = np.asarray(Image.fromarray(img.astype("uint8")).resize((size, size), Image.Resampling.BOX)).astype(int)
+    solid = small[..., 3] > 127
+
     def pixel(x, y):
-        if img[y][x][3]:
-            return img[y][x]
-        near = any(0 <= x + i < size and 0 <= y + j < size and img[y + j][x + i][3] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        return (20, 20, 24, 255) if near else CLEAR
+        if solid[y, x]:
+            return (*(int(v) for v in small[y, x, :3]), 255)
+        near_ = any(0 <= x + i < size and 0 <= y + j < size and solid[y + j, x + i] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        return (20, 20, 24, 255) if near_ else CLEAR
     return pixel
 
 
@@ -1424,17 +1486,23 @@ def main():
         slots = build()
         boxes = [b for bs in slots.values() for b in bs]
         height = pack(boxes)
-        px = [[CLEAR] * (ATLAS_W * PX) for _ in range(height * PX)]
+        res = PX * SCALE
+        width, tall = ATLAS_W * res, height * res
+        px = [[CLEAR] * width for _ in range(tall)]
         for b in boxes:
+            b.tex = {}
+            hd = getattr(b.paint, "fine", False)
+            shiny = name.startswith(METAL) or getattr(b.paint, "metal", False)
             for face, rect in b.faces().items():
-                u, v, w, h = (int(c * PX) for c in rect)
-                u, v = u + b.uv[0] * PX, v + b.uv[1] * PX
-                for y in range(h):
-                    for x in range(w):
-                        px[v + y][u + x] = b.paint(face, x, y, w, h) or CLEAR
+                w, h = (int(c * (res if hd else PX)) for c in rect[2:])
+                art = np.array([[b.paint(face, x, y, w, h) or CLEAR for x in range(w)] for y in range(h)], float).reshape(h, w, 4)
+                b.tex[face] = art = finish(art, face, shiny, [*GLOWING, *GLOWS_AS, REACTOR_OFF], hd)
+                u, v = int((rect[0] + b.uv[0]) * res), int((rect[1] + b.uv[1]) * res)
+                for y, row in enumerate(art.astype(int).tolist()):
+                    px[v + y][u:u + len(row)] = [tuple(c) for c in row]
         tex = ASSETS / "textures" / "entity" / "suit"
-        write_png(tex / f"{name}.png", ATLAS_W * PX, height * PX, lambda x, y: px[y][x])
-        write_png(tex / f"{name}_emissive.png", ATLAS_W * PX, height * PX,
+        write_png(tex / f"{name}.png", width, tall, lambda x, y: px[y][x])
+        write_png(tex / f"{name}_emissive.png", width, tall,
                   lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
         if name == "mark50" or name in TOOLS:
             nanites(name, boxes, height, tex)
@@ -1456,7 +1524,7 @@ def main():
         path = ASSETS / "suit_models" / f"{name}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
-        print(name, len(boxes), "boxes, atlas", ATLAS_W * PX, "x", height * PX)
+        print(name, len(boxes), "boxes, atlas", width, "x", tall)
 
 
 if __name__ == "__main__":

@@ -59,6 +59,7 @@ Ruines et faible gravité.
 - **Recettes des armures** : aucune ne demande une armure précédente ; seuls les réacteurs s'enchaînent.
 - **Armures** : celles qui s'ouvrent dans les films s'ouvrent vraiment pour laisser entrer et sortir.
 - **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
+- **Armures** : `tools/gen_suit_models.py` peint à 2 pixels par unité, `tools/suit_finish.py` double la résolution et ajoute biseaux et reflets. Un peintre marqué `@fine` dessine directement à 4 pixels par unité (masques, toiles, étoile). Les icônes d'armures en découlent.
 - **Icônes de capacités et objets** : planches dessinées par IA dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits, poussées et versions seulement sur demande.
