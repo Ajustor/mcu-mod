@@ -1905,6 +1905,7 @@ final class DuoScenes {
 		long start = System.nanoTime();
 		boolean late = !ok && until(600, done);
 		if (late) McuMod.LOGGER.info("[check] late by {} ms: {} (live {})", (System.nanoTime() - start) / 1_000_000, what, live());
+		if (!ok && !late) McuMod.LOGGER.info("[check] never: {} (live {}, piglins seen {})", what, live(), beyond(Level.NETHER, EntityTypes.PIGLIN));
 		check(what, ok || late);
 	}
 
