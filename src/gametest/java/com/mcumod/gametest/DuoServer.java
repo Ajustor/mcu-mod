@@ -149,6 +149,17 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "nether" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, server.getLevel(Level.NETHER), new BlockPos(200, 80, 40), -90f);
 			case "far" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, home, new BlockPos(120, -60, 40), -90f);
 			case "close" -> SlingPortal.close(OWNER);
+			case "beyond" -> {
+				// What the server itself has there, for when the players miss it.
+				ServerLevel nether = server.getLevel(Level.NETHER);
+				BlockPos at = BlockPos.containing(208.5, 80, 37.5);
+				StringBuilder all = new StringBuilder();
+				for (var e : nether.getEntities(net.minecraft.world.entity.EntityTypes.PIGLIN, x -> true)) all.append(e.position()).append(e.isRemoved() ? " removed; " : "; ");
+				StringBuilder shown = new StringBuilder();
+				for (ServerPlayer p : server.getPlayerList().getPlayers()) shown.append(p.getScoreboardName()).append(java.util.Arrays.toString(com.mcumod.core.portal.PortalWorlds.shown(p))).append(' ');
+				com.mcumod.McuMod.LOGGER.info("[beyond {}] piglins: {} chunk {} entities loaded {} shown {}", words[1], all, nether.hasChunkAt(at),
+						nether.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.containing(at).pack()), shown);
+			}
 			case "kit" -> {
 				String[] kit = words[1].split(" ");
 				kit(server.getPlayerList().getPlayerByName(kit[0]), kit[1]);

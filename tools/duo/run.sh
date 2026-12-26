@@ -22,6 +22,8 @@ spawn-protection=0
 max-players=2
 pause-when-empty-seconds=0
 P
+# always the same land; 1 and 158 put a bastion full of piglins at the far end of the portal
+echo "level-seed=${MCU_DUO_SEED:-192}" >> "$R/server/server.properties"
 for p in tony steve; do
 	printf 'skipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\ntutorialStep:none\nonboardAccessibility:false\nrenderDistance:8\nsoundCategory_master:0.0\n' > "$R/$p/options.txt"
 done

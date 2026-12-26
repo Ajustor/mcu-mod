@@ -102,7 +102,8 @@ final class DuoScenes {
 		await("steve_saw_suit");
 
 		server("nether");
-		timed("live view of the Nether", 100, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1);
+		timed("live view of the Nether", 100, () -> live() && piglin());
+		McuMod.LOGGER.info("[check] piglins seen in the Nether: {}", beyond(Level.NETHER, EntityTypes.PIGLIN));
 		shot("a_nether");
 		await("steve_sees_nether");
 		walkTo(Level.NETHER);
@@ -150,7 +151,7 @@ final class DuoScenes {
 		server("nether");
 		await("steve_gone");
 		pause(20);
-		check("Steve is gone", players(here()) == 1 && ctx.computeOnClient(mc -> mc.getConnection().getOnlinePlayers().size()) == 1);
+		check("Steve is gone", until(100, () -> players(here()) == 1 && ctx.computeOnClient(mc -> mc.getConnection().getOnlinePlayers().size()) == 1));
 		server("close");
 		check("nothing left of the other world", until(60, () -> !known(Level.NETHER)));
 		pause(10);
@@ -180,7 +181,7 @@ final class DuoScenes {
 		shot("a_tony_in_armour");
 		signal("steve_saw_suit", "");
 
-		timed("live view of a portal opened by someone else", 140, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1);
+		timed("live view of a portal opened by someone else", 140, () -> live() && piglin());
 		shot("b_nether");
 		signal("steve_sees_nether", "");
 		await("tony_there");
@@ -1875,6 +1876,17 @@ final class DuoScenes {
 		});
 	}
 
+	/** The one put there: the land is another one each time, and a bastion nearby has its own. */
+	private boolean piglin() {
+		return ctx.computeOnClient(mc -> {
+			ClientLevel level = level(mc, Level.NETHER);
+			if (level != null) for (Entity e : level.entitiesForRendering()) {
+				if (e.getType() == EntityTypes.PIGLIN && e.position().distanceTo(new Vec3(208.5, 80, 37.5)) < 0.1) return true;
+			}
+			return false;
+		});
+	}
+
 	private Vec3 where(ResourceKey<Level> dimension, String name) {
 		return ctx.computeOnClient(mc -> {
 			ClientLevel level = level(mc, dimension);
@@ -1903,8 +1915,9 @@ final class DuoScenes {
 	private void timed(String what, int ticks, java.util.function.BooleanSupplier done) {
 		boolean ok = until(ticks, done);
 		long start = System.nanoTime();
-		boolean late = !ok && until(600, done);
+		boolean late = !ok && until(300, done);
 		if (late) McuMod.LOGGER.info("[check] late by {} ms: {} (live {})", (System.nanoTime() - start) / 1_000_000, what, live());
+		if (!ok && !late) server("beyond never");
 		if (!ok && !late) McuMod.LOGGER.info("[check] never: {} (live {}, piglins seen {})", what, live(), beyond(Level.NETHER, EntityTypes.PIGLIN));
 		check(what, ok || late);
 	}
