@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 25 décembre 2026, après la version **1.0.0-alpha.19**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 26 décembre 2026, après la version **1.0.0-alpha.20**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -18,8 +18,10 @@
 | Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
 | Six pierres, base d'HYDRA, Vormir, Vision, Ultron, esprit transféré, Gant et claquement de doigts | fait (alpha.17) |
-| **Séance de finitions** | **prochaine étape**, à faire ensemble |
-| Titan (sans Thanos) | fait, pas encore dans une version |
+| **Séance de finitions** | à faire ensemble |
+| Benatar, espace sans coupure, astéroïdes, oxygène, Mark 39 ; Titan (sans Thanos) | fait (alpha.20) |
+| Mark 50 par parties, Moteur Arc pour Create, réacteurs Arc en relief | fait (alpha.20) |
+| Affichage du casque, lunettes, batterie du réacteur, puis JARVIS ([plan](plans/2026-12-26-jarvis.md)) | **prochaine étape** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
@@ -31,9 +33,9 @@
 
 ### Voyage spatial, Titan, Thanos
 Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
-- Étape 1, le Benatar et son épave : faite (pas encore dans une version). Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
-- Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait (pas encore dans une version). Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
-- Étape 3, Titan : faite (pas encore dans une version). Scènes `titan` (`MCU_PART=views` : les vues à la place) et `planets` avec `MCU_PART=titan`. Aperçu sans lancer le jeu : `TITAN_PREVIEW=<dossier> ./gradlew test --tests '*TitanPlan*' --rerun`.
+- Étape 1, le Benatar et son épave : faite. Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
+- Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait. Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
+- Étape 3, Titan : faite. Scènes `titan` (`MCU_PART=views` : les vues à la place) et `planets` avec `MCU_PART=titan`. Aperçu sans lancer le jeu : `TITAN_PREVIEW=<dossier> ./gradlew test --tests '*TitanPlan*' --rerun`.
 - Étape 4, à venir : Thanos. Sa place est prête : le cadran solaire, autour de 0, 0.
 
 ## 3. Décisions à respecter
@@ -74,7 +76,7 @@ Le jeu de test est muet et ne doit **jamais passer au premier plan** : lancer d'
 pwsh -NoProfile -File tools/scenes/keep-in-background.ps1 -Seconds 3600 &
 tools/scenes/run.sh asgard bifrost          # un joueur : journaux et images dans build/scenes
 tools/duo/run.sh 0.075 asgard               # deux joueurs sur un vrai serveur : build/run/duo
-MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mods
+MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mods (pour une autre scène que pack, retirer DreamsMenu : sa cinématique bloque les touches)
 ```
 
 - Une seule série à la fois (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
