@@ -286,7 +286,10 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	static void renderCloak(HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer cloak = CURRENT.get(com.mcumod.phases.phase2.item.Phase2Suits.CLOAK.id());
 		if (cloak == null) return;
+		pose.pushPose();
+		if (!state.chestEquipment.isEmpty()) pose.scale(1.02f, 1f, 1.3f); // room for what is on the back: a pack, a clip
 		collector.submitModel(cloak.models.get(EquipmentSlot.CHEST), state, pose, RenderTypes.entityCutout(cloak.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		pose.popPose();
 	}
 
 	/** The mask of the hero equipment, over a bare face. */

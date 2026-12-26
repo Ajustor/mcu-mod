@@ -89,16 +89,27 @@ def panel(colour, **faces):
     ("line", colour, x1, y1, x2, y2[, half width])   ("poly", colour, points)   ("disc", colour, x, y, radius)
     A name ending in _m mirrors its drawings: x is then the distance to the nearest side.
     """
+    drawn, under = drawings(faces), colour if {"bottom", "bottom_m"} & set(faces) else shade(colour, 0.6)
+
+    @fine
+    def paint(face, x, y, w, h):
+        c = drawn(face, x, y, w, h)
+        return c if c is not BARE else under if face == "bottom" else colour
+    paint.metal = True
+    return paint
+
+
+BARE = object()     # nothing drawn there; None is a hole
+
+
+def drawings(faces):
+    """What panel and sewn draw: the colour under a pixel, or BARE where the plate itself shows."""
     marks = {}
     for name, shapes in faces.items():
         for face in SIDES.get(name.removesuffix("_m"), (name.removesuffix("_m"),)):
             marks.setdefault(face, []).extend((name.endswith("_m"), s) for s in shapes)
-    under = shade(colour, 0.6)
 
-    @fine
-    def paint(face, x, y, w, h):
-        if face == "bottom" and face not in marks:
-            return under
+    def drawn(face, x, y, w, h):
         a, b = (x + 0.5) / (PX * SCALE), (y + 0.5) / (PX * SCALE)
         for mirrored, (kind, c, *how) in reversed(marks.get(face, ())):
             u = min(a, w / (PX * SCALE) - a) if mirrored else a
@@ -110,9 +121,8 @@ def panel(colour, **faces):
                 hit = math.hypot(u - how[0], b - how[1]) <= how[2]
             if hit:
                 return c
-        return colour
-    paint.metal = True
-    return paint
+        return BARE
+    return drawn
 
 
 SIDES = {"sides": ("right", "left"), "around": ("front", "right", "left", "back")}
@@ -801,33 +811,51 @@ def nano_tools():
 
 
 def cloak():
-    """Cloak of Levitation: high collar, two clasps, long flared back with a gold woven hem."""
-    p = PAL["cloak_of_levitation"]
-    cloth, lining, trim = (hexc(p[k]) for k in ("cloth", "lining", "trim"))
+    """Cloak of Levitation: a stiff collar standing around the head, two brooches, and long folds to a pointed hem, woven with gold."""
+    cloth_, lining, trim = colours("cloak_of_levitation", "cloth", "lining", "trim")
+    deep, dt, c = shade(cloth_, 0.6), seam(trim), cloth(cloth_, 33, 0.05)
 
-    def panel(face, x, y, w, h):
+    def weave(u, v):
+        """Checks of the border."""
+        return trim if (int(u * 2) + int(v * 2)) % 2 else shade(trim, 0.45)
+
+    def back(face, x, y):
+        side, m = min(x, 10 - x), abs(x - 5)
         if face == "front":
-            return shade(lining, 1.0 + 0.08 * noise(x, y, 31))
-        fold = 1 + 0.12 * math.sin(x * 1.1) + 0.05 * noise(x, y, 32)
-        if w > 4 and h > 8 and (y >= h - 3 or x in (0, w - 1)):
-            return shade(trim, 1.1 if (x + y) % 3 else 0.7)
-        if w > 4 and h > 30 and y > h - 14 and abs(x - w / 2 + 0.5) + abs(y - h + 8) in (3.5, 4.5):
+            return shade(lining, 1.35) if (int(x * 2) + int(y * 2)) % 6 == 0 else shade(lining, 1 + 0.05 * noise(int(x * 2), int(y * 2), 31))
+        if y > 21.4 - 0.32 * m or side < 0.6:
+            return weave(x, y)
+        if abs(y - 20.6 + 0.32 * m) < 0.14 or 0.9 < side < 1.15:
             return trim
-        return shade(cloth, fold)
+        for centre, r in ((6.6, 2.2), (15.6, 2.8)):                         # two lozenges and the stem between them
+            far = m + abs(y - centre)
+            if abs(far - r) < 0.2 or abs(far - r * 0.55) < 0.16 or far < 0.4:
+                return trim
+        if m < 0.14 and 9.4 < y < 12.2 or abs(m - (y - 1) * 0.55) < 0.16 and 1 < y < 4.4:
+            return trim
+        return shade(cloth_, 1 + 0.13 * math.sin(x * 2.2) + 0.05 * noise(int(x * 2), int(y * 2), 32))
 
+    @fine
     def collar(face, x, y, w, h):
-        return trim if y == 0 or face == "top" else shade(cloth, 1.05 + 0.08 * noise(x, y, 33))
+        u, v = (x + 0.5) / 4, (y + 0.5) / 4
+        if face == "top" or v < 0.5:
+            return weave(u, v)
+        if 0.75 < v < 1:
+            return trim
+        inwards = face in ("front", "left")
+        return shade(lining if inwards else cloth_, 1 + 0.05 * noise(x // 2, y // 2, 33)) if h < 8 or inwards or (x + y) % 16 not in (0, 1) and (x - y) % 16 not in (0, 1) else deep
 
-    def clasp(face, x, y, w, h):
-        return shade(trim, 1.25 if x + y < 2 else 0.9)
-
+    yoke = sewn(c, top=[("line", trim, 0.4, 0, 0.4, 6, 0.14)], front=[("line", trim, 0, 0.8, 4, 0.8, 0.14)], sides=[("line", trim, 0, 0.8, 6, 0.8, 0.14)], back=[("line", trim, 0, 0.8, 4, 0.8, 0.14)])
+    tail = sewn(c, front=[rect(trim, 0, 0, 0.3, 7), rect(trim, 1.7, 0, 2, 7), *(rect(dt, a, y + 0.5 * (a > 1), a + 0.3, y + 0.25 + 0.5 * (a > 1)) for a in (0, 1.7) for y in range(7)),
+                          ("poly", trim, [(1, 3.2), (1.5, 4.2), (1, 5.2), (0.5, 4.2)]), rect(trim, 0, 6.2, 2, 6.5)])
+    rings = [(0.35, dt), (0.65, shade(trim, 1.25)), (0.9, dt), (1.5, trim)]
     return {"chest": [
-        Box("body", -5, 0.2, 3.4, 10, 21, 0.5, panel, rot=(9, 0, 0)),
-        Box("body", -5.4, -0.6, -2.6, 3.5, 1, 6, collar), Box("body", 1.9, -0.6, -2.6, 3.5, 1, 6, collar),
-        Box("body", -5.2, -3.6, -0.5, 1, 4, 4, collar, rot=(0, 0, -14)), Box("body", 4.2, -3.6, -0.5, 1, 4, 4, collar, rot=(0, 0, 14)),
-        Box("body", -4.5, -3.2, 2.9, 9, 4, 1, collar, rot=(-10, 0, 0)),
-        Box("body", -4.6, 0.2, -3.0, 2, 6, 0.5, collar, rot=(0, 0, 6)), Box("body", 2.6, 0.2, -3.0, 2, 6, 0.5, collar, rot=(0, 0, -6)),
-        Box("body", -3.6, 0.6, -3.4, 1.5, 1.5, 0.5, clasp), Box("body", 2.1, 0.6, -3.4, 1.5, 1.5, 0.5, clasp),
+        *hanging(-5, 0.2, 2.8, 2, 5, 23, back, 7, 1.7),
+        *pair("body", -5.6, -0.8, -2.8, 4, 1, 6.5, yoke, rot=(0, 0, -7)), Box("body", -5, -0.5, 2.7, 10, 1.5, 2, c),
+        Box("body", -5, -4.8, 4.7, 10, 5.5, 0.5, collar, rot=(-13, 0, 0)),
+        *pair("body", -5.7, -4.3, 0.6, 0.5, 5, 4.5, collar, rot=(0, -6, -12)), *pair("body", -5.3, -3.2, -2.3, 0.5, 3, 3, collar, rot=(10, 14, -16)),
+        *pair("body", -4.6, 0.6, -3.15, 2, 7, 0.5, tail, rot=(0, 0, 5)), *pair("body", -4.2, -0.2, -3.2, 2.5, 1.5, 0.5, c, rot=(0, 0, 12)),
+        *boss("body", "front", -3, 0.9, -3.75, 1.5, rings), *boss("body", "front", 3, 0.9, -3.75, 1.5, rings),
     ]}
 
 
@@ -996,536 +1024,651 @@ def full_body(chest, sleeve, leg, boot, hips, thick=0.36):
             [Box("leg", -2, 0, -2, 4, 12, 4, boot, grow=(thick + 0.1, 0.02, thick + 0.1))])
 
 
+def run(paint, face, x, y, w, h):
+    """Any painter, asked for a pixel at 4 per unit."""
+    return paint(face, x, y, w, h) if getattr(paint, "fine", False) else coarse(paint, face, x, y, w, h)
+
+
+def sewn(base, **faces):
+    """Fabric or leather with drawings on it, as in panel; `base` is a usual painter."""
+    drawn = drawings(faces)
+
+    @fine
+    def paint(face, x, y, w, h):
+        c = drawn(face, x, y, w, h)
+        return run(base, face, x, y, w, h) if c is BARE else c
+    return paint
+
+
+def below(base, top, sole=None):
+    """Only what is under `top`, in units: hips, boots."""
+    @fine
+    def paint(face, x, y, w, h):
+        if face == "top" or face != "bottom" and y < top * PX * SCALE:
+            return None
+        return sole if sole and (face == "bottom" or y >= h - 3) else run(base, face, x, y, w, h)
+    return paint
+
+
+def boss(part, face, a, b, at, r, rings, cut=1, depth=0.5):
+    """Round plate, that is two crossed boxes: centre (a, b) on that face, its front at `at`. rings: (radius, colour) from the inside."""
+    edge = shade(rings[-1][1], 0.7)
+
+    @fine
+    def art(side, x, y, w, h):
+        if side != face:
+            return edge
+        d = math.hypot((x + 0.5) / (PX * SCALE) - w / (PX * SCALE) / 2, (y + 0.5) / (PX * SCALE) - h / (PX * SCALE) / 2)
+        return next((c for radius, c in rings if d <= radius), rings[-1][1])
+    art.metal = True
+    out = []
+    for i, (w, h) in enumerate(((2 * r, 2 * r - cut), (2 * r - cut, 2 * r))):
+        near_ = at + 0.03 * i if face in ("front", "right") else at - depth - 0.03 * i
+        out.append(Box(part, near_, b - h / 2, a - w / 2, depth, h, w, art) if face in ("right", "left") else
+                   Box(part, a - w / 2, b - h / 2, near_, w, h, depth, art))
+    return out
+
+
+def nape(paint):
+    """Behind an open face: no front, which icons would show through the opening."""
+    @fine
+    def other(face, x, y, w, h):
+        return None if face == "front" else run(paint, face, x, y, w, h)
+    other.metal = getattr(paint, "metal", False)
+    return other
+
+
+def hanging(x, y, z, strip, count, h, art, tilt, flare):
+    """Cape in real folds: strips turned one way and the other, spreading towards the hem. (x, y, z) is where it
+    hangs from; art(face, x, y) in units of the whole."""
+    width, out = strip * count, []
+    z += math.sin(math.radians(tilt)) * h / 2
+    for i in range(count):
+        @fine
+        def paint(face, px, py, w, h_, left=i * strip):
+            u = (px + 0.5) / (PX * SCALE)
+            return art(face, left + (u if face == "front" else strip - u) if face in ("front", "back") else -1 if face == "right" else width + 1, (py + 0.5) / (PX * SCALE))
+        out.append(Box("body", x + i * strip, y, z + 0.3 * (i % 2), strip, h, 0.5, paint, grow=(0.26, 0, 0),
+                       rot=(tilt, 9 if i % 2 else -9, -flare * (i - (count - 1) / 2))))
+    return out
+
+
+def fan(x, y, z, side, feathers, width, paint):
+    """Wing on the side of a helmet: (angle towards the back, length) of each feather, from one root."""
+    out = []
+    for i, (angle, length) in enumerate(feathers):
+        a = math.radians(angle)
+        cy, cz = y - math.cos(a) * length / 2, z + math.sin(a) * length / 2
+        out.append(Box("head", (x if side < 0 else -x - 0.5) - side * 0.12 * i, cy - length / 2, cz - width / 2, 0.5, length, width, paint, rot=(-angle, 0, side * 5)))
+    return out
+
+
 def captain_america():
-    """Cowl with the A and the wings, star on the chest, striped waist, red gloves and boots, pouches on the belt."""
-    p = PAL["captain_suit"]
-    blue, red, white, leather = (hexc(p[k]) for k in ("blue", "red", "white", "leather"))
-    b, r, w_, l = cloth(blue, 71), cloth(red, 72), cloth(white, 73, 0.04), cloth(leather, 74)
-    dark = shade(blue, 0.62)
+    """2015: silver star on a breastplate, white and red ribs under it, a leather harness that carries the shield, red gauntlets."""
+    blue, red, white, leather = colours("captain_suit", "blue", "red", "white", "leather")
+    b, r, l = cloth(blue, 71, 0.04), cloth(red, 72, 0.04), cloth(leather, 74, 0.05)
+    navy, d, dr, dl, steel = shade(blue, 0.66), seam(blue), seam(red), seam(leather), shade(white, 0.8)
+    n = cloth(navy, 75, 0.04)
 
-    def scales(face, x, y, w, h):
-        return shade(b(face, x, y, w, h), 0.8 if y % 3 == 2 or (x + (y // 3) * 2) % 4 == 0 else 1.05)
+    shell = sewn(b, top=[("line", d, 2.4, 0, 2.4, 8), ("line", d, 5.6, 0, 5.6, 8)], back=[("line", d, 2.4, 0, 2.4, 8), ("line", d, 5.6, 0, 5.6, 8), ("line", d, 0, 5.6, 8, 5.6)],
+                 sides=[("line", d, 0, 5.8, 8, 5.8)], left=[("line", d, 1.2, 0, 1.2, 8)], right=[("line", d, 6.8, 0, 6.8, 8)])
 
+    @fine
     def cowl(face, x, y, w, h):
+        """32 x 32; open on the eyes and from the nose down."""
         if face == "bottom":
             return None
         if face == "front":
-            m = min(x, w - 1 - x)
-            if y >= 11 and m >= 2 or 8 <= y <= 9 and 2 <= m <= 5:
-                return None                                                 # jaw, eyes
-            if 7 <= y <= 10 and 1 <= m <= 6:
-                return dark
-            if 1 <= y <= 6 and (7 - m == (0, 1, 1, 2, 2, 3)[y - 1] or y == 4 and m >= 5):
-                return white                                                # the A
-        if face in ("right", "left"):
-            ahead = w - 1 - x if face == "right" else x                     # distance to the front edge
-            if y >= 13 and ahead > 6 or y >= 11 and ahead <= 1:
-                return dark
-        return b(face, x, y, w, h)
+            m = min(x, w - 1 - x) + 0.5
+            hole = inside([(4, 15.4), (9.5, 15.4), (12.4, 17.4), (11.6, 20), (5, 20)], m, y + 0.5)
+            if hole < 0 or y >= 23 and m > 4.5:
+                return None
+            if hole < 1.4 or y == 22 and m > 4 or y >= 22 and m > 3.5:
+                return d
+        return shell(face, x, y, w, h)
 
-    def wing(face, x, y, w, h):
-        return shade(white, 0.7) if face in ("right", "left") and y % 2 else white
-
+    def letter(face, x, y, w, h):
+        if face != "front":
+            return navy
+        m, y = min(x, w - 1 - x) + 0.5, y + 0.5
+        return white if near(m, y, 2.4, 11, 7.6, 1.6) < 1.15 or abs(y - 8) < 0.9 and m > 4.4 else blue
+    feather = panel(white, sides=[("line", shade(white, 0.6), 0, 0.85, 5, 0.85, 0.12)])
     head = [
-        Box("head", -4, -8, -4, 8, 8, 8, cowl, grow=0.6),
-        Box("head", -5.0, -6.4, -2.5, 0.5, 1, 4.5, wing, rot=(14, 0, 0)), Box("head", 4.5, -6.4, -2.5, 0.5, 1, 4.5, wing, rot=(14, 0, 0)),
-        Box("head", -5.0, -5.2, -2.5, 0.5, 1, 3, wing, rot=(14, 0, 0)), Box("head", 4.5, -5.2, -2.5, 0.5, 1, 3, wing, rot=(14, 0, 0)),
+        Box("head", -4, -8, -4, 8, 8, 8, cowl, grow=0.5),
+        Box("head", -2, -8.2, -4.95, 4, 3, 0.5, fine(letter)),
+        Box("head", -0.5, -4.8, -4.95, 1, 1.5, 0.5, b),                                                      # nose
+        Box("head", -2.5, -0.1, -4.7, 5, 0.5, 2, l), Box("head", -4, -2.2, 4.1, 8, 2, 0.5, nape(n)),              # chin strap, nape
+        *pair("head", -4, -5.2, -5, 3.5, 0.5, 0.5, b, rot=(0, 0, 7)),                                        # brow
+        *pair("head", -4.75, -2.6, -4.75, 1, 3, 1.5, l), *pair("head", -4.8, -3.6, -1.6, 0.5, 2.5, 2.5, n),
+        *boss("head", "right", -0.35, -2.4, -5.05, 1, [(0.4, dl), (1, leather)], cut=0.5), *boss("head", "left", -0.35, -2.4, 5.05, 1, [(0.4, dl), (1, leather)], cut=0.5),
     ]
+    for i, length in enumerate((4.5, 3.5, 2.5)):
+        head += pair("head", -4.95, -6.9 + i * 0.95, -2.9 + 0.2 * i, 0.5, 1, length, feather, rot=(13, 0, 0))
 
-    def torso(face, x, y, w, h):
-        if face == "bottom":
-            return dark
-        if y >= 14 and face != "top":
-            return r(face, x, y, w, h) if (x // 2) % 2 else w_(face, x, y, w, h)
-        return scales(face, x, y, w, h)
+    torso = sewn(n, sides=[("line", d, 0, y, 4, y + 0.5, 0.1) for y in (2, 4, 6.4, 8.4)],
+                 back_m=[("line", d, 4, 0, 4, 12, 0.2), ("line", d, 0.6, 7.2, 4, 8.4), ("line", d, 0.6, 9, 4, 10)])
 
     @fine
     def starred(face, x, y, w, h):
-        if face in ("front", "back"):
-            if in_star(x - 15.5, y - 14.5, 11.6):
-                return white
-            if in_star(x - 15.5, y - 14.5, 14.2):
-                return dark
-        return coarse(torso, face, x, y, w, h)
+        """26 x 24 on a breastplate."""
+        if face == "front":
+            u, v = x - (w - 1) / 2, y - (h - 1) / 2 - 0.7
+            if in_star(u, v, 11.2):
+                return shade(white, 1.12) if u * v > 0 and abs(u) > 1 else white
+            if in_star(u, v, 13.6) or y in (7, 15):
+                return d
+        return coarse(b, face, x, y, w, h)
 
-    def sleeve(face, x, y, w, h):
-        if face == "bottom" or y >= 14 and face != "top":
-            return r(face, x, y, w, h)
-        if face != "top" and 9 <= y <= 13:
-            return white if y in (10, 12) else red if y == 11 else dark
-        return scales(face, x, y, w, h)
+    strap = sewn(l, around=[("line", dl, 0.12, 0, 0.12, 14, 0.1), ("line", dl, 0.88, 0, 0.88, 14, 0.1)])
+    buckle = panel(steel, front=[rect(dl, 0.4, 0.4, 1.1, 0.7)], back=[rect(dl, 0.4, 0.4, 1.1, 0.7)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.36),
+             Box("body", -3, 0.6, -3, 6, 6, 1, starred), Box("body", -2.5, -0.5, -2.7, 5, 1, 5, n),
+             *pair("body", -4.5, 0.6, -2.85, 2, 5.5, 1, sewn(b, front=[("line", d, 0, 2, 2, 2.6), ("line", d, 0, 4, 2, 3.6)]), rot=(0, 9, 0)),
+             *pair("body", -4.3, -1, -2.4, 2.5, 1.5, 5, sewn(b, top=[("line", steel, 0.4, 0, 0.4, 5, 0.12)]), rot=(0, 0, -15)),
+             *pair("body", -4.7, 6.4, -1.8, 0.5, 3.5, 3.5, sewn(b, sides=[("line", d, 0, 1.2, 3.5, 1.2), ("line", d, 0, 2.4, 3.5, 2.4)])),
+             *pair("body", -4.05, 0.2, -3.35, 1, 7.5, 0.5, strap, rot=(0, 0, -4)), *pair("body", -4.5, 2.6, -3.6, 1.5, 1, 0.5, buckle, rot=(0, 0, -4)),
+             *pair("body", -3.9, 0.9, 1.95, 3.5, 5.5, 1, sewn(b, back=[("line", d, 0.5, 1.2, 3, 1.8), ("line", d, 0.5, 3.4, 3, 3.8)]), rot=(4, 0, 0)),
+             *pair("body", -0.5, -0.6, 2.75, 1, 10.5, 0.5, strap, rot=(0, 0, 38)),
+             *boss("body", "back", 0, 4.6, 3.75, 1.5, [(0.45, steel), (0.95, navy), (1.5, steel)])]                  # what the shield clings to
+    for i in range(7):                                                                                     # ribs
+        chest.append(Box("body", -3.5 + i, 6.8, -2.95 if i % 2 else -2.8, 1, 3, 0.5, cloth(white, 73, 0.02) if i % 2 else r))
 
-    def hips(face, x, y, w, h):
-        return None if y < 20 or face == "top" else b(face, x, y, w, h)
+    band = [rect(white, 0, 3.0, 4, 3.4), rect(red, 0, 3.4, 4, 3.8), rect(white, 0, 3.8, 4, 4.2)]
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(b, around=[*band, rect(red, 0, 4.6, 4, 9.9), rect(dl, 0, 9.9, 4, 12), ("line", d, 0, 2.6, 4, 2.6, 0.1)],
+                                                     back=[("line", dr, 2, 4.6, 2, 9.6, 0.1)], bottom=[rect(shade(leather, 0.6), 0, 0, 4, 4)]), grow=0.36),
+            Box("arm", -4, -2.9, -2.7, 4.5, 2, 5.5, sewn(b, around=[("line", white, 0, 1.6, 5.5, 1.6, 0.14)], top=[("line", d, 2.2, 0, 2.2, 5.5)]), rot=(0, 0, -7)),
+            Box("arm", -3.8, -1.2, -2.5, 3, 1.5, 5, sewn(n, around=[("line", d, 0, 1.1, 5, 1.1, 0.1)]), rot=(0, 0, -5)),
+            Box("arm", -3.7, 3.6, -2.7, 5, 1, 5.5, r, grow=0.09),
+            Box("arm", -3.5, 4.6, -2.6, 5, 3.5, 5, sewn(r, around=[("line", dr, 1.2, 0, 1.6, 3.5, 0.1), ("line", dr, 3.8, 0, 3.4, 3.5, 0.1)]), grow=0.05),
+            Box("arm", -3.9, 4.75, -1.5, 0.5, 3, 3, sewn(r, right=[("line", dr, 0.7, 0, 0.7, 3, 0.1), ("line", dr, 2.3, 0, 2.3, 3, 0.1)])),
+            Box("arm", -3.6, 5.4, -2.7, 5, 0.5, 5.5, l, grow=0.1), Box("arm", -3.6, 7.2, -2.7, 5, 0.5, 5.5, l, grow=0.1),
+            Box("arm", -3.65, 8.5, -1.5, 0.5, 1.5, 3, l)]
 
-    def leg(face, x, y, w, h):
-        return dark if face in ("top", "bottom") or y == 12 else b(face, x, y, w, h)
-
-    def boot(face, x, y, w, h):
-        return None if face == "top" or y < 13 and face != "bottom" else shade(leather, 0.4) if face == "bottom" or y >= 23 else r(face, x, y, w, h)
-
-    chest, arms, legs, boots = full_body(starred, sleeve, leg, boot, hips)
-    chest += [
-        Box("body", -4.4, -0.3, -2.7, 2, 1, 5.5, b), Box("body", 2.4, -0.3, -2.7, 2, 1, 5.5, b),
-        Box("body", -4.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, -7)), Box("body", 3.2, 0.6, -2.8, 1, 6.5, 0.5, l, rot=(0, 0, 7)),   # shield harness
-        Box("body", -4.2, 0.6, 2.4, 1, 6.5, 0.5, l, rot=(0, 0, -24)), Box("body", 3.2, 0.6, 2.4, 1, 6.5, 0.5, l, rot=(0, 0, 24)),
-    ]
-    arms += [Box("arm", -3.9, -2.9, -2.5, 4.5, 2.5, 5, scales, rot=(0, 0, -6)),
-             Box("arm", -3.5, 4.7, -2.5, 5, 1.5, 5, r, grow=0.15), Box("arm", -3.3, 7.4, -2.5, 4.5, 0.5, 5, l, grow=0.1)]
-    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, l), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(hexc(p["white"]), 75))]
-    legs += [Box("body", x, 10, -3.1, 1.5, 2, 1, l) for x in (-4.2, -2.6, 1.1, 2.7)]
-    legs += [Box("leg", -1.5, 4.9, -2.8, 3, 2, 1, b)]
-    boots += [Box("leg", -2.5, 6, -2.5, 5, 1.5, 5, r, grow=0.2), Box("leg", -2.4, 8.6, -2.6, 5, 0.5, 5, l, grow=0.1), Box("leg", -2, 10.2, -3.3, 4, 2, 1.5, r, grow=(0.3, 0, 0))]
+    pouch = sewn(l, front=[("line", dl, 0, 0.9, 1.5, 0.9), ("disc", steel, 0.75, 0.9, 0.24)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(n, 9), grow=0.32),
+            Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, sewn(l, around=[("line", dl, 0, 0.2, 9, 0.2, 0.08), ("line", dl, 0, 1.3, 9, 1.3, 0.08)])),
+            Box("body", -1, 9.6, -3.1, 2, 2, 0.5, panel(steel, front=[rect(d, 0.5, 0.5, 1.5, 1.5)])),
+            *(Box("body", x, 9.9, -3.3, 1.5, 2, 1, pouch) for x in (-4.4, -2.7, 1.2, 2.9)), *pair("body", -5, 9.9, -0.9, 1, 2, 2, l),
+            *pair("body", -3.8, 9.9, 2.3, 2, 2, 0.5, sewn(l, back=[("line", dl, 0, 0.9, 2, 0.9)])),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(b, right=[rect(navy, 1, 0, 3, 7), ("line", d, 1, 0, 1, 7, 0.1), ("line", d, 3, 0, 3, 7, 0.1)], front=[("line", d, 0, 3.6, 4, 2.8, 0.12)],
+                                                     back=[("line", d, 0.4, 5.2, 3.6, 5.2)]), grow=0.3),
+            Box("leg", -2, 0.8, -2.7, 3, 2.5, 0.5, sewn(b, front=[("line", d, 0.4, 0, 0.4, 2.5, 0.1)]), rot=(0, 0, 6)),
+            Box("leg", -1.5, 4.3, -2.9, 3, 2, 1, sewn(n, front=[("line", d, 0, 1, 3, 1), ("line", steel, 0.3, 0.3, 2.7, 0.3, 0.1)]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(r, 6.5, shade(leather, 0.4)), grow=(0.42, 0.02, 0.42)),
+             Box("leg", -2.5, 6, -2.6, 5, 1, 5, r, grow=(0.12, 0, 0.12)),
+             Box("leg", -1.5, 6.8, -2.95, 3, 3.5, 1, sewn(r, front_m=[("line", dr, 0.6, 0, 0.9, 3.5, 0.12)])),
+             Box("leg", -2.5, 7.8, -2.55, 5, 0.5, 5, l, grow=0.1), Box("leg", -2.5, 9.3, -2.55, 5, 0.5, 5, l, grow=0.1),
+             Box("leg", -2.85, 7.6, -0.8, 0.5, 1, 1.5, panel(steel)), Box("leg", -2.85, 9.1, -0.8, 0.5, 1, 1.5, panel(steel)),
+             Box("leg", -2, 10.2, -3.4, 4, 1.5, 1.5, sewn(r, front=[("line", dr, 0, 0.6, 4, 0.6)]), grow=(0.32, 0, 0)),
+             Box("leg", -2, 10.2, 2.1, 4, 1.5, 0.5, l, grow=(0.3, 0, 0))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def asgardian():
-    """Thor in 2011: winged helmet, six discs on black leather, mail sleeves, vambraces, and the long red cape."""
-    p = PAL["asgardian"]
-    leather, silver, mail, cape, gold = (hexc(p[k]) for k in ("leather", "silver", "mail", "cape", "gold"))
-    l, s, g, c = cloth(leather, 81), plate(silver, 82), plate(gold, 83), cloth(cape, 84, 0.14)
+    """Thor in 2011: feathered wings on the helmet, six discs on black leather, scales down the sleeves, engraved vambraces, and
+    the red cape hung from two discs on the shoulders."""
+    leather, silver, mail, cape, gold = colours("asgardian", "leather", "silver", "mail", "cape", "gold")
+    l, ds, dg, steel = cloth(leather, 81, 0.05), seam(silver), seam(gold), shade(silver, 0.55)
+    s, g, bright = panel(silver), panel(gold), shade(silver, 1.2)
+    k = cloth(shade(leather, 1.5), 82, 0.05)
 
+    shell = panel(silver, back_m=[("line", ds, 4, 0, 4, 8), ("line", ds, 0.8, 0, 0.8, 8)], sides=[("line", ds, 0, 2.4, 8, 2.4), ("line", gold, 0, 2.9, 8, 2.9, 0.3), ("line", ds, 0, 3.4, 8, 3.4)],
+                  back=[("line", ds, 0, 2.4, 8, 2.4), ("line", gold, 0, 2.9, 8, 2.9, 0.3), ("line", ds, 0, 3.4, 8, 3.4)], top_m=[("line", ds, 2.2, 0, 2.6, 8)])
+
+    @fine
     def helm(face, x, y, w, h):
         if face == "bottom":
             return None
         if face == "front":
-            m = min(x, w - 1 - x)
-            return s(face, x, y, w, h) if y <= 4 or m <= 1 or y <= 6 and m >= 7 else None
-        if y == 6 and face != "top":
-            return shade(gold, 0.95)
-        return s(face, x, y, w, h)
-
-    def feather(face, x, y, w, h):
-        return shade(silver, 1.2 - 0.03 * y - (0.35 if x % 2 else 0)) if face in ("right", "left") else shade(silver, 0.8)
-
-    head = [Box("head", -4, -8, -4, 8, 8, 8, helm, grow=0.62),
-            Box("head", -1, -8.9, -5, 2, 3, 1, s), Box("head", -0.5, -9.2, -4.4, 1, 1, 8, g),
-            Box("head", -4.9, -5, -4.9, 1.5, 5, 1.5, s), Box("head", 3.4, -5, -4.9, 1.5, 5, 1.5, s)]
+            m = min(x, w - 1 - x) + 0.5
+            if y > 13 - 0.25 * m and m > 3:
+                return None                                                 # the face
+        return shell(face, x, y, w, h)
+    helm.metal = True
+    quill = panel(silver, sides=[("line", bright, 1, 0, 1, 9, 0.2), ("line", ds, 0.05, 0, 0.05, 9, 0.12), *(("line", shade(silver, 0.74), 0.2, y, 0.8, y + 0.5, 0.1) for y in range(1, 8))])
+    cheek = panel(silver, front=[("line", ds, 0.3, 0.4, 0.3, 4)], sides=[("line", gold, 0.4, 0.3, 0.4, 4.2, 0.14), ("line", ds, 1.6, 0.6, 1.6, 4, 0.1)])
+    head = [Box("head", -4, -8, -4, 8, 8, 8, helm, grow=0.55),
+            Box("head", -1, -8.9, -4.9, 2, 1, 9.5, panel(silver, top=[rect(gold, 0.6, 0, 1.4, 9.5)], back=[rect(gold, 0.6, 0, 1.4, 1)])),
+            Box("head", -1, -8.75, -5.3, 2, 3.5, 1, panel(silver, front=[("poly", gold, [(0.5, 0), (1.5, 0), (1, 2.8)]), ("line", ds, 0.4, 0, 1, 3.1, 0.1), ("line", ds, 1.6, 0, 1, 3.1, 0.1)]), grow=(0.03, 0, 0)),
+            Box("head", -0.5, -5.4, -5.15, 1, 1.5, 0.5, s),
+            *pair("head", -4.3, -6.1, -5.05, 3.5, 1, 0.5, panel(silver, front=[("line", ds, 0, 0.8, 3.5, 0.8, 0.12)]), rot=(0, 0, 9)),
+            *pair("head", -4.9, -5.2, -5, 1.5, 5, 2, cheek), *pair("head", -4.3, -1.2, -5.1, 1.5, 1.5, 1, s, rot=(0, 0, -20)),
+            Box("head", -4, -2.2, 4, 8, 2.5, 1, nape(panel(silver, back=[("line", ds, 0, 0.8, 8, 0.8), ("line", ds, 0, 1.6, 8, 1.6)])), rot=(8, 0, 0)),
+            *boss("head", "right", -1.6, -4.4, -5.5, 1.5, [(0.45, gold), (0.7, ds), (1.1, silver), (1.5, gold)]),
+            *boss("head", "left", -1.6, -4.4, 5.5, 1.5, [(0.45, gold), (0.7, ds), (1.1, silver), (1.5, gold)])]
     for side in (-1, 1):
-        for i, (height, z) in enumerate(((6, -2.5), (5, -0.5), (3.5, 1.5))):
-            x = -5.4 if side < 0 else 4.9
-            head.append(Box("head", x, -5 - height, z, 0.5, height, 2, feather, rot=(-16 - 8 * i, 0, side * 7)))
+        head += fan(-5.3, -4.6, -1.6, side, ((6, 7.5), (20, 7), (34, 6), (48, 5)), 2, quill)
 
-    def torso(face, x, y, w, h):
-        if face in ("top", "bottom"):
-            return shade(leather, 0.9)
-        m = min(x, w - 1 - x)
-        base_ = l(face, x, y, w, h)
-        if face == "front" and (m == 7 or m == 1 or y in (9, 17)):
-            return shade(silver, 0.55)                                      # seams between the leather panels
-        return shade(base_, 1.35) if (x + y) % 6 == 0 else base_
+    torso = sewn(l, front_m=[("line", steel, 0.5, 0, 0.9, 12, 0.12)], sides=[("line", steel, 1, 0, 1, 12, 0.1), ("line", steel, 3, 0, 3, 12, 0.1), *(("line", steel, 1, y, 3, y, 0.08) for y in (3, 5, 7, 9))],
+                 back_m=[("line", steel, 4, 0, 4, 12, 0.2), ("line", steel, 1.4, 0, 2.4, 12, 0.1)])
+    vest = sewn(k, front=[("line", steel, 0.2, 0, 0.6, 9.5, 0.12), ("line", steel, 3.3, 0, 3.3, 9.5, 0.12), ("line", steel, 0.2, 3.2, 3.4, 3.2, 0.1), ("line", steel, 0.3, 6.2, 3.4, 6.2, 0.1)])
+    round_ = [(0.35, steel), (0.8, bright), (1, steel), (1.5, silver)]
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.36),
+             *pair("body", -4.2, 0.2, -2.8, 3.5, 9.5, 0.5, vest), Box("body", -0.5, 0, -2.6, 1, 10, 0.5, panel(steel, front=[("line", silver, 0.5, 0, 0.5, 10, 0.12)])),
+             *pair("body", -4.4, -0.8, -2.6, 3, 1.5, 5, panel(silver, top=[("line", ds, 1, 0, 1, 5)], front=[("line", ds, 0, 1, 3, 1)]), rot=(0, 0, -8)),
+             *pair("body", -4.7, 5, -1.8, 0.5, 4.5, 3.5, sewn(k, sides=[("line", steel, 0, y, 3.5, y, 0.1) for y in (1, 2.2, 3.4)])),
+             Box("body", -3, -0.8, 1.4, 6, 1.5, 1, k)]
+    for side in (-1, 1):
+        for i in range(3):
+            chest += boss("body", "front", side * (2 - 0.1 * i), 1.9 + 3.05 * i, -3.25, 1.5, round_)
+        chest += boss("body", "front", side * 4.1, 0.7, -3.5, 1, [(0.35, dg), (0.7, gold), (1, bright)], cut=0.5, depth=1)
 
-    def disc(face, x, y, w, h):
-        if face != "front":
-            return shade(silver, 0.6)
-        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
-        return None if d > 3.2 else shade(silver, 1.25) if d > 2.4 or d < 1 else shade(silver, 0.62)
+    def drape(face, x, y):
+        c = shade(cape, 1 + 0.17 * math.sin(x * 2.2 + 0.05 * y) + 0.05 * noise(int(x * 2), int(y * 2), 84))
+        return shade(c, 0.62) if face == "front" else shade(c, 0.7) if y > 21.6 or not 0.3 < x < 9.7 and face == "back" else c
+    red = cloth(cape, 84, 0.1)
+    chest += hanging(-5, 0.1, 2.5, 2, 5, 22, drape, 6, 1.4)
+    chest += [*pair("body", -5, -1.4, -1.6, 3.5, 1, 5, red, rot=(-6, 0, -10)), Box("body", -3.5, -0.9, 2.4, 7, 1.5, 1, red),
+              *pair("body", -5.2, -0.8, -2.3, 1, 2, 3, red, rot=(0, 0, 8))]
 
-    def sleeve(face, x, y, w, h):
-        if face == "bottom" or y >= 20 and face != "top":
-            return shade(leather, 1.2)
-        return shade(mail, (1.2 if (x + y) % 2 else 0.75) + 0.08 * noise(x, y, 85))
+    @fine
+    def scales(face, x, y, w, h):
+        """Rows of small round scales."""
+        row = y // 4
+        u, v = (x + 2 * (row % 2)) % 4, y % 4
+        return shade(mail, 0.5) if v == 3 or v == 2 and u in (0, 3) else shade(mail, 1.3 if v == 0 and u in (1, 2) else 0.95)
+    vambrace = panel(silver, around=[("line", ds, 2.5, 0.2, 2.5, 3.8, 0.12), ("line", ds, 1.4, 1, 2.5, 2, 0.12), ("line", ds, 3.6, 1, 2.5, 2, 0.12), ("line", ds, 1.4, 2.4, 2.5, 3.4, 0.12), ("line", ds, 3.6, 2.4, 2.5, 3.4, 0.12)])
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(scales, around=[rect(shade(leather, 1.5), 0, 9.6, 4, 12), ("line", leather, 0, 10.7, 4, 10.7, 0.12)], bottom=[rect(leather, 0, 0, 4, 4)]), grow=0.36),
+            Box("arm", -4, -3, -2.7, 4.5, 1.5, 5.5, panel(silver, around=[("line", ds, 0, 1.1, 5.5, 1.1)], top=[("line", ds, 2.2, 0, 2.2, 5.5)]), rot=(0, 0, -8)),
+            Box("arm", -4, -1.6, -2.6, 2.5, 1.5, 5, sewn(k, around=[("line", silver, 0, 1.25, 5, 1.25, 0.14)]), rot=(0, 0, -6)),
+            Box("arm", -3.8, -0.3, -2.4, 2, 1.5, 5, sewn(k, around=[("line", silver, 0, 1.25, 5, 1.25, 0.14)]), rot=(0, 0, -3)),
+            Box("arm", -3.6, 4.4, -2.6, 5, 4, 5, vambrace, grow=0.05), Box("arm", -3.6, 3.9, -2.6, 5, 0.5, 5, g, grow=0.22), Box("arm", -3.6, 8.2, -2.6, 5, 0.5, 5, g, grow=0.22),
+            Box("arm", -4, 4.9, -1.5, 0.5, 3, 3, panel(silver, right=[("disc", ds, 1.5, 1.5, 1.2), ("disc", gold, 1.5, 1.5, 0.95), ("disc", dg, 1.5, 1.5, 0.35)])),
+            Box("arm", -3.65, 9, -1.5, 0.5, 1, 3, k)]
 
-    def hips(face, x, y, w, h):
-        return None if y < 18 or face == "top" else l(face, x, y, w, h)
-
-    def leg(face, x, y, w, h):
-        return shade(l(face, x, y, w, h), 1.25 if x in (1, 6) else 1)
-
-    def boot(face, x, y, w, h):
-        return None if face == "top" or y < 12 and face != "bottom" else BLACK if face == "bottom" or y >= 23 else shade(l(face, x, y, w, h), 1.4)
-
-    def drape(face, x, y, w, h):
-        return shade(c(face, x, y, w, h), 0.7 if face == "front" else 1 + 0.16 * math.sin(x * 0.8))
-
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
-    chest += [Box("body", x, y, -2.9, 3, 3, 0.5, disc) for x in (-3.7, 0.7) for y in (0.5, 3.5, 6.5)]
-    chest += [
-        Box("body", -4.6, -0.7, -2.7, 3, 1.5, 5.5, s), Box("body", 1.6, -0.7, -2.7, 3, 1.5, 5.5, s),
-        Box("body", -4.8, 0.2, 2.9, 9.5, 21.5, 0.5, drape, rot=(8, 0, 0)),
-        Box("body", -5.2, -1, -1.5, 3, 1, 5, c), Box("body", 2.2, -1, -1.5, 3, 1, 5, c),
-        Box("body", -4.4, 0, -3.2, 1.5, 1.5, 0.5, g), Box("body", 2.9, 0, -3.2, 1.5, 1.5, 0.5, g),
-    ]
-    arms += [Box("arm", -4, -3, -2.6, 4.5, 2, 5, s, rot=(0, 0, -7)), Box("arm", -3.9, -1.2, -2.4, 1, 2, 5, l, rot=(0, 0, -4)),
-             Box("arm", -3.5, 4, -2.5, 5, 4.5, 5, l, grow=0.1), Box("arm", -3.9, 4.4, -1.5, 0.5, 3.5, 3, s),
-             Box("arm", -3.5, 3.8, -2.5, 5, 0.5, 5, g, grow=0.2), Box("arm", -3.5, 8.3, -2.5, 5, 0.5, 5, g, grow=0.2)]
-    legs += [Box("body", -4.5, 9.3, -2.5, 9, 1.5, 5, l), Box("body", -1.5, 9, -3.2, 3, 2.5, 1, s),
-             Box("leg", -2.7, 0.6, -2.7, 4, 4, 1, l, rot=(-4, 0, 0)), Box("leg", -1.5, 4.8, -2.9, 3, 2, 1, s)]
-    boots += [Box("leg", -2.5, 6, -2.5, 5, 1, 5, g, grow=0.15), Box("leg", -1.5, 7, -2.9, 3, 4, 1, s), Box("leg", -2, 10.4, -3.4, 4, 1.5, 1.5, l, grow=(0.3, 0, 0))]
+    tasset = sewn(k, front=[("line", steel, 0.15, 0, 0.15, 4, 0.14), ("line", silver, 0, 3.7, 2, 3.7, 0.16), ("line", steel, 1, 0.4, 1, 3.2, 0.1)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(l, 9), grow=0.32),
+            Box("body", -4.5, 9.4, -2.5, 9, 1.5, 5, sewn(k, around=[("line", silver, 0, 0.2, 9, 0.2, 0.12), ("line", silver, 0, 1.3, 9, 1.3, 0.12)])),
+            Box("body", -1.5, 9.1, -3.25, 3, 2, 1, panel(silver, front=[("disc", ds, 1.5, 1, 0.85), ("disc", gold, 1.5, 1, 0.6)])), Box("body", -1, 11, -3, 2, 1, 0.5, s),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(l, around=[("line", steel, 0.7, 0, 0.7, 7, 0.1), ("line", steel, 3.3, 0, 3.3, 7, 0.1)]), grow=0.3),
+            Box("leg", -2.4, 0.1, -2.8, 2, 4, 0.5, tasset, rot=(-3, 0, 4)), Box("leg", -0.3, 0.1, -2.75, 2, 4, 0.5, tasset, rot=(-3, 0, 0)),
+            Box("leg", -2.9, 0.1, -2, 0.5, 4, 4, sewn(k, right=[("line", steel, 2, 0, 2, 3.5, 0.1), ("line", silver, 0, 3.7, 4, 3.7, 0.16)]), rot=(0, 0, 3)),
+            Box("leg", -1.5, 4.7, -2.95, 3, 2, 1, panel(silver, front=[("line", ds, 0, 0.7, 1.5, 1.3), ("line", ds, 3, 0.7, 1.5, 1.3)]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(k, 6.4, leather), grow=(0.42, 0.02, 0.42)),
+             Box("leg", -2.5, 6, -2.6, 5, 1, 5, g, grow=0.1),
+             Box("leg", -1.5, 6.7, -3.05, 3, 3.5, 1, panel(silver, front=[("poly", gold, [(1.1, 0), (1.9, 0), (1.5, 2.4)]), ("line", ds, 0.5, 0, 1.2, 3.5, 0.12), ("line", ds, 2.5, 0, 1.8, 3.5, 0.12)])),
+             Box("leg", -2.9, 7.2, -1.5, 0.5, 3, 3, panel(silver, right=[("line", ds, 1.5, 0, 1.5, 3, 0.12), ("line", ds, 0, 1.5, 3, 1.5, 0.12)])),
+             Box("leg", -1.5, 7.2, 2.1, 3, 3, 0.5, panel(silver, back=[("line", ds, 1.5, 0, 1.5, 3, 0.12)])),
+             Box("leg", -2, 10.2, -3.5, 4, 1.5, 1.5, panel(silver, front=[("line", ds, 0, 0.7, 4, 0.7)], top=[("line", ds, 0, 0.6, 4, 0.6)]), grow=(0.32, 0, 0))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def mystic_robes():
-    """Doctor Strange: crossed blue tunic, leather straps around the waist, wrapped forearms, split skirt over tall boots."""
-    p = PAL["mystic_robes"]
-    blue, inner, leather, wrap = (hexc(p[k]) for k in ("cloth", "inner", "leather", "wrap"))
-    b, i_, l = cloth(blue, 91), cloth(inner, 92), cloth(leather, 93)
+    """Doctor Strange: a quilted yoke over crossed tunics, belts wound around the waist, bound forearms, and a long skirt slit in
+    front over strapped boots."""
+    blue, inner, leather, wrap = colours("mystic_robes", "cloth", "inner", "leather", "wrap")
+    b, i_, l, w_ = cloth(blue, 91, 0.05), cloth(inner, 92, 0.05), cloth(leather, 93, 0.05), cloth(shade(leather, 0.7), 94, 0.05)
+    d, hem, dl, brass = seam(blue), shade(blue, 1.55), seam(leather), hexc("#B9964F")
 
+    @fine
     def torso(face, x, y, w, h):
-        if face == "front" and y < 15:
-            edge = 7.5 - (y - 3) * 0.62
-            if y <= 3 and abs(x - 7.5) < 4 - y * 0.6:
-                return None                                                 # open neck
-            if abs(x - (15 - edge)) < 0.9 or x < 8 and abs(x - edge) < 0.9:
-                return shade(blue, 1.55)                                    # hems crossing over the chest
-            if y > 3 and edge < x < 15 - edge:
-                return i_(face, x, y, w, h)
-        return b(face, x, y, w, h)
+        """32 x 48: open at the neck, the inner tunics showing in the V."""
+        if face == "front" and y < 30:
+            m = abs(x + 0.5 - 16)
+            if y < 7 and m < 8 - y:
+                return None
+            open_ = 10.5 - (y - 2) * 0.36
+            if m < open_ + 0.2:
+                return shade(inner, 0.6) if abs(m - open_ * 0.62) < 0.7 else coarse(i_, face, x, y, w, h)
+        return coarse(b, face, x, y, w, h)
 
-    def sleeve(face, x, y, w, h):
-        if face == "bottom":
-            return None
-        if y >= 13 and face != "top":
-            return None if y >= 21 else shade(wrap, 0.72 if (x + y * 2) % 5 == 0 else 1.0 + 0.06 * noise(x, y, 94))
-        return b(face, x, y, w, h)
+    quilt = [("line", d, x, 0, x + 6, 6, 0.09) for x in range(-6, 8, 2)] + [("line", d, x, 0, x - 6, 6, 0.09) for x in range(0, 14, 2)]
+    lapel = sewn(b, front=[("line", hem, 1.35, 0, 1.35, 8, 0.14), ("line", d, 0.9, 0, 0.9, 8, 0.1)])
+    belt_ = sewn(l, around=[("line", dl, 0, 0.12, 9, 0.12, 0.08), ("line", dl, 0, 0.88, 9, 0.88, 0.08)])
+    clasp = panel(brass, front=[rect(dl, 0.35, 0.35, 1.15, 0.65)], back=[rect(dl, 0.35, 0.35, 1.15, 0.65)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.36),
+             *pair("body", -3.7, -0.1, -2.95, 1.5, 7.5, 0.5, lapel, rot=(0, 0, -17)),
+             *pair("body", -4.5, 0.3, -2.75, 1.5, 6.5, 0.5, sewn(b, front=[("line", d, 0.7, 0, 0.7, 6.5, 0.1)])),
+             *pair("body", -4.4, -0.9, -2.5, 2.5, 1.5, 5, sewn(b, top=quilt, front=quilt, back=quilt), rot=(0, 0, -14)),
+             Box("body", -2.5, -1.1, 1.8, 5, 1.5, 1, sewn(b, back=[("line", hem, 0, 0.2, 5, 0.2, 0.14)], front=[rect(inner, 0, 0, 5, 1.5)])),
+             *pair("body", -2.7, -0.9, -0.6, 0.5, 1, 3, b, rot=(0, 0, -10)),
+             Box("body", -4, 0.4, 1.95, 8, 5.5, 0.5, sewn(b, back=[*quilt, ("line", hem, 0, 5.3, 8, 5.3, 0.14)])),
+             Box("body", -0.5, 5.8, 2, 1, 1, 0.5, b),
+             Box("body", -4.5, 6.6, -2.5, 9, 1, 5, belt_, grow=0.05), Box("body", -4.5, 7.8, -2.5, 9, 1, 5, sewn(w_, around=[("line", dl, 0, 0.5, 9, 0.5, 0.08)]), rot=(0, 0, 3)),
+             Box("body", -4.5, 8.8, -2.5, 9, 1, 5, belt_, grow=0.08, rot=(0, 0, -2)),
+             Box("body", -2.2, 6.4, -3.3, 1.5, 1.5, 0.5, clasp), Box("body", 1.1, 7.6, -3.3, 1.5, 1.5, 0.5, clasp), Box("body", -0.9, 8.5, -3.35, 1.5, 1.5, 0.5, clasp)]
 
-    def hips(face, x, y, w, h):
-        return None if y < 17 or face == "top" else b(face, x, y, w, h)
+    binding = [("line", shade(wrap, 0.5), 0, y, 4, y + 0.8, 0.12) for y in (5.3, 6.4, 7.5, 8.6, 9.7)] + [("line", shade(wrap, 0.7), 0, y + 1.0, 4, y, 0.08) for y in (5.4, 7.6)]
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(b, around=[rect(wrap, 0, 5, 4, 10.4), *binding, ("line", d, 0, 1.4, 4, 2, 0.1), ("line", d, 0, 3, 4, 2.6, 0.1)]), grow=0.36),
+            Box("arm", -3.8, -2.7, -2.5, 4.5, 2, 5, sewn(b, top=quilt, around=[*quilt, ("line", hem, 0, 1.8, 5, 1.8, 0.14)]), rot=(0, 0, -5)),
+            Box("arm", -3.6, 2.2, -2.6, 5, 1.5, 5, sewn(b, around=[("line", hem, 0, 1.3, 5, 1.3, 0.14), ("line", d, 0, 0.4, 5, 0.4, 0.1)]), grow=0.12),
+            Box("arm", -3.5, 3.9, -2.5, 5, 0.5, 5, l, grow=0.06), Box("arm", -3.5, 7.8, -2.5, 5, 1, 5, belt_, grow=0.03), Box("arm", -3.85, 7.6, -0.7, 0.5, 1.5, 1.5, panel(brass, right=[rect(dl, 0.35, 0.35, 1.15, 0.65)])),
+            Box("arm", -3.75, 4.5, -1.5, 0.5, 3, 3, sewn(l, right=[("line", dl, 0, 1, 3, 1, 0.1), ("line", dl, 0, 2, 3, 2, 0.1)]))]
+    original = arms[0].paint
 
-    def leg(face, x, y, w, h):
-        return i_(face, x, y, w, h)
+    @fine
+    def bare(face, x, y, w, h):                                             # the hand
+        return None if face == "bottom" or face != "top" and y >= 41 else original(face, x, y, w, h)
+    arms[0].paint = bare
 
-    def boot(face, x, y, w, h):
-        if face == "top" or y < 11 and face != "bottom":
-            return None
-        return shade(leather, 0.45) if face == "bottom" or y >= 23 else shade(l(face, x, y, w, h), 0.62 if y % 4 == 0 else 1.05)
-
-    def skirt(face, x, y, w, h):
-        c = b(face, x, y, w, h)
-        return shade(blue, 1.55) if h > 4 and (y >= h - 2 or x in (0, w - 1) and w > 4) else c
-
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
-    chest += [Box("body", -4.4, -0.5, -0.4, 9, 1.5, 3, b), Box("body", -4.4, 7.4, -2.5, 9, 0.5, 5, l), Box("body", -4.4, 8.6, -2.5, 9, 0.5, 5, l)]
-    arms += [Box("arm", -3.5, 3.6, -2.5, 5, 1, 5, b, grow=0.1), Box("arm", -3.5, 8.2, -2.5, 5, 0.5, 5, l)]
-    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, l), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(hexc("#B9964F"), 95)),
-             Box("leg", -2.4, 0, -2.9, 4, 8, 0.5, skirt, rot=(-5, 0, 0)), Box("leg", -2.4, 0, 2.4, 4, 9, 0.5, skirt, rot=(5, 0, 0)),
-             Box("leg", -2.9, 0, -2.5, 0.5, 8.5, 5, skirt, rot=(0, 0, 4))]
-    boots += [Box("leg", -2.5, 5.6, -2.5, 5, 1, 5, l, grow=0.15), Box("leg", -2, 10.4, -3.2, 4, 1.5, 1.5, l, grow=(0.3, 0, 0))]
+    def skirt(w, h, main=blue):
+        c, dd = cloth(main, 95, 0.09), seam(main)
+        return sewn(c, around=[("line", hem, 0, h - 0.4, w, h - 0.4, 0.16), ("line", dd, 0, h - 0.9, w, h - 0.9, 0.09), ("line", hem, 0.12, 0, 0.12, h, 0.12), ("line", hem, w - 0.12, 0, w - 0.12, h, 0.12),
+                               ("line", dd, w / 2 - 0.3, 0.5, w / 2, h - 1.5, 0.09)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(b, 9), grow=0.32),
+            Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, sewn(w_, around=[("line", leather, 0, 0.2, 9, 0.2, 0.12), ("line", leather, 0, 1.3, 9, 1.3, 0.12)])),
+            *boss("body", "front", 0, 10.5, -3.2, 1, [(0.4, dl), (1, brass)], cut=0.5), *pair("body", -3.6, 11, -2.95, 1, 3.5, 0.5, belt_, rot=(-4, 0, 6)),
+            Box("leg", -2, 0, -2, 4, 12, 4, i_, grow=0.3),
+            Box("leg", -2.4, 0, -2.75, 3.5, 7.5, 0.5, skirt(3.5, 7.5, inner), rot=(-3, 0, 0)), Box("leg", -2.5, 0, -3, 2.5, 8.5, 0.5, skirt(2.5, 8.5), rot=(-5, 0, 3)),
+            Box("leg", -2.4, 0, 2.4, 4, 9, 0.5, skirt(4, 9), rot=(5, 0, 0)), Box("leg", -2.9, 0, -2.5, 0.5, 8.5, 5, skirt(5, 8.5), rot=(0, 0, 4))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(sewn(l, around=[("line", dl, 0, 10.2, 4, 10.2, 0.12)]), 5.6, shade(leather, 0.45)), grow=(0.42, 0.02, 0.42)),
+             Box("leg", -2.5, 5.3, -2.55, 5, 1, 5, l, grow=0.08),
+             *(Box("leg", -2.5, y, -2.55, 5, 0.5, 5, w_, grow=0.08) for y in (7, 8.3, 9.6)), *(Box("leg", -2.9, y - 0.2, -0.5, 0.5, 1, 1, panel(brass)) for y in (7, 8.3, 9.6)),
+             Box("leg", -1, 6.4, -2.85, 2, 3.5, 0.5, sewn(l, front=[("line", dl, 1, 0, 1, 3.5, 0.1)])),
+             Box("leg", -2, 10.3, -3.3, 4, 1.5, 1.5, sewn(l, front=[("line", dl, 0, 0.7, 4, 0.7, 0.12)]), grow=(0.32, 0, 0))]
     return {"chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def shield_suit():
-    """Field agent: dark fitted suit, zip, eagle patches, holsters, charged bracelets."""
-    p = PAL["shield_suit"]
-    fabric, panel, seam, emblem = (hexc(p[k]) for k in ("fabric", "panel", "seam", "emblem"))
-    f, n, k = cloth(fabric, 101, 0.05), cloth(panel, 102, 0.05), plate(BLACK, 103)
+    """Field agent: a dark fitted suit in panels, zip, shoulder rig with holsters, the eagle on the shoulders and the back,
+    charged bracelets."""
+    fabric, lighter, line, emblem = colours("shield_suit", "fabric", "panel", "seam", "emblem")
+    f, n = cloth(fabric, 101, 0.04), cloth(lighter, 102, 0.04)
+    web, edge, steel = shade(lighter, 0.62), shade(line, 0.85), shade(line, 1.3)
+    k = sewn(cloth(web, 103, 0.03), around=[("line", edge, 0, 0.12, 12, 0.12, 0.06)])
 
-    def torso(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face == "front":
-            if y <= 2 and m >= 8 - 2 * (3 - y) // 2:
+    def eagle(size, face):
+        """Patch `size` units wide: a ring, the eagle with its wings spread."""
+        @fine
+        def paint(at, x, y, w, h):
+            if at != face:
+                return BLACK
+            u, v = abs((x + 0.5) / w - 0.5) * 2, ((y + 0.5) / h - 0.5) * 2
+            r = math.hypot(u, v)
+            if r > 1:
                 return None
-            if m == 7:
-                return seam if y % 2 else shade(seam, 0.6)                  # zip
-        if face in ("front", "back"):
-            if m == 2 + y // 6:
-                return shade(seam, 0.8)
-            return (n if m > 2 + y // 6 else f)(face, x, y, w, h)
-        return n(face, x, y, w, h)
+            wing = within([(0, -0.1), (0.3, -0.35), (0.78, -0.42), (0.7, -0.05), (0.5, 0.05), (0.48, 0.25), (0.25, 0.25), (0.16, 0.62), (0, 0.72)], u, v)
+            return emblem if r > 0.82 or wing or u < 0.14 and -0.62 < v < 0.1 else BLACK
+        return paint
 
-    def eagle(face, x, y, w, h):
-        """S.H.I.E.L.D. patch: a ring, an eagle with spread wings."""
-        if face not in ("right", "front"):
-            return BLACK
-        cx, cy = abs(x - (w - 1) / 2), y - (h - 1) / 2
-        d = math.hypot(cx, cy)
-        if d > 3.4:
-            return None
-        return emblem if d > 2.5 or cx < 0.6 and cy > -2 or abs(cy + 0.8 - cx * 0.5) < 0.7 else BLACK
+    @fine
+    def torso(face, x, y, w, h):
+        return None if face == "front" and y < 7 and abs(x + 0.5 - 16) < 7 - y else run(suit, face, x, y, w, h)     # collar undone
+    suit = sewn(f, front_m=[("poly", lighter, [(1.4, 0), (4, 0), (4, 12), (2, 12), (1.6, 7)]), ("line", edge, 1.4, 0, 1.6, 7, 0.1), ("line", edge, 1.6, 7, 2, 12, 0.1), ("line", web, 4, 0, 4, 12, 0.32), ("line", steel, 4, 1.4, 4, 12, 0.12)],
+                back_m=[("line", edge, 1.4, 0, 1.8, 12, 0.1), ("line", edge, 4, 6, 4, 12, 0.1), ("line", edge, 1.6, 8, 4, 9, 0.1)],
+                sides=[rect(lighter, 1, 0, 3, 12), ("line", edge, 1, 0, 1, 12, 0.1), ("line", edge, 3, 0, 3, 12, 0.1)])
+    buckle, mag = panel(steel), sewn(cloth(web, 104, 0.03), front=[("line", edge, 0, 0.7, 1.5, 0.7, 0.1), ("disc", steel, 0.75, 0.7, 0.2)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.36),
+             *pair("body", -4.4, 0.7, -2.7, 3.5, 4.5, 0.5, sewn(n, front=[("line", edge, 0, 1.6, 3.4, 2.2, 0.1), ("line", edge, 0.6, 4.2, 3.2, 3.8, 0.1)]), rot=(0, 0, 2)),
+             *pair("body", -3.3, 6.2, -2.65, 2.5, 3, 0.5, sewn(n, front=[("line", edge, 0, 1, 2.5, 1.4, 0.1), ("line", edge, 0, 2, 2.5, 2.4, 0.1)])),
+             Box("body", -3, -0.8, 1.5, 6, 1.5, 1, n), *pair("body", -3.2, -0.8, -2.4, 1, 1.5, 4.5, n, rot=(0, 0, -10)),
+             *pair("body", -4.4, -0.7, -2.4, 1.5, 1, 5, sewn(n, top=[("line", edge, 0.7, 0, 0.7, 5, 0.1)])),
+             *pair("body", -3.9, 0, -3.05, 1, 7.5, 0.5, k, rot=(0, 0, -4)), *pair("body", -3.95, 1.8, -3.25, 1, 0.5, 0.5, buckle), *pair("body", -4.6, 6.4, -2.4, 0.5, 1, 5, k),
+             *pair("body", -5, 3.8, -1.2, 1, 3.5, 2, sewn(cloth(web, 105, 0.03), sides=[("line", edge, 0, 0.9, 2, 0.9, 0.1)])),
+             *pair("body", -4.95, 2.8, -0.3, 0.5, 1.5, 1, panel(shade(line, 0.7))),                          # grips in their holsters
+             *pair("body", -3.8, 0.2, 2.25, 1, 7, 0.5, k, rot=(0, 0, -20)), Box("body", -4, 6.4, 2.25, 8, 1, 0.5, k),
+             Box("body", -2.5, 1.2, 2.55, 5, 5, 0.5, eagle(5, "back"))]
 
-    def sleeve(face, x, y, w, h):
-        if face == "bottom" or y >= 19 and face != "top":
-            return shade(fabric, 0.7)
-        return shade(seam, 0.7) if y in (10, 11) and face != "top" else f(face, x, y, w, h)
+    glove = [rect(web, 0, 8.6, 4, 12), ("line", edge, 0, 8.6, 4, 8.6, 0.1), ("line", edge, 0, 10.4, 4, 10.4, 0.1)]
+    cartridge = panel(TI_DARK, right=[("line", CYAN, 0.5, 0.5, 0.5, 2, 0.24), ("line", steel, 0, 0.1, 1, 0.1, 0.12), ("line", steel, 0, 2.4, 1, 2.4, 0.12)])
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(f, around=[*glove, ("line", edge, 0, 3.4, 4, 3.4, 0.1)], front=[("line", edge, 1, -1, 1.4, 6, 0.1)], back=[("line", edge, 2, 0, 2, 8, 0.1)], bottom=[rect(web, 0, 0, 4, 4)]), grow=0.36),
+            Box("arm", -3.7, -2.6, -2.5, 4.5, 1.5, 5, sewn(n, around=[("line", edge, 0, 1.2, 5, 1.2, 0.1)]), rot=(0, 0, -5)),
+            Box("arm", -3.8, -1.2, -2, 0.5, 3.5, 4, sewn(n, right=[("line", edge, 0, 0.12, 4, 0.12, 0.08)])), Box("arm", -4, -1.1, -1.5, 0.5, 3, 3, eagle(3, "right")),
+            Box("arm", -2.5, 2.3, 2, 3, 1.5, 0.5, n),                                                       # elbow
+            Box("arm", -3.5, 4.3, -2.5, 5, 3, 5, sewn(cloth(web, 106, 0.03), around=[("line", edge, 0, 0.3, 5, 0.3, 0.1), ("line", edge, 0, 2.7, 5, 2.7, 0.1), ("line", edge, 2.5, 0.3, 2.5, 2.7, 0.08)])),
+            Box("arm", -3.6, 4, -2.6, 5, 0.5, 5, panel(shade(line, 0.7)), grow=0.06), Box("arm", -3.6, 7.2, -2.6, 5, 0.5, 5, panel(shade(line, 0.7)), grow=0.06),
+            *(Box("arm", -3.95, 4.6, z, 0.5, 2.5, 1, cartridge) for z in (-1.75, -0.5, 0.75)), Box("arm", -3.6, 8.4, -1.5, 0.5, 1, 3, n)]
 
-    def cartridge(face, x, y, w, h):
-        return CYAN if y % 3 == 1 else TI_DARK
-
-    def hips(face, x, y, w, h):
-        return None if y < 19 or face == "top" else f(face, x, y, w, h)
-
-    def leg(face, x, y, w, h):
-        return shade(seam, 0.7) if face in ("right", "left") and x == w // 2 else f(face, x, y, w, h)
-
-    def boot(face, x, y, w, h):
-        return None if face == "top" or y < 13 and face != "bottom" else BLACK if face == "bottom" or y >= 22 else shade(fabric, 0.75 + 0.05 * noise(x, y, 104))
-
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips)
-    chest += [Box("body", -3, -0.4, 1.6, 6, 1, 1, f), Box("body", -3.7, 0, -2.75, 1, 7.5, 0.5, k, rot=(0, 0, -5)), Box("body", 2.7, 0, -2.75, 1, 7.5, 0.5, k, rot=(0, 0, 5)),
-              Box("body", -3.9, 1, 2.3, 8, 1, 0.5, k), Box("body", -1.9, 2.5, 2.4, 4, 4, 0.5, lambda face, x, y, w, h: eagle("front" if face == "back" else face, x, y, w, h))]
-    arms += [Box("arm", -3.75, -0.8, -2, 0.5, 4, 4, eagle), Box("arm", -3.4, 4.9, -2.4, 5, 3, 5, k)]
-    arms += [Box("arm", -3.9, 5.2, z, 0.5, 2.5, 1, cartridge) for z in (-1.8, -0.4, 1.0)]
-    legs += [Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, k), Box("body", -1, 9.6, -3, 2, 2, 0.5, plate(emblem, 105)),
-             Box("leg", -2.4, 2.6, -2.4, 5, 0.5, 5, k), Box("leg", -3.3, 1.2, -1.5, 1, 4, 3, k), Box("leg", -3.5, 0.4, -0.8, 1, 1.5, 1.5, plate(TI_DARK, 106)),
-             Box("leg", -1.5, 5, -2.7, 3, 2, 0.5, n)]
-    boots += [Box("leg", -2.4, 6.2, -2.4, 5, 0.5, 5, k, grow=0.1), Box("leg", -2.4, 8.4, -2.4, 5, 0.5, 5, k, grow=0.1), Box("leg", -2, 10.4, -3.1, 4, 1.5, 1.5, k, grow=(0.3, 0, 0))]
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(f, 9), grow=0.32),
+            Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, k), *boss("body", "front", 0, 10.5, -3.15, 1, [(0.4, BLACK), (1, emblem)], cut=0.5),
+            *(Box("body", x, 10, -3.05, 1.5, 1.5, 0.5, mag) for x in (-4.1, -2.5, 1, 2.6)), *pair("body", -3.6, 10, 2.3, 2, 1.5, 0.5, k),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(f, right=[rect(lighter, 1.2, 0, 2.8, 7), ("line", edge, 1.2, 0, 1.2, 7, 0.1), ("line", edge, 2.8, 0, 2.8, 7, 0.1)], front=[("line", edge, 0, 3, 4, 3.8, 0.1)], back=[("line", edge, 0, 4.6, 4, 4.6, 0.1)]), grow=0.3),
+            Box("leg", -2.5, 1.1, -2.5, 5, 0.5, 5, k), Box("leg", -2.5, 3.4, -2.5, 5, 0.5, 5, k),
+            Box("leg", -3.3, 0.9, -1.4, 1, 3.5, 2.5, sewn(cloth(web, 107, 0.03), right=[("line", edge, 0, 1, 2.5, 1, 0.1), ("line", edge, 1.6, 1, 1.6, 3.5, 0.08)])),
+            Box("leg", -3.2, 0, -0.4, 0.5, 1.5, 1, panel(shade(line, 0.7))),                                  # pistol
+            Box("leg", -1.5, 4.5, -2.85, 3, 2, 0.5, sewn(n, front=[("line", edge, 0, 0.6, 3, 0.6, 0.1), ("line", edge, 0, 1.4, 3, 1.4, 0.1)]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(cloth(web, 108, 0.03), 6.4, BLACK), grow=(0.42, 0.02, 0.42)),
+             Box("leg", -2.5, 6.1, -2.55, 5, 1, 5, n, grow=0.06),
+             Box("leg", -1, 7, -2.85, 2, 3.5, 0.5, sewn(n, front=[("line", edge, 0.2, y, 1.8, y + 0.4, 0.1) for y in (0.4, 1.2, 2, 2.8)])),       # laces
+             Box("leg", -2.5, 8.4, -2.55, 5, 0.5, 5, k, grow=0.08), Box("leg", -2.9, 8.2, -0.5, 0.5, 1, 1, buckle),
+             Box("leg", -2, 10.2, -3.3, 4, 1.5, 1.5, sewn(n, front=[("line", edge, 0, 0.7, 4, 0.7, 0.1)]), grow=(0.32, 0, 0)), Box("leg", -2, 10.2, 2.1, 4, 1.5, 0.5, n, grow=(0.3, 0, 0))]
     return {"chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def black_panther():
-    """Woven vibranium of 2018: panther mask with silver eyes, necklace of claws, veins that light up with the energy kept."""
-    p = PAL["black_panther"]
-    weave, panel, silver = (hexc(p[k]) for k in ("weave", "panel", "silver"))
-    s = plate(silver, 121)
-
-    def w_(face, x, y, w, h, light=1.0):
-        """Tiny hexagons of the weave."""
-        c = shade(weave, light * (1.0 + 0.10 * noise(x, y, 122)))
-        c = shade(c, 1.45) if (x + (y // 2) * 2) % 4 == 0 and y % 2 == 0 else c
-        return shade(c, 1.25) if face == "top" else shade(c, 0.7) if face == "bottom" else c
-
-    def pan(face, x, y, w, h):
-        c = shade(panel, 1.0 + 0.08 * noise(x, y, 123))
-        return shade(c, 1.4) if face == "top" or y == 0 else shade(c, 0.75) if y == h - 1 else c
-
-    def mask(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face == "front":
-            if m == 7 and y < 7 or y < 6 and m == 3 + y // 2:
-                return VEIN                                                 # lines of the brow
-            if y >= 12 and m == 4 or y == 13 and m > 4:
-                return shade(panel, 1.7)                                    # muzzle
-        if face in ("right", "left"):
-            ahead = w - 1 - x if face == "right" else x
-            if y == 5 + ahead // 3 and ahead < 13 or y == 11 - ahead // 4 and 2 < ahead < 12:
-                return VEIN
-        if face == "top" and m in (4, 7):
-            return VEIN
-        return w_(face, x, y, w, h)
+    """2018: woven vibranium in close plates, silver lines that light up with the energy kept (VEIN, that exact colour), a collar of
+    silver fangs, claws at the fingers."""
+    weave, dark, silver = colours("black_panther", "weave", "panel", "silver")
+    ds, glint = seam(silver), shade(dark, 2.3)
 
     @fine
-    def eyed(face, x, y, w, h):
+    def w_(face, x, y, w, h):
+        """Tiny hexagons."""
+        row = y // 3
+        c = shade(weave, 1.75) if y % 3 == 0 and (x + 2 * (row % 2)) % 4 == 0 else shade(weave, 1.05 + 0.08 * noise(x // 2, y // 2, 122))
+        return shade(c, 0.7) if face == "bottom" else c
+
+    @fine
+    def p_(face, x, y, w, h):
+        """Smooth plate, a glint along its upper edge."""
+        return shade(dark, 0.6) if face == "bottom" else glint if y == 0 and face != "top" else shade(dark, (1.35 if face == "top" else 1.12) + 0.05 * noise(x // 2, y // 2, 123))
+
+    def v(*points, half=0.13):
+        """Vein through these points."""
+        return [("line", VEIN, *a, *b, half) for a, b in zip(points, points[1:])]
+
+    lines = sewn(w_, front_m=[*v((3.7, 0), (3.7, 2.4), (3, 3.2)), *v((2.7, 0), (2.4, 1.8), (0.4, 2.9)), *v((1.5, 0), (1.2, 1), (0, 1.7)), *v((0, 4.6), (1.2, 5.6), (1.6, 8))],
+                 right=[*v((8, 1.7), (5, 1), (2, 1.6), (0, 1.2)), *v((8, 4.6), (6, 3.8), (3.4, 4.4), (1.6, 7)), *v((8, 6.8), (6.4, 6))],
+                 left=[*v((0, 1.7), (3, 1), (6, 1.6), (8, 1.2)), *v((0, 4.6), (2, 3.8), (4.6, 4.4), (6.4, 7)), *v((0, 6.8), (1.6, 6))],
+                 top_m=[*v((3.7, 0), (3.7, 8)), *v((2.7, 8), (2.2, 4), (2.6, 0)), *v((1.5, 8), (1, 4), (1.4, 0))],
+                 back_m=[*v((3.7, 0), (3.7, 3), (2.6, 5), (2.6, 8)), *v((2.6, 0), (1.8, 2.4), (0, 3.6)), *v((0, 1.2), (1.2, 0.6), (1.4, 0))])
+
+    @fine
+    def mask(face, x, y, w, h):
         if face == "front":
-            far = inside([(2, 12.5), (6, 14), (12, 19), (7.5, 19.5)], min(x, w - 1 - x) + 0.5, y + 0.5)
-            if far < 0:
-                return shade(silver, 1.35)                                  # slanted eyes
-            if far < 1.7:
-                return shade(weave, 0.4)
-        return coarse(mask, face, x, y, w, h)
+            far = inside([(2.5, 13), (6.5, 14.4), (12.6, 18.6), (11, 20), (6, 19), (3, 16.5)], min(x, w - 1 - x) + 0.5, y + 0.5)
+            if far < 1.6:
+                return shade(silver, 1.35) if far < 0 else shade(weave, 0.4)        # slanted eyes
+        return lines(face, x, y, w, h)
+    ear = sewn(p_, front=[rect(shade(weave, 0.7), 0.4, 0.5, 1.1, 1.5)])
+    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.5),
+            *pair("head", -3.9, -9.4, -1.7, 1.5, 1.5, 1, ear, rot=(-10, 0, -12)),
+            *pair("head", -4, -5.6, -4.95, 3.5, 0.5, 0.5, p_, rot=(0, 0, 15)),                                 # frown
+            Box("head", -0.5, -5.2, -5, 1, 2.5, 0.5, p_), Box("head", -1, -2.9, -5.2, 2, 1, 1, sewn(p_, front=[rect(shade(weave, 0.5), 0.3, 0, 1.7, 0.4)])),
+            Box("head", -2, -2, -4.95, 4, 1.5, 0.5, sewn(p_, front=[("line", glint, 0.4, 0.8, 3.6, 0.8, 0.1), ("line", glint, 2, 0, 2, 0.8, 0.1)])),
+            *pair("head", -4.3, -3, -4.9, 2, 2.5, 0.5, sewn(p_, front=v((0, 0.5), (1, 1.1), (1.6, 2.5))), rot=(0, 0, 0)),
+            Box("head", -3, -0.45, -4.75, 6, 1, 2, p_), *pair("head", -4.75, -3.4, -2.5, 0.5, 3, 4, p_)]
 
-    def ear(face, x, y, w, h):
-        return shade(panel, 1.6 if face == "top" else 0.8) if face != "front" else shade(weave, 0.7) if 0 < x < w - 1 and y else shade(panel, 1.5)
+    torso = sewn(w_, front_m=[*v((0, 6.6), (1.6, 7.6), (4, 9.4)), *v((0, 9), (1.6, 9.8), (3.2, 11.4)), *v((3, 6.6), (4, 7.2))],
+                 sides=[*v((0, 3), (2, 4), (4, 3)), *v((0, 6), (2, 7), (4, 6)), *v((0, 9), (2, 10), (4, 9))],
+                 back_m=[*v((4, 0), (4, 5)), *v((0, 7.4), (2, 8.2), (4, 10)), *v((0, 9.8), (2, 10.4), (3.4, 12))])
+    breast = sewn(p_, front=[*v((0, 1.6), (1.6, 2.4), (2.4, 4), (2.4, 5)), *v((0, 3.4), (0.9, 3.9), (1.1, 5)), *v((3.5, 1.4), (2.6, 1.8), (1.4, 0.2))])
+    fang = panel(silver, front=[("line", ds, 0.05, 0, 0.05, 2, 0.1)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.3),
+             *pair("body", -4.3, 0.9, -2.75, 4, 5, 0.5, breast, rot=(0, 3, 0)),
+             *pair("body", -3, 6.1, -2.6, 2.5, 1.5, 0.5, sewn(p_, front=v((0, 0.4), (2.5, 1.1)))), *pair("body", -2.6, 7.9, -2.55, 2, 1.5, 0.5, sewn(p_, front=v((0, 0.4), (2, 1)))),
+             Box("body", -3.5, -0.6, -2.7, 7, 1, 5.5, sewn(p_, around=[("line", silver, 0, 0.75, 7, 0.75, 0.12)])),
+             *pair("body", -4.3, -0.6, -2.4, 2, 1, 5, p_, rot=(0, 0, -10)), *pair("body", -4.55, 6, -1.8, 0.5, 3.5, 3.5, sewn(p_, sides=v((0, 1), (1.75, 1.9), (3.5, 1)))),
+             *pair("body", -3.9, 0.9, 2, 3.5, 5, 0.5, sewn(p_, back=[*v((0, 1.2), (1.8, 2), (3.5, 4)), *v((0, 3.2), (1.2, 3.6), (2, 5))]), rot=(3, 0, 2)),
+             Box("body", -0.5, 0.6, 2.35, 1, 9, 0.5, sewn(p_, back=[("line", glint, 0.1, y, 0.9, y, 0.09) for y in (1.5, 3, 4.5, 6, 7.5)]))]
+    for x, y, long_ in ((0.3, 2.1, 2), (1.5, 1.8, 2), (2.7, 1.3, 1.5)):               # collar of fangs
+        chest += pair("body", -x - 0.5, y - 0.9, -3.1, 0.5, long_, 0.5, fang, rot=(0, 0, -4 - 6 * x))
 
-    head = [Box("head", -4, -8, -4, 8, 8, 8, eyed, grow=0.5),
-            Box("head", -3.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, -10)), Box("head", 1.9, -9.6, -1.6, 2, 1.5, 1, ear, rot=(-8, 0, 10)),
-            Box("head", -1, -3, -4.9, 2, 1.5, 0.5, pan), Box("head", -2, -1.6, -4.7, 4, 1.5, 0.5, pan)]
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(w_, around=[*v((0, 3.2), (2, 4.6), (4, 3.2)), *v((0, 10.6), (2, 11.2), (4, 10.6))]), grow=0.3),
+            Box("arm", -3.8, -2.7, -2.5, 4.5, 1.5, 5, sewn(p_, around=v((0, 1), (2.5, 0.6), (5, 1))), rot=(0, 0, -7)),
+            Box("arm", -3.75, -1.4, -2.4, 2.5, 1.5, 5, sewn(p_, around=v((0, 0.9), (2.5, 1.2), (5, 0.9))), rot=(0, 0, -4)),
+            Box("arm", -3.5, 4.3, -2.5, 5, 4, 5, sewn(p_, front=v((0.6, 0.6), (2.5, 2), (4.4, 0.6)), back=v((0.6, 0.6), (2.5, 2), (4.4, 0.6)))),
+            Box("arm", -3.9, 4.8, -1, 0.5, 3, 2, sewn(p_, right=v((1, 0.3), (1, 3)))), Box("arm", -3.5, 8.2, -2.5, 5, 0.5, 5, panel(shade(silver, 0.7)), grow=0.06),
+            Box("arm", -3.55, 8.9, -1.5, 0.5, 1, 3, p_),
+            *(Box("arm", -3.1, 9.9, z, 0.5, 2, 0.5, panel(silver, sides=[("line", ds, 0.45, 0, 0.45, 2, 0.1)]), rot=(0, 0, 8)) for z in (-1.7, -0.6, 0.5, 1.4))]
 
-    def torso(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face in ("front", "back"):
-            if y == 6 + (7 - m) // 2 and m > 0 or m == 6 and y > 10 or y == 13 + m // 2 and m < 6 or y == 18 + m // 2 and m < 6:
-                return VEIN                                                 # chevrons down to the belt
-            if y == 7 + (7 - m) // 2 and m > 0:
-                return shade(weave, 0.5)
-        elif face in ("right", "left") and y % 6 == 3:
-            return VEIN
-        return w_(face, x, y, w, h)
-
-    def sleeve(face, x, y, w, h):
-        if face not in ("top", "bottom"):
-            if y in (5, 13) or y == 9 + abs(x - w // 2) // 2:
-                return VEIN
-            if y >= 19:
-                return shade(weave, 0.75)
-        return w_(face, x, y, w, h)
-
-    def hips(face, x, y, w, h):
-        return None if y < 18 or face == "top" else w_(face, x, y, w, h)
-
-    def leg(face, x, y, w, h):
-        return VEIN if face not in ("top", "bottom") and (y == 6 + abs(x - w // 2) or face in ("right", "left") and x == w // 2 and y > 9) else w_(face, x, y, w, h)
-
-    def boot(face, x, y, w, h):
-        if face == "top" or y < 13 and face != "bottom":
-            return None
-        return VEIN if y == 15 and face != "bottom" else shade(silver, 0.55) if face != "bottom" and y >= 23 else w_(face, x, y, w, h, 0.85)
-
-    def claw(face, x, y, w, h):
-        return shade(silver, 1.25 - 0.14 * y)
-
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.3)
-    chest += [Box("body", -4.4, -0.5, -2.6, 9, 1, 5, pan)]
-    for i, (x, y) in enumerate(((-3.6, 0.5), (-2.4, 1.2), (-1.2, 1.7), (0.6, 1.7), (1.8, 1.2), (3.0, 0.5))):
-        chest.append(Box("body", x, y, -2.9, 0.5, 1.5, 0.5, claw, rot=(0, 0, 6 * (2.5 - i))))
-    arms += [Box("arm", -3.7, -2.6, -2.5, 4.5, 1.5, 5, pan, rot=(0, 0, -5)), Box("arm", -3.4, 5.4, -2.4, 5, 3.5, 5, pan)]
-    arms += [Box("arm", -3.2 + 0.1, 9.9, z, 0.5, 2, 0.5, claw, rot=(0, 0, 8)) for z in (-1.7, -0.6, 0.5, 1.4)]   # claws out
-    legs += [Box("body", -4.4, 9.9, -2.4, 9, 1, 5, pan), Box("leg", -1.5, 4.8, -2.7, 3, 2, 0.5, pan)]
-    boots += [Box("leg", -2.4, 6.6, -2.4, 5, 0.5, 5, s), Box("leg", -2, 10.4, -3, 4, 1.5, 1.5, pan, grow=(0.2, 0, 0))]
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(w_, 9), grow=0.26),
+            Box("body", -4.5, 9.8, -2.5, 9, 1, 5, sewn(p_, around=[("line", silver, 0, 0.8, 9, 0.8, 0.12)])),
+            Box("body", -1.5, 9.6, -2.9, 3, 2, 0.5, sewn(p_, front=v((0, 0.4), (1.5, 1.5), (3, 0.4)))),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(w_, around=[*v((0, 1.8), (2, 3.2), (4, 1.8))], sides=v((2, 3.2), (2, 7)), back=v((0, 5), (2, 5.8), (4, 5))), grow=0.24),
+            Box("leg", -1.8, 0.4, -2.65, 3, 3.5, 0.5, sewn(p_, front=v((0, 0.8), (1.5, 2.2), (3, 0.8)))),
+            Box("leg", -2.65, 0.5, -1.5, 0.5, 5, 3, sewn(p_, right=v((0, 1), (1.5, 2.2), (1.5, 5)))),
+            Box("leg", -1.5, 4.5, -2.8, 3, 2, 0.5, p_)]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(sewn(w_, around=v((0, 8.4), (2, 9.4), (4, 8.4))), 6.5, shade(silver, 0.5)), grow=(0.36, 0.02, 0.36)),
+             Box("leg", -2.5, 6.4, -2.5, 5, 0.5, 5, panel(shade(silver, 0.7)), grow=0.04),
+             Box("leg", -1.5, 6.9, -2.85, 3, 3.5, 0.5, sewn(p_, front=[*v((0, 0.3), (1.5, 1.2), (3, 0.3)), *v((1.5, 1.2), (1.5, 3.5))])),
+             Box("leg", -1.5, 7.2, 2, 3, 2.5, 0.5, sewn(p_, back=v((0, 0.4), (1.5, 1.4), (3, 0.4)))),
+             Box("leg", -2, 10.3, -3.2, 4, 1.5, 1.5, sewn(p_, front=v((0, 0.9), (2, 0.5), (4, 0.9))), grow=(0.26, 0, 0)),
+             *(Box("leg", x, 11, -3.6, 0.5, 1, 0.5, panel(silver)) for x in (-1.6, -0.25, 1.1))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def spider_man():
-    """The suit Stark made in 2016: red with fine webs, blue flanks and legs, white shuttered eyes, small black spider."""
-    p = PAL["spider_man"]
-    red, blue, line, eye = (hexc(p[k]) for k in ("red", "blue", "line", "eye"))
-    b_ = cloth(blue, 141, 0.05)
-    black = hexc("#15151A")
+    """The suit Stark made in 2016: red panels with fine webs edged in black, blue flanks and legs, shuttered eyes standing out of
+    the mask, web-shooters at the wrists, a small spider on the chest and a wide one on the back."""
+    red, blue, line, eye = colours("spider_man", "red", "blue", "line", "eye")
+    b_, black, d = cloth(blue, 141, 0.04), hexc("#15151A"), seam(blue)
+    thread, grip = shade(line, 1.5), hexc("#3A3D45")
 
-    @fine
-    def web(face, x, y, w, h, cx=None, cy=None):
-        """Red cloth with fine threads: around a centre, or straight down a limb."""
-        c = shade(red, (0.72 if face == "bottom" else 1) + 0.04 * noise(x // 2, y // 2, 142))
-        if cx is None:
-            sag = abs((x + 0.5) % 8 - 4) / 4                                # threads hang between two uprights
-            return shade(line, 1.5) if x % 8 == 0 or (y + round(2.2 * sag)) % 7 == 0 else c
-        dx, dy = x + 0.5 - cx, y + 0.5 - cy
-        r, sector = math.hypot(dx, dy), 2 * math.pi / 12
-        off = (math.atan2(dy, dx) + sector / 4) % sector - sector / 2       # from the nearest thread
-        ring = r * (1 + 0.16 * (1 - abs(off) / (sector / 2))) % 7.5
-        return shade(line, 1.5) if r > 3 and (r * abs(math.sin(off)) < 0.5 or ring < 1) else c
-
-    def r_(face, x, y, w, h):
-        return red
-
-    def webbed(plain):
-        """A usual painter whose plain red carries the web."""
+    def web(cx=None, cy=None, ox=0, oy=0):
+        """Red cloth with fine threads: around a centre, or straight down a limb. Units; (ox, oy) is where the box starts, so that the
+        threads run on from one panel to the next."""
         @fine
         def paint(face, x, y, w, h):
-            c = coarse(plain, face, x, y, w, h)
-            return web(face, x, y, w, h) if c == red else c
+            if face in ("right", "left", "top", "bottom") and min(w, h) <= 2:
+                return shade(red, 0.55)                                     # edge of a panel
+            x, y = x + int(ox * 4), y + int(oy * 4)
+            c = shade(red, (0.72 if face == "bottom" else 1) + 0.03 * noise(x // 2, y // 2, 142))
+            if cx is None:
+                sag = abs((x + 0.5) % 8 - 4) / 4                            # threads hang between two uprights
+                return thread if x % 8 == 0 or (y + round(2.2 * sag)) % 7 == 0 else c
+            dx, dy = x + 0.5 - cx * 4, y + 0.5 - cy * 4
+            r, sector = math.hypot(dx, dy), 2 * math.pi / 12
+            off = (math.atan2(dy, dx) + sector / 4) % sector - sector / 2   # from the nearest thread
+            ring = r * (1 + 0.16 * (1 - abs(off) / (sector / 2))) % 7.5
+            return thread if r > 3 and (r * abs(math.sin(off)) < 0.5 or ring < 1) else c
         return paint
+
+    face_, around_ = web(4, 4.2), web(4, 4)
 
     @fine
     def mask(face, x, y, w, h):
-        if face == "front":
-            # Big slanted eyes, a black rim around the white.
-            far = inside([(2.6, 11.5), (7.5, 13), (13, 18.6), (11.5, 21), (5.5, 21), (2.4, 17)], min(x, w - 1 - x) + 0.5, y + 0.5)
-            if far < 1.8:
-                return black if far > 0 else eye if far > -1 or y > 13 else shade(eye, 1.1)
-            return web(face, x, y, w, h, 16, 17)
-        return web(face, x, y, w, h, *((16, 16) if face in ("top", "back") else (None, None)))
+        return {"front": face_, "right": web(11, 4.2), "left": web(-3, 4.2)}.get(face, around_)(face, x, y, w, h)
 
-    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.4)]
+    def lens(grow, colour, lid=None):
+        """One eye as a thin sheet, its outline widened by `grow` pixels."""
+        @fine
+        def paint(face, x, y, w, h):
+            far = inside([(1.6, 3.4), (6.4, 3), (12.6, 9), (11.6, 12), (5, 12.4), (1.8, 9)], x + 0.5, y + 0.5)
+            return None if face != "front" or far > grow else lid if lid and y < 6 else colour
+        return paint
+    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.4),
+            *pair("head", -3.6, -5.8, -4.65, 3.5, 3.5, 0.5, lens(1.5, black)), *pair("head", -3.6, -5.8, -4.85, 3.5, 3.5, 0.5, lens(0, eye, shade(eye, 0.82)))]
 
-    def flanks(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face in ("front", "back"):
-            edge = 0 if y < 7 else 3 if y < 17 else 1
-            return b_(face, x, y, w, h) if m < edge else shade(line, 0.7) if m == edge and y >= 7 else red
-        return b_(face, x, y, w, h) if face in ("right", "left") and y > 6 else red
+    spider_legs = (((1, -1), (4.5, -3), (5, -8)), ((1, 0), (7, -1.5), (8, -5)), ((1, 1), (7, 2.5), (8, 6)), ((1, 2), (4.5, 5), (5, 10)))
 
-    @fine
-    def torso(face, x, y, w, h):
-        if face in ("front", "back"):
-            u, v = abs(x + 0.5 - 16), y + 0.5 - 14
-            if face == "back":
-                u, v = u / 1.5, v / 1.5
-            legs_ = (((1, -1), (4.5, -3), (5, -8)), ((1, 0), (7, -1.5), (8, -5)), ((1, 1), (7, 2.5), (8, 6)), ((1, 2), (4.5, 5), (5, 10)))
-            if (u / 1.7) ** 2 + ((v - 2) / 4) ** 2 < 1 or (u / 1.5) ** 2 + ((v + 2.6) / 1.7) ** 2 < 1 \
-                    or any(near(u, v, *a, *b) < 0.62 for leg_ in legs_ for a, b in zip(leg_, leg_[1:])):
-                return black                                                # the spider
-        c = coarse(flanks, face, x, y, w, h)
-        return c if c != red else web(face, x, y, w, h, *((16, 12) if face in ("front", "back") else (None, None)))
+    def spider(base, face_on, cx, cy, size):
+        @fine
+        def paint(face, x, y, w, h):
+            if face == face_on:
+                u, v = abs(x + 0.5 - cx * 4) / size, (y + 0.5 - cy * 4) / size
+                if (u / 1.7) ** 2 + ((v - 2) / 4) ** 2 < 1 or (u / 1.5) ** 2 + ((v + 2.6) / 1.7) ** 2 < 1 \
+                        or any(near(u, v, *a, *b) < 0.62 for leg_ in spider_legs for a, b in zip(leg_, leg_[1:])):
+                    return black
+            return base(face, x, y, w, h)
+        return paint
 
-    def sleeve(face, x, y, w, h):
-        if face == "bottom" or face == "top" or y <= 6 or y >= 13 or face == "front" and 2 < x < 5:
-            return r_(face, x, y, w, h)
-        return shade(line, 0.7) if y in (7, 12) else b_(face, x, y, w, h)
+    pipe = 0.13
+    base = sewn(b_, front=[rect(red, 0, 0, 8, 1.5)], back=[rect(red, 0, 0, 8, 1.5)], top=[rect(red, 0, 0, 8, 4)],
+                sides=[rect(red, 0, 0, 4, 1.5), ("line", black, 0, 1.5, 4, 1.5, pipe), ("line", d, 0, 5, 4, 4.4, 0.1), ("line", d, 0, 8, 4, 7.4, 0.1)],
+                front_m=[("line", d, 0, 5, 1.5, 4.6, 0.1), ("line", d, 0, 8, 2, 7.6, 0.1)], back_m=[("line", d, 0, 5, 1.5, 4.6, 0.1), ("line", d, 0, 8, 2, 7.6, 0.1)])
+    # Front and back: a yoke, a middle that narrows to the waist, all on the same web.
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, base, grow=0.27),
+             Box("body", -4, 0.2, -2.55, 8, 4.5, 0.5, sewn(spider(web(4, 3.4, 0, 0.2), "front", 4, 2.3, 0.82), front_m=[("line", black, 0, 4.4, 1.2, 4.4, pipe)]), grow=(0.2, 0, 0)),
+             Box("body", -3, 4.2, -2.5, 6, 3, 0.5, sewn(web(3, -0.6), front=[("line", black, 0, 0, 0, 3, pipe), ("line", black, 6, 0, 6, 3, pipe), ("line", black, 0, 2.9, 1.8, 2.2, 0.09), ("line", black, 6, 2.9, 4.2, 2.2, 0.09)])),
+             Box("body", -2.5, 7.2, -2.45, 5, 3, 0.5, sewn(web(2.5, -3.6), front=[("line", black, 0, 0, 0, 3, pipe), ("line", black, 5, 0, 5, 3, pipe)])),
+             Box("body", -4, 0.2, 2.05, 8, 5, 0.5, sewn(spider(web(4, 3.4, 0, 0.2), "back", 4, 2.4, 1.1), back=[("line", black, 0, 4.9, 8, 4.9, pipe)]), grow=(0.2, 0, 0)),
+             Box("body", -2.5, 5.2, 1.93, 5, 5, 0.5, sewn(web(2.5, -1.6), back=[("line", black, 0, 0, 0, 5, pipe), ("line", black, 5, 0, 5, 5, pipe)])),
+             Box("body", -3.5, -0.45, -2.4, 7, 0.5, 4.5, web(), grow=(0, 0.1, 0.1))]
 
-    def hips(face, x, y, w, h):
-        return None if y < 20 or face == "top" else r_(face, x, y, w, h) if y < 22 else b_(face, x, y, w, h)
+    sleeve = sewn(b_, around=[rect(red, 0, 0, 4, 3.6), rect(red, 0, 6.4, 4, 12), ("line", black, 0, 6.4, 4, 6.4, pipe)], top=[rect(red, 0, 0, 4, 4)], bottom=[rect(red, 0, 0, 4, 4)],
+                  back=[("line", d, 2, 3.6, 2, 6.4, 0.1)])
+    shooter = panel(grip, around=[("line", shade(grip, 1.8), 0, 0.2, 5, 0.2, 0.1), ("line", BLACK, 0, 0.8, 5, 0.8, 0.1)])
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=0.27),
+            Box("arm", -3.45, -2.4, -2.5, 4, 3.5, 5, sewn(web(), around=[("line", black, 0, 3.4, 5, 3.4, pipe)]), rot=(0, 0, -3)),
+            Box("arm", -2, 1.2, -2.45, 2, 3.5, 0.5, sewn(web(), front=[("line", black, 0, 0, 0, 3.5, pipe), ("line", black, 2, 0, 2, 3.5, pipe)])),        # the red runs down in front
+            Box("arm", -3.5, 4.4, -2.5, 5, 3, 5, sewn(web(), around=[rect(black, 0, 0, 5, 0.5)])),
+            Box("arm", -3.5, 7.4, -2.5, 5, 1, 5, shooter, grow=0.06), Box("arm", -2.2, 7.2, -3, 2.5, 1.5, 0.5, panel(grip, front=[("disc", BLACK, 1.25, 0.75, 0.5), ("disc", shade(grip, 1.8), 1.25, 0.75, 0.22)])),
+            Box("arm", -3.9, 7.2, -1, 0.5, 1.5, 2, panel(grip, right=[("line", shade(grip, 1.8), 0.6, 0.2, 0.6, 1.3, 0.12), ("line", shade(grip, 1.8), 1.4, 0.2, 1.4, 1.3, 0.12)])),
+            Box("arm", -3.45, 8.7, -1.5, 0.5, 1, 3, web())]
 
-    def leg(face, x, y, w, h):
-        return b_(face, x, y, w, h)
-
-    def boot(face, x, y, w, h):
-        if face == "top" or y < 11 and face != "bottom":
-            return None
-        return shade(line, 0.7) if y == 11 and face != "bottom" else shade(black, 1.5) if face == "bottom" or y >= 23 else r_(face, x, y, w, h)
-
-    def shooter(face, x, y, w, h):
-        return shade(hexc("#3A3D45"), 1.3 if y == 0 else 0.9)
-
-    chest, arms, legs, boots = full_body(torso, webbed(sleeve), leg, webbed(boot), webbed(hips), 0.27)
-    arms += [Box("arm", -3.3, 7.4, -2.5, 4.5, 1, 5, shooter), Box("arm", -2, 7, -2.8, 2, 1.5, 0.5, shooter)]
-    legs += [Box("body", -4.3, 10, -2.4, 8.5, 0.5, 5, lambda f, x, y, w, h: shade(line, 0.8))]
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(b_, 9.6), grow=0.23),
+            Box("body", -4.5, 9.8, -2.5, 9, 1, 5, sewn(web(), around=[("line", black, 0, 0.1, 9, 0.1, pipe), ("line", black, 0, 0.9, 9, 0.9, pipe)]), grow=(-0.05, 0, 0)),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(b_, right=[("line", d, 2, 0, 2, 6, 0.12)], front=[("line", d, 0, 1.4, 4, 2.6, 0.1)], back=[("line", d, 0, 2.4, 4, 2.4, 0.1), ("line", d, 0, 5, 4, 5, 0.1)]), grow=0.21),
+            Box("leg", -1.5, 0.8, -2.5, 3, 2.5, 0.5, sewn(b_, front=[("line", d, 0.5, 0, 0.8, 2.5, 0.1)])),
+            Box("leg", -2.55, 0.6, -1.5, 0.5, 4.5, 3, sewn(b_, right=[("line", d, 0, 1.2, 3, 1.8, 0.1), ("line", d, 0, 3, 3, 3.4, 0.1)])),
+            Box("leg", -1.5, 3.8, -2.7, 3, 1.5, 0.5, sewn(b_, front=[("line", d, 0, 0.7, 3, 0.7, 0.12)]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(web(), 5.4, black), grow=(0.36, 0.02, 0.36)),
+             Box("leg", -2.5, 5.3, -2.5, 5, 0.5, 5, cloth(black, 143, 0.03)),
+             Box("leg", -1.5, 5.2, -2.85, 3, 4.5, 0.5, sewn(web(1.5, -0.5), front=[("line", black, 0, 0, 0, 4.5, pipe), ("line", black, 3, 0, 3, 4.5, pipe)])),
+             Box("leg", -1.5, 6.4, 1.95, 3, 3, 0.5, sewn(web(), back=[("line", black, 0, 0, 0, 3, pipe), ("line", black, 3, 0, 3, 3, pipe)])),
+             Box("leg", -2, 10, -3, 4, 1.5, 1.5, sewn(web(), front=[("line", black, 0, 1.4, 4, 1.4, pipe)]), grow=(0.28, 0, 0))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def ant_man():
-    """Scott Lang's suit: red leather crossed by black bands, silver tubes and regulator belt, a silver helmet with red
-    lenses, a breathing grille and two short feelers."""
-    p = PAL["ant_man"]
-    red, black, silver, lens, tube = (hexc(p[k]) for k in ("red", "black", "silver", "lens", "tube"))
-    r_, k_, s_ = cloth(red, 151, 0.06), cloth(black, 152, 0.06), plate(silver, 153)
+    """Scott Lang's suit: worn red leather on black, a harness of silver tubes to the regulator, a bare metal helmet with wide red
+    lenses, a respirator and two feelers, the Pym particles in a pack on the back."""
+    red, black, silver, glass, tube = colours("ant_man", "red", "black", "silver", "lens", "tube")
+    r_, k_ = cloth(red, 151, 0.05), cloth(black, 152, 0.05)
+    dr, ds, grey, dark = seam(red), seam(silver), shade(silver, 0.72), shade(black, 1.9)
+    s_, k = panel(silver), sewn(cloth(shade(black, 1.35), 154, 0.05), around=[("line", dark, 0, 0.12, 9, 0.12, 0.06)])
 
-    def helmet(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face == "front":
-            if y >= 11:
-                return shade(black, 1.2) if x % 2 and 3 <= m else shade(silver, 0.7)      # breathing grille
-            return shade(silver, 1.1 if m == 7 else 0.95)
-        if face == "bottom":
-            return shade(black, 0.7)
-        if face in ("right", "left") and 4 <= x <= 11 and 5 <= y <= 11:
-            return shade(red, 0.9) if 6 <= y <= 10 and 5 <= x <= 10 else shade(black, 0.9)
-        if face in ("top", "back") and m >= 6:
-            return shade(red, 1.0)
-        return s_(face, x, y, w, h)
+    shell = panel(silver, top=[rect(black, 2.9, 0, 5.1, 8), rect(red, 3.3, 0, 4.7, 8), ("line", ds, 1.6, 0, 1.6, 8, 0.12), ("line", ds, 6.4, 0, 6.4, 8, 0.12)],
+                  back=[rect(black, 2.9, 0, 5.1, 6), rect(red, 3.3, 0, 4.7, 5.6), ("line", ds, 0, 6, 8, 6)], sides=[("line", ds, 0, 1.6, 8, 1.6, 0.12), ("line", ds, 0, 6.2, 8, 6.2)],
+                  front_m=[("line", ds, 2.8, 0, 3.4, 3, 0.12), ("line", ds, 0.4, 5.4, 2, 7.6, 0.12), rect(black, 2.4, 5.4, 4, 8)])
 
-    @fine
-    def lensed(face, x, y, w, h):
-        if face == "front":
-            far = inside([(3, 10), (8, 10.5), (13, 14), (12, 18.5), (6, 18.5), (3, 15)], min(x, w - 1 - x) + 0.5, y + 0.5)
-            if far < 1.6:
-                return shade(black, 0.8) if far > 0 else shade(lens, 1.35 - 0.06 * (y - 10))
-        return coarse(helmet, face, x, y, w, h)
+    def lens(grow, colour, shine=None):
+        @fine
+        def paint(face, x, y, w, h):
+            far = inside([(1.6, 2.2), (7, 2.8), (13, 7.4), (12.2, 11), (6, 12), (1.8, 9)], x + 0.5, y + 0.5)
+            return None if face != "front" or far > grow else shine if shine and (x + y in (9, 10) or y < 5) else colour
+        return paint
+    grille = panel(grey, front=[("line", BLACK, x, 0.3, x, 1.7, 0.13) for x in (0.7, 1.35, 2, 2.65, 3.3)])
+    can = [(0.35, grey), (0.6, ds), (1, silver)]
+    head = [Box("head", -4, -8, -4, 8, 8, 8, shell, grow=0.5),
+            *pair("head", -3.9, -6.1, -4.75, 3.5, 3.5, 0.5, lens(1.7, BLACK)), *pair("head", -3.9, -6.1, -4.95, 3.5, 3.5, 0.5, lens(0, glass, shade(glass, 1.45))),
+            *pair("head", -4.2, -6.6, -5, 3.5, 0.5, 1, s_, rot=(0, 0, 12)), Box("head", -0.5, -8, -5, 1, 4, 0.5, panel(silver, front=[("line", ds, 0.5, 0, 0.5, 4, 0.08)])),
+            Box("head", -2, -2.6, -5.4, 4, 2, 1, grille), Box("head", -1.5, -0.8, -5.2, 3, 1, 1, panel(grey, front=[("line", ds, 0, 0.5, 3, 0.5, 0.1)])),
+            *pair("head", -4.7, -2.7, -4.9, 2, 3, 1.5, panel(silver, front=[("line", ds, 1.4, 0, 1.4, 3, 0.1)], right=[("line", ds, 0, 1.4, 1.5, 1.4, 0.1)])),
+            *boss("head", "front", -2.3, -1.4, -5.7, 1, can, cut=0.5), *boss("head", "front", 2.3, -1.4, -5.7, 1, can, cut=0.5),
+            *boss("head", "right", -0.2, -4.2, -5.15, 1.5, [(0.5, red), (0.8, BLACK), (1.5, silver)]), *boss("head", "left", -0.2, -4.2, 5.15, 1.5, [(0.5, red), (0.8, BLACK), (1.5, silver)]),
+            *pair("head", -4.9, -9.6, -0.5, 0.5, 4.5, 0.5, s_, rot=(-14, 0, -8)), *pair("head", -5.35, -10.3, 0.3, 0.5, 1, 0.5, panel(red), rot=(-14, 0, -8)),
+            Box("head", -3, -1.6, 4.2, 6, 1.5, 0.5, panel(grey, back=[("line", ds, 0, 0.7, 6, 0.7, 0.1)]))]
 
-    def jaw(face, x, y, w, h):
-        return shade(silver, 0.75 if y % 2 else 1.0)
+    torso = sewn(k_, front_m=[("line", dark, 1.8, 6.4, 4, 7, 0.09), ("line", dark, 1.8, 7.8, 4, 8.4, 0.09), ("line", dark, 1.8, 9.2, 4, 9.8, 0.09)],
+                 sides=[("line", dark, 0, y, 4, y + 0.6, 0.09) for y in (2, 4, 6, 8, 10)], back_m=[("line", dark, 0.6, 8, 4, 8.8, 0.09), ("line", dark, 0.6, 9.6, 4, 10.4, 0.09)])
+    pipes = panel(tube, around=[("line", grey, 0, y, 1, y, 0.1) for y in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5)])
+    core = [(0.55, glass), (0.75, BLACK), (1.1, tube), (1.5, silver)]
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.32),
+             *pair("body", -4.5, 0.4, -2.75, 3, 4.5, 0.5, sewn(r_, front=[("line", dr, 0, 1.4, 3, 2.2, 0.12), ("line", dr, 0.8, 4.5, 1.2, 2, 0.1)]), rot=(0, 0, 0)),
+             *pair("body", -4.4, 5.1, -2.7, 2, 4.5, 0.5, sewn(r_, front=[("line", dr, 0, 1.5, 2, 1.9, 0.1), ("line", dr, 0, 3, 2, 3.4, 0.1)]), rot=(0, 0, -5)),
+             Box("body", -1.5, 0.2, -2.6, 3, 1.5, 0.5, k), Box("body", -3, -0.7, -2.5, 6, 1, 5, k),
+             *pair("body", -4.4, -0.9, -2.5, 2.5, 1.5, 5, sewn(r_, top=[("line", dr, 1.2, 0, 1.2, 5, 0.12)]), rot=(0, 0, -12)),
+             *pair("body", -2.8, 0.1, -3.05, 1, 4, 0.5, pipes, rot=(0, 0, -22)), *pair("body", -1.7, 4.6, -3, 1, 5, 0.5, pipes, rot=(0, 0, 8)),
+             *boss("body", "front", 0, 4, -3.45, 1.5, core), *pair("body", -4, 0, -3.25, 1.5, 1, 0.5, s_, rot=(0, 0, -22)),
+             *pair("body", -4.7, 5.4, -1.8, 0.5, 3.5, 3.5, sewn(r_, sides=[("line", dr, 0, 1.6, 3.5, 1.6, 0.12)])),
+             Box("body", -3, 0.6, 2.2, 6, 6.5, 1, panel(grey, back=[("line", ds, 3, 0, 3, 6.5), ("line", ds, 0, 5, 6, 5)])),
+             *pair("body", -2.6, 1.1, 2.9, 1.5, 4, 1, panel(silver, back=[rect(BLACK, 0.3, 0.4, 1.2, 3.6), rect(glass, 0.5, 1.2, 1, 3.4)])),       # vials
+             Box("body", -1, 5.3, 2.9, 2, 1.5, 0.5, panel(silver, back=[("disc", BLACK, 1, 0.75, 0.55), ("disc", glass, 1, 0.75, 0.32)])),
+             *pair("body", -4, 1, 2.1, 1, 7.5, 0.5, pipes, rot=(0, 0, 4)), *pair("body", -3.9, 7.4, 2.05, 3, 2, 0.5, r_)]
 
-    head = [Box("head", -4, -8, -4, 8, 8, 8, lensed, grow=0.55),
-            Box("head", -2, -2, -5.2, 4, 2, 1, jaw),
-            Box("head", -5.1, -5.5, -1.5, 0.5, 3, 3, s_), Box("head", 4.6, -5.5, -1.5, 0.5, 3, 3, s_),
-            Box("head", -4.2, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, -14)), Box("head", 3.7, -11, -1.5, 0.5, 3.5, 0.5, s_, rot=(-12, 0, 14))]
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(k_, around=[("line", dark, 0, y, 4, y, 0.09) for y in (3.6, 4.6, 5.6)] + [("line", dark, 0, 10.6, 4, 10.6, 0.09)]), grow=0.32),
+            Box("arm", -3.8, -2.7, -2.6, 4.5, 2.5, 5, sewn(r_, around=[("line", dr, 0, 1.7, 5, 1.7, 0.12)], top=[("line", dr, 2.2, 0, 2.2, 5, 0.12)]), rot=(0, 0, -6)),
+            Box("arm", -3.6, -0.2, -1.5, 0.5, 3, 3, sewn(r_, right=[("line", dr, 0, 1, 3, 1, 0.1), ("line", dr, 0, 2, 3, 2, 0.1)])), Box("arm", -2.2, 0, -2.6, 2.5, 2.5, 0.5, sewn(r_, front=[("line", dr, 0, 1.2, 2.5, 1.2, 0.1)])),
+            Box("arm", -3.5, 1.7 + 1, -2.5, 5, 0.5, 5, panel(grey)),
+            Box("arm", -3.5, 4.2, -2.5, 5, 3.5, 5, sewn(r_, around=[("line", dr, 1.3, 0, 1.3, 3.5, 0.12), ("line", dr, 3.7, 0, 3.7, 3.5, 0.12), rect(black, 1.5, 0, 3.5, 3.5)]), grow=0.02),
+            Box("arm", -3.55, 7.6, -2.55, 5, 1, 5, panel(silver, around=[("line", ds, 0, 0.5, 5, 0.5, 0.1)]), grow=0.05),
+            *boss("arm", "right", 0, 6, -4, 1, [(0.45, glass), (0.65, BLACK), (1, silver)], cut=0.5), Box("arm", -3.5, 8.8, -1.5, 0.5, 1, 3, r_)]
 
-    def torso(face, x, y, w, h):
-        m = min(x, w - 1 - x)
-        if face in ("front", "back"):
-            if y < 3 and m < 5:
-                return k_(face, x, y, w, h)
-            if abs((7 - m) - y * 0.55 + 1) < 1.1 and y < 14:
-                return shade(tube, 0.95 if y % 2 else 0.75)                 # tubes running down from the shoulders
-            if m < 2 + (y > 12) or 14 <= y <= 16:
-                return k_(face, x, y, w, h)
-            return r_(face, x, y, w, h)
-        return k_(face, x, y, w, h) if face in ("right", "left") else shade(red, 0.9)
-
-    def sleeve(face, x, y, w, h):
-        if y >= 18 or face == "bottom":
-            return k_(face, x, y, w, h)
-        if y in (7, 13):
-            return shade(silver, 0.8)
-        return k_(face, x, y, w, h) if 8 <= y <= 12 and face != "front" else r_(face, x, y, w, h)
-
-    def hips(face, x, y, w, h):
-        return None if y < 20 or face == "top" else k_(face, x, y, w, h)
-
-    def leg(face, x, y, w, h):
-        return r_(face, x, y, w, h) if face in ("right", "left") and y < 14 or 9 <= y <= 12 and face == "front" else k_(face, x, y, w, h)
-
-    def boot(face, x, y, w, h):
-        if face == "top" or y < 13 and face != "bottom":
-            return None
-        return shade(silver, 0.8) if y == 13 and face != "bottom" else shade(black, 0.7) if face == "bottom" or y >= 22 else r_(face, x, y, w, h)
-
-    @fine
-    def regulator(face, x, y, w, h):
-        if face == "front":
-            d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
-            if d < 3.9:
-                return lens if d < 2.9 else shade(black, 0.9)
-        return shade(silver, 0.95)
-
-    def vial(face, x, y, w, h):
-        return shade(lens if x % 2 else tube, 0.95)
-
-    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.3)
-    chest += [Box("body", -1.5, 2, -2.9, 3, 3, 0.5, regulator),
-              Box("body", -3, 1, 2.2, 6, 6, 1.5, s_), Box("body", -2, 2, 3.6, 1, 4, 0.5, vial), Box("body", 1, 2, 3.6, 1, 4, 0.5, vial)]
-    arms += [Box("arm", -3.4, 7, -1, 0.5, 2, 2, regulator)]
-    legs += [Box("body", -4.5, 10, -2.5, 9, 1.5, 5, lambda f, x, y, w, h: shade(silver, 0.9 if x % 4 else 0.6)),
-             Box("body", -1.5, 9.5, -3, 3, 2.5, 0.5, regulator)]
+    belt_ = panel(silver, around=[("line", ds, x, 0.2, x, 1.3, 0.12) for x in (1, 2, 3, 4, 5, 6, 7, 8)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(k_, 9.4), grow=0.28),
+            Box("body", -4.5, 9.8, -2.5, 9, 1.5, 5, belt_), *boss("body", "front", 0, 10.5, -3.4, 1.5, core, depth=1),
+            *pair("body", -3.8, 9.7, -2.95, 1.5, 1.5, 0.5, panel(grey, front=[rect(glass, 0.5, 0.3, 1, 1.2)])),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(k_, front=[("line", dark, 0, y, 4, y + 0.5, 0.09) for y in (1.4, 2.8)], back=[("line", dark, 0, y, 4, y, 0.09) for y in (3, 5)]), grow=0.26),
+            Box("leg", -2.7, 0.2, -1.5, 0.5, 6, 3.5, sewn(r_, right=[("line", dr, 0, 2, 3.5, 2.6, 0.12), ("line", dr, 0, 4.2, 3.5, 4.6, 0.12)])),
+            Box("leg", -2.2, 0.6, -2.65, 1.5, 3.5, 0.5, sewn(r_, front=[("line", dr, 0, 2, 1.5, 2.4, 0.1)])),
+            Box("leg", -1.5, 4.4, -2.9, 3, 2, 1, sewn(r_, front=[("line", dr, 0, 1, 3, 1, 0.12), ("line", dr, 1.5, 1, 1.5, 2, 0.1)]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(r_, 6.5, shade(black, 0.8)), grow=(0.4, 0.02, 0.4)),
+             Box("leg", -2.5, 6.4, -2.55, 5, 0.5, 5, panel(grey), grow=0.06),
+             Box("leg", -1.5, 6.9, -2.9, 3, 3.5, 0.5, sewn(k_, front_m=[("line", dark, 0, y, 1.5, y + 0.4, 0.09) for y in (0.6, 1.6, 2.6)])),
+             Box("leg", -2.5, 9, -2.55, 5, 0.5, 5, k, grow=0.06), Box("leg", -2.85, 7.2, -1, 0.5, 1.5, 2, sewn(k_, right=[("line", dark, 0, 0.7, 2, 0.7, 0.09)])),
+             Box("leg", -2, 10.2, -3.3, 4, 1.5, 1.5, sewn(r_, front=[("line", dr, 0, 0.7, 4, 0.7, 0.12)]), grow=(0.3, 0, 0)), Box("leg", -2, 10.2, 2.1, 4, 1.5, 0.5, k_, grow=(0.3, 0, 0))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
@@ -1805,6 +1948,17 @@ def item_icon(boxes, size=32, keep=lambda side, y: True):
     return pixel
 
 
+def turned(boxes):
+    """The same boxes seen from behind, for the icon of what is worn on the back."""
+    out = []
+    for b in boxes:
+        (x, y, z), (w, h, d) = b.pos, b.size
+        other = Box(b.part, -x - w, y, -z - d, w, h, d, b.paint, b.grow)
+        other.tex = {"front": b.tex["back"]}
+        out.append(other)
+    return out
+
+
 def pack(boxes):
     """Shelf packing at whole units (vanilla texOffs takes ints)."""
     x = y = shelf = 0
@@ -1897,7 +2051,7 @@ def main():
             for b in bs:
                 parts.setdefault(b.part, []).append(b.to_json())
         for slot, bs in ({} if name in BODIES else slots).items():
-            write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(bs))
+            write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(turned(bs) if name == "cloak_of_levitation" else bs))
         if name in ("mark42", "mark50"):    # come apart, see SuitParts: the wrist is 4 units below the shoulder
             arms = [b for b in slots["chest"] if b.part == "arm"]
             icons = {"torso": ([b for b in slots["chest"] if b.part == "body"], lambda side, y: True)}

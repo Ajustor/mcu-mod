@@ -49,6 +49,19 @@ def cloud(boxes):
     return np.concatenate(points), np.concatenate(colours)
 
 
+def wearer():
+    """A bare body under the costumes that leave some of it to see."""
+    skin, shirt, hair = (190, 145, 115, 255), (92, 96, 104, 255), (70, 48, 34, 255)
+
+    def head(face, x, y, w, h):
+        if face == "top" or y < (4 if face == "front" else 10):
+            return hair
+        return (245, 245, 245, 255) if face == "front" and y in (8, 9) and x in (2, 3, 12, 13) else (50, 60, 90, 255) if face == "front" and y in (8, 9) and x in (4, 5, 10, 11) else skin
+    plain = lambda colour: lambda face, x, y, w, h: colour
+    return [suits.Box("head", -4, -8, -4, 8, 8, 8, head), suits.Box("body", -4, 0, -2, 8, 12, 4, plain(shirt)),
+            suits.Box("arm", -3, -2, -2, 4, 12, 4, plain(skin)), suits.Box("leg", -2, 0, -2, 4, 12, 4, plain(shirt))]
+
+
 def view(points, colours, yaw):
     p = turn(points, (0, yaw, 0))
     x, y = ((p[:, 0] + W / 2) * SCALE).astype(int), ((p[:, 1] + 10) * SCALE).astype(int)
@@ -62,7 +75,7 @@ def view(points, colours, yaw):
 if __name__ == "__main__":
     rows = []
     for name in sys.argv[1:]:
-        boxes = [b for bs in suits.SUITS[name]().values() for b in bs]
+        boxes = [b for bs in suits.SUITS[name]().values() for b in bs] + wearer()
         suits.paint_boxes(name, boxes)
         points, colours = cloud(boxes)
         rows.append(np.concatenate([view(points, colours, yaw) for yaw in (0, 40, 90, 180)], 1))

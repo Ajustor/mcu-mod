@@ -4,9 +4,9 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 
 | Version | Contenu |
 |---|---|
-| 1.2 | Affichage du casque, lunettes connectées, batterie du réacteur et ses améliorations ([plan](2026-12-26-jarvis.md)) |
-| 1.3 | JARVIS : voix, ordres, plusieurs IA, réglages (même plan) |
-| 1.4 | Costumes des autres héros refaits au niveau des armures |
+| 1.2 | Costumes des autres héros refaits au niveau des armures (faite) |
+| 1.3 | Affichage du casque, lunettes connectées, batterie du réacteur et ses améliorations ([plan](2026-12-26-jarvis.md)) |
+| 1.4 | JARVIS : voix, ordres, plusieurs IA, réglages (même plan) |
 | 1.5 | Histoire, acte 1 : missions et journal, Nick Fury, bases HYDRA, agents et chef d'HYDRA |
 | 1.6 | Acte 2 : Loki et les Chitauris ; premier événement, l'invasion de New York |
 | 1.7 | Acte 3 : drones hostiles et Ultron ; Wakanda, région sur Terre |

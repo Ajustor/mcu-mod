@@ -44,6 +44,10 @@ class PortraitScenes extends HeroScenes {
 		if (!ctx.computeOnClient(mc -> mc.gui.hud.isHidden())) ctx.runOnClient(mc -> mc.gui.hud.toggle());
 		check("no interface on the pictures", ctx.computeOnClient(mc -> mc.gui.hud.isHidden()));
 
+		if ("costumes".equals(System.getenv("MCU_PART"))) {
+			costumes();
+			return;
+		}
 		boolean heroes = "heroes".equals(System.getenv("MCU_PART")); // without the suits of Stark
 		for (SuitDefinition suit : heroes ? List.<SuitDefinition>of() : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,
 				Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII,
@@ -59,6 +63,36 @@ class PortraitScenes extends HeroScenes {
 		portrait("spider_man", HeroProfile.NONE.with("spider"), com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN, null, null);
 		portrait("ant_man", HeroProfile.NONE.with("ant_man"), com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, null, null);
 		powers();
+	}
+
+	/** With the Cloak of Levitation on the back, over the costume. */
+	private boolean cloaked;
+
+	/** The costumes of the others alone: turned around, then the hand of whoever wears them, crouching, and the cloak over nothing. */
+	private void costumes() {
+		List<SuitDefinition> all = List.of(Costumes.CAPTAIN_AMERICA, Costumes.ASGARDIAN, Costumes.MYSTIC_ROBES, Costumes.SHIELD_SUIT,
+				com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER, com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN,
+				com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, Phase2Suits.CLOAK);
+		for (SuitDefinition suit : all) portrait(suit.id(), HeroProfile.NONE, suit, null, null);
+		cloaked = true;
+		for (SuitDefinition suit : all) if (suit != Phase2Suits.CLOAK) portrait("cloak_over_" + suit.id(), HeroProfile.NONE, suit, null, null);
+		cloaked = false;
+		for (SuitDefinition suit : all) {
+			server(p -> {
+				reset(p);
+				wear(p, suit);
+			});
+			view(CameraType.THIRD_PERSON_BACK, 180, 10);
+			ctx.getInput().holdKey(o -> o.keyShift);
+			ctx.waitTicks(10);
+			picture("crouching_" + suit.id());
+			ctx.getInput().releaseKey(o -> o.keyShift);
+			ctx.runOnClient(mc -> mc.gui.hud.toggle()); // the hand goes with the interface
+			view(CameraType.FIRST_PERSON, 180, 5);
+			ctx.waitTicks(15);
+			picture("hand_" + suit.id());
+			ctx.runOnClient(mc -> mc.gui.hud.toggle());
+		}
 	}
 
 	private void portrait(String name, HeroProfile profile, SuitDefinition suit, Item main, Item off) {
@@ -80,7 +114,7 @@ class PortraitScenes extends HeroScenes {
 				if (main != null) m.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(main));
 				if (off != null) m.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(off));
 				m.setAttached(McuAttachments.HERO_PROFILE, profile);
-				if (suit == Costumes.MYSTIC_ROBES) m.setAttached(McuAttachments.CLOAKED, true);
+				if (cloaked || suit == Costumes.MYSTIC_ROBES && !profile.equals(HeroProfile.NONE)) m.setAttached(McuAttachments.CLOAKED, true);
 				p.level().addFreshEntity(m);
 			}
 		});

@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 26 décembre 2026, après la version **1.1.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 26 décembre 2026, après la version **1.2.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -22,6 +22,7 @@
 | Benatar, espace sans coupure, astéroïdes, oxygène, Mark 39 ; Titan (sans Thanos) | fait (alpha.20) |
 | Mark 50 par parties, Moteur Arc pour Create, réacteurs Arc en relief | fait (alpha.20) |
 | Forme astrale (scène `astral`), maîtrise à partir du niveau 10 | fait (1.1.0) ; duels d’esprits et esprit chassé d’un coup : proposés, pas faits |
+| Costumes des autres héros refaits plaque par plaque (scène `portraits:costumes`, `python tools/preview_suits.py`) | fait (1.2.0) |
 | Affichage du casque, lunettes, batterie du réacteur, puis JARVIS ([plan](plans/2026-12-26-jarvis.md)) | **prochaine étape** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
@@ -31,7 +32,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
-- Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Restent les costumes des autres héros. Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
+- Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Les costumes des autres héros aussi (1.2.0). Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
 - Hulkbuster qui s'ouvre : faite. B l'ouvre et on en descend en Mark 43 ; elle reste debout, ouverte. Clic droit pour remonter ; accroupi + B, ou la balise, la renvoie à Veronica.
 
 ### Voyage spatial, Titan, Thanos
