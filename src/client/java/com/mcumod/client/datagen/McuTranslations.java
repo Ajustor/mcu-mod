@@ -59,6 +59,7 @@ final class McuTranslations {
 		spider();
 		ant();
 		villagers();
+		AssistantTexts.add();
 	}
 
 	private static void villagers() {

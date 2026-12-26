@@ -1,0 +1,32 @@
+package com.mcumod.assistant;
+
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.network.chat.Component;
+
+/** Everything an assistant may have to say. Each of them has its own words for it: {@code assistant.mcu.<who>.<line>}. */
+public enum Line {
+
+	// Said by the player's own game.
+	HELLO, UNKNOWN, HELP, SILENT, LOW_ENERGY, LOW_ARMOR, LOW_OXYGEN,
+	// Answers of the server.
+	ALREADY, CANNOT, REFUSED, LOCKED, NO_ENERGY, OVERHEATED, COOLING,
+	SUIT_COMING, SUIT_LEAVING, SUIT_NONE, SUIT_STATION, SUIT_UNKNOWN, SUIT_FIRST,
+	FLYING, LANDING, ENERGY, ARMOR, ARMOR_NONE, OXYGEN, OXYGEN_NONE, HEALTH, POSITION,
+	TARGET, DANGER, TARGET_BLOCK, TARGET_NONE, REMOTE_OUT, REMOTE_ORDER, HELMET_OPEN, HELMET_CLOSED;
+
+	/** A line and what goes in it. */
+	public record Said(Line line, List<Component> values) {
+		public Said {
+			values = List.copyOf(values);
+		}
+	}
+
+	public Said with(Object... values) {
+		return new Said(this, java.util.Arrays.stream(values).map(v -> v instanceof Component c ? c : Component.literal(String.valueOf(v))).toList());
+	}
+
+	public String id() {
+		return name().toLowerCase(Locale.ROOT);
+	}
+}

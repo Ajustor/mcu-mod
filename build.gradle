@@ -13,6 +13,10 @@ repositories {
 		forRepository { maven { url = "https://api.modrinth.com/maven" } }
 		filter { includeGroup "maven.modrinth" }
 	}
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.terraformersmc.com/releases/" } }
+		filter { includeGroup "com.terraformersmc" }
+	}
 }
 
 loom {
@@ -71,6 +75,8 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	// Optional single scene (shield, mark3...); read through a provider so the configuration cache notices changes.
 	environment "MCU_SHOWCASE", providers.environmentVariable("MCU_SHOWCASE").getOrElse("")
 	environment "MCU_PART", providers.environmentVariable("MCU_PART").getOrElse("")
+	// A folder with the listening models (fr/..., en/...), for what the jarvis scene checks with them.
+	environment "MCU_VOICE_MODELS", providers.environmentVariable("MCU_VOICE_MODELS").getOrElse("")
 	// MCU_GRAPHICS=vulkan (or opengl) forces the graphics backend.
 	def graphics = providers.environmentVariable("MCU_GRAPHICS").getOrElse("")
 	if (graphics) args "--graphicsBackend", graphics
@@ -90,6 +96,13 @@ dependencies {
 	compileOnly "maven.modrinth:create-fly:${project.create_version}"
 	clientCompileOnly "maven.modrinth:create-fly:${project.create_version}"
 	gametestCompileOnly "maven.modrinth:create-fly:${project.create_version}"
+
+	// Likewise: its list of mods opens our settings.
+	clientCompileOnly("com.terraformersmc:modmenu:21.0.0") { transitive = false }
+
+	// The ears of the assistants, inside our jar. The game brings JNA itself.
+	clientImplementation("com.alphacephei:vosk:0.3.45") { exclude group: "net.java.dev.jna" }
+	include("com.alphacephei:vosk:0.3.45") { transitive = false }
 
 	testImplementation platform("org.junit:junit-bom:5.13.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"

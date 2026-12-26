@@ -1,0 +1,252 @@
+package com.mcumod.client.assistant.voice;
+
+import com.mcumod.assistant.Understanding;
+import com.mcumod.client.assistant.AssistantClient;
+import com.mcumod.client.config.ClientSettings;
+import com.mcumod.client.config.ModLanguage;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.DataLine;
+import javax.sound.sampled.LineUnavailableException;
+import javax.sound.sampled.Mixer;
+import javax.sound.sampled.TargetDataLine;
+import net.minecraft.client.Minecraft;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.vosk.Model;
+
+/**
+ * The microphone. Open only while the player asked for it and wears something to talk through, or while they test it in the
+ * settings; closed the rest of the time. What it hears is turned into words here, and nothing is kept or sent.
+ */
+public final class Listener {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger("mcu");
+	private static final float RATE = 16000;
+	private static final AudioFormat FORMAT = new AudioFormat(RATE, 16, 1, true, false);
+	private static final DataLine.Info LINE = new DataLine.Info(TargetDataLine.class, FORMAT);
+	/** What sounds like a name and is not, so as not to be taken for it; and what is only understood in one piece. */
+	private static final List<String> FRENCH_OTHERS = List.of("j'arrive", "j'avais", "service", "arrive", "qu'est ce que c'est"),
+			ENGLISH_OTHERS = List.of("charlie", "service", "harvest", "drive", "carry", "every", "where am i");
+
+	/** One opening of the microphone, from start to end. */
+	private static final class Session {
+		final boolean test, french;
+		final String microphone, setting;
+		volatile boolean stopped, open;
+		volatile float level;
+		volatile String heard = "";
+
+		Session(boolean test) {
+			ClientSettings settings = ClientSettings.get();
+			this.test = test;
+			french = ModLanguage.french();
+			microphone = settings.microphone;
+			setting = setting();
+		}
+	}
+
+	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("MCU listening").factory());
+	private static Session session;
+	/** Not tried again until something changes. */
+	private static volatile boolean failed;
+	/** The library is not made for this computer. */
+	private static volatile boolean impossible;
+	private static volatile boolean loading;
+	private static boolean testing;
+	private static volatile List<String> names = List.of();
+
+	// Only on the worker.
+	private static Model model;
+	private static Path modelPath;
+
+	private static volatile Dictionary dictionary;
+	private static volatile Path dictionaryPath;
+
+	private Listener() {
+	}
+
+	/** Every tick: opens or closes, as things stand. */
+	public static void tick(boolean available) {
+		ClientSettings settings = ClientSettings.get();
+		boolean wanted = testing || settings.listening && available && ListeningModel.of(ModLanguage.french()).installed() != null;
+		if (session != null && (!wanted || session.stopped || session.test != testing || !session.setting.equals(setting()))) {
+			session.stopped = true;
+			session = null;
+		}
+		if (!wanted) failed = false;
+		if (!wanted || session != null || failed || impossible || Speaker.TEST) return;
+		Session next = session = new Session(testing);
+		WORKER.execute(() -> run(next));
+	}
+
+	private static String setting() {
+		ClientSettings settings = ClientSettings.get();
+		return ModLanguage.french() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs;
+	}
+
+	private static void run(Session mine) {
+		if (mine.stopped) return;
+		TargetDataLine line = null;
+		Ear ear = null;
+		try {
+			Path path = ListeningModel.of(mine.french).installed();
+			if (path != null) ear = ear(path, mine.french);
+			if (mine.stopped) return;
+			line = line(mine.microphone);
+			line.open(FORMAT, 8192);
+			line.start();
+			mine.open = true;
+			byte[] buffer = new byte[2048];
+			while (!mine.stopped) {
+				// Never stuck in a read: closing has to be prompt.
+				if (line.available() < buffer.length) {
+					if (!line.isOpen()) throw new IOException("the microphone went away");
+					Thread.sleep(20);
+					continue;
+				}
+				int read = line.read(buffer, 0, buffer.length);
+				mine.level = loudness(buffer, read);
+				if (ear == null || !mine.test && Speaker.busy()) continue;
+				String said = ear.hear(buffer, read);
+				if (said == null || said.isBlank() || mine.stopped) continue;
+				if (mine.test) mine.heard = said.replace("[unk]", "...");
+				else Minecraft.getInstance().execute(() -> {
+					if (!mine.stopped) AssistantClient.heard(said);
+				});
+			}
+		} catch (LinkageError e) {
+			impossible = true;
+			LOGGER.warn("Listening is not possible on this computer: {}", e.toString());
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (IOException | LineUnavailableException | RuntimeException e) {
+			failed = true;
+			LOGGER.warn("Not listening: {}", e.toString());
+		} finally {
+			mine.open = false;
+			mine.stopped = true;
+			if (line != null) line.close();
+			if (ear != null) ear.close();
+		}
+	}
+
+	private static Ear ear(Path path, boolean french) throws IOException {
+		if (!path.equals(modelPath)) {
+			loading = true;
+			try {
+				if (model != null) model.close();
+				model = null;
+				modelPath = null;
+				model = Ear.load(path);
+				modelPath = path;
+			} finally {
+				loading = false;
+			}
+		}
+		Dictionary words = dictionary(path);
+		ClientSettings settings = ClientSettings.get();
+		String name = settings.name().toLowerCase(Locale.ROOT), instead = settings.own().heardAs.toLowerCase(Locale.ROOT);
+		if (instead.isBlank() && !words.knowsAll(name)) instead = words.closest(name);
+		List<String> called = new ArrayList<>(List.of(name));
+		if (instead != null && !instead.isBlank()) called.addFirst(instead);
+		names = List.copyOf(called);
+		Set<String> expected = new LinkedHashSet<>();
+		called.stream().filter(words::knowsAll).forEach(expected::add);
+		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+		(french ? FRENCH_OTHERS : ENGLISH_OTHERS).stream().filter(words::knowsAll).forEach(expected::add);
+		return Ear.open(model, RATE, expected);
+	}
+
+	/** Of a model that is there. Read once. */
+	public static Dictionary dictionary(Path path) throws IOException {
+		Dictionary known = dictionary;
+		if (known != null && path.equals(dictionaryPath)) return known;
+		known = Dictionary.read(path);
+		dictionary = known;
+		dictionaryPath = path;
+		return known;
+	}
+
+	private static TargetDataLine line(String microphone) throws LineUnavailableException {
+		if (!microphone.isBlank()) {
+			for (Mixer.Info info : AudioSystem.getMixerInfo()) {
+				Mixer mixer = AudioSystem.getMixer(info);
+				if (info.getName().equals(microphone) && mixer.isLineSupported(LINE)) return (TargetDataLine) mixer.getLine(LINE);
+			}
+		}
+		return (TargetDataLine) AudioSystem.getLine(LINE);
+	}
+
+	/** By name. Asks the system: not at every frame. */
+	public static List<String> microphones() {
+		List<String> all = new ArrayList<>();
+		if (Speaker.TEST) return all;
+		for (Mixer.Info info : AudioSystem.getMixerInfo()) if (AudioSystem.getMixer(info).isLineSupported(LINE)) all.add(info.getName());
+		return all;
+	}
+
+	private static float loudness(byte[] buffer, int length) {
+		double sum = 0;
+		for (int i = 0; i + 1 < length; i += 2) {
+			int sample = (short) (buffer[i + 1] << 8 | buffer[i] & 0xFF);
+			sum += (double) sample * sample;
+		}
+		return (float) Math.min(1, 6 * Math.sqrt(sum / Math.max(1, length / 2)) / 32768);
+	}
+
+	/** Opens the microphone for the settings screen, whatever is worn; to be turned off when it closes. */
+	public static void test(boolean on) {
+		testing = on;
+		failed = false;
+	}
+
+	public static boolean testing() {
+		return testing;
+	}
+
+	public static boolean open() {
+		return session != null && session.open;
+	}
+
+	public static float level() {
+		return session == null ? 0 : session.level;
+	}
+
+	/** During a test: the last thing understood. */
+	public static String heard() {
+		return session == null ? "" : session.heard;
+	}
+
+	public static boolean failed() {
+		return failed;
+	}
+
+	public static boolean impossible() {
+		return impossible;
+	}
+
+	public static boolean loading() {
+		return loading;
+	}
+
+	/** What the assistant answers to, as the microphone writes it. */
+	public static List<String> names() {
+		return names;
+	}
+
+	public static void close() {
+		testing = false;
+		if (session != null) session.stopped = true;
+		session = null;
+	}
+}

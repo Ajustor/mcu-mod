@@ -56,6 +56,12 @@ public class GearScreen extends AbstractContainerScreen<GearMenu> {
 			onClose();
 			minecraft.setScreenAndShow(new SkillScreen());
 		}));
+		Component settings = Component.translatable("screen.mcu.settings_button");
+		int wide = font.width(settings) + 12;
+		addRenderableWidget(new Sheet.Press(leftPos + imageWidth - wide, topPos + imageHeight + 3, wide, 14, settings, 0, button -> {
+			onClose();
+			minecraft.setScreenAndShow(new AssistantScreen(null));
+		}));
 	}
 
 	@Override

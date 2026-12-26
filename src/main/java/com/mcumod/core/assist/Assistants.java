@@ -30,7 +30,8 @@ public final class Assistants {
 		return player.getItemBySlot(EquipmentSlot.HEAD).is(SMART_GLASSES) || Gear.get(player, GearSlot.FACE).is(SMART_GLASSES);
 	}
 
+	/** Either one, for somebody who is there at all. */
 	public static boolean available(Player player) {
-		return helmetClosed(player) || glasses(player);
+		return player.isAlive() && !player.isSpectator() && (helmetClosed(player) || glasses(player));
 	}
 }

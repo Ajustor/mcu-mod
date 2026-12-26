@@ -1,13 +1,19 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -38,6 +44,26 @@ public final class SuitCall extends PlayerAbility {
 
 	public static final AbilityId ID = AbilityId.mcu("suit_call");
 
+	/** Asked for in words rather than with the key: that suit, or whichever comes if null; or off with the one being worn. */
+	private record Wish(SuitDefinition suit, boolean off) {
+	}
+
+	/** Only while {@link #ask} runs, on the server thread. */
+	private static Wish wish;
+
+	/**
+	 * The same as the key, with the same rules, cost and delay, but only one way: {@code off} never puts one on, and the other
+	 * way round.
+	 */
+	public static CastResult ask(ServerPlayer player, SuitDefinition suit, boolean off) {
+		wish = new Wish(suit, off);
+		try {
+			return McuCore.PIPELINE.cast(ID, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.SLOT_5, AbilitySource.INNATE, 1));
+		} finally {
+			wish = null;
+		}
+	}
+
 	public SuitCall() {
 		super(ID, IronManAbilities.PATH, new AbilityCost(ResourceType.ARC_ENERGY, 60f, 0f, 60));
 	}
@@ -51,7 +77,8 @@ public final class SuitCall extends PlayerAbility {
 		return stack.getItem() instanceof MarkSuitPieceItem item && item.suit() == suit && item.piece() == piece;
 	}
 
-	private static boolean wears(Player player, SuitDefinition suit) {
+	/** Any piece of it. */
+	public static boolean wears(Player player, SuitDefinition suit) {
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (isPiece(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)), suit, piece)) return true;
 		}
@@ -72,6 +99,17 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+		boolean off = wish != null && wish.off;
+		if (off && wears(player, Phase2Suits.MARK_42)) {
+			if (!ModularSuit.coming(player).isEmpty()) return false;
+			ModularSuit.sendAllOff(player);
+			return true;
+		}
+		if (off && wears(player, Phase3Suits.MARK_50) && NanoSuit.isMissing(player)) {
+			for (SuitPart part : NanoSuit.worn(player)) NanoSuit.toggle(player, part.ordinal());
+			return true;
+		}
+		if (wish != null && wish.suit != null && !off) return named(player, level, wish.suit);
 		if (Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) && !player.isShiftKeyDown() && !MirrorDimension.isMirror(level)) {
 			if (SuitCarrier.isDelivering(player) || !canStepOut(player)) return false;
 			SuitSentry.stepOut(level, player);
@@ -96,7 +134,7 @@ public final class SuitCall extends PlayerAbility {
 			return true;
 		}
 		SuitDefinition standing = walkIn(player);
-		if (standing == Phase2Suits.MARK_43) {
+		if (standing == Phase2Suits.MARK_43 && !off) {
 			// Loaded, it sends the Hulkbuster; empty, it takes back the one left standing.
 			boolean waiting = SuitSentry.hulkbusterOf(player) != null;
 			ItemStack beacon = player.isShiftKeyDown() ? SuitCarrierItem.find(player, s -> s.is(Phase2Items.VERONICA_BEACON) && SuitCarrierItem.isLoaded(s) != waiting) : player.getMainHandItem();
@@ -108,6 +146,7 @@ public final class SuitCall extends PlayerAbility {
 			SuitSentry.stepOut(level, player);
 			return true;
 		}
+		if (off) return false;
 		ItemStack carrier = SuitCarrierItem.find(player, s -> SuitCarrierItem.isLoaded(s) && !s.is(Phase2Items.VERONICA_BEACON));
 		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		if (ModularSuit.callAll(player)) return true;
@@ -126,5 +165,33 @@ public final class SuitCall extends PlayerAbility {
 		if (!empty.isEmpty()) return SuitCarrierItem.toggle(player, empty);
 		player.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
 		return false;
+	}
+
+	/** That suit and no other, wherever it answers from. */
+	private static boolean named(ServerPlayer player, ServerLevel level, SuitDefinition suit) {
+		ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s));
+		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
+		if (suit == Phase2Suits.MARK_42 && ModularSuit.callAll(player)) return true;
+		SuitSentry sentry = standing(player, level, suit);
+		if (sentry == null) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
+			return false;
+		}
+		if (sentry.isBusy()) return false;
+		if (sentry.isRemote()) sentry.flyBack(level, player);
+		else sentry.summon();
+		return true;
+	}
+
+	/** The nearest one of that suit standing guard within call, or null. */
+	private static SuitSentry standing(ServerPlayer player, ServerLevel level, SuitDefinition suit) {
+		return level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player) && !s.isHulkbuster()
+				&& s.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+	}
+
+	/** Whether that suit would answer from where it is: its carrier on oneself, its pieces, or itself on guard. */
+	public static boolean answers(ServerPlayer player, SuitDefinition suit) {
+		return !SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s)).isEmpty()
+				|| suit == Phase2Suits.MARK_42 && !ModularSuit.near(player).isEmpty() || standing(player, player.level(), suit) != null;
 	}
 }

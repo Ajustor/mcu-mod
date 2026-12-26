@@ -1,0 +1,107 @@
+package com.mcumod.client.datagen;
+
+import com.mcumod.assistant.Line;
+
+/** The words of the assistants: each has its own for every {@link Line}. JARVIS is a dry butler, FRIDAY a brisk colleague, EDITH a machine of few words, KAREN a friend. */
+final class AssistantTexts {
+
+	private AssistantTexts() {
+	}
+
+	private static void line(Line line, String... words) {
+		String[] who = {"jarvis", "friday", "edith", "karen"};
+		if (words.length != 8) throw new IllegalStateException("Four assistants, two languages: " + line);
+		for (int i = 0; i < 4; i++) McuTranslations.add("assistant.mcu." + who[i] + "." + line.id(), words[2 * i], words[2 * i + 1]);
+	}
+
+	static void add() {
+		line(Line.HELLO, "Yes, sir?", "Oui, monsieur ?", "Right here, boss.", "Je suis là, patron.", "EDITH online.", "EDITH, en ligne.", "Hello! What can I do for you?", "Bonjour ! Que puis-je faire pour vous ?");
+		line(Line.UNKNOWN, "I am afraid that one escapes me, sir.", "Je crains de ne pas saisir, monsieur.", "Didn't catch that, boss.", "Pas compris, patron.", "Order not recognised.", "Ordre non reconnu.", "Sorry, I did not get that. Could you say it another way?", "Pardon, je n'ai pas compris. Pouvez-vous le dire autrement ?");
+		line(Line.HELP, "At your service, sir. For instance: %s", "À votre service, monsieur. Par exemple : %s", "Try one of these, boss: %s", "Essayez l'un de ceux-ci, patron : %s", "Available orders: %s", "Ordres disponibles : %s", "I can do lots of things! Try: %s", "Je sais faire plein de choses ! Essayez : %s");
+		line(Line.SILENT, "I shall stop listening, sir. The settings will bring me back.", "Je cesse d'écouter, monsieur. Les réglages me rappelleront.", "Going quiet, boss. Turn me back on in the settings.", "Je me tais, patron. Réactivez-moi dans les réglages.", "Microphone closed. Reopen it in the settings.", "Micro coupé. À rouvrir dans les réglages.", "All right, I stop listening. I will be in the settings if you miss me!", "D'accord, je n'écoute plus. Je serai dans les réglages si je vous manque !");
+		line(Line.LOW_ENERGY, "Power is down to %s%%, sir. May I suggest moderation?", "L'énergie est tombée à %s %%, monsieur. Puis-je suggérer un peu de retenue ?", "Boss, we're at %s%% power.", "Patron, plus que %s %% d'énergie.", "Warning. Power at %s%%.", "Alerte. Énergie à %s %%.", "Careful, only %s%% power left!", "Attention, il ne reste que %s %% d'énergie !");
+		line(Line.LOW_ARMOR, "Sir, the %s will not take much more: %s%%.", "Monsieur, une pièce ne tiendra plus longtemps : %s, à %s %%.", "Your %s is about to give, boss: %s%%.", "Ça va lâcher, patron : %s, à %s %%.", "Warning. Critical damage: %s, %s%%.", "Alerte. Dégâts critiques : %s, %s %%.", "Your %s is badly damaged, %s%%. Please be careful!", "Votre armure souffre : %s, à %s %%. Prudence !");
+		line(Line.LOW_OXYGEN, "I would not linger, sir: %s%% of oxygen.", "Je ne m'attarderais pas, monsieur : %s %% d'oxygène.", "Air's running out, boss: %s%%.", "L'air va manquer, patron : %s %%.", "Warning. Oxygen at %s%%.", "Alerte. Oxygène à %s %%.", "You need air soon, only %s%% left!", "Il vous faut de l'air, plus que %s %% !");
+
+		line(Line.ALREADY, "That is already the case, sir.", "C'est déjà le cas, monsieur.", "Already done, boss.", "C'est déjà fait, patron.", "No change required.", "Aucun changement nécessaire.", "It already is!", "C'est déjà fait !");
+		line(Line.CANNOT, "Your present equipment does not allow it, sir.", "Votre équipement actuel ne le permet pas, monsieur.", "Can't, boss. Wrong gear.", "Impossible, patron. Pas avec cet équipement.", "Required equipment missing.", "Équipement requis absent.", "You do not have what it takes on you.", "Vous n'avez pas ce qu'il faut sur vous.");
+		line(Line.REFUSED, "Not at this moment, sir.", "Pas en ce moment, monsieur.", "No can do right now, boss.", "Pas maintenant, patron.", "Unable to comply.", "Exécution impossible.", "Not just now, sorry.", "Pas tout de suite, désolée.");
+		line(Line.LOCKED, "You have yet to learn that, sir.", "Il vous reste à l'apprendre, monsieur.", "You haven't unlocked that yet, boss.", "Pas encore appris, patron.", "Skill not acquired.", "Compétence non acquise.", "You still have to learn this one!", "Il faut d'abord apprendre cette compétence !");
+		line(Line.NO_ENERGY, "The reactor cannot spare the energy, sir.", "Le réacteur n'en a plus la force, monsieur.", "Not enough juice, boss.", "Pas assez de jus, patron.", "Insufficient power.", "Énergie insuffisante.", "There is not enough power for that.", "Il n'y a pas assez d'énergie pour cela.");
+		line(Line.OVERHEATED, "The suit must cool down first, sir.", "L'armure doit d'abord refroidir, monsieur.", "We're running too hot, boss.", "On chauffe trop, patron.", "Overheating. Order refused.", "Surchauffe. Ordre refusé.", "It is much too hot, let it cool down.", "C'est bien trop chaud, laissez-la refroidir.");
+		line(Line.COOLING, "A moment longer, sir.", "Encore un instant, monsieur.", "Give it a second, boss.", "Une seconde, patron.", "System recharging.", "Système en recharge.", "Almost ready, just a moment.", "Presque prêt, un petit instant.");
+
+		line(Line.SUIT_COMING, "%s is on its way, sir.", "%s arrive, monsieur.", "%s inbound, boss.", "%s en approche, patron.", "%s deployed.", "%s : déploiement.", "Here comes %s!", "Et voici : %s !");
+		line(Line.SUIT_LEAVING, "%s will see itself out, sir.", "%s prend congé, monsieur.", "%s off, boss.", "%s : c'est retiré, patron.", "%s released.", "%s : retrait.", "Taking %s off. You did well!", "%s : je vous l'enlève. Beau travail !");
+		line(Line.SUIT_NONE, "%s does not answer from here, sir.", "%s ne répond pas d'ici, monsieur.", "No sign of %s around, boss.", "%s ne répond pas, patron.", "%s out of reach.", "%s hors de portée.", "I cannot find %s around here.", "Je ne trouve rien par ici : %s ne répond pas.");
+		line(Line.SUIT_STATION, "%s needs the armour gantry, sir.", "%s : il faut la station d'enfilage, monsieur.", "%s only goes through the gantry, boss.", "%s : à la station d'enfilage, patron.", "%s: armour gantry required.", "%s : station d'enfilage requise.", "%s has to go through the gantry.", "%s : il faut passer par la station d'enfilage.");
+		line(Line.SUIT_UNKNOWN, "%s does not exist, sir. Yet.", "%s n'existe pas, monsieur. Pas encore.", "Never heard of %s, boss.", "%s ? Inconnue au bataillon, patron.", "%s: no such suit.", "%s : armure inconnue.", "I do not know %s. A new project?", "Je ne connais pas : %s. Un nouveau projet ?");
+		line(Line.SUIT_FIRST, "You would have to leave %s first, sir.", "Il faudrait d'abord quitter ceci, monsieur : %s.", "Get out of %s first, boss.", "Quittez d'abord ceci, patron : %s.", "Remove %s first.", "À retirer d'abord : %s.", "You are still wearing %s!", "Vous portez encore ceci : %s !");
+
+		line(Line.FLYING, "Thrusters engaged, sir.", "Propulseurs enclenchés, monsieur.", "Up we go, boss.", "On monte, patron.", "Flight engaged.", "Vol engagé.", "Off we go!", "C'est parti !");
+		line(Line.LANDING, "Thrusters off, sir. Mind the ground.", "Propulseurs coupés, monsieur. Attention au sol.", "Thrusters off, boss.", "Propulseurs coupés, patron.", "Flight disengaged.", "Vol désengagé.", "Back to the ground we go.", "On redescend.");
+		line(Line.ENERGY, "Energy at %s%%, sir.", "Énergie à %s %%, monsieur.", "Power's at %s%%, boss.", "Énergie à %s %%, patron.", "Power: %s%%.", "Énergie : %s %%.", "You have %s%% power.", "Vous avez %s %% d'énergie.");
+		line(Line.ARMOR, "The armour holds at %s%%.", "L'armure tient à %s %%.", "Armour's at %s%%.", "Armure à %s %%.", "Integrity: %s%%.", "Intégrité : %s %%.", "Your suit is at %s%%.", "Votre armure est à %s %%.");
+		line(Line.ARMOR_NONE, "You are not wearing one, sir.", "Vous n'en portez pas, monsieur.", "No suit on, boss.", "Pas d'armure, patron.", "No suit detected.", "Aucune armure détectée.", "You have no suit on.", "Vous ne portez pas d'armure.");
+		line(Line.OXYGEN, "Oxygen at %s%%.", "Oxygène à %s %%.", "Air's at %s%%.", "Oxygène à %s %%.", "Oxygen: %s%%.", "Oxygène : %s %%.", "You have %s%% oxygen.", "Vous avez %s %% d'oxygène.");
+		line(Line.OXYGEN_NONE, "No bottle connected, sir; the air here will do.", "Aucune bouteille branchée, monsieur ; l'air d'ici suffira.", "No tank on, boss, but the air's fine.", "Pas de bouteille, patron, mais l'air est bon.", "No tank. Atmosphere breathable.", "Aucune bouteille. Air respirable.", "No bottle, but you can breathe here.", "Pas de bouteille, mais on respire bien ici.");
+		line(Line.HEALTH, "As for yourself, %s%%.", "Quant à vous, %s %%.", "And you're at %s%%.", "Et vous, %s %%.", "Vital signs: %s%%.", "Signes vitaux : %s %%.", "And you are at %s%%.", "Et vous, vous êtes à %s %%.");
+		line(Line.POSITION, "We are at %s, %s, %s, sir. %s.", "Nous sommes en %s, %s, %s, monsieur. %s.", "%s, %s, %s, boss. %s.", "%s, %s, %s, patron. %s.", "Position: %s, %s, %s. %s.", "Position : %s, %s, %s. %s.", "You are at %s, %s, %s. %s.", "Vous êtes en %s, %s, %s. %s.");
+		line(Line.TARGET, "%s, sir. Health %s out of %s, armour %s, at %s metres.", "%s, monsieur. Vie : %s sur %s, armure %s, à %s mètres.", "%s, boss: %s out of %s, armour %s, %s metres out.", "%s, patron : %s sur %s, armure %s, à %s mètres.", "Target: %s. Health %s/%s. Armour %s. Range %s m.", "Cible : %s. Vie %s/%s. Armure %s. Distance %s m.", "That is %s: health %s out of %s, armour %s, %s metres away.", "Voici : %s. Vie %s sur %s, armure %s, à %s mètres.");
+		line(Line.DANGER, "It does not seem well disposed.", "Ses intentions me paraissent douteuses.", "And it's trouble.", "Et ça cherche les ennuis.", "Threat confirmed.", "Menace confirmée.", "Watch out, it is dangerous!", "Attention, c'est dangereux !");
+		line(Line.TARGET_BLOCK, "%s, sir, at %s metres.", "%s, monsieur, à %s mètres.", "Just %s, boss, %s metres out.", "Rien que ceci, patron : %s, à %s mètres.", "Material: %s. Range %s m.", "Matière : %s. Distance %s m.", "That is %s, %s metres away.", "C'est ceci : %s, à %s mètres.");
+		line(Line.TARGET_NONE, "Nothing but thin air, sir.", "Rien que de l'air, monsieur.", "Nothing there, boss.", "Rien là-bas, patron.", "No target.", "Aucune cible.", "I do not see anything there.", "Je ne vois rien par là.");
+		line(Line.REMOTE_OUT, "The suit is yours from afar, sir.", "L'armure est à vous, à distance, monsieur.", "Remote link's up, boss.", "Liaison établie, patron.", "Remote control engaged.", "Pilotage à distance engagé.", "It can walk on its own now!", "Elle marche toute seule, maintenant !");
+		line(Line.REMOTE_ORDER, "The suit is seeing to it, sir.", "L'armure s'en charge, monsieur.", "It's on it, boss.", "Elle s'en occupe, patron.", "Order relayed.", "Ordre transmis.", "It is on its way!", "Elle y va !");
+		line(Line.HELMET_OPEN, "Some fresh air, sir.", "Un peu d'air frais, monsieur.", "Helmet open, boss.", "Casque ouvert, patron.", "Helmet open.", "Casque ouvert.", "There you are!", "Vous revoilà !");
+		line(Line.HELMET_CLOSED, "Helmet sealed, sir.", "Casque fermé, monsieur.", "Buttoned up, boss.", "Casque fermé, patron.", "Helmet closed.", "Casque fermé.", "All closed, you are safe.", "C'est fermé, vous voilà à l'abri.");
+
+		McuTranslations.add("assistant.mcu.the_suit", "Your suit", "Votre armure");
+		McuTranslations.add("assistant.mcu.piece.helmet", "helmet", "casque");
+		McuTranslations.add("assistant.mcu.piece.chest", "chestplate", "plastron");
+		McuTranslations.add("assistant.mcu.piece.legs", "leggings", "jambières");
+		McuTranslations.add("assistant.mcu.piece.boots", "boots", "bottes");
+		McuTranslations.add("dimension.mcu.mcu.space", "Space", "Espace");
+		McuTranslations.add("dimension.mcu.mcu.mirror_world", "Mirror Dimension", "Dimension Miroir");
+
+		McuTranslations.add("message.mcu.assistant_away", "Nobody to talk to: wear a closed suit helmet, or smart glasses", "Personne à qui parler : il faut un casque d'armure fermé, ou des lunettes connectées");
+		McuTranslations.add("message.mcu.assistant_no_answer", "This server has no assistant", "Ce serveur n'a pas d'assistant");
+
+		McuTranslations.add("screen.mcu.settings", "Settings", "Réglages");
+		McuTranslations.add("screen.mcu.settings_button", "Assistant and settings", "Assistant et réglages");
+		McuTranslations.add("settings.mcu.assistant", "Assistant", "Assistant");
+		McuTranslations.add("settings.mcu.name", "Name", "Nom");
+		McuTranslations.add("settings.mcu.name_try", "Test", "Tester");
+		McuTranslations.add("settings.mcu.name_use", "Use “%s”", "Prendre « %s »");
+		McuTranslations.add("settings.mcu.name_known", "“%s” can be recognised", "« %s » peut être reconnu");
+		McuTranslations.add("settings.mcu.name_unknown", "“%s” is not in the dictionary. Close to it: %s", "« %s » n'est pas dans le dictionnaire. Le plus proche : %s");
+		McuTranslations.add("settings.mcu.name_hopeless", "“%s” is not in the dictionary, nor anything close", "« %s » n'est pas dans le dictionnaire, ni rien de proche");
+		McuTranslations.add("settings.mcu.name_no_model", "Get the listening model first to test a name", "Pour tester un nom, téléchargez d'abord le modèle d'écoute");
+		McuTranslations.add("settings.mcu.name_heard_as", "Answers to “%s”, listened for as “%s”", "Répond à « %s », écouté comme « %s »");
+		McuTranslations.add("settings.mcu.voice", "Voice", "Voix");
+		McuTranslations.add("settings.mcu.voice_auto", "Automatic", "Automatique");
+		McuTranslations.add("settings.mcu.voice_off", "None, written only", "Aucune, à l'écrit");
+		McuTranslations.add("settings.mcu.voice_none", "None installed", "Aucune installée");
+		McuTranslations.add("settings.mcu.voice_try", "Try", "Essayer");
+		McuTranslations.add("settings.mcu.volume", "Volume", "Volume");
+		McuTranslations.add("settings.mcu.language", "Mod language", "Langue du mod");
+		McuTranslations.add("settings.mcu.language_game", "Same as the game", "Celle du jeu");
+		McuTranslations.add("settings.mcu.listening", "Listening", "Écoute");
+		McuTranslations.add("settings.mcu.listening_on", "On", "Activée");
+		McuTranslations.add("settings.mcu.listening_off", "Off", "Coupée");
+		McuTranslations.add("settings.mcu.listening_get", "Get the model (%s MB)", "Télécharger le modèle (%s Mo)");
+		McuTranslations.add("settings.mcu.listening_getting", "Downloading: %s%%", "Téléchargement : %s %%");
+		McuTranslations.add("settings.mcu.listening_loading", "Loading the model...", "Chargement du modèle...");
+		McuTranslations.add("settings.mcu.listening_failed", "Download failed. Try again", "Échec. Réessayer");
+		McuTranslations.add("settings.mcu.listening_impossible", "Not available on this computer", "Indisponible sur cet ordinateur");
+		McuTranslations.add("settings.mcu.microphone", "Microphone", "Micro");
+		McuTranslations.add("settings.mcu.microphone_default", "System default", "Celui du système");
+		McuTranslations.add("settings.mcu.microphone_none", "No microphone", "Aucun micro");
+		McuTranslations.add("settings.mcu.microphone_try", "Test", "Tester");
+		McuTranslations.add("settings.mcu.microphone_stop", "Stop", "Arrêter");
+		McuTranslations.add("settings.mcu.microphone_error", "This microphone does not open", "Ce micro ne s'ouvre pas");
+		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
+		McuTranslations.add("settings.mcu.privacy", "The microphone is only open with a closed suit helmet or smart glasses on, or during the test here. What you say stays on this computer.",
+				"Le micro n'est ouvert que casque d'armure fermé ou lunettes connectées sur le nez, ou pendant le test ici. Ce que vous dites reste sur cet ordinateur.");
+	}
+}

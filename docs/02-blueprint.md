@@ -342,6 +342,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Affichage du casque** (`client/hud/HelmetHud`, scène `helmet`) : `core/assist/Assistants` dit qui a un casque motorisé fermé ou les lunettes (étiquette `mcu:smart_glasses`) ; les jauges d'énergie et de chaleur en dépendent. Menaces, cible et autonomie sont calculées côté client une fois par tick ; les autres armures viennent du serveur (`SuitReport`, toutes les 2 s, 48 blocs, rien n'est chargé pour cela). Zones de l'écran : en haut à gauche l'affichage du casque, en haut au centre alertes et boss, à gauche au milieu les missions, en bas au centre les sous-titres de JARVIS, à droite les capacités.
 
+**Assistants** (`assistant` des deux côtés, `client/assistant`, scène `jarvis`) : une phrase, tapée (`/jarvis`) ou entendue, devient un `Order` (`Understanding`, pur et testé) ; `OrderPayload` ne porte que ce souhait, et `Orders` décide sur le serveur par le même pipeline que les touches. Réponses : `ReplyPayload`, des `Line` traduites pour chacun des quatre assistants.
+- **Écoute** (`voice/Listener`) : Vosk, embarqué dans le jar, sur un fil à part ; micro coupé par défaut, ouvert seulement si l'assistant est là. Modèle téléchargé à la demande dans `mcu/voice`, empreinte SHA-256 fixée (`ListeningModel`). Rien d'autre ne passe par le réseau.
+- **Voix** (`voice/Speaker`) : celles du système (PowerShell gardé ouvert sous Windows, `say`, `espeak-ng`), jouées par OpenAL. L'écoute s'arrête pendant qu'il parle.
+- **Tests** : ni micro ni son dans un client de test. `MCU_VOICE_MODELS` désigne un dossier de modèles pour vérifier la bibliothèque.
+- **À brancher plus tard** : `AssistantClient.conversation`, pour répondre à ce qui n'est pas un ordre.
+
 **Moteur Arc** (`compat/create`, seulement si Create est là) : `ArcMotorBlock` et son entité prolongent les classes cinétiques de Create ; `McuMod` et `McuModClient` ne les chargent qu'après `isModLoaded("create")`. Recette et butin ont une condition de chargement ; modèles et textures : `tools/gen_arc_motor.py`, qui y branche les réacteurs de `tools/gen_reactors.py`. État `reactor` (0 vide, puis l'ordre d'`ArcReactor`) et `lit` (il tourne).
 
 **Mark 50** (`NanoSuit`)

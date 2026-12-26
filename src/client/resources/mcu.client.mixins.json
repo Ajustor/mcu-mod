@@ -31,7 +31,8 @@
 		"ClientPacketListenerMixin",
 		"LevelLoadingScreenMixin",
 		"SkyRendererMixin",
-		"SkyRenderStateMixin"
+		"SkyRenderStateMixin",
+		"ClientLanguageMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

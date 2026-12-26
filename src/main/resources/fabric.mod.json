@@ -17,6 +17,9 @@
 		"client": [
 			"com.mcumod.client.McuModClient"
 		],
+		"modmenu": [
+			"com.mcumod.client.compat.modmenu.ModMenuEntry"
+		],
 		"fabric-datagen": [
 			"com.mcumod.client.datagen.McuDataGenerator"
 		]

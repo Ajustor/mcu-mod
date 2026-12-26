@@ -250,7 +250,7 @@ public final class HelmetHud {
 		float health = Mth.clamp(who.getHealth() / who.getMaxHealth(), 0, 1);
 		String life = Mth.ceil(who.getHealth()) + " / " + Mth.ceil(who.getMaxHealth());
 		int w = Math.max(50, Math.max(font.width(name), font.width(life)));
-		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + AROUND + 8; // under the marks around the crosshair
+		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - AROUND - 32; // over the marks around the crosshair: the assistant speaks underneath
 		g.fill(x - 3, y - 3, x + w + 3, y + 23, BACK);
 		g.text(font, name, x + (w - font.width(name)) / 2, y, who instanceof Enemy ? RED : who instanceof Player ? BLUE : Sheet.WHITE);
 		g.fill(x, y + 10, x + w, y + 12, 0xFF22303E);

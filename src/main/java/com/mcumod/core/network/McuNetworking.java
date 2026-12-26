@@ -1,5 +1,8 @@
 package com.mcumod.core.network;
 
+import com.mcumod.assistant.OrderPayload;
+import com.mcumod.assistant.Orders;
+import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -59,6 +62,8 @@ public final class McuNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(GhostsPayload.TYPE, GhostsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShipCrossingPayload.TYPE, ShipCrossingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZonesPayload.TYPE, ZonesPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(OrderPayload.TYPE, OrderPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ReplyPayload.TYPE, ReplyPayload.CODEC);
 
 		// Fabric runs play payload handlers on the server thread.
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
@@ -100,6 +105,7 @@ public final class McuNetworking {
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
 			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(OrderPayload.TYPE, (payload, context) -> Orders.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(GripPayload.TYPE, (payload, context) -> WallCrawl.ask(context.player(), payload.surface()));
 		ServerPlayNetworking.registerGlobalReceiver(PortalStepPayload.TYPE, (payload, context) ->
 				SlingPortal.stepThrough(context.player(), payload.portal(), payload.to(), payload.yaw(), payload.pitch()));

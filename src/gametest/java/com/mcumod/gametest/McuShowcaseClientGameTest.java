@@ -190,6 +190,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new WalkInScenes(ctx, sp, ground).run("marks".equals(System.getenv("MCU_SHOWCASE")));
 				return;
 			}
+			if ("jarvis".equals(System.getenv("MCU_SHOWCASE"))) {
+				new JarvisScenes(ctx, sp, ground).run();
+				return;
+			}
 			if ("nano".equals(System.getenv("MCU_SHOWCASE"))) {
 				new NanoScenes(ctx, sp, ground).run();
 				return;
