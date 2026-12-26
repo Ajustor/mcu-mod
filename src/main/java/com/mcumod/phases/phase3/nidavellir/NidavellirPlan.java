@@ -177,19 +177,33 @@ public final class NidavellirPlan {
 		return Mat.AIR;
 	}
 
-	/** Frozen rocks drifting out there, some with Uru in them. */
-	private static Mat rock(int x, int y, int z) {
-		int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
-		if (hash(cx, cz, 30) < 0.4) return Mat.AIR;
+	/** One of the frozen rocks drifting out there: its middle, and how far it may reach from there. */
+	public record Boulder(double x, double y, double z, double radius) {
+	}
+
+	/** A square of that many blocks holds one at most. */
+	public static final int BOULDER_CELL = CELL;
+
+	/** The rock of that cell, or null. */
+	public static Boulder boulder(int cx, int cz) {
+		if (hash(cx, cz, 30) < 0.4) return null;
 		double radius = 5 + 13 * Math.pow(hash(cx, cz, 31), 1.7), room = CELL / 2.0 - radius - 4;
 		double mx = cx * CELL + CELL / 2.0 + (hash(cx, cz, 32) * 2 - 1) * room, mz = cz * CELL + CELL / 2.0 + (hash(cx, cz, 33) * 2 - 1) * room;
-		double my = 60 + 130 * hash(cx, cz, 34);
-		if (Math.hypot(mx, mz) < REACH + radius + 4) return Mat.AIR;
-		double dx = x - mx, dy = (y - my) * 1.3, dz = z - mz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-		if (d > radius) return Mat.AIR;
-		double edge = radius * (0.7 + 0.3 * noise(x / 4.0 + y / 5.0, z / 4.0 - y / 5.0, 35));
+		return Math.hypot(mx, mz) < REACH + radius + 4 ? null : new Boulder(mx, 60 + 130 * hash(cx, cz, 34), mz, radius);
+	}
+
+	private static Mat rock(int x, int y, int z) {
+		Boulder rock = boulder(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL));
+		return rock == null ? Mat.AIR : within(rock, x, y, z);
+	}
+
+	/** Some have Uru in them. */
+	public static Mat within(Boulder rock, int x, int y, int z) {
+		double dx = x - rock.x, dy = (y - rock.y) * 1.3, dz = z - rock.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (d > rock.radius) return Mat.AIR;
+		double edge = rock.radius * (0.7 + 0.3 * noise(x / 4.0 + y / 5.0, z / 4.0 - y / 5.0, 35));
 		if (d > edge) return Mat.AIR;
-		if (y > my && d > edge - 1.5) return Mat.ICE;
+		if (y > rock.y && d > edge - 1.5) return Mat.ICE;
 		return hash(Math.floorDiv(x, 2) * 131 + Math.floorDiv(y, 2), Math.floorDiv(z, 2), 38) < 0.006 ? Mat.URU : Mat.ROCK;
 	}
 

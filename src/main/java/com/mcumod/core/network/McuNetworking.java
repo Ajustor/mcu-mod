@@ -14,6 +14,8 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase3.space.Benatar;
+import com.mcumod.phases.phase3.space.ShipCrossingPayload;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.KeyAssignment;
@@ -52,12 +54,17 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(GripPayload.TYPE, GripPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CastEventPayload.TYPE, CastEventPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GhostsPayload.TYPE, GhostsPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShipCrossingPayload.TYPE, ShipCrossingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZonesPayload.TYPE, ZonesPayload.CODEC);
 
 		// Fabric runs play payload handlers on the server thread.
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
+			if (Benatar.carries(player)) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.ship_powers"));
+				return;
+			}
 			ServerPlayerCaster caster = new ServerPlayerCaster(player);
 			CastResult result = McuCore.PIPELINE.castSlot(caster, payload.slot());
 			if (result == CastResult.UNKNOWN_ABILITY && caster.assigned(payload.slot()).isPresent()) {

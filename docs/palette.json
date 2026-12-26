@@ -56,6 +56,9 @@
     "red": "#6E0F19",
     "silver": "#B4B9BF"
   },
+  "mark39": {"white": "#E4E7EB", "black": "#23262C", "silver": "#AEB5BE"},
+  "space_suit": {"orange": "#C9552B", "dark": "#262B36", "metal": "#A9B0B8", "glass": "#1B3550", "bottle": "#D8DDE3"},
+  "space_mask": {"red": "#8E2B30", "metal": "#6F7780", "dark": "#1C1E24"},
   "mark46": {"red": "#8E1B22", "gold": "#B8954F", "silver": "#A9AFB7"},
   "mark50": {"red": "#8F1420", "gold": "#C2923A", "silver": "#8E959E"},
   "mark47": {"red": "#A3222B", "gold": "#BE9742", "silver": "#B9BEC6"},

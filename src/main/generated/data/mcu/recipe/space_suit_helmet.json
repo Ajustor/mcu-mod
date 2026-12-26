@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "O": "minecraft:orange_dye",
+    "P": "minecraft:leather_helmet",
+    "S": "minecraft:slime_ball",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "OTO",
+    "SPS",
+    " G "
+  ],
+  "result": {
+    "id": "mcu:space_suit_helmet"
+  }
+}

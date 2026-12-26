@@ -382,22 +382,48 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Gardien** (`Role.KEEPER`) : au pied du sentier, il explique et ouvre le choix de destinations.
 - Textures, ciel et données du monde : `tools/gen_vormir.py`.
 
+**Benatar** (`phases/phase3/space`, scène `ship`)
+- **Vol** : `ShipFlight` (règles pures, testées) ; c'est le jeu du pilote qui déplace le vaisseau, comme une barque. Sans pilote, le serveur le pose doucement.
+- **Places** : le premier joueur pilote, puis trois passagers ; les animaux apprivoisés debout à 6 blocs montent avec leur maître et laissent leur place aux joueurs. Trop grand (Hulk, géant, Hulkbuster) : refusé. Assis, aucun pouvoir ne se déclenche.
+- **Boîte** : celle de la cabine seulement (4 blocs) ; le jeu ne retrouve pas bien les entités plus larges. Ailes et nez traversent les murs.
+- **Coque** : 300 points, 60 par lingot de titane. À zéro il redevient une épave, jamais perdue ; réparation : 16 titane, 4 palladium, 1 réacteur Arc. En créatif, accroupi + coup le retire.
+- **Épave** : structure `benatar_wreck`. Modèle, textures et aperçu : `tools/gen_benatar.py` (`--preview`).
+
+**Espace** (`phases/phase3/space`, scènes `space` et `voyage`)
+- **Monde** : `mcu:space`, vide, écrit à la main dans `data/mcu` (dimension, type, biome). Le passage n'a ni écran ni coupure.
+- **Une seule image** : `Orbit` (règles pures, testées) traduit l'altitude sur Terre en distance à la planète. Les deux mondes dessinent alors la même Terre, avec le même shader (`core/space`) : `SpaceView` en fait le ciel de l'espace, et sur Terre un voile posé sur le sol, de y 340 à 440. On change de monde à y 700.
+- **Passage** : le monde d'arrivée est envoyé d'avance (`PortalWorlds.alsoShow`) ; le serveur attend que tous à bord l'aient reçu. Le vaisseau garde son numéro d'entité. Le client met un vaisseau provisoire (`ShipCrossing`) jusqu'à ce que le serveur dise qui est à bord.
+- **Retour** : à l'endroit d'où l'on est parti. Le voile reste tant que le sol n'est pas prêt.
+- **Serveur** : le jeu refuse un véhicule qui fait plus de 10 blocs entre deux pas du serveur ; `ShipSpeedMixin` en laisse 64 au Benatar.
+- **Autres mods** : Voxy garde son moteur de côté pendant le séjour (`VoxyBridge.crossing`) et n'enregistre rien de l'espace ; Diorama écrit sa carte sans arrêter le jeu ; Living Horizons se tait sous le voile (`mixin/horizons`).
+
 **Villageois** (`village/McuVillagers`, scène `villagers`)
 - Trois métiers, chacun avec son bloc : `mystic_master` (pupitre de Kamar-Taj), `stark_engineer` (établi Stark), `wakandan_trader` (étal wakandais).
 - Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
 - `SanctumFeature` y installe un maître et son pupitre.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les sept ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
+**Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan`)
+- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir se rejoint à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place ; de Titan on fait seulement le tour.
+- **Saut** : pilote, touche de sprint maintenue vers une planète à plus de 1100 blocs ; on ressort à 560 blocs d'elle, dans le même monde.
+- **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
+
+**Le vide** (`Vacuum`, `Oxygen`, scène `vacuum`)
+- **Qui respire** : à bord ; Mark 50 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
+- **Bouteilles** : la réserve de chaque bouteille est un composant (`mcu:oxygen`), celles d'une tenue un autre (`mcu:oxygen_tanks`). S'équipent en les utilisant, ou par clic droit sur la tenue dans l'inventaire.
+- **Poids** : presque nul près d'un rocher, nul ailleurs ; saut et accroupi montent et descendent. Le contrôle du vol du serveur est levé là-bas (`ShipSpeedMixin`), et ce qu'on mine reste sur place.
+- **Mark 39** : aucune photo de près ne permet de la copier ; coque blanche, joints noirs et argent attestés, le reste inventé.
+
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les huit ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

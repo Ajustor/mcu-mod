@@ -1,6 +1,10 @@
 package com.mcumod.client.mixin;
 
+import com.mcumod.client.render.AsteroidSky;
 import com.mcumod.client.render.PlanetSky;
+import com.mcumod.client.render.SpaceView;
+import com.mcumod.phases.phase3.nidavellir.Nidavellir;
+import com.mcumod.phases.phase3.space.Space;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.Camera;
@@ -8,6 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,22 +25,33 @@ public class SkyRendererMixin {
 
 	@Unique
 	private Identifier mcu$current;
+	@Unique
+	private Vec3 mcu$space;
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
 	private void mcu$whichWorld(ClientLevel level, float partialTick, Camera camera, SkyRenderState state, CallbackInfo ci) {
 		((PlanetSky.Holder) state).mcu$setSky(PlanetSky.of(level));
+		((PlanetSky.Holder) state).mcu$setSpace(Space.isSpace(level) || Nidavellir.isNidavellir(level) ? SpaceView.from(level, camera.position()) : null);
 	}
 
 	@Inject(method = "render", at = @At("HEAD"))
 	private void mcu$remember(GpuBufferSlice fog, SkyRenderState state, CallbackInfo ci) {
 		mcu$current = ((PlanetSky.Holder) state).mcu$sky();
 		if (mcu$current != null) PlanetSky.prepare(mcu$current);
+		mcu$space = ((PlanetSky.Holder) state).mcu$space();
+		if (mcu$space != null) SpaceView.prepare();
+		if (mcu$space != null) AsteroidSky.prepare(mcu$space);
 	}
 
 	@Inject(method = "renderEndSky", at = @At("HEAD"), cancellable = true)
 	private void mcu$ownSky(RenderPass pass, CallbackInfo ci) {
-		if (mcu$current == null) return;
-		PlanetSky.render(pass, mcu$current);
+		if (mcu$current == null && mcu$space == null) return;
+		if (mcu$current == null) SpaceView.sky(pass, mcu$space);
+		else {
+			PlanetSky.render(pass, mcu$current);
+			if (mcu$space != null) SpaceView.openSky(pass, mcu$space);
+		}
+		if (mcu$space != null) AsteroidSky.render(pass);
 		ci.cancel();
 	}
 }

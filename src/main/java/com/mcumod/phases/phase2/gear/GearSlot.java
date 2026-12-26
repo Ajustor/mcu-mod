@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.gear;
 
 import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -14,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /** Hero equipment slots, on top of the armour ones. The order is the save format: only add at the end. */
 public enum GearSlot {
 
-	NECK, REACTOR, WRISTS, FINGER, BADGE, HANDS, BELT_1, BELT_2, BACK;
+	NECK, REACTOR, WRISTS, FINGER, BADGE, HANDS, BELT_1, BELT_2, BACK, FACE;
 
 	/** Everything that fits; the first one is drawn in the empty slot. */
 	public List<Item> items() {
@@ -28,6 +29,7 @@ public enum GearSlot {
 			case BELT_1 -> List.of(Phase2Items.GRAPPLE_GUN, Phase2Items.MARK_5_CASE, Phase2Items.VERONICA_BEACON, Phase3Items.NANO_HOUSING);
 			case BELT_2 -> List.of(Phase2Items.VERONICA_BEACON, Phase2Items.MARK_5_CASE, Phase2Items.GRAPPLE_GUN, Phase3Items.NANO_HOUSING);
 			case BACK -> List.of(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST));
+			case FACE -> List.of(Phase1Items.piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET));
 		};
 	}
 

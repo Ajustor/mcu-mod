@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
@@ -33,6 +34,9 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
 		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		for (Block block : SpaceBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		builder(BlockTags.NEEDS_IRON_TOOL).add(key(SpaceBlocks.PALLADIUM_ORE));
+		builder(BlockTags.NEEDS_DIAMOND_TOOL).add(key(SpaceBlocks.VIBRANIUM_ORE));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}
 

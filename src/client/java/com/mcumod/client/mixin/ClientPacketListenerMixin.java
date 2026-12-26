@@ -2,16 +2,24 @@ package com.mcumod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mcumod.client.render.portal.ForeignWorlds;
+import com.mcumod.client.render.portal.VoxyBridge;
+import com.mcumod.phases.phase3.space.Benatar;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.client.renderer.extract.LevelExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -45,7 +53,9 @@ public abstract class ClientPacketListenerMixin {
 	@WrapOperation(method = "handleRespawn", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/Minecraft;setLevel(Lnet/minecraft/client/multiplayer/ClientLevel;)V"))
 	private void mcu$keepTerrain(Minecraft minecraft, ClientLevel level, Operation<Void> original) {
-		if (!ForeignWorlds.settle(level)) original.call(minecraft, level);
+		if (ForeignWorlds.settle(level)) return;
+		VoxyBridge.unpark();
+		original.call(minecraft, level);
 	}
 
 	@WrapOperation(method = "handleRespawn", at = @At(value = "INVOKE",
@@ -53,6 +63,31 @@ public abstract class ClientPacketListenerMixin {
 	private void mcu$noWaiting(ClientPacketListener self, LocalPlayer player, ClientLevel level, LevelLoadingScreen.Reason reason,
 			Operation<Void> original) {
 		if (!ForeignWorlds.isSettling()) original.call(self, player, level, reason);
+	}
+
+	/** The ship says what its pilot has to know itself; and again at each change of world would be too much. */
+	@WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/Hud;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
+	private boolean mcu$quietShip(Hud hud, Component message, boolean animated) {
+		return Minecraft.getInstance().player == null || !Benatar.carries(Minecraft.getInstance().player);
+	}
+
+	@Inject(method = "handleSetEntityPassengersPacket", at = @At("TAIL"))
+	private void mcu$aboard(ClientboundSetPassengersPacket packet, CallbackInfo ci) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && player.getVehicle() instanceof Benatar ship && ship.getId() == packet.getVehicle()) ship.confirmed();
+	}
+
+	/** The ship has jumped: the game would only put those aboard back in their seats at the next tick. */
+	@Inject(method = "handleTeleportEntity", at = @At("TAIL"))
+	private void mcu$jumped(ClientboundTeleportEntityPacket packet, CallbackInfo ci) {
+		if (Minecraft.getInstance().level == null || !(Minecraft.getInstance().level.getEntity(packet.id()) instanceof Benatar ship)) return;
+		for (Entity one : ship.getPassengers()) {
+			ship.positionRider(one);
+			one.xo = one.xOld = one.getX();
+			one.yo = one.yOld = one.getY();
+			one.zo = one.zOld = one.getZ();
+		}
 	}
 
 	@Inject(method = "handleRespawn", at = @At("TAIL"))

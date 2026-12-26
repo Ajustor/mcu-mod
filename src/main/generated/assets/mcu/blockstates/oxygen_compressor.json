@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "bottles=0,running=false": {
+      "model": "mcu:block/oxygen_compressor_0"
+    },
+    "bottles=0,running=true": {
+      "model": "mcu:block/oxygen_compressor_0_on"
+    },
+    "bottles=1,running=false": {
+      "model": "mcu:block/oxygen_compressor_1"
+    },
+    "bottles=1,running=true": {
+      "model": "mcu:block/oxygen_compressor_1_on"
+    },
+    "bottles=2,running=false": {
+      "model": "mcu:block/oxygen_compressor_2"
+    },
+    "bottles=2,running=true": {
+      "model": "mcu:block/oxygen_compressor_2_on"
+    }
+  }
+}

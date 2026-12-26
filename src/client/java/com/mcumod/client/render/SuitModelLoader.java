@@ -72,6 +72,16 @@ final class SuitModelLoader {
 				.withScale(1f).scaled(1f + 2f * grow[0] / size[0], 1f + 2f * grow[1] / size[1], 1f + 2f * grow[2] / size[2]));
 	}
 
+	/** One group of boxes of {@code assets/mcu/ship_models/<ship>.json}, around the origin. */
+	static LayerDefinition loadShip(String ship, String group) {
+		JsonObject json = read("/assets/mcu/ship_models/" + ship + ".json");
+		MeshDefinition mesh = new MeshDefinition();
+		int index = 0;
+		for (JsonElement element : json.getAsJsonObject("groups").getAsJsonArray(group)) addBox(mesh.getRoot(), "box" + index++, element.getAsJsonObject(), false);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
+	}
+
 	/** Model of one armour slot ("head", "chest", "legs", "feet"); parts without boxes stay empty. */
 	static LayerDefinition load(String suitId, String slot) {
 		JsonObject json = read("/assets/mcu/suit_models/" + suitId + ".json");

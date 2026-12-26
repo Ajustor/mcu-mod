@@ -3,7 +3,9 @@
 	"package": "com.mcumod.client.mixin.horizons",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExclusionsMixin"
+		"ExclusionsMixin",
+		"TileStoreMixin",
+		"VoxelIngestMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

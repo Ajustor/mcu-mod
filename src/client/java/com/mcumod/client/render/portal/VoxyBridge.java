@@ -1,12 +1,15 @@
 package com.mcumod.client.render.portal;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.space.Planet;
+import com.mcumod.phases.phase3.space.Space;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 /**
@@ -14,9 +17,14 @@ import net.minecraft.world.level.Level;
  * is prepared or drawn: otherwise it starts a second engine for the view, which it then waits for forever when the
  * world is left, and follows the wrong camera. Without Voxy nothing here does anything.
  */
-final class VoxyBridge {
+public final class VoxyBridge {
 
 	private static Hooks hooks = find();
+	/** The engine of the world left for space, while the player is up there: building it again would stop the game for a second. */
+	private static Object parked, parkedWorld;
+	private static ResourceKey<Level> parkedLevel;
+	/** The planet one has landed on, where Voxy does without. */
+	private static ResourceKey<Level> without;
 
 	private VoxyBridge() {
 	}
@@ -75,6 +83,61 @@ final class VoxyBridge {
 			};
 		} catch (IllegalAccessException e) {
 			throw new IllegalStateException(e);
+		}
+	}
+
+	/**
+	 * Aboard a ship, to space or from there. Voxy has nothing to draw up there, and the engine of the world one left waits for the
+	 * return. On another planet it does without: closing one engine and starting another would show.
+	 */
+	static void crossing(ClientLevel from, ClientLevel to, Runnable change) {
+		boolean up = Space.isSpace(to), earth = Space.planet(to) == Planet.EARTH;
+		without = up || earth ? null : to.dimension();
+		if (hooks == null || earth && !to.dimension().equals(parkedLevel)) {
+			unpark(); // somebody who joined the game in space: the engine it made there is closed as it should
+			change.run();
+			return;
+		}
+		LevelRenderer main = Minecraft.getInstance().levelRenderer;
+		try {
+			if (parked == null && hooks.engine.get(main) != null) {
+				parked = hooks.engine.get(main);
+				parkedWorld = hooks.world.get(main);
+				parkedLevel = from.dimension();
+			}
+			boolean enabled = hooks.enabled.getBoolean(hooks.config);
+			hooks.engine.set(main, null);
+			hooks.enabled.setBoolean(hooks.config, false);
+			try {
+				change.run();
+			} finally {
+				hooks.enabled.setBoolean(hooks.config, enabled);
+			}
+			hooks.world.set(main, null); // without a world it starts no engine
+			if (to.dimension().equals(parkedLevel)) unpark();
+		} catch (IllegalAccessException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Voxy is to know nothing of that world: it opens a store on the disk for each it keeps, which stops the game for a second. */
+	public static boolean ignores(Level level) {
+		return Space.isSpace(level) || level.dimension().equals(without);
+	}
+
+	/** Gives Voxy back the engine set aside: to go on with it, or to close it as it should when the player leaves by another way. */
+	public static void unpark() {
+		without = null;
+		if (parked == null) return;
+		LevelRenderer main = Minecraft.getInstance().levelRenderer;
+		try {
+			hooks.engine.set(main, parked);
+			hooks.world.set(main, parkedWorld);
+		} catch (IllegalAccessException e) {
+			throw new IllegalStateException(e);
+		} finally {
+			parked = parkedWorld = null;
+			parkedLevel = null;
 		}
 	}
 

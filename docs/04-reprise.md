@@ -29,11 +29,11 @@
 - Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Restent les costumes des autres héros. Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
 - Hulkbuster qui s'ouvre : faite. B l'ouvre et on en descend en Mark 43 ; elle reste debout, ouverte. Clic droit pour remonter ; accroupi + B, ou la balise, la renvoie à Veronica.
 
-### Voyages spatiaux
-Un moyen de changer de planète sans le Bifrost, à penser avec les autres planètes.
-
-### Titan
-Ruines et faible gravité.
+### Voyage spatial, Titan, Thanos
+Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
+- Étape 1, le Benatar et son épave : faite (pas encore dans une version). Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
+- Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait (pas encore dans une version). Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
+- Étape 3, à venir : Titan (se voit de l'espace, on ne s'y pose pas encore). Étape 4 : Thanos.
 
 ## 3. Décisions à respecter
 
@@ -77,7 +77,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 ```
 
 - Une seule série à la fois (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
-- `mystic`, `ravine` et `pack` demandent `LIMIT=420`.
+- `mystic`, `ravine`, `pack` et `voyage` avec d'autres mods demandent `LIMIT=420`.
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 

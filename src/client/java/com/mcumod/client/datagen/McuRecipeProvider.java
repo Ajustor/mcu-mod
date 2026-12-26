@@ -12,6 +12,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -59,7 +60,7 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				Item protoChest = Phase1Items.piece(Phase1Suits.PROTOTYPE_RIG, SuitPiece.CHEST);
 				Item protoBoots = Phase1Items.piece(Phase1Suits.PROTOTYPE_RIG, SuitPiece.BOOTS);
 
-				smelt(Phase1Items.PALLADIUM_INGOT, 1f, Phase1Items.RAW_PALLADIUM, Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE);
+				smelt(Phase1Items.PALLADIUM_INGOT, 1f, Phase1Items.RAW_PALLADIUM, Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE, SpaceBlocks.PALLADIUM_ORE);
 				smelt(Phase1Items.TITANIUM_INGOT, 0.8f, Phase1Items.RAW_TITANIUM, Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE);
 				oreBlasting(List.of(Phase1Items.RAW_VIBRANIUM, Phase1Blocks.VIBRANIUM_ORE), RecipeCategory.MISC, CookingBookCategory.MISC,
 						Phase1Items.VIBRANIUM_INGOT, 2f, 400, "vibranium_ingot"); // an ordinary furnace is not hot enough
@@ -186,6 +187,9 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('R', Items.DYE.pick(DyeColor.RED)).define('M', alloy).define('D', Items.DIAMOND).define('E', emitter).define('P', strong));
 					piece(Phase3Suits.MARK_46, piece, emitter, b -> b.pattern("TET").pattern("DPD").pattern("TET")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('E', emitter).define('D', Items.DIAMOND).define('P', strong));
+					// Mark 39: sealed, for where there is no air.
+					piece(Phase3Suits.MARK_39, piece, Phase1Items.TITANIUM_INGOT, b -> b.pattern("TWT").pattern("BPB").pattern("TET")
+							.define('T', Phase1Items.TITANIUM_INGOT).define('W', Items.DYE.pick(DyeColor.WHITE)).define('B', Phase3Items.OXYGEN_TANK).define('E', emitter).define('P', strong));
 					piece(Phase3Suits.MARK_47, piece, alloy, b -> b.pattern("MGM").pattern("EPE").pattern("MVM")
 							.define('M', alloy).define('G', Items.GOLD_BLOCK).define('E', emitter).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', strong));
 					// Mark 50: nanites instead of plates, in a housing of their own.
@@ -233,6 +237,9 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('R', red).define('W', Items.DYE.pick(DyeColor.WHITE)));
 					piece(Costumes.ASGARDIAN, pieces[i], Phase1Items.MJOLNIR, b -> b.pattern("TAT").pattern("GPG").pattern(" R ")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('P', strong).define('R', red));
+					// Cloth, rubber and titanium: everything one needs is found on Earth.
+					piece(Phase3Suits.SPACE_SUIT, pieces[i], Phase3Items.OXYGEN_TANK, b -> b.pattern("OTO").pattern("SPS").pattern(" G ")
+							.define('O', Items.DYE.pick(DyeColor.ORANGE)).define('T', Phase1Items.TITANIUM_INGOT).define('S', Items.SLIME_BALL).define('P', base).define('G', Items.GLASS_PANE));
 					piece(Phase3Suits.SPIDER_MAN, pieces[i], Phase3Items.WEB_SHOOTERS, b -> b.pattern("RSR").pattern("BPB").pattern("STS")
 							.define('R', red).define('S', Items.STRING).define('B', blue).define('P', base).define('T', Phase1Items.TITANIUM_INGOT));
 					piece(Phase3Suits.ANT_MAN, pieces[i], Phase3Items.PYM_PARTICLES, b -> b.pattern("RTR").pattern("KPK").pattern("RYR")
@@ -245,6 +252,16 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 					piece(Costumes.SHIELD_SUIT, pieces[i], Phase2Items.SHIELD_BADGE, b -> b.pattern(" T ").pattern("KPK").pattern(" C ")
 							.define('T', Phase1Items.TITANIUM_INGOT).define('K', black).define('P', base).define('C', Items.COPPER_INGOT));
 				}
+
+				save(shaped(RecipeCategory.TOOLS, Phase3Items.OXYGEN_TANK)
+						.pattern(" C ").pattern("IGI").pattern(" I ").define('C', Items.COPPER_INGOT).define('I', Items.IRON_INGOT).define('G', Items.GLASS_BOTTLE)
+						.unlockedBy("has_iron", has(Items.IRON_INGOT)), "oxygen_tank");
+				save(shaped(RecipeCategory.DECORATIONS, SpaceBlocks.COMPRESSOR)
+						.pattern("IPI").pattern("CBC").pattern("IRI").define('I', Items.IRON_INGOT).define('P', Items.PISTON).define('C', Items.COPPER_INGOT)
+						.define('B', Phase3Items.OXYGEN_TANK).define('R', Items.REDSTONE_BLOCK)
+						.unlockedBy("has_tank", has(Phase3Items.OXYGEN_TANK)), "oxygen_compressor");
+				piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET, Phase3Items.OXYGEN_TANK, b -> b.pattern("LTL").pattern("GRG").pattern(" C ")
+						.define('L', Items.LEATHER).define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GLASS_PANE).define('R', Items.REDSTONE_BLOCK).define('C', Items.COPPER_INGOT));
 
 				// Crushed in water with a little of the metal it grew on.
 				shapeless(RecipeCategory.BREWING, Phase3Items.HEART_SHAPED_ELIXIR)

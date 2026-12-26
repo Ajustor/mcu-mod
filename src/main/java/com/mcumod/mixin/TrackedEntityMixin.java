@@ -4,10 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mcumod.core.portal.PortalSight;
 import com.mcumod.core.portal.PortalWorlds;
+import com.mcumod.phases.phase3.space.Benatar;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -35,6 +37,12 @@ public class TrackedEntityMixin implements PortalWorlds.Tracker {
 			target = "Lnet/minecraft/server/level/ServerPlayer;position()Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 mcu$fromThePortal(ServerPlayer player, Operation<Vec3> original) {
 		return entity.level() == player.level() ? PortalSight.viewpoint(player, entity) : original.call(player);
+	}
+
+	/** Flying faster than the land comes: the ship one is in stays, or its pilot would fall out of it, and so do the others aboard. */
+	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z"))
+	private boolean mcu$ownShip(ChunkMap map, ServerPlayer player, int x, int z, Operation<Boolean> original) {
+		return original.call(map, player, x, z) || player.getVehicle() instanceof Benatar ship && (entity == ship || entity.getVehicle() == ship);
 	}
 
 	@Override

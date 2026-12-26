@@ -8,10 +8,11 @@ Outputs, per suit:
 
 Units are model pixels (1/16 block), relative to the part's pivot: -y is up, -z is the front, -x the wearer's right.
 Base boxes keep the vanilla limb sizes and reuse the painters of gen_suit_textures.py.
-Usage: python tools/gen_suit_models.py
+Usage: python tools/gen_suit_models.py [suit...]
 """
 import json
 import math
+import sys
 
 import numpy as np
 from PIL import Image
@@ -24,7 +25,8 @@ ASSETS = ROOT / "src" / "main" / "resources" / "assets" / "mcu"
 PX = 2                      # painted texels per unit, doubled by suit_finish; box sizes must be multiples of 1/PX
 ATLAS_W = 128               # units
 METAL = ("mark", "prototype", "nano")     # suits of metal all over: sheen on every box
-GLOWING = {EYE, ARC, CYAN}  # exact colours copied to the emissive texture
+EYE_RED = hexc("#FF4A32")     # lenses of the mask of the Guardians
+GLOWING = {EYE, ARC, CYAN, EYE_RED}  # exact colours copied to the emissive texture
 VEIN = hexc(PAL["black_panther"]["vein"])
 REACTOR_OFF = shade(CYAN, 0.35)     # the light itself is ArcReactorLayer; icons show it lit
 GLOWS_AS = {VEIN: hexc(PAL["black_panther"]["glow"])}   # dull by day, another colour once charged
@@ -1527,6 +1529,159 @@ def ant_man():
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
+# ------------------------------------------------------------------------------------------------ Out in space
+def mark39():
+    """Starboost, made to leave the atmosphere. No close photograph of it is known: white shell, black joints and silver lines are,
+    the rest is made up here. Two long boosters on the back, small jets on the calves, a black collar that seals the helmet."""
+    white, black, silver = colours("mark39", "white", "black", "silver")
+    d, dk, ds = shade(white, 0.55), shade(black, 1.7), seam(silver)
+    w, k, s = panel(white), panel(black), panel(silver)
+
+    def nozzle(face, x, y, w, h):
+        return CYAN if face == "bottom" else TI_DARK
+
+    suit = classic(Colours(white, silver), head=helmet(Colours(white, silver), chin=black, notch=black, ridge=False),
+        belly=panel(white, front_m=[rect(black, 0, 6.4, 4, 12), ("poly", white, [(2.4, 6.4), (4, 6.4), (4, 10.6), (3, 10.6)]), ("line", dk, 0, 8, 2.6, 7.6, 0.1), ("line", dk, 0, 9.6, 2.8, 9.2, 0.1), ("line", dk, 0, 11.2, 4, 11.2, 0.1)],
+            sides=[rect(black, 0, 5.8, 4, 12), ("line", dk, 0, 7.6, 4, 7.6, 0.1), ("line", dk, 0, 9.4, 4, 9.4, 0.1)], back_m=[rect(black, 0, 7, 4, 12), ("line", dk, 0, 8.6, 4, 8.6, 0.1), ("line", dk, 0, 10.2, 4, 10.2, 0.1)]),
+        middle=ringed(white, black, front=[("line", d, 2.5, 5, 2.5, 5.5), ("line", black, 0.9, 0, 1.6, 1, 0.35), ("line", black, 4.1, 0, 3.4, 1, 0.35)]),
+        breast=panel(white, front=[("line", d, 0.2, 1.6, 2.5, 2.2, 0.12), ("poly", black, [(0, 3.7), (2.5, 4.9), (2.5, 5.5), (0, 5.5)])]),
+        under=k, neck=k, clip=s, flank=k, pivot=None, blade=None, loin=k, spine=None,
+        shoulder=panel(white, around=[("line", black, 0, 2.4, 5.5, 2.4, 0.5)], right=[("disc", black, 2.75, 1.1, 0.7), ("disc", silver, 2.75, 1.1, 0.35)]), cap=panel(white, top=[("line", black, 0, 2, 3.5, 2, 0.4)]),
+        sleeve=palm(black, rect(white, 0.7, 2, 3.3, 4.6), ("line", dk, 0, 5.4, 4, 5.4, 0.1), ("line", dk, 0, 6.2, 4, 6.2, 0.1), ("line", dk, 0, 10.6, 4, 10.6)), elbow=k,
+        forearm=panel(white, around=[("line", d, 1.2, 0.4, 1.7, 3.8, 0.1), rect(black, 0, 3.4, 5, 4)]), flare=panel(silver, right=[("line", ds, 1.5, 0.5, 1.5, 3.5)]), hand=k,
+        waist=waist(black), belt=panel(white, front=[("line", d, 0, 0.9, 3, 0.9, 0.1)]), hip=w,
+        thigh=panel(black, around=[rect(white, 0.7, 1, 3.3, 5.2), ("line", dk, 0, 6, 4, 6, 0.1)]), thigh_plate=panel(white, front=[("line", silver, 1.5, 0.4, 1.5, 3, 0.3)]), thigh_side=panel(silver, right=[("line", ds, 0, 2.6, 3, 2.6)]),
+        knee=panel(black, front_m=[("line", dk, 0.6, 0, 1, 1.5)]),
+        boot=sole(white, 6.5, ("line", black, 0, 9.9, 4, 9.9, 0.4)), cuff=k, shin=panel(white, front=[("poly", black, [(1.2, 0), (1.8, 0), (1.5, 2.6)])]), calf=None, ankle=k, toe=panel(white, front_m=[("line", d, 0, 0.9, 2, 0.9)], top=[rect(black, 0, 1.2, 4, 2)]))
+    booster = panel(white, back=[rect(black, 0.5, 1, 1.5, 2.2), ("line", d, 0, 7.4, 2, 7.4)], sides=[("line", d, 1, 0.6, 1, 8, 0.1)])
+    suit["chest"] += [Box("body", -1.5, 0.4, 2.3, 3, 8, 1.5, panel(black, back=[("line", silver, 1.5, 0.6, 1.5, 7.4, 0.35)]))]
+    suit["chest"] += pair("body", -3.8, -0.6, 2.5, 2, 9, 2, booster, rot=(4, 0, 5)) + pair("body", -3.7, -1.5, 2.6, 1.5, 1, 1.5, s, rot=(4, 0, 5)) + pair("body", -4.0, 8.4, 3.1, 1.5, 1, 1.5, nozzle, rot=(4, 0, 5))
+    suit["head"] += [Box("head", -4, -1.2, -4, 8, 1.5, 8, k, grow=(0.7, 0, 0.7))]
+    suit["feet"] += [Box("leg", -1, 6.6, 2.1, 2, 3, 1.5, panel(black, back=[("line", silver, 1, 0.4, 1, 2.4, 0.3)])), Box("leg", -0.5, 9.4, 2.4, 1, 0.5, 1, nozzle)]
+    return suit
+
+
+def space_suit():
+    """For those who have no armour: after the bright suits the Guardians put on, all of them the same. A padded orange suit, dark
+    joints, a round helmet with a wide visor, the two bottles on the back and their pipe to the chest."""
+    p = PAL["space_suit"]
+    orange, dark, steel, glass, bottle_ = (hexc(p[c]) for c in ("orange", "dark", "metal", "glass", "bottle"))
+    o_, k_, s_ = cloth(orange, 171, 0.05), cloth(dark, 172, 0.05), plate(steel, 173)
+
+    @fine
+    def helmet_(face, x, y, w, h):
+        """32 x 32 a side: glass over the whole face and round to the temples."""
+        m = min(x, w - 1 - x)
+        if face == "front" and 6 <= y <= 25:
+            edge = m if y > 9 and y < 22 else m - 1
+            if edge < 0:
+                return dark
+            shine = (x + y) % 40
+            return shade(glass, 2.4) if 20 <= shine < 23 and y < 20 else shade(glass, 1.7) if 25 <= shine < 26 and y < 20 else shade(glass, 1.25 - y * 0.02)
+        if face in ("right", "left"):
+            near_ = w - 1 - x if face == "right" else x
+            if near_ < 9 and 8 <= y <= 23:
+                return dark if near_ >= 8 or y in (8, 23) else shade(glass, 1.15 - y * 0.02)
+        if y in (28, 29) and face not in ("top", "bottom"):
+            return shade(steel, 0.8)
+        if face == "top" and 14 <= x <= 17 or face == "back" and 14 <= x <= 17 and y < 26:
+            return shade(orange, 0.72)
+        return shade(orange, 0.94 + 0.07 * noise(x // 3, y // 3, 174)) if face != "bottom" else dark
+
+    head = [Box("head", -4, -8, -4, 8, 8, 8, helmet_, grow=0.85),
+            Box("head", -4, -0.4, -4, 8, 1, 8, s_, grow=(0.55, 0.1, 0.55)),
+            Box("head", -5.4, -5.4, -0.5, 0.5, 2.5, 2.5, s_), Box("head", 4.9, -5.4, -0.5, 0.5, 2.5, 2.5, s_),
+            Box("head", 4.9, -7.6, 0.2, 0.5, 2, 1, lambda f, x, y, w, h: CYAN if y < 2 else dark)]
+
+    def torso(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face in ("front", "back"):
+            if m in (3, 4) and y < 18:
+                return shade(dark, 1.15)                                    # harness
+            return k_(face, x, y, w, h) if 14 <= y <= 17 or m == 0 and y > 4 else o_(face, x, y, w, h)
+        return k_(face, x, y, w, h) if face in ("right", "left") and 5 < y < 18 else o_(face, x, y, w, h)
+
+    def sleeve(face, x, y, w, h):
+        if y >= 19 or face == "bottom":
+            return k_(face, x, y, w, h)
+        if y in (17, 18):
+            return shade(steel, 0.85)
+        return k_(face, x, y, w, h) if 9 <= y <= 11 else o_(face, x, y, w, h)
+
+    def hips(face, x, y, w, h):
+        return None if y < 19 or face == "top" else k_(face, x, y, w, h)
+
+    def leg(face, x, y, w, h):
+        return k_(face, x, y, w, h) if 10 <= y <= 13 or face == "left" else o_(face, x, y, w, h)
+
+    def boot(face, x, y, w, h):
+        if face == "top" or y < 14 and face != "bottom":
+            return None
+        return shade(steel, 0.85) if y == 14 and face != "bottom" else shade(dark, 0.7) if face == "bottom" or y >= 22 else k_(face, x, y, w, h)
+
+    @fine
+    def control(face, x, y, w, h):
+        if face != "front":
+            return shade(steel, 0.8)
+        if y in (0, h - 1) or x in (0, w - 1):
+            return shade(steel, 0.6)
+        if 2 <= y <= 5 and 2 <= x <= w - 3:
+            return CYAN if x < w * 0.7 else shade(CYAN, 0.35)               # what is left
+        return hexc("#E8412E") if 7 <= y <= 9 and x % 5 in (2, 3) else steel
+
+    def cylinder(face, x, y, w, h):
+        if face in ("top", "bottom"):
+            return shade(steel, 0.7)
+        c = bottle_ if y not in (3, 4) else orange
+        return shade(c, 1.1 if x == w // 2 else 0.95 if x else 0.8)
+
+    def valve(face, x, y, w, h):
+        return shade(steel, 0.7)
+
+    chest, arms, legs, boots = full_body(torso, sleeve, leg, boot, hips, 0.5)
+    chest += [Box("body", -2, 2.5, -3.1, 4, 3, 0.5, control), Box("body", -3.5, 0.5, 2.5, 7, 9, 1, k_),
+              Box("body", -3.2, 1, 3.4, 2.5, 8, 2.5, cylinder), Box("body", 0.7, 1, 3.4, 2.5, 8, 2.5, cylinder),
+              Box("body", -2.5, 0, 4, 1, 1, 1, valve), Box("body", 1.5, 0, 4, 1, 1, 1, valve), Box("body", -2, 0.1, 4.2, 4, 0.5, 0.5, valve),
+              Box("body", -3.4, 5, -3, 0.5, 4, 0.5, valve, rot=(0, 0, 24)), Box("body", -5, 7.2, -1.2, 0.5, 1, 4.5, valve)]
+    arms += [Box("arm", -3.9, -2.2, -1.5, 0.5, 3, 3, lambda f, x, y, w, h: shade(dark, 1.2) if f in ("right", "left") and 1 <= y <= 4 and 1 <= x <= 4 else o_(f, x, y, w, h)),
+             Box("arm", -3.5, 5.2, -2.7, 3, 1.5, 0.5, lambda f, x, y, w, h: CYAN if f == "front" and y == 1 and 1 <= x <= 3 else shade(dark, 1.2))]
+    legs += [Box("body", -4.5, 9.6, -2.5, 9, 1.5, 5, lambda f, x, y, w, h: shade(steel, 0.9 if x % 5 else 0.6), grow=0.1), Box("leg", -1.5, 4.8, -2.9, 3, 2.5, 0.5, s_)]
+    boots += [Box("leg", -2, 9.9, -3.2, 4, 2, 1.5, k_, grow=(0.3, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def space_mask():
+    """What closes over the face of Star-Lord: red leather and dark metal, two round red eyes, a breathing piece with one bottle."""
+    p = PAL["space_mask"]
+    red, steel, dark = (hexc(p[c]) for c in ("red", "metal", "dark"))
+    lens = EYE_RED
+
+    @fine
+    def face_(face, x, y, w, h):
+        m = min(x, w - 1 - x)
+        if face != "front":
+            return shade(steel, 0.8)
+        far = math.hypot(m - 7.5, y - 12.5)
+        if far < 4.6:
+            return lens if far < 3.1 else shade(dark, 1.3 if far > 3.9 else 0.8)
+        if m > 11 and y > 9:
+            return shade(steel, 1.1 if m == 13 else 0.8)
+        if y < 3 or y > 27 or m == 0:
+            return shade(steel, 0.75)
+        if abs(m - 3 - (y - 16) * 0.3) < 0.8 and y > 16:
+            return shade(dark, 1.2)
+        return shade(red, 0.92 + 0.1 * noise(x // 2, y // 2, 181))
+
+    def strap(face, x, y, w, h):
+        return shade(dark, 1.3) if y % 3 else shade(steel, 0.7)
+
+    def grille(face, x, y, w, h):
+        return shade(dark, 0.9) if face == "front" and x % 2 else shade(steel, 0.95)
+    return {"head": [Box("head", -4, -7.2, -5, 8, 7, 1, face_, grow=(0.15, 0.1, 0)), Box("head", -1.5, -2.7, -5.9, 3, 2.5, 1, grille), Box("head", -3.6, -2.2, -5.6, 1.5, 1.5, 1, grille), Box("head", 2.1, -2.2, -5.6, 1.5, 1.5, 1, grille),
+                     Box("head", -4.7, -5.2, -4.2, 0.5, 2, 8.5, strap), Box("head", 4.2, -5.2, -4.2, 0.5, 2, 8.5, strap), Box("head", -4.5, -5.2, 4.2, 9, 2, 0.5, strap),
+                     Box("head", -5.3, -5.6, -2, 0.5, 3, 3, lambda f, x, y, w, h: shade(steel, 1.05 if 1 <= x <= 4 and 1 <= y <= 4 else 0.7)), Box("head", 4.8, -5.6, -2, 0.5, 3, 3, lambda f, x, y, w, h: shade(steel, 1.05 if 1 <= x <= 4 and 1 <= y <= 4 else 0.7))]}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -1597,6 +1752,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
+         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask,
          "hulk": hulk}
 TOOLS = nano_tools()
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
@@ -1715,6 +1871,8 @@ def paint_boxes(name, boxes):
 
 def main():
     for name, build in SUITS.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         slots = build()
         boxes = [b for bs in slots.values() for b in bs]
         height = pack(boxes)

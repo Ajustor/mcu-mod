@@ -1,6 +1,10 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase3.space.Benatar;
+import com.mcumod.phases.phase3.space.Vacuum;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +15,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** One's arm goes through portals: blocks near the other end are within reach. */
 @Mixin(Player.class)
 public class PlayerMixin {
+
+	/** Nobody steps out by mistake where there is nothing to breathe. */
+	@Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
+	private void mcu$stayAboard(CallbackInfoReturnable<Boolean> cir) {
+		Player self = (Player) (Object) this;
+		if (!self.isShiftKeyDown() || !Benatar.carries(self) || !Vacuum.isAirless(self.level()) || Vacuum.canGoOut(self)) return;
+		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.ship_no_air"));
+		cir.setReturnValue(false);
+	}
 
 	@Inject(method = "isWithinBlockInteractionRange", at = @At("RETURN"), cancellable = true)
 	private void mcu$throughPortals(BlockPos pos, double extra, CallbackInfoReturnable<Boolean> cir) {

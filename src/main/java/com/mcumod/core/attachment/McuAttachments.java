@@ -121,6 +121,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> CLOAKED = AttachmentRegistry.create(McuMod.id("cloaked"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/** The mask of the hero equipment has closed over the face, out in space. Synced to everyone, who must see it. Never saved. */
+	public static final AttachmentType<Boolean> MASKED = AttachmentRegistry.create(McuMod.id("masked"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	/** Hero equipment slots, without the reactor (that one is the Iron Man path). Only their owner needs them. */
 	public static final AttachmentType<GearContents> GEAR = AttachmentRegistry.create(McuMod.id("gear"),
 			b -> b.persistent(GearContents.CODEC).copyOnDeath()

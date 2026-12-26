@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -51,7 +52,20 @@ public final class PortalWorlds {
 
 	private static final Map<UUID, Map<ServerLevel, Sight>> SIGHTS = new HashMap<>();
 
+	/** What else but portals shows other dimensions to players. */
+	private static final List<BiConsumer<ServerPlayer, Map<ServerLevel, List<Vec3>>>> OTHERS = new ArrayList<>();
+
 	private PortalWorlds() {
+	}
+
+	public static void alsoShow(BiConsumer<ServerPlayer, Map<ServerLevel, List<Vec3>>> places) {
+		OTHERS.add(places);
+	}
+
+	/** True once that player has all of the land around the places shown to them there. */
+	public static boolean isReady(ServerPlayer player, ServerLevel level) {
+		Sight sight = SIGHTS.getOrDefault(player.getUUID(), Map.of()).get(level);
+		return sight != null && !sight.wanted.isEmpty() && sight.sent.size() == sight.wanted.size();
 	}
 
 	/** Implemented by the entity tracker: what it sends to nearby players also goes to these. */
@@ -258,6 +272,7 @@ public final class PortalWorlds {
 
 	private static void refresh(ServerPlayer player) {
 		Map<ServerLevel, List<Vec3>> places = SlingPortal.exitsElsewhere(player, PortalSight.WATCH);
+		OTHERS.forEach(other -> other.accept(player, places));
 		Map<ServerLevel, Sight> mine = SIGHTS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
 		mine.values().removeIf(sight -> {
 			sight.player = player;

@@ -78,6 +78,9 @@ final class DuoScenes {
 		else if ("bifrost".equals(System.getenv("MCU_DUO_STORY"))) bifrost();
 		else if ("asgard".equals(System.getenv("MCU_DUO_STORY"))) asgard();
 		else if ("snap".equals(System.getenv("MCU_DUO_STORY"))) snap();
+		else if ("ship".equals(System.getenv("MCU_DUO_STORY"))) ship();
+		else if ("space".equals(System.getenv("MCU_DUO_STORY"))) space();
+		else if ("void".equals(System.getenv("MCU_DUO_STORY"))) outside();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if (host) tony();
@@ -204,7 +207,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		check("teleported home", until(100, () -> in(Level.OVERWORLD) && screenless()));
 		pause(10);
-		check("the server agrees again", agrees(STEVE));
+		check("the server agrees again", until(60, () -> agrees(STEVE)));
 		signal("steve_teleported", "");
 		await("tony_back");
 		check("Tony came back, once", until(40, () -> players(here()) == 2) && beyond(Level.NETHER, EntityTypes.PLAYER) == 0);
@@ -891,6 +894,238 @@ final class DuoScenes {
 			check("I stay", in(Asgard.KEY));
 		}
 		meet("home");
+		if (!host) leave();
+	}
+
+	private Vec3 shipAt() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.phase3.space.Benatar) return e.position();
+			return null;
+		});
+	}
+
+	private boolean seated() {
+		return ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Benatar.carries(mc.player));
+	}
+
+	/** Uses the ship, a few blocks to its side. */
+	private void climbAboard() {
+		ctx.getInput().holdKey(options -> options.keyUse);
+		pause(2);
+		ctx.getInput().releaseKey(options -> options.keyUse);
+	}
+
+	/** One flies the Benatar on a real server, the other is aboard; then the controls change hands. */
+	private void ship() {
+		if (host) prepare();
+		round("start", "none", "none");
+		if (host) server("summon mcu:benatar 60.5 -60 -10.5");
+		place(TONY, "minecraft:overworld", "64.5 -60 -10.5 90 5");
+		pause(20);
+		if (host) climbAboard();
+		check("Tony aboard", until(60, () -> host ? seated() : ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Benatar.carries(other(mc)))));
+		meet("tony_in");
+		if (!host) {
+			place(STEVE, "minecraft:overworld", "56.5 -60 -10.5 -90 5");
+			pause(15);
+			climbAboard();
+			check("Steve aboard", until(60, this::seated));
+			check("facing the bow", ctx.computeOnClient(mc -> Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - mc.player.getVehicle().getYRot())) < 5));
+		}
+		meet("both_in");
+		pause(10);
+		shot("u_together");
+		Vec3 from = me();
+		if (host) {
+			ctx.runOnClient(mc -> mc.player.setXRot(-15f));
+			ctx.getInput().holdKey(options -> options.keyUp);
+			pause(100); // longer than the four seconds a server gives to whoever hovers
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			pause(100);
+		} else {
+			// Seen from the other seat: no step back while it flies.
+			double back = 0;
+			Vec3 last = me();
+			for (int i = 0; i < 90; i++) {
+				tick();
+				Vec3 now = me();
+				if (i > 25) back = Math.max(back, last.x - now.x > 0 == from.x - now.x > 0 ? 0 : last.distanceTo(now));
+				last = now;
+				if (i == 60) shot("u_flying");
+			}
+			check("no jolt for the passenger (" + back + ")", back < 0.3);
+			pause(110);
+		}
+		check("far together (" + from.distanceTo(me()) + ")", seated() && from.distanceTo(me()) > 60 && players(here()) == 2);
+		check("the server agrees", agrees(host ? TONY : STEVE));
+		meet("flown");
+		// The pilot leaves: the other one takes over.
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyShift);
+			pause(4);
+			ctx.getInput().releaseKey(options -> options.keyShift);
+			check("the pilot is out", until(40, () -> !seated()));
+			check("and alive on the ground", until(400, () -> ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.isAlive())));
+			meet("handed");
+		} else {
+			until(100, () -> ctx.computeOnClient(mc -> mc.player.getVehicle() != null && mc.player.getVehicle().getControllingPassenger() == mc.player));
+			Vec3 mine = me();
+			ctx.getInput().holdKey(options -> options.keyUp);
+			pause(50);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			pause(40);
+			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", seated() && mine.distanceTo(me()) > 25);
+			check("the server agrees again", until(60, () -> agrees(STEVE)));
+			meet("handed");
+			// Gone with it, back with it.
+			Vec3 parked = me();
+			leave();
+			connect();
+			check("back in the seat (" + parked.distanceTo(me()) + ")", until(60, this::seated) && parked.distanceTo(me()) < 3);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private boolean out() {
+		return ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Space.isSpace(mc.level));
+	}
+
+	private void trace(String when) {
+		ctx.runOnClient(mc -> com.mcumod.McuMod.LOGGER.info("[trace] {}: {} {} looks {} {}, moves {}", when, mc.level.dimension().identifier(), mc.player.position(), mc.player.getYRot(), mc.player.getXRot(),
+				mc.player.getVehicle() == null ? null : mc.player.getVehicle().getDeltaMovement()));
+	}
+
+	private void seam(String way) {
+		check(way + ": " + ShipScenes.Watch.crossings + " world change, " + ShipScenes.Watch.screens + " frames with a screen", ShipScenes.Watch.crossings == 1 && ShipScenes.Watch.screens == 0);
+		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
+		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
+		check(way + ": together, once each", until(60, () -> players(here()) == 2));
+		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
+	}
+
+	/** Tony takes Steve to space and back. */
+	private void space() {
+		ShipScenes.Watch.register();
+		if (host) prepare();
+		round("start", "none", "none");
+		if (host) server("summon mcu:benatar 60.5 -60 -10.5");
+		place(TONY, "minecraft:overworld", "64.5 -60 -10.5 90 5");
+		pause(20);
+		if (host) climbAboard();
+		check("Tony aboard", until(60, () -> host ? seated() : ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Benatar.carries(other(mc)))));
+		meet("tony_in");
+		if (!host) {
+			place(STEVE, "minecraft:overworld", "56.5 -60 -10.5 -90 5");
+			pause(15);
+			climbAboard();
+			check("Steve aboard", until(60, this::seated));
+		}
+		meet("both_in");
+		if (host) {
+			ctx.runOnClient(mc -> mc.player.setXRot(-60f));
+			ctx.getInput().holdKey(options -> options.keyUp);
+			ctx.getInput().holdKey(options -> options.keyJump);
+		}
+		pause(60);
+		ShipScenes.Watch.start();
+		check("in space", until(900, this::out));
+		pause(host ? 10 : 25);
+		if (host) {
+			ctx.getInput().releaseKey(options -> options.keyJump);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+		}
+		pause(60);
+		shot("w_space");
+		ShipScenes.Watch.on = false;
+		seam("up");
+		meet("up");
+		ShipScenes.Watch.start();
+		if (host) {
+			ctx.runOnClient(mc -> mc.player.setXRot(75f));
+			ctx.getInput().holdKey(options -> options.keyUp);
+		}
+		trace("diving");
+		check("home", until(400, () -> !out()));
+		trace("back");
+		for (int i = 0; i < 6; i++) {
+			pause(20);
+			trace("down " + i);
+		}
+		double low = ctx.computeOnClient(mc -> mc.player.getY());
+		check("on the way down, looking at the Earth (" + low + ")", low < 600);
+		ShipScenes.Watch.on = false;
+		shot("w_home");
+		if (host) ctx.getInput().releaseKey(options -> options.keyUp);
+		pause(60);
+		seam("down");
+		meet("whole");
+		if (!host) {
+			// Nothing of the crossing may hold anyone in their seat.
+			ctx.getInput().holdKeyFor(options -> options.keyShift, 5);
+			pause(20);
+			check("gets out like before", ctx.computeOnClient(mc -> mc.player.getVehicle() == null));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Both in space: Steve goes out in a suit, comes back aboard, and they jump to Vormir together. */
+	private void outside() {
+		ShipScenes.Watch.register();
+		if (host) prepare();
+		round("start", "none", "none");
+		if (host) {
+			for (String who : new String[]{TONY, STEVE}) {
+				server("item replace entity " + who + " armor.head with mcu:space_suit_helmet");
+				server("item replace entity " + who + " armor.chest with mcu:space_suit_chestplate[mcu:oxygen_tanks=[5000,6000]]");
+				server("item replace entity " + who + " armor.legs with mcu:space_suit_leggings");
+				server("item replace entity " + who + " armor.feet with mcu:space_suit_boots");
+			}
+			server("gamemode survival @a");
+		}
+		place(TONY, "mcu:space", "-146 90 -480 90 5");
+		if (!host) place(STEVE, "mcu:space", "-154 90 -480 -90 5");
+		check("both in space", until(200, () -> out() && players(here()) == 2));
+		pause(30);
+		if (host) server("execute in mcu:space run summon mcu:benatar -150 90 -480 {Rotation:[180f,0f]}");
+		pause(20);
+		meet("afloat");
+		place(host ? TONY : STEVE, "mcu:space", host ? "-146 90 -480 90 5" : "-154 90 -480 -90 5");
+		pause(15);
+		if (host) climbAboard();
+		check("Tony aboard", until(60, () -> host ? seated() : ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Benatar.carries(other(mc)))));
+		meet("tony_in");
+		// Afloat, longer than a server lets anybody hover.
+		Vec3 before = me();
+		pause(110);
+		if (!host) check("Steve floats (" + before.distanceTo(me()) + ")", before.distanceTo(me()) < 1.5 && !seated());
+		check("he breathes", ctx.computeOnClient(mc -> mc.player.getHealth() >= mc.player.getMaxHealth()));
+		if (host) check("seen in the suit from the ship", ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Oxygen.suited(other(mc))));
+		shot("x_suit");
+		if (!host) {
+			check("the server agrees outside", until(60, () -> agrees(STEVE)));
+			climbAboard();
+			check("Steve aboard", until(60, this::seated));
+		}
+		meet("both_in");
+		if (host) ctx.runOnClient(mc -> {
+			mc.player.setYRot((float) Math.toDegrees(Math.atan2(150, -2220)));
+			mc.player.setXRot(0);
+		});
+		pause(30);
+		ShipScenes.Watch.start();
+		Vec3 from = me();
+		if (host) ctx.getInput().holdKey(options -> options.keySprint);
+		pause(70);
+		if (host) ctx.getInput().releaseKey(options -> options.keySprint);
+		pause(30);
+		ShipScenes.Watch.on = false;
+		check("they jump together (" + from.distanceTo(me()) + ")", from.distanceTo(me()) > 1200 && seated() && players(here()) == 2);
+		check("frames out of the seat: " + ShipScenes.Watch.alone + ", beside it: " + ShipScenes.Watch.loose, ShipScenes.Watch.alone + ShipScenes.Watch.loose <= 4);
+		check("the server agrees after it", until(60, () -> agrees(host ? TONY : STEVE)));
+		shot("x_jumped");
+		meet("end");
 		if (!host) leave();
 	}
 

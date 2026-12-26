@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3;
 
+import com.mcumod.McuMod;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.phase3.ability.AntAbilities;
@@ -14,9 +15,14 @@ import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
+import com.mcumod.phases.phase3.space.BenatarWreckFeature;
+import com.mcumod.phases.phase3.space.Space;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.Vormir;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
@@ -33,12 +39,15 @@ public final class Phase3Module implements PhaseModule {
 	public void register() {
 		Phase3Items.bootstrap();
 		Phase3Blocks.bootstrap();
+		SpaceBlocks.bootstrap();
 		Phase3Entities.bootstrap();
 		McuVillagers.bootstrap();
 		Phase3Abilities.register();
 		Asgard.register();
 		Nidavellir.register();
 		Vormir.register();
+		Space.register();
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, McuMod.id("benatar_wreck"), BenatarWreckFeature.CODEC);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD == 0) server.getPlayerList().getPlayers().forEach(player -> {
 				PantherAbilities.update(player);

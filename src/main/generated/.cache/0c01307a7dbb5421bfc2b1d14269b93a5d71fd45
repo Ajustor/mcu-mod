@@ -20,6 +20,7 @@ f64970ff3153417ad2863d6380be014f30762d7c data/mcu/advancement/infinity_gauntlet.
 1b9d9ee90a11cd42ed4e4015ce32587756dfcbe0 data/mcu/advancement/mark10.json
 8d666c192af4a2274dabbb39a37f6596033e8f37 data/mcu/advancement/mark2.json
 5b9eb63a73969c37ca351f1d26a5705523fd1b20 data/mcu/advancement/mark3.json
+5e5c85b9a5328a8af9113e02b67e780ed7e3db8d data/mcu/advancement/mark39.json
 ad7ea73fe2014bb8e6600f7d3ed156be96f8a9db data/mcu/advancement/mark4.json
 8915407399ecc93023c9cfc48ef45b210fe28e49 data/mcu/advancement/mark42.json
 8791f1b7d1e729b6224c2f821e5ef7e2f54b3c83 data/mcu/advancement/mark43.json
@@ -36,6 +37,7 @@ dae6bdd678c7247a82f8431dda76dcc83f588a21 data/mcu/advancement/mark9.json
 16114a8f119aae0852e8141e48538e6dbd678c67 data/mcu/advancement/mjolnir.json
 561f3c8b4ed5ac8d7d44d3b47570780c1e1b12ad data/mcu/advancement/mystic_robes.json
 2fd2a997e6b54f3c07167fdeacdb2cc860e73d59 data/mcu/advancement/neural_link.json
+a915eda4dfdd716a7c0c0fa6af01710b57f9762c data/mcu/advancement/oxygen_tank.json
 0bfdf4d7343e88e708b473ce8fef283f17924379 data/mcu/advancement/power_orb.json
 75d8555f0fe3ff8729dc3cae7531874aa5c94ac1 data/mcu/advancement/prototype_rig.json
 3ec2aaf8bd1ec4c832d5d3f5a294a47d59e7946f data/mcu/advancement/pym_particles.json
@@ -47,7 +49,9 @@ b45a99ef8c93a87ead2420af66163ad5961efe39 data/mcu/advancement/shield_badge.json
 9dba54101765e18669f0c94e7976790dc2cffaba data/mcu/advancement/shield_suit.json
 fbfb8faeda3309fc734b62a1ca2604a8bbee3657 data/mcu/advancement/sling_ring.json
 2e66e38424c4c0ecc5435014dcfc9631f6db0bdd data/mcu/advancement/soul_stone.json
+999f5a00bbdcd35a980206c9eb316e9627beea2f data/mcu/advancement/space.json
 79bf65592d38bc50b8aadcd873131e2137de018b data/mcu/advancement/space_stone.json
+4c04d834aa83c2cd28bac4d290fa28cec6d17d42 data/mcu/advancement/space_suit.json
 5f9ff7368f2fb8105dba6d181758ac7b374e3182 data/mcu/advancement/spider_jar.json
 adf0bb017665742e82b71666a6b8d0dcc11d69ca data/mcu/advancement/spider_man.json
 78b1b069068610db537fcd3642b35b1153c92313 data/mcu/advancement/stormbreaker.json

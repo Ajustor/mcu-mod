@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
@@ -33,6 +34,11 @@ public final class PlanetSky {
 		Identifier mcu$sky();
 
 		void mcu$setSky(Identifier sky);
+
+		/** In space and in Nidavellir: where it is seen from, counted from the middle of the Earth; null elsewhere. */
+		Vec3 mcu$space();
+
+		void mcu$setSpace(Vec3 from);
 	}
 
 	private static final Map<ResourceKey<Level>, Identifier> SKIES = Map.of(Asgard.KEY, McuMod.id("textures/environment/asgard_sky.png"),

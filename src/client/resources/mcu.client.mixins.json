@@ -17,6 +17,7 @@
 		"MinecraftMixin",
 		"HumanoidModelMixin",
 		"LevelRendererAccessor",
+		"LevelRendererMixin",
 		"LevelExtractorMixin",
 		"ClientChunkCacheMixin",
 		"RenderTypeInvoker",

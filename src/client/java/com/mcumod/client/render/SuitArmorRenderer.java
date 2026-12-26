@@ -248,6 +248,15 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		collector.submitModel(cloak.models.get(EquipmentSlot.CHEST), state, pose, RenderTypes.entityCutout(cloak.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 	}
 
+	/** The mask of the hero equipment, over a bare face. */
+	static void renderMask(HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, int light) {
+		SuitArmorRenderer mask = CURRENT.get(Phase3Suits.SPACE_MASK.id());
+		if (mask == null) return;
+		HumanoidModel<HumanoidRenderState> model = mask.models.get(EquipmentSlot.HEAD);
+		collector.submitModel(model, state, pose, RenderTypes.entityCutout(mask.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		collector.order(1).submitModel(model, state, pose, mask.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+	}
+
 	/** An empty suit piece standing upright, feet at the origin (gantry rack). */
 	public static void renderEmpty(ItemStack stack, EquipmentSlot slot, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(stack);

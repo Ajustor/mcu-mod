@@ -48,8 +48,10 @@ public final class Phase3SuitWeapons {
 
 	static void register(AbilityRegistry registry) {
 		HeroHealth.add("mark46", 22);
+		HeroHealth.add("mark39", 22);
 		HeroHealth.add("mark47", 24);
 		SuitTraits.add("mark46", SuitTraits.flight(0.07f, 0.55f, true, 0.06));
+		SuitTraits.add("mark39", SuitTraits.flight(0.13f, 0.4f, true, 0.06)); // the fastest of all
 		SuitTraits.add("mark47", SuitTraits.flight(0.075f, 0.5f, true, 0.06));
 		registry.register(new Analysis());
 		registry.register(new Rescue());

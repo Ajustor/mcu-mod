@@ -1,0 +1,18 @@
+{
+ "type": "mcu:space",
+ "generator": {
+  "type": "mcu:space",
+  "settings": {
+   "biome": "mcu:space",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

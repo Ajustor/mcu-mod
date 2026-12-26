@@ -1,0 +1,189 @@
+package com.mcumod.phases.phase3.space;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.portal.PortalSight;
+import com.mcumod.core.portal.PortalWorlds;
+import java.util.ArrayList;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+
+/** Going to space and back aboard a ship, without anything to show that it is another world. */
+public final class Space {
+
+	public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, McuMod.id("space"));
+	/** The other world is made ready this long before one gets there. */
+	private static final double AHEAD = 440, APPROACH = 300;
+
+	/** Within ten degrees. */
+	private static final double AIM = 0.985;
+	public static final double NEAREST_JUMP = 1100, COMES_OUT = 560;
+
+	private Space() {
+	}
+
+	public static void register() {
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("space"), SpaceGenerator.CODEC);
+		Vacuum.register();
+		PortalWorlds.alsoShow((player, places) -> {
+			if (player.getVehicle() instanceof Benatar ship && ship.bound() != null) places.computeIfAbsent(ship.bound(), level -> new ArrayList<>()).add(ship.arrival());
+		});
+	}
+
+	public static boolean isSpace(Level level) {
+		return level.dimension().equals(KEY);
+	}
+
+	public static ResourceKey<Level> world(Planet planet) {
+		return planet.world == null ? null : ResourceKey.create(Registries.DIMENSION, Identifier.parse(planet.world));
+	}
+
+	/** Whose ground that world is, or null. */
+	public static Planet planet(Level level) {
+		return Planet.of(level.dimension().identifier().toString());
+	}
+
+	/** One comes down to it through the air, and it is hidden by its own picture from high up. */
+	public static boolean hasAir(Level level) {
+		Planet planet = planet(level);
+		return planet != null && planet.hasAir();
+	}
+
+	/** The planet that is nearest, for somebody in space. */
+	public static Planet near(Vec3 at) {
+		return Planet.nearest(at.x, at.y, at.z);
+	}
+
+	/** In space, from the middle of that planet. */
+	public static Orbit.Point from(Planet planet, Vec3 at) {
+		return planet.from(at.x, at.y, at.z);
+	}
+
+	/** Where a place of the open world of Nidavellir is in space. */
+	private static Vec3 shift(Planet open) {
+		return new Vec3(open.x, -Planet.OPEN_DOWN, open.z);
+	}
+
+	/** Nobody flies into a planet, nor out of the top or the bottom of the world. */
+	static ShipFlight.Motion steer(Level level, Vec3 at, ShipFlight.Motion now) {
+		if (isSpace(level)) {
+			Planet near = near(at);
+			Orbit.Point here = from(near, at);
+			now = brake(at, now);
+			if (near == Planet.TITAN) return Orbit.around(here, now);
+			return near.hasAir() ? Orbit.steer(here, now) : now;
+		}
+		if (planet(level) != Planet.NIDAVELLIR) return now;
+		double y = at.y < 20 ? Math.max(now.y(), (20 - at.y) * 0.05) : at.y > 300 ? Math.min(now.y(), (300 - at.y) * 0.05) : now.y();
+		return new ShipFlight.Motion(now.x(), y, now.z());
+	}
+
+	/** The planet somebody looks at, or null. */
+	public static Planet aimed(Vec3 at, Vec3 look) {
+		Planet best = null;
+		double most = AIM;
+		for (Planet one : Planet.values()) {
+			Orbit.Point way = from(one, at);
+			double along = -(way.x() * look.x + way.y() * look.y + way.z() * look.z) / way.length();
+			if (along < most) continue;
+			most = along;
+			best = one;
+		}
+		return best;
+	}
+
+	/** The one a jump leads to: too near, there is no point. */
+	public static Planet ahead(Vec3 at, Vec3 look) {
+		Planet goal = aimed(at, look);
+		return goal != null && from(goal, at).length() > NEAREST_JUMP && from(near(at), at).length() > 340 ? goal : null;
+	}
+
+	/** Before that planet, on the side one comes from. */
+	static Vec3 comesOut(Planet goal, Vec3 from) {
+		Vec3 way = new Vec3(from.x - goal.x, 0, from.z - goal.z).normalize().scale(COMES_OUT);
+		return new Vec3(goal.x + way.x, Math.clamp(from.y, 60, 160), goal.z + way.z);
+	}
+
+	/** The ship slows down by itself before an asteroid, so that one can always come alongside. */
+	private static ShipFlight.Motion brake(Vec3 at, ShipFlight.Motion now) {
+		double speed = now.length();
+		if (speed < 0.45) return now;
+		double most = Math.max(0.4, AsteroidPlan.clear(at.x, at.y + 1.4, at.z, now, 7, 130) * 0.03);
+		if (speed <= most) return now;
+		double k = Math.max(most, speed * 0.9) / speed;
+		return new ShipFlight.Motion(now.x() * k, now.y() * k, now.z() * k);
+	}
+
+	/** Where the ship is about to go, or null. */
+	static ServerLevel bound(Benatar ship, ServerLevel level, ServerLevel before) {
+		if (isSpace(level)) {
+			Planet near = near(ship.position());
+			double reach = near.hasAir() ? Orbit.RADIUS + Orbit.HEIGHT : Planet.ENTERED;
+			return near.world != null && from(near, ship.position()).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
+		}
+		Planet here = planet(level);
+		if (here == null) return null;
+		boolean soon = here.hasAir() ? ship.getY() > (before == null ? AHEAD : AHEAD - 30) : fromStar(ship.position()) > (before == null ? 200 : 180);
+		return soon ? level.getServer().getLevel(KEY) : null;
+	}
+
+	/** In the world of Nidavellir. */
+	private static double fromStar(Vec3 at) {
+		return Planet.NIDAVELLIR.from(at.x + Planet.NIDAVELLIR.x, at.y - Planet.OPEN_DOWN, at.z + Planet.NIDAVELLIR.z).length();
+	}
+
+	/** Where it comes out over there. */
+	static Vec3 arrival(Benatar ship) {
+		Vec3 at = ship.position();
+		if (!isSpace(ship.level())) {
+			Planet here = planet(ship.level());
+			return here.hasAir() ? new Vec3(here.x, Orbit.MIDDLE_Y + Orbit.RADIUS + Orbit.height(at.y), here.z) : at.add(shift(here));
+		}
+		Planet near = near(at);
+		if (!near.hasAir()) return at.subtract(shift(near));
+		Vec3 land = near == Planet.EARTH ? ship.home() : new Vec3(near.landX + 0.5, 0, near.landZ + 0.5);
+		double height = Math.clamp(from(near, at).y() - Orbit.RADIUS, 10, Orbit.HEIGHT);
+		return new Vec3(land.x, Orbit.altitude(height), land.z);
+	}
+
+	static void keepReady(ServerLevel there, Vec3 at) {
+		there.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4), PortalSight.RADIUS + 2);
+	}
+
+	/** @param moved since the last tick */
+	static boolean crossesNow(Benatar ship, Vec3 moved) {
+		Vec3 at = ship.position();
+		if (!isSpace(ship.level())) return planet(ship.level()).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromStar(at) > Planet.LEFT;
+		Planet near = near(at);
+		Orbit.Point here = from(near, at);
+		return near.hasAir() ? Orbit.enters(here, moved.y) : here.length() < Planet.ENTERED;
+	}
+
+	/** Everyone aboard already has the land over there: only then can one go without waiting. */
+	static boolean ready(Benatar ship, ServerLevel there) {
+		for (Entity one : ship.getPassengers()) if (one instanceof ServerPlayer player && !PortalWorlds.isReady(player, there)) return false;
+		return true;
+	}
+
+	static void cross(Benatar ship, ServerLevel there) {
+		Vec3 from = ship.position(), to = arrival(ship);
+		if (planet(ship.level()) == Planet.EARTH) ship.setHome(from);
+		for (Entity one : ship.getPassengers()) {
+			if (one instanceof ServerPlayer player) ServerPlayNetworking.send(player, new ShipCrossingPayload(ship.getId(), ship.seat(player), to.subtract(from)));
+		}
+		ship.teleport(new TeleportTransition(there, to, Vec3.ZERO, 0f, 0f, Relative.union(Relative.DELTA, Relative.ROTATION), TeleportTransition.DO_NOTHING));
+	}
+
+}

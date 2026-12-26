@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "mcu:oxygen_tank",
+    "E": "mcu:repulsor_emitter",
+    "P": "minecraft:diamond_leggings",
+    "T": "mcu:titanium_ingot",
+    "W": "minecraft:white_dye"
+  },
+  "pattern": [
+    "TWT",
+    "BPB",
+    "TET"
+  ],
+  "result": {
+    "id": "mcu:mark39_leggings"
+  }
+}

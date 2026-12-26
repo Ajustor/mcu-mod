@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.portal.PortalFrame;
 import com.mcumod.core.portal.PortalSight;
 import com.mcumod.core.portal.Tilt;
+import com.mcumod.phases.phase3.space.Benatar;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -292,7 +293,7 @@ public class SlingPortal extends Entity {
 		PortalFrame here = frame();
 		resting.removeIf(id -> !(level.getEntity(id) instanceof Entity e) || !here.above(e.position(), RADIUS));
 		Map<Integer, Vec3> seen = new HashMap<>();
-		for (Entity entity : level.getEntities(this, getBoundingBox().inflate(WATCH), e -> e.isAlive() && !e.isPassenger() && !(e instanceof SlingPortal) && !stepsThrough(e))) {
+		for (Entity entity : level.getEntities(this, getBoundingBox().inflate(WATCH), e -> e.isAlive() && !e.isPassenger() && !(e instanceof SlingPortal) && !(e instanceof Benatar) && !stepsThrough(e))) {
 			Vec3 now = middle(entity, entity.position());
 			Vec3 before = lastSeen.getOrDefault(entity.getId(), middle(entity, entity.oldPosition()));
 			boolean sinks = (entity instanceof LivingEntity || entity instanceof ItemEntity) && here.touches(entity.position()) && !resting.contains(entity.getId());

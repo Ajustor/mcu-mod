@@ -3,8 +3,18 @@ package com.mcumod.phases.phase1.item;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase3.space.Oxygen;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * A piece of an Iron Man suit. It carries no gameplay effect itself: abilities are granted by providers reading
@@ -31,6 +41,22 @@ public class MarkSuitPieceItem extends Item {
 
 	public SuitEquipMode equipMode() {
 		return suit.equipMode();
+	}
+
+	/** A space suit or a mask in the inventory: a right click with a bottle plugs it in, one with nothing takes one out. */
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
+		if (click != ClickAction.SECONDARY || Oxygen.room(mine) == 0 || !slot.allowModification(player)) return false;
+		if (!Oxygen.click(mine, held, hand)) return false;
+		slot.set(mine); // the hero equipment only hands out copies
+		return true;
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+		if (Oxygen.room(stack) == 0) return;
+		lines.accept(Component.translatable("tooltip.mcu.oxygen_tanks", Oxygen.tanks(stack).size(), Oxygen.room(stack), Oxygen.percent(stack)).withStyle(ChatFormatting.AQUA));
+		lines.accept(Component.translatable("tooltip.mcu.oxygen_suit").withStyle(ChatFormatting.GRAY));
 	}
 
 	/** True if {@code stack} is a piece that only a gantry may put on / take off. */

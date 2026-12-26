@@ -1,6 +1,7 @@
 package com.mcumod.client.render.portal;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.client.mixin.LevelExtractorAccessor;
 import com.mcumod.core.network.PortalWorldClosePayload;
 import com.mcumod.core.network.PortalWorldOpenPayload;
@@ -159,11 +160,16 @@ public final class ForeignWorlds {
 		WORLDS.put(leftLevel.dimension().identifier(), left);
 		if (!LivePortals.changedLevel(leftLevel, level)) {
 			// Never drawn yet: the main view starts over, and has to be told again about the chunks already there.
-			minecraft.setLevel(level);
+			if (Space.isSpace(level) || Space.isSpace(leftLevel)) VoxyBridge.crossing(leftLevel, level, () -> minecraft.setLevel(level));
+			else {
+				VoxyBridge.unpark();
+				minecraft.setLevel(level);
+			}
 			ClientChunkCache chunks = level.getChunkSource();
 			((LoadedChunks) chunks).mcu$forEachChunk(chunk -> chunks.addedLoadedChunks().add(chunk.getPos().pack()));
 			return true;
 		}
+		VoxyBridge.unpark();
 		minecraft.level = level;
 		((LevelExtractorAccessor) minecraft.levelExtractor).mcu$setLevel(level);
 		VoxyBridge.arrived(level);

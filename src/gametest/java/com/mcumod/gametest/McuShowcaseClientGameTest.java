@@ -46,7 +46,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		// MCU_PART=<seed> plays a world again.
 		if ("ruins".equals(System.getenv("MCU_SHOWCASE"))) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
-				HeroScenes.ruins(sp);
+				if (!"wrecks".equals(System.getenv("MCU_ONLY"))) HeroScenes.ruins(sp);
+				ShipScenes.found(ctx, sp);
+			}
+			return;
+		}
+		if ("voyage".equals(System.getenv("MCU_SHOWCASE"))) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
+				new ShipScenes(ctx, sp, 150).space();
 			}
 			return;
 		}
@@ -189,6 +196,22 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			if ("stones".equals(System.getenv("MCU_SHOWCASE"))) {
 				new StoneScenes(ctx, sp, ground).stones();
+				return;
+			}
+			if ("ship".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ShipScenes(ctx, sp, ground).play();
+				return;
+			}
+			if ("planets".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ShipScenes(ctx, sp, ground).planets();
+				return;
+			}
+			if ("vacuum".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ShipScenes(ctx, sp, ground).vacuum();
+				return;
+			}
+			if ("space".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ShipScenes(ctx, sp, ground).space();
 				return;
 			}
 			if ("vormir".equals(System.getenv("MCU_SHOWCASE"))) {

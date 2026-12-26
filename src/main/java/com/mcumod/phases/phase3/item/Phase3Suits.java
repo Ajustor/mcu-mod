@@ -43,7 +43,19 @@ public final class Phase3Suits {
 			ActionSlot.SLOT_6, NanoSuit.SWITCH,
 			ActionSlot.SLOT_7, NanoSuit.REPAIR)));
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_46, MARK_47, MARK_50);
+	/** Iron Man 3: "Starboost", made to leave the atmosphere. The only one but the nanites that is airtight. */
+	public static final SuitDefinition MARK_39 = new SuitDefinition("mark39", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
+			ActionSlot.SLOT_6, SuitWeapons.SIDE_THRUSTERS,
+			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS)));
+
+	/** For everybody else: airtight once complete, breathes from the bottles on its back. */
+	public static final SuitDefinition SPACE_SUIT = new SuitDefinition("space_suit", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
+
+	/** What Star-Lord wears: closes over the face, whatever the rest. In the hero equipment, or on the head. */
+	public static final SuitDefinition SPACE_MASK = new SuitDefinition("space_mask", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
+
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK);
 
 	private Phase3Suits() {
 	}

@@ -2,6 +2,7 @@ package com.mcumod.phases.phase3.entity;
 
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase3.bifrost.BifrostColumn;
+import com.mcumod.phases.phase3.space.Benatar;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +27,10 @@ public final class Phase3Entities {
 
 	public static final EntityType<Asgardian> ASGARDIAN = register("asgardian",
 			EntityType.Builder.<Asgardian>of(Asgardian::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
+
+	/** Its box is that of the cabin: the wings and the bow go further, and through walls. */
+	public static final EntityType<Benatar> BENATAR = register("benatar",
+			EntityType.Builder.<Benatar>of(Benatar::new, MobCategory.MISC).sized(4f, 2.9f).clientTrackingRange(16).updateInterval(1).fireImmune());
 
 	private Phase3Entities() {
 	}

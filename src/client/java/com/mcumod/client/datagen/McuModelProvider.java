@@ -28,6 +28,8 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
@@ -58,6 +60,10 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(hue -> BlockModelGenerators.plainVariant(McuMod.id("block/rainbow_bridge_" + hue)))));
 		VormirBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_vormir.py
 		existing(blocks, VormirBlocks.ALTAR);
+		// tools/gen_space.py
+		for (Block block : List.of(SpaceBlocks.ROCK, SpaceBlocks.CRUST, SpaceBlocks.PALLADIUM_ORE, SpaceBlocks.VIBRANIUM_ORE)) existing(blocks, block);
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(SpaceBlocks.COMPRESSOR).with(PropertyDispatch.initial(OxygenCompressorBlock.BOTTLES, OxygenCompressorBlock.RUNNING)
+				.generate((bottles, on) -> BlockModelGenerators.plainVariant(McuMod.id("block/oxygen_compressor_" + bottles + (on ? "_on" : ""))))));
 		// tools/gen_nidavellir.py
 		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
@@ -97,6 +103,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(McuVillagers.MYSTIC_TOME, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py

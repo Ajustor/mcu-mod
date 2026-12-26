@@ -12,6 +12,7 @@ import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.SerumItem;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.space.OxygenTankItem;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
@@ -29,6 +30,9 @@ public final class Phase3Items {
 		HeroHealth.add("spider_man", 10);
 		Phase1Items.suit(Phase3Suits.ANT_MAN, Phase1Items.material("ant_man", 32, new int[]{2, 5, 6, 2}, 2f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.EPIC);
 		HeroHealth.add("ant_man", 10);
+		Phase1Items.suit(Phase3Suits.MARK_39, Phase1Items.material("mark39", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.SPACE_SUIT, Phase1Items.material("space_suit", 24, new int[]{2, 4, 5, 2}, 0f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.RARE);
+		Phase1Items.suit(Phase3Suits.SPACE_MASK, Phase1Items.material("space_mask", 15, new int[]{1, 1, 1, 1}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{4, 7, 9, 4}, 4.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
@@ -43,6 +47,9 @@ public final class Phase3Items {
 	public static final Item SPIDER_JAR = Phase1Items.register("spider_jar", SpiderBiteItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	/** Worn on the wrists or simply carried. */
 	public static final Item WEB_SHOOTERS = Phase1Items.register("web_shooters", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+	/** Found empty of course, see {@link com.mcumod.phases.phase3.space.OxygenCompressorBlock}. */
+	public static final Item OXYGEN_TANK = Phase1Items.register("oxygen_tank", OxygenTankItem::new, new Item.Properties().stacksTo(1));
 
 	/** A vial of Hank Pym's secret. */
 	public static final Item PYM_PARTICLES = Phase1Items.register("pym_particles", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
@@ -69,7 +76,7 @@ public final class Phase3Items {
 
 	/** Everything with a flat icon, in creative tab order. */
 	public static List<Item> all() {
-		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH);
+		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH, OXYGEN_TANK);
 	}
 
 	public static void bootstrap() {

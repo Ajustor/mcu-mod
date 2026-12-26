@@ -1,0 +1,29 @@
+{
+  "parent": "mcu:oxygen_tank",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "to": "mcu:space"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.space.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:asteroid_vibranium_ore"
+    },
+    "title": {
+      "translate": "advancements.mcu.space.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

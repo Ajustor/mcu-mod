@@ -9,6 +9,7 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import java.util.List;
@@ -37,6 +38,9 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		McuVillagers.all().forEach(job -> dropSelf(job.block()));
 		for (Block ore : List.of(Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_PALLADIUM));
 		for (Block ore : List.of(Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_TITANIUM));
+		for (Block block : List.of(SpaceBlocks.ROCK, SpaceBlocks.CRUST, SpaceBlocks.COMPRESSOR)) dropSelf(block);
+		add(SpaceBlocks.PALLADIUM_ORE, createOreDrop(SpaceBlocks.PALLADIUM_ORE, Phase1Items.RAW_PALLADIUM));
+		add(SpaceBlocks.VIBRANIUM_ORE, createOreDrop(SpaceBlocks.VIBRANIUM_ORE, Phase1Items.RAW_VIBRANIUM));
 		add(Phase1Blocks.URU_ORE, createOreDrop(Phase1Blocks.URU_ORE, Phase3Items.RAW_URU));
 		add(Phase1Blocks.VIBRANIUM_ORE, createOreDrop(Phase1Blocks.VIBRANIUM_ORE, Phase1Items.RAW_VIBRANIUM));
 	}

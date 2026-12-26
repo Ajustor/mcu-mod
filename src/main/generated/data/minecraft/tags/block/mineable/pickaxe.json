@@ -19,6 +19,11 @@
     "mcu:dwarven_steel",
     "mcu:dwarven_plate",
     "mcu:dwarven_rib",
-    "mcu:dwarven_brick"
+    "mcu:dwarven_brick",
+    "mcu:asteroid_rock",
+    "mcu:asteroid_crust",
+    "mcu:asteroid_palladium_ore",
+    "mcu:asteroid_vibranium_ore",
+    "mcu:oxygen_compressor"
   ]
 }

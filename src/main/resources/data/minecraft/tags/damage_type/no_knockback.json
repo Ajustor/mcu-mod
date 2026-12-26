@@ -1,5 +1,6 @@
 {
   "values": [
-    "mcu:snap"
+    "mcu:snap",
+    "mcu:vacuum"
   ]
 }

@@ -27,7 +27,7 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("mark1")).add(key(Items.IRON_INGOT));
 		builder(Phase1Items.repairTag("mark2")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark3")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
-		for (String suit : List.of("mark4", "mark6", "mark7", "mark8", "mark9", "mark10", "mark44", "mark46", "mark47", "mark50")) builder(Phase1Items.repairTag(suit)).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
+		for (String suit : List.of("mark4", "mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark44", "mark46", "mark47", "mark50")) builder(Phase1Items.repairTag(suit)).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark5")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark42")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark43")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
@@ -37,6 +37,8 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("shield_suit")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("black_panther")).add(key(Phase1Items.VIBRANIUM_INGOT));
 		builder(Phase1Items.repairTag("ant_man")).add(key(Items.LEATHER));
+		builder(Phase1Items.repairTag("space_suit")).add(key(Items.LEATHER));
+		builder(Phase1Items.repairTag("space_mask")).add(key(Items.IRON_INGOT));
 		builder(Phase1Items.repairTag("spider_man")).add(key(Items.STRING));
 		builder(Phase1Items.repairTag("cloak_of_levitation")).add(key(Items.LEATHER));
 		// Conventional tags, so that other mods' machines and recipes recognise our metals.

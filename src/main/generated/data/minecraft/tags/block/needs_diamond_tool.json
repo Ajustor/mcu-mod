@@ -1,6 +1,7 @@
 {
   "values": [
     "mcu:vibranium_ore",
-    "mcu:uru_ore"
+    "mcu:uru_ore",
+    "mcu:asteroid_vibranium_ore"
   ]
 }

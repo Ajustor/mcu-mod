@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
-/** The Cloak of Levitation worn on the back, over whatever is on the chest. Not over the armour of Iron Man. */
+/** What is worn in the hero equipment: the mask of the Guardians, out in space, and the Cloak of Levitation worn on the back, over whatever is on the chest. Not over the armour of Iron Man. */
 public class CloakLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	public CloakLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -18,6 +18,7 @@ public class CloakLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.MASK))) SuitArmorRenderer.renderMask(state, pose, collector, light);
 		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.CLOAK))) return;
 		if (state.chestEquipment.getItem() instanceof MarkSuitPieceItem worn && (worn.suit().isPowered() || worn.suit() == Phase2Suits.CLOAK)) return;
 		SuitArmorRenderer.renderCloak(state, pose, collector, light);
