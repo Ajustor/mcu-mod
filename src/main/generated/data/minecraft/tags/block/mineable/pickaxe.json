@@ -20,6 +20,10 @@
     "mcu:dwarven_plate",
     "mcu:dwarven_rib",
     "mcu:dwarven_brick",
+    {
+      "id": "mcu:arc_motor",
+      "required": false
+    },
     "mcu:asteroid_rock",
     "mcu:asteroid_crust",
     "mcu:asteroid_palladium_ore",

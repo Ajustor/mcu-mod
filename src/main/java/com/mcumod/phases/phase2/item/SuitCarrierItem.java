@@ -53,6 +53,18 @@ public class SuitCarrierItem extends Item {
 		return carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().findAny().isPresent();
 	}
 
+	public static List<ItemStack> contents(ItemStack carrier) {
+		return new ArrayList<>(carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList());
+	}
+
+	/** Wherever it is carried. */
+	public static void setContents(ServerPlayer player, ItemStack carrier, List<ItemStack> pieces) {
+		ItemStack before = carrier.copy();
+		boolean isWorn = !player.getInventory().contains(s -> s == carrier);
+		carrier.set(DataComponents.CONTAINER, pieces.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(pieces));
+		if (isWorn) Gear.replace(player, before, carrier);
+	}
+
 	/** First carrier like that: in the hands, worn, then anywhere in the inventory. */
 	public static ItemStack find(Player player, Predicate<ItemStack> which) {
 		for (InteractionHand hand : InteractionHand.values()) {
@@ -100,12 +112,13 @@ public class SuitCarrierItem extends Item {
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return refuse(player, "message.mcu.carrier_busy");
 		}
-		if (UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
+		boolean nano = suit.equipMode() == SuitEquipMode.NANOTECH;
+		if (nano ? !NanoSuit.fits(player) : UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
 		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
-		if (suit.equipMode() == SuitEquipMode.NANOTECH && ArcReactor.of(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
+		if (nano && ArcReactor.of(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
 		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		if (suit.equipMode() == SuitEquipMode.NANOTECH) NanoSuit.form(player, pieces);
+		if (nano) NanoSuit.form(player, pieces);
 		else SuitCarrier.deliver(player.level(), player, suit, pieces);
 		return true;
 	}
@@ -119,11 +132,16 @@ public class SuitCarrierItem extends Item {
 			Item wanted = Phase1Items.piece(suit, piece);
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			if (player.getItemBySlot(slot).is(wanted)) {
-				pieces.add(player.getItemBySlot(slot).copy());
+				ItemStack worn = player.getItemBySlot(slot).copy();
+				NanoSuit.lift(worn);
+				pieces.add(worn);
 				player.setItemSlot(slot, ItemStack.EMPTY);
 				continue;
 			}
-			player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(wanted)).findFirst().ifPresent(s -> pieces.add(s.split(1)));
+			player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(wanted)).findFirst().ifPresent(s -> {
+				NanoSuit.lift(s);
+				pieces.add(s.split(1));
+			});
 		}
 		SuitSentry standing = pieces.isEmpty() && suit == Phase2Suits.HULKBUSTER ? SuitSentry.hulkbusterOf(player) : null;
 		if (standing != null) {

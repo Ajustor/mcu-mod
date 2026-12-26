@@ -35,10 +35,8 @@ public final class McuRenderData {
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");
 	/** How far a standing suit is open, 0 to 1. */
 	public static final RenderStateDataKey<Float> OPENING = RenderStateDataKey.create(() -> "mcu:opening");
-	/** How much of the body the Mark 50 covers, 0 to 1. */
-	public static final RenderStateDataKey<Float> NANO = RenderStateDataKey.create(() -> "mcu:nano");
-	/** What it is flowing over, by piece; absent once it covers everything. */
-	public static final RenderStateDataKey<net.minecraft.world.item.ItemStack[]> NANO_UNDER = RenderStateDataKey.create(() -> "mcu:nano_under");
+	/** How far the Mark 50 is over each {@code SuitPart}, 0 to 1. */
+	public static final RenderStateDataKey<float[]> NANO = RenderStateDataKey.create(() -> "mcu:nano");
 	/** What its right arm has become, and how far. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
 	/** Held in webs. */

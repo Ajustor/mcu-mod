@@ -83,7 +83,8 @@ public class McuModelProvider extends FabricModelProvider {
 
 	@Override
 	public void generateItemModels(ItemModelGenerators items) {
-		for (Item reactor : Phase1Items.reactors()) items.generateFlatItem(reactor, ModelTemplates.FLAT_ITEM);
+		for (Item reactor : Phase1Items.reactors()) items.itemModelOutput.accept(reactor,
+				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(reactor).getPath()))); // tools/gen_reactors.py
 		// 3D models written by tools/gen_shield_model.py; only the resting/guarding switch is generated here.
 		items.itemModelOutput.accept(Phase1Items.VIBRANIUM_SHIELD, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
 				ItemModelUtils.plainModel(McuMod.id("item/vibranium_shield_blocking")),

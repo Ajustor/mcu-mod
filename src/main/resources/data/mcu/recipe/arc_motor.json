@@ -1,0 +1,27 @@
+{
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:all_mods_loaded",
+   "values": [
+    "create"
+   ]
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "ICI",
+  "CBC",
+  "ISI"
+ ],
+ "key": {
+  "I": "create:iron_sheet",
+  "C": "create:copper_sheet",
+  "B": "create:brass_casing",
+  "S": "create:shaft"
+ },
+ "result": {
+  "id": "mcu:arc_motor",
+  "count": 1
+ }
+}

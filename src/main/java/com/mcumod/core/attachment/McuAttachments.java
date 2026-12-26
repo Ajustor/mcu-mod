@@ -142,9 +142,9 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> NANO_WEAPON = AttachmentRegistry.create(McuMod.id("nano_weapon"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
-	/** The Mark 50 is flowing back into its housing. Synced to everyone. Never saved. */
-	public static final AttachmentType<Boolean> NANO_FOLDING = AttachmentRegistry.create(McuMod.id("nano_folding"),
-			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+	/** Parts of the Mark 50 flowing back into their housing, one bit each. Synced to everyone. Never saved. */
+	public static final AttachmentType<Integer> NANO_FOLDING = AttachmentRegistry.create(McuMod.id("nano_folding"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
 	/** The web one swings from. Synced to everyone, who must see it. Never saved. */
 	public static final AttachmentType<WebLine> WEB_LINE = AttachmentRegistry.create(McuMod.id("web_line"),

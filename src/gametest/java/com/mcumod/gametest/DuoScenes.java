@@ -749,14 +749,36 @@ final class DuoScenes {
 			shot("n_folding");
 		}
 		check("all of it gone, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_50) == 0));
+		round("one part", null, null);
+		if (host) glove();
+		else {
+			check("a gauntlet alone is seen coming", until(60, () -> gauntlet() > 0.1f && gauntlet() < 0.9f));
+			shot("n_glove");
+		}
+		check("the gauntlet and nothing else, for both", until(80, () -> gauntlet() >= 1f && covered() == 0f));
+		round("one part off", null, null);
+		if (host) glove();
+		else check("and is seen leaving", until(60, () -> gauntlet() > 0.1f && gauntlet() < 0.9f));
+		check("no gauntlet, for both", until(80, () -> gauntlet() == 0f));
 		meet("end");
 		if (!host) leave();
 	}
 
+	private void glove() {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				new com.mcumod.core.network.SuitPartPayload(com.mcumod.core.suit.SuitPart.RIGHT_GLOVE.ordinal(), true)));
+	}
+
+	private float gauntlet() {
+		var part = com.mcumod.core.suit.SuitPart.RIGHT_GLOVE;
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> com.mcumod.phases.phase3.ability.NanoSuit.worn(p).contains(part))
+				.map(p -> com.mcumod.client.anim.BodyAnim.nano(p, part, 0f)).findFirst().orElse(0f));
+	}
+
 	/** How much of whoever wears the Mark 50 is covered. */
 	private float covered() {
-		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> com.mcumod.phases.phase3.ability.NanoSuit.wears(p, SuitPiece.CHEST))
-				.map(p -> com.mcumod.client.anim.BodyAnim.nano(p, 0f)).findFirst().orElse(0f));
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> com.mcumod.phases.phase3.ability.NanoSuit.worn(p).contains(com.mcumod.core.suit.SuitPart.TORSO))
+				.map(p -> com.mcumod.client.anim.BodyAnim.nano(p, com.mcumod.core.suit.SuitPart.TORSO, 0f)).findFirst().orElse(0f));
 	}
 
 	/** The weapon their arm has become, -1 for none. */

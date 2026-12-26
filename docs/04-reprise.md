@@ -19,7 +19,7 @@
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
 | Six pierres, base d'HYDRA, Vormir, Vision, Ultron, esprit transféré, Gant et claquement de doigts | fait (alpha.17) |
 | **Séance de finitions** | **prochaine étape**, à faire ensemble |
-| Titan | plus tard |
+| Titan (sans Thanos) | fait, pas encore dans une version |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
@@ -33,11 +33,12 @@
 Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
 - Étape 1, le Benatar et son épave : faite (pas encore dans une version). Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
 - Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait (pas encore dans une version). Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
-- Étape 3, à venir : Titan (se voit de l'espace, on ne s'y pose pas encore). Étape 4 : Thanos.
+- Étape 3, Titan : faite (pas encore dans une version). Scènes `titan` (`MCU_PART=views` : les vues à la place) et `planets` avec `MCU_PART=titan`. Aperçu sans lancer le jeu : `TITAN_PREVIEW=<dossier> ./gradlew test --tests '*TitanPlan*' --rerun`.
+- Étape 4, à venir : Thanos. Sa place est prête : le cadran solaire, autour de 0, 0.
 
 ## 3. Décisions à respecter
 
-- **Commandes** : vol par double espace ; lancer du marteau ou du bouclier avec accroupi + clic droit ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42).
+- **Commandes** : vol par double espace ; lancer du marteau ou du bouclier avec accroupi + clic droit ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42 ou 50).
 - **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
 - **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
 - **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, le sérum, Thor, Spider-Man et Black Panther ; Thor exclut le réacteur ; Spider-Man et Black Panther s'excluent. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.

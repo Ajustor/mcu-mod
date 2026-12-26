@@ -1,33 +1,35 @@
 package com.mcumod.client;
 
-import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.compat.create.ArcMotorClient;
 import com.mcumod.client.fx.BeamRenderer;
+import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.fx.ChannelFx;
 import com.mcumod.client.hud.HeroHud;
-import com.mcumod.client.light.DynamicLights;
-import com.mcumod.client.render.ThrownMjolnirRenderer;
-import com.mcumod.core.suit.SuitDefinition;
-import java.util.List;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.ArcReactorLayer;
-import com.mcumod.client.render.CloakLayer;
-import com.mcumod.client.render.McuRenderData;
-import com.mcumod.client.render.SynthezoidRenderer;
-import com.mcumod.client.render.HulkLayer;
-import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.client.render.ArmorGantryRenderer;
+import com.mcumod.client.render.CloakLayer;
+import com.mcumod.client.render.HulkLayer;
+import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SuitArmorRenderer;
+import com.mcumod.client.render.SynthezoidRenderer;
+import com.mcumod.client.render.ThrownMjolnirRenderer;
 import com.mcumod.client.render.ThrownShieldRenderer;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
-import net.fabricmc.api.ClientModInitializer;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
+import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import java.util.List;
+import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
@@ -40,7 +42,7 @@ public final class McuModClient implements ClientModInitializer {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(new com.mcumod.client.render.WebbedLayer(renderer));
 			if (renderer instanceof AvatarRenderer avatar) {
-				helper.register(new ArcReactorLayer(avatar));
+				helper.register(new ArcReactorLayer(avatar, context.getItemModelResolver()));
 				helper.register(new HulkLayer(avatar, context));
 				helper.register(new CloakLayer(avatar));
 				helper.register(new SynthezoidRenderer.Cape<AvatarRenderState, PlayerModel>(avatar, context, state -> state.getDataOrDefault(McuRenderData.SYNTHETIC, 0)));
@@ -62,6 +64,7 @@ public final class McuModClient implements ClientModInitializer {
 		HeroHud.register();
 		Phase2Client.register();
 		Phase3Client.register();
+		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();
 		ChannelFx.register();

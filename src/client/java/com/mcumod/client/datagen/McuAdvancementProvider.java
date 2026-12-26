@@ -14,7 +14,12 @@ import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.titan.Titan;
+import net.minecraft.advancements.predicates.LocationPredicate;
+import net.minecraft.advancements.predicates.entity.EntityFlagsPredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
+import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.world.item.Items;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -100,7 +105,9 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("mark39", mark7, Phase1Items.piece(Phase3Suits.MARK_39, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.MARK_39, SuitPiece.CHEST)));
 		AdvancementHolder bottle = task("oxygen_tank", root, Phase3Items.OXYGEN_TANK);
 		task("space_suit", bottle, Phase1Items.piece(Phase3Suits.SPACE_SUIT, SuitPiece.CHEST));
-		add("space", bottle, SpaceBlocks.VIBRANIUM_ORE.asItem(), AdvancementType.GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Space.KEY));
+		AdvancementHolder space = add("space", bottle, SpaceBlocks.VIBRANIUM_ORE.asItem(), AdvancementType.GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Space.KEY));
+		add("titan", space, Items.RED_SAND, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
+				.located(LocationPredicate.Builder.inDimension(Titan.KEY)).flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))));
 		add("hulkbuster", mark43, Phase2Items.VERONICA_BEACON, AdvancementType.GOAL, has(Phase2Items.VERONICA_BEACON));
 		AdvancementHolder badge = task("shield_badge", root, Phase2Items.SHIELD_BADGE);
 		task("shield_suit", badge, Phase1Items.piece(Costumes.SHIELD_SUIT, SuitPiece.CHEST));

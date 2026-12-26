@@ -18,6 +18,7 @@ import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.space.BenatarWreckFeature;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
+import com.mcumod.phases.phase3.titan.Titan;
 import com.mcumod.phases.phase3.vormir.Vormir;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -46,6 +47,7 @@ public final class Phase3Module implements PhaseModule {
 		Asgard.register();
 		Nidavellir.register();
 		Vormir.register();
+		Titan.register();
 		Space.register();
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, McuMod.id("benatar_wreck"), BenatarWreckFeature.CODEC);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {

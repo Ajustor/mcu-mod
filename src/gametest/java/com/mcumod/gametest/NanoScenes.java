@@ -5,6 +5,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -19,12 +20,15 @@ import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 
@@ -39,6 +43,12 @@ final class NanoScenes extends HeroScenes {
 		command("gamerule spawn_mobs false");
 		command("gamemode survival @a");
 		command("time set noon");
+		String only = System.getenv("MCU_PART");
+		if (only == null || only.isEmpty() || only.equals("parts")) parts();
+		if ("parts".equals(only)) {
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		server(p -> {
 			reset(p);
 			HeroPowers.grantPath(p, IronManAbilities.PATH);
@@ -167,6 +177,184 @@ final class NanoScenes extends HeroScenes {
 		tap(InputConstants.KEY_B, 45);
 		check("no housing: it stays on", wears(Phase3Suits.MARK_50) && test(NanoSuit::armed));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** Ready with a full housing, over that suit or over nothing. */
+	private void prepare(SuitDefinition under) {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, IronManAbilities.PATH);
+			maxOut(p, IronManAbilities.PATH);
+			List<ItemStack> pieces = new ArrayList<>();
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack made = new ItemStack(Phase1Items.piece(Phase3Suits.MARK_50, piece));
+				made.setDamageValue(7);
+				pieces.add(made);
+				if (under != null) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(under, piece)));
+			}
+			ItemStack housing = new ItemStack(Phase3Items.NANO_HOUSING);
+			housing.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+			p.getInventory().setItem(5, housing);
+			p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal());
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 100));
+		});
+		refill();
+		ctx.waitTicks(15);
+	}
+
+	private void panel() {
+		refill();
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_B, 3);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		check("crouching, the suit call opens the panel", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.SuitPartsScreen));
+	}
+
+	/** Picks that number on the panel and closes it. */
+	private void pick(int number, int wait) {
+		panel();
+		ctx.getInput().pressKey(InputConstants.KEY_1 + number - 1);
+		ctx.waitTicks(1);
+		tap(InputConstants.KEY_B, 1);
+		ctx.waitTicks(wait);
+	}
+
+	private boolean wearsExactly(SuitPart... parts) {
+		return test(p -> NanoSuit.worn(p).equals(Set.of(parts)));
+	}
+
+	/** Pieces in the housing, as good as they went in. */
+	private int stored() {
+		return sp.getServer().computeOnServer(s -> {
+			int whole = 0;
+			for (ItemStack in : SuitCarrierItem.contents(SuitCarrierItem.find(me(s), i -> i.is(Phase3Items.NANO_HOUSING)))) {
+				ItemStack made = new ItemStack(in.getItem());
+				made.setDamageValue(in.getDamageValue());
+				if (ItemStack.matches(in, made)) whole++;
+			}
+			return whole;
+		});
+	}
+
+	private double armour() {
+		return sp.getServer().computeOnServer(s -> me(s).getAttributeValue(Attributes.ARMOR));
+	}
+
+	/** One part after the other: what each allows, what is seen and still protects where it is not. */
+	private void parts() {
+		command("tp @a 60.5 " + (int) Math.round(playerY()) + " -1.5 180 5");
+		prepare(Costumes.CAPTAIN_AMERICA);
+		look(CameraType.THIRD_PERSON_FRONT, 5);
+		double bare = armour();
+		pick(5, 2);
+		shot("60_glove_coming");
+		ctx.waitTicks(20);
+		shot("60_glove");
+		double glove = armour();
+		check("only the right gauntlet, over the uniform", wearsExactly(SuitPart.RIGHT_GLOVE));
+		check("it does not make the uniform worse (" + bare + " to " + glove + ")", glove >= bare);
+		check("no weapon with the gauntlet alone", !test(NanoSuit::armed));
+		look(CameraType.FIRST_PERSON, 5);
+		target(-6);
+		float hp = health();
+		tap(InputConstants.KEY_R, 8);
+		shot("60_glove_first");
+		check("but it fires", health() < hp);
+		pick(3, 25);
+		check("the arm as well: armed", wearsExactly(SuitPart.RIGHT_GLOVE, SuitPart.RIGHT_ARM) && test(NanoSuit::armed));
+		target(-4.6);
+		refill();
+		ctx.waitTicks(20);
+		hp = health();
+		tap(InputConstants.KEY_G, 4);
+		shot("61_blade_first");
+		check("the blade hurts", health() < hp);
+		clearTargets();
+		look(CameraType.THIRD_PERSON_FRONT, 5);
+		ctx.waitTicks(4);
+		tap(InputConstants.KEY_G, 4);
+		shot("61_blade");
+		check("nothing to fly with", !test(p -> p.getAbilities().mayfly));
+		pick(8, 2);
+		shot("62_boots_coming");
+		ctx.waitTicks(25);
+		check("the boots fly", test(p -> p.getAbilities().mayfly));
+		pick(1, 25);
+		shot("62_helmet_boots_arm");
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(3);
+		shot("62_back");
+		look(CameraType.THIRD_PERSON_FRONT, 5);
+		panel();
+		shot("63_panel");
+		tap(InputConstants.KEY_B, 3);
+		pick(5, 6);
+		shot("64_glove_leaving");
+		ctx.waitTicks(20);
+		check("the gauntlet is gone, and the weapons with it", wearsExactly(SuitPart.RIGHT_ARM, SuitPart.BOOTS, SuitPart.HELMET) && !test(NanoSuit::armed));
+		pick(3, 25);
+		check("the uniform protects like before (" + armour() + ")", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Costumes.CAPTAIN_AMERICA, SuitPiece.CHEST))));
+		pick(5, 25);
+		check("and the gauntlet over it gives the same as the first time (" + glove + ")", wearsExactly(SuitPart.RIGHT_GLOVE, SuitPart.BOOTS, SuitPart.HELMET));
+		pick(1, 25);
+		pick(8, 25);
+		check("exactly the same (" + armour() + ")", Math.abs(armour() - glove) < 1e-6);
+		for (int i : new int[]{1, 2, 3, 4, 6, 7}) pick(i, 20);
+		check("all but the boots", test(p -> NanoSuit.worn(p).size() == 7));
+		check("not airtight", !test(com.mcumod.phases.phase3.space.Vacuum::airtight));
+		pick(8, 20);
+		check("one by one, all of it", wears(Phase3Suits.MARK_50) && test(p -> NanoSuit.worn(p).size() == 8) && !loaded());
+		check("airtight", test(com.mcumod.phases.phase3.space.Vacuum::airtight));
+		shot("65_all");
+		for (int i = 1; i <= 8; i++) pick(i, 20);
+		check("one by one, all of it gone; four whole pieces (" + stored() + ")", stored() == 4 && wears(Costumes.CAPTAIN_AMERICA));
+
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 60)));
+		pick(7, 1);
+		float used = nanites();
+		check("a part is made of nanites (" + used + ")", used < 58 && used > 54);
+		ctx.waitTicks(25);
+		refill();
+		tap(InputConstants.KEY_B, 6);
+		shot("66_the_rest_coming");
+		ctx.waitTicks(50);
+		check("the suit call brings the rest", wears(Phase3Suits.MARK_50) && test(p -> NanoSuit.worn(p).size() == 8) && !loaded());
+		refill();
+		tap(InputConstants.KEY_B, 50);
+		check("and takes all of it back", stored() == 4 && wears(Costumes.CAPTAIN_AMERICA));
+
+		// Over ordinary armour, with the housing on the belt.
+		prepare(null);
+		server(p -> {
+			Gear.set(p, GearSlot.BELT_1, p.getInventory().getItem(5).copy());
+			p.getInventory().clearContent();
+			p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+			p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.DIAMOND_LEGGINGS));
+		});
+		ctx.waitTicks(10);
+		double diamond = armour();
+		pick(5, 25);
+		shot("67_glove_over_diamond");
+		check("out of the belt", wearsExactly(SuitPart.RIGHT_GLOVE));
+		check("the diamond still protects (" + diamond + " to " + armour() + ")", diamond > 10 && armour() >= diamond - 1);
+		pick(8, 25);
+		pick(1, 25);
+		pick(4, 25);
+		pick(6, 25);
+		shot("67_more_over_diamond");
+		for (int i : new int[]{1, 4, 5, 6, 8}) pick(i, 20);
+		check("back into the belt, the diamond as it was", test(p -> SuitCarrierItem.contents(Gear.get(p, GearSlot.BELT_1)).size() == 4
+				&& ItemStack.matches(p.getItemBySlot(EquipmentSlot.CHEST), new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE))));
+
+		// On bare skin.
+		prepare(null);
+		pick(5, 20);
+		pick(3, 20);
+		shot("68_arm_alone");
+		pick(2, 20);
+		shot("68_torso_too");
+		server(p -> Gear.set(p, GearSlot.BELT_1, ItemStack.EMPTY));
 	}
 
 	/** The next weapon in both views, then what it does to a golem. {@code least} 0: the shield. */

@@ -62,7 +62,7 @@ public final class McuKeyMappings {
 			KEYS.forEach((slot, key) -> {
 				while (key.consumeClick()) {
 					if (opensParts(client.player, slot)) {
-						client.setScreenAndShow(new SuitPartsScreen());
+						client.setScreenAndShow(SuitPartsScreen.of(client.player));
 						continue;
 					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
@@ -76,12 +76,12 @@ public final class McuKeyMappings {
 		});
 	}
 
-	/** The suit call, crouching, with a Mark 42 around: one picks the parts instead. */
+	/** The suit call, crouching, with a Mark 42 or 50 around: one picks the parts instead. */
 	private static boolean opensParts(Player player, ActionSlot slot) {
 		if (!player.isShiftKeyDown() || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
 		PlayerCaster caster = new PlayerCaster(player);
 		return McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).filter(SuitCall.ID::equals).isPresent()
-				&& !(ModularSuit.worn(player).isEmpty() && ModularSuit.near(player).isEmpty() && ModularSuit.coming(player).isEmpty());
+				&& SuitPartsScreen.of(player) != null;
 	}
 
 	public static KeyMapping key(ActionSlot slot) {

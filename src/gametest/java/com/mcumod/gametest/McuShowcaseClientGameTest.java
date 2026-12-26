@@ -198,12 +198,24 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new StoneScenes(ctx, sp, ground).stones();
 				return;
 			}
+			if ("reactors".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ReactorScenes(ctx, sp, ground).play();
+				return;
+			}
+			if ("motor".equals(System.getenv("MCU_SHOWCASE"))) { // only along with Create
+				new MotorScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("ship".equals(System.getenv("MCU_SHOWCASE"))) {
 				new ShipScenes(ctx, sp, ground).play();
 				return;
 			}
 			if ("planets".equals(System.getenv("MCU_SHOWCASE"))) {
 				new ShipScenes(ctx, sp, ground).planets();
+				return;
+			}
+			if ("titan".equals(System.getenv("MCU_SHOWCASE"))) {
+				new ShipScenes(ctx, sp, ground).titan();
 				return;
 			}
 			if ("vacuum".equals(System.getenv("MCU_SHOWCASE"))) {

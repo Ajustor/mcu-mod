@@ -56,15 +56,6 @@ public final class Orbit {
 		return up < 0 && at.y > ENTRY && at.length() < RADIUS + HEIGHT;
 	}
 
-	/** Nobody lands there: led around it, or over it. */
-	public static ShipFlight.Motion around(Point at, ShipFlight.Motion now) {
-		double far = at.length(), near = RADIUS + HEIGHT;
-		if (far > near + 12) return level(at, now);
-		double ox = at.x / far, oy = at.y / far, oz = at.z / far, in = now.x() * ox + now.y() * oy + now.z() * oz;
-		double out = Math.max(in, (near - far) * 0.05) - in;
-		return level(at, new ShipFlight.Motion(now.x() + ox * out, now.y() + oy * out, now.z() + oz * out));
-	}
-
 	/** There is a top and a bottom to space. */
 	private static ShipFlight.Motion level(Point at, ShipFlight.Motion now) {
 		double world = at.y + MIDDLE_Y, y = now.y();

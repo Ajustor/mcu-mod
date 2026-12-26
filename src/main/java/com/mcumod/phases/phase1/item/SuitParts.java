@@ -4,8 +4,10 @@ import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mojang.serialization.Codec;
 import java.util.EnumSet;
 import java.util.List;
@@ -96,6 +98,11 @@ public final class SuitParts {
 		return base;
 	}
 
+	/** As if it had just been taken out: whatever was added to its protection since is gone. */
+	public static void refresh(ItemStack stack) {
+		dress(stack, mask(stack));
+	}
+
 	/** Name, look and protection of a share; a whole chestplate gets its own back. */
 	private static void dress(ItemStack stack, int mask) {
 		if (mask == FULL) {
@@ -148,9 +155,17 @@ public final class SuitParts {
 		if (!(stack.getItem() instanceof MarkSuitPieceItem worn)) return Optional.empty();
 		if (worn.piece() == SuitPiece.CHEST) {
 			int needed = slot == ActionSlot.PRIMARY ? SuitPart.RIGHT_GLOVE.bit() | SuitPart.LEFT_GLOVE.bit() : SuitPart.TORSO.bit();
+			// The nanites make their weapons out of the whole right arm, and mend from anywhere.
+			int arm = SuitPart.RIGHT_ARM.bit() | SuitPart.RIGHT_GLOVE.bit();
+			if (worn.equipMode() == SuitEquipMode.NANOTECH && slot == ActionSlot.SLOT_6) needed = (mask(stack) & arm) == arm ? arm : 0;
 			if ((mask(stack) & needed) == 0) return Optional.empty();
 		}
 		return worn.suit().grant(worn.piece(), slot);
+	}
+
+	/** What covers the chest itself: a chestplate without its torso leaves whatever is under it to see, or nothing. */
+	public static ItemStack overTorso(ItemStack chest) {
+		return isShare(chest) && !of(chest).contains(SuitPart.TORSO) ? NanoSuit.below(chest) : chest;
 	}
 
 	/** Their only gauntlet is the left one. */

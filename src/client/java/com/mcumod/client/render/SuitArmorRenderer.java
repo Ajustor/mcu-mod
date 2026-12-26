@@ -1,14 +1,8 @@
 package com.mcumod.client.render;
 
-import net.minecraft.client.player.LocalPlayer;
-import com.mcumod.phases.phase3.ability.NanoSuit;
-import com.mcumod.phases.phase2.item.Phase2Suits;
-import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mcumod.core.attachment.McuAttachments;
-import net.minecraft.client.Minecraft;
-import com.mojang.math.Axis;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
@@ -17,30 +11,41 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.util.Mth;
-import org.joml.Quaternionf;
+import com.mojang.math.Axis;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ItemLike;
+import org.joml.Quaternionf;
 
 /**
  * Draws a suit with its own 3D model instead of the flat vanilla armour texture, on anything humanoid (players,
@@ -52,7 +57,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private static final Map<String, SuitArmorRenderer> CURRENT = new HashMap<>();
 
 	private final Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>> models = new EnumMap<>(EquipmentSlot.class);
-	/** Parts of a chestplate that comes apart; empty for the other suits. */
+	/** Parts of a chestplate that comes apart, or that the nanites may cover in part; empty for the other suits. */
 	private final Map<SuitPart, HumanoidModel<HumanoidRenderState>> parts = new EnumMap<>(SuitPart.class);
 	/** Cut open, for the suits one steps into; empty for the others. */
 	private final Map<EquipmentSlot, OpenSuitModel> opened = new EnumMap<>(EquipmentSlot.class);
@@ -61,6 +66,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private final Nano nano;
 	private final Map<NanoSuit.Weapon, HumanoidModel<HumanoidRenderState>> tools = new EnumMap<>(NanoSuit.Weapon.class);
 	private final Map<NanoSuit.Weapon, Nano> toolLooks = new EnumMap<>(NanoSuit.Weapon.class);
+	/** Ordinary armour under the nanites, one model for each set of limbs left to see; null for the other suits. */
+	private final Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>[]> plain;
+	private final EquipmentLayerRenderer plainLayers;
 	private final Identifier texture;
 	private final RenderType emissive;
 	/** Its lamps are veins that light up with the energy kept (Black Panther), not eyes and repulsors always on. */
@@ -75,17 +83,21 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			models.put(slot, new HumanoidModel<>(context.bakeLayer(layer(suitId, slot))));
 		}
-		if (comesApart(suit)) {
+		if (isSliced(suit)) {
 			for (SuitPart part : CHEST_PARTS) parts.put(part, new HumanoidModel<>(context.bakeLayer(layer(suitId, part))));
 		}
 		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
 			nano = Nano.of(suitId);
+			plain = plain(context);
+			plainLayers = context.getEquipmentRenderer();
 			for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) {
 				tools.put(weapon, new HumanoidModel<>(context.bakeLayer(toolLayer(weapon))));
 				toolLooks.put(weapon, Nano.of(weapon.id.path()));
 			}
 		} else {
 			nano = null;
+			plain = null;
+			plainLayers = null;
 		}
 		if (opens(suit)) {
 			for (SuitPiece piece : suit.pieces()) {
@@ -105,7 +117,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			ModelLayerRegistry.registerModelLayer(layer(suit.id(), slot), () -> SuitModelLoader.load(suit.id(), slot.getName()));
 		}
-		if (comesApart(suit)) {
+		if (isSliced(suit)) {
 			for (SuitPart part : CHEST_PARTS) ModelLayerRegistry.registerModelLayer(layer(suit.id(), part), () -> SuitModelLoader.loadPart(suit.id(), part));
 		}
 		if (opens(suit)) {
@@ -129,6 +141,29 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 
 	private static boolean comesApart(SuitDefinition suit) {
 		return suit.equipMode() == SuitEquipMode.MODULAR_ASSEMBLY;
+	}
+
+	/** Drawn part by part, itself or under the Mark 50. */
+	private static boolean isSliced(SuitDefinition suit) {
+		return suit.pieces().contains(SuitPiece.CHEST) && !isWide(suit);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>[]> plain(EntityRendererProvider.Context context) {
+		Map<EquipmentSlot, HumanoidModel<HumanoidRenderState>[]> all = new EnumMap<>(EquipmentSlot.class);
+		for (SuitPiece piece : SuitPiece.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
+			HumanoidModel<HumanoidRenderState>[] sets = new HumanoidModel[slot == EquipmentSlot.CHEST ? 8 : 1];
+			for (int i = 0; i < sets.length; i++) {
+				sets[i] = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_ARMOR.get(slot)));
+				if (slot != EquipmentSlot.CHEST) continue;
+				sets[i].body.visible = (i & 1) != 0;
+				sets[i].rightArm.visible = (i & 2) != 0;
+				sets[i].leftArm.visible = (i & 4) != 0;
+			}
+			all.put(slot, sets);
+		}
+		return all;
 	}
 
 	private static final ModelLayerLocation LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "main"), WIDE_LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "wide");
@@ -212,7 +247,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		LocalPlayer me = Minecraft.getInstance().player;
 		if (suit.nano != null && me != null) {
 			float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
-			flowHand(suit.nano, suit.models.get(EquipmentSlot.CHEST), BodyAnim.nano(me, partial), pose, collector, light, arm, right);
+			ItemStack below = NanoSuit.below(chest);
+			SuitArmorRenderer other = of(below);
+			for (SuitPart part : right ? List.of(SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE) : List.of(SuitPart.LEFT_ARM, SuitPart.LEFT_GLOVE)) {
+				float covered = SuitParts.of(chest).contains(part) ? BodyAnim.nano(me, part, partial) : 0f;
+				if (covered > 0f) flowHand(suit.nano, suit.parts.get(part), covered, pose, collector, light, arm, right);
+				if (covered < 1f && other != null && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
+			}
 			BodyAnim.Tool tool = right ? BodyAnim.tool(me, partial) : null;
 			if (tool != null) flowHand(suit.toolLooks.get(tool.weapon()), suit.tools.get(tool.weapon()), tool.grown(), pose, collector, light, arm, true);
 			return;
@@ -358,8 +399,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			pose.rotateDegrees(Axis.XP, -70f * (1f - helmet));
 			pose.scale(helmet, helmet, helmet);
 			pose.translate(0f, 0f, -0.2f);
-			piece(model, 1f, pose, collector, stack, state, slot, light, wearer);
+			if (nano != null && !McuRenderData.isGhost(state)) made(model, 1f, pose, collector, stack, state, slot, light, wearer);
+			else piece(model, 1f, pose, collector, stack, state, slot, light, wearer);
 			pose.popPose();
+			return;
+		}
+		if (nano != null && !McuRenderData.isGhost(state)) {
+			nanites(pose, collector, stack, state, slot, light, wearer);
 			return;
 		}
 		// Not armorCutoutNoCull: it is nudged towards the camera and would hide the glow pass (same geometry).
@@ -373,22 +419,61 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		piece(model, body == null ? 1f : body.clamp()[pieceOf(slot).ordinal()], pose, collector, stack, state, slot, light, wearer);
 	}
 
+	/** The parts of the Mark 50 that are there, and what it was put on over wherever it is not. */
+	private void nanites(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state, EquipmentSlot slot, int light,
+			HumanoidModel<HumanoidRenderState> wearer) {
+		float[] all = state.getData(McuRenderData.NANO);
+		BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? state.getData(McuRenderData.NANO_TOOL) : null;
+		if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
+		EnumMap<SuitPart, Float> covered = new EnumMap<>(SuitPart.class);
+		for (SuitPart part : SuitPart.values()) {
+			if (ArmorGantryBlockEntity.slotOf(part.piece()) == slot) covered.put(part, !SuitParts.of(stack).contains(part) ? 0f : all == null ? 1f : all[part.ordinal()]);
+		}
+		boolean even = covered.values().stream().distinct().count() == 1;
+		if (even) made(models.get(slot), covered.values().iterator().next(), pose, collector, stack, state, slot, light, wearer);
+		else covered.forEach((part, reach) -> {
+			if (reach > 0f) made(parts.get(part), reach, pose, collector, stack, state, slot, light, wearer);
+		});
+		ItemStack below = NanoSuit.below(stack);
+		if (below.isEmpty() || even && covered.values().iterator().next() >= 1f) return;
+		SuitArmorRenderer other = of(below);
+		if (other == null) {
+			plain(below, covered, pose, collector, state, slot, light);
+		} else if (even && !SuitParts.isShare(below) || other.parts.isEmpty()) {
+			other.piece(other.models.get(slot), 1f, pose, collector, below, state, slot, light, wearer);
+		} else {
+			for (SuitPart part : SuitParts.of(below)) {
+				if (covered.get(part) < 1f) other.piece(other.parts.get(part), 1f, pose, collector, below, state, slot, light, wearer);
+			}
+		}
+	}
+
+	/** Its sleeves are thicker than the nanites and all in one piece: gone as soon as any of the arm is covered. */
+	private void plain(ItemStack below, Map<SuitPart, Float> covered, PoseStack pose, SubmitNodeCollector collector, HumanoidRenderState state, EquipmentSlot slot, int light) {
+		Equippable worn = below.get(DataComponents.EQUIPPABLE);
+		if (worn == null || worn.assetId().isEmpty() || worn.slot() != slot) return;
+		int set = 0;
+		if (slot == EquipmentSlot.CHEST) {
+			if (covered.get(SuitPart.TORSO) < 0.5f) set |= 1;
+			if (covered.get(SuitPart.RIGHT_ARM) < 0.5f && covered.get(SuitPart.RIGHT_GLOVE) < 0.5f) set |= 2;
+			if (covered.get(SuitPart.LEFT_ARM) < 0.5f && covered.get(SuitPart.LEFT_GLOVE) < 0.5f) set |= 4;
+			if (set == 0) return;
+		} else if (covered.values().iterator().next() >= 0.5f) {
+			return;
+		}
+		plainLayers.renderLayers(slot == EquipmentSlot.LEGS ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID,
+				worn.assetId().get(), plain.get(slot)[set], state, below, pose, collector, light, state.outlineColor);
+	}
+
+	private void made(HumanoidModel<HumanoidRenderState> model, float reach, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
+			HumanoidRenderState state, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		if (reach < 1f || !stack.hasFoil()) flow(nano, model, reach, pose, collector, state, light, wearer);
+		else piece(model, 1f, pose, collector, stack, state, slot, light, wearer);
+	}
+
 	private void piece(HumanoidModel<HumanoidRenderState> model, float closed, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
 			HumanoidRenderState state, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		if (model == null) return;
-		if (nano != null && !McuRenderData.isGhost(state)) {
-			float part = state.getDataOrDefault(McuRenderData.NANO, 1f);
-			BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? state.getData(McuRenderData.NANO_TOOL) : null;
-			if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
-			if (part < 1f || !stack.hasFoil()) {
-				flow(nano, model, part, pose, collector, state, light, wearer);
-				ItemStack[] under = part < 1f ? state.getData(McuRenderData.NANO_UNDER) : null;
-				ItemStack below = under == null ? ItemStack.EMPTY : under[pieceOf(slot).ordinal()];
-				SuitArmorRenderer other = of(below);
-				if (other != null && other != this) other.piece(other.models.get(slot), 1f, pose, collector, below, state, slot, light, wearer);
-				return;
-			}
-		}
 		pose.pushPose();
 		int overlay = OverlayTexture.NO_OVERLAY;
 		if (closed < 1f) {

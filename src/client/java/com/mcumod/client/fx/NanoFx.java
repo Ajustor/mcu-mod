@@ -2,6 +2,7 @@ package com.mcumod.client.fx;
 
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -67,6 +68,17 @@ public final class NanoFx {
 	public static void flow(ClientLevel level, Player player, float covered) {
 		for (int i = 0; i < 9; i++) grain(level, player, covered);
 		if (level.getGameTime() % 4 == 0) DynamicLights.flash(player.position().add(0, player.getBbHeight() * 0.7, 0), 10, 5);
+	}
+
+	/** One part on its own: they run from the reactor along the body to where it is. */
+	public static void stream(ClientLevel level, Player player, SuitPart part) {
+		RandomSource random = level.getRandom();
+		Vec3 from = SuitPart.TORSO.place(player).add(Vec3.directionFromRotation(0f, player.yBodyRot).scale(0.25)), to = part.place(player);
+		for (int i = 0; i < 6; i++) {
+			Vec3 at = from.lerp(to, Math.min(1, random.nextDouble() * 1.25));
+			DustParticleOptions dust = random.nextInt(3) == 0 ? LIT : random.nextInt(4) == 0 ? GOLD : RED;
+			level.addParticle(dust, at.x + random.nextGaussian() * 0.09, at.y + random.nextGaussian() * 0.07, at.z + random.nextGaussian() * 0.09, 0, 0, 0);
+		}
 	}
 
 	private static void grain(ClientLevel level, Player player, double covered) {

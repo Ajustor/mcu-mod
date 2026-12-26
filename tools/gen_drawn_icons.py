@@ -26,7 +26,7 @@ SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
 PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1, ("gui/ability", "nano_switch"): 1,
         ("gui/ability", "quick_gestures"): 1, ("gui/ability", "suit_call"): 1, ("gui/ability", "wrist_missile"): 1,
-        **{("item", name): 1 for name in ("arc_reactor_mark2", "eye_of_agamotto", "gamma_serum", "grapple_gun", "groot_branch",
+        **{("item", name): 1 for name in ("eye_of_agamotto", "gamma_serum", "grapple_gun", "groot_branch",
                                           "repulsor_emitter", "sling_ring")}}
 # The icons of heroes.py
 HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hulk_transform": "hulk", "thunderclap": "hulk",

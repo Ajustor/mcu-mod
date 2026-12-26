@@ -187,7 +187,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 | `shield_guard` | clic droit maintenu avec le bouclier (blocage vanilla via `blocks_attacks`, arc 120°, non désactivable à la hache) | 1,2 endurance/t ; à 0 la garde casse (bouclier inutilisable 2 s) ; 10 d'endurance mini pour lever la garde |
 | `shield_throw_basic` | **Shift + clic droit** bouclier en main, n'importe quel joueur (règle commune aux armes lancées : `ThrowableWeapon`, futur marteau inclus) | 25 endurance, cd 20 t ; 7 dégâts au premier impact (entité ou bloc), puis retour en tête chercheuse à la main du lanceur (lâché au sol s'il a disparu) |
 
-- Textures portées : `tools/gen_suit_textures.py` (originales, 128×64, inspirées des films ; aperçus dans `docs/previews/`).
+- Textures portées : `tools/gen_suit_textures.py` (originales, 128×64, inspirées des films ; aperçus dans `build/previews/`).
 
 ## 5. Protocole réseau
 
@@ -311,7 +311,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano`, `storm` (Stormbreaker), `bifrost`, `asgard` et `nidavellir`, `conflicts` (pouvoirs incompatibles) ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano` (`MCU_PART=parts` : par parties), `motor` (avec Create), `reactors`, `storm` (Stormbreaker), `bifrost`, `asgard` et `nidavellir`, `conflicts` (pouvoirs incompatibles) ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -336,11 +336,16 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - *Analyse de combat* (Mark 46, N) : 10 s contre la cible visée, coups donnés ×1,35 et reçus ×0,65 (×1,15 et ×0,85 entre joueurs).
 - *Propulseurs de sauvetage* (Mark 47, H maintenu) : soulèvent un ennemi puis le projettent, ou freinent la chute d'un allié.
 
+**Réacteurs Arc** en relief (`tools/gen_reactors.py`, `--preview image.png` pour les voir sans le jeu) : un seul dessin sert à l'objet, à la poitrine et au Moteur Arc. Sur la poitrine, `ArcReactorLayer` dessine le modèle éteint (`_off`) puis sa seule lumière, qui suit la charge. Les Mark gardent leur propre logement, sauf la Mark 50.
+
+**Moteur Arc** (`compat/create`, seulement si Create est là) : `ArcMotorBlock` et son entité prolongent les classes cinétiques de Create ; `McuMod` et `McuModClient` ne les chargent qu'après `isModLoaded("create")`. Recette et butin ont une condition de chargement ; modèles et textures : `tools/gen_arc_motor.py`, qui y branche les réacteurs de `tools/gen_reactors.py`. État `reactor` (0 vide, puis l'ordre d'`ArcReactor`) et `lit` (il tourne).
+
 **Mark 50** (`NanoSuit`)
 - **Nanites** : une seule réserve (jauge `nanites`) pour les armes et les réparations. Au-dessus de 25, l'armure se répare seule, lentement.
 - **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau. N change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
 - **Réparation** (H) : 45 nanites, 30 % de chaque pièce et 8 points de vie, toutes les 20 s.
-- **Pose et retrait** : `NANO_FOLDING` prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
+- **Pose et retrait** : `NANO_FOLDING` (un bit par partie) prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
+- **Par parties** : accroupi + B ouvre le même panneau que la Mark 42 (Tab passe d'une armure à l'autre quand les deux sont là). `NanoSuit.toggle` sort une partie du boîtier ou l'y renvoie ; le plastron se partage avec `SuitParts`. Un gant tire, le bras droit et son gant ensemble font les armes, les bottes volent, le torse donne l'unirayon ; étanche seulement complète. Chaque partie déployée prend 4 nanites à la réserve, et ce qui reste dans le boîtier la recharge jusqu'à deux fois plus vite. Le composant `mcu:worn_over`, sur la pièce portée, dit ce qu'il y a dessous : on le voit et il protège encore là où l'armure n'est pas. B amène le reste, puis reprend tout.
 - **Dessin** : `*_mask.png` (`gen_suit_models.py`) donne à chaque point l'instant où les nanites l'atteignent, `*_swarm.png` l'essaim qui précède le métal. L'opacité de la couleur fait avancer le tout (`entityCutoutDissolve`). Les armes sont des modèles du bras droit, sur le même principe.
 
 **Stormbreaker** (`ThorWeaponItem`, commun avec Mjolnir)
@@ -382,6 +387,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Gardien** (`Role.KEEPER`) : au pied du sentier, il explique et ouvre le choix de destinations.
 - Textures, ciel et données du monde : `tools/gen_vormir.py`.
 
+**Titan** (`phases/phase3/titan`, dimension `mcu:titan`, scène `titan`)
+- **Plan** : `TitanPlan`, une colonne à la fois, testé, en blocs du jeu. Le cadran solaire (0, 0) et l'aire d'atterrissage (0, 64) sont dégagés jusqu'au ciel ; autour, la ville, l'aqueduc, les moulins (`Mill`) et l'épave (`Wreck`) à l'ouest. Plus loin, tout vient du hasard, le même dans chaque monde.
+- **Pesanteur** : `Titan.WEIGHT`, 0,4. Trois modificateurs non sauvegardés (gravité, hauteur de chute sans dégât, dégâts de chute), posés ou retirés à l'entrée de tout être vivant dans un monde.
+- **Voir le plan sans le jeu** : `TITAN_PREVIEW=<dossier>`, le test `TitanPlanTest` y dessine une carte et des vues.
+- Ciel, butin et données du monde : `tools/gen_titan.py`.
+
 **Benatar** (`phases/phase3/space`, scène `ship`)
 - **Vol** : `ShipFlight` (règles pures, testées) ; c'est le jeu du pilote qui déplace le vaisseau, comme une barque. Sans pilote, le serveur le pose doucement.
 - **Places** : le premier joueur pilote, puis trois passagers ; les animaux apprivoisés debout à 6 blocs montent avec leur maître et laissent leur place aux joueurs. Trop grand (Hulk, géant, Hulkbuster) : refusé. Assis, aucun pouvoir ne se déclenche.
@@ -403,7 +414,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - `SanctumFeature` y installe un maître et son pupitre.
 
 **Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan`)
-- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir se rejoint à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place ; de Titan on fait seulement le tour.
+- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir et Titan se rejoignent à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place.
 - **Saut** : pilote, touche de sprint maintenue vers une planète à plus de 1100 blocs ; on ressort à 560 blocs d'elle, dans le même monde.
 - **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
 
@@ -418,7 +429,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 

@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mcu:item/arc_reactor_nanotech"
-  }
-}

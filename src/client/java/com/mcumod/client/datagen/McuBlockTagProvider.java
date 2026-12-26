@@ -1,16 +1,18 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.McuMod;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.village.McuVillagers;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +36,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
 		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceKey.create(Registries.BLOCK, McuMod.id("arc_motor"))); // only with Create
 		for (Block block : SpaceBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(SpaceBlocks.PALLADIUM_ORE));
 		builder(BlockTags.NEEDS_DIAMOND_TOOL).add(key(SpaceBlocks.VIBRANIUM_ORE));

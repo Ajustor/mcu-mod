@@ -1,0 +1,40 @@
+{
+  "parent": "mcu:space",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:flags": {
+              "is_on_ground": true
+            },
+            "minecraft:location": {
+              "dimension": "mcu:titan"
+            }
+          }
+        }
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.titan.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:red_sand"
+    },
+    "title": {
+      "translate": "advancements.mcu.titan.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

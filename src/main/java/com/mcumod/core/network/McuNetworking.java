@@ -1,9 +1,5 @@
 package com.mcumod.core.network;
 
-import com.mcumod.phases.StartingPower;
-import com.mcumod.phases.phase3.ability.WallCrawl;
-import com.mcumod.phases.phase1.ability.SuitWeapons;
-import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -11,16 +7,21 @@ import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.phases.phase2.ability.ModularSuit;
-import com.mcumod.phases.phase2.ability.PortalPlaces;
-import com.mcumod.phases.phase2.entity.SlingPortal;
-import com.mcumod.phases.phase3.space.Benatar;
-import com.mcumod.phases.phase3.space.ShipCrossingPayload;
-import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.KeyAssignment;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.ability.SuitTraits;
+import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase2.ability.ModularSuit;
+import com.mcumod.phases.phase2.ability.PortalPlaces;
+import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.mcumod.phases.phase3.space.Benatar;
+import com.mcumod.phases.phase3.space.ShipCrossingPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
@@ -79,7 +80,10 @@ public final class McuNetworking {
 				skillAction(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(DestinationPayload.TYPE, (payload, context) ->
 				PortalPlaces.handle(context.player(), payload));
-		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> ModularSuit.toggle(context.player(), payload.part()));
+		ServerPlayNetworking.registerGlobalReceiver(SuitPartPayload.TYPE, (payload, context) -> {
+			if (payload.nano()) NanoSuit.toggle(context.player(), payload.part());
+			else ModularSuit.toggle(context.player(), payload.part());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {

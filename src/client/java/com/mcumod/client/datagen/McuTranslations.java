@@ -351,7 +351,16 @@ final class McuTranslations {
 		item("mark42_right_glove", "Mark XLII Right gauntlet", "Gant droit Mark XLII");
 		item("mark42_left_glove", "Mark XLII Left gauntlet", "Gant gauche Mark XLII");
 		item("mark42_shares", "Mark XLII Chestplate Parts", "Parties du plastron Mark XLII");
+		item("mark50_torso", "Mark L Torso", "Torse Mark L");
+		item("mark50_right_arm", "Mark L Right arm", "Bras droit Mark L");
+		item("mark50_left_arm", "Mark L Left arm", "Bras gauche Mark L");
+		item("mark50_right_glove", "Mark L Right gauntlet", "Gant droit Mark L");
+		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
+		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
 		add("screen.mcu.suit_parts", "Mark XLII", "Mark XLII");
+		add("screen.mcu.nano_parts", "Mark L", "Mark L");
+		add("screen.mcu.suit_parts_other", "Click or 1-8: a part. Tab: the other suit", "Clic ou 1 à 8 : une partie. Tab : l'autre armure");
+		add("screen.mcu.part_leaving", "leaving", "se retire");
 		add("screen.mcu.suit_parts_hint", "Click or 1-8: call a part, or send it off", "Clic ou 1 à 8 : appeler ou renvoyer une partie");
 		add("screen.mcu.part_on", "worn", "portée");
 		add("screen.mcu.part_coming", "coming", "en vol");
@@ -436,6 +445,7 @@ final class McuTranslations {
 		block("vormir_carved", "Carved Vormir Stone", "Pierre taillée de Vormir");
 		block("soul_altar", "Altar of the Soul", "Autel de l'Âme");
 		add("realm.mcu.vormir", "Vormir", "Vormir");
+		add("biome.mcu.space", "Space", "Espace");
 		add("biome.mcu.vormir", "Vormir", "Vormir");
 		add("dimension.mcu.mcu.vormir", "Vormir", "Vormir");
 		add("entity.mcu.asgardian.keeper", "Keeper of the Stone", "Gardien de la pierre");
@@ -614,6 +624,13 @@ final class McuTranslations {
 		item("space_suit_boots", "Space Suit Boots", "Bottes spatiales");
 		item("space_mask_helmet", "Guardians' Mask", "Masque des Gardiens");
 		block("oxygen_compressor", "Oxygen Compressor", "Compresseur d'oxygène");
+		block("arc_motor", "Arc Motor", "Moteur Arc");
+		add("screen.mcu.arc_motor.speed", "Rotation Speed", "Vitesse de rotation");
+		add("message.mcu.arc_motor.empty", "No arc reactor: right click with one to put it in", "Aucun réacteur Arc : clic droit avec un réacteur pour l'installer");
+		add("message.mcu.arc_motor.speed", "%s RPM (max. %s)", "%s tr/min (max. %s)");
+		add("message.mcu.arc_motor.fuel", "palladium %s min (%s)", "palladium %s min (%s)");
+		add("message.mcu.arc_motor.hungry", "no palladium", "plus de palladium");
+		add("message.mcu.arc_motor.held", "stopped by redstone", "arrêté par la redstone");
 		block("asteroid_rock", "Asteroid Rock", "Roche d'astéroïde");
 		block("asteroid_crust", "Asteroid Dust", "Poussière d'astéroïde");
 		block("asteroid_palladium_ore", "Asteroid Palladium Ore", "Minerai de palladium d'astéroïde");
@@ -636,9 +653,10 @@ final class McuTranslations {
 		add("planet.mcu.earth", "Earth", "Terre");
 		add("planet.mcu.vormir", "Vormir", "Vormir");
 		add("planet.mcu.titan", "Titan", "Titan");
+		add("biome.mcu.titan", "Titan", "Titan");
+		add("dimension.mcu.mcu.titan", "Titan", "Titan");
 		add("planet.mcu.nidavellir", "Nidavellir", "Nidavellir");
 		add("hud.mcu.planet", "%s, %s blocks", "%s, %s blocs");
-		add("hud.mcu.planet_closed", "No landing there yet", "Impossible de s'y poser pour l'instant");
 		add("hud.mcu.jump", "Hold %s: jump", "Maintenir %s : saut");
 		add("hud.mcu.oxygen", "O₂ %s", "O₂ %s");
 		add("message.mcu.ship_full", "No seat left", "Il n'y a plus de place");
@@ -710,6 +728,7 @@ final class McuTranslations {
 		advancement("mark39", "Ceiling: None", "Aucun plafond", "Build the Mark XXXIX chestplate, sealed for space", "Fabriquez le plastron de la Mark XXXIX, étanche dans l'espace");
 		advancement("oxygen_tank", "Take a Deep Breath", "Respirez un grand coup", "Make an oxygen bottle", "Fabriquez une bouteille d'oxygène");
 		advancement("space_suit", "One Colour for the Whole Team", "Tous assortis", "Make the top of a space suit", "Fabriquez le haut d'une combinaison spatiale");
+		advancement("titan", "Light on Your Feet", "Le pied léger", "Set foot on Titan, where everything weighs less", "Posez le pied sur Titan, où tout pèse moins lourd");
 		advancement("space", "Guardians, Now and Then", "Gardiens à mi-temps", "Leave the Earth aboard a ship", "Quittez la Terre à bord d'un vaisseau");
 		advancement("mark46", "Team Iron Man", "Team Iron Man", "Build the Mark XLVI chestplate", "Fabriquez le plastron de la Mark XLVI");
 		advancement("mark50", "Bleeding Edge", "À la pointe", "Build the housing of the Mark L", "Fabriquez le boîtier de la Mark L");

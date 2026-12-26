@@ -144,6 +144,8 @@ public final class SpaceView {
 		}
 		float wanted = (float) Orbit.hidden(anchor(mc.level, camera).y);
 		if (waiting) wanted = 1;
+		// All the ground shows: one will leave from right above it, where the server puts the ship, not from where one came in.
+		if (wanted == 0 && veil == 0) aside = Vec3.ZERO;
 		// Only the return may lag behind the altitude, and then it clears within two seconds.
 		veil = wanted >= veil ? wanted : Math.max(wanted, now - since < PATIENCE + 2000 ? veil - passed / 2 : wanted);
 		return veil;

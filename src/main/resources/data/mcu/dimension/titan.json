@@ -1,0 +1,18 @@
+{
+ "type": "mcu:titan",
+ "generator": {
+  "type": "mcu:titan",
+  "settings": {
+   "biome": "mcu:titan",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

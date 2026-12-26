@@ -144,7 +144,7 @@ public final class VormirPlan {
 	}
 
 	/** {@code to} within {@code near}, {@code from} beyond {@code far}. */
-	private static double blend(double from, double to, double d, double near, double far) {
+	public static double blend(double from, double to, double d, double near, double far) {
 		if (d >= far) return from;
 		double t = d <= near ? 0 : (d - near) / (far - near);
 		t = t * t * (3 - 2 * t);
@@ -152,7 +152,7 @@ public final class VormirPlan {
 	}
 
 	/** 0 to 1, always the same for the same place. */
-	static double hash(int x, int z, int salt) {
+	public static double hash(int x, int z, int salt) {
 		long h = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ salt * 0x165667B19E3779F9L;
 		h = (h ^ h >>> 31) * 0xBF58476D1CE4E5B9L;
 		h = (h ^ h >>> 29) * 0x94D049BB133111EBL;
@@ -160,7 +160,7 @@ public final class VormirPlan {
 	}
 
 	/** Smooth, 0 to 1. */
-	static double noise(double x, double z, int salt) {
+	public static double noise(double x, double z, int salt) {
 		int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
 		double fx = x - ix, fz = z - iz;
 		fx = fx * fx * (3 - 2 * fx);

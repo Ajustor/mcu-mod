@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -10,7 +11,9 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.HeroHealth;
@@ -19,26 +22,39 @@ import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -72,6 +88,18 @@ public final class NanoSuit {
 	private static final float SPARE = 25f;
 	private static final float PER_DAMAGE = 1.2f, GUARD_COS = 0.35f;
 
+	/** Ticks one part takes on its own, both ways. */
+	public static final int PART = 14;
+	private static final int ALL_PARTS = (1 << SuitPart.values().length) - 1;
+	private static final float PART_COST = 8f;
+	/** Nanites a part is made of: they are in the store again once it is put away. */
+	public static final float PART_NANITES = 4f;
+	/** What it covers, on each of its pieces: seen where the suit is not, and still some protection there. */
+	private static final DataComponentType<ItemContainerContents> OVER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, McuMod.id("worn_over"),
+			DataComponentType.<ItemContainerContents>builder().persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC).build());
+	/** When each part on its way back will be in the housing. */
+	private static final Map<ServerPlayer, int[]> LEAVING = new WeakHashMap<>();
+
 	/** When those taking it off will be out of it. */
 	private static final Map<ServerPlayer, Integer> FOLDING = new WeakHashMap<>();
 
@@ -90,6 +118,7 @@ public final class NanoSuit {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer player) || !guards(player, source, amount));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : List.copyOf(FOLDING.keySet())) folding(player);
+			for (ServerPlayer player : List.copyOf(LEAVING.keySet())) leaving(player);
 		});
 	}
 
@@ -97,24 +126,209 @@ public final class NanoSuit {
 		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == Phase3Suits.MARK_50;
 	}
 
-	/** Its weapons answer. */
+	private static EquipmentSlot slot(SuitPart part) {
+		return ArmorGantryBlockEntity.slotOf(part.piece());
+	}
+
+	public static Set<SuitPart> worn(Player player) {
+		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
+		for (SuitPart part : SuitPart.values()) if (SuitParts.holds(player.getItemBySlot(slot(part)), Phase3Suits.MARK_50, part)) parts.add(part);
+		return parts;
+	}
+
+	public static boolean isLeaving(Player player, SuitPart part) {
+		return (player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) & 1 << part.ordinal()) != 0;
+	}
+
+	/** Some of it is on, but not all. */
+	public static boolean isMissing(Player player) {
+		int on = worn(player).size();
+		return on > 0 && on < SuitPart.values().length;
+	}
+
+	private static ItemStack housing(Player player, Predicate<ItemStack> which) {
+		return SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == Phase3Suits.MARK_50 && which.test(s));
+	}
+
+	private static ItemStack housingOf(Player player, SuitPart part) {
+		return housing(player, s -> SuitCarrierItem.contents(s).stream().anyMatch(piece -> SuitParts.holds(piece, Phase3Suits.MARK_50, part)));
+	}
+
+	/** Parts that would come. */
+	public static Set<SuitPart> near(Player player) {
+		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
+		if (ArcReactor.of(player) != ArcReactor.NANOTECH) return parts;
+		for (SuitPart part : SuitPart.values()) if (!isBolted(player, part) && !housingOf(player, part).isEmpty()) parts.add(part);
+		return parts;
+	}
+
+	private static boolean isBolted(Player player, SuitPart part) {
+		return MarkSuitPieceItem.isStationOnly(player.getItemBySlot(slot(part)));
+	}
+
+	/** One layer underneath and no more. */
+	private static boolean fits(ServerPlayer player, SuitPiece piece) {
+		return wears(player, piece) || player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).isEmpty() || UnderSuit.get(player, piece).isEmpty();
+	}
+
+	public static boolean fits(ServerPlayer player) {
+		for (SuitPiece piece : SuitPiece.values()) if (!fits(player, piece)) return false;
+		return true;
+	}
+
+	/** What is worn under that piece, or an empty stack. */
+	public static ItemStack below(ItemStack piece) {
+		ItemContainerContents over = piece.get(OVER);
+		return over == null ? ItemStack.EMPTY : over.nonEmptyItemCopyStream().findFirst().orElse(ItemStack.EMPTY);
+	}
+
+	/** Off the body it is itself again. */
+	public static void lift(ItemStack piece) {
+		if (piece.remove(OVER) != null && SuitParts.isShare(piece)) SuitParts.refresh(piece);
+	}
+
+	/** Right after its parts have changed: where there are none, one is protected by what is underneath. */
+	private static void cover(ServerPlayer player, SuitPiece piece) {
+		ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)), under = UnderSuit.get(player, piece);
+		if (!wears(player, piece)) return;
+		if (under.isEmpty()) {
+			worn.remove(OVER);
+			return;
+		}
+		worn.set(OVER, ItemContainerContents.fromItems(List.of(under)));
+		if (!SuitParts.isShare(worn)) return;
+		double bare = 1 - SuitParts.share(worn);
+		List<ItemAttributeModifiers.Entry> all = new ArrayList<>(worn.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers());
+		for (ItemAttributeModifiers.Entry below : under.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+			double amount = below.modifier().amount() * bare;
+			for (ItemAttributeModifiers.Entry same : List.copyOf(all)) {
+				if (!same.modifier().id().equals(below.modifier().id()) || !same.attribute().equals(below.attribute()) || same.modifier().operation() != below.modifier().operation()) continue;
+				amount += same.modifier().amount();
+				all.remove(same);
+			}
+			all.add(new ItemAttributeModifiers.Entry(below.attribute(), new AttributeModifier(below.modifier().id(), amount, below.modifier().operation()), below.slot(), below.display()));
+		}
+		worn.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(all));
+	}
+
+	private static final Set<SuitPart> WEAPON_ARM = Set.of(SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE);
+
+	/** Its weapons answer: they are made out of the whole right arm. */
 	public static boolean armed(Player player) {
-		return HeroPowers.has(player, IronManAbilities.PATH) && wears(player, SuitPiece.CHEST) && !player.getAttachedOrElse(McuAttachments.NANO_FOLDING, false);
+		return HeroPowers.has(player, IronManAbilities.PATH) && worn(player).containsAll(WEAPON_ARM)
+				&& !isLeaving(player, SuitPart.RIGHT_ARM) && !isLeaving(player, SuitPart.RIGHT_GLOVE);
 	}
 
 	// ------------------------------------------------------------------------------------------------ on and off
 
-	/** All of it at once, over whatever is worn. Clients see it spread. */
+	/** All of these at once, over whatever is worn. Clients see it spread. */
 	public static void form(ServerPlayer player, List<ItemStack> pieces) {
+		int parts = 0;
 		for (ItemStack stack : pieces) {
 			if (!(stack.getItem() instanceof MarkSuitPieceItem item)) continue;
+			lift(stack);
+			parts += SuitParts.of(stack).size();
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(item.piece());
 			ItemStack before = player.getItemBySlot(slot).copy();
+			if (wears(player, item.piece())) { // the rest of the chestplate
+				lift(before);
+				ItemStack whole = SuitParts.join(before, stack);
+				if (whole.isEmpty()) give(player, stack.copy());
+				else player.setItemSlot(slot, whole);
+				cover(player, item.piece());
+				continue;
+			}
 			player.setItemSlot(slot, stack.copy());
-			if (before.isEmpty() || UnderSuit.keep(player, item.piece(), before)) continue;
-			if (!player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
+			if (!before.isEmpty() && !UnderSuit.keep(player, item.piece(), before)) give(player, before);
+			cover(player, item.piece());
 		}
+		spend(player, parts * PART_NANITES);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.9f);
+	}
+
+	/** Negative: they come back. */
+	private static void spend(ServerPlayer player, float nanites) {
+		player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).add(NANITES, -nanites));
+	}
+
+	private static void give(ServerPlayer player, ItemStack stack) {
+		if (!player.getInventory().add(stack)) player.drop(stack, true, Prediction.SERVER_ONLY);
+	}
+
+	/** One part was picked on the panel: the server trusts nothing but the wish. */
+	public static void toggle(ServerPlayer player, int index) {
+		if (index < 0 || index >= SuitPart.values().length || !player.isAlive() || player.isSpectator() || FOLDING.containsKey(player)) return;
+		if (!HeroPowers.has(player, IronManAbilities.PATH) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return;
+		SuitPart part = SuitPart.values()[index];
+		if (isLeaving(player, part)) return;
+		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		float cost = PART_COST / ArcReactor.of(player).output;
+		String refused = !pool.canAfford(ResourceType.ARC_ENERGY, cost) ? "message.mcu.cast.not_enough_resource" : worn(player).contains(part) ? withdraw(player, part) : call(player, part);
+		if (refused != null) {
+			player.sendOverlayMessage(Component.translatable(refused, SuitParts.name(part)));
+			return;
+		}
+		player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).add(ResourceType.ARC_ENERGY, -cost));
+	}
+
+	/** Out of the housing. Null, or why not. */
+	private static String call(ServerPlayer player, SuitPart part) {
+		if (ArcReactor.of(player) != ArcReactor.NANOTECH) return "message.mcu.nano_reactor";
+		if (player.getAttachedOrCreate(McuAttachments.RESOURCES).get(NANITES) < PART_NANITES) return "message.mcu.cast.not_enough_resource";
+		if (isBolted(player, part)) return "message.mcu.carrier_busy";
+		if (!fits(player, part.piece())) return "message.mcu.carrier_layers";
+		ItemStack housing = housingOf(player, part);
+		if (housing.isEmpty()) return "message.mcu.no_part";
+		List<ItemStack> pieces = SuitCarrierItem.contents(housing);
+		ItemStack from = pieces.stream().filter(s -> SuitParts.holds(s, Phase3Suits.MARK_50, part)).findFirst().orElseThrow();
+		ItemStack taken = SuitParts.take(from, part);
+		pieces.removeIf(ItemStack::isEmpty);
+		SuitCarrierItem.setContents(player, housing, pieces);
+		form(player, List.of(taken));
+		return null;
+	}
+
+	/** It starts flowing back. */
+	private static String withdraw(ServerPlayer player, SuitPart part) {
+		if (housing(player, s -> true).isEmpty()) return "message.mcu.no_carrier";
+		LEAVING.computeIfAbsent(player, p -> new int[SuitPart.values().length])[part.ordinal()] = player.level().getServer().getTickCount() + PART;
+		player.setAttached(McuAttachments.NANO_FOLDING, player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) | 1 << part.ordinal());
+		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.4f, 2f);
+		return null;
+	}
+
+	private static void leaving(ServerPlayer player) {
+		int[] due = LEAVING.get(player);
+		int now = player.level().getServer().getTickCount(), left = 0;
+		boolean gone = player.isRemoved() || !player.isAlive() || FOLDING.containsKey(player);
+		for (SuitPart part : SuitPart.values()) {
+			int at = due[part.ordinal()];
+			if (at == 0) continue;
+			if (now == at && !gone) putAway(player, part);
+			// The word that it is over comes after the news that it is no longer there: no flash of a finished part.
+			if (gone || now >= at + 3) due[part.ordinal()] = 0;
+			else left |= 1 << part.ordinal();
+		}
+		if (left == 0) LEAVING.remove(player);
+		if (!FOLDING.containsKey(player) && player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) != left) player.setAttached(McuAttachments.NANO_FOLDING, left);
+	}
+
+	private static void putAway(ServerPlayer player, SuitPart part) {
+		ItemStack housing = housing(player, s -> SuitCarrierItem.contents(s).stream().noneMatch(piece -> SuitParts.holds(piece, Phase3Suits.MARK_50, part)));
+		if (housing.isEmpty() || !worn(player).contains(part)) return; // it stays on
+		EquipmentSlot slot = slot(part);
+		ItemStack rest = player.getItemBySlot(slot).copy();
+		lift(rest);
+		ItemStack taken = SuitParts.take(rest, part);
+		List<ItemStack> pieces = SuitCarrierItem.contents(housing);
+		ItemStack other = pieces.stream().filter(s -> !SuitParts.join(s, taken).isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+		if (other.isEmpty()) pieces.add(taken);
+		else pieces.set(pieces.indexOf(other), SuitParts.join(other, taken));
+		SuitCarrierItem.setContents(player, housing, pieces);
+		player.setItemSlot(slot, rest);
+		spend(player, -PART_NANITES);
+		if (rest.isEmpty()) UnderSuit.update(player);
+		else cover(player, part.piece());
 	}
 
 	/** Starts taking it off. False when nothing of it is worn. */
@@ -123,7 +337,7 @@ public final class NanoSuit {
 		for (SuitPiece piece : SuitPiece.values()) any |= wears(player, piece);
 		if (!any) return false;
 		if (FOLDING.putIfAbsent(player, player.level().getServer().getTickCount() + FOLD) == null) {
-			player.setAttached(McuAttachments.NANO_FOLDING, true);
+			player.setAttached(McuAttachments.NANO_FOLDING, ALL_PARTS);
 			player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7f, 1.9f);
 		}
 		return true;
@@ -134,15 +348,19 @@ public final class NanoSuit {
 		if (!gone && player.level().getServer().getTickCount() < FOLDING.get(player)) return;
 		FOLDING.remove(player);
 		// Without its housing it stays on.
-		if (!gone) SuitCarrierItem.storeNow(player, Phase3Suits.MARK_50);
-		player.setAttached(McuAttachments.NANO_FOLDING, false);
+		int parts = worn(player).size();
+		if (!gone && SuitCarrierItem.storeNow(player, Phase3Suits.MARK_50)) spend(player, -parts * PART_NANITES);
+		player.setAttached(McuAttachments.NANO_FOLDING, 0);
 	}
 
 	/** Batched every period. */
 	public static void update(ServerPlayer player) {
-		boolean on = wears(player, SuitPiece.CHEST) && HeroPowers.has(player, IronManAbilities.PATH);
+		int parts = worn(player).size();
+		boolean on = parts > 0 && HeroPowers.has(player, IronManAbilities.PATH);
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		if (pool.isEnabled(NANITES) != on) player.setAttached(McuAttachments.RESOURCES, pool = pool.setEnabled(NANITES, on));
+		// What does not cover the body is there for the rest: up to twice as fast.
+		if (on && parts < SuitPart.values().length) player.setAttached(McuAttachments.RESOURCES, pool = pool.add(NANITES, (SuitPart.values().length - parts) * 0.1f));
 		if (!on || player.tickCount % 20 >= Phase1SuitRules.PERIOD || pool.get(NANITES) < SPARE) return;
 		ItemStack worst = worst(player);
 		if (worst.isEmpty()) return;
@@ -289,7 +507,7 @@ public final class NanoSuit {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return armed(player);
+			return HeroPowers.has(player, IronManAbilities.PATH) && !worn(player).isEmpty() && player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) != ALL_PARTS;
 		}
 
 		@Override

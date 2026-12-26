@@ -1898,14 +1898,14 @@ def main():
                 parts.setdefault(b.part, []).append(b.to_json())
         for slot, bs in ({} if name in BODIES else slots).items():
             write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(bs))
-        if name == "mark42":    # comes apart, see SuitParts: the wrist is 4 units below the shoulder
+        if name in ("mark42", "mark50"):    # come apart, see SuitParts: the wrist is 4 units below the shoulder
             arms = [b for b in slots["chest"] if b.part == "arm"]
             icons = {"torso": ([b for b in slots["chest"] if b.part == "body"], lambda side, y: True)}
             for which, side in (("right", 1), ("left", -1)):
                 icons[which + "_arm"] = (arms, lambda s, y, side=side: s == side and y < 4)
                 icons[which + "_glove"] = (arms, lambda s, y, side=side: s == side and y >= 4)
             for part, (bs, keep) in icons.items():
-                write_png(ASSETS / "textures" / "item" / f"mark42_{part}.png", 32, 32, item_icon(bs, keep=keep))
+                write_png(ASSETS / "textures" / "item" / f"{name}_{part}.png", 32, 32, item_icon(bs, keep=keep))
         path = ASSETS / "suit_models" / f"{name}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8", newline="\n")

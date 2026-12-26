@@ -1,23 +1,34 @@
 package com.mcumod.client.render;
 
-import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.McuMod;
-import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Arc reactor in the chest ({@code ArcReactorLayerRenderer} of the brief). Drawn on every player whose synced
@@ -38,8 +49,11 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** The Mark VI shows the new element's triangle. */
 	private static final RenderType TRIANGLE = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_triangle_emissive.png"));
 
-	private static final RenderType REFINED = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/arc_reactor_mark2_emissive.png"));
-	private static final RenderType NANOTECH = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/arc_reactor_nanotech_emissive.png"));
+	/** The light alone of each reactor, over its model put out (tools/gen_reactors.py). */
+	private static final RenderType[] LIGHTS = java.util.stream.IntStream.range(0, ArcReactor.values().length)
+			.mapToObj(i -> RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/reactor_light_" + i + ".png"))).toArray(RenderType[]::new);
+	/** Its rim, on a model 16 units wide: what is behind goes into the chest. */
+	private static final float RIM = 6.8f, FRONT = 9.95f;
 
 	/** Reactor half-size in blocks (3x3 px on the 8 px wide torso). */
 	private static final float HALF = 1.5f / 16f;
@@ -51,8 +65,13 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** The Hulkbuster wears its own, bigger one, far in front (tools/gen_suit_models.py). */
 	private static final float Z_HULKBUSTER = -6.6f / 16f;
 
-	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+	private final ItemModelResolver itemModels;
+	/** One each: what is submitted is read later, when another player may have another one. */
+	private final ItemStackRenderState[] models = java.util.stream.Stream.generate(ItemStackRenderState::new).limit(ArcReactor.values().length).toArray(ItemStackRenderState[]::new);
+
+	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, ItemModelResolver itemModels) {
 		super(parent);
+		this.itemModels = itemModels;
 	}
 
 	@Override
@@ -63,29 +82,43 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		float arc = state.getDataOrDefault(McuRenderData.ARC_RATIO, 1f);
 		float heat = state.getDataOrDefault(McuRenderData.HEAT_RATIO, 0f);
 		int argb = pulseColor(state.ageInTicks, arc, heat);
-		SuitDefinition suit = state.chestEquipment.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
+		ItemStack chest = SuitParts.overTorso(state.chestEquipment);
+		SuitDefinition suit = chest.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
 		boolean huge = suit == Phase2Suits.HULKBUSTER;
-		float z = huge ? Z_HULKBUSTER : state.chestEquipment.isEmpty() ? Z_BARE : Z_ARMORED;
+		float z = huge ? Z_HULKBUSTER : chest.isEmpty() ? Z_BARE : Z_ARMORED;
 
-		// The suits of Stark have a housing of their own shape; under clothes, one sees the reactor itself.
-		ArcReactor reactor = ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
-		if (suit != null && suit.isPowered()) reactor = suit == Phase1Suits.MARK_VI ? ArcReactor.NEW_ELEMENT : suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH : ArcReactor.PALLADIUM;
-		RenderType look = switch (reactor) {
-			case PALLADIUM -> RENDER_TYPE;
-			case REFINED -> REFINED;
-			case NEW_ELEMENT -> TRIANGLE;
-			case NANOTECH -> NANOTECH;
-		};
-		float half = huge ? HALF * 1.6f : switch (reactor) {
-			case PALLADIUM -> HALF;
-			case REFINED -> HALF * 1.2f;
-			default -> HALF * 1.45f;
-		};
 		poseStack.pushPose();
 		getParentModel().body.translateAndRotate(poseStack);
-		collector.submitCustomGeometry(poseStack, look, (pose, vc) ->
-				GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
+		// The suits of Stark have a housing of their own shape, but for the Mark 50: the reactor is what it comes out of.
+		if (suit != null && suit.isPowered() && suit != Phase3Suits.MARK_50) {
+			boolean triangle = suit == Phase1Suits.MARK_VI;
+			float half = huge ? HALF * 1.6f : triangle ? HALF * 1.45f : HALF;
+			collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : RENDER_TYPE, (pose, vc) ->
+					GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
+		} else {
+			ArcReactor reactor = suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH
+					: ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
+			plugged(poseStack, collector, packedLight, state, reactor, z, argb);
+		}
 		poseStack.popPose();
+	}
+
+	/** The reactor itself, its plug in the chest. */
+	private void plugged(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, AvatarRenderState state, ArcReactor reactor, float z, int argb) {
+		ItemStack stack = new ItemStack(Phase1Items.reactor(reactor));
+		stack.set(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(stack.getItem()).withSuffix("_off"));
+		ItemStackRenderState model = models[reactor.ordinal()];
+		itemModels.updateForTopItem(model, stack, ItemDisplayContext.NONE, Minecraft.getInstance().level, null, 0);
+		float size = (reactor == ArcReactor.NANOTECH ? 4.8f : 4f) / 16f, half = size / 2;
+		float middle = z + (RIM - 8) / 16 * size, front = z - (FRONT - RIM) / 16 * size;
+		poseStack.pushPose();
+		poseStack.translate(0f, CENTER_Y, middle);
+		poseStack.rotateDegrees(Axis.XP, 180f); // models stand upright, bodies are upside down
+		poseStack.scale(size, size, size);
+		model.submit(poseStack, collector, packedLight, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		poseStack.popPose();
+		collector.submitCustomGeometry(poseStack, LIGHTS[reactor.ordinal()], (pose, vc) ->
+				GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, front, argb, LightCoordsUtil.FULL_BRIGHT));
 	}
 
 	/**

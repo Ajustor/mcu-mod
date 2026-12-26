@@ -1,0 +1,234 @@
+{
+ "variants": {
+  "facing=north,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0"
+  },
+  "facing=north,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0"
+  },
+  "facing=north,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1"
+  },
+  "facing=north,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on"
+  },
+  "facing=north,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2"
+  },
+  "facing=north,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on"
+  },
+  "facing=north,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3"
+  },
+  "facing=north,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on"
+  },
+  "facing=north,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4"
+  },
+  "facing=north,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on"
+  },
+  "facing=east,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 90
+  },
+  "facing=east,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 90
+  },
+  "facing=east,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1",
+   "y": 90
+  },
+  "facing=east,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on",
+   "y": 90
+  },
+  "facing=east,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2",
+   "y": 90
+  },
+  "facing=east,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on",
+   "y": 90
+  },
+  "facing=east,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3",
+   "y": 90
+  },
+  "facing=east,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on",
+   "y": 90
+  },
+  "facing=east,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4",
+   "y": 90
+  },
+  "facing=east,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on",
+   "y": 90
+  },
+  "facing=south,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 180
+  },
+  "facing=south,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 180
+  },
+  "facing=south,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1",
+   "y": 180
+  },
+  "facing=south,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on",
+   "y": 180
+  },
+  "facing=south,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2",
+   "y": 180
+  },
+  "facing=south,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on",
+   "y": 180
+  },
+  "facing=south,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3",
+   "y": 180
+  },
+  "facing=south,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on",
+   "y": 180
+  },
+  "facing=south,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4",
+   "y": 180
+  },
+  "facing=south,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on",
+   "y": 180
+  },
+  "facing=west,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 270
+  },
+  "facing=west,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "y": 270
+  },
+  "facing=west,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1",
+   "y": 270
+  },
+  "facing=west,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on",
+   "y": 270
+  },
+  "facing=west,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2",
+   "y": 270
+  },
+  "facing=west,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on",
+   "y": 270
+  },
+  "facing=west,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3",
+   "y": 270
+  },
+  "facing=west,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on",
+   "y": 270
+  },
+  "facing=west,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4",
+   "y": 270
+  },
+  "facing=west,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on",
+   "y": 270
+  },
+  "facing=up,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "x": 270
+  },
+  "facing=up,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "x": 270
+  },
+  "facing=up,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1",
+   "x": 270
+  },
+  "facing=up,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on",
+   "x": 270
+  },
+  "facing=up,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2",
+   "x": 270
+  },
+  "facing=up,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on",
+   "x": 270
+  },
+  "facing=up,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3",
+   "x": 270
+  },
+  "facing=up,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on",
+   "x": 270
+  },
+  "facing=up,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4",
+   "x": 270
+  },
+  "facing=up,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on",
+   "x": 270
+  },
+  "facing=down,lit=false,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "x": 90
+  },
+  "facing=down,lit=true,reactor=0": {
+   "model": "mcu:block/arc_motor_0",
+   "x": 90
+  },
+  "facing=down,lit=false,reactor=1": {
+   "model": "mcu:block/arc_motor_1",
+   "x": 90
+  },
+  "facing=down,lit=true,reactor=1": {
+   "model": "mcu:block/arc_motor_1_on",
+   "x": 90
+  },
+  "facing=down,lit=false,reactor=2": {
+   "model": "mcu:block/arc_motor_2",
+   "x": 90
+  },
+  "facing=down,lit=true,reactor=2": {
+   "model": "mcu:block/arc_motor_2_on",
+   "x": 90
+  },
+  "facing=down,lit=false,reactor=3": {
+   "model": "mcu:block/arc_motor_3",
+   "x": 90
+  },
+  "facing=down,lit=true,reactor=3": {
+   "model": "mcu:block/arc_motor_3_on",
+   "x": 90
+  },
+  "facing=down,lit=false,reactor=4": {
+   "model": "mcu:block/arc_motor_4",
+   "x": 90
+  },
+  "facing=down,lit=true,reactor=4": {
+   "model": "mcu:block/arc_motor_4_on",
+   "x": 90
+  }
+ }
+}

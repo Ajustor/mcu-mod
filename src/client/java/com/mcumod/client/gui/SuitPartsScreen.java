@@ -2,10 +2,13 @@ package com.mcumod.client.gui;
 
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.SuitPartPayload;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.ability.ModularSuit;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Set;
@@ -16,8 +19,9 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
-/** The Mark 42 laid out like a tailor's dummy: click a part, or press its number, to call it or send it off. */
+/** The Mark 42, or the Mark 50, laid out like a tailor's dummy: click a part, or press its number, to call it or send it off. */
 public class SuitPartsScreen extends Screen {
 
 	private static final int WIDTH = 250;
@@ -41,8 +45,28 @@ public class SuitPartsScreen extends Screen {
 			new Zone(SuitPart.LEGS, -4, 20, 8, 8),
 			new Zone(SuitPart.BOOTS, -4, 28, 8, 4));
 
-	public SuitPartsScreen() {
-		super(Component.translatable("screen.mcu.suit_parts"));
+	private final boolean nano;
+
+	private SuitPartsScreen(boolean nano) {
+		super(Component.translatable(nano ? "screen.mcu.nano_parts" : "screen.mcu.suit_parts"));
+		this.nano = nano;
+	}
+
+	/** The one that is worn, else the one around; the nanites if both are. Null when there is neither. */
+	public static SuitPartsScreen of(Player player) {
+		if (!NanoSuit.worn(player).isEmpty()) return new SuitPartsScreen(true);
+		if (!ModularSuit.worn(player).isEmpty()) return new SuitPartsScreen(false);
+		if (!NanoSuit.near(player).isEmpty()) return new SuitPartsScreen(true);
+		return isAround(player) ? new SuitPartsScreen(false) : null;
+	}
+
+	private static boolean isAround(Player player) {
+		return !(ModularSuit.worn(player).isEmpty() && ModularSuit.near(player).isEmpty() && ModularSuit.coming(player).isEmpty());
+	}
+
+	/** The other suit, if it is there as well. */
+	private boolean hasOther() {
+		return nano ? isAround(minecraft.player) : !(NanoSuit.worn(minecraft.player).isEmpty() && NanoSuit.near(minecraft.player).isEmpty());
 	}
 
 	private int left() {
@@ -78,14 +102,14 @@ public class SuitPartsScreen extends Screen {
 		if (player == null) return;
 		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
 		g.text(font, title, left() + 108, top() + 9, GOLD);
-		Set<SuitPart> worn = ModularSuit.worn(player), coming = ModularSuit.coming(player), near = ModularSuit.near(player);
+		Set<SuitPart> worn = nano ? NanoSuit.worn(player) : ModularSuit.worn(player), coming = nano ? Set.of() : ModularSuit.coming(player), near = nano ? NanoSuit.near(player) : ModularSuit.near(player);
 		int hovered = zoneAt(mouseX, mouseY);
 		boolean blink = player.tickCount / 4 % 2 == 0;
 		for (int i = 0; i < ZONES.size(); i++) {
 			Zone zone = ZONES.get(i);
 			SuitPart part = zone.part;
-			boolean on = worn.contains(part), flying = coming.contains(part), ready = near.contains(part);
-			int fill = on ? 0xFF9C1F24 : flying && blink ? Sheet.SOFT : ready ? Sheet.HOVER : Sheet.WELL;
+			boolean on = worn.contains(part), flying = coming.contains(part), leaving = nano && NanoSuit.isLeaving(player, part), ready = near.contains(part);
+			int fill = on && !(leaving && blink) ? 0xFF9C1F24 : flying && blink ? Sheet.SOFT : ready ? Sheet.HOVER : Sheet.WELL;
 			int edge = on ? GOLD : flying || ready ? Sheet.INK : Sheet.EDGE;
 			int x = zoneX(zone), y = zoneY(zone), w = zone.w * UNIT, h = zone.h * UNIT;
 			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
@@ -96,14 +120,20 @@ public class SuitPartsScreen extends Screen {
 			int line = top() + 28 + i * ROW;
 			if (i == hovered) g.fill(left() + 104, line - 4, left() + WIDTH - 6, line + ROW - 5, Sheet.HOVER);
 			g.text(font, number + "  " + SuitParts.name(part).getString(), left() + 108, line, on || flying || ready ? Sheet.INK : Sheet.SOFT);
-			Component state = Component.translatable("screen.mcu.part_" + (on ? "on" : flying ? "coming" : ready ? "ready" : "away"));
+			Component state = Component.translatable("screen.mcu.part_" + (leaving ? "leaving" : on ? "on" : flying ? "coming" : ready ? "ready" : "away"));
 			g.text(font, state, left() + WIDTH - 10 - font.width(state), line, on ? GOLD : flying || ready ? Sheet.WHITE : Sheet.SOFT);
 		}
-		g.centeredText(font, Component.translatable("screen.mcu.suit_parts_hint"), width / 2, top() + HEIGHT - 12, Sheet.SOFT);
+		if (nano) {
+			ResourcePool pool = player.getAttachedOrElse(McuAttachments.RESOURCES, null);
+			int left = pool == null ? 100 : Math.round(pool.ratio(NanoSuit.NANITES) * 100), bar = left() + 108, y = top() + 27 + ZONES.size() * ROW;
+			g.fill(bar, y, left() + WIDTH - 10, y + 3, Sheet.WELL);
+			g.fill(bar, y, bar + (WIDTH - 118) * left / 100, y + 3, GOLD);
+		}
+		g.centeredText(font, Component.translatable(hasOther() ? "screen.mcu.suit_parts_other" : "screen.mcu.suit_parts_hint"), width / 2, top() + HEIGHT - 12, Sheet.SOFT);
 	}
 
 	private void toggle(int zone) {
-		ClientPlayNetworking.send(new SuitPartPayload(ZONES.get(zone).part.ordinal()));
+		ClientPlayNetworking.send(new SuitPartPayload(ZONES.get(zone).part.ordinal(), nano));
 	}
 
 	@Override
@@ -118,6 +148,10 @@ public class SuitPartsScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		if (McuKeyMappings.key(ActionSlot.SLOT_5).matches(event)) {
 			onClose();
+			return true;
+		}
+		if (event.key() == InputConstants.KEY_TAB && hasOther()) {
+			minecraft.setScreenAndShow(new SuitPartsScreen(!nano));
 			return true;
 		}
 		for (int i = 0; i < ZONES.size(); i++) {

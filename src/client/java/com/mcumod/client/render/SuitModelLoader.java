@@ -45,6 +45,7 @@ final class SuitModelLoader {
 			PartDefinition arm = part(root, none, "arm", left ? "left_arm" : "right_arm", PartPose.offset(left ? 5f : -5f, 2f, 0f), false);
 			if (torso || left != (which == SuitPart.LEFT_ARM || which == SuitPart.LEFT_GLOVE)) continue;
 			int index = 0;
+			if (!parts.has("arm")) continue;
 			for (JsonElement element : parts.getAsJsonArray("arm")) {
 				JsonObject box = element.getAsJsonObject();
 				float from = vec(box, "from")[1], to = from + vec(box, "size")[1];

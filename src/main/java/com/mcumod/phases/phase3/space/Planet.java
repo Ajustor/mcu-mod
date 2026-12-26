@@ -9,8 +9,8 @@ public enum Planet {
 	EARTH("minecraft:overworld", 0, Orbit.MIDDLE_Y, 0, 0, 0),
 	/** Down at the foot of the mountain, facing the eclipse. */
 	VORMIR("mcu:vormir", -300, Orbit.MIDDLE_Y, -2700, -5, 133),
-	/** Seen from space only, until there is something to land on. */
-	TITAN(null, -2700, Orbit.MIDDLE_Y, 300, 0, 0),
+	/** South of the sundial. */
+	TITAN("mcu:titan", -2700, Orbit.MIDDLE_Y, 300, 0, 64),
 	/** No planet: a star within its rings. Its blocks are where the picture shows them, {@link #OPEN_DOWN} lower. */
 	NIDAVELLIR("mcu:nidavellir", -2900, 40, -2500, 0, 0);
 
@@ -19,7 +19,7 @@ public enum Planet {
 	/** The world of Nidavellir ends there; one leaves it a little further than one enters. */
 	public static final double ENTERED = 300, LEFT = 316;
 
-	/** Id of the world, or null. */
+	/** Id of the world. */
 	public final String world;
 	/** Its middle, in space. */
 	public final int x, y, z;

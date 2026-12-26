@@ -6,7 +6,7 @@ copied); the Satsu addon previews were only used as a colour/shape reference.
 Outputs, per suit:
     assets/mcu/textures/entity/equipment/humanoid/<suit>.png           helmet + chestplate (+arms) + boots
     assets/mcu/textures/entity/equipment/humanoid_leggings/<suit>.png  leggings (waist + legs)
-    docs/previews/<suit>_front.png                                     flat front-view mock-up for quick review
+    build/previews/<suit>_front.png                                    flat front-view mock-up for quick review
 
 Usage: python tools/gen_suit_textures.py
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX = ROOT / "src" / "main" / "resources" / "assets" / "mcu" / "textures" / "entity" / "equipment"
-PREVIEW = ROOT / "docs" / "previews"
+PREVIEW = ROOT / "build" / "previews"
 PAL = json.loads((ROOT / "docs" / "palette.json").read_text(encoding="utf-8"))
 
 S = 2                      # texels per vanilla texel (64x32 -> 128x64)

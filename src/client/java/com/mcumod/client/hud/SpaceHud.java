@@ -56,9 +56,8 @@ public final class SpaceHud {
 		int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 16;
 		long away = Math.round((Space.from(goal, at).length() - Planet.ENTERED) / 10) * 10;
 		centred(g, font, Component.translatable("hud.mcu.planet", Component.translatable("planet.mcu." + goal.name().toLowerCase(Locale.ROOT)), Math.max(0, away)), x, y, Sheet.WHITE);
-		if (goal.world == null) centred(g, font, Component.translatable("hud.mcu.planet_closed"), x, y + 11, Sheet.SOFT);
 		if (Space.ahead(at, look) != null && ship.getControllingPassenger() == player) {
-			centred(g, font, Component.translatable("hud.mcu.jump", Minecraft.getInstance().options.keySprint.getTranslatedKeyMessage()), x, y + (goal.world == null ? 22 : 11), BLUE);
+			centred(g, font, Component.translatable("hud.mcu.jump", Minecraft.getInstance().options.keySprint.getTranslatedKeyMessage()), x, y + 11, BLUE);
 		}
 	}
 

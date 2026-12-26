@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.player.PlayerModel;
@@ -20,7 +21,7 @@ public class CloakLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.MASK))) SuitArmorRenderer.renderMask(state, pose, collector, light);
 		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.CLOAK))) return;
-		if (state.chestEquipment.getItem() instanceof MarkSuitPieceItem worn && (worn.suit().isPowered() || worn.suit() == Phase2Suits.CLOAK)) return;
+		if (SuitParts.overTorso(state.chestEquipment).getItem() instanceof MarkSuitPieceItem worn && (worn.suit().isPowered() || worn.suit() == Phase2Suits.CLOAK)) return;
 		SuitArmorRenderer.renderCloak(state, pose, collector, light);
 	}
 }

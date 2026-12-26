@@ -347,9 +347,8 @@ final class ShipScenes extends HeroScenes {
 		Watch.start();
 		boolean open = !goal.hasAir();
 		int shot = 0;
-		String there = goal.world == null ? "" : goal.world;
 		double[] down = {690, 640, 560, 480, 430, 390, 350, 300, 240, 180};
-		for (int t = 0; t < (goal.world == null ? 260 : 1400); t++) {
+		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
 			double dx = goal.x - v.x, dz = goal.z - v.z;
@@ -372,15 +371,7 @@ final class ShipScenes extends HeroScenes {
 			ctx.waitTicks(1);
 		}
 		ctx.getInput().releaseKey(options -> options.keyUp);
-		if (goal.world == null) {
-			double far = goal.from(mine().x, mine().y, mine().z).length();
-			check("not into it (" + far + ")", inSpace() && far > 180);
-			shot("b3_over");
-			camera(CameraType.FIRST_PERSON);
-			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
-			return;
-		}
-		check("there (" + world() + " " + mine() + ")", world().toString().equals(there));
+		check("there (" + world() + " " + mine() + ")", world().toString().equals(goal.world));
 		seam("in");
 		ctx.waitTicks(40);
 		shot("b3_there");
@@ -401,6 +392,213 @@ final class ShipScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		camera(CameraType.FIRST_PERSON);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** How high one jumps, in blocks. */
+	private double jump() {
+		ctx.waitTicks(20);
+		until(200, () -> test(p -> p.onGround()));
+		double from = ctx.computeOnClient(mc -> mc.player.getY()), high = from;
+		ctx.getInput().holdKey(options -> options.keyJump);
+		ctx.waitTicks(2);
+		ctx.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 60; t++) {
+			high = Math.max(high, ctx.computeOnClient(mc -> mc.player.getY()));
+			ctx.waitTicks(1);
+		}
+		return high - from;
+	}
+
+	/** Health lost by the player and by a pig that fall twenty blocks, then the ticks the pig took. */
+	private double[] fall(String world, double x, int y, double z) {
+		server(p -> p.setHealth(p.getMaxHealth()));
+		command("kill @e[type=pig]");
+		command("execute in " + world + " run summon minecraft:pig " + (x + 2) + " " + (y + 20) + " " + z);
+		command("execute in " + world + " run tp @a " + x + " " + (y + 20) + " " + z + " 180 0");
+		int ticks = 0;
+		ctx.waitTicks(1);
+		while (ticks < 200 && !test(p -> p.level().getEntities(EntityTypes.PIG, e -> true).stream().allMatch(e -> e.onGround()))) {
+			ctx.waitTicks(1);
+			ticks++;
+		}
+		ctx.waitTicks(30);
+		return new double[]{me(p -> (double) p.getMaxHealth() - p.getHealth()), me(p -> p.level().getEntities(EntityTypes.PIG, e -> true).stream().mapToDouble(e -> e.getMaxHealth() - e.getHealth()).findFirst().orElse(99)), ticks};
+	}
+
+	private void over(double x, double y, double z, float yaw, float pitch, String name) {
+		command("execute in mcu:titan run tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+		ctx.waitTicks(140);
+		shot(name);
+	}
+
+	/** Down to Titan, out of the ship and about on foot, then home. {@code MCU_PART=views}: the pictures instead. */
+	void titan() {
+		Watch.register();
+		command("gamerule spawn_mobs false");
+		command("gamerule send_command_feedback false");
+		command("gamerule natural_health_regeneration false");
+		server(this::reset);
+		boolean views = "views".equals(System.getenv("MCU_PART"));
+		if (!views) {
+			titanOnFoot();
+			titanAndBack();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
+		command("gamemode spectator @a");
+		camera(CameraType.FIRST_PERSON);
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(16);
+			mc.options.broadcastOptions();
+		});
+		over(40, 175, 190, 190, 32, "v1_from_above");
+		ctx.waitTicks(60);
+		over(0.5, 67, 86, 180, -6, "v2_landing");
+		over(0.5, 90, 46, 180, 22, "v3_sundial");
+		over(-20, 72, -47, 166, -22, "v4_mill");
+		over(-80, 92, -48, 219, 8, "v5_mill_side");
+		over(62, 100, -70, 160, 6, "v6_city");
+		over(30, 82, -112, 172, 4, "v7_street");
+		over(74, 100, 62, 232, 20, "v8_fallen_mill");
+		over(-44, 84, 104, 129, 20, "v9_wreck");
+		over(-60, 67, 74, 80, -4, "v10_wreck_door");
+		over(-65.5, 68, 62, 160, 0, "v11_wreck_inside");
+		over(-20, 96, 10, 60, -34, "v12_moon");
+		over(30, 72, 40, 245, -14, "v13_aqueduct");
+		over(200, 130, -260, 40, 12, "v14_far_side");
+		ctx.runOnClient(mc -> mc.options.renderDistance().set(8));
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private static final String EARTH = "minecraft:overworld", TITAN = "mcu:titan";
+	private double highAtHome;
+	private double[] fallAtHome;
+
+	private void titanOnFoot() {
+		var goal = com.mcumod.phases.phase3.space.Planet.TITAN;
+		command("gamemode survival @a");
+		command("tp @a 60.5 " + y + " 0.5 180 0");
+		highAtHome = jump();
+		fallAtHome = fall(EARTH, 60.5, y, 0.5);
+		server(p -> p.setHealth(p.getMaxHealth()));
+		camera(CameraType.THIRD_PERSON_BACK);
+		aloft(new Vec3(goal.x + 20, 175, goal.z + 20), 135, 40);
+		shot("a1_above");
+		look(180, 90);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		Watch.start();
+		int shot = 0;
+		double[] down = {600, 420, 340, 260, 180, 120};
+		for (int t = 0; t < 1400 && (inSpace() || mine().y > 68); t++) {
+			if (!inSpace() && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
+			ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		Vec3 landed = mine();
+		check("on the landing place (" + world() + " " + landed + ")", world().toString().equals(TITAN) && Math.hypot(landed.x - goal.landX, landed.z - goal.landZ) < 12
+				&& Math.abs(landed.y - com.mcumod.phases.phase3.titan.TitanPlan.GROUND) < 5);
+		seam("landing");
+		McuMod.LOGGER.info("[check] the ground was ready after {} ms", (Object) ctx.computeOnClient(mc -> com.mcumod.client.render.SpaceView.waited()));
+		check("no advancement for a landing alone", !advanced("titan"));
+		shot("a3_landed");
+		leave();
+		check("out of the ship, on one's feet", until(60, () -> !aboard() && test(p -> p.onGround())));
+		check("the advancement for a foot on the ground", until(60, () -> advanced("titan")));
+		camera(CameraType.FIRST_PERSON);
+		String how = outside(640); // and by then whoever got out in the air falls like anybody else
+		check("the ship settles on the ground", sp.getServer().computeOnServer(s -> s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY).getEntities(Phase3Entities.BENATAR, e -> e.onGround()).size()) == 1);
+		check("one breathes, with nothing on (" + how + ")", how.equals("well") && test(p -> p.getInventory().isEmpty()));
+		double z = playerZ();
+		look(180, 0);
+		ctx.getInput().holdKeyFor(options -> options.keyUp, 40);
+		check("one walks (" + (z - playerZ()) + ")", z - playerZ() > 5);
+		command("execute in mcu:titan run tp @a 0.5 64 10.5 180 0");
+		double high = jump();
+		check("one jumps higher (" + high + " blocks, " + highAtHome + " on Earth)", high > 2.3 && high < 3.2 && highAtHome < 1.3);
+		double[] fall = fall(TITAN, 0.5, 64, 10.5);
+		check("one falls softly: " + fall[0] + " of health for twenty blocks, " + fallAtHome[0] + " on Earth", fall[0] > 0 && fall[0] < fallAtHome[0] * 0.4);
+		check("a pig too: " + fall[1] + " in " + fall[2] + " ticks, " + fallAtHome[1] + " in " + fallAtHome[2] + " on Earth", fall[1] < fallAtHome[1] && fall[2] > fallAtHome[2] * 1.3);
+		// The wreck.
+		var chests = com.mcumod.phases.phase3.titan.TitanPlan.Wreck.chests();
+		String found = sp.getServer().computeOnServer(s -> {
+			var level = s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY);
+			StringBuilder all = new StringBuilder();
+			for (int[] at : chests) {
+				var pos = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);
+				level.getChunk(pos);
+				if (!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return "no chest at " + pos;
+				chest.unpackLootTable(null);
+				boolean air = false;
+				int stacks = 0;
+				for (int i = 0; i < chest.getContainerSize(); i++) {
+					ItemStack stack = chest.getItem(i);
+					if (stack.isEmpty()) continue;
+					stacks++;
+					air |= stack.getOrDefault(com.mcumod.phases.phase3.space.Oxygen.LEFT, 0) >= 3000;
+					all.append(stack).append(' ').append(stack.getOrDefault(com.mcumod.phases.phase3.space.Oxygen.LEFT, 0)).append(", ");
+				}
+				if (!air || stacks < 4) return "a poor chest at " + pos + ": " + all;
+				all.append("| ");
+			}
+			return "ok " + all;
+		});
+		check(chests.size() + " chests in the wreck, all with oxygen: " + found, found.startsWith("ok"));
+		check("no Infinity Stone in them", !found.contains("_stone") && !found.contains("orb") && !found.contains("tesseract"));
+		String cost = sp.getServer().computeOnServer(s -> {
+			var level = s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY);
+			long start = System.nanoTime();
+			for (int i = 0; i < 64; i++) level.getChunk(200 + i % 8, 200 + i / 8);
+			return String.format(java.util.Locale.ROOT, "%.1f", (System.nanoTime() - start) / 64e6);
+		});
+		McuMod.LOGGER.info("[check] a new chunk in {} ms, all steps included", cost);
+	}
+
+	private boolean advanced(String id) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAdvancements().getOrStartProgress(s.getAdvancements().get(McuMod.id(id))).isDone());
+	}
+
+	/** Into the ship again and away; elsewhere everything weighs what it did. */
+	private void titanAndBack() {
+		command("execute in mcu:titan run tp @a 4.5 65 64.5 90 5");
+		ctx.waitTicks(40);
+		Vec3 ship = ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false).filter(e -> e instanceof Benatar).map(e -> e.position()).findFirst().orElse(Vec3.ZERO));
+		command("execute in mcu:titan run tp @a " + (ship.x + 4) + " " + ship.y + " " + ship.z + " 90 5");
+		ctx.waitTicks(10);
+		press(options -> options.keyUse);
+		check("the ship is where one left it (" + ship + ")", until(20, this::aboard));
+		camera(CameraType.THIRD_PERSON_BACK);
+		look(180, -40);
+		Watch.start();
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.getInput().holdKey(options -> options.keyJump);
+		for (int t = 0; t < 1200 && !inSpace(); t++) {
+			if (t % 60 == 30) shot("c1_up_" + t);
+			ctx.waitTicks(1);
+		}
+		ctx.waitTicks(30);
+		check("in space again", inSpace());
+		seam("taking off");
+		ctx.getInput().releaseKey(options -> options.keyJump);
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		shot("c2_space");
+		camera(CameraType.FIRST_PERSON);
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
+		ctx.waitTicks(40);
+		ctx.waitTicks(620); // as above
+		double high = jump();
+		double[] fall = fall(EARTH, 60.5, y, 0.5);
+		check("on Earth one weighs what one did (" + high + " blocks, " + fall[0] + " of health)", Math.abs(high - highAtHome) < 0.05 && Math.abs(fall[0] - fallAtHome[0]) < 1.5);
+		// A creature that comes along, too.
+		command("execute in mcu:titan run forceload add 0 60");
+		ctx.waitTicks(40);
+		command("execute in mcu:titan run summon minecraft:pig 0.5 65 60.5 {Tags:[\"home\"]}");
+		ctx.waitTicks(5);
+		check("a pig weighs less there", sp.getServer().computeOnServer(s -> s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY).getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
+				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.04)));
+		command("execute in minecraft:overworld run tp @e[tag=home] 62.5 " + y + " 0.5");
+		ctx.waitTicks(5);
+		check("so does a pig brought back", test(p -> p.level().getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
+				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) == e.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY))));
 	}
 
 	private void wear(com.mcumod.core.suit.SuitDefinition suit) {

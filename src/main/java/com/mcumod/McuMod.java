@@ -1,12 +1,13 @@
 package com.mcumod;
 
+import com.mcumod.compat.create.ArcMotor;
 import com.mcumod.core.McuConfig;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.network.McuNetworking;
+import com.mcumod.core.phase.ModPhases;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.McuCommands;
-import com.mcumod.core.phase.ModPhases;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.Phase1Module;
@@ -14,6 +15,7 @@ import com.mcumod.phases.phase2.Phase2Module;
 import com.mcumod.phases.phase3.Phase3Module;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,7 @@ public final class McuMod implements ModInitializer {
 		McuCommands.register();
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
+		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();
 	}

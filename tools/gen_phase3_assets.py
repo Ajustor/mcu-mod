@@ -55,34 +55,6 @@ def shock_ring():
     write_png(TEX / "entity" / "shock_ring.png", n, n, px)
 
 
-def reactors():
-    """Each arc reactor as what shines in the chest."""
-    core = (255, 255, 255, 255)
-
-    def polar(x, y, c):
-        return math.hypot(x - c, y - c), math.degrees(math.atan2(y - c, x - c)) % 360
-
-    def light_refined(x, y):
-        d, a = polar(x, y, 15.5)
-        if d < 6:
-            return core
-        if d < 8:
-            return (90, 170, 210, 150)
-        return (190, 238, 255, 235) if d < 14.5 and a % 36 > 9 else (90, 170, 210, 110) if d < 15.5 else CLEAR
-
-    def light_nano(x, y):
-        d, a = polar(x, y, 15.5)
-        if d < 5.5:
-            return core
-        if d < 7:
-            return (90, 170, 210, 140)
-        if d < 9:
-            return (200, 242, 255, 240)
-        return (150, 225, 255, max(0, int(230 - 12 * (d - 9)))) if d < 15.5 and (a + 30) % 60 < 14 else CLEAR
-    write_png(TEX / "entity" / "arc_reactor_mark2_emissive.png", 32, 32, light_refined)
-    write_png(TEX / "entity" / "arc_reactor_nanotech_emissive.png", 32, 32, light_nano)
-
-
 def spider():
     """Spider-Man: the webs that wrap a body."""
     def threads(x, y):
@@ -114,7 +86,6 @@ def ant():
 if __name__ == "__main__":
     ant()
     spider()
-    reactors()
     herb()
     shock_ring()
     print("phase 3 assets written to", ASSETS)

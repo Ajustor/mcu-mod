@@ -47,7 +47,7 @@ public final class Space {
 	}
 
 	public static ResourceKey<Level> world(Planet planet) {
-		return planet.world == null ? null : ResourceKey.create(Registries.DIMENSION, Identifier.parse(planet.world));
+		return ResourceKey.create(Registries.DIMENSION, Identifier.parse(planet.world));
 	}
 
 	/** Whose ground that world is, or null. */
@@ -82,7 +82,6 @@ public final class Space {
 			Planet near = near(at);
 			Orbit.Point here = from(near, at);
 			now = brake(at, now);
-			if (near == Planet.TITAN) return Orbit.around(here, now);
 			return near.hasAir() ? Orbit.steer(here, now) : now;
 		}
 		if (planet(level) != Planet.NIDAVELLIR) return now;
@@ -131,7 +130,7 @@ public final class Space {
 		if (isSpace(level)) {
 			Planet near = near(ship.position());
 			double reach = near.hasAir() ? Orbit.RADIUS + Orbit.HEIGHT : Planet.ENTERED;
-			return near.world != null && from(near, ship.position()).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
+			return from(near, ship.position()).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
 		}
 		Planet here = planet(level);
 		if (here == null) return null;

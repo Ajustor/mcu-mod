@@ -76,11 +76,14 @@ public final class BodyAnim {
 	/** Null until first seen, like the Hulk. */
 	private Boolean open;
 	private long moved = Long.MIN_VALUE / 2;
-	/** When the Mark 50 began to spread, and to flow back. */
-	private long formed = Long.MIN_VALUE / 2, folded = Long.MIN_VALUE / 2;
+	/** When the Mark 50 as a whole began to spread, and to flow back. */
+	private long formed = Long.MIN_VALUE / 2;
 	private boolean folds;
-	/** What was worn when it spread: seen until covered, and again when it leaves. */
-	private final ItemStack[] under = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+	/** The same, part by part. Those that come or go on their own take less time than all of them together. */
+	private final long[] nanoOn = new long[SuitPart.values().length], nanoOff = new long[SuitPart.values().length];
+	private int nanoAlone, nanoFolding;
+	/** Null until first seen. */
+	private Set<SuitPart> nanoParts;
 	private NanoSuit.Weapon tool = NanoSuit.Weapon.BLADE;
 	private float toolNow, toolBefore;
 	private long toolUsed = Long.MIN_VALUE / 2;
@@ -88,8 +91,12 @@ public final class BodyAnim {
 	private final long[] parted = new long[SuitPart.values().length];
 	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 
+	private static final int NANO_ALL = (1 << SuitPart.values().length) - 1;
+
 	private BodyAnim() {
 		Arrays.fill(parted, Long.MIN_VALUE / 2);
+		Arrays.fill(nanoOn, Long.MIN_VALUE / 2);
+		Arrays.fill(nanoOff, Long.MIN_VALUE / 2);
 	}
 
 	/** What the model needs for one frame. */
@@ -133,25 +140,55 @@ public final class BodyAnim {
 		return grown <= 0.01f ? null : new Tool(anim.tool, grown);
 	}
 
-	/** How much of the body the Mark 50 covers, 0 to 1. */
-	public static float nano(Player player, float partial) {
+	/** How far the Mark 50 is over that part, 0 to 1: what the dissolve of its texture is given. */
+	public static float nano(Player player, SuitPart part, float partial) {
 		BodyAnim anim = of(player);
+		int i = part.ordinal();
+		boolean alone = (anim.nanoAlone & 1 << i) != 0;
 		long time = player.level().getGameTime();
-		float on = Mth.clamp((time - anim.formed + partial) / NanoSuit.FORM, 0f, 1f);
-		return anim.folds ? Math.min(on, Mth.clamp(1f - (time - anim.folded + partial) / NanoSuit.FOLD, 0f, 1f)) : on;
+		float on = Mth.clamp((time - anim.nanoOn[i] + partial) / (alone ? NanoSuit.PART : NanoSuit.FORM), 0f, 1f);
+		if ((anim.nanoFolding & 1 << i) != 0) on = Math.min(on, Mth.clamp(1f - (time - anim.nanoOff[i] + partial) / (anim.folds ? NanoSuit.FOLD : NanoSuit.PART), 0f, 1f));
+		return on <= 0f || on >= 1f || anim.folds || !alone && anim.nanoFolding == 0 ? on : Mth.lerp(on, NANO_FROM[i], NANO_TO[i]);
 	}
 
-	/** What the Mark 50 is flowing over, by piece; null when none of it can be seen. */
-	public static ItemStack[] underNano(Player player) {
-		BodyAnim anim = of(player);
-		return anim.folds || player.level().getGameTime() - anim.formed <= NanoSuit.FORM ? anim.under : null;
+	/** When the wave from the reactor enters each part and is done with it, in the order of the enum. From the masks, see tools/gen_suit_models.py. */
+	private static final float[] NANO_FROM = {0.34f, 0.04f, 0.01f, 0.15f, 0.15f, 0.17f, 0.17f, 0.17f};
+	private static final float[] NANO_TO = {1f, 1f, 0.6f, 0.66f, 0.66f, 0.7f, 0.7f, 0.91f};
+
+	/** The same for all of them. */
+	public static float[] nano(Player player, float partial) {
+		float[] all = new float[SuitPart.values().length];
+		for (SuitPart part : SuitPart.values()) all[part.ordinal()] = nano(player, part, partial);
+		return all;
 	}
 
 	private void nano(ClientLevel level, Player player, long time) {
-		boolean folding = player.getAttachedOrElse(McuAttachments.NANO_FOLDING, false);
-		if (folding && !folds) folded = time;
-		folds = folding;
-		if (time - formed < NanoSuit.FORM || folding) NanoFx.flow(level, player, nano(player, 0f));
+		Set<SuitPart> parts = NanoSuit.worn(player);
+		int folding = player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0);
+		folds = folding == NANO_ALL;
+		if (nanoParts != null && !parts.equals(nanoParts)) {
+			int fresh = 0;
+			for (SuitPart part : parts) if (!nanoParts.contains(part)) fresh |= 1 << part.ordinal();
+			boolean alone = Integer.bitCount(fresh) == 1;
+			if (fresh != 0 && !alone) formed = time;
+			for (SuitPart part : parts) {
+				int bit = 1 << part.ordinal();
+				if ((fresh & bit) == 0) continue;
+				nanoOn[part.ordinal()] = time;
+				nanoAlone = alone ? nanoAlone | bit : nanoAlone & ~bit;
+			}
+		}
+		nanoParts = parts;
+		for (SuitPart part : SuitPart.values()) if ((folding & ~nanoFolding & 1 << part.ordinal()) != 0) nanoOff[part.ordinal()] = time;
+		nanoFolding = folding;
+		if (time - formed < NanoSuit.FORM || folds) {
+			NanoFx.flow(level, player, nano(player, SuitPart.TORSO, 0f));
+		} else {
+			for (SuitPart part : parts) {
+				float covered = nano(player, part, 0f);
+				if (covered < 1f) NanoFx.stream(level, player, part);
+			}
+		}
 		NanoSuit.Weapon wanted = NanoSuit.Weapon.of(player);
 		if (channel.equals(NanoSuit.Weapon.SHIELD.id.toString())) toolUsed = time;
 		toolBefore = toolNow;
@@ -342,7 +379,7 @@ public final class BodyAnim {
 		boolean closed = false;
 		ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
 		Set<SuitPart> parts = SuitParts.of(plate);
-		if (!first && plate.getItem() == worn[SuitPiece.CHEST.ordinal()]) {
+		if (!first && plate.getItem() == worn[SuitPiece.CHEST.ordinal()] && !NanoSuit.wears(player, SuitPiece.CHEST)) {
 			for (SuitPart part : SuitPart.values()) {
 				if (parts.contains(part) == chest.contains(part)) continue;
 				if (parts.contains(part)) {
@@ -362,11 +399,7 @@ public final class BodyAnim {
 			Item old = worn[i];
 			worn[i] = item;
 			if (first || SuitStep.isStepping(player)) continue; // the plates themselves were seen closing
-			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) {
-				formed = time;
-				under[i] = old == null ? ItemStack.EMPTY : new ItemStack(old);
-				continue;
-			}
+			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // see nano()
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
 			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
 				closed = true;

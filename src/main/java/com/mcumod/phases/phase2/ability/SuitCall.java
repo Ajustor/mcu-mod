@@ -1,10 +1,5 @@
 package com.mcumod.phases.phase2.ability;
 
-import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mcumod.core.suit.SuitEquipMode;
-import net.minecraft.world.entity.EquipmentSlot;
-import java.util.Comparator;
-import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -12,19 +7,25 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
-import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.item.Phase3Suits;
+import java.util.Comparator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -79,6 +80,10 @@ public final class SuitCall extends PlayerAbility {
 		}
 		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50}) {
 			if (!wears(player, suit)) continue;
+			if (suit == Phase3Suits.MARK_50 && NanoSuit.isMissing(player)) {
+				ItemStack rest = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s));
+				if (!rest.isEmpty()) return SuitCarrierItem.toggle(player, rest); // the rest of it first
+			}
 			ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && !SuitCarrierItem.isLoaded(s));
 			if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 			player.sendOverlayMessage(Component.translatable("message.mcu.no_carrier"));

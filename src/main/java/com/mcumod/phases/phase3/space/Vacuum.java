@@ -64,9 +64,9 @@ public final class Vacuum {
 	}
 
 	/** Nothing gets in or out: nanites, or the suit Stark built to leave the atmosphere. */
-	private static boolean airtight(Player player) {
+	public static boolean airtight(Player player) {
 		return (Oxygen.complete(player, Phase3Suits.MARK_50) || Oxygen.complete(player, Phase3Suits.MARK_39)) && Oxygen.closed(player)
-				&& !player.getAttachedOrElse(McuAttachments.NANO_FOLDING, false);
+				&& player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) == 0;
 	}
 
 	/** Needs no bottle where they are. */

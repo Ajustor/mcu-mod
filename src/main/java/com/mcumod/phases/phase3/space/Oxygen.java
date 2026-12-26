@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
 import com.mcumod.phases.phase3.item.Phase3Items;
@@ -110,7 +111,7 @@ public final class Oxygen {
 
 	static boolean complete(Player player, com.mcumod.core.suit.SuitDefinition suit) {
 		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-			if (!(player.getItemBySlot(slot).getItem() instanceof MarkSuitPieceItem worn) || worn.suit() != suit) return false;
+			if (!(player.getItemBySlot(slot).getItem() instanceof MarkSuitPieceItem worn) || worn.suit() != suit || SuitParts.isShare(player.getItemBySlot(slot))) return false;
 		}
 		return true;
 	}
