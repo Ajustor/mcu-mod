@@ -223,7 +223,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 
 | Élément | Comment l'obtenir | Capacités |
 |---|---|---|
-| Arts mystiques (`mystic`) | utiliser l'anneau de lancement (sanctuaire en montagne, ou fabriqué) | trait R, mandala G, portail V, Dimension Miroir Z, fouet B, destinations N |
+| Arts mystiques (`mystic`) | utiliser l'anneau de lancement (sanctuaire en montagne, ou fabriqué) | trait R, mandala G, portail V, Dimension Miroir Z, fouet B, destinations N, forme astrale H (niveau 8) |
 | Combinaisons (compétence *Tissage de sorts*) | rang 1 / rang 2 | mandala → trait = nova ; fouet, fouet, trait = Bandes cramoisies |
 | Œil d'Agamotto | sanctuaire (une chance sur deux) | arrêt du temps (Z, œil en main) : rien ne bouge dans la zone, sauf les joueurs |
 | Cape de lévitation | sanctuaire (une chance sur deux) | vol au mana (double espace) |
@@ -426,10 +426,14 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Structures** (`RuinStructure`, type `mcu:ruin`) : les huit ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
 
+**Forme astrale** (`phases/phase2/astral`) : l'esprit est un joueur en mode spectateur (`Astral`), ce qui donne sans rien écrire le passage des murs, Sodium compris, l'absence de coups et d'objets, et le fait que seuls les autres esprits le voient. L'attachement `mcu:astral` (enregistré) garde le corps, l'endroit et le mode de jeu à rendre ; qui revient en jeu hors de son corps y est ramené (`OUT` ne survit pas au serveur). Le corps est un `Mannequin` (`SynthMind.lay`) avec une copie de l'armure ; l'esprit garde tout sur lui. Les monstres ne visent que les joueurs : `lure` les envoie sur le corps. Les touches sont arrêtées dans `McuNetworking`, le menu des spectateurs par `SpectatorGuiMixin` et `SpectatorPacketMixin`. Séparé de `OWN_BODY` (Vision, Ultron) : l'un exclut l'autre.
+
+**Maîtrise** (`Mastery`) : recharge dans `PlayerCaster.adjustCost`, préparation dans `ChannelTracker.begin`, qui commence une partie du chemin plus loin et recule d'autant le début envoyé au client : jauges, effets et durées suivent sans autre changement.
+
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 

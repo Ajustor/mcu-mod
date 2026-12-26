@@ -1,0 +1,23 @@
+# Feuille de route après la 1.1.0
+
+Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée à la fin de chaque étape (étiquette, release GitHub avec `.jar`, notes en français et captures, annonce Discord automatique).
+
+| Version | Contenu |
+|---|---|
+| 1.2 | Affichage du casque, lunettes connectées, batterie du réacteur et ses améliorations ([plan](2026-12-26-jarvis.md)) |
+| 1.3 | JARVIS : voix, ordres, plusieurs IA, réglages (même plan) |
+| 1.4 | Costumes des autres héros refaits au niveau des armures |
+| 1.5 | Histoire, acte 1 : missions et journal, Nick Fury, bases HYDRA, agents et chef d'HYDRA |
+| 1.6 | Acte 2 : Loki et les Chitauris ; premier événement, l'invasion de New York |
+| 1.7 | Acte 3 : drones hostiles et Ultron ; Wakanda, région sur Terre |
+| 1.8 | Acte 4 : Dormammu et la Dimension Noire, Hela à Asgard |
+| 1.9 | Acte 5 : Outriders et Thanos sur Titan (cadran solaire, 0, 0) |
+| 1.10 et suivantes | Héros absents : War Machine et Faucon (vol et armes existent), Soldat de l'hiver et Hawkeye, Wanda, Captain Marvel, Gardiens |
+| Ensuite | Autres événements |
+
+## Règles
+- **Histoire** : les ennemis, boss et missions arrivent ensemble, acte par acte. On peut toujours jouer sans la suivre.
+- **Pierres** : chaque boss en garde une, ou une autre récompense qui compte ; aujourd'hui elles se trouvent presque sans combat.
+- **Événements** : toujours annoncés (alerte à l'écran et sonore, JARVIS s'il est là) et animés. L'invasion chitaurie est un grand portail qui s'ouvre dans le ciel, comme dans le premier Avengers : faisceau du Tesseract depuis un toit, anneau qui s'élargit, espace visible derrière, Chitauris et Léviathans qui en sortent ; on le referme avec le sceptre.
+- Un événement ne détruit pas les constructions des joueurs sans une règle de jeu qui l'autorise.
+- Modèles et textures : dessins propres au mod, d'après les films, comme les armures.

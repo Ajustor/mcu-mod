@@ -270,4 +270,15 @@ def draw():
         x, y = 10.4 + i * 3.2, 16.4 - i * 3.2
         d.path([(x, y), (x + 4, y + 4)], 3.4, RED, round_=.8, outline=.5)
     d.path([(14, 23), (19, 21.6), (21, 17.4)], 3.4, RED, round_=.8, outline=.5)
+    # ---- Arts mystiques: the mind rises, golden, out of the sleeping body
+    d = new("astral_form")
+    d.rays(16, 11, 10, 17, 14, 3, "#FF9A3D", 90)
+    d.oval(4.6, 27.6, 3, 2.8, "#8FA2BC")
+    d.path([(9, 28), (19, 28)], 5, "#5B7196")
+    d.path([(20, 28), (30, 28.4)], 3.6, "#435674")
+    d.path([(16, 12), (13.6, 20), (10, 24.6)], 5, "#FFC45A")
+    d.path([(15.4, 12), (8.6, 14), (5, 9)], 3, "#FFD98A")
+    d.path([(16.6, 12), (23.4, 14), (27, 9)], 3, "#FFD98A")
+    d.path([(16, 10.6), (15.4, 16.6)], 7, "#FFD98A")
+    d.oval(16.4, 5, 3.8, 4.2, "#FFF0C2")
     return {name: d.image() for name, d in out.items()}

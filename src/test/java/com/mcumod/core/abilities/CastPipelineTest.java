@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class CastPipelineTest {
 
-	static final class FakeCaster implements AbilityCaster {
+	static class FakeCaster implements AbilityCaster {
 		ResourcePool pool = ResourcePool.createDefault();
 		CooldownTracker cooldowns = CooldownTracker.EMPTY;
 		long time = 100;
@@ -106,6 +106,39 @@ class CastPipelineTest {
 	@Test
 	void unmappedSlotIsUnknown() {
 		assertEquals(CastResult.UNKNOWN_ABILITY, pipeline.castSlot(caster, ActionSlot.ULTIMATE));
+	}
+
+	/** Practice skips part of the preparation, and the effect then lasts exactly as long as anybody's. */
+	@Test
+	void practiceShortensThePreparationOnly() {
+		assertArrayEquals(new int[] {20, 30}, chargedAndEffect(0f));
+		assertArrayEquals(new int[] {10, 30}, chargedAndEffect(0.5f));
+	}
+
+	private int[] chargedAndEffect(float skipped) {
+		int[] ticks = new int[2];
+		AbilityRegistry registry = new AbilityRegistry();
+		AbilityId spell = AbilityId.mcu("test_spell");
+		registry.register(new ChanneledAbility() {
+			@Override public AbilityId id() { return spell; }
+			@Override public AbilityCost cost() { return AbilityCost.free(0); }
+			@Override public AbilityCost upkeep() { return AbilityCost.free(0); }
+			@Override public int chargeTicks() { return 20; }
+			@Override public int maxTicks() { return 50; }
+			@Override public boolean channelTick(AbilityContext ctx, int elapsed) {
+				ticks[elapsed <= 20 ? 0 : 1]++;
+				return true;
+			}
+		});
+		InputRouter router = new InputRouter(registry);
+		router.register(0, (c, slot) -> Optional.of(new AbilityProvider.Grant(spell, AbilitySource.SPELL, 1)));
+		CastPipeline p = new CastPipeline(registry, router);
+		FakeCaster practised = new FakeCaster() {
+			@Override public float chargeSkipped(Ability ability) { return skipped; }
+		};
+		p.castSlot(practised, ActionSlot.UTILITY);
+		for (int i = 0; i < 200 && p.channels().isChanneling(practised); i++) p.channels().tick(practised);
+		return ticks;
 	}
 
 	/** The portal: opens after two ticks of holding, and a press next to it closes it. */

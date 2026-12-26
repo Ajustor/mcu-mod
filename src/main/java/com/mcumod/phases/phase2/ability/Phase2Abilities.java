@@ -16,6 +16,7 @@ import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase1.ability.TesseractBlink;
+import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityStone;
@@ -46,6 +47,7 @@ public final class Phase2Abilities {
 		registry.register(new SpacePortal.Places());
 		GauntletAbilities.register(registry);
 		SynthAbilities.register(registry);
+		registry.register(new Astral.Form());
 		registry.register(new SuitCall());
 		registry.register(new Hulkbuster.Jackhammer());
 		Phase2SuitWeapons.register(registry);
@@ -90,6 +92,9 @@ public final class Phase2Abilities {
 			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;
 			return slot == ActionSlot.SLOT_7 ? AgentAbilities.STEALTH : null;
 		});
+		// Below stealth, which had that key first: whoever has both puts one of them elsewhere.
+		provide(INNATE_PRIORITY - 3, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_7
+				&& HeroPowers.has(player, MysticAbilities.PATH) ? Astral.ID : null);
 		// Worn gear, on the keys nothing else uses: the skill screen puts it wherever one likes.
 		provide(INNATE_PRIORITY - 3, AbilitySource.RELIC, (player, slot) -> switch (slot) {
 			case PRIMARY -> HeroPowers.has(player, AgentAbilities.PATH) && Gear.wears(player, Phase2Items.WIDOW_BITE) ? AgentAbilities.BITE : null;
@@ -137,6 +142,7 @@ public final class Phase2Abilities {
 		SkillTree.register(SkillNode.passive(MysticAbilities.COMBOS, mystic, 2, 0, 3, 2, Passive.SPECIAL, 1f, "eldritch_whip"));
 		SkillTree.register(SkillNode.passive("quick_gestures", mystic, 2, 1, 5, 3, Passive.COOLDOWN, 0.1f, "inner_focus"));
 		SkillTree.register(SkillNode.ability(MysticAbilities.MIRROR, mystic, 2, 2, 2, 4, "sling_mark"));
+		SkillTree.register(SkillNode.ability(Astral.ID, mystic, 3, 1, 1, Astral.LEVEL, "mirror_dimension"));
 		SkillTree.register(new SkillNode(PortalPlaces.COORDINATES, mystic, 3, 2, 3, 6, 1, java.util.List.of("mirror_dimension"), null, Passive.SPECIAL, 1f));
 		SkillTree.register(SkillNode.passive("eldritch_mastery", mystic, 3, 0, 6, 3, Passive.DAMAGE, 0.15f, MysticAbilities.COMBOS));
 

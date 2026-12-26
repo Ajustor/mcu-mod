@@ -102,7 +102,7 @@ final class DuoScenes {
 		await("steve_saw_suit");
 
 		server("nether");
-		check("live view of the Nether", until(100, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1));
+		timed("live view of the Nether", 100, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1);
 		shot("a_nether");
 		await("steve_sees_nether");
 		walkTo(Level.NETHER);
@@ -180,7 +180,7 @@ final class DuoScenes {
 		shot("a_tony_in_armour");
 		signal("steve_saw_suit", "");
 
-		check("live view of a portal opened by someone else", until(140, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1));
+		timed("live view of a portal opened by someone else", 140, () -> live() && beyond(Level.NETHER, EntityTypes.PIGLIN) == 1);
 		shot("b_nether");
 		signal("steve_sees_nether", "");
 		await("tony_there");
@@ -1897,6 +1897,15 @@ final class DuoScenes {
 			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SlingPortal portal && LivePortals.isLive(portal)) return true;
 			return false;
 		});
+	}
+
+	/** The same, but too late is not the same as never: a computer that has just started the game is slow at first. */
+	private void timed(String what, int ticks, java.util.function.BooleanSupplier done) {
+		boolean ok = until(ticks, done);
+		long start = System.nanoTime();
+		boolean late = !ok && until(600, done);
+		if (late) McuMod.LOGGER.info("[check] late by {} ms: {} (live {})", (System.nanoTime() - start) / 1_000_000, what, live());
+		check(what, ok || late);
 	}
 
 	private void check(String what, boolean ok) {

@@ -1,6 +1,8 @@
 package com.mcumod.core.network;
 
 import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CastResult;
@@ -61,6 +63,10 @@ public final class McuNetworking {
 		// Fabric runs play payload handlers on the server thread.
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
+			if (player.isAlive() && Astral.is(player)) {
+				Astral.key(player, McuCore.INPUT_ROUTER.resolve(new ServerPlayerCaster(player), payload.slot()).map(AbilityProvider.Grant::ability).orElse(null));
+				return;
+			}
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (Benatar.carries(player)) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.ship_powers"));
@@ -74,8 +80,10 @@ public final class McuNetworking {
 			}
 			explain(player, result);
 		});
-		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) ->
-				McuCore.PIPELINE.channels().release(new ServerPlayerCaster(context.player()), payload.slot()));
+		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
+			Astral.released(context.player());
+			McuCore.PIPELINE.channels().release(new ServerPlayerCaster(context.player()), payload.slot());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(SkillActionPayload.TYPE, (payload, context) ->
 				skillAction(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(DestinationPayload.TYPE, (payload, context) ->

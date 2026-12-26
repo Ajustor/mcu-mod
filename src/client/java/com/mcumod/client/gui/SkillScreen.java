@@ -9,6 +9,7 @@ import com.mcumod.core.network.SkillActionPayload;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.Mastery;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -331,6 +332,11 @@ public class SkillScreen extends Screen {
 		g.text(font, level, x, y + 33, Sheet.INK);
 		int points = progress.points(path);
 		if (points > 0) g.text(font, Component.translatable(points == 1 ? "screen.mcu.point" : "screen.mcu.points", points), x + font.width(level) + 10, y + 33, Sheet.SOFT);
+		int faster = Math.round(100 * Mastery.cooldown(path, progress.level(path)));
+		if (faster > 0) {
+			Component mastery = Component.translatable("screen.mcu.mastery", faster);
+			g.text(font, mastery, left() + panelWidth() - font.width(mastery) - 16, y + 33, current.color());
+		}
 		int color = onRespec(mouseX, mouseY) ? Sheet.REFUSED : Sheet.SOFT;
 		g.text(font, respec, rx, y + 11, color);
 		g.fill(rx, y + 21, rx + font.width(respec) - 1, y + 22, color == Sheet.SOFT ? Sheet.EDGE : color);

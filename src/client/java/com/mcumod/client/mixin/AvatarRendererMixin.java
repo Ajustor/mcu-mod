@@ -4,6 +4,8 @@ import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.astral.Astral;
+import com.mcumod.phases.phase2.astral.AstralState;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -26,6 +28,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -43,16 +46,30 @@ public abstract class AvatarRendererMixin {
 			at = @At("TAIL"))
 	private void mcu$extractHeroData(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		HeroProfile profile = entity.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
-		state.setData(McuRenderData.IRON_MAN, profile.ironMan());
+		state.setData(McuRenderData.IRON_MAN, profile.ironMan() && !(entity instanceof Player left && Astral.is(left)));
 		float bulk = entity instanceof Player player ? BodyAnim.bulk(player, partialTick) : profile.transformed() ? 1f : 0f;
 		state.setData(McuRenderData.BULK, bulk);
 		state.setData(McuRenderData.HULK, bulk >= HulkLayer.SKIN);
 		if (bulk > 0f && bulk < 1f) state.scale = 1f + HulkAbilities.SIZE * bulk; // smoother than what the server tells each tick
 		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity) || entity instanceof Player weightless && SynthAbilities.isWeightless(weightless));
 		state.setData(McuRenderData.SYNTHETIC, SyntheticBody.of(entity));
+		boolean astral = entity instanceof Player spirit && Astral.is(spirit);
+		state.setData(McuRenderData.ASTRAL, astral);
+		// One's own body, seen from outside: outlined in gold, through any wall.
+		LocalPlayer self = Minecraft.getInstance().player;
+		if (self != null && self.getAttached(McuAttachments.ASTRAL) instanceof AstralState out && out.body().equals(entity.getUUID())) state.outlineColor = McuRenderData.HALO;
+		if (astral) {
+			// Whole, where the game only draws the head of a spectator; what it wears stayed on the body.
+			state.setData(McuRenderData.GHOST, true);
+			state.isSpectator = false;
+			state.outlineColor = McuRenderData.HALO;
+			state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = ItemStack.EMPTY;
+			state.rightHandItemState.clear();
+			state.leftHandItemState.clear();
+		}
 		state.setData(McuRenderData.KINETIC, entity.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
 		state.setData(McuRenderData.MASK, entity.getAttachedOrElse(McuAttachments.MASKED, false));
-		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false));
+		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false) && !astral);
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);
 		state.setData(McuRenderData.NANO_TOOL, entity instanceof Player player ? BodyAnim.tool(player, partialTick) : null);

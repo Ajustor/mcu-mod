@@ -40,8 +40,11 @@ public final class ChannelTracker {
 	}
 
 	void begin(ChanneledAbility ability, AbilityContext ctx) {
-		active.put(ctx.caster().key(), new Active(ability, ctx));
-		ctx.caster().channelChanged(ability.id());
+		// Practice: one starts part of the way into the preparation. Everything else keeps counting from the same clock.
+		Active a = new Active(ability, ctx);
+		a.elapsed = Math.round(ability.chargeTicks() * ctx.caster().chargeSkipped(ability));
+		active.put(ctx.caster().key(), a);
+		ctx.caster().channelChanged(ability.id(), a.elapsed);
 	}
 
 	/** Once per server tick and per caster. */
@@ -77,7 +80,7 @@ public final class ChannelTracker {
 		a.ability.channelEnd(context(caster, a), a.elapsed);
 		int cooldown = caster.adjustCost(a.ability, a.ability.cost()).cooldownTicks();
 		caster.setCooldowns(caster.cooldowns().start(a.ability.id().toString(), caster.gameTime(), cooldown));
-		caster.channelChanged(null);
+		caster.channelChanged(null, 0);
 	}
 
 	/** The caster left the game: drop the state without side effects. */

@@ -23,6 +23,7 @@
 		"RenderTypeInvoker",
 		"RenderPipelinesInvoker",
 		"LevelExtractorAccessor",
+		"SpectatorGuiMixin",
 		"CameraMixin",
 		"LocalPlayerMixin",
 		"ParticleEngineMixin",

@@ -234,6 +234,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new GauntletScenes(ctx, sp, ground).play();
 				return;
 			}
+			if ("astral".equals(System.getenv("MCU_SHOWCASE"))) {
+				new AstralScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("synth".equals(System.getenv("MCU_SHOWCASE"))) {
 				new SynthScenes(ctx, sp, ground).play();
 				return;

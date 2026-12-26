@@ -184,7 +184,7 @@ public enum Gesture {
 		put(PULLING, GauntletAbilities.SOUL_TEAR);
 		put(TEMPLE, SynthAbilities.RETURN, StoneAbilities.SOUL_SIGHT);
 		put(POINT, SpacePortal.ID, StoneAbilities.SCEPTER_BOLT, StoneAbilities.MIND_SWAY);
-		put(CROSS, MysticAbilities.TIME_STOP);
+		put(CROSS, MysticAbilities.TIME_STOP, com.mcumod.phases.phase2.astral.Astral.ID);
 		put(TEMPLE, SuitWeapons.OPEN_HELMET, Phase2SuitWeapons.INFRARED, Phase2SuitWeapons.REMOTE);
 		put(CALL, SuitCall.ID, ThorAbilities.CALL, MysticAbilities.MARK);
 		put(CLAW, PantherAbilities.CLAWS);

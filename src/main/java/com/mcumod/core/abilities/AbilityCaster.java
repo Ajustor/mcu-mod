@@ -45,8 +45,13 @@ public interface AbilityCaster {
 		return Optional.empty();
 	}
 
-	/** A channel started ({@code ability}) or ended (null). */
-	default void channelChanged(AbilityId ability) {
+	/** Share of the preparation of a held ability this caster no longer needs, 0 to 1. */
+	default float chargeSkipped(Ability ability) {
+		return 0f;
+	}
+
+	/** A channel started ({@code ability}), {@code ahead} ticks into its preparation, or ended (null). */
+	default void channelChanged(AbilityId ability, int ahead) {
 	}
 
 	/** After every successful cast. */

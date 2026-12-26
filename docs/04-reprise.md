@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 26 décembre 2026, après la version **1.0.0** (première release publique, même contenu que l’alpha.20 ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 26 décembre 2026, après la version **1.1.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -21,10 +21,13 @@
 | **Séance de finitions** | à faire ensemble |
 | Benatar, espace sans coupure, astéroïdes, oxygène, Mark 39 ; Titan (sans Thanos) | fait (alpha.20) |
 | Mark 50 par parties, Moteur Arc pour Create, réacteurs Arc en relief | fait (alpha.20) |
+| Forme astrale (scène `astral`), maîtrise à partir du niveau 10 | fait (1.1.0) ; duels d’esprits et esprit chassé d’un coup : proposés, pas faits |
 | Affichage du casque, lunettes, batterie du réacteur, puis JARVIS ([plan](plans/2026-12-26-jarvis.md)) | **prochaine étape** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
+
+L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :

@@ -70,6 +70,7 @@ public final class Phase2Module implements PhaseModule {
 		structures();
 		CradleBlock.register();
 		SynthMind.register();
+		com.mcumod.phases.phase2.astral.Astral.register();
 		HoverFlight.addSource(new HoverFlight.Source(SyntheticBody::is, ResourceType.STAMINA, 0f));
 
 		HoverFlight.addSource(new HoverFlight.Source(player -> HeroPowers.has(player, MysticAbilities.PATH)

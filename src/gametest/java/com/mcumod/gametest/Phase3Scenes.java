@@ -1040,14 +1040,14 @@ final class Phase3Scenes extends HeroScenes {
 		shot("33b_warning");
 		command("kill @e[type=zombie]");
 
-		// Two heroes at once: the panther keeps the keys it had.
+		// Two bodies that do not go together: the second power is refused, the keys do not move.
 		server(p -> {
 			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
 			HeroPowers.grantPath(p, PantherAbilities.PATH);
 		});
 		ctx.waitTicks(12);
-		check("both bodies do not add up", test(p -> p.getSpeed() < 0.125));
-		check("the panther keeps V, the webs keep R", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("panther_pounce")
+		check("the panther is refused to Spider-Man", test(p -> !HeroPowers.has(p, PantherAbilities.PATH) && p.getSpeed() < 0.125));
+		check("the webs keep their keys", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("web_swing")
 				&& now(p, com.mcumod.core.abilities.ActionSlot.PRIMARY).equals("web_shot")));
 		wear(Phase3Suits.SPIDER_MAN);
 		check("in the suit it is Spider-Man's", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("web_swing")));

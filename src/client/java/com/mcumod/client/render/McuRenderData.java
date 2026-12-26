@@ -46,6 +46,12 @@ public final class McuRenderData {
 	/** What the colours of a ghost are multiplied by: pale blue, see-through. */
 	public static final int GLASS = 0x68BFE4FF;
 
+	/** The same for a mind out of its body: golden. */
+	public static final int GOLD = 0xB0FFB648;
+	/** Its outline. */
+	public static final int HALO = 0xFFFFC24A;
+	public static final RenderStateDataKey<Boolean> ASTRAL = RenderStateDataKey.create(() -> "mcu:astral");
+
 	public static boolean isGhost(net.minecraft.client.renderer.entity.state.EntityRenderState state) {
 		return Boolean.TRUE.equals(state.getData(GHOST));
 	}

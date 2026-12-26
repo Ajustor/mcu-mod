@@ -40,9 +40,9 @@ public final class ServerPlayerCaster extends PlayerCaster {
 	}
 
 	@Override
-	public void channelChanged(AbilityId ability) {
+	public void channelChanged(AbilityId ability, int ahead) {
 		player.setAttached(McuAttachments.CHANNEL,
-				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime()));
+				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime() - ahead));
 	}
 
 	@Override

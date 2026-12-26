@@ -52,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
 public final class SynthMind {
 
 	private static final String TAG = "mcu.own_body";
-	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+	public static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	/** Ticks a far place is given to load before the body is said to be gone. */
 	private static final int PATIENCE = 400;
 	/** Since when each mind has been on its way back. */
@@ -113,7 +113,7 @@ public final class SynthMind {
 			return;
 		}
 		ServerLevel level = player.level();
-		Mannequin body = lay(level, player);
+		Mannequin body = lay(level, player, TAG);
 		if (body == null) return;
 		for (EquipmentSlot slot : ARMOR) {
 			body.setItemSlot(slot, player.getItemBySlot(slot).copy());
@@ -161,7 +161,7 @@ public final class SynthMind {
 	}
 
 	/** Their own body, asleep on the ground: their face, their armour. */
-	private static Mannequin lay(ServerLevel level, ServerPlayer player) {
+	public static Mannequin lay(ServerLevel level, ServerPlayer player, String mark) {
 		Mannequin body = new Mannequin(EntityTypes.MANNEQUIN, level);
 		CompoundTag data = new CompoundTag();
 		DynamicOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
@@ -170,7 +170,7 @@ public final class SynthMind {
 		data.putBoolean("immovable", true);
 		data.putBoolean("hide_description", true);
 		body.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
-		body.addTag(TAG);
+		body.addTag(mark);
 		body.setCustomName(player.getName());
 		body.snapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0f);
 		return level.addFreshEntity(body) ? body : null;

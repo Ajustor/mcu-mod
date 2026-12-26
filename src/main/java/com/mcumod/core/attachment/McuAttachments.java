@@ -184,6 +184,11 @@ public final class McuAttachments {
 	public static final AttachmentType<com.mcumod.phases.phase2.synth.OwnBody> OWN_BODY = AttachmentRegistry.create(McuMod.id("own_body"),
 			b -> b.persistent(com.mcumod.phases.phase2.synth.OwnBody.CODEC).copyOnDeath());
 
+	/** A mind out of its body. Synced to everyone: other spirits see it. Saved, so that coming back to the game brings one home. */
+	public static final AttachmentType<com.mcumod.phases.phase2.astral.AstralState> ASTRAL = AttachmentRegistry.create(McuMod.id("astral"),
+			b -> b.persistent(com.mcumod.phases.phase2.astral.AstralState.CODEC)
+					.syncWith(ByteBufCodecs.fromCodecWithRegistries(com.mcumod.phases.phase2.astral.AstralState.CODEC), AttachmentSyncPredicate.all()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

@@ -500,6 +500,16 @@ final class McuTranslations {
 		add("message.mcu.synth_fled", "The machine is destroyed; your mind came home", "La machine est détruite ; votre esprit est rentré");
 		add("message.mcu.synth_reaching", "Your body is far away...", "Votre corps est loin...");
 		add("message.mcu.synth_refuses", "A body of metal takes no such power", "Un corps de métal ne peut pas recevoir ce pouvoir");
+		add("message.mcu.astral_synth", "This mind is already out of its body", "Votre esprit est déjà hors de son corps");
+		add("message.mcu.astral_hands", "A spirit cannot do that: go back to your body first", "Un esprit ne peut pas faire cela : regagnez d'abord votre corps");
+		add("message.mcu.astral_hurt", "Your body is being attacked!", "On attaque votre corps !");
+		add("message.mcu.astral_spent", "Out of mystic energy: you are back in your body", "Plus d'énergie mystique : vous voilà revenu dans votre corps");
+		add("message.mcu.astral_far", "You cannot go further from your body", "Vous ne pouvez pas vous éloigner davantage de votre corps");
+		add("hud.mcu.astral_energy", "Mystic energy", "Énergie mystique");
+		add("hud.mcu.astral_body", "Your body", "Votre corps");
+		add("hud.mcu.astral_away", "%s / %s m", "%s / %s m");
+		add("hud.mcu.astral_back", "%s: go back", "%s : y revenir");
+		add("screen.mcu.mastery", "Mastery: cooldown -%s%%", "Maîtrise : recharge −%s %%");
 		add("message.mcu.body_dead", "Your own body is dead: you live on in this one. A neural link can still take you into another synthetic body", "Votre vrai corps est mort : vous continuez dans celui-ci. Un lien neuronal peut encore vous mener dans un autre corps synthétique");
 		add("message.mcu.body_lost", "Your own body is no more", "Votre vrai corps n'existe plus");
 		add("message.mcu.no_wall", "No wall to go through there", "Pas de mur à traverser par là");
@@ -690,6 +700,7 @@ final class McuTranslations {
 		skill("inner_focus", "Inner Focus", "Concentration", "-10% mana cost per rank", "-10 % de coût en mana par rang");
 		skill("quick_gestures", "Quick Gestures", "Gestes rapides", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
 		skill("eldritch_mastery", "Eldritch Mastery", "Maîtrise mystique", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("astral_form", "Astral Form", "Forme astrale", "Leave your body asleep and fly through walls, unseen. It can be hurt meanwhile; same key to go back", "Laissez votre corps endormi et volez à travers les murs, invisible. Il peut être blessé ; même touche pour y revenir");
 		skill("time_stop", "Stop Time", "Arrêt du temps", "Freezes everything around you but players", "Fige tout autour de vous, sauf les joueurs");
 
 		skill("widow_bite", "Widow's Bite", "Morsure de la Veuve", "Electric shock that stuns", "Décharge électrique qui étourdit");
