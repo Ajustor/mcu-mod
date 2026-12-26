@@ -38,6 +38,11 @@ public enum ArcReactor {
 		this.cooling = cooling;
 	}
 
+	/** How many times less of the gauge everything takes, with that player's reactor and what was added to it. */
+	public static float worth(Player player) {
+		return player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE).worth(of(player));
+	}
+
 	/** The one in the player's chest, the first one if there is none. */
 	public static ArcReactor of(Player player) {
 		if (!HeroPowers.has(player, HeroProfile.IRON_MAN)) return PALLADIUM;

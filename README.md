@@ -54,6 +54,10 @@ git tag v1.0.1 && git push origin v1.0.1
 
 **Réacteur Arc** : quatre versions, chacune fabriquée à partir de la précédente (palladium, perfectionné, nouvel élément, nanotechnologique). Plus d'énergie, plus de dégâts, moins de chaleur. Clic droit pour poser la nouvelle, l'ancienne est rendue.
 
+**Batterie du réacteur** : elle se recharge en une demi-minute sans armure, très lentement avec, et pas du tout en vol. Trois améliorations se fabriquent et s'ajoutent d'un clic droit au réacteur que vous portez, trois fois chacune : cellule de réserve, bobine de recharge (sans armure), micro-générateur (en armure). Elles restent quand vous changez de réacteur.
+
+**Affichage du casque** : dans une armure d'Iron Man, casque fermé, vous lisez cap, altitude, vitesse, heure, biome, météo, charge du réacteur et temps restant, état de chaque pièce d'armure, créatures hostiles autour de vous et vie de ce que vous visez. Les **lunettes connectées** (équipement de héros, emplacement Visage) en montrent une partie, et où sont vos autres armures. Sans casque ni lunettes, les jauges d'énergie et de chaleur ne s'affichent pas : regardez la lueur sur votre poitrine.
+
 **Moteur Arc** (avec le mod Create) : un bloc qui fait tourner un arbre. Clic droit avec un réacteur Arc pour le brancher à l'arrière, ou pour remplacer celui qui y est ; accroupi, main vide, pour le reprendre. Les deux premiers réacteurs brûlent des lingots de palladium, que l'on ajoute à la main ou par un entonnoir. La vitesse se règle sur le bloc, comme sur les machines de Create ; un signal de redstone l'arrête.
 
 Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crater`, `tesseract_shrine`, `vibranium_meteorite`, `sanctum`, `morag_vault`, `dark_monolith` ou `hydra_base` (dans les zones pas encore explorées par une version plus ancienne).

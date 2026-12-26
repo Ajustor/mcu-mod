@@ -71,7 +71,7 @@ public class PlayerCaster implements AbilityCaster {
 		float cooling = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.HEAT));
 		float haste = Mastery.haste(Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COOLDOWN)), path, level(path));
 		ArcReactor reactor = ArcReactor.of(player);
-		float output = cost.resource() == ResourceType.ARC_ENERGY ? reactor.output : 1f;
+		float output = cost.resource() == ResourceType.ARC_ENERGY ? ArcReactor.worth(player) : 1f;
 		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) / output, cost.heat() * (1f - cooling) * (1f - reactor.cooling),
 				Math.round(cost.cooldownTicks() * (1f - haste)));
 	}

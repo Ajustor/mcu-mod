@@ -31,8 +31,8 @@ import net.minecraft.world.entity.player.Abilities;
  */
 public final class HoverFlight {
 
-	/** Per-tick drain while flying (regen +1.5 → net -1/tick: ~50 s of flight from a full reactor). */
-	public static final float ARC_PER_TICK = 2.5f;
+	/** Per-tick drain while flying: 83 s on the first reactor, more with better ones ({@link com.mcumod.core.progression.ReactorCells}). */
+	public static final float ARC_PER_TICK = 1.5f;
 	/** Per-tick heat while flying (cooling -0.4 → net +0.15/tick: overheats after ~33 s of continuous flight). */
 	public static final float HEAT_PER_TICK = 0.55f;
 	private static final int SLOW_FALL_TICKS = 80;
@@ -91,7 +91,7 @@ public final class HoverFlight {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
 			ArcReactor reactor = ArcReactor.of(player);
-			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / reactor.output)
+			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / ArcReactor.worth(player))
 					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - reactor.cooling) * period);
 			player.setAttached(McuAttachments.RESOURCES, drained);
 			pool = drained;

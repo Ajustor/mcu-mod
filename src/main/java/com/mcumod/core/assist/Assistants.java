@@ -1,0 +1,36 @@
+package com.mcumod.core.assist;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.gear.GearSlot;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+
+/** Who has something before their eyes that shows things and listens: a closed powered helmet, or the glasses. Both sides. */
+public final class Assistants {
+
+	public static final TagKey<Item> SMART_GLASSES = TagKey.create(Registries.ITEM, McuMod.id("smart_glasses"));
+
+	private Assistants() {
+	}
+
+	/** The helmet of a powered suit, closed, whatever the rest worn. */
+	public static boolean helmetClosed(Player player) {
+		return player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && worn.suit().isPowered()
+				&& !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
+	}
+
+	/** On the face in the hero equipment, or simply on the head. */
+	public static boolean glasses(Player player) {
+		return player.getItemBySlot(EquipmentSlot.HEAD).is(SMART_GLASSES) || Gear.get(player, GearSlot.FACE).is(SMART_GLASSES);
+	}
+
+	public static boolean available(Player player) {
+		return helmetClosed(player) || glasses(player);
+	}
+}

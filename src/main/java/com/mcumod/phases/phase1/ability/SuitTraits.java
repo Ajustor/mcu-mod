@@ -88,6 +88,7 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 		Item helmet = player.getItemBySlot(EquipmentSlot.HEAD).getItem();
 		if (!(helmet instanceof MarkSuitPieceItem)) return false;
 		boolean open = !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
+		OPENED.remove(player); // who came back from death is equal to who died: the key kept would be the dead one, soon forgotten
 		if (open) OPENED.put(player, helmet);
 		player.setAttached(McuAttachments.HELMET_OPEN, open);
 		helmet(player);

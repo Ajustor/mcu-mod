@@ -263,6 +263,18 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET, Phase3Items.OXYGEN_TANK, b -> b.pattern("LTL").pattern("GRG").pattern(" C ")
 						.define('L', Items.LEATHER).define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GLASS_PANE).define('R', Items.REDSTONE_BLOCK).define('C', Items.COPPER_INGOT));
 
+				piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET, Phase1Items.PALLADIUM_INGOT, b -> b.pattern("T T").pattern("GRG").pattern(" P ")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GLASS_PANE).define('R', Items.REDSTONE).define('P', Phase1Items.PALLADIUM_INGOT));
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.REACTOR_STORE)
+						.pattern("TPT").pattern("PLP").pattern("TPT").define('T', Phase1Items.TITANIUM_INGOT).define('P', Phase1Items.PALLADIUM_INGOT).define('L', Items.LAPIS_BLOCK)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "reactor_store");
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.REACTOR_COIL)
+						.pattern("CCC").pattern("GPG").pattern("CCC").define('C', Items.COPPER_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT).define('P', Phase1Items.PALLADIUM_INGOT)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "reactor_coil");
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.REACTOR_TRICKLE)
+						.pattern("TVT").pattern("RPR").pattern("TVT").define('T', Phase1Items.TITANIUM_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('R', Items.REDSTONE_BLOCK).define('P', Phase1Items.PALLADIUM_INGOT)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "reactor_trickle");
+
 				// Crushed in water with a little of the metal it grew on.
 				shapeless(RecipeCategory.BREWING, Phase3Items.HEART_SHAPED_ELIXIR)
 						.requires(Phase3Blocks.HEART_SHAPED_HERB_ITEM).requires(Items.GLASS_BOTTLE).requires(Phase1Items.RAW_VIBRANIUM)

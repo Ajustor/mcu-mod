@@ -181,6 +181,9 @@ adf7b58495e8275ebf9be8a8d5aabb00f57435f1 assets/mcu/items/raw_palladium.json
 1817e21eae3765d93cc0e65faa8db70dc6903cae assets/mcu/items/raw_titanium.json
 bd9c174acbd452a426474adf45418009e10a0df1 assets/mcu/items/raw_uru.json
 771ce92c22ad1e492e119082b22fc6d5a9a3855b assets/mcu/items/raw_vibranium.json
+9b6877b8f14e7da153d71967fd57e2b9b71e4f1b assets/mcu/items/reactor_coil.json
+3c41ab5253a55baae03ee1ec5efdbd4ae56a43c5 assets/mcu/items/reactor_store.json
+03c621700437fa163b5365618692000f06478e45 assets/mcu/items/reactor_trickle.json
 b527a007e783b1765ee26fe7aa767d2a9dc96aa0 assets/mcu/items/reality_stone.json
 abe49814dd196db5f298b1dd8e4142c8268f8d13 assets/mcu/items/regeneration_cradle.json
 055372e5a0a1fa52f657e1b1fe1caef3cf835c3f assets/mcu/items/repulsor_emitter.json
@@ -189,6 +192,7 @@ b204413c0d5fb061fb997a172c075fbe7f7f8be4 assets/mcu/items/shield_badge.json
 967e841bc66ed643d6c1218cf26272bf652aace9 assets/mcu/items/shield_suit_chestplate.json
 370ecfde64aaf8b0d2b60111ed5795ea1b3e4d93 assets/mcu/items/shield_suit_leggings.json
 b81141dad8d53661a3f779e8da7f8a0d02bace6f assets/mcu/items/sling_ring.json
+7a929fe6b8a63cbeffcdb48f5cbbc9c8be49775a assets/mcu/items/smart_glasses_helmet.json
 d43c5de58c94d061cae13fc7e6266e6c2b9a78f1 assets/mcu/items/soul_stone.json
 04b59eaf4d5854f4fa623a444e7ee19cb0f54c24 assets/mcu/items/soul_vessel.json
 ab1557eb9590311ade0f9b959ece62e009c7e199 assets/mcu/items/space_mask_helmet.json
@@ -341,6 +345,9 @@ b602c7dffa37b75efe78fcc9a1f7a40727a06e04 assets/mcu/models/item/raw_palladium.js
 5868ac57ee4a8a5d20b3f7c2e52b4078eae5c705 assets/mcu/models/item/raw_titanium.json
 32972e850150ada2bd96d36f6c04ccfa69f1920e assets/mcu/models/item/raw_uru.json
 089e5f121c48dd597ff22e4dca12a75d11b32477 assets/mcu/models/item/raw_vibranium.json
+9f548b3233daf535e5d801059833aafbbe7d8e01 assets/mcu/models/item/reactor_coil.json
+71518d3d1a1ee1d393bf3214420d813903e56c93 assets/mcu/models/item/reactor_store.json
+f0664de176fa5f9f39008a934c7c2d7da42f2a24 assets/mcu/models/item/reactor_trickle.json
 e8bd6114ad6fc19d04aaf4d25d34c164c4935f14 assets/mcu/models/item/reality_stone.json
 7ded9a6a5eaa27563437bb13598713305b1c11cf assets/mcu/models/item/repulsor_emitter.json
 8c33f02ece0829773db001e9a75f4a16a42f471b assets/mcu/models/item/shield_badge.json
@@ -348,6 +355,7 @@ e8bd6114ad6fc19d04aaf4d25d34c164c4935f14 assets/mcu/models/item/reality_stone.js
 edc1c2acc785c333938d6baa5b56b273acaf72af assets/mcu/models/item/shield_suit_chestplate.json
 f3616c51230250a19e27a035bd24519c72820c71 assets/mcu/models/item/shield_suit_leggings.json
 c03a4b53992b4af61208973851d64883a4c61375 assets/mcu/models/item/sling_ring.json
+d4b2b25327538aa9ab10f86caaaf261934d2130b assets/mcu/models/item/smart_glasses_helmet.json
 24bce0b32d3546d2889d2f2a58cdaab9d3e436b1 assets/mcu/models/item/soul_stone.json
 ff16b20ddd866c7cb614cebcb79d3641ffd4d900 assets/mcu/models/item/soul_vessel.json
 3ca1a525ff5cc92e2fa0a92c06bf0c5fc1f43967 assets/mcu/models/item/space_mask_helmet.json

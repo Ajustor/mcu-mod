@@ -2,9 +2,13 @@ package com.mcumod.phases.phase1;
 
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.abilities.ServerPlayerCaster;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.ability.HeroStats;
@@ -15,6 +19,7 @@ import com.mcumod.phases.phase1.ability.Worthiness;
 import com.mcumod.phases.phase1.ability.ShieldGuard;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase2.gear.SuitReport;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Prediction;
@@ -52,6 +57,8 @@ public final class Phase1SuitRules {
 			enforceStationOnly(player);
 			ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 			ResourcePool next = pool.tick(PERIOD);
+			float refill = player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE).refill(ArmorGantryBlockEntity.needsReactor(player), player.getAbilities().flying);
+			if (HeroPowers.has(player, HeroProfile.IRON_MAN) && next.ratio(ResourceType.ARC_ENERGY) < 1) next = next.add(ResourceType.ARC_ENERGY, refill * PERIOD);
 			if (next != pool) player.setAttached(McuAttachments.RESOURCES, next);
 			HoverFlight.update(player, PERIOD);
 			ShieldGuard.update(player, PERIOD);
@@ -59,6 +66,7 @@ public final class Phase1SuitRules {
 			Worthiness.enforce(player);
 			HeroHealth.update(player, () -> HeroStats.update(player));
 			SuitTraits.update(player);
+			SuitReport.update(player);
 		}
 	}
 

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:lapis_block",
+    "P": "mcu:palladium_ingot",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TPT",
+    "PLP",
+    "TPT"
+  ],
+  "result": {
+    "id": "mcu:reactor_store"
+  }
+}

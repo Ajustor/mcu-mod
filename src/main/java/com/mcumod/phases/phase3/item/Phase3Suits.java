@@ -55,7 +55,10 @@ public final class Phase3Suits {
 	/** What Star-Lord wears: closes over the face, whatever the rest. In the hero equipment, or on the head. */
 	public static final SuitDefinition SPACE_MASK = new SuitDefinition("space_mask", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK);
+	/** Dark glasses that show things, and through which one is heard. */
+	public static final SuitDefinition SMART_GLASSES = new SuitDefinition("smart_glasses", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
+
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES);
 
 	private Phase3Suits() {
 	}

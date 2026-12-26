@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "G": "mcu:gold_titanium_ingot",
+    "P": "mcu:palladium_ingot"
+  },
+  "pattern": [
+    "CCC",
+    "GPG",
+    "CCC"
+  ],
+  "result": {
+    "id": "mcu:reactor_coil"
+  }
+}

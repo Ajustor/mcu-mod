@@ -1825,6 +1825,28 @@ def space_mask():
                      Box("head", -5.3, -5.6, -2, 0.5, 3, 3, lambda f, x, y, w, h: shade(steel, 1.05 if 1 <= x <= 4 and 1 <= y <= 4 else 0.7)), Box("head", 4.8, -5.6, -2, 0.5, 3, 3, lambda f, x, y, w, h: shade(steel, 1.05 if 1 <= x <= 4 and 1 <= y <= 4 else 0.7))]}
 
 
+def smart_glasses():
+    """Those that Tony left to the boy: thin dark frame, amber lenses clearer towards the bottom, a hinge at each temple."""
+    p = PAL["smart_glasses"]
+    frame, metal, lens, light = (hexc(p[c]) for c in ("frame", "metal", "lens", "light"))
+
+    @fine
+    def glass(face, x, y, w, h):
+        if face != "front":
+            return shade(frame, 0.9)
+        if min(x, w - 1 - x, y, h - 1 - y) < 1:
+            return shade(frame, 1.25 if y == 0 else 1.0)
+        c = shade(lens, 0.75 + 0.55 * y / h)
+        return shade(light, 1.0) if x - y in (1, 2) and y < h - 3 else c
+
+    def arm(face, x, y, w, h):
+        return shade(metal, 1.0) if face in ("left", "right") and (x < 2 or x > w - 2) else shade(frame, 1.1)
+    return {"head": [Box("head", -3.5, -5.1, -4.6, 3, 2, 0.5, glass), Box("head", 0.5, -5.1, -4.6, 3, 2, 0.5, glass),
+                     Box("head", -0.5, -4.8, -4.65, 1, 0.5, 0.5, lambda f, x, y, w, h: shade(metal, 0.95)),
+                     Box("head", -4.4, -4.9, -4.4, 0.5, 0.5, 6.5, arm), Box("head", 3.9, -4.9, -4.4, 0.5, 0.5, 6.5, arm),
+                     Box("head", -4.4, -4.9, -4.6, 1, 0.5, 0.5, arm), Box("head", 3.4, -4.9, -4.6, 1, 0.5, 0.5, arm)]}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -1895,7 +1917,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
-         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask,
+         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses,
          "hulk": hulk}
 TOOLS = nano_tools()
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})

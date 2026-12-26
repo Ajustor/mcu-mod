@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 26 décembre 2026, après la version **1.2.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 26 décembre 2026, après la version **1.3.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -23,7 +23,8 @@
 | Mark 50 par parties, Moteur Arc pour Create, réacteurs Arc en relief | fait (alpha.20) |
 | Forme astrale (scène `astral`), maîtrise à partir du niveau 10 | fait (1.1.0) ; duels d’esprits et esprit chassé d’un coup : proposés, pas faits |
 | Costumes des autres héros refaits plaque par plaque (scène `portraits:costumes`, `python tools/preview_suits.py`) | fait (1.2.0) |
-| Affichage du casque, lunettes, batterie du réacteur, puis JARVIS ([plan](plans/2026-12-26-jarvis.md)) | **prochaine étape** |
+| Affichage du casque, lunettes connectées, batterie du réacteur et améliorations (scène `helmet`) | fait (1.3.0) |
+| JARVIS ([plan](plans/2026-12-26-jarvis.md)), puis l’acte 1 de l’histoire | **prochaines étapes** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes

@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.core.dimension.OwnBlocks;
 import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
+import com.mcumod.core.progression.ReactorCells;
+import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import com.mcumod.core.abilities.CooldownTracker;
@@ -124,6 +126,18 @@ public final class McuAttachments {
 	/** The mask of the hero equipment has closed over the face, out in space. Synced to everyone, who must see it. Never saved. */
 	public static final AttachmentType<Boolean> MASKED = AttachmentRegistry.create(McuMod.id("masked"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
+	/** Wears the connected glasses, and nothing over them. Synced to everyone, who must see them. Never saved. */
+	public static final AttachmentType<Boolean> SPECTACLED = AttachmentRegistry.create(McuMod.id("spectacled"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
+	/** What was added to the arc reactor in the chest. Survives death, like the reactor itself. */
+	public static final AttachmentType<ReactorCells> REACTOR_CELLS = AttachmentRegistry.create(McuMod.id("reactor_cells"),
+			b -> b.persistent(ReactorCells.CODEC).copyOnDeath().syncWith(ReactorCells.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+	/** The other suits of a player, for what they have before their eyes. Never saved. */
+	public static final AttachmentType<SuitReport> SUIT_REPORT = AttachmentRegistry.create(McuMod.id("suit_report"),
+			b -> b.syncWith(SuitReport.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
 
 	/** Hero equipment slots, without the reactor (that one is the Iron Man path). Only their owner needs them. */
 	public static final AttachmentType<GearContents> GEAR = AttachmentRegistry.create(McuMod.id("gear"),

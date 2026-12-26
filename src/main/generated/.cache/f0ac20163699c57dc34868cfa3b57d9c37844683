@@ -32,6 +32,8 @@ d946ed0bd423a45b4b00e3cee4e48bfffb925785 data/mcu/tags/item/repairs_mark9_armor.
 64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_mystic_robes_armor.json
 736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_prototype_rig_armor.json
 64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_shield_suit_armor.json
+32fe98b95faab130b0135eafba7aab5cbd651fba data/mcu/tags/item/repairs_smart_glasses_armor.json
 736f4ef35696340b932cdb679c5a32e7b28db783 data/mcu/tags/item/repairs_space_mask_armor.json
 64a5131137472b111eb62466b0b98a6cf19cd19c data/mcu/tags/item/repairs_space_suit_armor.json
 6bb01ece43dc060b7f6e508c68ea0179c30e853f data/mcu/tags/item/repairs_spider_man_armor.json
+c585c074d3236825cc1c2d04a6e84121813f4477 data/mcu/tags/item/smart_glasses.json

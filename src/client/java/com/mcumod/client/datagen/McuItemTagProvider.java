@@ -1,6 +1,9 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.core.assist.Assistants;
+import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -38,6 +41,8 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("black_panther")).add(key(Phase1Items.VIBRANIUM_INGOT));
 		builder(Phase1Items.repairTag("ant_man")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("space_suit")).add(key(Items.LEATHER));
+		builder(Phase1Items.repairTag("smart_glasses")).add(key(Items.GLASS_PANE));
+		builder(Assistants.SMART_GLASSES).add(key(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET)));
 		builder(Phase1Items.repairTag("space_mask")).add(key(Items.IRON_INGOT));
 		builder(Phase1Items.repairTag("spider_man")).add(key(Items.STRING));
 		builder(Phase1Items.repairTag("cloak_of_levitation")).add(key(Items.LEATHER));

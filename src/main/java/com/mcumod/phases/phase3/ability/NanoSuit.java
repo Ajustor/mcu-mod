@@ -262,7 +262,7 @@ public final class NanoSuit {
 		SuitPart part = SuitPart.values()[index];
 		if (isLeaving(player, part)) return;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		float cost = PART_COST / ArcReactor.of(player).output;
+		float cost = PART_COST / ArcReactor.worth(player);
 		String refused = !pool.canAfford(ResourceType.ARC_ENERGY, cost) ? "message.mcu.cast.not_enough_resource" : worn(player).contains(part) ? withdraw(player, part) : call(player, part);
 		if (refused != null) {
 			player.sendOverlayMessage(Component.translatable(refused, SuitParts.name(part)));

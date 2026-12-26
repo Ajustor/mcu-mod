@@ -63,6 +63,7 @@ public final class McuModClient implements ClientModInitializer {
 		HulkLayer.register();
 		HeroHud.register();
 		com.mcumod.client.hud.AstralHud.register();
+		com.mcumod.client.hud.HelmetHud.register();
 		Phase2Client.register();
 		Phase3Client.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();

@@ -23,6 +23,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Float> BULK = RenderStateDataKey.create(() -> "mcu:bulk");
 	/** Seen from the Mirror Dimension, while they are in the real world. */
 	public static final RenderStateDataKey<Boolean> GHOST = RenderStateDataKey.create(() -> "mcu:ghost");
+	/** The connected glasses of the hero equipment. */
+	public static final RenderStateDataKey<Boolean> GLASSES = RenderStateDataKey.create(() -> "mcu:glasses");
 	/** The Cloak of Levitation on the back. */
 	public static final RenderStateDataKey<Boolean> MASK = RenderStateDataKey.create(() -> "mcu:mask");
 	public static final RenderStateDataKey<Boolean> CLOAK = RenderStateDataKey.create(() -> "mcu:cloak");

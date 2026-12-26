@@ -183,7 +183,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 | Capacité | Déclenchement | Coût / règles |
 |---|---|---|
 | `repulsor_shot` | **R** (PRIMARY), gantelets à répulseurs (prototype, Mk II, Mk III) + réacteur | 60 ARC, +12 chaleur, cd 12 t |
-| `hover_assist` (vol) | **double espace** comme en créatif, ou **V** (UTILITY) ; bottes à répulseurs + réacteur, survie/aventure | 2,5 ARC/t et +0,55 chaleur/t en vol ; plus d'énergie ou surchauffe ⇒ propulseurs coupés + chute lente 4 s. Pas de dégâts de chute tant que le vol est autorisé. |
+| `hover_assist` (vol) | **double espace** comme en créatif, ou **V** (UTILITY) ; bottes à répulseurs + réacteur, survie/aventure | 1,5 ARC/t et +0,55 chaleur/t en vol ; plus d'énergie ou surchauffe ⇒ propulseurs coupés + chute lente 4 s. Pas de dégâts de chute tant que le vol est autorisé. |
 | `shield_guard` | clic droit maintenu avec le bouclier (blocage vanilla via `blocks_attacks`, arc 120°, non désactivable à la hache) | 1,2 endurance/t ; à 0 la garde casse (bouclier inutilisable 2 s) ; 10 d'endurance mini pour lever la garde |
 | `shield_throw_basic` | **Shift + clic droit** bouclier en main, n'importe quel joueur (règle commune aux armes lancées : `ThrowableWeapon`, futur marteau inclus) | 25 endurance, cd 20 t ; 7 dégâts au premier impact (entité ou bloc), puis retour en tête chercheuse à la main du lanceur (lâché au sol s'il a disparu) |
 
@@ -337,6 +337,10 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - *Propulseurs de sauvetage* (Mark 47, H maintenu) : soulèvent un ennemi puis le projettent, ou freinent la chute d'un allié.
 
 **Réacteurs Arc** en relief (`tools/gen_reactors.py`, `--preview image.png` pour les voir sans le jeu) : un seul dessin sert à l'objet, à la poitrine et au Moteur Arc. Sur la poitrine, `ArcReactorLayer` dessine le modèle éteint (`_off`) puis sa seule lumière, qui suit la charge. Les Mark gardent leur propre logement, sauf la Mark 50.
+
+**Batterie du réacteur** (`core/progression/ReactorCells`, testée à part) : la jauge va toujours de 0 à 1000 ; tout ce qui consomme est divisé par `ArcReactor.worth(player)` = 2,5 × `output` × (1 + 0,25 par cellule). Recharge dans `Phase1SuitRules` : 1,5/t sans armure (+50 % par bobine), 0,1/t en armure (+0,1 par micro-générateur), rien en vol. Durée de vol : 83 s avec le premier réacteur.
+
+**Affichage du casque** (`client/hud/HelmetHud`, scène `helmet`) : `core/assist/Assistants` dit qui a un casque motorisé fermé ou les lunettes (étiquette `mcu:smart_glasses`) ; les jauges d'énergie et de chaleur en dépendent. Menaces, cible et autonomie sont calculées côté client une fois par tick ; les autres armures viennent du serveur (`SuitReport`, toutes les 2 s, 48 blocs, rien n'est chargé pour cela). Zones de l'écran : en haut à gauche l'affichage du casque, en haut au centre alertes et boss, à gauche au milieu les missions, en bas au centre les sous-titres de JARVIS, à droite les capacités.
 
 **Moteur Arc** (`compat/create`, seulement si Create est là) : `ArcMotorBlock` et son entité prolongent les classes cinétiques de Create ; `McuMod` et `McuModClient` ne les chargent qu'après `isModLoaded("create")`. Recette et butin ont une condition de chargement ; modèles et textures : `tools/gen_arc_motor.py`, qui y branche les réacteurs de `tools/gen_reactors.py`. État `reactor` (0 vide, puis l'ordre d'`ArcReactor`) et `lit` (il tourne).
 

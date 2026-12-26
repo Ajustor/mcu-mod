@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.space;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -93,7 +94,9 @@ public final class Vacuum {
 		boolean out = isAirless(player.level());
 		weigh(player, out && floats(player));
 		// The mask closes by itself, unless there is a helmet in its way.
-		boolean masked = out && !Benatar.carries(player) && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && !Gear.get(player, GearSlot.FACE).isEmpty();
+		boolean masked = out && !Benatar.carries(player) && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && Oxygen.room(Gear.get(player, GearSlot.FACE)) > 0;
+		boolean glasses = !masked && Gear.get(player, GearSlot.FACE).is(Assistants.SMART_GLASSES) && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+		if (player.getAttachedOrElse(McuAttachments.SPECTACLED, false) != glasses) player.setAttached(McuAttachments.SPECTACLED, glasses);
 		if (player.getAttachedOrElse(McuAttachments.MASKED, false) != masked) player.setAttached(McuAttachments.MASKED, masked);
 		if (!player.isAlive()) return;
 		if (Benatar.carries(player)) {

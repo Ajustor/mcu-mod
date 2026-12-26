@@ -292,9 +292,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		pose.popPose();
 	}
 
-	/** The mask of the hero equipment, over a bare face. */
-	static void renderMask(HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, int light) {
-		SuitArmorRenderer mask = CURRENT.get(Phase3Suits.SPACE_MASK.id());
+	/** The mask or the glasses of the hero equipment, over a bare face. */
+	static void renderFace(SuitDefinition what, HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, int light) {
+		SuitArmorRenderer mask = CURRENT.get(what.id());
 		if (mask == null) return;
 		HumanoidModel<HumanoidRenderState> model = mask.models.get(EquipmentSlot.HEAD);
 		collector.submitModel(model, state, pose, RenderTypes.entityCutout(mask.texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);

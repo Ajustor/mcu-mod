@@ -600,7 +600,7 @@ class HeroScenes {
 				for (SuitPiece piece : suit.pieces()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
 			});
 			ctx.waitTicks(12);
-			if (suit.id().startsWith("space_")) continue; // made to breathe, not to fight
+			if ((suit.id().startsWith("space_") || suit.id().equals("smart_glasses"))) continue; // made to breathe, not to fight
 			check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
 			if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
 			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);

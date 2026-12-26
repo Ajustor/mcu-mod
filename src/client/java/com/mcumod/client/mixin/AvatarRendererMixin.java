@@ -69,6 +69,7 @@ public abstract class AvatarRendererMixin {
 		}
 		state.setData(McuRenderData.KINETIC, entity.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
 		state.setData(McuRenderData.MASK, entity.getAttachedOrElse(McuAttachments.MASKED, false));
+		state.setData(McuRenderData.GLASSES, entity.getAttachedOrElse(McuAttachments.SPECTACLED, false) && !astral);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false) && !astral);
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);

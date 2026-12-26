@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "P": "mcu:palladium_ingot",
+    "R": "minecraft:redstone",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "T T",
+    "GRG",
+    " P "
+  ],
+  "result": {
+    "id": "mcu:smart_glasses_helmet"
+  }
+}

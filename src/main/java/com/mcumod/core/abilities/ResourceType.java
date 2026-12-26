@@ -22,8 +22,8 @@ public record ResourceType(String id, float max, float regenPerTick, boolean sta
 
 	private static final Map<String, ResourceType> BY_ID = new LinkedHashMap<>();
 
-	/** Armour / repulsors (Phase 1). */
-	public static final ResourceType ARC_ENERGY = register(new ResourceType("arc_energy", 1000f, 1.5f, true, true));
+	/** Armour / repulsors (Phase 1). What comes back depends on what is worn: {@link com.mcumod.core.progression.ReactorCells}. */
+	public static final ResourceType ARC_ENERGY = register(new ResourceType("arc_energy", 1000f, 0f, true, true));
 	/** Physical effort: shield guard, throws (Phase 1). */
 	public static final ResourceType STAMINA = register(new ResourceType("stamina", 100f, 0.5f, true, true));
 	/** Heat build-up, dissipates over time. Full = overheated (Phase 1). */

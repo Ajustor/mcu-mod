@@ -1,7 +1,9 @@
 package com.mcumod.phases.phase3.item;
 
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.item.ReactorCellItem;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,6 +35,7 @@ public final class Phase3Items {
 		Phase1Items.suit(Phase3Suits.MARK_39, Phase1Items.material("mark39", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.SPACE_SUIT, Phase1Items.material("space_suit", 24, new int[]{2, 4, 5, 2}, 0f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.SPACE_MASK, Phase1Items.material("space_mask", 15, new int[]{1, 1, 1, 1}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
+		Phase1Items.suit(Phase3Suits.SMART_GLASSES, Phase1Items.material("smart_glasses", 15, new int[]{0, 0, 0, 0}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{4, 7, 9, 4}, 4.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
@@ -50,6 +53,14 @@ public final class Phase3Items {
 
 	/** Found empty of course, see {@link com.mcumod.phases.phase3.space.OxygenCompressorBlock}. */
 	public static final Item OXYGEN_TANK = Phase1Items.register("oxygen_tank", OxygenTankItem::new, new Item.Properties().stacksTo(1));
+
+	/** What goes into the reactor in one's chest: it holds more, fills up faster, or goes on doing so in a suit. */
+	public static final Item REACTOR_STORE = cell("reactor_store", ReactorCells.Kind.STORE), REACTOR_COIL = cell("reactor_coil", ReactorCells.Kind.COIL),
+			REACTOR_TRICKLE = cell("reactor_trickle", ReactorCells.Kind.TRICKLE);
+
+	private static Item cell(String id, ReactorCells.Kind kind) {
+		return Phase1Items.register(id, p -> new ReactorCellItem(p, kind), new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+	}
 
 	/** A vial of Hank Pym's secret. */
 	public static final Item PYM_PARTICLES = Phase1Items.register("pym_particles", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
@@ -76,7 +87,7 @@ public final class Phase3Items {
 
 	/** Everything with a flat icon, in creative tab order. */
 	public static List<Item> all() {
-		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH, OXYGEN_TANK);
+		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH, OXYGEN_TANK, REACTOR_STORE, REACTOR_COIL, REACTOR_TRICKLE);
 	}
 
 	public static void bootstrap() {
