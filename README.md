@@ -1,4 +1,4 @@
-# MCU Chronological Mod (Fabric 26.3) — usage privé
+# MCU (Fabric 26.3) — usage privé
 
 Mod Minecraft **privé** (ne pas redistribuer) reprenant l'univers MCU, une version majeure par Phase (`1.x` = Phase 1).
 Spécification : [`BRIEF.md`](BRIEF.md).
@@ -19,10 +19,10 @@ JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew runDatagen    # régénè
 cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_carriers.py && python gen_worldgen.py && python gen_drawn_icons.py   # assets dessinés en code
 ```
 
-Pousser un tag `v…` construit le `.jar` sur GitHub avec la version du tag ; il se récupère dans **Actions**, sur l'exécution, sous *Artifacts* (`.github/workflows/build.yml`) :
+Pousser un tag `v…` construit le `.jar` sur GitHub avec la version du tag ; il se récupère dans **Actions**, sur l'exécution, sous *Artifacts* (`.github/workflows/build.yml`). Les versions publiées sont dans **Releases**, avec leur `.jar` ; chacune est annoncée sur Discord :
 
 ```bash
-git tag v1.0.0-alpha.2 && git push origin v1.0.0-alpha.2
+git tag v1.0.1 && git push origin v1.0.1
 ```
 
 ## Contenu

@@ -2,8 +2,8 @@
 	"schemaVersion": 1,
 	"id": "mcu",
 	"version": "${version}",
-	"name": "MCU Chronological Mod",
-	"description": "Private MCU-themed mod. One major version per MCU Phase. NOT FOR PUBLIC DISTRIBUTION.",
+	"name": "MCU",
+	"description": "The heroes, suits and worlds of the MCU in Minecraft. A fan project, not affiliated with Marvel.",
 	"authors": [
 		"mcu-mod"
 	],

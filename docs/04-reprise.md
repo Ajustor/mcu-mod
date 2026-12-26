@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 26 décembre 2026, après la version **1.0.0-alpha.20**. À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 26 décembre 2026, après la version **1.0.0** (première release publique, même contenu que l’alpha.20 ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -88,7 +88,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 1. Les scènes touchées, en solo et à deux joueurs.
 2. `pack` avec le modpack utilisé en jeu (environ 150 mods, dont Sodium, Voxy et Lithium).
 3. `./gradlew test build`, README, blueprint et ce fichier à jour.
-4. Commit, poussée, puis **un seul tag à la fois** : `git tag v1.0.0-alpha.N && git push origin v1.0.0-alpha.N`. GitHub construit le `.jar`.
+4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Pièges connus
 - Aucun envoi de texture ou de tampon pendant une passe de rendu : le faire avant (`PlanetSky.prepare`).
