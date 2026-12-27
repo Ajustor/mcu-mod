@@ -1,6 +1,7 @@
 package com.mcumod.client.render.ultron;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.render.SuitModelLoader;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.ultron.entity.Ultron;
 import com.mcumod.phases.ultron.entity.UltronDrone;
@@ -9,12 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -25,7 +21,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
-/** Ultron and those of his bodies that walk: a rib cage on a bare spine, plates over cables. The boxes are PARTS of tools/gen_ultron.py. */
+/** Ultron and those of his bodies that walk: plates over a dark frame full of cables, made like the suits (tools/ultron_bodies.py). */
 public class UltronRenderer<T extends Trooper> extends HumanoidMobRenderer<T, UltronRenderer.State, UltronRenderer.Model> {
 
 	public enum Shape {
@@ -49,44 +45,7 @@ public class UltronRenderer<T extends Trooper> extends HumanoidMobRenderer<T, Ul
 		}
 
 		static LayerDefinition layer(Shape shape) {
-			boolean master = shape == Shape.MASTER, striker = shape == Shape.STRIKER;
-			MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0f);
-			PartDefinition root = mesh.getRoot();
-			PartDefinition head = root.addOrReplaceChild("head", cubes(0, 0).addBox(-3.5f, -8f, -3.5f, 7, 8, 7), PartPose.ZERO);
-			head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-			head.addOrReplaceChild("brow", cubes(30, 0).addBox(-4f, -1f, -1.5f, 8, 2, 3, new CubeDeformation(-0.25f)), PartPose.offsetAndRotation(0, -6.2f, -2.6f, 0.16f, 0, 0));
-			head.addOrReplaceChild("jaw", cubes(30, 6).addBox(-2.5f, -1f, -1.5f, 5, 2, 3), PartPose.offsetAndRotation(0, 0.1f, -2.6f, 0.1f, 0, 0));
-			for (int side = -1; side <= 1; side += 2) {
-				head.addOrReplaceChild("fin" + side, cubes(54, 0).mirror(side > 0).addBox(-0.5f, -6f, -1f, 1, 6, 5),
-						PartPose.offsetAndRotation(side * 3.8f, master ? -4.6f : -3.4f, 0.4f, striker ? -0.9f : -0.5f, 0, side * (master ? 0.16f : 0.06f)));
-			}
-			if (master) head.addOrReplaceChild("crest", cubes(68, 0).addBox(-1.5f, -1.5f, -1f, 3, 3, 7), PartPose.offsetAndRotation(0, -7.6f, -1.2f, 0.32f, 0, 0));
-			PartDefinition body = root.addOrReplaceChild("body", cubes(0, 16).addBox(-4.5f, 0f, -2.5f, 9, 6, 5), PartPose.ZERO);
-			body.addOrReplaceChild("waist", cubes(30, 16).addBox(-2f, 5.6f, -1.5f, 4, 5, 3), PartPose.ZERO);
-			body.addOrReplaceChild("pelvis", cubes(46, 16).addBox(-3f, 9.6f, -2f, 6, 3, 4), PartPose.ZERO);
-			body.addOrReplaceChild("pack", cubes(68, 14).addBox(-3f, -0.6f, 0f, 6, 7, 3), PartPose.offsetAndRotation(0, 0.2f, 2.2f, 0.08f, 0, 0));
-			if (master) body.addOrReplaceChild("collar", cubes(68, 28).addBox(-5f, -1.6f, -3f, 10, 3, 6), PartPose.ZERO);
-			if (shape != Shape.SENTINEL) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 2; i++) {
-				body.addOrReplaceChild("spike" + side + i, cubes(90, 14).addBox(-0.5f, -6f, 0f, 1, 6, 3), PartPose.offsetAndRotation(side * (1.8f + i), 2.4f + i * 2.4f, 3.4f, -0.95f, side * 0.35f, 0));
-			}
-			for (boolean right : new boolean[]{true, false}) {
-				int side = right ? -1 : 1;
-				PartDefinition arm = root.addOrReplaceChild(right ? "right_arm" : "left_arm", cubes(0, 30).mirror(!right).addBox(-1.5f + side * 0.8f, -1f, -1.5f, 3, 6, 3), PartPose.offset(side * 5.2f, 2f, 0));
-				arm.addOrReplaceChild("forearm", cubes(14, 30).mirror(!right).addBox(-2f + side * 0.9f, 4.4f, -2f, 4, 6, 4, new CubeDeformation(master ? 0.15f : 0f)), PartPose.ZERO);
-				arm.addOrReplaceChild("pad", cubes(32, 28).mirror(!right).addBox(-2.5f, -2f, -2.5f, 5, 4, 5, new CubeDeformation(master ? 0.5f : 0f)), PartPose.offsetAndRotation(side * 1.1f, -0.9f, 0, 0, 0, side * 0.22f));
-				if (shape != Shape.SENTINEL) for (int i = 0; i < 3; i++) {
-					arm.addOrReplaceChild("claw" + i, cubes(92, 0).addBox(-0.5f, 0f, -0.5f, 1, 5, 1, new CubeDeformation(striker ? 0f : -0.12f)),
-							PartPose.offsetAndRotation(side * 0.9f, striker ? 10.1f : 9.4f, -1.3f + i * 1.3f, (1 - i) * 0.16f, 0, side * -0.12f));
-				}
-				PartDefinition leg = root.addOrReplaceChild(right ? "right_leg" : "left_leg", cubes(0, 44).mirror(!right).addBox(-2f, 0f, -2f, 4, 6, 4, new CubeDeformation(-0.2f)), PartPose.offset(side * 2f, 12f, 0));
-				leg.addOrReplaceChild("shin", cubes(18, 44).mirror(!right).addBox(-2f, 5f, -2f, 4, 6, 4), PartPose.ZERO);
-				leg.addOrReplaceChild("foot", cubes(36, 44).mirror(!right).addBox(-2f, 10.05f, -3.6f, 4, 2, 6), PartPose.ZERO);
-			}
-			return LayerDefinition.create(mesh, 128, 64);
-		}
-
-		private static CubeListBuilder cubes(int u, int v) {
-			return CubeListBuilder.create().texOffs(u, v);
+			return SuitModelLoader.load("ultron_" + shape.name().toLowerCase(java.util.Locale.ROOT), "all");
 		}
 
 		@Override

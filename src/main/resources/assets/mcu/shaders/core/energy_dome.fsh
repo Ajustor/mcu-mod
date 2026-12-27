@@ -93,9 +93,9 @@ void main() {
         shock += exp(-s * s / (0.6 + strength * 1.6)) * exp(-age * 5.0) * strength;
     }
 
-    // What one guesses of it from close by. From inside a sheen stays, at a flat angle above all.
+    // From outside nothing gives it away until something touches it. From inside a sheen stays, at a flat angle above all.
     float close = smoothstep(State.w, State.w * 0.12, t), slant = pow(1.0 - abs(dot(n, d)), 2.0);
-    float quiet = State.z > 0.5 ? 0.32 * close + 0.13 + 0.20 * slant : close * (0.55 + 0.45 * slant);
+    float quiet = State.z > 0.5 ? 0.32 * close + 0.13 + 0.20 * slant : 0.0;
     float drift = noise(flat2 * 0.10 + vec2(time * 0.22, -time * 0.13));
     float beat = pow(max(sin(time * 0.9 + hash(cell.yz) * 6.2831), 0.0), 12.0);
     quiet *= 0.55 + 0.9 * drift;

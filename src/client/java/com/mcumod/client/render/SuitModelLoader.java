@@ -84,7 +84,7 @@ public final class SuitModelLoader {
 	}
 
 	/** Model of one armour slot ("head", "chest", "legs", "feet"); parts without boxes stay empty. */
-	static LayerDefinition load(String suitId, String slot) {
+	public static LayerDefinition load(String suitId, String slot) {
 		JsonObject json = read("/assets/mcu/suit_models/" + suitId + ".json");
 		JsonObject parts = json.getAsJsonObject("slots").getAsJsonObject(slot);
 

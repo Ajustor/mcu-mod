@@ -58,6 +58,7 @@ final class UltronFights extends HydraFights {
 
 	static void play(ClientGameTestContext ctx) {
 		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+			case "look" -> twice(ctx, UltronFights::new, UltronFights::portraits, null);
 			case "kinds" -> twice(ctx, UltronFights::new, UltronFights::kinds, null);
 			case "walk" -> twice(ctx, UltronFights::new, UltronFights::ways, null);
 			case "event" -> twice(ctx, UltronFights::new, UltronFights::event, UltronFights::eventAgain);
@@ -162,6 +163,44 @@ final class UltronFights extends HydraFights {
 	}
 
 	// ------------------------------------------------------------------------------------------------ each kind of drone
+
+	/** Each of them close by, from three sides, and one on its hook. */
+	private void portraits() {
+		ground(0, 0, 40);
+		command("gamemode spectator @a");
+		ctx.runOnClient(mc -> mc.gui.hud.toggle());
+		for (float turn : new float[]{0, 45, 90, 180}) {
+			gone();
+			bring(UltronEntities.ULTRON, -3, 0, 5, o -> pose(o, turn));
+			command("summon mcu:ultron -0.8 " + high + " 5 {vibranium:1b,NoAI:1b,Rotation:[" + (180 + turn) + "f,0f]}");
+			bring(UltronEntities.ULTRON_SENTINEL, 1.4, 0, 5, o -> pose(o, turn));
+			bring(UltronEntities.ULTRON_STRIKER, 3.2, 0, 5, o -> pose(o, turn));
+			command("setblock 5 " + high + " 5 mcu:drone_shell[facing=" + (turn == 180 ? "south" : turn == 90 ? "east" : "north") + "]");
+			put(0.8, high + 0.1, 0.2);
+			face(new Vec3(0.8, high + 1.3, 5));
+			settle();
+			shot("p_" + (int) turn);
+		}
+		put(-3, high + 0.6, 3.2);
+		face(new Vec3(-3, high + 1.8, 5));
+		settle();
+		shot("q_back");
+		gone();
+		bring(UltronEntities.ULTRON, -3, 0, 5, o -> pose(o, 20));
+		settle();
+		shot("q_face");
+	}
+
+	private void gone() {
+		server(p -> p.level().getEntitiesOfClass(Trooper.class, p.getBoundingBox().inflate(60)).forEach(net.minecraft.world.entity.Entity::discard));
+	}
+
+	private static void pose(net.minecraft.world.entity.Mob one, float turn) {
+		one.setNoAi(true);
+		one.setYRot(180 + turn);
+		one.setYBodyRot(180 + turn);
+		one.setYHeadRot(180 + turn);
+	}
 
 	private void kinds() {
 		ground(0, 0, 40);

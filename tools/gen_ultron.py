@@ -1,6 +1,6 @@
 """Everything drawn for the third act: Ultron, his drones and the shells on their hooks, the machines, the town that rises, the loot.
 
-The bodies are 128 x 64 units, four pixels each: PARTS are the boxes of UltronRenderer.
+The bodies that walk are in ultron_bodies.py.
 Usage: python tools/gen_ultron.py
 """
 import json
@@ -21,161 +21,8 @@ from gen_suit_textures import noise, shade  # noqa: E402
 import gen_suit_models as g  # noqa: E402
 from gen_suit_models import Box, pair, panel, rect, seam  # noqa: E402
 
-FINE = 4
 OUT = TEX / "entity" / "ultron"
 RED, EMBER, COLD = "#FF3A2C", "#FF7A3C", "#8FE4FF"
-# name: u, v, width, height, depth. Same numbers in UltronRenderer.
-PARTS = {
-    "head": (0, 0, 7, 8, 7), "brow": (30, 0, 8, 2, 3), "jaw": (30, 6, 5, 2, 3), "fin": (54, 0, 1, 6, 5), "crest": (68, 0, 3, 3, 7), "claw": (92, 0, 1, 5, 1),
-    "chest": (0, 16, 9, 6, 5), "waist": (30, 16, 4, 5, 3), "pelvis": (46, 16, 6, 3, 4), "pack": (68, 14, 6, 7, 3), "spike": (90, 14, 1, 6, 3), "collar": (68, 28, 10, 3, 6),
-    "arm": (0, 30, 3, 6, 3), "forearm": (14, 30, 4, 6, 4), "pad": (32, 28, 5, 4, 5), "thigh": (0, 44, 4, 6, 4), "shin": (18, 44, 4, 6, 4), "foot": (36, 44, 4, 2, 6)}
-SENTINEL = dict(metal="#8B929B", dark="#33383F", trim="#5D646D", glow=RED, wear=0.12)
-STRIKER = dict(metal="#5E646D", dark="#24282D", trim="#8A5A44", glow=RED, wear=0.2)
-FIRST = dict(metal="#737980", dark="#26292E", trim="#7C5B48", glow=EMBER, wear=0.24, master=True)
-VIBRANIUM = dict(metal="#A9B2C4", dark="#2B2D3A", trim="#7E86A8", glow=RED, wear=0.03, master=True)
-
-
-def locate(x, y):
-    """Pixel -> part, face, place on it in units."""
-    for name, (u, v, w, h, d) in PARTS.items():
-        a, b = x - u, y - v
-        if a < 0 or b < 0 or b >= d + h or a >= 2 * (w + d):
-            continue
-        if b < d:
-            if d <= a < d + 2 * w:
-                return (name, "top" if a < d + w else "bottom", (a - d) % w, b, w, d)
-            continue
-        b -= d
-        for face, start, wide in (("right", 0, d), ("front", d, w), ("left", d + w, d), ("back", 2 * d + w, w)):
-            if start <= a < start + wide:
-                return name, face, a - start, b, wide, h
-    return None
-
-
-def machine(look):
-    """Plates with a lit upper edge and a dark joint, worn on the corners; what is between them is dark and full of cables."""
-    glow, master = rgba(look["glow"]), look.get("master", False)
-
-    def px(X, Y):
-        hit = locate((X + 0.5) / FINE, (Y + 0.5) / FINE)
-        if not hit:
-            return CLEAR
-        part, face, i, j, w, h = hit
-        c = i - w / 2                                      # from the middle
-
-        def metal(colour, k=1.0):
-            brushed = 0.97 + 0.04 * noise(X // 3, Y, 5) + 0.02 * math.cos((i + j * 0.6) * 1.3)
-            return shade(rgba(colour), k * brushed)
-
-        def plate(colour=look["metal"], k=1.0, left=0.0, top=0.0, right=None, low=None):
-            r, b = w if right is None else right, h if low is None else low
-            edge = min(i - left, j - top, r - i, b - j)
-            if edge < 0.25:
-                return metal(look["dark"], 0.8)
-            if j - top < 0.5:
-                return metal(colour, k * 1.32)
-            if b - j < 0.5:
-                return metal(colour, k * 0.72)
-            if edge < 0.75 and noise(X // 2, Y // 2, 9) < look["wear"] * 2.4 - 1:
-                return metal(look["trim"], 0.9)
-            if noise(X, Y // 5, 13) < look["wear"] * 0.5 - 1:
-                return metal(colour, k * 0.72)             # scratches
-            return metal(colour, k * (1.04 - 0.05 * j / max(h, 1)))
-
-        def cables(step=1.0):
-            q = (i / step) % 1
-            return metal(look["dark"], 0.7 + 0.9 * math.sin(q * math.pi) ** 2) if j % 2 > 0.3 else metal(look["trim"], 0.7)
-
-        if part == "head":
-            if face == "front":
-                eye = j - 4.1 + abs(c) * 0.42                # lower towards the nose: a frown
-                if 0.55 < abs(c) < 2.75 and 0 < eye + 0.75 < 0.8:
-                    return glow
-                if 0.4 < abs(c) < 3.0 and -0.4 < eye + 0.75 < 1.35:
-                    return metal(look["dark"], 0.45)
-                if abs(c) < 0.45 and 2 < j < 5:
-                    return metal(look["metal"], 1.2)
-                if master and j > 5 and abs(c) < 2.4 - (j - 5) * 0.3:
-                    return glow if abs(j - 5.9 - abs(c) * -0.12) < 0.2 and abs(c) < 1.6 else metal(look["dark"], 0.6 + (0.5 if abs(c) % 0.8 < 0.35 else 0))
-                if not master and 5.4 < j < 7 and abs(c) < 1.8:
-                    return metal(look["dark"], 0.6 if abs(c) % 0.9 < 0.4 else 1.1)
-                if abs(abs(c) - (3.2 - j * 0.1)) < 0.18 or abs(j - 1.9) < 0.14:
-                    return metal(look["dark"], 0.7)
-                return metal(look["metal"], 1.12 if j < 1.9 else 1.0)
-            if face in ("left", "right"):
-                near = i if face == "left" else w - i          # from the face backwards
-                if math.hypot(near - 3.6, j - 4) < 1.5:
-                    return metal(look["dark"] if math.hypot(near - 3.6, j - 4) > 0.95 else look["trim"], 0.9)
-                if abs(j - 1.9) < 0.14 or abs(near - 5.6) < 0.14 or j > 6.2 and near > 2:
-                    return metal(look["dark"], 0.75)
-                return metal(look["metal"], 0.95)
-            if face == "back":
-                return cables(1.1) if j > 3 and abs(c) < 2 else metal(look["metal"], 0.85)
-            return metal(look["dark"], 0.8) if abs(abs(c) - 1.2) < 0.15 else metal(look["metal"], 1.1 if face == "top" else 0.5)
-        if part in ("brow", "jaw"):
-            if part == "jaw" and face == "front" and j < 0.5:
-                return metal(look["dark"], 0.6)
-            return plate(k=1.08)
-        if part == "chest":
-            if face == "front":
-                away = math.hypot(c, (j - 2.6))
-                if away < 0.8:
-                    return glow
-                if away < 1.25:
-                    return metal(look["dark"], 0.55)
-                if away < 1.6:
-                    return metal(look["trim"], 1.3)
-                if abs(c) < 0.16 or abs(j - 4.4 + abs(c) * 0.35) < 0.16:
-                    return glow if master and j > 3.6 and abs(c) >= 0.16 and abs(c) < 3 else metal(look["dark"], 0.6)
-                if j > 4.6 - abs(c) * 0.35:
-                    return cables(0.9)
-                return plate(low=4.6, left=0 if c < 0 else w / 2, right=w / 2 if c < 0 else w)
-            if face == "back":
-                return cables(1) if abs(c) < 1 else plate(k=0.9, left=0 if c < 0 else w / 2 + 1, right=w / 2 - 1 if c < 0 else w)
-            return plate(k=0.85, low=3.4) if j < 3.4 else cables()
-        if part == "waist":
-            if face == "front" and abs(c) < 0.35 and master:
-                return glow if j % 1.6 < 0.9 else metal(look["dark"], 0.6)
-            return cables(0.8)
-        if part == "pack":
-            if face == "bottom":
-                return glow if math.hypot(abs(c) - 1.5, j - 1.5) < 0.95 else metal(look["dark"], 0.7)
-            if face == "back" and abs(abs(c) - 1.5) < 0.7 and 1.2 < j < 5.6:
-                return metal(look["dark"], 0.6 if j % 1 < 0.5 else 1.2)
-            return plate(look["trim"])
-        if part == "forearm":
-            if face == "bottom":
-                return glow if math.hypot(c, j - 2) < 0.95 else metal(look["dark"], 0.8)
-            if j > 4.6:
-                return metal(look["dark"], 0.6 if i % 1 < 0.3 else 1.25)  # fingers
-            if face in ("front", "back") and abs(c) < 0.2 and 1 < j < 4:
-                return glow if master else metal(look["dark"], 0.6)
-            return plate(low=4.5)
-        if part in ("arm", "thigh"):
-            return cables(1) if j > 4.4 or face in ("top", "bottom") else plate(k=0.95, low=4.4)
-        if part == "shin":
-            if j < 1.2:
-                return metal(look["trim"], 1.1 if math.hypot(c, j - 0.6) < 0.5 else 0.75)
-            return cables(0.8) if face == "back" and abs(c) < 1 else plate(top=1.2)
-        if part == "claw":
-            return metal("#C9CED6", 1.15 - 0.09 * j) if j > 1 else metal(look["dark"])
-        if part == "spike":
-            return metal(look["trim"], 1.2 - 0.08 * j)
-        if part == "pad" and face in ("left", "right", "front") and master and abs(j - 2.4) < 0.18 and abs(c) < 1.8:
-            return glow
-        return plate(k=1.05)
-    return px
-
-
-def paint(name, px):
-    art = np.array([[px(x, y) for x in range(128 * FINE)] for y in range(64 * FINE)], np.uint8)
-    lit = np.zeros_like(art)
-    for colour in (RED, EMBER):
-        lit |= np.where((art == np.array(rgba(colour), np.uint8)).all(-1)[..., None], art, 0).astype(np.uint8)
-    OUT.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(art).save(OUT / f"{name}.png", optimize=True)
-    Image.fromarray(lit).save(OUT / f"{name}_glow.png", optimize=True)
-    return art
 
 
 # ------------------------------------------------------------------------------------------------ the one that flies
@@ -294,14 +141,6 @@ def blocks():
             element((5.5, 12, 5.5, 10.5, 13.5, 10.5), "red", lit), element((0.5, 11, 1, 2.5, 22, 3), "plate"), element((13.5, 11, 1, 15.5, 22, 3), "plate"), element((0.5, 20, 1, 15.5, 22, 4), "dark"),
             element((6.5, 15.5, 6.5, 9.5, 20, 9.5), "plate"), element((6, 19.5, 2, 10, 21.5, 10), "rust"), element((2, 2.5, 15, 14, 7.5, 16), "dark"),
             element((7, 1.5, 15.5, 9, 8.5, 17.5), "rust", turn=("x", 22.5 if name == "on" else -22.5)), element((3, 5.6, 16, 5, 6.6, 16.2), "red", lit), element((11, 5.6, 16, 13, 6.6, 16.2), "red", lit)])
-    # A body on its hook, seen from the front towards the north; nothing in its eyes.
-    model("drone_shell", "ultron_plate", {"plate": "ultron_plate", "dark": "ultron_dark", "rust": "ultron_rust", "eye": "ultron_red_off"}, [
-        element((5, 23, 5, 11, 30.5, 11), "plate"), element((4.6, 28, 4.4, 11.4, 29.5, 7), "dark"), element((5.6, 26.4, 4.8, 7.4, 27.2, 5.2), "eye"), element((8.6, 26.4, 4.8, 10.4, 27.2, 5.2), "eye"),
-        element((3.6, 16, 5.4, 12.4, 22.5, 10.6), "plate"), element((6.6, 18.5, 5.1, 9.4, 21.2, 5.6), "eye"), element((6, 11.5, 6.4, 10, 16, 9.6), "dark"), element((5, 9.5, 6, 11, 11.8, 10), "rust"),
-        element((0.6, 17.5, 6.2, 3.4, 22.8, 9.8), "rust"), element((12.6, 17.5, 6.2, 15.4, 22.8, 9.8), "rust"), element((1, 8, 6.4, 3.2, 17.5, 9.6), "plate"), element((12.8, 8, 6.4, 15, 17.5, 9.6), "plate"),
-        element((4.8, 1, 6.2, 7.6, 9.5, 9.8), "plate"), element((8.4, 1, 6.2, 11.2, 9.5, 9.8), "plate"), element((4.6, 0, 4.4, 7.8, 1.4, 10), "dark"), element((8.2, 0, 4.4, 11.4, 1.4, 10), "dark"),
-        element((7, 30.5, 7, 9, 32, 9), "rust")])
-
     def screen(x, y):
         if x in (0, 15) or y in (0, 15):
             return rgba("#2A2D32")
@@ -364,8 +203,8 @@ def tags():
 
 
 if __name__ == "__main__":
-    for name, look in (("ultron_sentinel", SENTINEL), ("ultron_striker", STRIKER), ("ultron", FIRST), ("ultron_vibranium", VIBRANIUM)):
-        paint(name, machine(look))
+    import ultron_bodies
+    ultron_bodies.main()
     carrier()
     rubble()
     veil()

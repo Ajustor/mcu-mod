@@ -95,9 +95,16 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 	public SynthezoidRenderer(EntityRendererProvider.Context context) {
 		super(context, new HumanoidModel<>(context.bakeLayer(BODY)), 0.5f);
 		addLayer(new Cape<>(this, context, state -> state.kind));
+		addLayer(new UltronBody<>(this, context, state -> state.kind));
+	}
+
+	/** What the plain body wears, which may be nothing: see {@link UltronBody}. */
+	public static Identifier skin(int kind, HumanoidRenderState state) {
+		return UltronBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind);
 	}
 
 	public static void register() {
+		UltronBody.register();
 		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0f), 64, 64));
 		ModelLayerRegistry.registerModelLayer(CAPE, CapeModel::layer);
 		EntityRendererRegistry.register(Phase2Entities.SYNTHEZOID, SynthezoidRenderer::new);
@@ -125,6 +132,6 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		return skin(state.kind);
+		return skin(state.kind, state);
 	}
 }

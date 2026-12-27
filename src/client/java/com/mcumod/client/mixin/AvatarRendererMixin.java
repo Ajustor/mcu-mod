@@ -3,6 +3,7 @@ package com.mcumod.client.mixin;
 import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SynthezoidRenderer;
+import com.mcumod.client.render.UltronBody;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.astral.AstralState;
@@ -118,15 +119,22 @@ public abstract class AvatarRendererMixin {
 			at = @At("HEAD"), cancellable = true)
 	private void mcu$hulkSkin(AvatarRenderState state, CallbackInfoReturnable<Identifier> cir) {
 		if (Boolean.TRUE.equals(state.getData(McuRenderData.HULK))) cir.setReturnValue(McuRenderData.HULK_SKIN);
-		else if (state.getDataOrDefault(McuRenderData.SYNTHETIC, 0) != 0) cir.setReturnValue(SynthezoidRenderer.skin(state.getData(McuRenderData.SYNTHETIC)));
+		else if (state.getDataOrDefault(McuRenderData.SYNTHETIC, 0) != 0) cir.setReturnValue(SynthezoidRenderer.skin(state.getData(McuRenderData.SYNTHETIC), state));
 	}
 
 	/** First person: Hulk's fist. */
 	@ModifyVariable(method = "renderHand", at = @At("HEAD"), argsOnly = true)
 	private Identifier mcu$hulkFist(Identifier skin) {
 		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && mcu$hasHisArms(player)) return UltronBody.NO_SKIN;
 		if (player != null && SyntheticBody.is(player)) return SynthezoidRenderer.skin(SyntheticBody.of(player));
 		return player != null && mcu$isGreen(player) ? McuRenderData.HULK_SKIN : skin;
+	}
+
+	/** Those of Ultron, unless something covers them. */
+	@Unique
+	private static boolean mcu$hasHisArms(LocalPlayer player) {
+		return SyntheticBody.of(player) == SyntheticBody.ULTRON && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
 	}
 
 	@Unique
@@ -141,6 +149,7 @@ public abstract class AvatarRendererMixin {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return;
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
+		if (mcu$hasHisArms(player)) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player.getItemBySlot(EquipmentSlot.CHEST), pose, collector, light, arm, arm == model.rightArm,
 				BodyAnim.clamp(player, SuitPiece.CHEST, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));

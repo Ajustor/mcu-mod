@@ -47,7 +47,7 @@ import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
 
 /**
- * Draws the domes (shader {@code core/energy_dome}): nothing from afar, a net of light from close by, waves where they are struck or walked
+ * Draws the domes (shader {@code core/energy_dome}): a net of light from inside, nothing at all from outside but the waves where they are struck or walked
  * through. A sphere is not a thing with triangles here: each pixel reckons where it meets it. And the savanna in place of what they hide.
  */
 public final class DomeView {
