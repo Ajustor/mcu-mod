@@ -41,13 +41,16 @@ public final class RuinStructure extends Structure {
 			Identifier.CODEC.fieldOf("feature").forGetter(s -> s.feature),
 			Codec.BOOL.optionalFieldOf("in_water", false).forGetter(s -> s.inWater),
 			ResourceKey.codec(Registries.STRUCTURE_SET).listOf().optionalFieldOf("apart_from", List.of()).forGetter(s -> s.apart),
-			Codec.INT.optionalFieldOf("headroom", 0).forGetter(s -> s.headroom)).apply(i, RuinStructure::new));
+			Codec.INT.optionalFieldOf("headroom", 0).forGetter(s -> s.headroom),
+			Identifier.CODEC.optionalFieldOf("around").forGetter(s -> s.around)).apply(i, RuinStructure::new));
 
 	private static final StructureType<RuinStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, McuMod.id("ruin"), () -> CODEC);
 	private static final StructurePieceType PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, McuMod.id("ruin"),
 			(StructurePieceType.ContextlessType) Piece::new);
 
 	private static final int APART = 4;
+	/** Of those that stand around it: how many, and how far from its middle. */
+	private static final int AROUND = 8, AWAY = 26;
 
 	private final Identifier feature;
 	private final boolean inWater;
@@ -55,13 +58,16 @@ public final class RuinStructure extends Structure {
 	private final List<ResourceKey<StructureSet>> apart;
 	/** Blocks there must be between the ground and the top of the world. */
 	private final int headroom;
+	/** Another feature, drawn all around on the ground there is: the houses of a town. */
+	private final Optional<Identifier> around;
 
-	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater, List<ResourceKey<StructureSet>> apart, int headroom) {
+	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater, List<ResourceKey<StructureSet>> apart, int headroom, Optional<Identifier> around) {
 		super(settings);
 		this.feature = feature;
 		this.inWater = inWater;
 		this.apart = apart;
 		this.headroom = headroom;
+		this.around = around;
 	}
 
 	/** Forces class loading, thus registration. */
@@ -77,7 +83,16 @@ public final class RuinStructure extends Structure {
 		// The features refuse to stand on water: better no ruin at all than one that is announced and missing.
 		if (!inWater && surface > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG)) return Optional.empty();
 		BlockPos origin = new BlockPos(x, surface, z);
-		return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new Piece(feature, origin, inWater))));
+		return Optional.of(new GenerationStub(origin, builder -> {
+			builder.addPiece(new Piece(feature, origin, inWater));
+			// On a circle, so that the middle of it all stays where it is. They look after themselves on water.
+			around.ifPresent(house -> {
+				for (int i = 0; i < AROUND; i++) {
+					double angle = Math.PI * 2 * (i + 0.5) / AROUND;
+					builder.addPiece(new Piece(house, origin.offset((int) Math.round(Math.cos(angle) * AWAY), 0, (int) Math.round(Math.sin(angle) * AWAY)), true));
+				}
+			});
+		}));
 	}
 
 	/** Whether one of the others may stand within a few chunks. */

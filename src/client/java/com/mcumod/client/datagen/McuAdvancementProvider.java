@@ -126,6 +126,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("fury_pager", badge, StoryItems.FURY_PAGER, AdvancementType.TASK, has(StoryItems.FURY_PAGER));
 		add("red_skull", scepter, StoryItems.SKULL_PISTOL, AdvancementType.CHALLENGE, has(StoryItems.SKULL_PISTOL));
 		add("leviathan", scepter, InvasionItems.LEVIATHAN_TROPHY, AdvancementType.CHALLENGE, has(InvasionItems.LEVIATHAN_TROPHY));
+		add("ultron", vibranium, com.mcumod.phases.ultron.UltronItems.ULTRON_CORE, AdvancementType.CHALLENGE, has(com.mcumod.phases.ultron.UltronItems.ULTRON_CORE));
 		add("loki", scepter, Illusion.helmet(), AdvancementType.CHALLENGE, has(Illusion.helmet()));
 		AdvancementHolder mind = task("mind_stone", scepter, Phase2Items.MIND_STONE);
 		AdvancementHolder cradle = task("regeneration_cradle", mind, Phase2Items.CRADLE_ITEM);

@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:ultron_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.ultron.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:ultron_core"
+    },
+    "title": {
+      "translate": "advancements.mcu.ultron.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

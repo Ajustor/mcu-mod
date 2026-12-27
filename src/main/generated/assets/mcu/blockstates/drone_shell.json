@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "mcu:block/drone_shell",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "mcu:block/drone_shell"
+    },
+    "facing=south": {
+      "model": "mcu:block/drone_shell",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mcu:block/drone_shell",
+      "y": 270
+    }
+  }
+}

@@ -501,15 +501,32 @@ Personne ne reste coincé :
 
 **Illusion** (`story/item/Illusion`) : un `Mannequin` marqué, copie sans valeur, retiré au premier coup, après neuf secondes, à l'arrêt du serveur ou au rechargement de son chunk.
 
+### Acte 3 : Ultron
+
+Scène `ultron` (l'usine et la ville d'un bout à l'autre, puis relecture ; `MCU_PART=kinds|walk|event|boss|world`), à deux : `tools/duo/run.sh ultron`. Textes : `UltronTexts`. Dessins et butins : `tools/gen_ultron.py`. Code : `phases/ultron`.
+
+**Missions** (`act/ultron.json`) : `wakanda`, `factory`, `sokovia`. La première ne connaît que la structure `mcu:wakanda` et l'acte `use mcu:tchalla` ; une structure absente n'arrête pas le journal (`Stories.seek`). Buts propres : `use mcu:drone_assembler` (chaîne arrêtée), `use mcu:sokovia_core` (dernière vague tenue).
+Personne ne reste coincé :
+- le noyau répond à quiconque n'a pas fini la mission `sokovia`, même si un ami a gagné ; ni lui ni l'assembleur ne se cassent ou ne se poussent (seule une commande peut les retirer, rien ne les repose alors) ;
+- qui a déjà tenu la ville reprend à la dernière vague (`UprisingRules.first`) ;
+- Ultron perdu en route (chunk déchargé, chute) redescend tant que l'événement dure ;
+- le noyau d'Ultron vient de la mission, pas du cadavre.
+
+**L'événement** (`UprisingRules`, purs et testés ; `Uprising`, `UprisingState` enregistré avec le monde ; `Rising`, ce que voient les clients) : alerte 9 s, secousse 6 s, trois vagues, Ultron, retour au calme. La ville ne s'élève que dans la vue : caméra (`RisingCameraMixin`), poussière, gravats et voile à l'horizon (`RisingView`). Aucun bloc ne change, sauf la lumière du noyau. Un drone absent de la liste de l'événement disparaît de lui-même. Un seul événement à la fois avec l'invasion chitaurie, vérifié du côté du soulèvement seulement. Version spontanée, sans Ultron et sans bloc posé, près de qui a fini l'acte ; règle `mcu:spontaneous_invasions`.
+
+**Lieux** : `Post.DRONE_FACTORY` et `Post.SOKOVIA`, ensemble `ultron_places`, à l'écart de tous les précédents. `around` (`RuinStructure`) pose huit maisons à 26 blocs de l'église, chacune à sa hauteur.
+
+**Drones** (`UltronDrone`, étiquette `#mcu:ultron_drones`) : rien à voir avec les corps amis de la Phase 2 (`phase2/synth`). **Ultron** (`UltronRules`, purs et testés) : 280 PV, +60 % par joueur de plus ; rayon balayé à sauter, gravats annoncés au sol, bond, appel. À la mi-vie son corps reste vide 17 s ; il revient avec 36 % de sa vie si le drone hôte est abattu, 60 % sinon.
+
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|ultron]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

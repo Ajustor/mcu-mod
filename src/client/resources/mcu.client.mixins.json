@@ -25,6 +25,7 @@
 		"LevelExtractorAccessor",
 		"SpectatorGuiMixin",
 		"CameraMixin",
+		"RisingCameraMixin",
 		"LocalPlayerMixin",
 		"ParticleEngineMixin",
 		"SoundManagerMixin",

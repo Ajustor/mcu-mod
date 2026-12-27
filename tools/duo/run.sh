@@ -1,7 +1,7 @@
 #!/bin/bash
 # Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
-# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|bifrost|asgard|snap|ship|space|void|story|invasion|loki|astral]
-# DUO_LIMIT: seconds each player gets, 200 by default (loki needs 500).
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|bifrost|asgard|snap|ship|space|void|story|invasion|loki|astral|ultron]
+# DUO_LIMIT: seconds each player gets, 200 by default (loki and ultron need 500).
 # Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
 cd "$(dirname "$0")/../.." || exit 1
 R=build/run/duo

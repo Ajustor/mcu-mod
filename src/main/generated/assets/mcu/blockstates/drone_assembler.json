@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "running=false": {
+      "model": "mcu:block/drone_assembler_off"
+    },
+    "running=true": {
+      "model": "mcu:block/drone_assembler_on"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "order": 3,
+  "missions": [
+    {
+      "id": "wakanda",
+      "needs": ["mcu:loki/invasion"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:wakanda"},
+        {"kind": "use", "target": "mcu:tchalla"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 6}, {"item": "minecraft:golden_carrot", "count": 16}],
+      "experience": 1200
+    },
+    {
+      "id": "factory",
+      "needs": ["wakanda"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:drone_factory"},
+        {"kind": "use", "target": "mcu:drone_factory"},
+        {"kind": "use", "target": "mcu:drone_assembler"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:titanium_ingot", "count": 12}, {"item": "mcu:vibranium_ingot", "count": 4}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 1500
+    },
+    {
+      "id": "sokovia",
+      "needs": ["factory"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:sokovia"},
+        {"kind": "defeat", "target": "#mcu:ultron_drones", "count": 12},
+        {"kind": "use", "target": "mcu:sokovia_core"},
+        {"kind": "defeat", "target": "mcu:ultron"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:ultron_core"}, {"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:netherite_ingot", "count": 2}],
+      "experience": 3000
+    }
+  ]
+}

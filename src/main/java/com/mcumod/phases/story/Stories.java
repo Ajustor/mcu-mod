@@ -228,6 +228,8 @@ public final class Stories {
 				update(player, p -> p.found(place, new StoryProgress.Place(world(level), fixed[0], fixed[1])));
 				return;
 			}
+			// A place this world does not have holds up nothing else.
+			if (!level.registryAccess().lookupOrThrow(Registries.STRUCTURE).containsKey(Identifier.parse(place))) continue;
 			BlockPos before = IN_VAIN.get(player.getUUID());
 			if (before != null && Math.hypot(before.getX() - player.getX(), before.getZ() - player.getZ()) < AGAIN) return;
 			BlockPos at = nearest(level, place, player.blockPosition());

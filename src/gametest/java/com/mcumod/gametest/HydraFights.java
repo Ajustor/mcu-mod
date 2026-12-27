@@ -700,7 +700,7 @@ class HydraFights extends HeroScenes {
 	}
 
 	/** The stairs of the fortress, one step after the other. */
-	private boolean spiral(int x, boolean up) {
+	boolean spiral(int x, boolean up) {
 		List<int[]> way = new java.util.ArrayList<>(List.of(RING));
 		if (up) java.util.Collections.reverse(way);
 		for (int[] step : way) if (!walk(x - 9 + step[0] + 0.5, 9 + step[1] + 0.5)) return false;

@@ -23,7 +23,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  * Turns {@code assets/mcu/suit_models/<suit>.json} (written by tools/gen_suit_models.py) into humanoid model layers.
  * Boxes are described for the right limbs; the left ones are mirrored here.
  */
-final class SuitModelLoader {
+public final class SuitModelLoader {
 
 	/** Where the gauntlets begin, below the shoulder. */
 	private static final float WRIST = 4f;
@@ -74,7 +74,7 @@ final class SuitModelLoader {
 	}
 
 	/** One group of boxes of {@code assets/mcu/ship_models/<ship>.json}, around the origin. */
-	static LayerDefinition loadShip(String ship, String group) {
+	public static LayerDefinition loadShip(String ship, String group) {
 		JsonObject json = read("/assets/mcu/ship_models/" + ship + ".json");
 		MeshDefinition mesh = new MeshDefinition();
 		int index = 0;

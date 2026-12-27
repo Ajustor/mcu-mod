@@ -3,6 +3,7 @@ package com.mcumod.phases.story.world;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.ultron.entity.UltronEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +32,8 @@ public final class Garrison {
 			case HEAVY -> StoryEntities.HYDRA_HEAVY;
 			case OFFICER -> StoryEntities.HYDRA_OFFICER;
 			case THRALL -> StoryEntities.ENTHRALLED_AGENT;
+			case SENTINEL -> UltronEntities.ULTRON_SENTINEL;
+			case STRIKER -> UltronEntities.ULTRON_STRIKER;
 		};
 	}
 

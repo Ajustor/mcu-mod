@@ -1,5 +1,11 @@
 {
   "variants": {
+    "post=drone_factory,silent=false": {
+      "model": "mcu:block/transmitter_ultron"
+    },
+    "post=drone_factory,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
     "post=glass_tower,silent=false": {
       "model": "mcu:block/transmitter_shield"
     },
@@ -40,6 +46,12 @@
       "model": "mcu:block/transmitter_shield"
     },
     "post=shield_outpost,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=sokovia,silent=false": {
+      "model": "mcu:block/transmitter_shield"
+    },
+    "post=sokovia,silent=true": {
       "model": "mcu:block/transmitter_off"
     }
   }

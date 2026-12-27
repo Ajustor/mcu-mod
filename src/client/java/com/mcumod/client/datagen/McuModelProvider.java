@@ -40,8 +40,13 @@ import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.story.item.StoryItems;
+import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.StoryBlocks;
 import com.mcumod.phases.story.world.TransmitterBlock;
+import com.mcumod.phases.ultron.UltronItems;
+import com.mcumod.phases.ultron.block.AssemblerBlock;
+import com.mcumod.phases.ultron.block.CoreBlock;
+import com.mcumod.phases.ultron.block.UltronBlocks;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -82,7 +87,13 @@ public class McuModelProvider extends FabricModelProvider {
 		for (McuVillagers.Job job : McuVillagers.all()) existing(blocks, job.block()); // tools/gen_villagers.py
 		// tools/gen_hydra.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StoryBlocks.TRANSMITTER).with(PropertyDispatch.initial(TransmitterBlock.POST, TransmitterBlock.SILENT)
-				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post.isHydra() ? "hydra" : "shield"))))));
+				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post == Post.DRONE_FACTORY ? "ultron" : post.isHydra() ? "hydra" : "shield"))))));
+		// tools/gen_ultron.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.CORE).with(PropertyDispatch.initial(CoreBlock.LIT)
+				.generate(lit -> BlockModelGenerators.plainVariant(McuMod.id("block/sokovia_core_" + (lit ? "lit" : "off"))))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.ASSEMBLER).with(PropertyDispatch.initial(AssemblerBlock.RUNNING)
+				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/drone_assembler_" + (on ? "on" : "off"))))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.SHELL, BlockModelGenerators.plainVariant(McuMod.id("block/drone_shell"))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
 				.generate((content, active) -> BlockModelGenerators.plainVariant(McuMod.id("block/portal_device_" + (content == PortalDeviceBlock.Content.EMPTY ? "empty" : active ? "active" : "ready"))))));
@@ -131,6 +142,7 @@ public class McuModelProvider extends FabricModelProvider {
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(solid).getPath())));
 		items.generateFlatItem(InvasionItems.CHITAURI_METAL, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(InvasionBlocks.PORTAL_DEVICE_ITEM, ItemModelUtils.plainModel(McuMod.id("block/portal_device_empty")));
+		items.generateFlatItem(UltronItems.ULTRON_CORE, ModelTemplates.FLAT_ITEM);
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}

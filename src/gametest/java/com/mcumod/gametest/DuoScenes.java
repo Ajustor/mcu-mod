@@ -87,6 +87,7 @@ final class DuoScenes {
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
+		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -2089,6 +2090,127 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	private String[] rise(String what) {
+		String name = (host ? "rise_t" : "rise_s") + asked++; // each their own, or one reads what the other was told
+		server("rise " + name + " " + what);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	/** Until the town is at that stage, its drones struck down as they come. */
+	private boolean rises(String stage) {
+		for (int i = 0; i < 90; i++) {
+			String[] now = rise("tell");
+			if (now[0].equals(stage)) return true;
+			pause(30); // more often, and the server throws one out
+			if (now[0].equals("WAVES")) rise("slay");
+			pause(30);
+		}
+		return false;
+	}
+
+	/** In front of the core, and twice, as it asks. */
+	private void wakeTheCore(String who, int x, int high) {
+		place(who, "minecraft:overworld", x + ".5 " + high + " -4.9 180 0");
+		pause(20);
+		for (int i = 0; i < 2; i++) {
+			ctx.getInput().pressKey(options -> options.keyUse);
+			pause(12);
+		}
+	}
+
+	private boolean seesUltron(java.util.function.Predicate<com.mcumod.phases.ultron.entity.Ultron> how) {
+		return ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.anyMatch(e -> e instanceof com.mcumod.phases.ultron.entity.Ultron one && one.isAlive() && how.test(one)));
+	}
+
+	/** Once for Tony alone; then for Steve, whose friend has already won. */
+	private void ultron() {
+		int x = 200, high = -40;
+		String fall = "defeat:mcu:ultron", held = "use:mcu:sokovia_core", boss = "@e[type=mcu:ultron,limit=1]";
+		meet("both_there");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "kill @e[type=minecraft:slime]", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			for (String mission : new String[]{"hydra/contact", "hydra/signal", "hydra/scepter", "hydra/laboratory", "hydra/fortress", "loki/pegasus", "loki/tower", "loki/invasion", "ultron/wakanda", "ultron/factory"}) {
+				server("execute as @a run mcu story skip mcu:" + mission);
+			}
+			place(STEVE, "minecraft:overworld", "-60.5 -60 0.5 180 0");
+			server("gamemode spectator Tony");
+			place(TONY, "minecraft:overworld", x + ".5 -20 40.5 180 30");
+			pause(100);
+			server("fill " + (x - 28) + " -41 -28 " + (x + 28) + " -41 28 minecraft:grass_block");
+			server("place feature mcu:sokovia " + x + " " + high + " 0");
+			pause(40);
+			server("gamemode survival Tony");
+			wakeTheCore(TONY, x, high);
+			check("Tony wakes the core", !rise("tell")[0].equals("none"));
+			check("and holds it", rises("MASTER") && until(40, () -> deed(held) == 1));
+			place(TONY, "minecraft:overworld", x + ".5 " + high + " 13.5 180 0");
+			check("Ultron comes for Tony", until(300, () -> seesUltron(u -> true)));
+			until(300, () -> seesUltron(u -> u.action() != com.mcumod.phases.story.entity.Trooper.AWAKEN));
+			pause(10);
+			server("data merge entity " + boss + " {vibranium:1b,Health:3f}");
+			pause(5);
+			server("damage " + boss + " 10 minecraft:player_attack by Tony");
+			check("and falls to him alone", until(100, () -> deed(fall) == 1));
+			check("the town comes down", rises("none"));
+			wakeTheCore(TONY, x, high);
+			check("it has nothing more for Tony", rise("tell")[0].equals("none"));
+			place(TONY, "minecraft:overworld", (x - 3) + ".5 " + high + " 13.5 180 0"); // not between Steve and the core
+			signal("tony_won", "");
+		} else {
+			await("tony_won");
+			check("none of it is Steve's", deed(fall) == 0 && deed(held) == 0);
+		}
+		meet("tony_done");
+		if (!host) {
+			server("gamemode survival Steve");
+			wakeTheCore(STEVE, x, high);
+			check("the core answers Steve, though a friend has won", !rise("tell")[0].equals("none"));
+		}
+		meet("again");
+		check("the town rises on this screen", until(400, () -> ctx.computeOnClient(mc -> {
+			var rising = mc.level.getAttached(com.mcumod.phases.ultron.UltronModule.RISING);
+			return rising != null && rising.phase() == com.mcumod.phases.ultron.Rising.Phase.ALOFT;
+		})));
+		shot("a_aloft");
+		check("both bars are there: " + bossBar(), until(60, () -> bossBar().equals("2 bars")));
+		meet("aloft");
+		if (host) check("held again", rises("MASTER"));
+		meet("held");
+		check("it counts for both", until(60, () -> deed(held) == (host ? 2 : 1)));
+		if (host) place(TONY, "minecraft:overworld", (x - 2) + ".5 " + high + " 14.5 180 0");
+		else place(STEVE, "minecraft:overworld", (x + 2) + ".5 " + high + " 14.5 180 0");
+		check("he comes for both", until(300, () -> seesUltron(u -> true)));
+		shot("b_he_comes");
+		check("tougher against two", until(60, () -> seesUltron(u -> Math.abs(u.getMaxHealth() - com.mcumod.phases.ultron.entity.UltronRules.health(2)) < 1)));
+		check("he lands", until(300, () -> seesUltron(u -> u.action() != com.mcumod.phases.story.entity.Trooper.AWAKEN)));
+		meet("landed");
+		if (host) {
+			server("data merge entity " + boss + " {Health:226f}"); // half is 224
+			pause(5);
+			server("damage " + boss + " 20 minecraft:player_attack by Tony");
+		}
+		check("his body is empty on this screen", until(200, () -> seesUltron(com.mcumod.phases.ultron.entity.Ultron::isEmpty)));
+		check("and his mind shines in a drone", until(60, () -> ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.anyMatch(e -> e instanceof com.mcumod.phases.ultron.entity.UltronDrone one && one.isHost()))));
+		shot("c_empty");
+		meet("empty");
+		if (!host) rise("mind");
+		check("shot down by Steve, he comes back in vibranium for both", until(100, () -> seesUltron(com.mcumod.phases.ultron.entity.Ultron::isVibranium)));
+		until(300, () -> seesUltron(u -> u.action() != com.mcumod.phases.story.entity.Trooper.AWAKEN));
+		meet("vibranium");
+		if (host) {
+			server("data merge entity " + boss + " {Health:3f}");
+			pause(5);
+			server("damage " + boss + " 10 minecraft:player_attack by Tony");
+		}
+		check("he falls for both", until(100, () -> deed(fall) == (host ? 2 : 1)));
+		check("the town comes down for both", until(400, () -> ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.phases.ultron.UltronModule.RISING) == null)));
+		meet("end");
+		if (!host) leave();
+	}
+
 	private boolean aimsAtSuit() {
 		String view = ctx.computeOnClient(mc -> "eye " + mc.player.getEyePosition() + " yaw " + mc.player.getYRot() + " pitch " + mc.player.getXRot() + " sees "
 				+ (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() : mc.hitResult == null ? null : mc.hitResult.getType() + " " + mc.hitResult.getLocation()));
@@ -2443,6 +2565,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
 	}
 }

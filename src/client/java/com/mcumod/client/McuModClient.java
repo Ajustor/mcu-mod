@@ -69,6 +69,7 @@ public final class McuModClient implements ClientModInitializer {
 		Phase3Client.register();
 		StoryClient.register();
 		InvasionClient.register();
+		com.mcumod.client.render.ultron.UltronView.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();

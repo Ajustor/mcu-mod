@@ -41,7 +41,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		for (Block block : SpaceBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(SpaceBlocks.PALLADIUM_ORE));
 		builder(BlockTags.NEEDS_DIAMOND_TOOL).add(key(SpaceBlocks.VIBRANIUM_ORE));
-		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(InvasionBlocks.PORTAL_DEVICE));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(InvasionBlocks.PORTAL_DEVICE)).add(key(com.mcumod.phases.ultron.block.UltronBlocks.SHELL));
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(InvasionBlocks.PORTAL_DEVICE));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}

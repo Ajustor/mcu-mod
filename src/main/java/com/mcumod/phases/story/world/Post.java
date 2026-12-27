@@ -43,11 +43,20 @@ public enum Post implements StringRepresentable {
 	GLASS_TOWER(new BlockPos(4, 48, -11), List.of(
 			new Station(Guard.THRALL, 5, 0, -2, 5), new Station(Guard.THRALL, 0, 0, -4, 5), new Station(Guard.THRALL, 1, 12, 0, 4),
 			new Station(Guard.THRALL, 1, 24, -4, 4), new Station(Guard.THRALL, 6, 24, 5, 4), new Station(Guard.THRALL, 6, 36, 0, 4)),
-			List.of(new Cache(0, 42, -8, "glass_tower"), new Cache(6, 42, -8, "glass_tower")));
+			List.of(new Cache(0, 42, -8, "glass_tower"), new Cache(6, 42, -8, "glass_tower"))),
+	/** Ultron's. Its machine is a terminal; what keeps it going is {@link #ASSEMBLER}. */
+	DRONE_FACTORY(new BlockPos(9, -13, -11), List.of(
+			new Station(Guard.SENTINEL, 5, 0, 3, 6), new Station(Guard.SENTINEL, -4, 0, -6, 6), new Station(Guard.STRIKER, 0, -13, 3, 5),
+			new Station(Guard.STRIKER, 0, -13, -3, 5), new Station(Guard.SENTINEL, 9, -13, -1, 4)),
+			List.of(new Cache(-11, -13, -11, "drone_factory"), new Cache(11, -13, 10, "drone_factory"))),
+	/** The church of a town that is about to leave the ground. */
+	SOKOVIA(new BlockPos(4, 0, -13), List.of(
+			new Station(Guard.SENTINEL, -6, 0, 9, 6), new Station(Guard.SENTINEL, 6, 0, 10, 6), new Station(Guard.STRIKER, 0, 0, 12, 6)),
+			List.of(new Cache(-4, 0, -13, "sokovia"), new Cache(-12, 0, 3, "sokovia")));
 
 	/** Those one may find at a station. */
 	public enum Guard {
-		FURY, AGENT, RIFLEMAN, HEAVY, OFFICER, THRALL
+		FURY, AGENT, RIFLEMAN, HEAVY, OFFICER, THRALL, SENTINEL, STRIKER
 	}
 
 	/** @param radius how far they stray from it */
@@ -72,6 +81,10 @@ public enum Post implements StringRepresentable {
 	/** At the top of the tower: its terrace, the machine on it, and where Loki waits. */
 	public static final int TERRACE = 48;
 	public static final BlockPos DEVICE = new BlockPos(0, TERRACE + 1, -10), WAITS = new BlockPos(0, TERRACE, -5);
+	/** In the factory. */
+	public static final BlockPos ASSEMBLER = new BlockPos(0, HALL_FLOOR + 1, -9);
+	/** In the church, and where its master comes down, in front of it. */
+	public static final BlockPos SOKOVIA_CORE = new BlockPos(0, 1, -8), SQUARE = new BlockPos(0, 0, 9);
 	private static final double SIGHT = 48;
 
 	/** Where the transmitter stands. */
@@ -97,7 +110,7 @@ public enum Post implements StringRepresentable {
 
 	/** One whose machine is a radio, to be turned off. */
 	public boolean isHydra() {
-		return isHostile() && this != PEGASUS && this != GLASS_TOWER;
+		return isHostile() && ordinal() < PEGASUS.ordinal();
 	}
 
 	/** Whether somebody there is noticed. The tower is tall: from its foot as well as from its top. */

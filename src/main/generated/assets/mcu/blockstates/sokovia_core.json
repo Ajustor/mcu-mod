@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mcu:block/sokovia_core_off"
+    },
+    "lit=true": {
+      "model": "mcu:block/sokovia_core_lit"
+    }
+  }
+}

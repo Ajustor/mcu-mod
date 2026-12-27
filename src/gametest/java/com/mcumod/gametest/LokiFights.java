@@ -604,14 +604,6 @@ final class LokiFights extends HydraFights {
 		return true;
 	}
 
-	private boolean spiral(int x, boolean up) {
-		int[][] ring = {{2, 1}, {2, 0}, {2, -1}, {2, -2}, {1, -2}, {0, -2}, {-1, -2}, {-2, -2}, {-2, -1}, {-2, 0}, {-2, 1}, {-2, 2}, {-1, 2}, {0, 2}, {1, 2}, {2, 2}, {2, 1}, {2, 0}, {2, -1}, {2, -2}};
-		List<int[]> way = new java.util.ArrayList<>(List.of(ring));
-		if (up) java.util.Collections.reverse(way);
-		for (int[] step : way) if (!walk(x - 9 + step[0] + 0.5, 9 + step[1] + 0.5)) return false;
-		return true;
-	}
-
 	private void ways() {
 		command("gamerule fall_damage true");
 		command("difficulty peaceful"); // nobody at home: only the way counts

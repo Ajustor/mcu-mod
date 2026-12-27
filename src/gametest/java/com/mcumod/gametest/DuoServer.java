@@ -221,6 +221,19 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(w[0], state == null ? "none 0 0 0 " + there : state.stage() + " " + state.wave() + " " + state.toCome().size() + " " + state.alive().size() + " " + there
 						+ " " + state.size());
 			}
+			case "rise" -> {
+				// rise <signal> slay|mind|tell: the uprising there is, its drones struck down by Tony, or only the one Ultron is in by Steve
+				String[] w = words[1].split(" ");
+				boolean mind = w[1].equals("mind");
+				ServerPlayer by = server.getPlayerList().getPlayerByName(mind ? "Steve" : "Tony");
+				var all = net.minecraft.world.level.entity.EntityTypeTest.<net.minecraft.world.entity.Entity, com.mcumod.phases.ultron.entity.UltronDrone>forClass(com.mcumod.phases.ultron.entity.UltronDrone.class);
+				if (!w[1].equals("tell")) for (var e : home.getEntities(all, e -> e.isAlive() && (!mind || e.isHost()))) {
+					e.damageCooldownTime = 0;
+					e.hurtServer(home, home.damageSources().playerAttack(by), 5000);
+				}
+				var state = home.getAttached(com.mcumod.phases.ultron.UltronModule.UPRISING);
+				DuoScenes.signal(w[0], (state == null ? "none 0" : state.stage() + " " + state.wave()) + " " + home.getEntities(all, net.minecraft.world.entity.Entity::isAlive).size());
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

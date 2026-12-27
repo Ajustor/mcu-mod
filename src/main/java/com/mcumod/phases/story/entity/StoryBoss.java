@@ -41,7 +41,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	protected static final double ARENA = 30;
 	private static final int AWAKENS = 60, FORGETS = 200;
 
-	private final ServerBossEvent bar;
+	protected final ServerBossEvent bar;
 	private final BossEvent.BossBarColor angry;
 	/** Of what he takes in a second. */
 	private final SkullRules rules = new SkullRules();
@@ -99,6 +99,11 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	protected void change(ServerLevel level) {
 	}
 
+	/** Whether he is somewhere else than in this body for now: then nothing else happens to it. */
+	protected boolean absent(ServerLevel level) {
+		return false;
+	}
+
 	// ------------------------------------------------------------------------------------------------ the fight
 
 	/** Gets up: untouchable for as long as it takes. */
@@ -132,6 +137,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 		bar.setProgress(getHealth() / getMaxHealth());
 		clock++;
 		sinceBlink++;
+		if (absent(level)) return;
 		if (action() == AWAKEN) {
 			rise(level);
 			return;

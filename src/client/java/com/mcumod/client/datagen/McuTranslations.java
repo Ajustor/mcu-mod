@@ -63,6 +63,7 @@ final class McuTranslations {
 		StoryTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
+		UltronTexts.write();
 	}
 
 	private static void villagers() {

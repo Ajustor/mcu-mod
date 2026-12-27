@@ -15,6 +15,7 @@ import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Thrall;
 import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.ultron.block.AssemblerBlock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -69,6 +70,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 
 	private void silent(boolean silent) {
 		if (silent() != silent) level.setBlock(worldPosition, getBlockState().setValue(TransmitterBlock.SILENT, silent), 3);
+		if (post() == Post.DRONE_FACTORY && level instanceof ServerLevel here) AssemblerBlock.run(here, origin().offset(Post.ASSEMBLER), !silent);
 	}
 
 	private BlockPos origin() {
@@ -110,7 +112,13 @@ public class TransmitterBlockEntity extends BlockEntity {
 			man(here, near, true);
 			setChanged();
 		}
+		if (post() == Post.DRONE_FACTORY && near.stream().anyMatch(p -> p.getY() < origin().getY() + Post.HALL_CEILING)) AssemblerBlock.work(here, origin().offset(Post.ASSEMBLER), worldPosition);
 		awaken(here, near);
+	}
+
+	/** Nobody comes back, and nothing is made here any more. */
+	public void stop() {
+		silent(true);
 	}
 
 	/** Somebody not yet loaded would be counted as missing, and doubled. */
@@ -201,6 +209,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 		Stories.used(player, post().structure());
 		ServerPlayNetworking.send(player, new LogPayload(post().getSerializedName()));
 		here.playSound(null, worldPosition, SoundEvents.UI_STONECUTTER_SELECT_RECIPE, SoundSource.BLOCKS, 1f, 1.4f);
+		if (post() != Post.PEGASUS) return;
 		silent(true);
 		if (!first) return;
 		// He had been waiting for somebody to read it.

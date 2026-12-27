@@ -9,6 +9,7 @@
     "mcu:nick_fury",
     "mcu:leviathan_part",
     "mcu:loki_double",
-    "mcu:enthralled_agent"
+    "mcu:enthralled_agent",
+    "#mcu:ultron_drones"
   ]
 }

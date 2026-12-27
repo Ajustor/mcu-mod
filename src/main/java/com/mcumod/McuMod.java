@@ -15,6 +15,7 @@ import com.mcumod.phases.phase2.Phase2Module;
 import com.mcumod.phases.phase3.Phase3Module;
 import com.mcumod.phases.invasion.InvasionModule;
 import com.mcumod.phases.story.StoryModule;
+import com.mcumod.phases.ultron.UltronModule;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -40,6 +41,7 @@ public final class McuMod implements ModInitializer {
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 		StoryModule.register();
 		InvasionModule.register();
+		UltronModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();
