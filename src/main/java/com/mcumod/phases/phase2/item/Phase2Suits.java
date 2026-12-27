@@ -29,7 +29,6 @@ public final class Phase2Suits {
 	private static final Set<SuitPiece> FULL = EnumSet.allOf(SuitPiece.class);
 
 	public static final SuitDefinition MARK_42 = new SuitDefinition("mark42", SuitEquipMode.MODULAR_ASSEMBLY, FULL, Phase1Suits.suit(Map.of(
-			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_8, Phase2SuitWeapons.REMOTE)));
 	public static final SuitDefinition MARK_43 = new SuitDefinition("mark43", SuitEquipMode.WALK_IN, FULL, Phase1Suits.suit(Map.of(
 			ActionSlot.SECONDARY, Phase2SuitWeapons.SHOULDER_MUNITIONS,
@@ -38,7 +37,8 @@ public final class Phase2Suits {
 	public static final SuitDefinition HULKBUSTER = new SuitDefinition("mark44", SuitEquipMode.ORBITAL, FULL, Phase1Suits.suit(Map.of(
 			ActionSlot.SECONDARY, Hulkbuster.JACKHAMMER,
 			ActionSlot.SLOT_6, Phase2SuitWeapons.SPARE_MODULE,
-			ActionSlot.SLOT_7, Phase2SuitWeapons.SLEEPING_GAS)));
+			ActionSlot.SLOT_7, Phase2SuitWeapons.SLEEPING_GAS,
+			ActionSlot.SLOT_8, Hulkbuster.GRIP)));
 	public static final SuitDefinition CLOAK = new SuitDefinition("cloak_of_levitation", SuitEquipMode.MANUAL,
 			EnumSet.of(SuitPiece.CHEST), Map.of());
 }

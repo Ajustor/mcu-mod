@@ -140,6 +140,12 @@ public final class BodyAnim {
 		return grown <= 0.01f ? null : new Tool(anim.tool, grown);
 	}
 
+	/** How far the thrusters on the back of the Mark 50 are out. */
+	public static float thrusters(Player player, float partial) {
+		BodyAnim anim = of(player);
+		return Mth.lerp(partial, anim.thrustBefore, anim.thrustNow);
+	}
+
 	/** How far the Mark 50 is over that part, 0 to 1: what the dissolve of its texture is given. */
 	public static float nano(Player player, SuitPart part, float partial) {
 		BodyAnim anim = of(player);
@@ -199,14 +205,22 @@ public final class BodyAnim {
 		} else {
 			toolNow = Math.min(1f, toolNow + 0.2f);
 		}
+		thrustBefore = thrustNow;
+		boolean thrusts = NanoSuit.thrusts(player) && (time - thrust < THRUST_STAYS || FastFlight.isFast(player));
+		thrustNow = Mth.clamp(thrustNow + (thrusts ? 0.2f : -0.12f), 0f, 1f);
 	}
 
 	/** Ticks a weapon stays out after it was used. */
 	private static final int TOOL_STAYS = 100;
+	/** Same for the thrusters on the back. */
+	private static final int THRUST_STAYS = 24;
+	private long thrust = Long.MIN_VALUE / 2;
+	private float thrustNow, thrustBefore;
 
 	/** A power was just used. */
 	public static void cast(Player player, String ability) {
-		if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
+		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
+		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
 		Gesture gesture = Gesture.of(ability);
 		if (gesture != null) of(player).play(gesture, player.level().getGameTime());
 	}

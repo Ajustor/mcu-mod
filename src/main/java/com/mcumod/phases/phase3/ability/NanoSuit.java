@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.phases.phase2.entity.Restraint;
+import com.mcumod.core.combat.FallGuard;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
@@ -66,9 +68,9 @@ public final class NanoSuit {
 	/** What is left to build with. Kept while the suit is away. */
 	public static final ResourceType NANITES = ResourceType.register(new ResourceType("nanites", 100f, 0.07f, true, false));
 
-	/** In the order the key goes through them. */
+	/** In the order the key goes through them, which is also what is sent: new ones at the end. */
 	public enum Weapon {
-		BLADE, SHIELD, CANNON, HAMMER;
+		BLADE, SHIELD, CANNON, HAMMER, CLAMPS, SENTRIES;
 
 		public final AbilityId id = AbilityId.mcu("nano_" + name().toLowerCase(java.util.Locale.ROOT));
 		private static final Weapon[] ALL = values();
@@ -80,10 +82,17 @@ public final class NanoSuit {
 
 	public static final AbilityId SWITCH = AbilityId.mcu("nano_switch");
 	public static final AbilityId REPAIR = AbilityId.mcu("nano_repair");
+	/** The big thrusters on the back. They also come out on their own when it flies fast. */
+	public static final AbilityId BOOST = AbilityId.mcu("nano_boost");
 
 	/** Ticks it takes to cover the body, and to leave it. */
 	public static final int FORM = 28, FOLD = 22;
-	public static final double BLADE_RANGE = 4, BLADE_ANGLE = 60, CANNON_RANGE = 40, HAMMER_RADIUS = 5;
+	public static final double BLADE_RANGE = 4, BLADE_ANGLE = 60, CANNON_RANGE = 40, HAMMER_RADIUS = 5, CLAMP_RANGE = 20, SENTRY_RANGE = 32, SENTRY_ANGLE = 35;
+	/** The floating cannons: how many, when the first one fires and the time between two. */
+	public static final int SENTRIES = 4, SENTRY_AIM = 7, SENTRY_RHYTHM = 3;
+	private static final int CLAMPED = 100, BOOSTED = 12;
+	/** When each volley began, and until when each one rams what is in their way. Server only. */
+	private static final Map<ServerPlayer, Integer> VOLLEYS = new WeakHashMap<>(), RAMS = new WeakHashMap<>();
 	/** Below this the suit no longer mends itself: enough is left for a weapon. */
 	private static final float SPARE = 25f;
 	private static final float PER_DAMAGE = 1.2f, GUARD_COS = 0.35f;
@@ -113,12 +122,17 @@ public final class NanoSuit {
 		registry.register(new Shield());
 		registry.register(new Cannon());
 		registry.register(new Hammer());
+		registry.register(new Clamps());
+		registry.register(new Sentries());
+		registry.register(new Boost());
 		registry.register(new Switch());
 		registry.register(new Repair());
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer player) || !guards(player, source, amount));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : List.copyOf(FOLDING.keySet())) folding(player);
 			for (ServerPlayer player : List.copyOf(LEAVING.keySet())) leaving(player);
+			for (ServerPlayer player : List.copyOf(VOLLEYS.keySet())) volley(player);
+			for (ServerPlayer player : List.copyOf(RAMS.keySet())) ram(player);
 		});
 	}
 
@@ -478,6 +492,88 @@ public final class NanoSuit {
 
 	public static Vec3 hammerFalls(Player player) {
 		return player.position().add(Vec3.directionFromRotation(0f, player.getYRot()).scale(1.8));
+	}
+
+	/** Pincers close on the feet of whoever is ahead, and hold them there. */
+	private static final class Clamps extends Made {
+		Clamps() {
+			super(Weapon.CLAMPS, nanites(16f, 3f, 140));
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			LivingEntity target = Restraint.aimed(player, CLAMP_RANGE);
+			if (target == null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.no_target"));
+				return false;
+			}
+			target.hurtServer(level, player.damageSources().playerAttack(player), SuitWeapons.damage(player, target, 4f, 0.5f));
+			if (target.isAlive()) Restraint.hold(level, target, false, CLAMPED);
+			return true;
+		}
+	}
+
+	/** Four small cannons leave the shoulders and fire one after another, each at another enemy as long as there are enough. */
+	private static final class Sentries extends Made {
+		Sentries() {
+			super(Weapon.SENTRIES, nanites(18f, 10f, 90));
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			VOLLEYS.put(player, level.getServer().getTickCount());
+			return true;
+		}
+	}
+
+	private static void volley(ServerPlayer player) {
+		int since = player.level().getServer().getTickCount() - VOLLEYS.get(player) - SENTRY_AIM, shot = since / SENTRY_RHYTHM;
+		if (shot >= SENTRIES || !player.isAlive() || player.isRemoved() || !armed(player)) {
+			VOLLEYS.remove(player);
+			return;
+		}
+		if (since < 0 || since % SENTRY_RHYTHM != 0) return;
+		List<LivingEntity> targets = Combat.inCone(player, SENTRY_RANGE, SENTRY_ANGLE);
+		if (targets.isEmpty()) return;
+		LivingEntity target = targets.get(shot % targets.size());
+		Combat.burn(target, player.level(), player.damageSources().playerAttack(player), SuitWeapons.damage(player, target, 7f, 0.4f));
+		Combat.knock(target, player.getLookAngle(), 0.3, 0.05);
+	}
+
+	/** One burst of the thrusters on the back: whoever is in the way is thrown aside. */
+	private static final class Boost extends PlayerAbility {
+		Boost() {
+			super(BOOST, IronManAbilities.PATH, nanites(10f, 8f, 60));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return thrusts(player) && !player.isInWater();
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			IronManAbilities.launch(player, player.getLookAngle().scale(player.getAbilities().flying ? 3 : 1.8).add(0, player.onGround() ? 0.35 : 0, 0));
+			FallGuard.protect(player, 100);
+			RAMS.put(player, level.getServer().getTickCount() + BOOSTED);
+			return true;
+		}
+	}
+
+	/** Has something on the back to make them from. */
+	public static boolean thrusts(Player player) {
+		return HeroPowers.has(player, IronManAbilities.PATH) && worn(player).contains(SuitPart.TORSO) && !isLeaving(player, SuitPart.TORSO);
+	}
+
+	private static void ram(ServerPlayer player) {
+		if (player.level().getServer().getTickCount() >= RAMS.get(player) || !player.isAlive() || player.isRemoved()) {
+			RAMS.remove(player);
+			return;
+		}
+		for (LivingEntity e : Combat.around(player, player.getBoundingBox().inflate(0.9))) {
+			if (e.hurtServer(player.level(), player.damageSources().playerAttack(player), SuitWeapons.damage(player, e, 9f, 0.5f)))
+				Combat.knock(e, player.getLookAngle(), 1.2, 0.4);
+		}
 	}
 
 	/** Next weapon; the one before when crouching. */

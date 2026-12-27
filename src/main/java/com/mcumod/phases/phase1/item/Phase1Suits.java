@@ -44,9 +44,7 @@ public final class Phase1Suits {
 			ActionSlot.SECONDARY, SuitWeapons.SCRAP_ROCKET,
 			ActionSlot.UTILITY, IronManAbilities.ROCKET_JUMP));
 
-	public static final SuitDefinition MARK_II = new SuitDefinition("mark2", SuitEquipMode.STATION_ONLY, FULL, Map.of(
-			ActionSlot.PRIMARY, IronManAbilities.REPULSOR,
-			ActionSlot.UTILITY, IronManAbilities.HOVER));
+	public static final SuitDefinition MARK_II = new SuitDefinition("mark2", SuitEquipMode.STATION_ONLY, FULL, suit(Map.of()));
 
 	/** Every complete suit: palms, boots and chest. The rest of the keys is what makes each one different. */
 	public static Map<ActionSlot, AbilityId> suit(Map<ActionSlot, AbilityId> own) {
@@ -73,8 +71,7 @@ public final class Phase1Suits {
 			ActionSlot.SLOT_7, SuitWeapons.WRIST_MISSILE,
 			ActionSlot.SLOT_8, SuitWeapons.OPEN_HELMET));
 	public static final SuitDefinition MARK_V = new SuitDefinition("mark5", SuitEquipMode.SUITCASE, FULL, Map.of(
-			ActionSlot.PRIMARY, IronManAbilities.REPULSOR,
-			ActionSlot.UTILITY, IronManAbilities.HOVER));
+			ActionSlot.PRIMARY, IronManAbilities.REPULSOR));
 	public static final SuitDefinition MARK_VI = full("mark6", SuitEquipMode.STATION_ONLY, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.GRENADES,

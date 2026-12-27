@@ -53,6 +53,10 @@ public final class ThrusterFx {
 			if (!own && !SuitTraits.of(player, SuitPiece.CHEST).steady()) {
 				nozzle.at(middle.subtract(up.scale(0.15 * scale)).add(right.scale(0.42 * side * scale)), up, scale * 0.7);
 			}
+			if (!own && BodyAnim.thrusters(player, 0f) > 0.8f) {
+				Vec3 back = ahead.scale(Math.cos(tilt)).add(0, -Math.sin(tilt), 0).scale(-0.33 * scale);
+				nozzle.at(middle.add(back).subtract(up.scale(0.1 * scale)).add(right.scale(0.29 * side * scale)), up, scale * 1.35);
+			}
 		}
 	}
 

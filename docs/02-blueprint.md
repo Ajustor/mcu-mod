@@ -108,14 +108,14 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark II (argent) | `mark2` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
 | Mark III (rouge & or) | `mark3` | 4 | `STATION_ONLY` | `repulsor_shot` | `hover_assist`* |
 | Mark IV (*Iron Man 2*) | `mark4` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
-| Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | `hover_assist`* |
+| Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | aucun : elle ne vole pas |
 | Mark VI (réacteur triangulaire) | `mark6` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 | Mark VII (*Avengers*) | `mark7` | 4 | `POD` | comme la Mark III | `hover_assist`* |
 | Mark VIII, IX, X (*Iron Man 3*) | `mark8` à `mark10` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 
 \* vol : double espace, ou touche UTILITY.
 
-**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), vol (V) et unibeam (Z), sauf la Mark I (ni l'un ni l'autre) et les Mark II et V (pas d'unibeam). B reste libre : il sert à appeler ou retirer l'armure.
+**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), vol (V) et unibeam (Z), sauf la Mark I (aucun des trois) et la Mark V (répulseur seulement). B reste libre : il sert à appeler ou retirer l'armure.
 
 | Armure | G | N | H | J | Traits |
 |---|---|---|---|---|---|
@@ -123,18 +123,18 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark II | | | | | givre au-dessus de y 200, les propulseurs lâchent jusqu'à y 160 |
 | Mark III | canons d'épaule (3 cibles) | leurres | missile de poignet | | |
 | Mark IV | canons d'épaule | leurres | missile de poignet | casque | marche + 12 % |
-| Mark V | | | | | la plus fragile ; vol 20 % plus lent et 60 % plus coûteux |
+| Mark V | | | | | la plus fragile ; ne vole pas |
 | Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | respire et travaille sous l'eau |
 | Mark VII | micro-missiles | | lasers rechargeables | | stable quand elle tire en vol, vol 40 % moins coûteux |
 | Mark VIII | micro-missiles | leurres | lasers | canons d'épaule | VII + vol et marche plus rapides |
 | Mark IX | micro-missiles | propulseurs latéraux | lasers | leurres | |
 | Mark X | micro-missiles | répulseurs de flanc | lasers | leurres | la plus rapide en vol |
-| Mark 42 | micro-missiles | | | pilotage à distance | |
+| Mark 42 | | | | pilotage à distance | |
 | Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | sentinelle (B) |
 | Mark 46 | micro-missiles | analyse de combat | lasers de main | | sentinelle (B) |
 | Mark 47 | munitions d'épaule | scanner infrarouge | propulseurs de sauvetage | | sentinelle (B) |
-| Mark 50 | arme en nanites | changer d'arme | réparation | | boîtier (B) |
-| Hulkbuster | `jackhammer` | module de rechange | gaz soporifique | | |
+| Mark 50 | arme en nanites | changer d'arme | réparation | propulseurs dorsaux | boîtier (B) |
+| Hulkbuster | `jackhammer` | module de rechange ; accroupi, cage de Veronica | gaz soporifique | poigne de fer | |
 
 - **Mjolnir au sol** (`RestingMjolnir`) : jeté, perdu ou refusé, le marteau n'est jamais un objet flottant. Il tombe, reste debout tête en bas, ne disparaît pas et ne craint rien. Clic droit : un joueur digne le prend, il tremble à peine pour les autres.
 - **Appel du marteau** (`HammerCall`) : le propriétaire est le dernier joueur à qui il a obéi, le marteau le retient (`mcu:hammer_owner`). Sans le marteau sur lui, sa touche de lancer (G) l'appelle, sans coût : il revient d'un chunk endormi, d'une autre dimension ou du vide, et fait demi-tour en plein vol. Les marteaux posés sont notés dans l'attachement `mcu:hammers` de l'Overworld. Une armure garde sa propre touche G : assigner alors le lancer à une autre touche. Un marteau rangé dans un coffre ou porté par un autre ne vient pas.
@@ -357,7 +357,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Mark 50** (`NanoSuit`)
 - **Nanites** : une seule réserve (jauge `nanites`) pour les armes et les réparations. Au-dessus de 25, l'armure se répare seule, lentement.
-- **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau. N change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
+- **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau, pinces, canons flottants. Les propulseurs dorsaux (J) sortent aussi seuls en vol rapide. **`Restraint`** (`phase2/entity`) est ce qui retient quelqu'un : pinces de la Mark 50 et cage de Veronica ; jamais enregistré, plus court sur un boss ou un joueur, avec un répit avant de pouvoir être repris (`tools/gen_restraints.py`). N change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
 - **Réparation** (H) : 45 nanites, 30 % de chaque pièce et 8 points de vie, toutes les 20 s.
 - **Pose et retrait** : `NANO_FOLDING` (un bit par partie) prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
 - **Par parties** : accroupi + B ouvre le même panneau que la Mark 42 (Tab passe d'une armure à l'autre quand les deux sont là). `NanoSuit.toggle` sort une partie du boîtier ou l'y renvoie ; le plastron se partage avec `SuitParts`. Un gant tire, le bras droit et son gant ensemble font les armes, les bottes volent, le torse donne l'unirayon ; étanche seulement complète. Chaque partie déployée prend 4 nanites à la réserve, et ce qui reste dans le boîtier la recharge jusqu'à deux fois plus vite. Le composant `mcu:worn_over`, sur la pièce portée, dit ce qu'il y a dessous : on le voit et il protège encore là où l'armure n'est pas. B amène le reste, puis reprend tout.

@@ -56,6 +56,35 @@ public final class NanoFx {
 			CastFxHandler.sound(level, p, SoundEvents.ANVIL_LAND, 0.7f, 0.7f);
 		});
 		CastFxHandler.add(NanoSuit.Weapon.SHIELD.id, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1f, 1.6f));
+		CastFxHandler.add(NanoSuit.Weapon.CLAMPS.id, (level, p) -> {
+			Vec3 from = ChannelFx.hand(p, 1.2), end = Combat.lookEnd(p, NanoSuit.CLAMP_RANGE);
+			var held = Combat.alongBeam(p, end, 0.7);
+			if (!held.isEmpty()) end = held.getFirst().position().add(0, 0.2, 0);
+			BeamRenderer.add(from, end, 0xE0B24A, 0.08f, 6);
+			CastFxHandler.impact(level, end, 0xE0B24A, 14);
+			CastFxHandler.sound(level, p, SoundEvents.ARMOR_EQUIP_CHAIN.value(), 1.2f, 0.6f);
+			CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 0.8f, 1.6f);
+		});
+		CastFxHandler.add(NanoSuit.Weapon.SENTRIES.id, (level, p) -> {
+			var targets = Combat.inCone(p, NanoSuit.SENTRY_RANGE, NanoSuit.SENTRY_ANGLE);
+			Vec3 side = Vec3.directionFromRotation(0f, p.yBodyRot + 90f).scale(p.getScale());
+			for (int i = 0; i < NanoSuit.SENTRIES; i++) {
+				Vec3 from = p.position().add(0, p.getBbHeight() * (i < 2 ? 1 : 0.72), 0).add(side.scale((i % 2 == 0 ? 1 : -1) * (i < 2 ? 0.7 : 0.85)));
+				Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, NanoSuit.SENTRY_RANGE) : targets.get(i % targets.size()).getBoundingBox().getCenter();
+				int delay = NanoSuit.SENTRY_AIM + i * NanoSuit.SENTRY_RHYTHM;
+				BeamRenderer.later(delay, from, end, REPULSOR, 0.12f, 6);
+			}
+			DynamicLights.flash(p.getEyePosition(), 12, 18);
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.7f, 2f);
+			CastFxHandler.sound(level, p, SoundEvents.BREEZE_SHOOT, 0.9f, 1.4f);
+		});
+		CastFxHandler.add(NanoSuit.BOOST, (level, p) -> {
+			Vec3 back = p.getLookAngle().scale(-0.5), at = p.position().add(0, p.getBbHeight() * 0.6, 0).add(back);
+			for (int i = 0; i < 26; i++) level.addParticle(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.FLAME, at.x, at.y, at.z,
+					back.x * 0.8 + level.getRandom().nextGaussian() * 0.08, back.y * 0.8 + level.getRandom().nextGaussian() * 0.08, back.z * 0.8 + level.getRandom().nextGaussian() * 0.08);
+			DynamicLights.flash(at, 14, 8);
+			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.9f, 0.6f);
+		});
 		CastFxHandler.add(NanoSuit.SWITCH, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.8f, 1.9f));
 		CastFxHandler.add(NanoSuit.REPAIR, (level, p) -> {
 			for (int i = 0; i < 70; i++) grain(level, p, level.getRandom().nextDouble());

@@ -807,6 +807,19 @@ def nano_tools():
                         Box("arm", -4, 13.5, -3, 6, 2, 6, muzzle), Box("arm", -4, 10.5, -3, 6, 0.5, 6, edge)],
         "nano_hammer": [cuff, Box("arm", -2, 8, -1, 2, 7, 2, k), Box("arm", -4, 14, -4.5, 6, 6, 9, r),
                         Box("arm", -4.5, 13.5, -5.5, 7, 7, 2, s), Box("arm", -4.5, 13.5, 3.5, 7, 7, 2, s), Box("arm", -4.2, 16.5, -3, 6.5, 1, 6, edge)],
+        # Two jaws hinged on the wrist, a lamp between them.
+        "nano_clamps": [cuff, Box("arm", -2.5, 8, -2, 3, 2, 4, k), Box("arm", -2, 10, -4, 2, 2, 8, g),
+                        Box("arm", -2.5, 11, -5, 3, 5, 2, r), Box("arm", -2.5, 11, 3, 3, 5, 2, r),
+                        Box("arm", -2, 15.5, -4, 2, 2, 2, s), Box("arm", -2, 15.5, 2, 2, 2, 2, s), Box("arm", -1.5, 10.5, -0.5, 1, 1.5, 1, edge)],
+        # Four little cannons that float around the shoulders; the arm only wears the bracelet that guides them.
+        "nano_sentries": [cuff, *(b for x in (-1, 1) for up, out in ((-7, 11), (1.5, 13.5)) for b in (
+            Box("body", x * out - 1.5, up, -1, 3, 3, 6, r), Box("body", x * out - 1, up + 0.5, -4, 2, 2, 3, k),
+            Box("body", x * out - 1.5, up + 0.5, -4.8, 3, 2, 1, edge), Box("body", x * out - 2, up + 1, 1, 4, 1, 3, g)))],
+        # Out of the back: two long engines, fins, and the light inside the nozzles.
+        "nano_booster": [Box("body", -2, 1.5, 2.2, 4, 7, 2.5, k), *(b for x in (-1, 1) for b in (
+            Box("body", x * 4.5 - 2, -1, 3, 4, 9, 4, r), Box("body", x * 4.5 - 1.5, -2.5, 3.5, 3, 2, 3, g),
+            Box("body", x * 4.5 - 1.5, 8, 3.5, 3, 2.5, 3, k), Box("body", x * 4.5 - 1, 10.5, 4, 2, 0.5, 2, muzzle),
+            Box("body", x * 7 - 0.5, 2, 4, 1, 8, 4, s), Box("body", x * 4.5 - 0.5, 0, 6.5, 1, 7, 1, g)))],
     }
 
 

@@ -293,4 +293,42 @@ def draw():
         d.path(at((-5, 0), (0, -2.4), (5, 0)), .8 * s, dark, flat=True, outline=0)
     helmet(21.6, 19, .82, "#1F7A45", "#0F3D24")
     helmet(12, 20.4, 1, "#F0C24A", "#7A5716")
+    # ---- Suits: jaws, four small cannons, two engines, a fist, a cage
+    gold, dark, light = "#E8B040", "#4A5260", "#7FEFFF"
+    d = new("nano_clamps")
+    for m in (-1, 1):
+        d.path([(16 + m * 3, 6), (16 + m * 11, 11), (16 + m * 11, 20), (16 + m * 4, 26)], 5, RED, round_=1.4)
+        d.path([(16 + m * 10.6, 20), (16 + m * 3.4, 27)], 2.4, STEEL)
+    d.oval(16, 6.5, 5, 4, gold)
+    d.oval(16, 17, 2.6, 2.6, light, flat=True)
+    d = new("nano_sentries")
+    for x, y in ((8, 8), (24, 8), (8, 23), (24, 23)):
+        d.rays(x, y - 2, 3, 6, 6, 1.4, light, 0)
+        d.path([(x, y - 3), (x, y + 4)], 6.4, RED, round_=1.4)
+        d.path([(x, y - 5), (x, y - 3)], 4, dark)
+        d.oval(x, y - 5.6, 1.6, 1.2, light, flat=True)
+    d = new("nano_boost")
+    for m in (-1, 1):
+        d.poly([(16 + m * 7 - 4, 21), (16 + m * 7 + 4, 21), (16 + m * 7, 31)], "#FF9A2E", round_=1)
+        d.path([(16 + m * 7, 7), (16 + m * 7, 18)], 8, RED, round_=1.8)
+        d.path([(16 + m * 7 - 3, 21), (16 + m * 7 + 3, 21)], 3, dark)
+        d.poly([(16 + m * 11, 10), (16 + m * 15, 20), (16 + m * 11, 18)], STEEL)
+    d.path([(16, 8), (16, 16)], 4, gold)
+    d = new("iron_grip")                # a hand of metal from the side, closing on somebody
+    d.path([(2, 16), (9, 16)], 13, RED, round_=2)
+    d.path([(5, 9.6), (5, 22.4)], 2.4, gold)
+    d.oval(12.6, 16, 5.6, 7, RED, round_=2)
+    d.oval(12.6, 16, 2.2, 2.2, light, flat=True)
+    d.path([(14, 10), (22, 5), (28.4, 9.6), (27.4, 13.4)], 4.6, RED, round_=1.2)
+    d.path([(14, 22), (22, 27), (28.4, 22.4), (27.4, 18.6)], 4.6, RED, round_=1.2)
+    for x, y in ((22, 5), (22, 27), (28.2, 9.8), (28.2, 22.2)):
+        d.oval(x, y, 2.2, 2.2, gold, round_=.8)
+    d.oval(22.4, 16, 3.4, 4.4, "#5FA05A", round_=1.2)
+    d = new("veronica_cage")
+    d.poly([(3, 9), (8, 3), (24, 3), (29, 9)], RED, round_=1.4)
+    for x in (6, 12.6, 19.4, 26):
+        d.path([(x, 10), (x, 26)], 2.6, STEEL)
+    d.path([(5, 17), (27, 17)], 2, gold)
+    d.path([(4, 27.6), (28, 27.6)], 4, RED)
+    d.oval(16, 6, 2.4, 1.6, light, flat=True)
     return {name: d.image() for name, d in out.items()}

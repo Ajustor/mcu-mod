@@ -75,6 +75,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);
 		state.setData(McuRenderData.NANO_TOOL, entity instanceof Player player ? BodyAnim.tool(player, partialTick) : null);
+		state.setData(McuRenderData.NANO_BOOST, entity instanceof Player player ? BodyAnim.thrusters(player, partialTick) : 0f);
 		if (state.getData(McuRenderData.NANO_TOOL) != null) state.rightHandItemState.clear(); // the hand has become the weapon
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
 		if (profile.ironMan()) {

@@ -41,7 +41,8 @@ public final class Phase3Suits {
 	/** Infinity War: nanites kept on the chest. What the second key does depends on the weapon they make ({@link NanoSuit}). */
 	public static final SuitDefinition MARK_50 = new SuitDefinition("mark50", SuitEquipMode.NANOTECH, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
 			ActionSlot.SLOT_6, NanoSuit.SWITCH,
-			ActionSlot.SLOT_7, NanoSuit.REPAIR)));
+			ActionSlot.SLOT_7, NanoSuit.REPAIR,
+			ActionSlot.SLOT_8, NanoSuit.BOOST)));
 
 	/** Iron Man 3: "Starboost", made to leave the atmosphere. The only one but the nanites that is airtight. */
 	public static final SuitDefinition MARK_39 = new SuitDefinition("mark39", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(

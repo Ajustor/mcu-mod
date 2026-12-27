@@ -44,6 +44,11 @@ final class NanoScenes extends HeroScenes {
 		command("gamemode survival @a");
 		command("time set noon");
 		String only = System.getenv("MCU_PART");
+		if (only == null || only.isEmpty() || only.equals("more")) more();
+		if ("more".equals(only)) {
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		if (only == null || only.isEmpty() || only.equals("parts")) parts();
 		if ("parts".equals(only)) {
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -89,6 +94,8 @@ final class NanoScenes extends HeroScenes {
 		command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
 		weapon("hammer", 5, -5, 9);
 		command("item replace entity @a weapon.mainhand with minecraft:air");
+		tap(InputConstants.KEY_N, 4);
+		tap(InputConstants.KEY_N, 4);
 		tap(InputConstants.KEY_N, 8);
 		check("and back to the blade", test(p -> NanoSuit.Weapon.of(p) == NanoSuit.Weapon.BLADE));
 		clearTargets();
@@ -177,6 +184,82 @@ final class NanoScenes extends HeroScenes {
 		tap(InputConstants.KEY_B, 45);
 		check("no housing: it stays on", wears(Phase3Suits.MARK_50) && test(NanoSuit::armed));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** Clamps, floating cannons, thrusters. */
+	private void more() {
+		prepare(null);
+		command("tp @a 60.5 " + (int) Math.round(playerY()) + " -1.5 180 5");
+		ctx.waitTicks(30);
+		refill();
+		tap(InputConstants.KEY_B, 40);
+		check("dressed", wears(Phase3Suits.MARK_50));
+		double y = playerY();
+		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.CLAMPS.ordinal()));
+		weaponOut("clamps", y, "minecraft:zombie 60.5 " + y + " -8.5 {Silent:1b,Tags:[\"foe\"],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+		double at = foe().getZ();
+		ctx.waitTicks(40);
+		check("held by the feet (" + at + " to " + foe().getZ() + ")", Math.abs(foe().getZ() - at) < 0.3 && restraints() == 1);
+		look(CameraType.FIRST_PERSON, 15);
+		ctx.waitTicks(3);
+		shot("53_clamped");
+		ctx.waitTicks(80);
+		double after = foe().getZ();
+		check("then free again (" + after + ")", restraints() == 0 && Math.abs(after - at) > 0.5);
+		command("kill @e[tag=foe]");
+		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.SENTRIES.ordinal()));
+		command("tp @a 60.5 " + y + " -1.5 180 5");
+		for (int x = 59; x <= 62; x++) command("summon minecraft:iron_golem " + (x * 3 - 120.5) + " " + y + " -12 {NoAI:1b,Tags:[\"foe\"]}");
+		weaponOut("sentries", y, null);
+		ctx.waitTicks(20);
+		int hurt = sp.getServer().computeOnServer(s -> (int) s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> e.getHealth() < e.getMaxHealth()).stream().count());
+		check("each cannon has its own target (" + hurt + ")", hurt >= 2);
+		command("kill @e[tag=foe]");
+		command("tp @a 60.5 " + y + " -1.5 180 0");
+		command("summon minecraft:zombie 60.5 " + y + " -5.5 {NoAI:1b,Silent:1b,Tags:[\"foe\"],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+		look(CameraType.THIRD_PERSON_BACK, 0);
+		refill();
+		ctx.waitTicks(20);
+		float before = foe().getHealth();
+		tap(InputConstants.KEY_J, 5);
+		shot("55_thrusters");
+		ctx.waitTicks(15);
+		double z = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getZ());
+		check("thrown ahead (" + z + ")", z < -7);
+		check("and through what was there (" + before + " to " + foe().getHealth() + ")", foe().getHealth() < before);
+		command("kill @e[tag=foe]");
+		command("tp @a 60.5 " + (y + 20) + " -1.5 180 0");
+		server(p -> {
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.waitTicks(16);
+		shot("55_fast_flight");
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+	}
+
+	private void weaponOut(String name, double y, String foe) {
+		if (foe != null) command("summon " + foe);
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
+		refill();
+		look(CameraType.THIRD_PERSON_FRONT, 5);
+		ctx.waitTicks(6);
+		tap(InputConstants.KEY_G, 8);
+		shot("53_" + name);
+	}
+
+	private net.minecraft.world.entity.LivingEntity foe() {
+		return sp.getServer().computeOnServer(s -> {
+			for (var e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.LivingEntity foe && e.entityTags().contains("foe")) return foe;
+			return null;
+		});
+	}
+
+	private int restraints() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.RESTRAINT, e -> true).size());
 	}
 
 	/** Ready with a full housing, over that suit or over nothing. */

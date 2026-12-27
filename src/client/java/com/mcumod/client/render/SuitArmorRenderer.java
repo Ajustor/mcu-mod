@@ -63,7 +63,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private final Map<EquipmentSlot, OpenSuitModel> opened = new EnumMap<>(EquipmentSlot.class);
 	private final OpenSuitModel lining;
 	/** Made of nanites: dissolves instead of closing piece by piece, and its arm changes. */
-	private final Nano nano;
+	private static final ModelLayerLocation BOOSTER = new ModelLayerLocation(McuMod.id("suit_nano_booster"), "body");
+	private final Nano nano, boosterLook;
+	private final HumanoidModel<HumanoidRenderState> booster;
 	private final Map<NanoSuit.Weapon, HumanoidModel<HumanoidRenderState>> tools = new EnumMap<>(NanoSuit.Weapon.class);
 	private final Map<NanoSuit.Weapon, Nano> toolLooks = new EnumMap<>(NanoSuit.Weapon.class);
 	/** Ordinary armour under the nanites, one model for each set of limbs left to see; null for the other suits. */
@@ -94,8 +96,12 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				tools.put(weapon, new HumanoidModel<>(context.bakeLayer(toolLayer(weapon))));
 				toolLooks.put(weapon, Nano.of(weapon.id.path()));
 			}
+			booster = new HumanoidModel<>(context.bakeLayer(BOOSTER));
+			boosterLook = Nano.of("nano_booster");
 		} else {
 			nano = null;
+			booster = null;
+			boosterLook = null;
 			plain = null;
 			plainLayers = null;
 		}
@@ -128,6 +134,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
 			for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) ModelLayerRegistry.registerModelLayer(toolLayer(weapon), () -> SuitModelLoader.loadTool(weapon.id.path()));
+			ModelLayerRegistry.registerModelLayer(BOOSTER, () -> SuitModelLoader.loadTool("nano_booster"));
 		}
 		ArmorRenderer.register(context -> new SuitArmorRenderer(suit, context),
 				Phase1Items.SUITS.get(suit.id()).values().toArray(ItemLike[]::new));
@@ -428,6 +435,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		float[] all = state.getData(McuRenderData.NANO);
 		BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? state.getData(McuRenderData.NANO_TOOL) : null;
 		if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
+		float thrust = slot == EquipmentSlot.CHEST ? state.getDataOrDefault(McuRenderData.NANO_BOOST, 0f) : 0f;
+		if (thrust > 0f) flow(boosterLook, booster, thrust, pose, collector, state, light, wearer);
 		EnumMap<SuitPart, Float> covered = new EnumMap<>(SuitPart.class);
 		for (SuitPart part : SuitPart.values()) {
 			if (ArmorGantryBlockEntity.slotOf(part.piece()) == slot) covered.put(part, !SuitParts.of(stack).contains(part) ? 0f : all == null ? 1f : all[part.ordinal()]);

@@ -43,6 +43,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<float[]> NANO = RenderStateDataKey.create(() -> "mcu:nano");
 	/** What its right arm has become, and how far. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
+	/** How far the thrusters on the back of the Mark 50 are out. */
+	public static final RenderStateDataKey<Float> NANO_BOOST = RenderStateDataKey.create(() -> "mcu:nano_boost");
 	/** Held in webs. */
 	public static final RenderStateDataKey<Boolean> WEBBED = RenderStateDataKey.create(() -> "mcu:webbed");
 	/** Which arc reactor, from 0. */

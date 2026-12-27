@@ -26,6 +26,9 @@ public final class Phase2Entities {
 	public static final EntityType<Synthezoid> SYNTHEZOID = register("synthezoid",
 			EntityType.Builder.of(Synthezoid::new, MobCategory.MISC).sized(0.6f, 1.9f).eyeHeight(1.65f).clientTrackingRange(8).updateInterval(2).fireImmune());
 
+	public static final EntityType<Restraint> RESTRAINT = register("restraint",
+			EntityType.Builder.<Restraint>of(Restraint::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).fireImmune().noSave());
+
 	private Phase2Entities() {
 	}
 

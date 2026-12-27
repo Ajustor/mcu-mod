@@ -119,6 +119,14 @@ public final class Phase2Fx {
 			CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 1f, 0.6f);
 			CastFxHandler.sound(level, p, SoundEvents.ANVIL_LAND, 0.35f, 0.8f);
 		});
+		CastFxHandler.add(Hulkbuster.CAGE, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.9f, 0.7f));
+		ChannelFx.add(Hulkbuster.GRIP, (level, p, tick) -> {
+			if (tick == 1) CastFxHandler.sound(level, p, SoundEvents.PISTON_CONTRACT, 1.2f, 0.5f);
+			if (tick % Hulkbuster.SQUEEZE != 0) return;
+			Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(2.8));
+			for (int i = 0; i < 8; i++) level.addParticle(ParticleTypes.CRIT, at.x, at.y, at.z, level.getRandom().nextGaussian() * 0.4, 0.2, level.getRandom().nextGaussian() * 0.4);
+			CastFxHandler.sound(level, p, SoundEvents.IRON_GOLEM_HURT, 0.5f, 0.6f);
+		});
 		CastFxHandler.add(SuitCall.ID, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.7f));
 	}
 

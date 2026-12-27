@@ -1,11 +1,18 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase2.entity.Restraint;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityContext;
-import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.PlayerAbility;
-import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -31,7 +38,15 @@ import net.minecraft.world.item.component.SwingAnimation;
 public final class Hulkbuster {
 
 	public static final AbilityId JACKHAMMER = AbilityId.mcu("jackhammer");
-	public static final double REACH = 6;
+	public static final AbilityId GRIP = AbilityId.mcu("iron_grip");
+	public static final AbilityId CAGE = AbilityId.mcu("veronica_cage");
+	public static final double REACH = 6, CAGE_RANGE = 32;
+	/** Ticks the hand stays closed, and the time between two squeezes. */
+	public static final int GRIP_TICKS = 70, SQUEEZE = 10;
+	private static final int CAGED = 240;
+	private static final double THROW = 1.8;
+	/** Who is in whose hand. Server only. */
+	private static final Map<UUID, LivingEntity> GRIPPED = new HashMap<>();
 	/** Ticks between two blows. */
 	public static final int RHYTHM = 5;
 	/** Ten blows on someone with their back to a wall take about half their hearts, like a full salvo of missiles. */
@@ -65,19 +80,98 @@ public final class Hulkbuster {
 		HeroStats.set(player, Attributes.ENTITY_INTERACTION_RANGE, FRAME, on, 1.5, Operation.ADD_VALUE);
 	}
 
-	/** Held: one blow after another, each hand in turn. */
-	static final class Jackhammer extends PlayerAbility.Channeled {
-		Jackhammer() {
-			super(JACKHAMMER, IronManAbilities.PATH, cost(60f, 6f, 120), cost(4f, 0.8f, 0), 0);
-		}
+	private static boolean worn(Player player) {
+		return HeroPowers.has(player, IronManAbilities.PATH) && wearsAll(player, Phase2Suits.HULKBUSTER);
+	}
 
-		private static AbilityCost cost(float energy, float heat, int cooldown) {
-			return new AbilityCost(ResourceType.ARC_ENERGY, energy, heat, cooldown);
+	static void register(AbilityRegistry registry) {
+		registry.register(new Jackhammer());
+		registry.register(new Grip());
+		registry.register(new Cage());
+	}
+
+	/** Held: the hand closes on somebody, lifts and squeezes them. Let go, it throws them that way. */
+	private static final class Grip extends PlayerAbility.Channeled {
+		Grip() {
+			super(GRIP, IronManAbilities.PATH, SuitWeapons.arc(70f, 8f, 160), SuitWeapons.arc(2f, 0.3f, 0), 0, GRIP_TICKS);
 		}
 
 		@Override
 		protected boolean canUse(Player player) {
-			return HeroPowers.has(player, IronManAbilities.PATH) && wearsAll(player, Phase2Suits.HULKBUSTER);
+			return worn(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			LivingEntity caught = Combat.inCone(player, REACH, 30).stream().filter(e -> e.getBbWidth() <= 3 && !e.isPassenger())
+					.min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+			if (caught == null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.no_target"));
+				return false;
+			}
+			GRIPPED.put(player.getUUID(), caught);
+			return true;
+		}
+
+		@Override
+		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
+			LivingEntity caught = GRIPPED.get(player.getUUID());
+			if (caught == null || !caught.isAlive() || caught.level() != level || caught.distanceTo(player) > REACH * 1.6 || !worn(player)) return false;
+			Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(2.2 + caught.getBbWidth() / 2)).add(0, -0.6 * caught.getBbHeight(), 0);
+			Vec3 pull = hand.subtract(caught.position()).scale(0.5);
+			push(caught, pull.length() > 1.4 ? pull.normalize().scale(1.4) : pull);
+			caught.resetFallDistance();
+			if (tick % SQUEEZE == 0) Combat.burn(caught, level, player.damageSources().playerAttack(player), SuitWeapons.damage(player, caught, 5f, 0.3f));
+			return true;
+		}
+
+		@Override
+		public void channelEnd(AbilityContext ctx, int elapsed) {
+			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
+			LivingEntity caught = player == null ? null : GRIPPED.remove(player.getUUID());
+			if (caught == null || !caught.isAlive() || caught.level() != player.level() || caught.distanceTo(player) > REACH * 1.6) return;
+			push(caught, player.getLookAngle().scale(THROW).add(0, 0.3, 0));
+			Combat.burn(caught, player.level(), player.damageSources().playerAttack(player), SuitWeapons.damage(player, caught, 8f, 0.4f));
+		}
+
+		private static void push(LivingEntity target, Vec3 motion) {
+			target.setDeltaMovement(motion);
+			target.syncVelocity = true;
+		}
+	}
+
+	/** Veronica drops a cell around whoever one looks at. Its prisoner beats against it, and gets out in the end. */
+	private static final class Cage extends PlayerAbility {
+		Cage() {
+			super(CAGE, IronManAbilities.PATH, SuitWeapons.arc(160f, 0f, 500));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return worn(player);
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			LivingEntity target = Restraint.aimed(player, CAGE_RANGE);
+			if (target == null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.no_target"));
+				return false;
+			}
+			Restraint.hold(level, target, true, CAGED);
+			return true;
+		}
+	}
+
+	/** Held: one blow after another, each hand in turn. */
+	static final class Jackhammer extends PlayerAbility.Channeled {
+		Jackhammer() {
+			super(JACKHAMMER, IronManAbilities.PATH, SuitWeapons.arc(60f, 6f, 120), SuitWeapons.arc(4f, 0.8f, 0), 0);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return worn(player);
 		}
 
 		@Override

@@ -1306,6 +1306,55 @@ final class Phase2Scenes extends HeroScenes {
 		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).stream().map(g -> g.getHealth()).findFirst().orElse(0f));
 	}
 
+	/** The hand that closes on somebody, and the cell Veronica drops. */
+	private void gripAndCage() {
+		String zombie = "summon minecraft:zombie 60.5 " + y + " %s {Silent:1b,Tags:[\"foe\"],attributes:[{id:\"minecraft:max_health\",base:200}],Health:200f,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		refill();
+		command(String.format(zombie, "-4.5"));
+		ctx.waitTicks(5);
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(25);
+		shot("38h1_grip");
+		double lifted = foe().getY() - y, hp = foe().getHealth();
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(3);
+		check("lifted (" + lifted + ") and crushed (" + hp + ")", lifted > 0.5 && hp < 200);
+		ctx.waitTicks(25);
+		shot("38h2_thrown");
+		check("then thrown away (" + foe().getZ() + ")", foe().getZ() < -9);
+		command("kill @e[tag=foe]");
+		view(CameraType.FIRST_PERSON, 180, 6);
+		command(String.format(zombie, "-10.5"));
+		refill();
+		ctx.waitTicks(4);
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_N, 6);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		shot("38h3_cage_falls");
+		ctx.waitTicks(20);
+		double z = foe().getZ();
+		shot("38h4_caged");
+		ctx.waitTicks(30);
+		check("the cage holds it (" + z + " to " + foe().getZ() + ")", count(Phase2Entities.RESTRAINT) == 1 && Math.abs(foe().getZ() - z) < 1.1);
+		float before = foe().getHealth();
+		refill();
+		tap(InputConstants.KEY_R, 6);
+		check("one shoots between the bars", foe().getHealth() < before);
+		ctx.waitTicks(60);
+		check("a mighty one gets out sooner", count(Phase2Entities.RESTRAINT) == 0);
+		command("kill @e[tag=foe]");
+		ctx.waitTicks(5);
+	}
+
+	private net.minecraft.world.entity.LivingEntity foe() {
+		return sp.getServer().computeOnServer(s -> {
+			for (var e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.LivingEntity foe && e.entityTags().contains("foe")) return foe;
+			return null;
+		});
+	}
+
 	/** Suitcase and pod, with the player's own keys: every piece must come and go with its wear. */
 	void carriers() {
 		start();
@@ -1508,6 +1557,7 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		check("the fists wreck an iron golem (100 -> " + left + ")", left < 60);
 		command("kill @e[tag=foe]");
+		gripAndCage();
 		refill();
 		ctx.waitTicks(20);
 		String ground = onGround();

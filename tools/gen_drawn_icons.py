@@ -34,7 +34,8 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
           "hammer_flight": "thor", "mjolnir_throw": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",
-          "astral_form": "mystic", "illusion": "loki"}
+          "astral_form": "mystic", "illusion": "loki",
+          **{name: "iron" for name in ("nano_clamps", "nano_sentries", "nano_boost", "iron_grip", "veronica_cage")}}
 
 
 def span(lit):

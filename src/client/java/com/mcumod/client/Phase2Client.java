@@ -52,6 +52,7 @@ final class Phase2Client {
 		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
 		com.mcumod.client.render.SynthezoidRenderer.register();
 		EntityRendererRegistry.register(Phase2Entities.SUIT_CARRIER, SuitCarrierRenderer::new);
+		EntityRendererRegistry.register(Phase2Entities.RESTRAINT, com.mcumod.client.render.RestraintRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.SUIT_SENTRY, SuitSentryRenderer::new);
 		SuitArmorRenderer.registerLining();
 		com.mcumod.client.anim.SuitStep.register();

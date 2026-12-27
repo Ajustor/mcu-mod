@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.phases.phase1.ability.Phase1Abilities;
+import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityCombo;
 import com.mcumod.core.abilities.AbilityId;
@@ -49,7 +51,7 @@ public final class Phase2Abilities {
 		SynthAbilities.register(registry);
 		registry.register(new Astral.Form());
 		registry.register(new SuitCall());
-		registry.register(new Hulkbuster.Jackhammer());
+		Hulkbuster.register(registry);
 		Phase2SuitWeapons.register(registry);
 
 		// The mandala is held for a while before the bolt: its window is longer.
@@ -75,6 +77,9 @@ public final class Phase2Abilities {
 			return null;
 		});
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
+		// Both come from Veronica, on one key: a module for its wearer, a cage for the others.
+		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6 && player.isShiftKeyDown()
+				&& Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) ? Hulkbuster.CAGE : null);
 		// The sling ring in hand turns the main keys into spells, whatever else the player is.
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> holds(player, Phase2Items.SLING_RING) ? spell(player, slot) : null);
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> {

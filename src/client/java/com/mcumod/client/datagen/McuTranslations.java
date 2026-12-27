@@ -382,7 +382,10 @@ final class McuTranslations {
 		skill("nano_shield", "Nanite Shield", "Bouclier de nanites", "Hold: stops every blow from the front, each costs nanites", "Maintenir : arrête tous les coups de face, chacun coûte des nanites");
 		skill("nano_cannon", "Nanite Cannon", "Canon de nanites", "One heavy shot that goes through a whole line", "Un tir puissant qui traverse toute une ligne");
 		skill("nano_hammer", "Nanite Hammer", "Marteau de nanites", "Hits the ground and sends everything around flying", "Frappe le sol et projette tout autour");
-		skill("nano_switch", "Change Weapon", "Changer d'arme", "Blade, shield, cannon, hammer. Crouch for the one before", "Lame, bouclier, canon, marteau. S'accroupir pour revenir à la précédente");
+		skill("nano_switch", "Change Weapon", "Changer d'arme", "Blade, shield, cannon, hammer, clamps, sentries. Crouch for the one before", "Lame, bouclier, canon, marteau, pinces, canons flottants. S'accroupir pour revenir à la précédente");
+		skill("nano_clamps", "Nanite Clamps", "Pinces de nanites", "Pin whoever is in front to the ground by the feet", "Clouent au sol, par les pieds, celui qui est devant vous");
+		skill("nano_sentries", "Floating Cannons", "Canons flottants", "Four cannons leave the shoulders and fire on up to four enemies", "Quatre canons quittent les épaules et tirent sur quatre ennemis au plus");
+		skill("nano_boost", "Back Thrusters", "Propulseurs dorsaux", "A burst straight ahead that throws aside whoever is in the way", "Une poussée droit devant qui renverse tout sur son passage");
 		skill("nano_repair", "Nanite Repair", "Réparation", "Mends the whole suit and heals you", "Répare toute l'armure et vous soigne");
 		add("message.mcu.nano_reactor", "This suit needs the nanotech arc reactor", "Cette armure a besoin du réacteur Arc nanotechnologique");
 		add("message.mcu.nothing_to_repair", "Nothing to repair", "Rien à réparer");
@@ -392,6 +395,9 @@ final class McuTranslations {
 		add("message.mcu.no_target", "Nobody in sight", "Personne en vue");
 		item("veronica_beacon", "Veronica Beacon", "Balise Veronica");
 		skill("jackhammer", "Jackhammer", "Marteau-piqueur", "Hold: the Hulkbuster pounds whatever is in front of it", "Maintenir : la Hulkbuster martèle tout ce qui est devant elle");
+		skill("iron_grip", "Iron Grip", "Poigne de fer", "Hold: grabs an enemy and crushes them, release to throw them", "Maintenir : attrape un ennemi et le broie, relâcher pour le lancer");
+		skill("veronica_cage", "Veronica's Cage", "Cage de Veronica", "Crouching: a cage falls from the sky around whoever you look at", "Accroupi : une cage tombe du ciel autour de celui que vous regardez");
+		add("entity.mcu.restraint", "Cage", "Cage");
 		skill("shoulder_munitions", "Shoulder Munitions", "Munitions d'épaule", "Hits up to twelve targets at once", "Touche jusqu'à douze cibles à la fois");
 		skill("bunker_buster", "Bunker Buster", "Missile antibunker", "Goes through walls before it explodes", "Traverse les murs avant d'exploser");
 		skill("infrared_scan", "Infrared Scanner", "Scanner infrarouge", "Shows living things through walls for ten seconds", "Montre les êtres vivants à travers les murs pendant dix secondes");

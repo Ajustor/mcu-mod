@@ -118,7 +118,7 @@ final class SuitModelLoader {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 		part(root, none, "head", "head", PartPose.ZERO, false).addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-		part(root, none, "body", "body", PartPose.ZERO, false);
+		part(root, parts, "body", "body", PartPose.ZERO, false);
 		part(root, parts, "arm", "right_arm", PartPose.offset(-5f, 2f, 0f), false);
 		part(root, none, "arm", "left_arm", PartPose.offset(5f, 2f, 0f), true);
 		part(root, none, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), false);

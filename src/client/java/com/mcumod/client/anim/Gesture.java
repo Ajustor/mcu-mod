@@ -197,6 +197,10 @@ public enum Gesture {
 		put(GUARD, NanoSuit.Weapon.SHIELD.id);
 		put(POINT, NanoSuit.Weapon.CANNON.id);
 		put(SMASH, NanoSuit.Weapon.HAMMER.id);
+		put(POINT, NanoSuit.Weapon.CLAMPS.id);
+		put(BRACE, NanoSuit.Weapon.SENTRIES.id, NanoSuit.BOOST);
+		put(LIFTING, com.mcumod.phases.phase2.ability.Hulkbuster.GRIP);
+		put(CALL, com.mcumod.phases.phase2.ability.Hulkbuster.CAGE);
 		put(CALL, NanoSuit.SWITCH);
 		put(CHEST, NanoSuit.REPAIR);
 		put(POINT, SpiderAbilities.SHOT);
