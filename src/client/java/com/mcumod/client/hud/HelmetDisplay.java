@@ -227,6 +227,7 @@ final class HelmetDisplay {
 	/** Four corners that close in on it, and a line to what is known of it. */
 	private void target(LivingEntity who, float locked) {
 		AABB box = who.getBoundingBox().move(who.getPosition(partial).subtract(who.position()));
+		box = box.setMaxY(box.maxY + 0.09 * box.getYsize()); // heads stand out of it
 		double left = width, top = height, right = 0, bottom = 0;
 		for (int i = 0; i < 8; i++) {
 			Vec3 on = screen(new Vec3((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ));
@@ -314,6 +315,14 @@ final class HelmetDisplay {
 	private void line(float x0, float y0, float x1, float y1, int colour) {
 		int thick = pixels >= 3 ? 2 : 1;
 		float long_ = Mth.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) * pixels;
+		if (x0 == x1 || y0 == y1) { // corners meet to the pixel
+			g.pose().pushMatrix();
+			g.pose().scale(1f / pixels);
+			int half = thick / 2, l = Math.round(Math.min(x0, x1) * pixels) - half, t = Math.round(Math.min(y0, y1) * pixels) - half;
+			g.fill(l, t, Math.round(Math.max(x0, x1) * pixels) - half + thick, Math.round(Math.max(y0, y1) * pixels) - half + thick, colour);
+			g.pose().popMatrix();
+			return;
+		}
 		g.pose().pushMatrix();
 		g.pose().translate(Math.round(x0 * pixels) / (float) pixels, Math.round(y0 * pixels) / (float) pixels);
 		g.pose().rotate((float) Math.atan2(y1 - y0, x1 - x0));
