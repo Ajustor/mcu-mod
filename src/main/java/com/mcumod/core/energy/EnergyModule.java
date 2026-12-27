@@ -25,7 +25,9 @@ public final class EnergyModule {
 
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(EnergyRipplePayload.TYPE, EnergyRipplePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DomeGroundPayload.TYPE, DomeGroundPayload.CODEC);
 		EnergyShields.register();
 		EnergyDomes.register();
+		DomeGrounds.register();
 	}
 }

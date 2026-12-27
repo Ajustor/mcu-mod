@@ -1,34 +1,50 @@
 package com.mcumod.client.render.energy;
 
 import com.mcumod.client.render.portal.LivePortals;
+import com.mcumod.client.render.portal.SodiumBridge;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * What a dome hides from those who are outside. Nothing is taken out of the world: the pieces of terrain above and around the place are
- * simply not drawn, {@link DomeMirage} is drawn instead, and creatures and block entities within are skipped. Stepping through changes
- * nothing but that, so that the city is there at once.
+ * simply not drawn, {@link DomeMirage} or {@link DomeClearing} is drawn instead, and creatures and block entities within are skipped.
+ * Stepping through changes nothing but that, so that the city is there at once.
  */
 public final class DomeVeil {
 
-	/** What a dome hides: columns of terrain, from a height up. */
-	private record Hidden(LongSet columns, int from) {
+	/** What a dome hides: columns of terrain, from a height up; or pieces of it. */
+	private record Hidden(LongSet columns, int from, LongSet pieces) {
+
+		private boolean holds(int x, int y, int z) {
+			return pieces.contains(SectionPos.asLong(x, y, z)) || y >= from && columns.contains(ChunkPos.pack(x, z));
+		}
 	}
 
+	/** Just before one walks out, what is behind the dome is already looked for. */
+	private static final double SOON = -5;
+	/** How far above a dome the smoke of a fire under it may have risen. */
+	private static final double SMOKE = 24;
+
 	private static final Map<EnergyDome, Hidden> KNOWN = new HashMap<>();
+	private static final Map<ClearLand.Land, Hidden> WHOLE = new java.util.WeakHashMap<>();
 	private static List<EnergyDome> last = List.of();
 	private static Object level;
 	/** Of the terrain, for the frame that is being drawn. */
 	private static List<Hidden> now = List.of();
 	private static int version;
+	/** Pieces of terrain one sees through, whatever stands in them. Asked from other threads: never changed, only replaced. */
+	private static volatile LongSet open = LongSets.EMPTY_SET;
+	private static List<LongSet> opened = List.of();
 
 	private DomeVeil() {
 	}
@@ -76,13 +92,39 @@ public final class DomeVeil {
 				level = mc.level;
 			}
 			found = new java.util.ArrayList<>();
-			for (EnergyDome dome : domes) if (veils(dome, eye, time)) found.add(KNOWN.computeIfAbsent(dome, d -> new Hidden(columns(d), lowest(d))));
+			for (EnergyDome dome : domes) if (!dome.whole() && veils(dome, eye, time)) found.add(KNOWN.computeIfAbsent(dome, d -> new Hidden(columns(d), lowest(d), LongSets.EMPTY_SET)));
+			for (EnergyDome dome : domes) if (dome.whole() && veils(dome, eye, time)) {
+				ClearLand.Land land = ClearLand.of(mc.level, dome.source());
+				if (land != null) found.add(WHOLE.computeIfAbsent(land, l -> new Hidden(LongSets.EMPTY_SET, 0, l.hidden())));
+			}
 		}
+		if (!LivePortals.isDrawing()) lookThrough(mc, domes);
 		if (!found.equals(now)) {
 			now = found;
 			version++;
 		}
 		return !now.isEmpty();
+	}
+
+	/** The game does not draw what it believes to be behind something: a piece that is not drawn hides nothing. */
+	private static void lookThrough(Minecraft mc, List<EnergyDome> domes) {
+		List<LongSet> clear = new java.util.ArrayList<>();
+		for (EnergyDome dome : domes) if (dome.whole() && dome.veils(time(mc)) && dome.sphere().beyond(mc.gameRenderer.mainCamera().position()) > SOON) {
+			ClearLand.Land land = ClearLand.of(mc.level, dome.source());
+			if (land != null) clear.add(land.open());
+		}
+		if (clear.equals(opened)) return;
+		opened = clear;
+		LongOpenHashSet all = new LongOpenHashSet();
+		clear.forEach(all::addAll);
+		open = all;
+		mc.levelRenderer.sectionOcclusionGraph().invalidate();
+		SodiumBridge.lookAgain(mc.levelRenderer);
+	}
+
+	/** In sections, from any thread: whether what is behind that piece of terrain is seen, even if it is full of blocks. */
+	public static boolean seesThrough(long section) {
+		return open.contains(section);
 	}
 
 	/** Changes whenever other pieces of terrain are hidden. */
@@ -92,7 +134,7 @@ public final class DomeVeil {
 
 	/** In sections. */
 	public static boolean hidesSection(int x, int y, int z) {
-		for (Hidden hidden : now) if (y >= hidden.from && hidden.columns.contains(ChunkPos.pack(x, z))) return true;
+		for (Hidden hidden : now) if (hidden.holds(x, y, z)) return true;
 		return false;
 	}
 
@@ -103,7 +145,32 @@ public final class DomeVeil {
 		if (domes.isEmpty()) return false;
 		Vec3 eye = mc.gameRenderer.mainCamera().position(), at = new Vec3(x, y, z);
 		double time = time(mc);
-		for (EnergyDome dome : domes) if (dome.sphere().holds(at) && y > dome.ground() - 12 && veils(dome, eye, time)) return true;
+		for (EnergyDome dome : domes) if (dome.sphere().holds(at) && covers(mc, dome, at) && veils(dome, eye, time)) return true;
 		return false;
+	}
+
+	/** Of a particle, when other places have just been hidden: whether it came from one of them. Smoke rises, and stays long. */
+	public static boolean isLeftOver(double x, double y, double z) {
+		Minecraft mc = Minecraft.getInstance();
+		List<EnergyDome> domes = domes(mc);
+		if (domes.isEmpty()) return false;
+		Vec3 eye = mc.gameRenderer.mainCamera().position();
+		double time = time(mc);
+		for (EnergyDome dome : domes) if (dome.whole() && y < dome.centre().y + dome.radius() + SMOKE && veils(dome, eye, time)) {
+			ClearLand.Land land = ClearLand.of(mc.level, dome.source());
+			if (land == null) continue;
+			int column = land.ground().at((int) Math.floor(x), (int) Math.floor(z));
+			if (land.ground().changes(column) && y >= land.ground().lowest(column)) return true;
+		}
+		return false;
+	}
+
+	/** What is in the ground below, or in a hill that is still seen, is not hidden. */
+	private static boolean covers(Minecraft mc, EnergyDome dome, Vec3 at) {
+		if (!dome.whole()) return at.y > dome.ground() - 12;
+		ClearLand.Land land = ClearLand.of(mc.level, dome.source());
+		if (land == null) return false;
+		int column = land.ground().at((int) Math.floor(at.x), (int) Math.floor(at.z));
+		return land.ground().changes(column) && at.y >= land.ground().lowest(column) && at.y <= land.ground().highest(column) + 1;
 	}
 }

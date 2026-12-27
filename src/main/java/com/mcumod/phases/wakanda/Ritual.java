@@ -154,6 +154,12 @@ public final class Ritual {
 		return true;
 	}
 
+	/** Whether that player ever won it. */
+	public static boolean hasWon(ServerPlayer player) {
+		Record record = player.getAttached(RECORD);
+		return record != null && record.wins() > 0;
+	}
+
 	/** Whoever beat the one meets the other next. */
 	private static boolean kingsTurn(ServerPlayer player) {
 		Record record = player.getAttached(RECORD);
@@ -267,6 +273,7 @@ public final class Ritual {
 		player.setAttached(RECORD, new Record(before.wins() + 1, prize ? now + PRIZE : before.next()));
 		tell(duel.level, duel.middle, Component.translatable("message.mcu.challenge_won", player.getDisplayName()));
 		Stories.hear(player, duel.other.getDisplayName(), prize ? "message.mcu.wakanda.challenge.won" : "message.mcu.wakanda.challenge.won_again");
+		if (before.wins() == 0) Stories.hear(player, duel.other.getDisplayName(), "message.mcu.wakanda.challenge.king");
 		Vec3 at = player.position();
 		duel.level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 1, at.z, 40, 0.4, 0.8, 0.4, 0.3);
 		duel.level.playSound(null, at.x, at.y, at.z, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);

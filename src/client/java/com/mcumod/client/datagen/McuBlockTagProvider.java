@@ -8,6 +8,7 @@ import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.wakanda.block.WakandaBlocks;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.village.McuVillagers;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -18,6 +19,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 
@@ -46,7 +48,23 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(InvasionBlocks.PORTAL_DEVICE));
 		for (Block block : WakandaBlocks.all()) builder(block == WakandaBlocks.THATCH ? BlockTags.MINEABLE_WITH_HOE : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.STAIRS).add(key(WakandaBlocks.STAIRS));
+		// Whoever may take it digs it out; nothing else moves or eats it.
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(BaseDomes.GENERATOR));
+		builder(BlockTags.WITHER_IMMUNE).add(key(BaseDomes.GENERATOR));
+		builder(BlockTags.DRAGON_IMMUNE).add(key(BaseDomes.GENERATOR));
+		builder(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags.RELOCATION_NOT_SUPPORTED).add(key(BaseDomes.GENERATOR));
+		naturalGround();
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
+	}
+
+	/** What the land is made of: a dome over a base carries it inwards, and looks through all the rest. */
+	private void naturalGround() {
+		var ground = builder(com.mcumod.core.energy.GroundSurvey.NATURAL);
+		for (var tag : java.util.List.of(BlockTags.DIRT, BlockTags.GRASS_BLOCKS, BlockTags.MUD, BlockTags.MOSS_BLOCKS, BlockTags.SAND, BlockTags.BADLANDS_TERRACOTTA, BlockTags.BASE_STONE_OVERWORLD,
+				BlockTags.BASE_STONE_NETHER, BlockTags.NYLIUM, BlockTags.ORES, BlockTags.ICE)) ground.addOptionalTag(tag);
+		for (Block block : new Block[] {Blocks.PODZOL, Blocks.MYCELIUM, Blocks.GRAVEL, Blocks.SUSPICIOUS_GRAVEL, Blocks.CLAY, Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.SNOW_BLOCK, Blocks.POWDER_SNOW,
+				Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK, Blocks.SULFUR, Blocks.CINNABAR, Blocks.SMOOTH_BASALT, Blocks.SOUL_SAND, Blocks.SOUL_SOIL, Blocks.MAGMA_BLOCK, Blocks.OBSIDIAN, Blocks.END_STONE, Blocks.SCULK,
+				Blocks.INFESTED_STONE, Blocks.INFESTED_DEEPSLATE, Blocks.BEDROCK, VormirBlocks.ROCK, VormirBlocks.SAND, SpaceBlocks.ROCK, SpaceBlocks.CRUST}) ground.add(key(block));
 	}
 
 	private static ResourceKey<Block> key(Block block) {

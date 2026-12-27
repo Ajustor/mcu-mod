@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param source  what feeds it; there is one dome for one source
  * @param centre  of the sphere it is a part of
- * @param core    how far from the middle, on the ground, things are hidden; 0 when it hides nothing
+ * @param core    how far from the middle, on the ground, things are hidden; 0 when it hides nothing, {@code radius} when it hides all it covers
  * @param colour  of its light
  * @param powered whether its source feeds it
  * @param since   when that last changed
@@ -76,6 +76,11 @@ public record EnergyDome(BlockPos source, Vec3 centre, float radius, float core,
 	public double turned(double now) {
 		long broke = reserve.turned(rules, (long) now);
 		return now - Math.max(since, broke < 0 ? Long.MIN_VALUE : broke);
+	}
+
+	/** Whether it hides all it covers, and shows what is behind ({@link DomeGround}); otherwise only a place in its middle. */
+	public boolean whole() {
+		return core >= radius;
 	}
 
 	/** Whether what is under it cannot be seen from outside. */

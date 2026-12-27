@@ -92,7 +92,8 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder herb = task("heart_shaped_herb", vibranium, Phase3Blocks.HEART_SHAPED_HERB_ITEM);
 		add("heart_shaped_elixir", herb, Phase3Items.HEART_SHAPED_ELIXIR, AdvancementType.GOAL, drank(Phase3Items.HEART_SHAPED_ELIXIR));
 		task("black_panther", herb, Phase1Items.piece(Phase3Suits.BLACK_PANTHER, SuitPiece.CHEST));
-		task("wakandan_spear", vibranium, com.mcumod.phases.wakanda.item.WakandaItems.SPEAR);
+		AdvancementHolder spear = task("wakandan_spear", vibranium, com.mcumod.phases.wakanda.item.WakandaItems.SPEAR);
+		add("base_dome", spear, com.mcumod.phases.wakanda.dome.BaseDomes.ITEM, AdvancementType.GOAL, has(com.mcumod.phases.wakanda.dome.BaseDomes.ITEM));
 		AdvancementHolder jar = task("spider_jar", root, Phase3Items.SPIDER_JAR);
 		AdvancementHolder shooters = task("web_shooters", jar, Phase3Items.WEB_SHOOTERS);
 		add("spider_man", shooters, Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST)));

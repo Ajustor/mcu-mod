@@ -42,6 +42,7 @@
     "mcu:wakandan_lamp",
     "mcu:wakandan_screen",
     "mcu:wakandan_stairs",
-    "mcu:shuri_bench"
+    "mcu:shuri_bench",
+    "mcu:base_dome_generator"
   ]
 }

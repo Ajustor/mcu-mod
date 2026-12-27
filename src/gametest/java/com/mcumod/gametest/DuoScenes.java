@@ -96,6 +96,7 @@ final class DuoScenes {
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
+		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -2214,6 +2215,170 @@ final class DuoScenes {
 			var domes = com.mcumod.core.energy.EnergyDomes.all(mc.level);
 			return domes.size() == 1 && domes.getFirst().up(mc.level.getGameTime()) == up;
 		});
+	}
+
+	/** @return the generator is there, its dome is up, how wide it is, Steve is allowed */
+	private String[] base(String what) {
+		String name = "dome_" + (host ? "tony" : "steve") + cityAsked++;
+		server("dome " + name + " " + what);
+		await(name);
+		return read(name).split(" ");
+	}
+
+	private boolean dialled() {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.BaseDomeScreen);
+	}
+
+	/** What no screen would ask. */
+	private void wish(com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act act, int value, String name) {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.wakanda.dome.BaseDomePayloads.Wish(new net.minecraft.core.BlockPos(0, -60, 0), act, value, name)));
+		pause(15);
+	}
+
+	private void useIt() {
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		pause(12);
+	}
+
+	/** Every height and every block of the ground shown instead of the base, as this game has it. */
+	private int mirage() {
+		return ctx.computeOnClient(mc -> {
+			var ground = com.mcumod.client.render.energy.ClearLand.ground(mc.level, new net.minecraft.core.BlockPos(0, -60, 0));
+			if (ground == null) return 0;
+			int sum = 1;
+			for (int i = 0; i < ground.size() * ground.size(); i++) if (ground.changes(i)) for (int y = ground.lowest(i); y <= ground.highest(i); y++) sum = sum * 31 + net.minecraft.world.level.block.Block.getId(ground.seen(i, y, false));
+			return sum;
+		});
+	}
+
+	/** Tony's dome: Steve sees what Tony sees from outside, can do nothing to it, then is allowed to. */
+	private void baseDome() {
+		var acts = com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act.values();
+		meet("in"); // the orders below are for both
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "kill @e[type=!minecraft:player]", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			place(TONY, "minecraft:overworld", "2.5 -60 0.5 90 35");
+			place(STEVE, "minecraft:overworld", "45.5 -60 20.5 115 0");
+			pause(60);
+			// A land that is not flat: a hill on one side, a pond on the other; the base in the middle.
+			server("fill -40 -60 -40 -10 -57 40 minecraft:grass_block");
+			server("fill -40 -56 -40 -20 -54 40 minecraft:grass_block");
+			server("fill 8 -61 14 30 -61 40 minecraft:water");
+			server("fill -6 -60 -14 8 -50 -4 minecraft:bricks hollow");
+			pause(10);
+			String[] first = base("put");
+			check("Tony's dome is up", first[0].equals("true") && first[1].equals("true"));
+			signal("put", "");
+		} else await("put");
+		check("both have the dome", until(80, () -> domed(true)));
+		meet("up");
+		// The same land for both, from the same place.
+		if (host) place(TONY, "minecraft:overworld", "47.5 -60 18.5 115 0");
+		check("the base is hidden from outside", until(200, () -> ctx.computeOnClient(mc -> com.mcumod.client.render.energy.DomeVeil.hides(0.5, -55, -9.5))));
+		pause(60);
+		int mine = mirage();
+		signal((host ? "tony" : "steve") + "_mirage", String.valueOf(mine));
+		await((host ? "steve" : "tony") + "_mirage");
+		check("both see the same land there (" + mine + ")", mine != 0 && read((host ? "steve" : "tony") + "_mirage").equals(String.valueOf(mine)));
+		shot(host ? "a_tony_outside" : "a_steve_outside");
+		meet("outside");
+		if (host) {
+			place(STEVE, "minecraft:overworld", "2.5 -60 0.5 90 35");
+			server("item replace entity Steve weapon.mainhand with minecraft:netherite_pickaxe");
+			server("effect give Steve minecraft:haste infinite 4 true");
+			pause(20);
+			signal("steve_near", "");
+			await("steve_tried");
+			String[] now = base("tell");
+			check("a stranger changed nothing: " + String.join(" ", now), now[0].equals("true") && now[1].equals("true") && now[2].equals("24") && now[3].equals("false"));
+			server("gamemode creative Steve");
+			pause(10);
+			signal("steve_creative", "");
+			await("steve_tried_creative");
+			check("not even with creative hands", base("tell")[0].equals("true"));
+			server("gamemode survival Steve");
+		} else {
+			await("steve_near");
+			pause(20);
+			useIt();
+			pause(30);
+			check("a stranger cannot open it", !dialled());
+			shot("b_steve_refused");
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(80);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			for (var act : acts) wish(act, act == com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act.RADIUS ? 16 : 0, "Steve");
+			pause(30);
+			check("nor by any other way", !dialled());
+			signal("steve_tried", "");
+			await("steve_creative");
+			pause(10);
+			ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(20);
+			check("it is still there for Steve", ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).is(com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR)));
+			signal("steve_tried_creative", "");
+		}
+		meet("strangers");
+		if (host) {
+			// Tony lets Steve in, by the first letters of the name.
+			place(STEVE, "minecraft:overworld", "0.5 -60 3.5 180 25");
+			place(TONY, "minecraft:overworld", "2.5 -60 0.5 90 35");
+			pause(30);
+			useIt();
+			check("Tony opens it", until(60, this::dialled));
+			double[] box = ctx.computeOnClient(mc -> {
+				if (mc.gui.screen() != null) for (var child : mc.gui.screen().children()) if (child instanceof net.minecraft.client.gui.components.EditBox field) {
+					double scale = mc.getWindow().getGuiScale();
+					return new double[] {(field.getX() + 20) * scale, (field.getY() + 4) * scale};
+				}
+				return new double[] {0, 0};
+			});
+			ctx.getInput().setCursorPos(box[0], box[1]);
+			pause(2);
+			ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(2);
+			ctx.getInput().typeChars("st");
+			pause(4);
+			shot("c_tony_types");
+			ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+			pause(20);
+			shot("c_tony_allowed_steve");
+			check("Steve is on the list", base("tell")[3].equals("true"));
+			ctx.runOnClient(mc -> mc.gui.screen().onClose());
+			signal("allowed", "");
+			await("steve_switched");
+			check("Tony sees it go out", until(40, () -> !base("tell")[1].equals("true")));
+			signal("tony_saw", "");
+			await("steve_on");
+			check("a friend does not change the list: " + String.join(" ", base("tell")), base("tell")[3].equals("true"));
+			signal("tony_leaves", "");
+		} else {
+			await("allowed");
+			pause(20);
+			useIt();
+			check("a friend opens it", until(60, this::dialled));
+			shot("d_steve_opens");
+			check("a friend is not shown how to change the list", ctx.computeOnClient(mc -> mc.gui.screen().children().stream().noneMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox)));
+			ctx.clickScreenButton("screen.mcu.dome_switch_off");
+			check("a friend switches it off", until(60, () -> domed(false)));
+			signal("steve_switched", "");
+			await("tony_saw");
+			wish(com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act.DISMISS, 0, "Steve");
+			ctx.clickScreenButton("screen.mcu.dome_switch_on");
+			check("and on", until(60, () -> domed(true)));
+			ctx.runOnClient(mc -> mc.gui.screen().onClose());
+			signal("steve_on", "");
+			await("tony_leaves");
+			check("Tony is gone", until(400, () -> players(here()) == 1));
+			pause(60);
+			String[] now = base("tell");
+			check("the dome stands without its owner", now[0].equals("true") && now[1].equals("true") && domed(true));
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			check("a friend can take it away", until(120, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).isAir())));
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			check("and its dome with it", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyDomes.all(mc.level).isEmpty())));
+			leave();
+		}
 	}
 
 	/** The hidden city, one of them within and the other without; a grudge against one only; a challenge the other cannot join. */

@@ -30,6 +30,7 @@ final class WakandaTexts {
 		McuTranslations.block("wakandan_stairs", "Wakandan Clay Stairs", "Escalier en argile du Wakanda");
 		McuTranslations.block("shuri_bench", "Shuri's Bench", "Établi de Shuri");
 		McuTranslations.block("dome_generator", "Dome Generator", "Générateur du dôme");
+		McuTranslations.block("base_dome_generator", "Personal Dome Generator", "Générateur de dôme personnel");
 		McuTranslations.item("wakandan_spear", "Wakandan Spear", "Lance wakandaise");
 		add("tooltip.mcu.wakandan_spear", "Use: a shot of energy from the tip", "Clic droit : un tir d'énergie depuis la pointe");
 		add("tooltip.mcu.vibranium_weave", "Vibranium weave %s/%s: keeps more of each blow", "Tissage de vibranium %s/%s : garde davantage de chaque coup");
@@ -44,6 +45,34 @@ final class WakandaTexts {
 	}
 
 	private static void messages() {
+		McuTranslations.advancement("base_dome", "A Hill Like Any Other", "Une colline comme les autres", "Get a dome generator of your own", "Obtenez votre propre générateur de dôme");
+		add("alert.mcu.base_dome", "Your dome has fallen", "Votre dôme est tombé");
+		add("alert.mcu.base_dome.text", "At %s, %s: the base is in plain sight. The dome is back in %s seconds if the fire stops", "En %s, %s : la base est à découvert. Le dôme revient dans %s secondes si les tirs cessent");
+		add("message.mcu.base_dome_theirs", "This generator belongs to %s", "Ce générateur appartient à %s");
+		add("message.mcu.base_dome_fed", "The reactor feeds the dome", "Le réacteur alimente le dôme");
+		add("message.mcu.base_dome_fed_off", "The reactor is in place. The dome is switched off", "Le réacteur est en place. Le dôme est éteint");
+		add("message.mcu.base_dome_no_reactor", "Put an arc reactor in it: hold one and use the generator", "Il lui faut un réacteur arc : tenez-en un et utilisez le générateur");
+		add("message.mcu.base_dome_close", "Another dome is too close: at most %s blocks here", "Un autre dôme est trop proche : %s blocs au plus ici");
+		add("message.mcu.base_dome_too_close", "Another dome is too close: put the generator farther away", "Un autre dôme est trop proche : posez le générateur plus loin");
+		add("message.mcu.base_dome_gave_way", "Your dome at %s, %s has gone out: there is another one too close to it", "Votre dôme en %s, %s s'est éteint : un autre est trop proche");
+		add("message.mcu.base_dome_unknown", "Nobody called %s is online", "Personne du nom de %s n'est en ligne");
+		add("message.mcu.base_dome_known", "%s may already use it", "%s peut déjà l'utiliser");
+		add("message.mcu.base_dome_full", "The list is full", "La liste est pleine");
+		add("message.mcu.bench_dome", "With an arc reactor in hand and %s vibranium ingots on you, the bench makes a dome generator", "Avec un réacteur arc en main et %s lingots de vibranium sur vous, l'établi fabrique un générateur de dôme");
+		add("message.mcu.bench_dome_done", "A dome generator. It takes another reactor to feed it", "Un générateur de dôme. Il faut un autre réacteur pour l'alimenter");
+		add("screen.mcu.dome_up", "The dome is up", "Le dôme est actif");
+		add("screen.mcu.dome_off", "The dome is off", "Le dôme est éteint");
+		add("screen.mcu.dome_empty", "No power", "Pas d'énergie");
+		add("screen.mcu.dome_fallen", "Fallen, back in %s s", "Tombé, retour dans %s s");
+		add("screen.mcu.dome_switch_on", "Switch on", "Allumer");
+		add("screen.mcu.dome_switch_off", "Switch off", "Éteindre");
+		add("screen.mcu.dome_eject", "Take out", "Retirer");
+		add("screen.mcu.dome_no_reactor", "Hold an arc reactor and use the generator to put it in", "Tenez un réacteur arc et utilisez le générateur pour l'installer");
+		add("screen.mcu.dome_radius", "Radius: %s", "Rayon : %s");
+		add("screen.mcu.dome_friends", "Allowed besides %s:", "Autorisés en plus de %s :");
+		add("screen.mcu.dome_nobody", "Nobody", "Personne");
+		add("screen.mcu.dome_name", "Name of a player", "Nom d'un joueur");
+		add("screen.mcu.dome_add", "Allow", "Autoriser");
 		add("message.mcu.generator", "It feeds the dome (%s%%). Crouch and use it to cut it off", "Il nourrit le dôme (%s %%). Accroupissez-vous et utilisez-le pour le couper");
 		add("message.mcu.generator_alone", "It feeds nothing here", "Il ne nourrit rien ici");
 		add("message.mcu.generator_off", "The dome goes out. The guards know who did it", "Le dôme s'éteint. Les gardes savent qui l'a coupé");
@@ -80,6 +109,9 @@ final class WakandaTexts {
 		line("tchalla.2", "The dome has kept us safe for longer than most kingdoms have existed.", "Le dôme nous protège depuis plus longtemps que n'ont duré la plupart des royaumes.");
 		line("tchalla.3", "Walk as you like. My guards only look at hands.", "Promenez-vous. Mes gardes ne regardent que les mains.");
 		line("tchalla.angry", "Not while my guards are looking for you. Let their anger pass, then come back.", "Pas tant que mes gardes vous cherchent. Laissez passer leur colère, puis revenez.");
+		line("tchalla.dome.0", "You won in the circle, before everyone. My father used to say that such a guest leaves with more than an herb.", "Vous avez gagné dans le cercle, devant tous. Mon père disait qu'un tel invité ne repart pas qu'avec une herbe.");
+		line("tchalla.dome.1", "Take this. It hides a home as ours hides the city. It needs one of your reactors, and an honest reason.", "Prenez ceci. Il cache une maison comme le nôtre cache la cité. Il lui faut un de vos réacteurs, et une bonne raison.");
+		line("tchalla.dome.2", "If you want another one, my sister can make it at her bench: bring a lot of vibranium.", "S'il vous en faut un autre, ma sœur peut le faire à son établi : apportez beaucoup de vibranium.");
 		line("shuri.first.0", "Do not touch the crystal. Everybody touches the crystal.", "Ne touchez pas au cristal. Tout le monde touche au cristal.");
 		line("shuri.first.1", "It feeds the dome: arrows, blasts, monsters, it all stops outside. People walk through, I insisted on that.", "Il nourrit le dôme : flèches, explosions, monstres, tout s'arrête dehors. Les gens passent, j'y ai tenu.");
 		line("shuri.first.2", "The bench next to me is for vibranium suits. Bring ingots, I will not lend you mine.", "L'établi à côté sert aux combinaisons de vibranium. Apportez vos lingots, je ne prête pas les miens.");
@@ -98,6 +130,7 @@ final class WakandaTexts {
 		line("mbaku.angry", "The guards want you. I do not fight thieves.", "Les gardes vous cherchent. Je ne me bats pas contre les voleurs.");
 		line("challenge.lost", "Well fought. The circle will still be here tomorrow.", "Beau combat. Le cercle sera encore là demain.");
 		line("challenge.won", "I yield. The herb is yours: you have earned it before everyone.", "J'abandonne. L'herbe-cœur est à vous : vous l'avez gagnée devant tous.");
+		line("challenge.king", "Go and see the king, up in the palace. He has something for whoever wins here.", "Allez voir le roi, au palais. Il a quelque chose pour qui gagne ici.");
 		line("challenge.won_again", "I yield. The garden must grow back before we give another herb: come again in a few days.", "J'abandonne. Le jardin doit repousser avant qu'on donne une autre herbe : revenez dans quelques jours.");
 	}
 

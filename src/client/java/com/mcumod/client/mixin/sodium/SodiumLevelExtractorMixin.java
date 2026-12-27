@@ -1,5 +1,6 @@
 package com.mcumod.client.mixin.sodium;
 
+import com.mcumod.client.render.energy.DomeView;
 import com.mcumod.client.render.portal.LivePortals;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,7 @@ public class SodiumLevelExtractorMixin {
 				}
 			}
 		}
+		for (int x = minX; x <= maxX; x++) for (int y = minY; y <= maxY; y++) for (int z = minZ; z <= maxZ; z++) DomeView.changed(self, x, y, z);
 		if (LivePortals.isElsewhere(self)) ci.cancel();
 	}
 }

@@ -1,0 +1,75 @@
+{
+  "values": [
+    {
+      "id": "#minecraft:dirt",
+      "required": false
+    },
+    {
+      "id": "#minecraft:grass_blocks",
+      "required": false
+    },
+    {
+      "id": "#minecraft:mud",
+      "required": false
+    },
+    {
+      "id": "#minecraft:moss_blocks",
+      "required": false
+    },
+    {
+      "id": "#minecraft:sand",
+      "required": false
+    },
+    {
+      "id": "#minecraft:badlands_terracotta",
+      "required": false
+    },
+    {
+      "id": "#minecraft:base_stone_overworld",
+      "required": false
+    },
+    {
+      "id": "#minecraft:base_stone_nether",
+      "required": false
+    },
+    {
+      "id": "#minecraft:nylium",
+      "required": false
+    },
+    {
+      "id": "#minecraft:ores",
+      "required": false
+    },
+    {
+      "id": "#minecraft:ice",
+      "required": false
+    },
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:gravel",
+    "minecraft:suspicious_gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:snow_block",
+    "minecraft:powder_snow",
+    "minecraft:calcite",
+    "minecraft:dripstone_block",
+    "minecraft:sulfur",
+    "minecraft:cinnabar",
+    "minecraft:smooth_basalt",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:magma_block",
+    "minecraft:obsidian",
+    "minecraft:end_stone",
+    "minecraft:sculk",
+    "minecraft:infested_stone",
+    "minecraft:infested_deepslate",
+    "minecraft:bedrock",
+    "mcu:vormir_rock",
+    "mcu:vormir_sand",
+    "mcu:asteroid_rock",
+    "mcu:asteroid_crust"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "on=false,reactor=false": {
+      "model": "mcu:block/base_dome_generator"
+    },
+    "on=false,reactor=true": {
+      "model": "mcu:block/base_dome_generator_ready"
+    },
+    "on=true,reactor=false": {
+      "model": "mcu:block/base_dome_generator_on"
+    },
+    "on=true,reactor=true": {
+      "model": "mcu:block/base_dome_generator_on"
+    }
+  }
+}

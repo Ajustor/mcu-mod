@@ -12,6 +12,8 @@ import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.wakanda.block.DomeGeneratorBlock;
 import com.mcumod.phases.wakanda.block.WakandaBlocks;
+import com.mcumod.phases.wakanda.dome.BaseDomeBlock;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.WakandaItems;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
@@ -109,6 +111,8 @@ public class McuModelProvider extends FabricModelProvider {
 		existing(blocks, WakandaBlocks.BENCH);
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(WakandaBlocks.GENERATOR).with(PropertyDispatch.initial(DomeGeneratorBlock.ON)
 				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/dome_generator" + (on ? "" : "_off"))))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(BaseDomes.GENERATOR).with(PropertyDispatch.initial(BaseDomeBlock.REACTOR, BaseDomeBlock.ON)
+				.generate((reactor, on) -> BlockModelGenerators.plainVariant(McuMod.id("block/base_dome_generator" + (on ? "_on" : reactor ? "_ready" : ""))))));
 		TextureMapping clay = TextureMapping.cube(WakandaBlocks.CLAY);
 		blocks.blockStateOutput.accept(BlockModelGenerators.createStairs(WakandaBlocks.STAIRS,
 				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput)),

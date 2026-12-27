@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 27 décembre 2026, après la version **1.7.1** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 27 décembre 2026, après la version **1.7.2** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -30,7 +30,9 @@
 | Une seule Pierre de l’Infini de chaque par monde : `UniqueStones`, `/mcu stones` (scène `unique`) | fait (1.6.1) |
 | Acte 3 : drones, Ultron et le soulèvement de la Sokovie (scène `ultron`, duo `ultron`) ; Wakanda sous son dôme et `core/energy` (scène `wakanda`, duo `wakanda`) ; affichage du casque sur la visière (scène `helmet`) ; esprits vus par les seuls mystiques (duo `astral`) ; corrections des armures (scènes `nano:more`, `hulkbuster`) | fait (1.7.0) |
 | Mark 45, gadgets de Spider-Man, Iron Spider, la Guêpe, Mark 85 (scènes `mark45`, `spider`, `ant:wasp`, `mark85`, duo `suits`) | fait (1.7.1) |
-| Générateur de dôme portable pour sa base ([plan](plans/2026-12-27-dome-de-base.md)) | **prochaine étape** (1.7.2) |
+| Générateur de dôme portable pour sa base ([plan](plans/2026-12-27-dome-de-base.md) ; scène `basedome`, duo `basedome`) | fait (1.7.2) |
+| Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
+| Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md)) | **prochaine étape** (1.8) |
 
 ## 2. Prochaines étapes
 

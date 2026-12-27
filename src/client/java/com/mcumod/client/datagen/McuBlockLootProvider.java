@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.wakanda.block.WakandaBlocks;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.synth.CradleBlock;
@@ -37,6 +38,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		NidavellirBlocks.all().forEach(this::dropSelf);
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
+		dropSelf(BaseDomes.GENERATOR);
 		McuVillagers.all().forEach(job -> dropSelf(job.block()));
 		for (Block ore : List.of(Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_PALLADIUM));
 		for (Block ore : List.of(Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_TITANIUM));

@@ -1,6 +1,7 @@
 package com.mcumod.client.render.energy;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.mixin.LevelRendererAccessor;
 import com.mcumod.client.mixin.RenderPipelinesInvoker;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.core.energy.EnergyDome;
@@ -24,6 +25,7 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +38,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,7 +53,8 @@ import org.lwjgl.system.MemoryStack;
 
 /**
  * Draws the domes (shader {@code core/energy_dome}): a net of light from inside, nothing at all from outside but the waves where they are struck or walked
- * through. A sphere is not a thing with triangles here: each pixel reckons where it meets it. And the savanna in place of what they hide.
+ * through. A sphere is not a thing with triangles here: each pixel reckons where it meets it. And what one sees in place of what they hide: a
+ * savanna over the city ({@link DomeMirage}), the land behind over any other ({@link DomeClearing}).
  */
 public final class DomeView {
 
@@ -65,6 +71,7 @@ public final class DomeView {
 	private static final class Shown {
 		private final GpuBuffer uniforms = RenderSystem.getDevice().createBuffer(() -> "MCU dome", 136, (long) SIZE);
 		private DomeMirage mirage;
+		private DomeClearing clearing;
 		private GpuBufferSlice transform;
 		private boolean outside, veiled;
 	}
@@ -76,6 +83,8 @@ public final class DomeView {
 	private static final List<Shown> TO_DRAW = new ArrayList<>();
 	private static GpuBuffer cube;
 	private static ClientLevel of;
+	/** Where the pieces of terrain are seen from, for this frame. */
+	private static GpuBufferSlice terrain;
 
 	private DomeView() {
 	}
@@ -153,10 +162,23 @@ public final class DomeView {
 	private static void forget(Shown shown) {
 		shown.uniforms.close();
 		if (shown.mirage != null) shown.mirage.close();
+		if (shown.clearing != null) shown.clearing.close();
+	}
+
+	/** A piece of terrain changed, blocks or light. */
+	public static void changed(LevelExtractor source, int x, int y, int z) {
+		if (SHOWN.isEmpty() || source != Minecraft.getInstance().levelExtractor) return;
+		for (Shown shown : SHOWN.values()) if (shown.clearing != null) shown.clearing.changed(x, y, z);
+	}
+
+	/** Other textures, or other settings. */
+	public static void everythingChanged() {
+		for (Shown shown : SHOWN.values()) if (shown.clearing != null) shown.clearing.startOver();
 	}
 
 	private static void prepare(LevelRenderState state) {
 		TO_DRAW.clear();
+		terrain = null;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || LivePortals.isDrawing()) return;
 		List<EnergyDome> domes = EnergyDomes.all(mc.level);
@@ -171,7 +193,8 @@ public final class DomeView {
 			Shown shown = SHOWN.computeIfAbsent(dome.source(), source -> new Shown());
 			shown.outside = !dome.sphere().holds(eye);
 			shown.veiled = DomeVeil.veils(dome, eye, now);
-			if (dome.core() > 0) {
+			if (dome.whole()) clear(shown, dome, mc.level, eye, now, state);
+			else if (dome.core() > 0) {
 				if (shown.mirage != null && !shown.mirage.shows(dome)) {
 					shown.mirage.close();
 					shown.mirage = null;
@@ -181,6 +204,34 @@ public final class DomeView {
 			}
 			tell(shown, dome, eye, view, now);
 			TO_DRAW.add(shown);
+		}
+	}
+
+	/** Ready before it is needed: while the dome closes, or while one is inside. */
+	private static void clear(Shown shown, EnergyDome dome, ClientLevel level, Vec3 eye, double now, LevelRenderState state) {
+		ClearLand.Land land = dome.up((long) now) || dome.veils(now) ? ClearLand.of(level, dome.source()) : null;
+		if (shown.clearing != null && (land == null || !shown.clearing.shows(land))) {
+			shown.clearing.close();
+			shown.clearing = null;
+		}
+		if (land == null) return;
+		if (shown.clearing == null) shown.clearing = new DomeClearing(land);
+		shown.clearing.prepare(level, eye, shown.veiled ? state.cameraRenderState.cullFrustum : null);
+		var atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTexture();
+		terrain = RenderSystem.getDynamicUniforms().writeTerrainTransform(state.cameraRenderState.viewRotationMatrix, atlas.getWidth(0), atlas.getHeight(0));
+	}
+
+	/** The pieces of terrain that are drawn again without what a dome hides, with what the game draws its own with. */
+	private static void cleared(RenderPass pass, ChunkSectionLayer... layers) {
+		if (terrain == null || TO_DRAW.stream().noneMatch(shown -> shown.veiled && shown.clearing != null)) return;
+		Minecraft mc = Minecraft.getInstance();
+		for (ChunkSectionLayer layer : layers) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(layer.pipeline(false)));
+			RenderSystem.bindDefaultUniforms(pass);
+			pass.setUniform("TerrainUniform", terrain);
+			pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), ((LevelRendererAccessor) mc.levelRenderer).mcu$terrainSampler());
+			pass.setUniform("Sampler2", mc.gameRenderer.levelLightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			for (Shown shown : TO_DRAW) if (shown.veiled && shown.clearing != null) shown.clearing.draw(pass, layer);
 		}
 	}
 
@@ -215,10 +266,16 @@ public final class DomeView {
 		shown.transform = RenderSystem.getDynamicUniforms().writeTransform(view, new Vector4f(1), new Vector3f((float) centre.x, (float) centre.y, (float) centre.z), box);
 	}
 
-	/** The savanna, within the pass of the ground and right after it. */
+	/** The savanna, or the cleared land, within the pass of the ground and right after it. */
 	public static void mirages(RenderPass pass) {
 		if (LivePortals.isDrawing()) return;
+		cleared(pass, ChunkSectionLayer.SOLID, ChunkSectionLayer.CUTOUT);
 		for (Shown shown : TO_DRAW) if (shown.veiled && shown.mirage != null) shown.mirage.draw(pass);
+	}
+
+	/** Its water, once all that is solid is there. */
+	public static void waters(RenderPass pass) {
+		if (!LivePortals.isDrawing()) cleared(pass, ChunkSectionLayer.TRANSLUCENT);
 	}
 
 	private static void draw() {

@@ -6,7 +6,8 @@
 	"client": [
 		"SodiumWorldRendererMixin",
 		"SodiumLevelExtractorMixin",
-		"SodiumChunkRendererMixin"
+		"SodiumChunkRendererMixin",
+		"SodiumOcclusionCullerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

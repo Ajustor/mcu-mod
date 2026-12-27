@@ -192,6 +192,46 @@ def generator():
             "particle": "mcu:block/wakandan_metal", "metal": "mcu:block/wakandan_metal", "band": f"mcu:block/dome_generator_band{name}", "core": f"mcu:block/dome_generator_core{name}"}, "elements": elements})
 
 
+def base_generator():
+    """The one somebody owns: lower, with an arc reactor lying in its crown instead of a hill of vibranium under it."""
+    whole = (0, 0, 16, 16)
+
+    def reactor(x, y):
+        """Seen from above: ten coils around a bright heart."""
+        r, angle = math.hypot(x - 7.5, y - 7.5), math.atan2(y - 7.5, x - 7.5)
+        if r < 2.4:
+            return rgba("#F2FDFF")
+        if r < 3.6:
+            return rgba("#8FE3F7")
+        if r < 6.4:
+            return shade(rgba("#C08A4A"), 0.9) if (angle * 5 / math.pi) % 1 < 0.42 else rgba("#5CC4E6")
+        return shade(rgba(SILVER), 1.05 if x + y < 15 else 0.8)
+
+    def socket(x, y):
+        r = math.hypot(x - 7.5, y - 7.5)
+        return shade(rgba(SILVER), 0.62) if 5 < r < 6.4 else shade(rgba(METAL), 0.55) if r <= 5 else plate(x, y)
+    write_png(TEX / "block" / "base_dome_reactor.png", 16, 16, reactor)
+    write_png(TEX / "block" / "base_dome_socket.png", 16, 16, socket)
+    for name, fed, lit in (("", False, False), ("_ready", True, False), ("_on", True, True)):
+        glow = lambda e: {**e, "light_emission": 15}
+        some = (lambda e: glow(e)) if lit else (lambda e: e)
+        turned = lambda e, angle: {**e, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": angle}}
+        m = lambda *b: box(*b, six(whole, "#metal"))
+        g = lambda *b: some(box(*b, six(whole, "#band")))
+        c = lambda *b: some(box(*b, six(whole, "#core")))
+        elements = [m(1, 0, 1, 15, 2, 15), g(1.6, 2, 1.6, 14.4, 2.6, 14.4), m(3, 2.6, 3, 13, 3.4, 13), g(2.6, 8.8, 2.6, 13.4, 9.4, 13.4),
+                    box(2, 9.4, 2, 14, 11, 14, {**six(whole, "#metal"), "up": (whole, "#socket")})]
+        elements += [m(x, 2, z, x + 1.4, 9.4, z + 1.4) for x in (2, 12.6) for z in (2, 12.6)]
+        elements += [turned(c(5.6, 3.4, 5.6, 10.4, 8.8, 10.4), 45), turned(c(5.2, 4.8, 5.2, 10.8, 7.4, 10.8), 0)]
+        if fed:  # an octagon, out of two plates
+            face = {**six(whole, "#rim"), "up": ((3, 3, 13, 13), "#reactor")}
+            elements += [glow(box(4.9, 11, 4.9, 11.1, 11.8, 11.1, face)), turned(glow(box(4.9, 11, 4.9, 11.1, 11.79, 11.1, face)), 45)]
+        off = "" if lit else "_off"
+        dump(ASSETS / "models" / "block" / f"base_dome_generator{name}.json", {"parent": "minecraft:block/block", "textures": {
+            "particle": "mcu:block/wakandan_metal", "metal": "mcu:block/wakandan_metal", "band": f"mcu:block/dome_generator_band{off}", "core": f"mcu:block/dome_generator_core{off}",
+            "socket": "mcu:block/base_dome_socket", "reactor": "mcu:block/base_dome_reactor", "rim": "mcu:block/reactor_silver"}, "elements": elements})
+
+
 def bench():
     """A table of dark metal; over it, drawn in light, the chest of a suit."""
     def top(x, y):
@@ -408,6 +448,7 @@ def loot():
 if __name__ == "__main__":
     blocks()
     generator()
+    base_generator()
     bench()
     spear()
     people()

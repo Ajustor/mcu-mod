@@ -11,6 +11,7 @@ import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.wakanda.Grudges;
 import com.mcumod.phases.wakanda.Ritual;
 import com.mcumod.phases.wakanda.WakandaPlan.Who;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.WakandaItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -21,7 +22,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -41,6 +44,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -232,6 +236,15 @@ public class Wakandan extends Trooper {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** To whoever won the challenge, once: something to hide a base of their own. */
+	private boolean gives(ServerPlayer visitor) {
+		if (!Ritual.hasWon(visitor) || !Stories.giveOnce(visitor, "mcu:base_dome_generator")) return false;
+		for (int i = 0; i < 3; i++) Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda.tchalla.dome." + i);
+		visitor.getInventory().placeItemBackInInventory(new ItemStack(BaseDomes.ITEM), Prediction.SERVER_ONLY);
+		level().playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 0.8f);
+		return true;
+	}
+
 	private void speak(ServerPlayer visitor) {
 		if (Ritual.isFighting(this)) return;
 		boolean angry = Grudges.against(visitor);
@@ -244,7 +257,10 @@ public class Wakandan extends Trooper {
 			Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + ".angry");
 			return;
 		}
-		if (is(WakandaEntities.TCHALLA)) Stories.used(visitor, "mcu:tchalla");
+		if (is(WakandaEntities.TCHALLA)) {
+			Stories.used(visitor, "mcu:tchalla");
+			if (gives(visitor)) return;
+		}
 		if (is(WakandaEntities.MBAKU) && Ritual.ask(visitor, this)) return;
 		if (Stories.giveOnce(visitor, "mcu:met_" + who)) for (int i = 0; i < 3; i++) Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + ".first." + i);
 		else Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + "." + random.nextInt(LINES));

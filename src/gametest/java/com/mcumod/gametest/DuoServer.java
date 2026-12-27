@@ -273,6 +273,24 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				}
 				DuoScenes.signal(w[0], said.toString());
 			}
+			case "dome" -> {
+				// dome <signal> put|tell: the generator of Tony at 0 -60 0, with a reactor; what the server knows of it
+				String[] w = words[1].split(" ");
+				BlockPos at = new BlockPos(0, -60, 0);
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				if (w[1].equals("put")) {
+					var state = com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR.defaultBlockState();
+					home.setBlock(at, state, 3);
+					state.getBlock().setPlacedBy(home, at, state, tony, ItemStack.EMPTY);
+					ItemStack reactor = new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH);
+					tony.setItemInHand(InteractionHand.MAIN_HAND, reactor);
+					state.useItemOn(reactor, home, tony, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+				}
+				var dome = com.mcumod.core.energy.EnergyDomes.of(home, at);
+				boolean there = home.getBlockState(at).is(com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR);
+				String friends = home.getBlockEntity(at) == null ? "" : home.getBlockEntity(at).saveCustomOnly(home.registryAccess()).toString();
+				DuoScenes.signal(w[0], there + " " + (dome != null && dome.up(home.getGameTime())) + " " + (dome == null ? 0 : (int) dome.radius()) + " " + friends.contains("Steve"));
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

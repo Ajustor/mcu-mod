@@ -3,6 +3,7 @@ package com.mcumod.phases.wakanda.block;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +26,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A piece of the panther's suit in hand, vibranium in the bag: the piece keeps more of each blow. No screen, one gesture. */
+/**
+ * A piece of the panther's suit in hand, vibranium in the bag: the piece keeps more of each blow. An arc reactor in hand, and a good deal of
+ * vibranium: a generator for a dome of one's own. No screen, one gesture.
+ */
 public class ShuriBenchBlock extends Block {
 
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 13, 16);
@@ -40,12 +45,17 @@ public class ShuriBenchBlock extends Block {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (player instanceof ServerPlayer visitor) visitor.sendOverlayMessage(Component.translatable("message.mcu.bench", VibraniumWeave.price(0)));
+		if (player instanceof ServerPlayer visitor) visitor.sendOverlayMessage(player.isSecondaryUseActive() || level.getGameTime() / 60 % 2 == 0 ? Component.translatable("message.mcu.bench", VibraniumWeave.price(0))
+				: Component.translatable("message.mcu.bench_dome", BaseDomes.INGOTS));
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(Phase1Items.ARC_REACTOR)) {
+			if (level instanceof ServerLevel here && player instanceof ServerPlayer visitor) assemble(here, pos, visitor, stack);
+			return InteractionResult.SUCCESS;
+		}
 		if (!(stack.getItem() instanceof MarkSuitPieceItem piece) || piece.suit() != Phase3Suits.BLACK_PANTHER) return super.useItemOn(stack, state, level, pos, player, hand, hit);
 		if (!(level instanceof ServerLevel here) || !(player instanceof ServerPlayer visitor)) return InteractionResult.SUCCESS;
 		int had = VibraniumWeave.of(stack);
@@ -53,19 +63,36 @@ public class ShuriBenchBlock extends Block {
 			visitor.sendOverlayMessage(Component.translatable("message.mcu.bench_full"));
 			return InteractionResult.SUCCESS;
 		}
-		int price = VibraniumWeave.price(had);
-		if (!player.hasInfiniteMaterials()) {
-			if (player.getInventory().countItem(Phase1Items.VIBRANIUM_INGOT) < price) {
-				visitor.sendOverlayMessage(Component.translatable("message.mcu.bench_missing", price));
-				return InteractionResult.SUCCESS;
-			}
-			player.getInventory().clearOrCountMatchingItems(s -> s.is(Phase1Items.VIBRANIUM_INGOT), false, price, player.inventoryMenu.getCraftSlots());
-		}
+		if (!pays(visitor, VibraniumWeave.price(had))) return InteractionResult.SUCCESS;
 		stack.set(VibraniumWeave.LEVEL, had + 1);
 		visitor.sendOverlayMessage(Component.translatable("message.mcu.bench_done", had + 1, VibraniumWeave.MOST));
+		works(here, pos);
+		return InteractionResult.SUCCESS;
+	}
+
+	/** In ingots, all of them or none. */
+	private static boolean pays(ServerPlayer player, int price) {
+		if (player.hasInfiniteMaterials()) return true;
+		if (player.getInventory().countItem(Phase1Items.VIBRANIUM_INGOT) < price) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.bench_missing", price));
+			return false;
+		}
+		player.getInventory().clearOrCountMatchingItems(s -> s.is(Phase1Items.VIBRANIUM_INGOT), false, price, player.inventoryMenu.getCraftSlots());
+		return true;
+	}
+
+	/** The reactor starts the generator, and stays in its making: it takes another one to feed it. */
+	private static void assemble(ServerLevel here, BlockPos pos, ServerPlayer player, ItemStack reactor) {
+		if (!pays(player, BaseDomes.INGOTS)) return;
+		reactor.consume(1, player);
+		player.getInventory().placeItemBackInInventory(new ItemStack(BaseDomes.ITEM), Prediction.SERVER_ONLY);
+		player.sendOverlayMessage(Component.translatable("message.mcu.bench_dome_done"));
+		works(here, pos);
+	}
+
+	private static void works(ServerLevel here, BlockPos pos) {
 		here.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 30, 0.3, 0.1, 0.3, 0.05);
 		here.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1, 1.3f);
 		here.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1, 1);
-		return InteractionResult.SUCCESS;
 	}
 }

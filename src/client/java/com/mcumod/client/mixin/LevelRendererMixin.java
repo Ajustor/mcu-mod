@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Seen from very high the ground gives way to the planet ({@link SpaceView}); a hole in the sky is as solid as the ground ({@link SkyHoleView}), and so is
- * the savanna in place of what a dome hides ({@link DomeVeil}).
+ * what one sees in place of what a dome hides ({@link DomeVeil}).
  */
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
@@ -37,6 +37,11 @@ public class LevelRendererMixin {
 		SpaceView.groundBehind(pass, levelRenderState.cameraRenderState);
 		SkyHoleView.seenThrough(pass, levelRenderState);
 		DomeView.mirages(pass);
+	}
+
+	@Inject(method = "executeSolid", at = @At("TAIL"))
+	private void mcu$watersUnderDomes(ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass, CallbackInfo ci) {
+		DomeView.waters(pass);
 	}
 
 	@ModifyExpressionValue(method = "extractSectionDrawGroups", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;visibleSections:Lit/unimi/dsi/fastutil/objects/ObjectArrayList;"))

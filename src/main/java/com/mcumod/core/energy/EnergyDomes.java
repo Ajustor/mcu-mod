@@ -10,6 +10,8 @@ import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -42,6 +44,16 @@ public final class EnergyDomes {
 	/** What a dome loses to what does not come through. */
 	private static final float SHOT = 6, PUSH = 1, BEAM = 3, BLAST = 9;
 	private static final double SEEN = 160;
+
+	/** Too much brought a dome down. */
+	@FunctionalInterface
+	public interface Fell {
+		void fell(ServerLevel level, EnergyDome dome);
+	}
+
+	public static final Event<Fell> FELL = EventFactory.createArrayBacked(Fell.class, all -> (level, dome) -> {
+		for (Fell one : all) one.fell(level, dome);
+	});
 
 	/** What may have to be stopped, and whether it was inside when last looked at. */
 	private static final Map<ServerLevel, Map<Entity, Vec3>> WATCHED = new WeakHashMap<>();
@@ -84,6 +96,9 @@ public final class EnergyDomes {
 
 	/** Puts a dome over a place, instead of the one with the same source if there was one. */
 	public static void raise(ServerLevel level, EnergyDome dome) {
+		// While there is no dome nobody looks where they are: whoever is inside when it closes stays free.
+		Map<Entity, Vec3> watched = WATCHED.get(level);
+		if (watched != null) watched.replaceAll((entity, last) -> dome.sphere().holds(entity.position()) ? entity.position() : last);
 		List<EnergyDome> domes = new ArrayList<>(all(level));
 		domes.removeIf(other -> other.source().equals(dome.source()));
 		domes.add(dome);
@@ -127,6 +142,7 @@ public final class EnergyDomes {
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, Math.min(2.5f, 0.6f + cost / 12), 0.7f);
 		if (after != null && now.up(level.getGameTime()) && !after.up(level.getGameTime())) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 4f, 0.5f);
+			FELL.invoker().fell(level, after);
 		}
 	}
 

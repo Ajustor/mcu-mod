@@ -1,5 +1,6 @@
 package com.mcumod.client.mixin;
 
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SectionOcclusionGraph;
@@ -59,6 +60,9 @@ public interface LevelRendererAccessor {
 	@Final
 	@Accessor("nearbyVisibleSections")
 	void mcu$setNearby(ObjectArrayList<SectionRenderDispatcher.RenderSection> sections);
+
+	@Accessor("chunkLayerSampler")
+	GpuSampler mcu$terrainSampler();
 
 	@Accessor("lastTranslucentSortBlockPos")
 	void mcu$setLastSort(BlockPos pos);

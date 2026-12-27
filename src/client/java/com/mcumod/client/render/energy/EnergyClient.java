@@ -1,7 +1,9 @@
 package com.mcumod.client.render.energy;
 
 import com.mcumod.client.fx.BeamRenderer;
+import com.mcumod.client.gui.BaseDomeScreen;
 import com.mcumod.client.light.DynamicLights;
+import com.mcumod.core.energy.DomeGroundPayload;
 import com.mcumod.core.energy.EnergyModule;
 import com.mcumod.core.energy.EnergyRipplePayload;
 import com.mcumod.core.energy.EnergyShot;
@@ -21,6 +23,7 @@ public final class EnergyClient {
 	public static void register() {
 		DomeView.register();
 		ShieldView.register();
+		BaseDomeScreen.register();
 		// All light, no body.
 		EntityRendererRegistry.register(EnergyModule.SHOT, NoopRenderer::new);
 		EntityRendererRegistry.register(StoryEntities.ENERGY_BOLT, NoopRenderer::new);
@@ -32,6 +35,9 @@ public final class EnergyClient {
 			if (shot.blast() > 0) BeamRenderer.glow(to, shot.colour(), 0.55f, 2);
 			DynamicLights.flash(to, shot.blast() > 0 ? 11 : 7, 2);
 		};
+		ClientPlayNetworking.registerGlobalReceiver(DomeGroundPayload.TYPE, (payload, context) -> {
+			if (context.client().level != null) ClearLand.told(context.client().level, payload.source(), payload.ground());
+		});
 		ClientPlayNetworking.registerGlobalReceiver(EnergyRipplePayload.TYPE, (payload, context) -> {
 			if (payload.carrier() < 0) {
 				DomeView.ripple(payload.at(), payload.strength());

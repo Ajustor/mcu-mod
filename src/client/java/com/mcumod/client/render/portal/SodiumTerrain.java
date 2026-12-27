@@ -81,6 +81,11 @@ final class SodiumTerrain {
 		};
 	}
 
+	static void lookAgain(LevelRenderer view) {
+		SodiumWorldRenderer terrain = of(view);
+		if (terrain != null) terrain.scheduleTerrainUpdate();
+	}
+
 	static void trade(LevelRenderer view) {
 		LevelRenderer main = Minecraft.getInstance().levelRenderer;
 		SodiumWorldRenderer terrain = of(main);

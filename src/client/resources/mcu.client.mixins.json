@@ -28,13 +28,15 @@
 		"RisingCameraMixin",
 		"LocalPlayerMixin",
 		"ParticleEngineMixin",
+		"ParticleGroupAccessor",
 		"SoundManagerMixin",
 		"ClientPacketListenerMixin",
 		"LevelLoadingScreenMixin",
 		"SkyRendererMixin",
 		"SkyRenderStateMixin",
 		"ClientLanguageMixin",
-		"BlockEntityRenderDispatcherMixin"
+		"BlockEntityRenderDispatcherMixin",
+		"SectionOcclusionGraphMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

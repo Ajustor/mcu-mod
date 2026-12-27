@@ -47,6 +47,11 @@ public final class SodiumBridge {
 		return PRESENT ? SodiumTerrain.lend(view, fog) : NOTHING;
 	}
 
+	/** What is behind what must be looked for again. */
+	public static void lookAgain(LevelRenderer view) {
+		if (PRESENT) SodiumTerrain.lookAgain(view);
+	}
+
 	static void trade(LevelRenderer view) {
 		if (PRESENT) SodiumTerrain.trade(view);
 	}
