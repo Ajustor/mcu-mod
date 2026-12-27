@@ -308,7 +308,7 @@ final class LokiFights extends HydraFights {
 		check("the third mission ends", over("invasion"));
 		check("now one may call an army, and meet one", test(p -> Invasions.mayCall(p) && Invasions.hasFinished(p)));
 		check("with its rewards", carried(Phase1Items.VIBRANIUM_INGOT) >= 8 && carried(Items.ENCHANTED_GOLDEN_APPLE) == 1);
-		check("nothing more is asked (" + goal() + ")", goal().equals("none"));
+		check("the next act begins (" + goal() + ")", goal().equals("wakanda#0"));
 		operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
 		ctx.waitTicks(4);
 		check("and the console stays cold", !invaded());
@@ -326,7 +326,7 @@ final class LokiFights extends HydraFights {
 
 	private void actAgain() {
 		ctx.waitTicks(30);
-		check("read again: the act is over (" + goal() + ")", over("pegasus") && over("tower") && over("invasion") && goal().equals("none"));
+		check("read again: the act is over (" + goal() + ")", over("pegasus") && over("tower") && over("invasion") && goal().equals("wakanda#0"));
 		put(TOWER + 0.5, top, 4.5);
 		check("Loki does not come back for his victor", !within(80, p -> loki(p) != null));
 		// Pegasus, for somebody who was there and freed too few.
