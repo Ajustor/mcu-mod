@@ -1,0 +1,322 @@
+package com.mcumod.phases.story;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.attachment.Sway;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase2.astral.Astral;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.UnaryOperator;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.Structure;
+
+/**
+ * Follows what each player does and tells the story whenever it moves on. Nothing here stands in anybody's way: a goal is only
+ * ever noticed. What an act asks for is data, see {@link Act}; the client gets it with the other registries of the world.
+ */
+public final class Stories {
+
+	public static final ResourceKey<Registry<Act>> ACTS = ResourceKey.createRegistryKey(McuMod.id("act"));
+	private static final int PERIOD = 20;
+	/** A fight is shared by whoever is that close to its end; a place is reached from that far. */
+	private static final double SHARED = 48, REACHED = 26;
+	/** In squares of the structure's own spacing. Looked for again after that many blocks, when there was none. */
+	private static final int SEARCH = 24, AGAIN = 800;
+
+	private static final Map<Registry<Act>, Story> TOLD = new WeakHashMap<>();
+	/** Where each player stood when what they look for was not found. */
+	private static final Map<UUID, BlockPos> IN_VAIN = new HashMap<>();
+
+	private Stories() {
+	}
+
+	public static void register() {
+		DynamicRegistries.registerSynced(ACTS, Act.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(QuietPayload.TYPE, QuietPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(QuietPayload.TYPE, (payload, context) -> update(context.player(), progress -> progress.quiet(payload.quiet())));
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+				if ((server.getTickCount() + player.getId()) % PERIOD == 0 && takesPart(player)) look(player);
+			}
+		});
+		ServerLivingEntityEvents.AFTER_DEATH.register(Stories::fell);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> IN_VAIN.clear());
+	}
+
+	/** The same on both sides. */
+	public static Story of(RegistryAccess registries) {
+		Optional<Registry<Act>> acts = registries.lookup(ACTS);
+		if (acts.isEmpty()) return Story.NONE;
+		synchronized (TOLD) {
+			return TOLD.computeIfAbsent(acts.get(), all -> {
+				Map<String, Act> named = new HashMap<>();
+				all.entrySet().forEach(act -> named.put(act.getKey().identifier().toString(), act.getValue()));
+				return new Story(named);
+			});
+		}
+	}
+
+	public static StoryProgress progress(Player player) {
+		return player.getAttachedOrElse(McuAttachments.STORY, StoryProgress.NEW);
+	}
+
+	/** Somebody of this world: neither a spectator nor a mind out of its body. */
+	public static boolean takesPart(Player player) {
+		return player.isAlive() && !player.isSpectator() && !Astral.is(player);
+	}
+
+	// ------------------------------------------------------------------------------------------------ what is noticed
+
+	private static void update(ServerPlayer player, UnaryOperator<StoryProgress> change) {
+		StoryProgress before = progress(player), after = change.apply(before);
+		if (after != before) player.setAttached(McuAttachments.STORY, after);
+	}
+
+	private static void did(ServerPlayer player, String deed, int more) {
+		if (of(player.registryAccess()).asksFor(deed)) update(player, progress -> progress.add(deed, more));
+	}
+
+	/** Whether a mission asks for that and they have yet to do it. */
+	public static boolean stillAsks(ServerPlayer player, String deed) {
+		return of(player.registryAccess()).asksFor(deed) && progress(player).deed(deed) == 0;
+	}
+
+	/** A machine was used: what of is for it to say. */
+	public static void used(ServerPlayer player, String what) {
+		did(player, Goal.deed(Goal.Kind.USE, what), 1);
+		moveOn(player);
+	}
+
+	/** @param at where exactly: from now on this is the one the journal points at */
+	public static void reached(ServerPlayer player, String structure, BlockPos at) {
+		String deed = Goal.deed(Goal.Kind.REACH, structure);
+		if (progress(player).deed(deed) > 0 || !of(player.registryAccess()).asksFor(deed)) return;
+		update(player, progress -> progress.atLeast(deed, 1).found(structure, new StoryProgress.Place(world(player.level()), at.getX(), at.getZ())));
+		moveOn(player);
+	}
+
+	/** Whoever they were to find there came to them instead: as good as having been, without knowing the way. */
+	public static void met(ServerPlayer player, String structure) {
+		String deed = Goal.deed(Goal.Kind.REACH, structure);
+		if (of(player.registryAccess()).asksFor(deed)) update(player, progress -> progress.atLeast(deed, 1));
+	}
+
+	/** Shared by everybody around, whoever struck last, as long as a player or something of theirs had a hand in it. */
+	private static void fell(LivingEntity victim, DamageSource source) {
+		if (!(victim.level() instanceof ServerLevel level) || victim instanceof Player || !byPlayers(victim, source)) return;
+		Story story = of(level.registryAccess());
+		List<String> deeds = java.util.stream.Stream.concat(
+				java.util.stream.Stream.of(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString()),
+				victim.getType().builtInRegistryHolder().tags().map(tag -> "#" + tag.location()))
+				.map(target -> Goal.deed(Goal.Kind.DEFEAT, target)).filter(story::asksFor).toList();
+		if (deeds.isEmpty()) return;
+		for (ServerPlayer player : List.copyOf(level.players())) {
+			if (!takesPart(player) || player.distanceTo(victim) > SHARED) continue;
+			for (String deed : deeds) did(player, deed, 1);
+			moveOn(player);
+		}
+	}
+
+	private static boolean byPlayers(LivingEntity victim, DamageSource source) {
+		if (victim.getLastHurtByPlayer() != null || source.getEntity() instanceof Player) return true;
+		Entity by = source.getEntity();
+		if (by == null) return false;
+		Sway sway = by.getAttached(McuAttachments.SWAYED);
+		return sway != null || by instanceof OwnableEntity pet && pet.getOwner() instanceof Player;
+	}
+
+	/** Every second: places, things carried, and where to go next. */
+	private static void look(ServerPlayer player) {
+		ServerLevel level = player.level();
+		Story story = of(level.registryAccess());
+		if (story.entries().isEmpty()) return;
+		around(player, level, story);
+		for (Story.Entry entry : story.open(progress(player))) for (Goal goal : entry.mission().goals()) remember(player, goal);
+		moveOn(player);
+		seek(player, level, story);
+	}
+
+	private static void around(ServerPlayer player, ServerLevel level, Story story) {
+		Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		int cx = player.chunkPosition().x(), cz = player.chunkPosition().z();
+		for (int x = cx - 2; x <= cx + 2; x++) for (int z = cz - 2; z <= cz + 2; z++) {
+			var chunk = level.getChunkSource().getChunkNow(x, z);
+			if (chunk == null) continue;
+			chunk.getAllStarts().forEach((structure, start) -> {
+				Identifier id = structures.getKey(structure);
+				if (id == null || !start.isValid() || !story.asksFor(Goal.deed(Goal.Kind.REACH, id.toString()))) return;
+				BlockPos middle = start.getBoundingBox().getCenter();
+				if (Math.hypot(middle.getX() - player.getX(), middle.getZ() - player.getZ()) < REACHED) reached(player, id.toString(), middle);
+			});
+		}
+	}
+
+	/** Things carried now, and what an advancement tells of the time before the story. */
+	private static void remember(ServerPlayer player, Goal goal) {
+		if (progress(player).deed(goal.deed()) >= goal.count()) return;
+		if (!goal.proof().isEmpty()) {
+			var proof = player.level().getServer().getAdvancements().get(Identifier.parse(goal.proof()));
+			if (proof != null && player.getAdvancements().getOrStartProgress(proof).isDone()) update(player, progress -> progress.atLeast(goal.deed(), goal.count()));
+		}
+		if (goal.kind() != Goal.Kind.OBTAIN) return;
+		int carried = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!stack.isEmpty() && matches(stack, goal.target())) carried += stack.getCount();
+		}
+		int had = carried;
+		update(player, progress -> progress.atLeast(goal.deed(), had));
+	}
+
+	private static boolean matches(ItemStack stack, String target) {
+		return target.startsWith("#") ? stack.is(TagKey.create(Registries.ITEM, Identifier.parse(target.substring(1))))
+				: BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(target);
+	}
+
+	/** The next place is looked for once, then remembered: the search is slow where land has yet to be made. */
+	private static void seek(ServerPlayer player, ServerLevel level, Story story) {
+		StoryProgress progress = progress(player);
+		for (Story.Entry entry : story.open(progress)) {
+			int goal = story.current(progress, entry);
+			String place = entry.place(goal);
+			if (place.isEmpty() || progress.places().containsKey(place) || !entry.world(goal).equals(world(level))) continue;
+			int[] fixed = Goal.fixed(place);
+			if (fixed != null) {
+				update(player, p -> p.found(place, new StoryProgress.Place(world(level), fixed[0], fixed[1])));
+				return;
+			}
+			BlockPos before = IN_VAIN.get(player.getUUID());
+			if (before != null && Math.hypot(before.getX() - player.getX(), before.getZ() - player.getZ()) < AGAIN) return;
+			BlockPos at = nearest(level, place, player.blockPosition());
+			if (at == null) IN_VAIN.put(player.getUUID(), player.blockPosition());
+			else {
+				IN_VAIN.remove(player.getUUID());
+				update(player, p -> p.found(place, new StoryProgress.Place(world(level), at.getX(), at.getZ())));
+			}
+			return;
+		}
+	}
+
+	private static BlockPos nearest(ServerLevel level, String structure, BlockPos from) {
+		Optional<Holder.Reference<Structure>> wanted = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Identifier.parse(structure));
+		if (wanted.isEmpty()) return null;
+		long start = System.nanoTime();
+		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(wanted.get()), from, SEARCH, false);
+		long ms = (System.nanoTime() - start) / 1_000_000;
+		McuMod.LOGGER.info("Story: {} {} in {} ms", structure, found == null ? "not found" : "is at " + found.getFirst().toShortString(), ms);
+		// The middle of its chunk, where ours stand.
+		return found == null ? null : new BlockPos((found.getFirst().getX() & ~15) + 8, 0, (found.getFirst().getZ() & ~15) + 8);
+	}
+
+	private static String world(ServerLevel level) {
+		return level.dimension().identifier().toString();
+	}
+
+	// ------------------------------------------------------------------------------------------------ the story goes on
+
+	/** Gives what the missions just ended were worth. */
+	private static void moveOn(ServerPlayer player) {
+		for (Story.Entry entry : of(player.registryAccess()).finished(progress(player))) {
+			update(player, progress -> progress.finish(entry.id()));
+			for (Mission.Reward reward : entry.mission().rewards()) {
+				BuiltInRegistries.ITEM.getOptional(Identifier.parse(reward.item())).ifPresent((Item item) -> {
+					for (int left = reward.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
+						player.getInventory().placeItemBackInInventory(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())), Prediction.SERVER_ONLY);
+					}
+				});
+			}
+			int experience = entry.mission().experience();
+			if (experience <= 0) continue;
+			var paths = HeroPowers.profile(player).paths();
+			for (String path : paths) HeroPowers.addXp(player, path, experience);
+			if (paths.isEmpty()) player.giveExperiencePoints(experience);
+		}
+	}
+
+	/**
+	 * A word with somebody of the story. They end what can be ended, then say what comes next.
+	 *
+	 * @param name how their lines are signed
+	 */
+	public static void talk(ServerPlayer player, String who, Component name) {
+		Story story = of(player.registryAccess());
+		remindOfAll(player, story);
+		StoryProgress before = progress(player);
+		// The next one may be done already, all but this very word: they will not send anybody where they come from.
+		for (int ended = -1; ended < progress(player).done().size(); ) {
+			ended = progress(player).done().size();
+			update(player, progress -> story.talk(progress, who));
+			moveOn(player);
+		}
+		StoryProgress after = progress(player);
+		boolean moved = false;
+		for (Story.Entry entry : story.entries()) {
+			if (!entry.mission().giver().equals(who) || !after.isDone(entry.id()) || before.isDone(entry.id())) continue;
+			Speech.say(player, name, entry.key() + ".done");
+			moved = true;
+		}
+		List<Story.Entry> open = story.open(after).stream().filter(entry -> entry.mission().giver().equals(who)).toList();
+		if (open.isEmpty()) {
+			if (!moved) Speech.say(player, name, "story.mcu." + who + ".idle." + player.getRandom().nextInt(3));
+			return;
+		}
+		Story.Entry next = open.getFirst();
+		// Asked again, they put it shortly.
+		Speech.say(player, name, next.key() + (moved || story.current(after, next) == 0 ? ".brief" : ".hint"));
+	}
+
+	private static void remindOfAll(ServerPlayer player, Story story) {
+		for (Story.Entry entry : story.open(progress(player))) for (Goal goal : entry.mission().goals()) remember(player, goal);
+	}
+
+	/** For operators: everything of that mission, as if it had been done. All of them when it is null. */
+	static int skip(ServerPlayer player, String mission) {
+		int count = 0;
+		for (Story.Entry entry : of(player.registryAccess()).entries()) {
+			if (mission != null && !entry.id().equals(mission) || progress(player).isDone(entry.id())) continue;
+			update(player, progress -> progress.finish(entry.id()));
+			count++;
+		}
+		return count;
+	}
+
+	static void restart(ServerPlayer player) {
+		player.setAttached(McuAttachments.STORY, StoryProgress.NEW);
+	}
+
+	static List<String> missions(MinecraftServer server) {
+		return of(server.registryAccess()).entries().stream().map(Story.Entry::id).toList();
+	}
+}

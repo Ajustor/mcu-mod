@@ -13,6 +13,7 @@ import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.Phase1Module;
 import com.mcumod.phases.phase2.Phase2Module;
 import com.mcumod.phases.phase3.Phase3Module;
+import com.mcumod.phases.story.StoryModule;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -36,6 +37,7 @@ public final class McuMod implements ModInitializer {
 		McuCommands.register();
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
+		StoryModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();

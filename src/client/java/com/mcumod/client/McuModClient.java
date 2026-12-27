@@ -67,6 +67,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.assistant.AssistantClient.register();
 		Phase2Client.register();
 		Phase3Client.register();
+		StoryClient.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();

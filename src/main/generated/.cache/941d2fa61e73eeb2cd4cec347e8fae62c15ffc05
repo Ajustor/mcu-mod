@@ -10,6 +10,7 @@ ea0681654526d9d4768db1abc5433311ed15f968 data/mcu/advancement/asgardian.json
 6e68977d407e5e23c0ef2a22624a834854be328a data/mcu/advancement/captain_america.json
 bec2258f3cf0e07765ee3ead3c89df19271849f5 data/mcu/advancement/cloak_of_levitation.json
 9c89b4870cf05bcacd65efb5795e4c2445a9ff88 data/mcu/advancement/eye_of_agamotto.json
+41d87b4df140da32b0f7e1f04190fd1f8ea601bf data/mcu/advancement/fury_pager.json
 8abd834e9159969608e583ecbc86fc73cf586a76 data/mcu/advancement/gamma.json
 7ead659c0d6221af6a92111880fc4db8adc4b3ee data/mcu/advancement/heart_shaped_elixir.json
 67f20f7b768791bb07f4ecd0307bb5150a7846ae data/mcu/advancement/heart_shaped_herb.json
@@ -41,6 +42,7 @@ a915eda4dfdd716a7c0c0fa6af01710b57f9762c data/mcu/advancement/oxygen_tank.json
 0bfdf4d7343e88e708b473ce8fef283f17924379 data/mcu/advancement/power_orb.json
 75d8555f0fe3ff8729dc3cae7531874aa5c94ac1 data/mcu/advancement/prototype_rig.json
 3ec2aaf8bd1ec4c832d5d3f5a294a47d59e7946f data/mcu/advancement/pym_particles.json
+a741bf8d0879516b6dbb674fa9ffbec4508563ae data/mcu/advancement/red_skull.json
 184c405f1243704bc11879bbb15ac7c5c78b7f58 data/mcu/advancement/regeneration_cradle.json
 749cd0cfede1f0f74b0099467d2036038b64f451 data/mcu/advancement/root.json
 e24b97a140a007124eff474d3d80fa4563e81fa7 data/mcu/advancement/serum.json

@@ -12,6 +12,7 @@ import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.hud.AlertBanner;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -65,6 +66,14 @@ public final class AssistantClient {
 			Speaker.close();
 		});
 		AssistantHud.register();
+		AlertBanner.listen(alert -> {
+			LocalPlayer player = Minecraft.getInstance().player;
+			if (player == null || !Assistants.available(player)) return;
+			// Out loud only: the banner has it in writing already.
+			String words = alert.title().getString() + ". " + alert.text().getString();
+			AssistantHud.spoken(words);
+			Speaker.say(words);
+		});
 	}
 
 	private static void leave() {

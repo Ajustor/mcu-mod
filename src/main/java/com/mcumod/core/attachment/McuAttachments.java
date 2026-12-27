@@ -203,6 +203,11 @@ public final class McuAttachments {
 			b -> b.persistent(com.mcumod.phases.phase2.astral.AstralState.CODEC)
 					.syncWith(ByteBufCodecs.fromCodecWithRegistries(com.mcumod.phases.phase2.astral.AstralState.CODEC), AttachmentSyncPredicate.all()));
 
+	/** What a player did for the story, and where it leads them. Only they need it. Survives death. */
+	public static final AttachmentType<com.mcumod.phases.story.StoryProgress> STORY = AttachmentRegistry.create(McuMod.id("story"),
+			b -> b.persistent(com.mcumod.phases.story.StoryProgress.CODEC).copyOnDeath()
+					.syncWith(ByteBufCodecs.fromCodecWithRegistries(com.mcumod.phases.story.StoryProgress.CODEC), AttachmentSyncPredicate.targetOnly()));
+
 	/** Forces class loading from the mod initializer. */
 	public static void bootstrap() {
 	}

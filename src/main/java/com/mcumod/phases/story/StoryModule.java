@@ -1,0 +1,40 @@
+package com.mcumod.phases.story;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.item.StoryItems;
+import com.mcumod.phases.story.world.HydraFortressFeature;
+import com.mcumod.phases.story.world.HydraLaboratoryFeature;
+import com.mcumod.phases.story.world.HydraOutpostFeature;
+import com.mcumod.phases.story.world.ShieldOutpostFeature;
+import com.mcumod.phases.story.world.StoryBlocks;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.levelgen.feature.Feature;
+
+/** The story that runs through the phases: missions, those who give them and those in the way. */
+public final class StoryModule {
+
+	private StoryModule() {
+	}
+
+	public static void register() {
+		StoryItems.bootstrap();
+		StoryBlocks.bootstrap();
+		StoryEntities.bootstrap();
+		type("shield_outpost", ShieldOutpostFeature.CODEC);
+		type("hydra_outpost", HydraOutpostFeature.CODEC);
+		type("hydra_laboratory", HydraLaboratoryFeature.CODEC);
+		type("hydra_fortress", HydraFortressFeature.CODEC);
+		Alerts.register();
+		Stories.register();
+		Speech.register();
+		StoryCommands.register();
+	}
+
+	private static void type(String name, MapCodec<? extends Feature> codec) {
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, McuMod.id(name), codec);
+	}
+}

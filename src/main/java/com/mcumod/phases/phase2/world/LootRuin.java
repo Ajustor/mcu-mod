@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
-/** Shared tools of the small Phase 2 ruins. */
-interface LootRuin extends Feature {
+/** Shared tools of the small ruins. */
+public interface LootRuin extends Feature {
 
 	static void put(WorldGenLevel level, BlockPos pos, Block block) {
 		level.setBlock(pos, block.defaultBlockState(), 2);

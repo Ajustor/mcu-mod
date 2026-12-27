@@ -41,9 +41,10 @@ def ore(name, stone, deepslate, size, count, low, high, exposed_loss=0.0, rarity
         {"type": "minecraft:biome"}]})
 
 
-def structure(name, spacing, biomes, in_water=False, away_from="villages"):
+def structure(name, spacing, biomes, in_water=False, away_from="villages", apart_from=(), alone=True):
     """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it. Those of the game that
-    share its biomes would be built over it: it keeps six chunks away from them."""
+    share its biomes would be built over it: it keeps six chunks away from them, and four away from those of apart_from.
+    Not alone: it shares the squares of a set written by set_of."""
     write("feature", name, {"type": f"mcu:{name}"})
     tags = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / f"{name}.json"
     tags.parent.mkdir(parents=True, exist_ok=True)
@@ -51,11 +52,18 @@ def structure(name, spacing, biomes, in_water=False, away_from="villages"):
     data = {"type": "mcu:ruin", "biomes": f"#mcu:has_structure/{name}", "feature": f"mcu:{name}", "spawn_overrides": {}, "step": "surface_structures"}
     if in_water:
         data["in_water"] = True
+    if apart_from:
+        data["apart_from"] = list(apart_from)
     write("structure", name, data)
+    if alone:
+        set_of(name, spacing, {name: 1}, away_from)
+
+
+def set_of(name, spacing, weights, away_from="villages"):
     write("structure_set", name, {"placement": {"type": "minecraft:random_spread", "salt": zlib.crc32(name.encode()) % 2 ** 31,
                                                 "separation": spacing // 3, "spacing": spacing,
                                                 "exclusion_zone": {"other_set": f"minecraft:{away_from}", "chunk_count": 6}},
-                                  "structures": [{"structure": f"mcu:{name}", "weight": 1}]})
+                                  "structures": [{"structure": f"mcu:{one}", "weight": weight} for one, weight in weights.items()]})
 
 
 # palladium: a rarer gold; titanium: a deeper, scarcer iron, plentiful under mountains; vibranium: next to nothing
@@ -74,4 +82,14 @@ structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], in_water=
 structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], away_from="woodland_mansions")
 structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], away_from="pillager_outposts")  # Sokovia
 structure("benatar_wreck", 28, ["plains", "sunflower_plains", "savanna", "snowy_plains", "flower_forest"])   # wherever a jump ended badly
+# The story. HYDRA's bases share one set, so that none is ever built over another; both keep clear of whatever else may stand there.
+OTHERS = ["mcu:mjolnir_crater", "mcu:tesseract_shrine", "mcu:vibranium_meteorite", "mcu:sanctum", "mcu:dark_monolith", "mcu:hydra_base", "mcu:benatar_wreck",
+          "minecraft:pillager_outposts", "minecraft:desert_pyramids", "minecraft:igloos", "minecraft:woodland_mansions", "minecraft:trail_ruins", "minecraft:abandoned_camp"]
+OPEN = ["plains", "sunflower_plains", "meadow", "#is_savanna", "snowy_plains", "desert"]
+WOODS = ["forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "#is_taiga"]
+structure("shield_outpost", 14, OPEN + WOODS, apart_from=OTHERS)
+structure("hydra_outpost", 0, OPEN + WOODS + ["#is_badlands"], apart_from=OTHERS + ["mcu:shield_outpost"], alone=False)
+structure("hydra_laboratory", 0, OPEN + WOODS + ["#is_badlands", "swamp"], apart_from=OTHERS + ["mcu:shield_outpost"], alone=False)
+structure("hydra_fortress", 0, OPEN + WOODS + ["snowy_slopes", "grove"], apart_from=OTHERS + ["mcu:shield_outpost"], alone=False)
+set_of("hydra_bases", 14, {"hydra_outpost": 3, "hydra_laboratory": 2, "hydra_fortress": 2})
 print("worldgen written to", OUT)

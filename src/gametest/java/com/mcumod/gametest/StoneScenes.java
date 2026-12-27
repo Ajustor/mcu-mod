@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -238,7 +237,9 @@ final class StoneScenes extends HeroScenes {
 		settle();
 		shot("s9_hydra_blockhouse");
 		AABB all = new AABB(300, y - 14, -20, 340, y + 10, 20);
-		check("five soldiers who stay", test(p -> p.level().getEntitiesOfClass(AbstractIllager.class, all, e -> e.isPersistenceRequired() && e.hasCustomName()).size() == 5));
+		command("gamemode creative @a");
+		ctx.waitTicks(30);
+		check("five soldiers of HYDRA who stay", test(p -> p.level().getEntitiesOfClass(com.mcumod.phases.story.entity.HydraAgent.class, all, e -> e.isPersistenceRequired() && e.base() != null).size() == 5));
 		command("gamemode spectator @a");
 		command("tp @a 320.5 " + (y - 9) + " -1.5 0 5");
 		ctx.waitTicks(10);

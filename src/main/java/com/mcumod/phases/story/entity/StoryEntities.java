@@ -1,0 +1,49 @@
+package com.mcumod.phases.story.entity;
+
+import com.mcumod.McuMod;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+/** Entity types of the story. Ids are frozen. None appears by itself: bases do. */
+public final class StoryEntities {
+
+	public static final EntityType<HydraAgent> HYDRA_RIFLEMAN = hydra("hydra_rifleman", HydraAgent.Rank.RIFLEMAN, 0.6f, 1.95f);
+	public static final EntityType<HydraAgent> HYDRA_HEAVY = hydra("hydra_heavy", HydraAgent.Rank.HEAVY, 0.7f, 2.05f);
+	public static final EntityType<HydraAgent> HYDRA_OFFICER = hydra("hydra_officer", HydraAgent.Rank.OFFICER, 0.6f, 1.95f);
+	public static final EntityType<RedSkull> RED_SKULL = register("red_skull",
+			EntityType.Builder.<RedSkull>of(RedSkull::new, MobCategory.MONSTER).sized(0.65f, 2f).eyeHeight(1.78f).clientTrackingRange(10).fireImmune().notInPeaceful());
+	public static final EntityType<ShieldAgent> SHIELD_AGENT = register("shield_agent",
+			EntityType.Builder.<ShieldAgent>of(ShieldAgent::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	public static final EntityType<NickFury> NICK_FURY = register("nick_fury",
+			EntityType.Builder.<NickFury>of(NickFury::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	/** Never saved: gone before anybody could tell. */
+	public static final EntityType<EnergyBolt> ENERGY_BOLT = register("energy_bolt",
+			EntityType.Builder.<EnergyBolt>of(EnergyBolt::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(6).updateInterval(2).noSave());
+
+	private StoryEntities() {
+	}
+
+	private static EntityType<HydraAgent> hydra(String name, HydraAgent.Rank rank, float width, float height) {
+		EntityType<HydraAgent> type = register(name, EntityType.Builder.<HydraAgent>of((t, level) -> new HydraAgent(t, level, rank), MobCategory.MONSTER)
+				.sized(width, height).eyeHeight(height * 0.89f).clientTrackingRange(10).notInPeaceful());
+		FabricDefaultAttributeRegistry.register(type, rank.attributes());
+		return type;
+	}
+
+	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+	}
+
+	public static void bootstrap() {
+		FabricDefaultAttributeRegistry.register(RED_SKULL, RedSkull.attributes());
+		FabricDefaultAttributeRegistry.register(SHIELD_AGENT, ShieldAgent.attributes());
+		FabricDefaultAttributeRegistry.register(NICK_FURY, NickFury.attributes());
+	}
+}

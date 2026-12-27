@@ -1,14 +1,12 @@
 package com.mcumod.phases.phase2.world;
 
+import com.mcumod.phases.story.world.Post;
+import com.mcumod.phases.story.world.StoryBlocks;
+import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -58,12 +56,8 @@ public record HydraBaseFeature() implements LootRuin {
 			level.setBlock(origin.offset(0, y, NORTH + 1), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), 2);
 		}
 		laboratory(level, random, origin, dark, red);
-		BlockPos floor = origin.offset(0, FLOOR + 1, 0);
-		guard(level, EntityTypes.PILLAGER, origin.offset(1, 0, 1));
-		guard(level, EntityTypes.PILLAGER, floor.offset(-4, 0, 3));
-		guard(level, EntityTypes.PILLAGER, floor.offset(4, 0, 3));
-		guard(level, EntityTypes.VINDICATOR, floor.offset(-1, 0, 4));
-		guard(level, EntityTypes.VINDICATOR, floor.offset(2, 0, 4));
+		// Its soldiers come with whoever finds it.
+		level.setBlock(origin.offset(Post.HYDRA_BASE.at), StoryBlocks.TRANSMITTER.defaultBlockState().setValue(TransmitterBlock.POST, Post.HYDRA_BASE), 2);
 		return true;
 	}
 
@@ -101,15 +95,5 @@ public record HydraBaseFeature() implements LootRuin {
 
 	private static Block concrete(DyeColor color) {
 		return Blocks.CONCRETE.pick(color);
-	}
-
-	private static void guard(WorldGenLevel level, EntityType<? extends Mob> type, BlockPos at) {
-		Mob soldier = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
-		if (soldier == null) return;
-		soldier.setPersistenceRequired();
-		soldier.snapTo(at, level.getRandom().nextFloat() * 360, 0);
-		soldier.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.STRUCTURE, null);
-		soldier.setCustomName(Component.translatable("entity.mcu.hydra_soldier"));
-		level.addFreshEntityWithPassengers(soldier);
 	}
 }

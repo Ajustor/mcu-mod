@@ -43,6 +43,8 @@ mcu-mod/
     │   │   ├── portal/      PortalFrame (géométrie pure), PortalMark, Destinations, PortalSight
     │   │   ├── dimension/   ReturnAnchor
     │   │   └── zone/        FrozenZones (temps arrêté)
+    │   ├── core/alert/      Alert, Alerts (bandeau d'alerte), WorldEvent (ce qu'un événement devra dire)
+    │   ├── phases/story/    l'histoire : actes, missions, HYDRA, S.H.I.E.L.D. (§8 ter)
     │   ├── phases/phase2/   Phase2Module + item/ entity/ ability/ world/
     │   └── phases/phase1/
     │       ├── Phase1Module.java, Phase1SuitRules.java
@@ -251,7 +253,7 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 - `InfinityStone` : les six, l'objet nu, ce qui la contient. `inHand` vaut aussi pour le Gant. `StoneVesselItem` : l'Œil et le sceptre, avec et sans pierre (deux objets, ceux des anciens mondes restent pleins).
 - `MindControl` : attachement `SWAYED`, vérifié à chaque choix de cible (`LivingEntityMixin`), entretenu par `MobMixin`. Refusent : tag `mcu:strong_minds`.
 - `SpacePortal` : les portails des sorciers, en fumée bleue, sans anneau ni mana.
-- Base d'HYDRA (`HydraBaseFeature`) : le sceptre dans un coffre, cinq gardes (des illageois nommés).
+- Base d'HYDRA (`HydraBaseFeature`) : le sceptre dans un coffre ; ses cinq gardes viennent de son émetteur (§8 ter).
 
 **Gant de l'Infini** (`InfinityGauntletItem`, `GauntletAbilities`, scène `gauntlet`)
 - Composant `mcu:gauntlet_stones` (pierres présentes, pierre en service). Le modèle lit les drapeaux de `custom_model_data`, écrits au même endroit ; textures et gemmes : `tools/gen_gauntlet.py`.
@@ -434,21 +436,40 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Poids** : presque nul près d'un rocher, nul ailleurs ; saut et accroupi montent et descendent. Le contrôle du vol du serveur est levé là-bas (`ShipSpeedMixin`), et ce qu'on mine reste sur place.
 - **Mark 39** : aucune photo de près ne permet de la copier ; coque blanche, joints noirs et argent attestés, le reste inventé.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les huit ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, `MCU_PART=<graine>` pour rejouer un monde.
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages (le monolithe : des manoirs), qui se construiraient par-dessus. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, et `wrecks` pour les épaves (à part : `ruins` laisse des centaines de fichiers de région à écrire, et sur un disque dur chaque nouvel endroit les attend ; la fermeture du monde peut y dépasser cinq minutes, sans que les vérifications soient en cause) ; `MCU_PART=<graine>` pour rejouer un monde.
 
 **Forme astrale** (`phases/phase2/astral`) : l'esprit est un joueur en mode spectateur (`Astral`), ce qui donne sans rien écrire le passage des murs, Sodium compris, l'absence de coups et d'objets, et le fait que seuls les autres esprits le voient. L'attachement `mcu:astral` (enregistré) garde le corps, l'endroit et le mode de jeu à rendre ; qui revient en jeu hors de son corps y est ramené (`OUT` ne survit pas au serveur). Le corps est un `Mannequin` (`SynthMind.lay`) avec une copie de l'armure ; l'esprit garde tout sur lui. Les monstres ne visent que les joueurs : `lure` les envoie sur le corps. Les touches sont arrêtées dans `McuNetworking`, le menu des spectateurs par `SpectatorGuiMixin` et `SpectatorPacketMixin`. Séparé de `OWN_BODY` (Vision, Ultron) : l'un exclut l'autre.
 
 **Maîtrise** (`Mastery`) : recharge dans `PlayerCaster.adjustCost`, préparation dans `ChannelTracker.begin`, qui commence une partie du chemin plus loin et recule d'autant le début envoyé au client : jauges, effets et durées suivent sans autre changement.
 
+## 8 ter. L'histoire
+
+Module `phases/story`, scènes `story` (une mission de bout en bout, puis relecture ; `MCU_PART=rest` : les missions 3 à 5 avec leurs comptes rendus ; `early` : le sceptre et Crâne Rouge avant qu'on les demande ; `walk` : chaque lieu parcouru à pied, dégâts de chute actifs ; `world` : lieux trouvés dans un vrai monde) et `hydra` (`MCU_PART=kinds|boss` ; `helmet` : le boss casque fermé, tout l'écran à la fois).
+
+**Missions** (`Story`, `StoryProgress` : règles pures, testées)
+- Un acte est un fichier `data/<ns>/mcu/act/<nom>.json` (registre synchronisé, extensible par data pack) : `order`, puis des missions (`needs`, `goals`, `rewards`, `experience`). Buts : `talk`, `reach`, `defeat`, `obtain`, `use`. Textes : `story.<ns>.<acte>.<mission>` et `.desc`, `.goal.N`, `.brief`, `.hint`, `.done` (`StoryTexts`).
+- L'attachement `mcu:story` compte ce qui a été **fait** (`deeds`), demandé ou non : ce qui l'a été avant compte. Seul ce qu'un but nomme est retenu ; `proof` nomme un progrès qui prouve l'époque d'avant l'histoire. Parler ne compte qu'une fois le reste fini.
+- `Stories` observe : structures à moins de 26 blocs, objets portés, morts (partagées par tous les joueurs à 48 blocs). Le prochain lieu est cherché une fois, dans 24 carrés, puis retenu. `/mcu story restart|skip [mission]` (opérateur).
+- Un nouvel acte : un fichier, ses textes, et `Stories.used` ou `reached` pour ce que le jeu ne sait pas dire seul.
+
+**Bases** (`Post`, `TransmitterBlock`, `Garrison`) : chaque base a un émetteur incassable, qui dit de quelle base il s'agit et qui la garde. La garnison naît quand un joueur **qui n'y est jamais venu** approche (et trois jours après, sauf émetteur coupé) : le second joueur d'un serveur ne trouve donc ni base ni coffre vides. Coupé, plus de renforts. Les positions de `Post` et les dessins des features vont ensemble.
+- `hydra_bases` : avant-poste, laboratoire et forteresse partagent un seul ensemble de structures, donc jamais l'un sur l'autre. `apart_from` (`RuinStructure`) écarte aussi des autres ruines et structures du jeu. ±15 blocs au plus autour du milieu.
+
+**Soldats** (`Trooper` → `HydraAgent`, `ShieldAgent`, `NickFury`, `RedSkull` ; `TrooperRenderer`, `tools/gen_hydra.py`) : l'action en cours est synchronisée, chaque coup s'annonce par une pose. Alliés entre eux (`considersEntityAsAlly`) sauf sous contrôle mental. `EnergyBolt` : se pare au bouclier, n'abîme aucun bloc.
+
+**Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
+
+**Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements à venir ; aucun n'existe encore.
+
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

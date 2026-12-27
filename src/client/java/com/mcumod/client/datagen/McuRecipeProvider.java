@@ -14,6 +14,7 @@ import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
@@ -226,6 +227,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("HSS").pattern("TPS").pattern(" T ").define('H', Items.TRIPWIRE_HOOK).define('S', Items.STRING)
 						.define('T', Phase1Items.TITANIUM_INGOT).define('P', Items.PISTON)
 						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "grapple_gun");
+
+				save(shaped(RecipeCategory.TOOLS, StoryItems.FURY_PAGER)
+						.pattern("I  ").pattern("IRI").pattern("ICI").define('I', Items.IRON_INGOT).define('R', Items.REDSTONE).define('C', Items.COMPASS)
+						.unlockedBy("has_compass", has(Items.COMPASS)), "fury_pager");
 
 				// What the others wear: tailored from leather, or from diamond for the armour of Asgard.
 				Item[] leather = {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS};

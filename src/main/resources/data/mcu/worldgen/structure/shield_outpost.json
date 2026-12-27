@@ -1,0 +1,22 @@
+{
+  "type": "mcu:ruin",
+  "biomes": "#mcu:has_structure/shield_outpost",
+  "feature": "mcu:shield_outpost",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "apart_from": [
+    "mcu:mjolnir_crater",
+    "mcu:tesseract_shrine",
+    "mcu:vibranium_meteorite",
+    "mcu:sanctum",
+    "mcu:dark_monolith",
+    "mcu:hydra_base",
+    "mcu:benatar_wreck",
+    "minecraft:pillager_outposts",
+    "minecraft:desert_pyramids",
+    "minecraft:igloos",
+    "minecraft:woodland_mansions",
+    "minecraft:trail_ruins",
+    "minecraft:abandoned_camp"
+  ]
+}

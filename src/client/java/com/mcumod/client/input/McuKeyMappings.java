@@ -2,6 +2,7 @@ package com.mcumod.client.input;
 
 import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
+import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -37,6 +38,7 @@ public final class McuKeyMappings {
 	private static KeyMapping skills;
 	private static KeyMapping gear;
 	private static KeyMapping helmet;
+	private static KeyMapping journal;
 
 	private McuKeyMappings() {
 	}
@@ -53,6 +55,7 @@ public final class McuKeyMappings {
 		skills = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.skills", InputConstants.KEY_K, CATEGORY));
 		gear = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.gear", InputConstants.KEY_I, CATEGORY));
 		helmet = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.helmet", InputConstants.KEY_U, CATEGORY));
+		journal = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.journal", InputConstants.KEY_Y, CATEGORY));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) {
@@ -73,6 +76,7 @@ public final class McuKeyMappings {
 			while (skills.consumeClick()) client.setScreenAndShow(new SkillScreen());
 			while (helmet.consumeClick()) ClientPlayNetworking.send(ToggleHelmetPayload.INSTANCE);
 			while (gear.consumeClick()) GearScreen.open();
+			while (journal.consumeClick()) client.setScreenAndShow(new JournalScreen());
 		});
 	}
 
@@ -90,6 +94,10 @@ public final class McuKeyMappings {
 
 	public static KeyMapping skillsKey() {
 		return skills;
+	}
+
+	public static KeyMapping journalKey() {
+		return journal;
 	}
 
 	public static KeyMapping gearKey() {

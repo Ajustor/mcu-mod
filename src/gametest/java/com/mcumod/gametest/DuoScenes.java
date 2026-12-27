@@ -83,6 +83,7 @@ final class DuoScenes {
 		else if ("void".equals(System.getenv("MCU_DUO_STORY"))) outside();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
+		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -1596,6 +1597,186 @@ final class DuoScenes {
 		}
 		check("its owner gets back in, for both", until(80, () -> wears(Phase2Suits.MARK_43) == SuitPiece.values().length
 				&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 0));
+		meet("end");
+		if (!host) leave();
+	}
+
+	// ------------------------------------------------------------------ the story, for two
+
+	private int deed(String deed) {
+		return ctx.computeOnClient(mc -> com.mcumod.phases.story.Stories.progress(mc.player).deed(deed));
+	}
+
+	private boolean done(String mission) {
+		return ctx.computeOnClient(mc -> com.mcumod.phases.story.Stories.progress(mc.player).isDone("mcu:hydra/" + mission));
+	}
+
+	/** Men, chest, transmitter, and the health of whoever sits below. */
+	private String[] base(String name, int x, int y) {
+		server("base " + name + " " + x + " " + y + " 0");
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	/** Name and share of health of the only bar on this screen, as the game draws it. */
+	private String bossBar() {
+		return ctx.computeOnClient(mc -> {
+			try {
+				var field = net.minecraft.client.gui.components.BossHealthOverlay.class.getDeclaredField("events");
+				field.setAccessible(true);
+				var events = (java.util.Map<?, ?>) field.get(mc.gui.hud.getBossOverlay());
+				if (events.size() != 1) return events.size() + " bars";
+				var event = (net.minecraft.world.BossEvent) events.values().iterator().next();
+				return event.getName().getString() + " " + Math.round(event.getProgress() * 100);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+	}
+
+	/** One soldier on the lawn, which Tony cuts down with the sword; Steve stands that far from it. */
+	private void shared(String name, double steve, int tonyHas, int steveHas) {
+		meet(name);
+		if (host) {
+			place(TONY, "minecraft:overworld", "-199.5 -40 0.5 180 10");
+			place(STEVE, "minecraft:overworld", (-199.5 + steve) + " -40 -1.7 90 0");
+			pause(10);
+			server("summon mcu:hydra_rifleman -199.5 -40 -1.7 {NoAI:1b,Health:1f}");
+			check("a soldier in front of Tony", until(60, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.HYDRA_RIFLEMAN) == 1));
+			pause(15);
+			shot("0_" + name);
+			ctx.getInput().pressKey(options -> options.keyAttack);
+			until(60, () -> deed("defeat:#mcu:hydra") == tonyHas);
+			pause(20);
+		}
+		meet(name + "_struck");
+		pause(20);
+		int has = deed("defeat:#mcu:hydra"), should = host ? tonyHas : steveHas;
+		check("a fall " + steve + " blocks from Steve: " + has + " to their name, " + should + " expected", has == should);
+	}
+
+	private void mission() {
+		String fall = "defeat:mcu:red_skull";
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "gamemode survival @a", "kill @e[type=minecraft:slime]",
+					"item replace entity @a weapon.mainhand with minecraft:netherite_sword", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+		}
+		if (host) {
+			// Ground of their own, above whatever village the world has there.
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "-199.5 -30 0.5 180 10");
+			place(STEVE, "minecraft:overworld", "-180.5 -30 0.5 180 10");
+			pause(80);
+			server("fill -205 -41 -5 -140 -41 5 minecraft:grass_block");
+			server("gamemode survival @a");
+		}
+		shared("near", 45, 1, 1);
+		shared("far", 52, 2, 1);
+
+		// What one was told is theirs alone.
+		meet("alone");
+		if (host) server("execute as Tony run mcu story skip mcu:hydra/contact");
+		pause(40);
+		meet("told");
+		check("only Tony is through with the first mission", done("contact") == host);
+
+		// Tony empties an outpost. Steve comes a while later.
+		int x = 200, y = -60;
+		meet("outpost");
+		if (host) {
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			server("gamemode spectator Tony"); // nobody the place would count as a visitor
+			place(TONY, "minecraft:overworld", x + ".5 -40 40.5 180 30");
+			pause(80);
+			server("place feature mcu:hydra_outpost " + x + " " + y + " 0");
+			pause(40);
+			check("empty until somebody comes", base("base_new", x, y)[0].equals("0"));
+			place(TONY, "minecraft:overworld", x + ".5 -60 22.5 180 0");
+			server("gamemode survival Tony");
+			pause(60);
+			String[] manned = base("base_tony", x, y);
+			check("five men for Tony, a full chest: " + String.join(" ", manned), manned[0].equals("5") && manned[1].equals("full"));
+			check("Tony has found it", deed("reach:mcu:hydra_outpost") == 1);
+			shot("a_outpost_tony");
+			server("kill @e[type=!minecraft:player]");
+			server("data remove block " + (x - 7) + " -60 -7 LootTable");
+			server("setblock " + x + " -60 -4 mcu:transmitter[post=hydra_outpost,silent=true]");
+			pause(60);
+			String[] left = base("base_left", x, y);
+			check("nobody comes back for Tony: " + String.join(" ", left), String.join(" ", left).startsWith("0 empty silent"));
+			signal("tony_emptied", "");
+		} else {
+			await("tony_emptied");
+			check("Steve has not found it", deed("reach:mcu:hydra_outpost") == 0);
+			place(STEVE, "minecraft:overworld", x + ".5 -60 20.5 180 0");
+			pause(80);
+			String[] manned = base("base_steve", x, y);
+			check("manned and stocked again for Steve: " + String.join(" ", manned), String.join(" ", manned).startsWith("5 full on"));
+			check("and Steve has found it", deed("reach:mcu:hydra_outpost") == 1);
+			shot("b_outpost_steve");
+		}
+		meet("outposts");
+		if (host) server("kill @e[type=!minecraft:player]");
+
+		// The Red Skull, for one, then for both.
+		int f = 400, high = -40, hall = high + com.mcumod.phases.story.world.Post.HALL_FLOOR + 1;
+		meet("fortress");
+		if (host) {
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", f + ".5 -20 40.5 180 40");
+			place(STEVE, "minecraft:overworld", f + ".5 -20 44.5 180 40");
+			pause(100);
+			server("fill " + (f - 30) + " -41 -30 " + (f + 30) + " -41 30 minecraft:grass_block");
+			server("place feature mcu:hydra_fortress " + f + " " + high + " 0");
+			pause(60);
+			place(TONY, "minecraft:overworld", (f + 2) + ".5 " + hall + " 6.5 180 0");
+			server("gamemode survival Tony");
+			check("he rises for Tony", until(100, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.RED_SKULL) == 1));
+			pause(30);
+			server("kill @e[type=mcu:hydra_rifleman]");
+			server("kill @e[type=mcu:hydra_heavy]");
+			server("kill @e[type=mcu:hydra_officer]");
+			String[] one = base("boss_one", f, high);
+			check("220 points against one: " + one[3], one[3].equals("220"));
+			signal("tony_fights", "");
+		} else await("tony_fights");
+		meet("joined");
+		if (!host) {
+			place(STEVE, "minecraft:overworld", (f - 2) + ".5 " + hall + " 6.5 180 0");
+			server("gamemode survival Steve");
+			pause(40);
+			String[] two = base("boss_two", f, high);
+			check("352 against two: " + two[3], two[3].equals("352"));
+		}
+		meet("both");
+		check("his bar is on this screen: " + bossBar(), until(40, () -> bossBar().equals("Red Skull 100")));
+		shot("c_boss");
+		meet("seen");
+		if (host) server("data merge entity @e[type=mcu:red_skull,limit=1] {Health:264f}");
+		check("and goes down for both: " + bossBar(), until(60, () -> bossBar().equals("Red Skull 75")));
+		meet("wounded");
+		if (host) {
+			server("data merge entity @e[type=mcu:red_skull,limit=1] {Health:180f}");
+			pause(5);
+			server("damage @e[type=mcu:red_skull,limit=1] 12 minecraft:player_attack by Tony");
+		}
+		check("the second phase is announced to both", until(140, () -> ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null
+				&& com.mcumod.client.hud.AlertBanner.shown().title().getString().equals(net.minecraft.network.chat.Component.translatable("alert.mcu.red_skull_2").getString()))));
+		shot("d_second_phase");
+		meet("second");
+		pause(60);
+		if (host) {
+			server("data merge entity @e[type=mcu:red_skull,limit=1] {Health:3f}");
+			pause(5);
+			server("damage @e[type=mcu:red_skull,limit=1] 10 minecraft:player_attack by Tony");
+		}
+		check("he falls for both", until(100, () -> deed(fall) == 1));
+		check("his bar goes: " + bossBar(), until(60, () -> bossBar().equals("0 bars")));
+		check("Steve's story is where it was", done("contact") == host);
+		meet("fallen");
+		pause(80);
+		if (host) check("and he stays down while his victors are there", base("boss_none", f, high)[3].equals("0"));
+		shot("e_victors");
 		meet("end");
 		if (!host) leave();
 	}

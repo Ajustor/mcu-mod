@@ -94,7 +94,7 @@ public final class MirrorDimension {
 		}
 		if (!real.dimension().equals(Level.OVERWORLD)) return false;
 		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(DRAG_RADIUS), e ->
-				e != caster && e.isAlive() && !e.isPassenger() && (e instanceof Enemy
+				e != caster && e.isAlive() && !e.isPassenger() && (e instanceof Enemy && !(e instanceof com.mcumod.phases.story.entity.RedSkull)
 						|| e instanceof ServerPlayer p && p.isShiftKeyDown() && p.distanceTo(caster) < 4));
 		cross(caster, mirror);
 		for (LivingEntity follower : followers) {

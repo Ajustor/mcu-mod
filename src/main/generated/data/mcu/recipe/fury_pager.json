@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:compass",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "I  ",
+    "IRI",
+    "ICI"
+  ],
+  "result": {
+    "id": "mcu:fury_pager"
+  }
+}

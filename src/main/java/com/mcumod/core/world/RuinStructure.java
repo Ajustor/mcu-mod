@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -23,9 +24,11 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
 /**
  * A small ruin drawn by one of our features, but known to the game as a structure: {@code /locate} finds it. Where they
@@ -36,19 +39,25 @@ public final class RuinStructure extends Structure {
 	public static final MapCodec<RuinStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			settingsCodec(i),
 			Identifier.CODEC.fieldOf("feature").forGetter(s -> s.feature),
-			Codec.BOOL.optionalFieldOf("in_water", false).forGetter(s -> s.inWater)).apply(i, RuinStructure::new));
+			Codec.BOOL.optionalFieldOf("in_water", false).forGetter(s -> s.inWater),
+			ResourceKey.codec(Registries.STRUCTURE_SET).listOf().optionalFieldOf("apart_from", List.of()).forGetter(s -> s.apart)).apply(i, RuinStructure::new));
 
 	private static final StructureType<RuinStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, McuMod.id("ruin"), () -> CODEC);
 	private static final StructurePieceType PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, McuMod.id("ruin"),
 			(StructurePieceType.ContextlessType) Piece::new);
 
+	private static final int APART = 4;
+
 	private final Identifier feature;
 	private final boolean inWater;
+	/** Others it leaves room to: the game itself only knows of one such set. */
+	private final List<ResourceKey<StructureSet>> apart;
 
-	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater) {
+	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater, List<ResourceKey<StructureSet>> apart) {
 		super(settings);
 		this.feature = feature;
 		this.inWater = inWater;
+		this.apart = apart;
 	}
 
 	/** Forces class loading, thus registration. */
@@ -57,12 +66,27 @@ public final class RuinStructure extends Structure {
 
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+		if (crowded(context)) return Optional.empty();
 		int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
 		int surface = height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
 		// The features refuse to stand on water: better no ruin at all than one that is announced and missing.
 		if (!inWater && surface > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG)) return Optional.empty();
 		BlockPos origin = new BlockPos(x, surface, z);
 		return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new Piece(feature, origin, inWater))));
+	}
+
+	/** Whether one of the others may stand within a few chunks. */
+	private boolean crowded(GenerationContext context) {
+		int x = context.chunkPos().x(), z = context.chunkPos().z();
+		for (ResourceKey<StructureSet> key : apart) {
+			StructureSet set = context.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValue(key);
+			if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) continue;
+			for (int dx = -APART; dx <= APART; dx += APART) for (int dz = -APART; dz <= APART; dz += APART) {
+				ChunkPos other = spread.getPotentialStructureChunk(context.seed(), x + dx, z + dz);
+				if (Math.max(Math.abs(other.x() - x), Math.abs(other.z() - z)) <= APART) return true;
+			}
+		}
+		return false;
 	}
 
 	private static int height(GenerationContext context, int x, int z, Heightmap.Types type) {

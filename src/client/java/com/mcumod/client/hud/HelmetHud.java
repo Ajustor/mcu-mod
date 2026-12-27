@@ -57,6 +57,7 @@ public final class HelmetHud {
 	private static Vec3 last = Vec3.ZERO;
 	private static final float[] CHARGE = new float[TREND];
 	private static int ticks;
+	private static HudSpace.Area covered;
 
 	private HelmetHud() {
 	}
@@ -64,6 +65,11 @@ public final class HelmetHud {
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(HelmetHud::tick);
 		HudElementRegistry.addLast(McuMod.id("helmet_hud"), HelmetHud::extract);
+	}
+
+	/** What the panel hides, for others to stay clear of; empty when it is not there. */
+	static List<HudSpace.Area> covered() {
+		return covered == null ? List.of() : List.of(covered);
 	}
 
 	/** For test scenes. */
@@ -129,6 +135,7 @@ public final class HelmetHud {
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
+		covered = null;
 		if (player == null || !helmet && !glasses || mc.getDebugOverlay().showDebugScreen()) return;
 		Font font = mc.font;
 		List<SuitReport.Entry> suits = player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits();
@@ -137,6 +144,7 @@ public final class HelmetHud {
 		int height = 6 + LINE * (3 + (reactor ? 1 : 0)) + (helmet ? 40 : LINE * (1 + shown));
 		int x = 5, y = 5;
 		for (HudSpace.Area map : MinimapBridge.covered()) if (map.left() < x + WIDTH && map.top() < y + height) y = Math.max(y, map.bottom() + 4);
+		covered = new HudSpace.Area(x, y, x + WIDTH, y + height);
 		Sheet.plate(g, x, y, WIDTH, height, BACK, 5, 0);
 		Sheet.frame(g, x, y, WIDTH, height, 0x9033495C, 5, 0);
 

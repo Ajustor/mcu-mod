@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "post=hydra_base,silent=false": {
+      "model": "mcu:block/transmitter_hydra"
+    },
+    "post=hydra_base,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=hydra_fortress,silent=false": {
+      "model": "mcu:block/transmitter_hydra"
+    },
+    "post=hydra_fortress,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=hydra_laboratory,silent=false": {
+      "model": "mcu:block/transmitter_hydra"
+    },
+    "post=hydra_laboratory,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=hydra_outpost,silent=false": {
+      "model": "mcu:block/transmitter_hydra"
+    },
+    "post=hydra_outpost,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=shield_outpost,silent=false": {
+      "model": "mcu:block/transmitter_shield"
+    },
+    "post=shield_outpost,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    }
+  }
+}

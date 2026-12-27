@@ -42,6 +42,11 @@ public final class AssistantHud {
 		WAITING.add(new Subtitle(name, words, ClientSettings.get().assistant.color));
 	}
 
+	/** Said without being written. */
+	static void spoken(String words) {
+		last = words;
+	}
+
 	public static void clear() {
 		WAITING.clear();
 	}

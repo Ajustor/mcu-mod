@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 283249237,
+    "separation": 4,
+    "spacing": 14,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "mcu:shield_outpost",
+      "weight": 1
+    }
+  ]
+}

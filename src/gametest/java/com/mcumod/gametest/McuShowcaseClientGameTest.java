@@ -44,10 +44,12 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		// MCU_PART=<seed> plays a world again.
-		if ("ruins".equals(System.getenv("MCU_SHOWCASE"))) {
+		// Wrecks apart: the ruins leave hundreds of region files to write, and on a hard disk each new place waits for them.
+		boolean wrecks = "wrecks".equals(System.getenv("MCU_SHOWCASE"));
+		if (wrecks || "ruins".equals(System.getenv("MCU_SHOWCASE"))) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
-				if (!"wrecks".equals(System.getenv("MCU_ONLY"))) HeroScenes.ruins(sp);
-				ShipScenes.found(ctx, sp);
+				if (wrecks) ShipScenes.found(ctx, sp);
+				else HeroScenes.ruins(sp);
 			}
 			return;
 		}
@@ -55,6 +57,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
 				new ShipScenes(ctx, sp, 150).space();
 			}
+			return;
+		}
+		if ("story".equals(System.getenv("MCU_SHOWCASE"))) {
+			HydraFights.story(ctx);
+			return;
+		}
+		if ("hydra".equals(System.getenv("MCU_SHOWCASE"))) {
+			HydraFights.hydra(ctx);
 			return;
 		}
 		if ("worldgen".equals(System.getenv("MCU_SHOWCASE"))) {

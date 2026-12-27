@@ -1,0 +1,134 @@
+package com.mcumod.phases.story.entity;
+
+import com.mcumod.phases.phase2.stone.MindControl;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+/** Someone under orders: HYDRA on one side, S.H.I.E.L.D. on the other. What they are doing is seen by everybody. */
+public abstract class Trooper extends PathfinderMob {
+
+	/** What the body shows. The numbers only travel, they are not saved. */
+	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9;
+
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Trooper.class, EntityDataSerializers.INT);
+	/** Since when, by one's own age: on both sides. */
+	private int since;
+	/** The machine of the base they belong to. */
+	private BlockPos base;
+
+	protected Trooper(EntityType<? extends Trooper> type, Level level) {
+		super(type, level);
+		setPersistenceRequired();
+		setCanPickUpLoot(false);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ACTION, NONE);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+		super.onSyncedDataUpdated(data);
+		if (ACTION.equals(data)) since = tickCount;
+	}
+
+	public int action() {
+		return entityData.get(ACTION);
+	}
+
+	/** How long they have been at it. */
+	public int actionTime() {
+		return tickCount - since;
+	}
+
+	public void act(int action) {
+		if (action() == action) return;
+		entityData.set(ACTION, action);
+		since = tickCount;
+	}
+
+	/** Which way they fight. */
+	public abstract boolean isHydra();
+
+	/** Comrades, unless one of the two follows somebody else's will. */
+	@Override
+	protected boolean considersEntityAsAlly(Entity other) {
+		if (super.considersEntityAsAlly(other)) return true;
+		return other instanceof Trooper trooper && trooper.isHydra() == isHydra() && MindControl.masterOf(this) == null && MindControl.masterOf(trooper) == null;
+	}
+
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		return super.canAttack(target) && !isAlliedTo(target);
+	}
+
+	/** Belongs to that base, and does not stray far from that place. */
+	public void station(BlockPos base, BlockPos post, int radius) {
+		this.base = base;
+		setHomeTo(post, Math.max(1, radius));
+	}
+
+	public BlockPos base() {
+		return base;
+	}
+
+	protected void hold(Item item) {
+		setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+		setDropChance(EquipmentSlot.MAINHAND, 0f); // the loot table says what is left of it
+	}
+
+	/** Where the shot leaves the barrel. */
+	public Vec3 muzzle() {
+		double yaw = Math.toRadians(yHeadRot);
+		return getEyePosition().add(getViewVector(1f).scale(0.9)).add(-Math.cos(yaw) * 0.25, -0.25, -Math.sin(yaw) * 0.25);
+	}
+
+	/** Lets go what {@link ShootGoal} aimed. */
+	protected void shoot(LivingEntity target, Vec3 at) {
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distance) {
+		return false;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.PLAYER_HURT;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.PLAYER_DEATH;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.storeNullable("base", BlockPos.CODEC, base);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		base = input.read("base", BlockPos.CODEC).orElse(null);
+	}
+}

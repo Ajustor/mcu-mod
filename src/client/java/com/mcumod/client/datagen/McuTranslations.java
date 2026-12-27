@@ -60,6 +60,7 @@ final class McuTranslations {
 		ant();
 		villagers();
 		AssistantTexts.add();
+		StoryTexts.write();
 	}
 
 	private static void villagers() {
@@ -468,7 +469,7 @@ final class McuTranslations {
 		add("message.mcu.no_stone", "You need this: %s", "Il vous faut : %s");
 		add("message.mcu.strong_mind", "%s cannot be controlled", "Impossible de contrôler : %s");
 		add("message.mcu.swayed", "%s fights for you for a minute", "%s combat pour vous pendant une minute");
-		add("entity.mcu.hydra_soldier", "HYDRA Soldier", "Soldat d'HYDRA");
+		add("entity.mcu.hydra_soldier", "HYDRA Soldier", "Soldat d'HYDRA"); // guards of bases from before the story
 		item("vibranium_body", "Vibranium Body", "Corps de vibranium");
 		item("ultron_body", "Ultron Body", "Corps d'Ultron");
 		item("neural_link", "Neural Link", "Lien neuronal");

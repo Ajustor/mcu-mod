@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1400245971,
+    "separation": 4,
+    "spacing": 14,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "mcu:hydra_outpost",
+      "weight": 3
+    },
+    {
+      "structure": "mcu:hydra_laboratory",
+      "weight": 2
+    },
+    {
+      "structure": "mcu:hydra_fortress",
+      "weight": 2
+    }
+  ]
+}

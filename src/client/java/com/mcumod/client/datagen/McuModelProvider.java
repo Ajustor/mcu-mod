@@ -36,6 +36,9 @@ import com.mcumod.phases.phase3.block.Phase3Blocks;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.story.item.StoryItems;
+import com.mcumod.phases.story.world.StoryBlocks;
+import com.mcumod.phases.story.world.TransmitterBlock;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -74,6 +77,9 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate((part, content) -> BlockModelGenerators.plainVariant(McuMod.id("block/regeneration_cradle_" + part.getSerializedName() + "_" + content))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		for (McuVillagers.Job job : McuVillagers.all()) existing(blocks, job.block()); // tools/gen_villagers.py
+		// tools/gen_hydra.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StoryBlocks.TRANSMITTER).with(PropertyDispatch.initial(TransmitterBlock.POST, TransmitterBlock.SILENT)
+				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post.isHydra() ? "hydra" : "shield"))))));
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {
@@ -110,6 +116,10 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py
 		items.itemModelOutput.accept(Phase1Items.MJOLNIR, ItemModelUtils.plainModel(McuMod.id("item/mjolnir")));
 		items.itemModelOutput.accept(Phase3Items.STORMBREAKER, ItemModelUtils.plainModel(McuMod.id("item/stormbreaker"))); // tools/gen_asgard_assets.py
+		// tools/gen_hydra.py
+		for (Item gun : List.of(StoryItems.HYDRA_RIFLE, StoryItems.HYDRA_CANNON, StoryItems.HYDRA_PISTOL, StoryItems.SHIELD_PISTOL, StoryItems.SKULL_PISTOL)) items.itemModelOutput.accept(gun,
+				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(gun).getPath())));
+		for (Item flat : List.of(StoryItems.TESSERACT_CELL, StoryItems.FURY_PAGER)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}

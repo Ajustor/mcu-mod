@@ -16,7 +16,7 @@ Prérequis : JDK **25+** (Minecraft 26.3 exige Java 25).
 # si JAVA_HOME système < 25 :
 JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew build        # compile + tests unitaires
 JAVA_HOME="C:/Program Files/Java/jdk-26.0.2" ./gradlew runDatagen    # régénère src/main/generated (démarre un env. client)
-cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_carriers.py && python gen_worldgen.py && python gen_drawn_icons.py   # assets dessinés en code
+cd tools && python gen_suit_models.py && python gen_hero_assets.py && python gen_phase2_assets.py && python gen_carriers.py && python gen_worldgen.py && python gen_drawn_icons.py && python gen_hydra.py   # assets dessinés en code
 ```
 
 Pousser un tag `v…` construit le `.jar` sur GitHub avec la version du tag ; il se récupère dans **Actions**, sur l'exécution, sous *Artifacts* (`.github/workflows/build.yml`). Les versions publiées sont dans **Releases**, avec leur `.jar` ; chacune est annoncée sur Discord :
@@ -26,6 +26,7 @@ git tag v1.0.1 && git push origin v1.0.1
 ```
 
 ## Contenu
+- **Histoire** : le journal (**Y**) dit quoi faire et dans quelle direction ; rien n'est obligatoire. Tout commence à un avant-poste du S.H.I.E.L.D., où attend **Nick Fury** ; son **bipeur** (fabricable aussi) le fait venir où que vous soyez. Acte 1 : HYDRA, ses avant-postes, ses laboratoires et sa forteresse, où attend **Crâne Rouge**. À plusieurs, un combat compte pour tous ceux qui sont là. Couper l'émetteur d'une base empêche les renforts. En mode Paisible, HYDRA n'existe pas.
 - **Phase 1** : prototype de vol, Mark I à X (station d'enfilage, valise de la Mark V, bracelets et pod de la Mark VII), Réacteur Arc, bouclier en vibranium, Mjolnir, Hulk, Tesseract, minerais et structures.
 - **Phase 2** : arts mystiques, portails, Dimension Miroir, Œil d'Agamotto, cape de lévitation, agent du S.H.I.E.L.D., Pierres de l'Infini, Vision et Ultron, Mark 42 et 43, Hulkbuster.
 - **Phase 3** (en cours) : Black Panther (herbe-cœur près des météorites de vibranium, combinaison qui garde l'énergie des coups), Spider-Man (balancement au bout d'une toile, murs et plafonds, toiles qui immobilisent, sens d'araignée), Ant-Man (rétrécir, devenir géant, disques Pym, fourmis), Mark 46 et 47, Mark 50 (nanites : lame, bouclier, canon ou marteau), Stormbreaker, le Bifrost, Asgard, Nidavellir et Vormir, le Benatar (une épave à réparer, puis un vaisseau à quatre places), l'espace sans écran de chargement entre la Terre, Vormir, Titan et Nidavellir, ses astéroïdes de vibranium et de palladium, et de quoi y respirer : combinaison, masque et bouteilles d'oxygène, Mark 39.
@@ -60,8 +61,8 @@ git tag v1.0.1 && git push origin v1.0.1
 
 **Moteur Arc** (avec le mod Create) : un bloc qui fait tourner un arbre. Clic droit avec un réacteur Arc pour le brancher à l'arrière, ou pour remplacer celui qui y est ; accroupi, main vide, pour le reprendre. Les deux premiers réacteurs brûlent des lingots de palladium, que l'on ajoute à la main ou par un entonnoir. La vitesse se règle sur le bloc, comme sur les machines de Create ; un signal de redstone l'arrête.
 
-Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crater`, `tesseract_shrine`, `vibranium_meteorite`, `sanctum`, `morag_vault`, `dark_monolith` ou `hydra_base` (dans les zones pas encore explorées par une version plus ancienne).
-- **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**). On ne voit que les voies que l'on possède.
+Les structures se trouvent avec `/locate structure mcu:` suivi de `mjolnir_crater`, `tesseract_shrine`, `vibranium_meteorite`, `sanctum`, `morag_vault`, `dark_monolith`, `hydra_base`, `shield_outpost`, `hydra_outpost`, `hydra_laboratory` ou `hydra_fortress` (dans les zones pas encore explorées par une version plus ancienne).
+- **Commun** : voies de héros, niveaux, arbre de compétences (**K**), huit touches assignables (R G V Z B N H J), équipement de héros (**I**), casque à ouvrir ou fermer (**U**), journal des missions (**Y**). On ne voit que les voies que l'on possède.
 - **Assistant** (JARVIS, FRIDAY, EDITH ou KAREN), casque d'armure fermé ou lunettes connectées sur le nez : `/jarvis <phrase>` ou à la voix, en français ou en anglais. « Jarvis, appelle la Mark 7 », « renvoie mon armure », « rapport », « décolle », « analyse la cible », « pilotage à distance », « que peux-tu faire ? ». Il prévient aussi quand l'énergie, une pièce d'armure ou l'oxygène vient à manquer. Réglages (nom, voix, volume, micro, langue du mod) : bouton sous l'écran d'équipement (**I**), ou Mod Menu ; gardés dans `config/mcu-client.json`.
 - **Micro** : coupé tant qu'on ne l'active pas, ouvert seulement quand l'assistant est là. Tout est reconnu sur l'ordinateur par [Vosk](https://alphacephei.com/vosk/) (licence Apache 2.0), dont le modèle (environ 42 Mo par langue) est téléchargé à la demande. Les voix sont celles du système ; sans voix, les réponses restent écrites.
 - **Pouvoir de départ** : à la première connexion, chacun choisit une voie, livrée avec son équipement, ou reste un simple humain. `config/mcu.json`, `starting_power` : `choice` (choisir), `none` (humain), `random` (au hasard) ou une voie imposée à tous (`iron_man`, `soldier`, `thor`, `hulk`, `mystic`, `agent`, `panther`, `spider`, `ant_man`). En jeu : `/mcu config starting_power <valeur>` (opérateur). Pour un seul monde : règle de jeu « Pouvoir de départ ».

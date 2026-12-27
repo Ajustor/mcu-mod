@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 26 décembre 2026, après la version **1.4.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 27 décembre 2026, après la version **1.5.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -25,7 +25,8 @@
 | Costumes des autres héros refaits plaque par plaque (scène `portraits:costumes`, `python tools/preview_suits.py`) | fait (1.2.0) |
 | Affichage du casque, lunettes connectées, batterie du réacteur et améliorations (scène `helmet`) | fait (1.3.0) |
 | JARVIS : voix, ordres, quatre assistants, réglages, langue du mod (scènes `jarvis` et `jarvis:fetch`) ; **micro et voix à essayer par l’auteur**, les tests n’ouvrent ni micro ni son | fait (1.4.0) |
-| Acte 1 de l’histoire : HYDRA | **prochaine étape** |
+| Acte 1 de l’histoire : missions, journal (**Y**), Nick Fury, HYDRA, Crâne Rouge, alertes lues par l’assistant (scènes `story` et `hydra`, `tools/duo/run.sh 0.075 story`) | fait (1.5.0) |
+| Acte 2 : Loki, Chitauris, invasion de New York (interface `WorldEvent` prête, dans `core/alert`) | **prochaine étape** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 
 ## 2. Prochaines étapes
@@ -87,6 +88,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 
 - Une seule série à la fois (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
 - `mystic`, `ravine`, `pack` et `voyage` avec d'autres mods demandent `LIMIT=420`.
+- `ruins` cherche douze structures très éloignées : sur un disque dur, la sauvegarde du monde peut dépasser la limite de temps après la fin des vérifications. Juger sur les lignes `[check]`. L’épave du Benatar a sa propre scène, `wrecks`.
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 

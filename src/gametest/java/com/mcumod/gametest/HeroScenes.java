@@ -700,8 +700,10 @@ class HeroScenes {
 		});
 	}
 
-	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT};
-	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck"};
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
+			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
+	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck",
+			"shield_outpost", "hydra_outpost", "hydra_laboratory", "hydra_fortress"};
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {
@@ -710,6 +712,7 @@ class HeroScenes {
 		for (int i = 0; i < RUINS.length; i++) {
 			String name = RUINS[i];
 			Block mark = MARKS[i];
+			int wide = mark == com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER ? 20 : 9; // those are bigger, and not in the middle
 			java.util.Set<BlockPos> seen = new java.util.HashSet<>();
 			int missing = 0;
 			for (int j = 0; j < 24; j++) {
@@ -723,7 +726,7 @@ class HeroScenes {
 					if (found == null || !seen.add(found.getFirst())) return "";
 					int x = (found.getFirst().getX() & ~15) + 8, z = (found.getFirst().getZ() & ~15) + 8;
 					level.getChunk(found.getFirst());
-					for (BlockPos pos : BlockPos.betweenClosed(x - 9, level.getMinY(), z - 9, x + 9, level.getMaxY(), z + 9)) if (level.getBlockState(pos).is(mark)) return "";
+					for (BlockPos pos : BlockPos.betweenClosed(x - wide, level.getMinY(), z - wide, x + wide, level.getMaxY(), z + wide)) if (level.getBlockState(pos).is(mark)) return "";
 					BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos(x, 0, z));
 					StringBuilder column = new StringBuilder(top.toShortString() + " in " + level.getBiome(top).getRegisteredName() + ":");
 					for (int d = 1; d < 24; d++) column.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(top.below(d)).getBlock()).getPath());
@@ -758,6 +761,7 @@ class HeroScenes {
 		for (int i = 0; i < RUINS.length; i++) {
 			var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(RUINS[i]));
 			Block mark = MARKS[i];
+			int wide = mark == com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER ? 20 : 9; // those are bigger, and not in the middle
 			String where = sp.getServer().computeOnServer(s -> {
 				var level = s.overworld();
 				var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);
@@ -766,7 +770,7 @@ class HeroScenes {
 				BlockPos at = found.getFirst();
 				level.getChunk(at); // draws it
 				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos((at.getX() & ~15) + 8, 0, (at.getZ() & ~15) + 8));
-				boolean there = BlockPos.betweenClosedStream(top.offset(-9, -14, -9), top.offset(9, 14, 9)).anyMatch(pos -> level.getBlockState(pos).is(mark));
+				boolean there = BlockPos.betweenClosedStream(top.offset(-wide, -24, -wide), top.offset(wide, 14, wide)).anyMatch(pos -> level.getBlockState(pos).is(mark));
 				return (there ? "found at " : "announced but missing at ") + top.toShortString();
 			});
 			McuMod.LOGGER.info("[check] {} locate {}: {}", where.startsWith("found") ? "ok" : "FAIL", RUINS[i], where);

@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:loki_scepter",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:red_skull_pistol"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.red_skull.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:red_skull_pistol"
+    },
+    "title": {
+      "translate": "advancements.mcu.red_skull.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

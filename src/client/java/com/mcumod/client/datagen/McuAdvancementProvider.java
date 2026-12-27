@@ -21,6 +21,7 @@ import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
 import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.world.item.Items;
+import com.mcumod.phases.story.item.StoryItems;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -120,6 +121,8 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("power_orb", vibranium, Phase2Items.POWER_ORB, AdvancementType.GOAL, has(Phase2Items.POWER_ORB));
 		add("space_stone", tesseract, Phase2Items.SPACE_STONE, AdvancementType.GOAL, has(Phase2Items.SPACE_STONE));
 		AdvancementHolder scepter = add("loki_scepter", badge, Phase2Items.LOKI_SCEPTER, AdvancementType.GOAL, has(Phase2Items.LOKI_SCEPTER));
+		add("fury_pager", badge, StoryItems.FURY_PAGER, AdvancementType.TASK, has(StoryItems.FURY_PAGER));
+		add("red_skull", scepter, StoryItems.SKULL_PISTOL, AdvancementType.CHALLENGE, has(StoryItems.SKULL_PISTOL));
 		AdvancementHolder mind = task("mind_stone", scepter, Phase2Items.MIND_STONE);
 		AdvancementHolder cradle = task("regeneration_cradle", mind, Phase2Items.CRADLE_ITEM);
 		task("vibranium_body", cradle, Phase2Items.VIBRANIUM_BODY);

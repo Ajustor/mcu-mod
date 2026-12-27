@@ -1,0 +1,60 @@
+{
+  "order": 1,
+  "missions": [
+    {
+      "id": "contact",
+      "goals": [
+        {"kind": "reach", "target": "mcu:shield_outpost"},
+        {"kind": "talk", "target": "nick_fury"}
+      ],
+      "rewards": [{"item": "mcu:fury_pager"}, {"item": "minecraft:golden_carrot", "count": 8}],
+      "experience": 60
+    },
+    {
+      "id": "signal",
+      "needs": ["contact"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:hydra_outpost"},
+        {"kind": "defeat", "target": "#mcu:hydra", "count": 4},
+        {"kind": "use", "target": "mcu:hydra_outpost"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:tesseract_cell", "count": 4}, {"item": "mcu:titanium_ingot", "count": 8}],
+      "experience": 200
+    },
+    {
+      "id": "scepter",
+      "needs": ["signal"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:hydra_base"},
+        {"kind": "obtain", "target": "#mcu:loki_scepters", "proof": "mcu:loki_scepter"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:raw_vibranium", "count": 4}, {"item": "minecraft:golden_apple", "count": 2}],
+      "experience": 300
+    },
+    {
+      "id": "laboratory",
+      "needs": ["scepter"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:hydra_laboratory"},
+        {"kind": "defeat", "target": "mcu:hydra_heavy", "count": 2},
+        {"kind": "use", "target": "mcu:hydra_laboratory"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 2}, {"item": "mcu:tesseract_cell", "count": 6}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 400
+    },
+    {
+      "id": "fortress",
+      "needs": ["laboratory"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:hydra_fortress"},
+        {"kind": "defeat", "target": "mcu:red_skull"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 6}, {"item": "mcu:super_soldier_serum"}],
+      "experience": 1000
+    }
+  ]
+}
