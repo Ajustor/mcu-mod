@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:pym_particles",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:wasp_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.wasp.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:wasp_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.wasp.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

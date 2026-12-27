@@ -77,6 +77,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "mark7" -> Phase2Items.MARK_7_BRACELETS;
 			case "mark44" -> Phase2Items.VERONICA_BEACON;
 			case "mark50" -> com.mcumod.phases.phase3.item.Phase3Items.NANO_HOUSING;
+			case "mark85" -> com.mcumod.phases.phase3.item.Phase3Items.MARK_85_HOUSING;
 			default -> null;
 		};
 		if (relic != null) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(relic));
@@ -86,7 +87,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			List<ItemStack> pieces = new ArrayList<>();
 			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(carrier.suit(), piece)));
 			p.getMainHandItem().set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
-			if (path.equals("mark50")) p.setAttached(McuAttachments.ARC_REACTOR, com.mcumod.core.progression.ArcReactor.NANOTECH.ordinal());
+			if (path.equals("mark50") || path.equals("mark85")) p.setAttached(McuAttachments.ARC_REACTOR, com.mcumod.core.progression.ArcReactor.NANOTECH.ordinal());
 			if (carrier.suit() == Phase2Suits.HULKBUSTER) {
 				for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase2Suits.MARK_43, piece)));
 			}
@@ -103,6 +104,21 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				if (path.equals("mark42")) p.getInventory().add(stack);
 				else p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack);
 			}
+			return;
+		}
+		SuitDefinition fresh = switch (path) {
+			case "mark45" -> com.mcumod.phases.phase3.item.Phase3Suits.MARK_45;
+			case "spider_man" -> com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN;
+			case "iron_spider" -> com.mcumod.phases.phase3.item.Phase3Suits.IRON_SPIDER;
+			case "wasp" -> com.mcumod.phases.phase3.item.Phase3Suits.WASP;
+			default -> null;
+		};
+		if (fresh != null) {
+			String hero = path.equals("mark45") ? "iron_man" : path.equals("wasp") ? "ant_man" : "spider";
+			HeroPowers.grantPath(p, hero);
+			HeroScenes.maxOut(p, hero);
+			HeroScenes.dress(p, fresh);
+			heal(p);
 			return;
 		}
 		if (path.equals("gauntlet")) {

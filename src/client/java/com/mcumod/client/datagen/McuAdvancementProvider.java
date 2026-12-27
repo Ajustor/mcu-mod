@@ -96,16 +96,20 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder jar = task("spider_jar", root, Phase3Items.SPIDER_JAR);
 		AdvancementHolder shooters = task("web_shooters", jar, Phase3Items.WEB_SHOOTERS);
 		add("spider_man", shooters, Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.SPIDER_MAN, SuitPiece.CHEST)));
+		add("iron_spider", shooters, Phase1Items.piece(Phase3Suits.IRON_SPIDER, SuitPiece.CHEST), AdvancementType.CHALLENGE, has(Phase1Items.piece(Phase3Suits.IRON_SPIDER, SuitPiece.CHEST)));
 		AdvancementHolder pym = task("pym_particles", root, Phase3Items.PYM_PARTICLES);
 		add("ant_man", pym, Phase1Items.piece(Phase3Suits.ANT_MAN, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.ANT_MAN, SuitPiece.CHEST)));
+		add("wasp", pym, Phase1Items.piece(Phase3Suits.WASP, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.WASP, SuitPiece.CHEST)));
 		AdvancementHolder tesseract = add("tesseract", root, Phase1Blocks.TESSERACT_ITEM, AdvancementType.GOAL, has(Phase1Blocks.TESSERACT_ITEM));
 
 		AdvancementHolder mark42 = task("mark42", mark7, Phase1Items.piece(Phase2Suits.MARK_42, SuitPiece.CHEST));
 		AdvancementHolder mark43 = add("mark43", mark42, Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST), AdvancementType.GOAL,
 				has(Phase1Items.piece(Phase2Suits.MARK_43, SuitPiece.CHEST)));
+		task("mark45", mark43, Phase1Items.piece(Phase3Suits.MARK_45, SuitPiece.CHEST));
 		AdvancementHolder mark46 = task("mark46", mark43, Phase1Items.piece(Phase3Suits.MARK_46, SuitPiece.CHEST));
 		AdvancementHolder mark47 = task("mark47", mark46, Phase1Items.piece(Phase3Suits.MARK_47, SuitPiece.CHEST));
-		add("mark50", mark47, Phase3Items.NANO_HOUSING, AdvancementType.CHALLENGE, has(Phase3Items.NANO_HOUSING));
+		AdvancementHolder mark50 = add("mark50", mark47, Phase3Items.NANO_HOUSING, AdvancementType.CHALLENGE, has(Phase3Items.NANO_HOUSING));
+		add("mark85", mark50, Phase1Items.piece(Phase3Suits.MARK_85, SuitPiece.CHEST), AdvancementType.CHALLENGE, has(Phase1Items.piece(Phase3Suits.MARK_85, SuitPiece.CHEST)));
 		add("mark39", mark7, Phase1Items.piece(Phase3Suits.MARK_39, SuitPiece.CHEST), AdvancementType.GOAL, has(Phase1Items.piece(Phase3Suits.MARK_39, SuitPiece.CHEST)));
 		AdvancementHolder bottle = task("oxygen_tank", root, Phase3Items.OXYGEN_TANK);
 		task("space_suit", bottle, Phase1Items.piece(Phase3Suits.SPACE_SUIT, SuitPiece.CHEST));

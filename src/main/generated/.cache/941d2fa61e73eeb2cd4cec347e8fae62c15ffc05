@@ -16,6 +16,7 @@ bec2258f3cf0e07765ee3ead3c89df19271849f5 data/mcu/advancement/cloak_of_levitatio
 67f20f7b768791bb07f4ecd0307bb5150a7846ae data/mcu/advancement/heart_shaped_herb.json
 92f65a4023d9ec3b0c50958fa2aef17193ea511f data/mcu/advancement/hulkbuster.json
 f64970ff3153417ad2863d6380be014f30762d7c data/mcu/advancement/infinity_gauntlet.json
+c80e9a07843d747909368724c3e306444e7365de data/mcu/advancement/iron_spider.json
 d5b6b675977fcb9a7be1938c61d3659e8f41cd8b data/mcu/advancement/leviathan.json
 dfc9db65480f256a1faa5606763c8ee7aed6c079 data/mcu/advancement/loki.json
 1c59e45caba4e33656785f6181c5ce2a47a94d98 data/mcu/advancement/loki_scepter.json
@@ -27,6 +28,7 @@ dfc9db65480f256a1faa5606763c8ee7aed6c079 data/mcu/advancement/loki.json
 ad7ea73fe2014bb8e6600f7d3ed156be96f8a9db data/mcu/advancement/mark4.json
 8915407399ecc93023c9cfc48ef45b210fe28e49 data/mcu/advancement/mark42.json
 8791f1b7d1e729b6224c2f821e5ef7e2f54b3c83 data/mcu/advancement/mark43.json
+f19af350e2824df144e6af95e2d807a4089e7b3d data/mcu/advancement/mark45.json
 11b20552e887026971993da1ba2c95c3705453a6 data/mcu/advancement/mark46.json
 a37284deab06e47304f9005d9f4c2cf4cebd8990 data/mcu/advancement/mark47.json
 54000a49a3dbcb5ed8aa62561e7b03a9e1be307c data/mcu/advancement/mark5.json
@@ -34,6 +36,7 @@ a37284deab06e47304f9005d9f4c2cf4cebd8990 data/mcu/advancement/mark47.json
 4af1605de7fcd11c7e1f5be8b731e2d6792cd07a data/mcu/advancement/mark6.json
 05dd749fad5472750774cafc7346e2f2a641a984 data/mcu/advancement/mark7.json
 902709e320eefee62be0dafa71f2d25797fc63f5 data/mcu/advancement/mark8.json
+5fd32b5e6eeefd87fdffac774906b487f59b0c71 data/mcu/advancement/mark85.json
 dae6bdd678c7247a82f8431dda76dcc83f588a21 data/mcu/advancement/mark9.json
 6a7c62099c7a37b483ea8094f4548029eb9417ae data/mcu/advancement/mind_stone.json
 3343ef49cc4be00dfb9b9938f60c76d22681e004 data/mcu/advancement/mirror_dimension.json
@@ -67,4 +70,5 @@ dd0840a5cc52ea24d60b8244f2c6d74b5d6f7b80 data/mcu/advancement/ultron.json
 f59f88c07705cf2a1d27b46b39b7b51169bbd77f data/mcu/advancement/vibranium.json
 28656ef1609524f27cfb593c72e0219a262c8ec8 data/mcu/advancement/vibranium_body.json
 63847d58d1b233aaf8371e6f6f9ebc8445e78411 data/mcu/advancement/wakandan_spear.json
+f856027293eccc77b7158d7e1813c08304493dc4 data/mcu/advancement/wasp.json
 9373ac6b176983dee2e59be626e5abc64c768a7f data/mcu/advancement/web_shooters.json

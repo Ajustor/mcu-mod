@@ -13,6 +13,7 @@ import com.mcumod.core.attachment.WebLine;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
@@ -90,18 +91,26 @@ public final class SpiderAbilities {
 		registry.register(new Pull());
 		registry.register(new Swing());
 		registry.register(new Sense());
+		SpiderGadgets.register(registry);
+		IronSpider.register(registry);
+		WebWings.register();
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer player) || !dodges(player, source));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) WallCrawl.update(player);
 		});
 	}
 
+	/** Either suit of Spider-Man: the shooters and the gadgets are built in. */
 	public static boolean suited(Player player) {
-		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getItem() instanceof MarkSuitPieceItem worn
-				&& worn.suit() == Phase3Suits.SPIDER_MAN;
+		return wears(player, Phase3Suits.SPIDER_MAN) || wears(player, Phase3Suits.IRON_SPIDER);
 	}
 
-	private static boolean spider(Player player) {
+	/** What does the work is in the chestplate. */
+	static boolean wears(Player player, SuitDefinition suit) {
+		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit;
+	}
+
+	static boolean spider(Player player) {
 		return HeroPowers.has(player, PATH) && !HeroPowers.profile(player).transformed();
 	}
 
@@ -181,18 +190,22 @@ public final class SpiderAbilities {
 
 	/** Wrapped in webs: cannot move nor strike. */
 	private static void bind(ServerPlayer player, LivingEntity target) {
-		int ticks = BIND_TICKS + 20 * HeroPowers.rank(player, FLUID);
+		bind(player, target, BIND_TICKS + 20 * HeroPowers.rank(player, FLUID));
+	}
+
+	static void bind(ServerPlayer player, LivingEntity target, int ticks) {
 		target.setDeltaMovement(Vec3.ZERO);
 		target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 9, false, false, true));
 		target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 3, false, false, true));
-		target.setAttached(McuAttachments.WEBBED, player.level().getGameTime() + ticks);
+		long until = player.level().getGameTime() + ticks;
+		if (target.getAttachedOrElse(McuAttachments.WEBBED, 0L) < until) target.setAttached(McuAttachments.WEBBED, until);
 	}
 
-	private static LivingEntity aimed(ServerPlayer player, double range) {
+	static LivingEntity aimed(ServerPlayer player, double range) {
 		return Combat.alongBeam(player, Combat.lookEnd(player, range), 0.6).stream().findFirst().orElse(null);
 	}
 
-	private static AbilityCost stamina(float amount, int cooldown) {
+	static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
@@ -272,6 +285,7 @@ public final class SpiderAbilities {
 			// Short enough not to drag one's feet at the bottom of the arc, when that leaves something to swing from.
 			double above = anchor.y - player.getBbHeight() - CLEAR - ground(player);
 			if (!down && above > length * 0.45) length = Math.min(length, above);
+			if (player.isFallFlying()) player.stopFallFlying(); // the web wings fold
 			player.setAttached(McuAttachments.WEB_LINE, new WebLine(level.dimension().identifier().toString(), anchor, (float) Math.max(3, length)));
 			return true;
 		}

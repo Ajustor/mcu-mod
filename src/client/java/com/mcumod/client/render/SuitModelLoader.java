@@ -83,6 +83,16 @@ public final class SuitModelLoader {
 		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
 	}
 
+	/** What a suit has besides a humanoid's limbs: one part of its file, around the origin. */
+	static LayerDefinition loadLimb(String id, String limb, boolean mirror) {
+		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json");
+		MeshDefinition mesh = new MeshDefinition();
+		int index = 0;
+		for (JsonElement element : json.getAsJsonObject("slots").getAsJsonObject("chest").getAsJsonArray(limb)) addBox(mesh.getRoot(), "box" + index++, element.getAsJsonObject(), mirror);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
+	}
+
 	/** Model of one armour slot ("head", "chest", "legs", "feet"); parts without boxes stay empty. */
 	public static LayerDefinition load(String suitId, String slot) {
 		JsonObject json = read("/assets/mcu/suit_models/" + suitId + ".json");

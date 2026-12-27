@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityRegistry;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -15,6 +16,8 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.Phase1SuitRules;
@@ -60,8 +63,9 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Mark 50. It flows out of the reactor and back; its nanites make a weapon out of the right arm, or mend the suit.
- * All of that comes out of one store, so one has to choose.
+ * The suits of nanites. They flow out of the reactor and back, one part at a time if one likes, and mend themselves: that much
+ * the Mark 50 and the Mark 85 have in common. The nanites of the Mark 50 also make a weapon out of the right arm, all of it out
+ * of one store, so one has to choose; the Mark 85 has {@link Mark85Weapons}.
  */
 public final class NanoSuit {
 
@@ -136,8 +140,46 @@ public final class NanoSuit {
 		});
 	}
 
+	private static final SuitPiece[] FROM_THE_CHEST = {SuitPiece.CHEST, SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS};
+
+	/** Which one they wear, be it a single part of it; null for none. Never two at once: the chest is asked first. */
+	public static SuitDefinition suit(Player player) {
+		for (SuitPiece piece : FROM_THE_CHEST) {
+			if (player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn && isNano(worn.suit())) return worn.suit();
+		}
+		return null;
+	}
+
+	public static boolean isNano(SuitDefinition suit) {
+		return suit.equipMode() == SuitEquipMode.NANOTECH;
+	}
+
+	/** The one the panel is about: worn, or the first that would come out of its housing. Null for none. */
+	public static SuitDefinition called(Player player) {
+		SuitDefinition worn = suit(player);
+		if (worn != null) return worn;
+		ItemStack housing = SuitCarrierItem.find(player, s -> isNano(((SuitCarrierItem) s.getItem()).suit()) && SuitCarrierItem.isLoaded(s));
+		return housing.isEmpty() ? null : ((SuitCarrierItem) housing.getItem()).suit();
+	}
+
+	/** That piece of the suit they wear. */
 	public static boolean wears(Player player, SuitPiece piece) {
-		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == Phase3Suits.MARK_50;
+		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit(player);
+	}
+
+	/** That very suit, with all of these parts of it, and none of them on its way back. */
+	public static boolean has(Player player, SuitDefinition suit, SuitPart... parts) {
+		if (suit(player) != suit) return false;
+		for (SuitPart part : parts) if (isLeaving(player, part) || !SuitParts.holds(player.getItemBySlot(slot(part)), suit, part)) return false;
+		return true;
+	}
+
+	/** Parts, as bits, that the key of a chestplate is made out of: a whole arm for some. 0 when the usual rule holds. */
+	public static int madeOf(SuitDefinition suit, ActionSlot slot) {
+		int right = SuitPart.RIGHT_ARM.bit() | SuitPart.RIGHT_GLOVE.bit(), left = SuitPart.LEFT_ARM.bit() | SuitPart.LEFT_GLOVE.bit();
+		if (suit == Phase3Suits.MARK_50) return slot == ActionSlot.SLOT_6 ? right : 0;
+		if (suit == Phase3Suits.MARK_85) return slot == ActionSlot.SECONDARY ? right : slot == ActionSlot.SLOT_6 ? left : 0;
+		return 0;
 	}
 
 	private static EquipmentSlot slot(SuitPart part) {
@@ -146,7 +188,9 @@ public final class NanoSuit {
 
 	public static Set<SuitPart> worn(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
-		for (SuitPart part : SuitPart.values()) if (SuitParts.holds(player.getItemBySlot(slot(part)), Phase3Suits.MARK_50, part)) parts.add(part);
+		SuitDefinition suit = suit(player);
+		if (suit == null) return parts;
+		for (SuitPart part : SuitPart.values()) if (SuitParts.holds(player.getItemBySlot(slot(part)), suit, part)) parts.add(part);
 		return parts;
 	}
 
@@ -160,19 +204,20 @@ public final class NanoSuit {
 		return on > 0 && on < SuitPart.values().length;
 	}
 
-	private static ItemStack housing(Player player, Predicate<ItemStack> which) {
-		return SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == Phase3Suits.MARK_50 && which.test(s));
+	private static ItemStack housing(Player player, SuitDefinition suit, Predicate<ItemStack> which) {
+		return SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && which.test(s));
 	}
 
-	private static ItemStack housingOf(Player player, SuitPart part) {
-		return housing(player, s -> SuitCarrierItem.contents(s).stream().anyMatch(piece -> SuitParts.holds(piece, Phase3Suits.MARK_50, part)));
+	private static ItemStack housingOf(Player player, SuitDefinition suit, SuitPart part) {
+		return housing(player, suit, s -> SuitCarrierItem.contents(s).stream().anyMatch(piece -> SuitParts.holds(piece, suit, part)));
 	}
 
 	/** Parts that would come. */
 	public static Set<SuitPart> near(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
-		if (ArcReactor.of(player) != ArcReactor.NANOTECH) return parts;
-		for (SuitPart part : SuitPart.values()) if (!isBolted(player, part) && !housingOf(player, part).isEmpty()) parts.add(part);
+		SuitDefinition suit = ArcReactor.of(player) == ArcReactor.NANOTECH ? called(player) : null;
+		if (suit == null) return parts;
+		for (SuitPart part : SuitPart.values()) if (!isBolted(player, part) && !housingOf(player, suit, part).isEmpty()) parts.add(part);
 		return parts;
 	}
 
@@ -185,7 +230,10 @@ public final class NanoSuit {
 		return wears(player, piece) || player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).isEmpty() || UnderSuit.get(player, piece).isEmpty();
 	}
 
-	public static boolean fits(ServerPlayer player) {
+	/** All of that suit, and not over another one of nanites. */
+	public static boolean fits(ServerPlayer player, SuitDefinition suit) {
+		SuitDefinition worn = suit(player);
+		if (worn != null && worn != suit) return false;
 		for (SuitPiece piece : SuitPiece.values()) if (!fits(player, piece)) return false;
 		return true;
 	}
@@ -225,12 +273,9 @@ public final class NanoSuit {
 		worn.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(all));
 	}
 
-	private static final Set<SuitPart> WEAPON_ARM = Set.of(SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE);
-
-	/** Its weapons answer: they are made out of the whole right arm. */
+	/** The weapons of the Mark 50 answer: they are made out of the whole right arm. */
 	public static boolean armed(Player player) {
-		return HeroPowers.has(player, IronManAbilities.PATH) && worn(player).containsAll(WEAPON_ARM)
-				&& !isLeaving(player, SuitPart.RIGHT_ARM) && !isLeaving(player, SuitPart.RIGHT_GLOVE);
+		return HeroPowers.has(player, IronManAbilities.PATH) && has(player, Phase3Suits.MARK_50, SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE);
 	}
 
 	// ------------------------------------------------------------------------------------------------ on and off
@@ -291,10 +336,11 @@ public final class NanoSuit {
 		if (player.getAttachedOrCreate(McuAttachments.RESOURCES).get(NANITES) < PART_NANITES) return "message.mcu.cast.not_enough_resource";
 		if (isBolted(player, part)) return "message.mcu.carrier_busy";
 		if (!fits(player, part.piece())) return "message.mcu.carrier_layers";
-		ItemStack housing = housingOf(player, part);
+		SuitDefinition suit = called(player);
+		ItemStack housing = suit == null ? ItemStack.EMPTY : housingOf(player, suit, part);
 		if (housing.isEmpty()) return "message.mcu.no_part";
 		List<ItemStack> pieces = SuitCarrierItem.contents(housing);
-		ItemStack from = pieces.stream().filter(s -> SuitParts.holds(s, Phase3Suits.MARK_50, part)).findFirst().orElseThrow();
+		ItemStack from = pieces.stream().filter(s -> SuitParts.holds(s, suit, part)).findFirst().orElseThrow();
 		ItemStack taken = SuitParts.take(from, part);
 		pieces.removeIf(ItemStack::isEmpty);
 		SuitCarrierItem.setContents(player, housing, pieces);
@@ -304,7 +350,7 @@ public final class NanoSuit {
 
 	/** It starts flowing back. */
 	private static String withdraw(ServerPlayer player, SuitPart part) {
-		if (housing(player, s -> true).isEmpty()) return "message.mcu.no_carrier";
+		if (housing(player, suit(player), s -> true).isEmpty()) return "message.mcu.no_carrier";
 		LEAVING.computeIfAbsent(player, p -> new int[SuitPart.values().length])[part.ordinal()] = player.level().getServer().getTickCount() + PART;
 		player.setAttached(McuAttachments.NANO_FOLDING, player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) | 1 << part.ordinal());
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.4f, 2f);
@@ -328,7 +374,8 @@ public final class NanoSuit {
 	}
 
 	private static void putAway(ServerPlayer player, SuitPart part) {
-		ItemStack housing = housing(player, s -> SuitCarrierItem.contents(s).stream().noneMatch(piece -> SuitParts.holds(piece, Phase3Suits.MARK_50, part)));
+		SuitDefinition suit = suit(player);
+		ItemStack housing = housing(player, suit, s -> SuitCarrierItem.contents(s).stream().noneMatch(piece -> SuitParts.holds(piece, suit, part)));
 		if (housing.isEmpty() || !worn(player).contains(part)) return; // it stays on
 		EquipmentSlot slot = slot(part);
 		ItemStack rest = player.getItemBySlot(slot).copy();
@@ -345,11 +392,9 @@ public final class NanoSuit {
 		else cover(player, part.piece());
 	}
 
-	/** Starts taking it off. False when nothing of it is worn. */
-	public static boolean fold(ServerPlayer player) {
-		boolean any = false;
-		for (SuitPiece piece : SuitPiece.values()) any |= wears(player, piece);
-		if (!any) return false;
+	/** Starts taking it off. False when nothing of that suit is worn. */
+	public static boolean fold(ServerPlayer player, SuitDefinition suit) {
+		if (suit(player) != suit) return false;
 		if (FOLDING.putIfAbsent(player, player.level().getServer().getTickCount() + FOLD) == null) {
 			player.setAttached(McuAttachments.NANO_FOLDING, ALL_PARTS);
 			player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7f, 1.9f);
@@ -363,7 +408,7 @@ public final class NanoSuit {
 		FOLDING.remove(player);
 		// Without its housing it stays on.
 		int parts = worn(player).size();
-		if (!gone && SuitCarrierItem.storeNow(player, Phase3Suits.MARK_50)) spend(player, -parts * PART_NANITES);
+		if (!gone && parts > 0 && SuitCarrierItem.storeNow(player, suit(player))) spend(player, -parts * PART_NANITES);
 		player.setAttached(McuAttachments.NANO_FOLDING, 0);
 	}
 
@@ -562,7 +607,7 @@ public final class NanoSuit {
 
 	/** Has something on the back to make them from. */
 	public static boolean thrusts(Player player) {
-		return HeroPowers.has(player, IronManAbilities.PATH) && worn(player).contains(SuitPart.TORSO) && !isLeaving(player, SuitPart.TORSO);
+		return HeroPowers.has(player, IronManAbilities.PATH) && has(player, Phase3Suits.MARK_50, SuitPart.TORSO);
 	}
 
 	private static void ram(ServerPlayer player) {

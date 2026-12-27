@@ -35,7 +35,8 @@ class UnderstandingTest {
 		french(Order.CALL_SUIT, "mark50", "enfile la mark cinquante", "mark 50");
 		french(Order.CALL_SUIT, "mark44", "appelle Véronique", "envoie la Hulkbuster", "Veronica");
 		french(Order.CALL_SUIT, "mark5", "mark v", "donne moi la mark cinq");
-		french(Order.CALL_SUIT, "mark85", "appelle la mark 85");
+		french(Order.CALL_SUIT, "mark85", "appelle la mark 85", "enfile la mark quatre-vingt-cinq", "la quatre vingt cinq");
+		french(Order.CALL_SUIT, "mark4", "appelle la mark quatre");
 	}
 
 	@Test
@@ -44,6 +45,7 @@ class UnderstandingTest {
 		english(Order.CALL_SUIT, "mark7", "Mark VII", "send the mark seven", "deploy mark 7");
 		english(Order.CALL_SUIT, "mark42", "call the mark forty-two", "mark forty to");
 		english(Order.CALL_SUIT, "mark4", "mark for", "bring the mark four");
+		english(Order.CALL_SUIT, "mark85", "call the mark eighty-five", "mark 85");
 		english(Order.CALL_SUIT, "mark44", "send in Veronica", "deploy the hulkbuster");
 	}
 

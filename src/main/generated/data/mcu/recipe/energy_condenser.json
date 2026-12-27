@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "mcu:gold_titanium_ingot",
+    "U": "mcu:ultron_core",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "GVG",
+    "VUV",
+    "GVG"
+  ],
+  "result": {
+    "count": 4,
+    "id": "mcu:energy_condenser"
+  }
+}

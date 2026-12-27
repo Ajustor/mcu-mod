@@ -13,6 +13,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -21,7 +22,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
-/** The Mark 42, or the Mark 50, laid out like a tailor's dummy: click a part, or press its number, to call it or send it off. */
+/** The Mark 42, or a suit of nanites, laid out like a tailor's dummy: click a part, or press its number, to call it or send it off. */
 public class SuitPartsScreen extends Screen {
 
 	private static final int WIDTH = 250;
@@ -48,7 +49,7 @@ public class SuitPartsScreen extends Screen {
 	private final boolean nano;
 
 	private SuitPartsScreen(boolean nano) {
-		super(Component.translatable(nano ? "screen.mcu.nano_parts" : "screen.mcu.suit_parts"));
+		super(Component.translatable(nano ? "screen.mcu.nano_parts." + NanoSuit.called(Minecraft.getInstance().player).id() : "screen.mcu.suit_parts"));
 		this.nano = nano;
 	}
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_dye",
+    "G": "minecraft:gold_ingot",
+    "P": "minecraft:leather_boots",
+    "T": "mcu:titanium_ingot",
+    "Y": "mcu:pym_particles"
+  },
+  "pattern": [
+    "GTG",
+    "BPB",
+    "GYG"
+  ],
+  "result": {
+    "id": "mcu:wasp_boots"
+  }
+}

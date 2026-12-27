@@ -5,6 +5,7 @@ import com.mcumod.core.attachment.WebLine;
 import com.mcumod.core.network.GripPayload;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.ability.WebSwing;
+import com.mcumod.phases.phase3.ability.WebWings;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -14,8 +15,6 @@ import net.minecraft.world.phys.Vec3;
 /** Swinging and wall crawling of the player of this game, who like everybody owns their own movement. */
 public final class SpiderMotion {
 
-	/** Closer than this, a hand sticks. */
-	private static final double REACH = 0.08;
 	private static final double SHORTEST = 2.5, CLIMB = 0.22;
 	/** Nobody swings head down faster than that. */
 	private static final double UPRIGHT = 0.75;
@@ -53,7 +52,9 @@ public final class SpiderMotion {
 			}
 			boolean jump = mc.options.keyJump.isDown();
 			swing(mc, player, jump);
+			glide(player);
 			crawl(mc, player, jump);
+			WebWings.busy = free > 0 || line != null;
 			jumped = jump;
 		});
 	}
@@ -98,9 +99,20 @@ public final class SpiderMotion {
 		}
 	}
 
+	/** The web wings brake; the first wall in the way is there to be held. */
+	private static void glide(LocalPlayer player) {
+		if (!WebWings.glides(player)) return;
+		player.setDeltaMovement(WebWings.brake(player.getDeltaMovement()));
+		if (!player.horizontalCollision || WallCrawl.surface(player, WallCrawl.reach(player)) != WallCrawl.WALL) return;
+		player.stopFallFlying();
+		WallCrawl.own = WallCrawl.WALL;
+		free = 0;
+	}
+
 	private static void crawl(Minecraft mc, LocalPlayer player, boolean jump) {
 		if (free > 0) free--;
 		int grip = WallCrawl.own;
+		double reach = WallCrawl.reach(player);
 		if (line != null) {
 			grip = headDown ? WallCrawl.HEAD_DOWN : WallCrawl.NONE;
 		} else if (!WallCrawl.able(player)) {
@@ -108,11 +120,11 @@ public final class SpiderMotion {
 		} else if (grip == WallCrawl.NONE) {
 			// Takes hold only of a wall one moves against, and not on the way up: jumping on a step stays a jump.
 			if (free == 0 && player.horizontalCollision && player.getDeltaMovement().y < 0.1 && !wish(player).equals(Vec3.ZERO)
-					&& !mc.options.keyShift.isDown() && WallCrawl.surface(player, REACH) == WallCrawl.WALL) grip = WallCrawl.WALL;
+					&& !mc.options.keyShift.isDown() && WallCrawl.surface(player, reach) == WallCrawl.WALL) grip = WallCrawl.WALL;
 			// A ceiling: by jumping at it with the eyes on it.
-			else if (free == 0 && jump && player.getXRot() < -45 && WallCrawl.surface(player, REACH) == WallCrawl.CEILING) grip = WallCrawl.CEILING;
+			else if (free == 0 && jump && player.getXRot() < -45 && WallCrawl.surface(player, reach) == WallCrawl.CEILING) grip = WallCrawl.CEILING;
 		} else {
-			grip = grip == WallCrawl.HEAD_DOWN ? WallCrawl.NONE : WallCrawl.surface(player, REACH);
+			grip = grip == WallCrawl.HEAD_DOWN ? WallCrawl.NONE : WallCrawl.surface(player, reach);
 			boolean leap = jump && !jumped;
 			if (leap || grip == WallCrawl.CEILING && mc.options.keyShift.isDown()) {
 				free = LEAP;
@@ -135,7 +147,7 @@ public final class SpiderMotion {
 	private static Vec3 away(LocalPlayer player) {
 		Vec3 out = Vec3.ZERO;
 		for (Vec3 side : new Vec3[]{new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 0, -1)}) {
-			if (!player.level().noCollision(player, player.getBoundingBox().deflate(0.01).move(side.scale(REACH + 0.01)))) out = out.subtract(side);
+			if (!player.level().noCollision(player, player.getBoundingBox().deflate(0.01).move(side.scale(WallCrawl.reach(player) + 0.01)))) out = out.subtract(side);
 		}
 		return out.lengthSqr() < 0.01 ? Vec3.ZERO : out.normalize();
 	}

@@ -13,6 +13,7 @@ import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.phase1.ability.Phase1Abilities;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import java.util.function.BiFunction;
 import net.minecraft.world.entity.player.Player;
 
@@ -31,15 +32,17 @@ public final class Phase3Abilities {
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> HeroPowers.has(player, PantherAbilities.PATH)
 				&& (slot == ActionSlot.UTILITY || slot == ActionSlot.ULTIMATE) ? panther(slot) : null);
 		SpiderAbilities.register(McuCore.ABILITIES);
-		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spider(slot) : null);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spiderSuit(player, slot) : null);
 		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
 				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
 		AntAbilities.register(McuCore.ABILITIES);
 		Phase3SuitWeapons.register(McuCore.ABILITIES);
+		Mark45Weapons.register(McuCore.ABILITIES);
 		NanoSuit.register(McuCore.ABILITIES);
+		Mark85Weapons.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
-		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? ant(slot) : null);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(slot) : wasp(slot) : null);
 		Bifrost.register();
 		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, one calls Heimdall like any bearer of the powers of Thor.
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.able(player) ? Bifrost.ID : null);
@@ -65,6 +68,26 @@ public final class Phase3Abilities {
 			case SECONDARY -> SpiderAbilities.PULL;
 			case UTILITY -> SpiderAbilities.SWING;
 			case ULTIMATE -> SpiderAbilities.SENSE;
+			default -> null;
+		};
+	}
+
+	/** The suits also carry gadgets, one key to choose and one to use; the legs are those of the Iron Spider alone. */
+	private static AbilityId spiderSuit(Player player, ActionSlot slot) {
+		return switch (slot) {
+			case SLOT_6 -> SpiderGadgets.SWITCH;
+			case SLOT_7 -> SpiderGadgets.Gadget.of(player).id;
+			case SLOT_8 -> SpiderAbilities.wears(player, Phase3Suits.IRON_SPIDER) ? IronSpider.LEGS : null;
+			default -> spider(slot);
+		};
+	}
+
+	private static AbilityId wasp(ActionSlot slot) {
+		return switch (slot) {
+			case PRIMARY -> AntAbilities.SHRINK;
+			case SECONDARY -> AntAbilities.DISC;
+			case UTILITY -> WaspAbilities.STING;
+			case ULTIMATE -> WaspAbilities.DIVE;
 			default -> null;
 		};
 	}

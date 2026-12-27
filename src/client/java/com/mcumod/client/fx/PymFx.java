@@ -32,7 +32,7 @@ final class PymFx {
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			for (Player p : level.players()) {
 				Float before = BEFORE.put(p, p.getScale());
-				if (before != null && Math.abs(before - p.getScale()) > 0.01f && AntAbilities.suited(p)) pulse(level, p, p.getScale() > before);
+				if (before != null && Math.abs(before - p.getScale()) > 0.01f && AntAbilities.pym(p)) pulse(level, p, p.getScale() > before);
 			}
 		});
 	}

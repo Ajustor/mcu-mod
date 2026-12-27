@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
@@ -31,6 +32,8 @@ public class EnergyShot extends ThrowableProjectile {
 	private static final EntityDataAccessor<Float> BLAST = SynchedEntityData.defineId(EnergyShot.class, EntityDataSerializers.FLOAT);
 
 	private float damage = 4;
+	private float players = 1;
+	private boolean volley;
 
 	public EnergyShot(EntityType<? extends EnergyShot> type, Level level) {
 		super(type, level);
@@ -58,6 +61,22 @@ public class EnergyShot extends ThrowableProjectile {
 		entityData.set(BLAST, blast);
 		level.addFreshEntity(this);
 		return this;
+	}
+
+	/**
+	 * One of several fired together: it hurts whoever has just been hurt by another one.
+	 *
+	 * @param players share of the damage left against a player
+	 */
+	public EnergyShot volley(float players) {
+		volley = true;
+		this.players = players;
+		return this;
+	}
+
+	private boolean hurt(ServerLevel level, Entity target) {
+		if (volley && target instanceof LivingEntity living) living.damageCooldownTime = 0;
+		return target.hurtServer(level, damageSources().thrown(this, getOwner()), target instanceof Player ? damage * players : damage);
 	}
 
 	@Override
@@ -111,7 +130,7 @@ public class EnergyShot extends ThrowableProjectile {
 	@Override
 	protected void onHitEntity(EntityHitResult hit) {
 		super.onHitEntity(hit);
-		if (level() instanceof ServerLevel level && blast() <= 0) hit.getEntity().hurtServer(level, damageSources().thrown(this, getOwner()), damage);
+		if (level() instanceof ServerLevel level && blast() <= 0) hurt(level, hit.getEntity());
 	}
 
 	@Override
@@ -125,7 +144,7 @@ public class EnergyShot extends ThrowableProjectile {
 					// Those hit from behind a wall are not hit.
 					if (!level.clip(new net.minecraft.world.level.ClipContext(at.subtract(getDeltaMovement().normalize().scale(0.3)), e.getBoundingBox().getCenter(),
 							net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType().equals(HitResult.Type.MISS)) continue;
-					if (e.hurtServer(level, damageSources().thrown(this, owner), damage)) Combat.knock(e, e.position().subtract(at), 0.5, 0.25);
+					if (hurt(level, e)) Combat.knock(e, e.position().subtract(at), 0.5, 0.25);
 				}
 			}
 			level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);

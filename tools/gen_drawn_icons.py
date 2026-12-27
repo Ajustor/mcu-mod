@@ -35,7 +35,10 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           "hammer_flight": "thor", "mjolnir_throw": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",
           "astral_form": "mystic", "illusion": "loki",
-          **{name: "iron" for name in ("nano_clamps", "nano_sentries", "nano_boost", "iron_grip", "veronica_cage")}}
+          "swarm_darts": "iron", "converging_beam": "iron", "wasp_sting": "ant", "wasp_dive": "ant",
+          "gadget_switch": "spider", "electric_web": "spider", "web_grenade": "spider", "scout_drone": "spider", "spider_legs": "spider",
+          **{name: "iron" for name in ("nano_clamps", "nano_sentries", "nano_boost", "iron_grip", "veronica_cage",
+                                    "energy_bolts", "energy_blade", "forearm_shield", "lightning_collector")}}
 
 
 def span(lit):
@@ -121,6 +124,8 @@ def candidates():
             yield "gui/ability", name, seen[name], lambda d=cell(image, i), p=path: ability(d, p)
     for name, drawing in heroes.draw().items():
         yield "gui/ability", name, 0, lambda d=drawing, p=HEROES[name]: ability(d, p)
+    for name, drawing in heroes.things().items():
+        yield "item", name, 0, lambda d=drawing: item(d, True)
     seen = {}
     for n, (background, sheet) in enumerate(items.SHEETS, 1):
         image = Image.open(HERE / "drawn_icons" / f"items{n}.png").convert("RGB")

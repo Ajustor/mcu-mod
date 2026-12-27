@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_dye",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "minecraft:diamond_boots",
+    "R": "minecraft:red_dye",
+    "S": "minecraft:redstone_block",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "RMB",
+    "VPV",
+    "MSM"
+  ],
+  "result": {
+    "id": "mcu:iron_spider_boots"
+  }
+}

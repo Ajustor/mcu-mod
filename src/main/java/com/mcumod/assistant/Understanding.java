@@ -38,8 +38,8 @@ public final class Understanding {
 	private static final Map<String, Integer> ROMAN = Map.of("i", 1, "ii", 2, "iii", 3, "iv", 4, "v", 5, "vi", 6, "vii", 7, "viii", 8, "ix", 9, "x", 10);
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
-	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty");
-	private static final List<String> FRENCH_SMALL = List.of("la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk");
+	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
+	private static final List<String> FRENCH_SMALL = List.of("vingt", "la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk");
 	private static final List<String> ENGLISH_SMALL = List.of("the", "my", "me", "a", "to", "of", "i", "you", "is", "it", "this", "that", "much", "please", "for", "veronica", "hulk");
 
 	private Understanding() {
@@ -163,9 +163,12 @@ public final class Understanding {
 		if (afterMark && ROMAN.containsKey(first)) return ROMAN.get(first);
 		Map<String, Integer> names = french ? FRENCH : ENGLISH;
 		if (!afterMark && !(french ? FRENCH_NUMBERS : ENGLISH_NUMBERS).contains(first)) return 0;
-		int number = names.getOrDefault(first, 0);
-		if (number < 20 || at + 1 >= words.size()) return number;
-		int next = at + 1;
+		int number = names.getOrDefault(first, 0), next = at + 1;
+		if (french && number == 4 && next < words.size() && words.get(next).startsWith("vingt")) { // "quatre-vingt-cinq"
+			number = 80;
+			next++;
+		}
+		if (number < 20 || next >= words.size()) return number;
 		if (Set.of("et", "and").contains(words.get(next)) && next + 1 < words.size()) next++;
 		int unit = names.getOrDefault(words.get(next), 0);
 		return unit > 0 && unit < 10 ? number + unit : number;

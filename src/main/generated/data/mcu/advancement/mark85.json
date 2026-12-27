@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mark50",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:mark85_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.mark85.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:mark85_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.mark85.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -26,6 +26,7 @@ public final class InfraredScan {
 		Player me = Minecraft.getInstance().player;
 		if (me == null || entity == me || !(entity instanceof LivingEntity) || entity instanceof ArmorStand) return false;
 		long left = until - me.level().getGameTime();
-		return left > 0 && left <= TICKS && entity.distanceTo(me) < RANGE && !entity.getAttachedOrElse(McuAttachments.STEALTH, false);
+		boolean seen = left > 0 && left <= TICKS && entity.distanceTo(me) < RANGE || NewSuitsFx.scouted(entity);
+		return seen && !entity.getAttachedOrElse(McuAttachments.STEALTH, false);
 	}
 }

@@ -22,6 +22,8 @@ public final class Phase3Fx {
 	public static void register() {
 		WebFx.register();
 		PymFx.register();
+		NewSuitsFx.register();
+		Mark85Fx.register();
 		CastFxHandler.add(Phase3SuitWeapons.ANALYSIS, (level, p) -> {
 			var enemy = Phase3SuitWeapons.aimed(p, Phase3SuitWeapons.ANALYSIS_RANGE);
 			if (enemy != null) {

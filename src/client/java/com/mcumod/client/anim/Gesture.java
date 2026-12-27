@@ -1,6 +1,11 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase3.ability.IronSpider;
+import com.mcumod.phases.phase3.ability.Mark45Weapons;
+import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.SpiderGadgets;
+import com.mcumod.phases.phase3.ability.WaspAbilities;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
@@ -84,8 +89,19 @@ public enum Gesture {
 	FLOW(1, (a, p) -> p.right(0.12f, 0f, 0.42f).left(0.12f, 0f, -0.42f).legs(0.1f).lean(-5f)),
 	/** Forearm across the body, shield outwards. */
 	GUARD(1, (a, p) -> p.right(-1.35f, -1.15f, 0f).legs(0.12f).lean(8f).aim()),
+	/** The other forearm across the body, light in front of it. */
+	PARRY(1, (a, p) -> p.left(-1.45f, 0.75f, 0f).legs(0.12f).lean(6f).aim()),
+	/** Crouched under the segments that open on the back, then everything forward. */
+	THUNDER(1, (a, p) -> a < Mark85Weapons.GATHERS ? p.right(-0.55f, 0f, 0.75f).left(-0.55f, 0f, -0.75f).legs(0.2f).lean(12f)
+			: p.right(-1.57f, -0.22f, 0f).left(-1.57f, 0.22f, 0f).legs(0.24f).lean(8f).aim()),
 	SLASH(9, (a, p) -> p.right(a < 2 ? -2.3f : -1.0f, a < 2 ? 0.7f : -1.0f, 0f).lean(8f)),
-	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f));
+	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f)),
+	/** The legs of the Iron Spider do the work: braced under them, arms out of their way. */
+	FOUR_LEGS(11, (a, p) -> p.right(-0.45f, 0f, 0.55f).left(-0.45f, 0f, -0.55f).legs(0.16f).lean(9f)),
+	/** Both palms on one point, held. */
+	CONVERGE(1, (a, p) -> p.right(-1.57f, -0.3f, 0f).left(-1.57f, 0.3f, 0f).legs(0.1f).aim()),
+	/** Gliding on the web wings: arms wide, the cloth stretched. */
+	GLIDE(1, (a, p) -> p.right(-0.1f, 0f, 1.25f).left(-0.1f, 0f, -1.25f).legs(0.22f));
 
 	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
 	public static final class Target {
@@ -208,6 +224,20 @@ public enum Gesture {
 		put(HANG, SpiderAbilities.SWING);
 		put(TEMPLE, SpiderAbilities.SENSE);
 		put(SHOULDER, SoldierAbilities.CHARGE);
+		put(BRACE, Mark45Weapons.DARTS);
+		put(CONVERGE, Mark45Weapons.BEAM);
+		put(CONVERGE, Mark85Weapons.BOLTS);
+		put(BOTH, Mark85Weapons.BURST);
+		put(SLASH, Mark85Weapons.BLADE);
+		put(PARRY, Mark85Weapons.SHIELD);
+		put(THUNDER, Mark85Weapons.COLLECTOR);
+		put(CALL, SpiderGadgets.SWITCH);
+		put(POINT, SpiderGadgets.Gadget.ELECTRIC_WEB.id);
+		put(THROW, SpiderGadgets.Gadget.WEB_GRENADE.id);
+		put(CHEST, SpiderGadgets.Gadget.SCOUT_DRONE.id);
+		put(FOUR_LEGS, IronSpider.LEGS);
+		put(BOTH, WaspAbilities.STING);
+		put(LEAP, WaspAbilities.DIVE);
 	}
 
 	static Gesture of(String ability) {

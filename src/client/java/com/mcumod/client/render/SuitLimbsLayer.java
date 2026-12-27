@@ -1,0 +1,189 @@
+package com.mcumod.client.render;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.anim.SuitLimbs;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** Draws the {@link SuitLimbs}: what those suits have that no humanoid model has a bone for. */
+public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+
+	private static final String LEGS = "iron_spider_legs", SAILS = "web_wings", WINGS = "wasp_wings", FINS = "mark85_fins", SABER = "mark85_blade";
+	/** Length of the two halves of a leg, and where the four come out of the back, in pixels. */
+	private static final float THIGH = 12f, BLADE = 15f, ROOT_X = 1.5f, ROOT_Z = 2.4f;
+	private static final float[] ROOT_Y = {2f, 5f};
+
+	/** Where the four segments of the Mark 85 hang from, and their angle from straight down, flat then open, in degrees: the outer ones first. */
+	private static final float[][] FIN = {{2.1f, 1.4f, 16f, 104f}, {0.8f, 1f, 4f, 150f}};
+	private static final float FIN_Z = 3.15f;
+	/** Where the blade of light leaves the forearm, in pixels from the shoulder. */
+	private static final float EMITTER = 7f;
+	/** The same model for one's own arm on the screen, which no layer draws. */
+	private static SuitLimbsLayer latest;
+
+	private final ModelPart fin, emitter, core, halo;
+	private final Look fins = new Look(FINS), saber = new Look(SABER);
+	private final RenderType light = RenderTypes.entityTranslucentEmissive(texture(SABER, ""));
+	private final ModelPart thigh, blade, fore, hind, foreLeft, hindLeft, sail, sailLeft;
+	private final Look legs = new Look(LEGS), sails = new Look(SAILS), wings = new Look(WINGS);
+
+	private record Look(RenderType solid, RenderType clear, RenderType glow) {
+		Look(String id) {
+			this(RenderTypes.entityCutout(texture(id, "")), RenderTypes.entityTranslucent(texture(id, "")), RenderTypes.entityTranslucentEmissive(texture(id, "_emissive")));
+		}
+	}
+
+	static Identifier texture(String id, String suffix) {
+		return McuMod.id("textures/entity/suit/" + id + suffix + ".png");
+	}
+
+	public SuitLimbsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityRendererProvider.Context context) {
+		super(parent);
+		thigh = context.bakeLayer(layer(LEGS, "thigh", false));
+		blade = context.bakeLayer(layer(LEGS, "blade", false));
+		fore = context.bakeLayer(layer(WINGS, "fore", false));
+		hind = context.bakeLayer(layer(WINGS, "hind", false));
+		foreLeft = context.bakeLayer(layer(WINGS, "fore", true));
+		hindLeft = context.bakeLayer(layer(WINGS, "hind", true));
+		sail = context.bakeLayer(layer(SAILS, "wing", false));
+		sailLeft = context.bakeLayer(layer(SAILS, "wing", true));
+		fin = context.bakeLayer(layer(FINS, "fin", false));
+		emitter = context.bakeLayer(layer(SABER, "emitter", false));
+		core = context.bakeLayer(layer(SABER, "core", false));
+		halo = context.bakeLayer(layer(SABER, "halo", false));
+		latest = this;
+	}
+
+	private static ModelLayerLocation layer(String id, String part, boolean mirror) {
+		return new ModelLayerLocation(McuMod.id("limb_" + id), mirror ? part + "_mirrored" : part);
+	}
+
+	public static void register() {
+		register(LEGS, "thigh", false);
+		register(LEGS, "blade", false);
+		register(FINS, "fin", false);
+		for (String part : new String[]{"emitter", "core", "halo"}) register(SABER, part, false);
+		for (boolean mirror : new boolean[]{false, true}) {
+			register(WINGS, "fore", mirror);
+			register(WINGS, "hind", mirror);
+			register(SAILS, "wing", mirror);
+		}
+	}
+
+	private static void register(String id, String part, boolean mirror) {
+		ModelLayerRegistry.registerModelLayer(layer(id, part, mirror), () -> SuitModelLoader.loadLimb(id, part, mirror));
+	}
+
+	@Override
+	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+		SuitLimbs.Frame limbs = state.getData(McuRenderData.LIMBS);
+		if (limbs == null || state.isInvisible) return;
+		if (limbs.sail() > 0f) {
+			sail(getParentModel().rightArm, sail, 1f, limbs.sail(), pose, collector, light);
+			sail(getParentModel().leftArm, sailLeft, -1f, limbs.sail(), pose, collector, light);
+		}
+		if (limbs.blade() > 0f) saber(getParentModel().rightArm, limbs.blade(), pose, collector, light);
+		if (limbs.out() <= 0f && limbs.wings() <= 0f && limbs.fins() <= 0f) return;
+		pose.pushPose();
+		getParentModel().body.translateAndRotate(pose);
+		if (limbs.fins() > 0f) for (int i = 0; i < 4; i++) fin(FIN[i / 2], i % 2 == 0 ? 1 : -1, limbs, pose, collector, light);
+		if (limbs.out() > 0f) for (int leg = 0; leg < 4; leg++) leg(limbs, leg, pose, collector, light);
+		if (limbs.wings() > 0f) for (int side = -1; side <= 1; side += 2) {
+			wing(side < 0 ? foreLeft : fore, side, 1.5f, -0.35f, limbs.beat(), limbs.wings(), pose, collector, light);
+			wing(side < 0 ? hindLeft : hind, side, 4f, 0.35f, limbs.beat() * 0.8f, limbs.wings(), pose, collector, light);
+		}
+		pose.popPose();
+	}
+
+	/** Flat on the back; open, it grows a little and stands away from it. */
+	private void fin(float[] at, int side, SuitLimbs.Frame limbs, PoseStack pose, SubmitNodeCollector collector, int light) {
+		float open = limbs.fan() * limbs.fan() * (3f - 2f * limbs.fan());
+		pose.pushPose();
+		pose.translate(side * at[0] / 16f, at[1] / 16f, (FIN_Z + open * (at[0] > 1f ? 0.5f : 0.9f)) / 16f);
+		pose.rotate(new Quaternionf().rotationZ(-side * Mth.DEG_TO_RAD * Mth.lerp(open, at[2], at[3])).rotateX((0.02f + 0.3f * open)));
+		float size = limbs.fins();
+		pose.scale(size * (1f + 0.2f * open), size * (1f + 0.45f * open), size);
+		collector.submitModelPart(fin, pose, fins.solid, light, OverlayTexture.NO_OVERLAY, null);
+		collector.order(1).submitModelPart(fin, pose, fins.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, (int) (110 + 145 * open) << 24 | 0xFFFFFF);
+		pose.popPose();
+	}
+
+	private void saber(ModelPart arm, float out, PoseStack pose, SubmitNodeCollector collector, int lightAround) {
+		pose.pushPose();
+		arm.translateAndRotate(pose);
+		collector.submitModelPart(emitter, pose, saber.solid, lightAround, OverlayTexture.NO_OVERLAY, null);
+		collector.order(1).submitModelPart(emitter, pose, saber.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		pose.translate(0f, EMITTER / 16f, 0f);
+		pose.scale(1f, out, 1f);
+		pose.translate(0f, -EMITTER / 16f, 0f);
+		collector.order(1).submitModelPart(core, pose, light, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		collector.order(2).submitModelPart(halo, pose, light, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		pose.popPose();
+	}
+
+	/** On one's own right arm, already posed. */
+	static void renderHand(SuitLimbs.Frame limbs, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm) {
+		if (latest != null && limbs != null && limbs.blade() > 0f) latest.saber(arm, limbs.blade(), pose, collector, light);
+	}
+
+	/** Between the inside of an arm and the flank, as wide as the arm is raised. */
+	private void sail(ModelPart arm, ModelPart cloth, float side, float open, PoseStack pose, SubmitNodeCollector collector, int light) {
+		pose.pushPose();
+		arm.translateAndRotate(pose);
+		pose.translate(side / 16f, 0f, 0f);
+		pose.scale(open, 1f, 1f);
+		collector.submitModelPart(cloth, pose, sails.solid, light, OverlayTexture.NO_OVERLAY, null);
+		pose.popPose();
+	}
+
+	private void wing(ModelPart wing, int side, float y, float droop, float beat, float out, PoseStack pose, SubmitNodeCollector collector, int light) {
+		pose.pushPose();
+		pose.translate(side * 1f / 16f, y / 16f, 2.6f / 16f);
+		pose.rotate(new Quaternionf().rotationY(-side * (0.35f + beat)).rotateZ(side * droop));
+		pose.scale(out, out, out);
+		collector.order(1).submitModelPart(wing, pose, wings.clear, light, OverlayTexture.NO_OVERLAY, null);
+		collector.order(2).submitModelPart(wing, pose, wings.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		pose.popPose();
+	}
+
+	private void leg(SuitLimbs.Frame limbs, int leg, PoseStack pose, SubmitNodeCollector collector, int light) {
+		float[] p = limbs.legs();
+		int i = leg * 6;
+		Vector3f root = new Vector3f(leg < 2 ? -ROOT_X : ROOT_X, ROOT_Y[leg % 2], ROOT_Z);
+		// Grows out of the back.
+		Vector3f knee = root.lerp(new Vector3f(p[i], p[i + 1], p[i + 2]), limbs.out(), new Vector3f());
+		Vector3f tip = root.lerp(new Vector3f(p[i + 3], p[i + 4], p[i + 5]), limbs.out(), new Vector3f());
+		segment(thigh, THIGH, root, knee, pose, collector, light);
+		segment(blade, BLADE, knee, tip, pose, collector, light);
+	}
+
+	/** Stretched a little when it has to: these are nanites. */
+	private void segment(ModelPart part, float length, Vector3f from, Vector3f to, PoseStack pose, SubmitNodeCollector collector, int light) {
+		Vector3f along = to.sub(from, new Vector3f());
+		float far = along.length();
+		if (far < 0.5f) return;
+		pose.pushPose();
+		pose.translate(from.x / 16f, from.y / 16f, from.z / 16f);
+		pose.rotate(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), along.div(far)));
+		pose.scale(1f, far / length, 1f);
+		collector.submitModelPart(part, pose, legs.solid, light, OverlayTexture.NO_OVERLAY, null);
+		collector.order(1).submitModelPart(part, pose, legs.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		pose.popPose();
+	}
+}

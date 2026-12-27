@@ -49,6 +49,12 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** The Mark VI shows the new element's triangle. */
 	private static final RenderType TRIANGLE = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_triangle_emissive.png"));
 
+	/** The Mark 45, behind a plate with six sides. */
+	private static final RenderType HEXAGON = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_hexagon_emissive.png"));
+
+	/** The Mark 85, part of the breastplate. */
+	private static final RenderType PENTAGON = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/p1_arc_reactor_pentagon_emissive.png"));
+
 	/** The light alone of each reactor, over its model put out (tools/gen_reactors.py). */
 	private static final RenderType[] LIGHTS = java.util.stream.IntStream.range(0, ArcReactor.values().length)
 			.mapToObj(i -> RenderTypes.entityTranslucentEmissive(McuMod.id("textures/entity/reactor_light_" + i + ".png"))).toArray(RenderType[]::new);
@@ -91,9 +97,9 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		getParentModel().body.translateAndRotate(poseStack);
 		// The suits of Stark have a housing of their own shape, but for the Mark 50: the reactor is what it comes out of.
 		if (suit != null && suit.isPowered() && suit != Phase3Suits.MARK_50) {
-			boolean triangle = suit == Phase1Suits.MARK_VI;
-			float half = huge ? HALF * 1.6f : triangle ? HALF * 1.45f : HALF;
-			collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : RENDER_TYPE, (pose, vc) ->
+			boolean triangle = suit == Phase1Suits.MARK_VI, hexagon = suit == Phase3Suits.MARK_45, pentagon = suit == Phase3Suits.MARK_85;
+			float half = huge ? HALF * 1.6f : triangle ? HALF * 1.45f : hexagon ? HALF * 1.25f : pentagon ? HALF * 1.4f : HALF;
+			collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : hexagon ? HEXAGON : pentagon ? PENTAGON : RENDER_TYPE, (pose, vc) ->
 					GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
 		} else {
 			ArcReactor reactor = suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH

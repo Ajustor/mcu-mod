@@ -6,7 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** C2S: call that part of the Mark 42, or of the Mark 50, or send it off. */
+/** C2S: call that part of the Mark 42, or of the suit of nanites, or send it off. */
 public record SuitPartPayload(int part, boolean nano) implements CustomPacketPayload {
 
 	public static final Type<SuitPartPayload> TYPE = new Type<>(McuMod.id("suit_part"));

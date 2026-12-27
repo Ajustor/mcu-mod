@@ -84,7 +84,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ProjectionZone` | Zone/ancre temporaire (centre, rayon, expiration). Champs de confinement → Dimension Miroir. |
 | `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
-| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark 43, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50). |
+| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark 43, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). |
 | `GantrySequence` | Machine à états pure de la station (IDLE / ASSEMBLING / DISASSEMBLING), testée unitairement. |
 | `ArmorGantryBlockEntity` | Rack 4 emplacements + séquence + opérateur. Serveur autoritaire, client interpolé. |
 | `SuitController` *(brief)* | Réparti entre `ArmorGantryBlockEntity.transfer` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
@@ -131,9 +131,11 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark X | micro-missiles | répulseurs de flanc | lasers | leurres | la plus rapide en vol |
 | Mark 42 | | | | pilotage à distance | |
 | Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | sentinelle (B) |
+| Mark 45 | fléchettes guidées (8, tout autour) | leurres | rayon convergent (maintenu) | | sentinelle (B), réacteur hexagonal |
 | Mark 46 | micro-missiles | analyse de combat | lasers de main | | sentinelle (B) |
 | Mark 47 | munitions d'épaule | scanner infrarouge | propulseurs de sauvetage | | sentinelle (B) |
 | Mark 50 | arme en nanites | changer d'arme | réparation | propulseurs dorsaux | boîtier (B) |
+| Mark 85 | lame d'énergie | bouclier d'énergie | réparation | collecteur de foudre | boîtier (B) ; tirs d'énergie sur R |
 | Hulkbuster | `jackhammer` | module de rechange ; accroupi, cage de Veronica | gaz soporifique | poigne de fer | |
 
 - **Mjolnir au sol** (`RestingMjolnir`) : jeté, perdu ou refusé, le marteau n'est jamais un objet flottant. Il tombe, reste debout tête en bas, ne disparaît pas et ne craint rien. Clic droit : un joueur digne le prend, il tremble à peine pour les autres.
@@ -143,8 +145,8 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - **Costumes** (`Costumes`) : Captain America, armure asgardienne (Thor), robes mystiques (Doctor Strange), combinaison du S.H.I.E.L.D. Dessinés comme les armures (`gen_suit_models.py`), mais sans pouvoir : `SuitDefinition.isPowered()` est faux, donc ni réacteur, ni étincelles à l'enfilage, ni vol. La cape de lévitation va aussi dans la case « Dos » de l'équipement (`CLOAKED`, dessinée par `CloakLayer`), pour se porter par-dessus la tunique.
 - **Hulk** : muscles dans `suit_models/hulk.json`, dessinés par `HulkLayer` sur la peau verte. La transformation suit une seule courbe, `HulkAbilities.bulk` (trois poussées en 34 ticks, retour en 24) : le serveur en tire la taille, le client la peau, les muscles, le geste (`TRANSFORM`, `CALM`) et les effets (`HulkFx`). `BodyAnim` la déclenche en voyant `transformed` changer, quelle qu'en soit la cause.
 - **Casque** : la touche U (`ToggleHelmetPayload`, `SuitTraits.toggleHelmet`) ouvre ou ferme celui de toute armure ou costume du mod, sans le retirer. Ouvert, il ne protège plus ; un autre casque arrive toujours fermé. La Hulkbuster s'ouvre d'un coup sur le visage, son casque et celui de la Mark 43 ensemble.
-- **Par-dessus** (`UnderSuit`) : la Mark V, la Mark VII, la Hulkbuster et la Mark 50 se ferment sur ce qui est déjà porté. Rien ne passe par l'inventaire ; chaque pièce du dessous revient quand celle du dessus s'en va. Une seule couche à la fois.
-- **Points de vie en plus** (`HeroHealth`), armure complète : prototype 4, Mark I 10, II 12, III et IV 14, V 8, VI 16, VII à IX 18, X 20, 42 16, 43 20, 50 28, Hulkbuster 40. Chaque pièce en donne sa part : plastron 40 %, jambes 25 %, casque 20 %, bottes 15 %. Les pouvoirs de Thor donnent 20, marteau en main ou non ; avec une armure, le meilleur des deux compte. La barre garde sa proportion quand elle change, et survit à une déconnexion.
+- **Par-dessus** (`UnderSuit`) : la Mark V, la Mark VII, la Hulkbuster, la Mark 50 et la Mark 85 se ferment sur ce qui est déjà porté. Rien ne passe par l'inventaire ; chaque pièce du dessous revient quand celle du dessus s'en va. Une seule couche à la fois.
+- **Points de vie en plus** (`HeroHealth`), armure complète : prototype 4, Mark I 10, II 12, III et IV 14, V 8, VI 16, VII à IX 18, X 20, 42 16, 43 20, 45 22, 50 28, Hulkbuster 40. Chaque pièce en donne sa part : plastron 40 %, jambes 25 %, casque 20 %, bottes 15 %. Les pouvoirs de Thor donnent 20, marteau en main ou non ; avec une armure, le meilleur des deux compte. La barre garde sa proportion quand elle change, et survit à une déconnexion.
 - Avant la Mark VII, tirer des paumes en vol fait reculer (`IronManAbilities.recoil`).
 - `HeavyMissile` : roquette, missile de poignet, grenade, antibunker. Aucun n'abîme les blocs.
 - Entre joueurs, chaque arme a sa part de dégâts ; essai `tools/duo/run.sh 0 arsenal` (compétences au maximum, cible sans armure).
@@ -171,7 +173,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 - `SuitCarrier` est la valise ouverte aux pieds du joueur, ou le pod qui descend du ciel. Il remet les pièces une à une (`FlyingSuitPiece`), puis s'en va. Joueur mort en route : les pièces tombent au sol. Autre dimension : elles le suivent. Déconnecté : le transport l'attend (prévu dans le code, pas testé).
 - Le pod traverse les blocs : il arrive aussi sous un toit. Modèles : `tools/gen_carriers.py`.
 - Un porte-armure ne se range pas tant que des pièces sont en route.
-- Les pièces de la Hulkbuster ne s'enfilent pas à la main : seule la balise le fait, sur une Mark 43 complète. Celles de la Mark 50 non plus : son boîtier vide les prend dans l'inventaire (B ou clic droit), puis les pose.
+- Les pièces de la Hulkbuster ne s'enfilent pas à la main : seule la balise le fait, sur une Mark 43 complète. Celles de la Mark 50 et de la Mark 85 non plus : leur boîtier vide les prend dans l'inventaire (B ou clic droit), puis les pose.
 - Entre joueurs, les micro-missiles font 25 % de leurs dégâts et `jackhammer` 15 % : ils visent ou répètent trop bien pour un seul adversaire.
 
 **Réacteur Arc — pose / retrait**
@@ -235,8 +237,9 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, un porte-armure ou l'armure partie seule (J) |
 | Mark 43 | fabriquée | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
-| Mark 46, 47 | fabriquées | comme la Mark 43 |
+| Mark 45, 46, 47 | fabriquées | comme la Mark 43 |
 | Mark 50 | fabriquée, avec son boîtier de nanites | boîtier ou `suit_call` (B), réacteur nanotechnologique obligatoire : elle coule du réacteur, par-dessus ce qui est porté, et y retourne |
+| Mark 85 | chaque pièce de la Mark 50 sur une table de forgeron, avec du vibranium et un condensateur d'énergie ; son propre boîtier | comme la Mark 50 ; jamais l'une par-dessus l'autre |
 | Hulkbuster (`mark44`) | fabriquée, avec sa balise Veronica | balise ou `suit_call` (B), Mark 43 complète sur soi : un module tombe du ciel et l'habille par-dessus. La Mark 43 reste dessous (`UnderSuit`, hors de l'inventaire) et se retrouve dès que la pièce du dessus s'en va. Taille ×1,65, 40 points de vie de plus, `jackhammer` (G) maintenu |
 
 **Ouverture** (`WalkInSequence`, calcul pur testé ; `SuitSentry`) : le visage se lève, le plastron s'ouvre en deux battants, bras et jambes s'écartent, le joueur entre à reculons ou sort en marchant, puis tout se referme. La Hulkbuster ne se referme pas derrière son porteur (`EXIT`, `OPEN`, `BOARD`) : elle reste ouverte et inerte (200 points de vie, taille ×1,65), même après un rechargement du monde, jusqu'à ce qu'on remonte en Mark 43 complète ou que la balise vide la reprenne (`SuitSentry.takeApart`). Dedans, on est à hauteur de sa poitrine, les yeux au niveau des siens (`SuitStep`).
@@ -316,7 +319,7 @@ ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à 
 
 ## 8 bis. Phase 3 (en cours)
 
-Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider`, `ant`, `ravine`, `marks`, `walkin`, `nano` (`MCU_PART=parts` : par parties), `motor` (avec Create), `reactors`, `storm` (Stormbreaker), `bifrost`, `asgard` et `nidavellir`, `conflicts` (pouvoirs incompatibles) ; à deux joueurs, `phase3`, `nano`, `bifrost` et `asgard`.
+Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panther`, `spider` (`MCU_PART=gadgets` ou `iron`), `ant` (`MCU_PART=wasp`), `mark45`, `ravine`, `marks`, `walkin`, `nano` (`MCU_PART=parts` : par parties), `motor` (avec Create), `reactors`, `storm` (Stormbreaker), `bifrost`, `asgard` et `nidavellir`, `conflicts` (pouvoirs incompatibles) ; à deux joueurs, `phase3`, `nano`, `suits`, `bifrost` et `asgard`.
 
 **Black Panther** (voie `panther`)
 - **Herbe-cœur** : bloc planté autour des météorites de vibranium (`VibraniumMeteoriteFeature.around`). Avec une fiole et du vibranium brut, elle donne l'élixir qui ouvre la voie.
@@ -330,12 +333,24 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Balancement** : le serveur choisit l'accroche (`WEB_LINE`, synchro à tous) et la revérifie ; le mouvement est calculé chez le joueur (`SpiderMotion`, `WebSwing`). Saut monte le long du fil, accroupi descend tête en bas. Relâcher projette en avant.
 - **Murs et plafonds** (`WallCrawl`) : sauter contre un mur en avançant pour s'y tenir, avancer pour monter, regarder en bas ou s'accroupir pour descendre, sauter pour s'élancer. Au plafond on a la tête en bas, et les yeux aussi (`AvatarMixin`) ; V y laisse descendre au bout d'un fil. Le jeu du joueur annonce sa prise (`mcu:grip`, C2S), le serveur la vérifie et ne le prend pas pour un tricheur qui flotte.
 - **Sens** : prévient de qui prend le joueur pour cible ; éveillé, il évite les coups directs contre 10 d'endurance chacun. Ni la magie, ni les explosions.
+- **Gadgets** des deux combinaisons, pas des lance-toiles seuls (`SpiderGadgets`, attachement `SPIDER_GADGET`) : N choisit (accroupi : le précédent), H utilise. Toile électrique (saute sur trois voisins), grenade à toile (`WebGrenade`, 3,5 blocs), drone éclaireur (`ScoutDrone`, 35 s ; ce qu'il voit ne se montre qu'à son propriétaire, H le rappelle). Entre joueurs : moitié des dégâts et du temps de toile.
+- **Ailes de toile** (`WebWings`, combinaison `spider_man` seulement) : sauter en tombant les ouvre. C'est le vol plané du jeu (`EntityElytraEvents.CUSTOM`), freiné chez le joueur pour ne jamais remonter, sans fusées ; un mur sur le chemin se tient au lieu de blesser.
 
-**Ant-Man** (voie `ant_man`)
+**Iron Spider** (`IronSpider`, costume `iron_spider`, 18 points de vie ; voie `spider`, pas de réacteur)
+- Nanites : chaque pièce coule sur le corps (`BodyAnim.spreads`), s'use puis se répare seule (1 toutes les 2 s). Étanche dans l'espace, casque fermé (`Vacuum`).
+- **Pattes** J : quatre coups devant (plus forts à plusieurs sur la même cible) ; maintenu, elles se croisent et arrêtent les coups de face, 2,5 d'endurance par point de dégât. Sur un mur elles tiennent d'un peu plus loin, et rien n'en décroche.
+- Pattes, voiles et ailes sont hors du modèle humanoïde : `SuitLimbs` (poses côté client) et `SuitLimbsLayer`, modèles `iron_spider_legs`, `web_wings`, `wasp_wings`.
+
+**Ant-Man et la Guêpe** (voie `ant_man`)
 - **Combinaison** (costume `ant_man`) : elle ouvre la voie et demande des particules Pym pour sa fabrication.
 - **Tailles** (`PymSize`, attachement `PYM_SIZE` sauvegardé et synchronisé) : petit (×0,125) R, géant (×5, temps limité puis épuisement) V. Rien ne grandit sans la place nécessaire. Ni toile, ni escalade hors de la taille normale.
 - **Disques** G (`PymDisc`) : le bleu rétrécit la cible 10 s, le rouge (accroupi) agrandit un allié ou un animal.
 - **Fourmis** Z (`PymAnt`) : escouade qui attaque la cible du joueur ; accroupi, elle repart.
+- **La Guêpe** (`WaspAbilities`, costume `wasp`) : même voie, mêmes tailles et disques, ni géant ni fourmis. Dards V, piqué Z (rétrécit et traverse les ennemis), et vol au double espace une fois petite, sur l'endurance. Changer pour cette combinaison en étant géant ramène à la taille normale.
+
+**Mark 45** (`Mark45Weapons`)
+- *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
+- *Rayon convergent* (H maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
 
 **Mark 46 et 47** (`Phase3SuitWeapons`)
 - *Analyse de combat* (Mark 46, N) : 10 s contre la cible visée, coups donnés ×1,35 et reçus ×0,65 (×1,15 et ×0,85 entre joueurs).
@@ -362,6 +377,13 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Pose et retrait** : `NANO_FOLDING` (un bit par partie) prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
 - **Par parties** : accroupi + B ouvre le même panneau que la Mark 42 (Tab passe d'une armure à l'autre quand les deux sont là). `NanoSuit.toggle` sort une partie du boîtier ou l'y renvoie ; le plastron se partage avec `SuitParts`. Un gant tire, le bras droit et son gant ensemble font les armes, les bottes volent, le torse donne l'unirayon ; étanche seulement complète. Chaque partie déployée prend 4 nanites à la réserve, et ce qui reste dans le boîtier la recharge jusqu'à deux fois plus vite. Le composant `mcu:worn_over`, sur la pièce portée, dit ce qu'il y a dessous : on le voit et il protège encore là où l'armure n'est pas. B amène le reste, puis reprend tout.
 - **Dessin** : `*_mask.png` (`gen_suit_models.py`) donne à chaque point l'instant où les nanites l'atteignent, `*_swarm.png` l'essaim qui précède le métal. L'opacité de la couleur fait avancer le tout (`entityCutoutDissolve`). Les armes sont des modèles du bras droit, sur le même principe.
+
+**Mark 85** (`Mark85Weapons` ; pose, retrait, parties, réparation et vide : `NanoSuit`, commun avec la Mark 50)
+- **`NanoSuit.suit`** dit laquelle des deux est portée, `called` celle dont parle le panneau, `madeOf` les parties dont une touche a besoin. Les outils et les propulseurs dorsaux restent à la Mark 50.
+- **Armes**, toutes faites avec `core/energy` : tirs (`EnergyShot`, deux à la fois ; maintenu 24 ticks, un troisième bien plus fort), bouclier (`EnergyShields`, se recharge seul), lame (`through` : l'armure de la cible arrête 45 % de moins). Aucune ne sert sans énergie, `update` éteint ce qui reste.
+- **Collecteur** : 32 ticks pour capter, 14 de rayon, quatre brûlures le long de la visée. Un dôme ou un mur l'arrête.
+- **Foudre** : `absorbs` annule tout dégât `is_lightning` et la foudre de Thor (`ThorAbilities.shock`, `bolt`, `Strike` vise aussi un allié qui la porte), `OVERCHARGED` le dit à tous ; perdu si l'armure s'en va ou si le jeu est rouvert. Pendant 2 s, `quench` éteint le feu qu'elle allume contre son porteur.
+- **Dessin** : `SuitLimbs` (segments, lame) et `SuitLimbsLayer`, modèles `mark85_fins` et `mark85_blade` de `gen_suit_models.py`.
 
 **Stormbreaker** (`ThorWeaponItem`, commun avec Mjolnir)
 - **Obtention** : forgée à Nidavellir, 5 lingots d'Uru et 2 rameaux de Groot. Uru : un filon de 3 au plus tous les trois chunks, entre y -64 et -36, au haut fourneau seulement. Rameaux : deux dans chaque coffre de Morag.
@@ -434,7 +456,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
 
 **Le vide** (`Vacuum`, `Oxygen`, scène `vacuum`)
-- **Qui respire** : à bord ; Mark 50 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
+- **Qui respire** : à bord ; Mark 50, Mark 85 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
 - **Bouteilles** : la réserve de chaque bouteille est un composant (`mcu:oxygen`), celles d'une tenue un autre (`mcu:oxygen_tanks`). S'équipent en les utilisant, ou par clic droit sur la tenue dans l'inventaire.
 - **Poids** : presque nul près d'un rocher, nul ailleurs ; saut et accroupi montent et descendent. Le contrôle du vol du serveur est levé là-bas (`ShipSpeedMixin`), et ce qu'on mine reste sur place.
 - **Mark 39** : aucune photo de près ne permet de la copier ; coque blanche, joints noirs et argent attestés, le reste inventé.

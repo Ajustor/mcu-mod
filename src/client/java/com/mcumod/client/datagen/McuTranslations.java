@@ -58,6 +58,7 @@ final class McuTranslations {
 		panther();
 		spider();
 		ant();
+		closerToTheFilms();
 		villagers();
 		AssistantTexts.add();
 		StoryTexts.write();
@@ -65,6 +66,57 @@ final class McuTranslations {
 		LokiTexts.write();
 		UltronTexts.write();
 		WakandaTexts.write();
+	}
+
+	/** The Mark 45, the gadgets of Spider-Man, the Iron Spider and the Wasp. */
+	private static void closerToTheFilms() {
+		suit("mark45", "Mark XLV", "Mark XLV");
+		add("suit.mcu.mark45", "Mark 45", "Mark 45");
+		skill("swarm_darts", "Homing Darts", "Fléchettes guidées", "Eight darts at once, shared between the enemies all around, even behind you. Three at most for each", "Huit fléchettes d'un coup, partagées entre les ennemis tout autour, même dans votre dos. Trois au plus pour chacun");
+		skill("converging_beam", "Converging Beam", "Rayon convergent", "Hold: both palms on the same enemy. The longer it stays on them, the deeper it burns", "Maintenir : les deux paumes sur le même ennemi. Plus le rayon reste sur lui, plus il brûle");
+		advancement("mark45", "Not a Straight Line on It", "Tout en rondeurs", "Build the Mark XLV chestplate", "Fabriquez le plastron de la Mark XLV");
+		add("entity.mcu.swarm_dart", "Homing Dart", "Fléchette guidée");
+
+		suit("mark85", "Mark LXXXV", "Mark LXXXV");
+		item("mark85_torso", "Mark LXXXV Torso", "Torse Mark LXXXV");
+		item("mark85_right_arm", "Mark LXXXV Right arm", "Bras droit Mark LXXXV");
+		item("mark85_left_arm", "Mark LXXXV Left arm", "Bras gauche Mark LXXXV");
+		item("mark85_right_glove", "Mark LXXXV Right gauntlet", "Gant droit Mark LXXXV");
+		item("mark85_left_glove", "Mark LXXXV Left gauntlet", "Gant gauche Mark LXXXV");
+		item("mark85_shares", "Mark LXXXV Chestplate Parts", "Parties du plastron Mark LXXXV");
+		add("suit.mcu.mark85", "Mark 85", "Mark 85");
+		add("screen.mcu.nano_parts.mark85", "Mark LXXXV", "Mark LXXXV");
+		item("mark85_housing", "Mark LXXXV Housing", "Boîtier de la Mark LXXXV");
+		item("energy_condenser", "Energy Condenser", "Condensateur d'énergie");
+		add("tooltip.mcu.energy_condenser", "On a smithing table, with vibranium: turns a piece of the Mark L into one of the Mark LXXXV", "Sur une table de forgeron, avec du vibranium : change une pièce de la Mark L en pièce de la Mark LXXXV");
+		skill("energy_bolts", "Energy Bolts", "Tirs d'énergie", "A bolt from each gauntlet. Hold, then release: a far stronger one that bursts", "Un tir de chaque gant. Maintenez, puis relâchez : un seul, bien plus puissant, qui éclate");
+		skill("energy_blade", "Energy Blade", "Lame d'énergie", "A blade of light on the right forearm. It cuts everything in front of you, and armour stops half as much of it", "Une lame de lumière sur l'avant-bras droit. Elle tranche tout devant vous, et les armures l'arrêtent deux fois moins");
+		skill("forearm_shield", "Energy Shield", "Bouclier d'énergie", "Hold: a wide pane of light in front of your left forearm stops shots and blows. Lowered, it recharges by itself", "Maintenir : un large pan de lumière devant votre avant-bras gauche arrête les tirs et les coups. Baissé, il se recharge seul");
+		skill("lightning_collector", "Lightning Collector", "Collecteur de foudre", "Hold: four segments open on your back, gather energy, then one broad beam leaves your palms and chest. Struck by lightning first, that of Thor included, it is far stronger", "Maintenir : quatre segments s'ouvrent dans votre dos, captent l'énergie, puis un large rayon part de vos paumes et de votre torse. Si la foudre vous a frappé avant, celle de Thor comprise, il est bien plus puissant");
+		add("message.mcu.overcharged", "The suit is full of lightning: the next collector beam will use it", "L'armure est chargée de foudre : le prochain rayon du collecteur s'en servira");
+		advancement("mark85", "Maximum Power", "Puissance maximale", "Turn the chestplate of the Mark L into that of the Mark LXXXV", "Changez le plastron de la Mark L en celui de la Mark LXXXV");
+
+		skill("gadget_switch", "Change Gadget", "Changer de gadget", "Electric web, web grenade, scout drone. Crouch for the one before", "Toile électrique, grenade à toile, drone éclaireur. S'accroupir pour revenir au précédent");
+		skill("electric_web", "Electric Web", "Toile électrique", "A web with a current in it: hurts, holds, and jumps to three more enemies close by", "Une toile parcourue de courant : elle blesse, immobilise, et saute sur trois autres ennemis proches");
+		skill("web_grenade", "Web Grenade", "Grenade à toile", "Opens where it lands and wraps everyone around", "S'ouvre là où elle tombe et emballe tout le monde autour");
+		skill("scout_drone", "Scout Drone", "Drone éclaireur", "Hovers where you look for thirty-five seconds: you see whoever is around it through walls. The same key calls it back", "Se poste là où vous regardez pendant trente-cinq secondes : vous voyez à travers les murs qui se trouve autour. La même touche le rappelle");
+		add("entity.mcu.web_grenade", "Web Grenade", "Grenade à toile");
+		add("entity.mcu.scout_drone", "Scout Drone", "Drone éclaireur");
+
+		item("iron_spider_helmet", "Iron Spider Mask", "Masque d'Iron Spider");
+		item("iron_spider_chestplate", "Iron Spider Suit", "Armure d'Iron Spider");
+		item("iron_spider_leggings", "Iron Spider Leggings", "Jambières d'Iron Spider");
+		item("iron_spider_boots", "Iron Spider Boots", "Bottes d'Iron Spider");
+		skill("spider_legs", "Mechanical Legs", "Pattes mécaniques", "Four legs strike what is in front of you. Hold: they cross and stop blows from the front, for stamina. On a wall, nothing shakes you off", "Quatre pattes frappent devant vous. Maintenir : elles se croisent et arrêtent les coups de face, au prix d'endurance. Sur un mur, rien ne vous fait lâcher");
+		advancement("iron_spider", "Eight Limbs, Counting Yours", "Huit membres, les vôtres compris", "Build the Iron Spider suit", "Fabriquez l'armure d'Iron Spider");
+
+		item("wasp_helmet", "Wasp Helmet", "Casque de la Guêpe");
+		item("wasp_chestplate", "Wasp Suit", "Combinaison de la Guêpe");
+		item("wasp_leggings", "Wasp Leggings", "Jambières de la Guêpe");
+		item("wasp_boots", "Wasp Boots", "Bottes de la Guêpe");
+		skill("wasp_sting", "Stingers", "Dards", "Two bolts from the wrists, as strong when small", "Deux décharges tirées des poignets, aussi fortes une fois petite taille prise");
+		skill("wasp_dive", "Diving Charge", "Piqué", "Shrinks and darts straight ahead, through every enemy on the way", "Rétrécit et fonce droit devant, à travers tous les ennemis sur le passage");
+		advancement("wasp", "About Time", "Il était temps", "Make the suit of the Wasp", "Fabriquez la combinaison de la Guêpe");
 	}
 
 	private static void villagers() {
@@ -78,7 +130,7 @@ final class McuTranslations {
 	}
 
 	private static void ant() {
-		path("ant_man", "Ant-Man", "Ant-Man");
+		path("ant_man", "Ant-Man & the Wasp", "Ant-Man et la Guêpe");
 		item("pym_particles", "Pym Particles", "Particules Pym");
 		item("pym_disc_blue", "Shrinking Disc", "Disque réducteur");
 		item("pym_disc_red", "Growing Disc", "Disque agrandisseur");
@@ -364,7 +416,7 @@ final class McuTranslations {
 		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
 		add("screen.mcu.suit_parts", "Mark XLII", "Mark XLII");
-		add("screen.mcu.nano_parts", "Mark L", "Mark L");
+		add("screen.mcu.nano_parts.mark50", "Mark L", "Mark L");
 		add("screen.mcu.suit_parts_other", "Click or 1-8: a part. Tab: the other suit", "Clic ou 1 à 8 : une partie. Tab : l'autre armure");
 		add("screen.mcu.part_leaving", "leaving", "se retire");
 		add("screen.mcu.suit_parts_hint", "Click or 1-8: call a part, or send it off", "Clic ou 1 à 8 : appeler ou renvoyer une partie");

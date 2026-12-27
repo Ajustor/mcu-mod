@@ -1,0 +1,544 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.client.fx.InfraredScan;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase3.ability.AntAbilities;
+import com.mcumod.phases.phase3.ability.PymSize;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.mcumod.phases.phase3.ability.WebWings;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
+import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.phase3.space.Vacuum;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+
+/** The suits closer to the films: the Mark 45, the gadgets and wings of Spider-Man, the Iron Spider, the Wasp. */
+final class NewSuitScenes extends HeroScenes {
+
+	NewSuitScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		super(ctx, sp, y);
+	}
+
+	private void begin() {
+		command("gamerule spawn_mobs false");
+		command("gamemode survival @a");
+		command("time set noon");
+		server(this::reset);
+	}
+
+	private void finish() {
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private void wear(SuitDefinition suit) {
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
+		});
+	}
+
+	private boolean whole(SuitDefinition suit) {
+		return test(p -> {
+			for (SuitPiece piece : SuitPiece.values()) {
+				if (!(p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem worn) || worn.suit() != suit) return false;
+			}
+			return true;
+		});
+	}
+
+	private void look(CameraType camera, float yaw, float pitch) {
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(camera);
+			mc.player.setYRot(yaw);
+			mc.player.setXRot(pitch);
+		});
+		ctx.waitTicks(3);
+	}
+
+	private void key(int code, int ticks) {
+		ctx.getInput().holdKey(code);
+		ctx.waitTicks(ticks);
+		ctx.getInput().releaseKey(code);
+	}
+
+	/** Both faces of whoever wears it. */
+	private void sides(String name) {
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.waitTicks(4);
+		shot(name + "_front");
+		look(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.waitTicks(4);
+		shot(name + "_back");
+	}
+
+	private String now(ActionSlot slot) {
+		return sp.getServer().computeOnServer(s -> McuCore.INPUT_ROUTER.resolve(new PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+	}
+
+	private float stamina(ServerPlayer p) {
+		return p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.STAMINA);
+	}
+
+	private static boolean webbed(LivingEntity e) {
+		return e.getAttachedOrElse(McuAttachments.WEBBED, 0L) > e.level().getGameTime();
+	}
+
+	private long golems(java.util.function.Predicate<LivingEntity> which) {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).stream().filter(which).count());
+	}
+
+	private void husk(double x, double z) {
+		command("summon minecraft:husk " + x + " " + y + " " + z + " {NoAI:1b}");
+	}
+
+	private long husks(java.util.function.Predicate<LivingEntity> which) {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> true).stream().filter(which).count());
+	}
+
+	/** What a golem that stands there does to them, as the game deals it. */
+	private float blow(double z, float damage) {
+		target(z);
+		ctx.waitTicks(4);
+		float before = ownHealth();
+		server(p -> {
+			LivingEntity golem = p.level().getEntities(EntityTypes.IRON_GOLEM, e -> true).getFirst();
+			p.damageCooldownTime = 0;
+			p.hurtServer(p.level(), p.damageSources().mobAttack(golem), damage);
+		});
+		ctx.waitTicks(3);
+		return before - ownHealth();
+	}
+
+	void mark45() {
+		begin();
+		server(p -> {
+			HeroPowers.grantPath(p, IronManAbilities.PATH);
+			maxOut(p, IronManAbilities.PATH);
+			dress(p, Phase3Suits.MARK_45);
+		});
+		ctx.waitTicks(30);
+		sides("a_mark45");
+		check("lends health", test(p -> p.getMaxHealth() == 42));
+		check("its own weapons", now(ActionSlot.SECONDARY).equals("swarm_darts") && now(ActionSlot.SLOT_6).equals("flares") && now(ActionSlot.SLOT_7).equals("converging_beam"));
+
+		// Four enemies, one of them behind; and a cow that has done nothing.
+		view(CameraType.FIRST_PERSON, 180, 0);
+		husk(60.5, -8);
+		husk(66.5, -4);
+		husk(54.5, -4);
+		husk(60.5, 9);
+		command("summon minecraft:cow 62.5 " + y + " -6 {NoAI:1b}");
+		look(CameraType.THIRD_PERSON_BACK, 180, 20);
+		refill();
+		tap(InputConstants.KEY_G, 5);
+		shot("b_darts");
+		ctx.waitTicks(45);
+		long hit = husks(e -> e.getHealth() < e.getMaxHealth()) + 4 - husks(e -> true);
+		check("the darts find all four, even behind (" + hit + ")", hit == 4);
+		check("and leave the cow alone", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, e -> true).stream().allMatch(e -> e.getHealth() == e.getMaxHealth())));
+		check("no dart left", sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase3Entities.SWARM_DART, e -> true).isEmpty()));
+		command("kill @e[type=husk]");
+		command("kill @e[type=cow]");
+
+		target(-9);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		refill();
+		float whole = health();
+		ctx.getInput().holdKey(InputConstants.KEY_H);
+		ctx.waitTicks(20);
+		float first = whole - health();
+		shot("c_beam_eyes");
+		ctx.waitTicks(24);
+		float middle = health();
+		ctx.waitTicks(14);
+		float last = middle - health();
+		look(CameraType.THIRD_PERSON_BACK, 150, 8);
+		look(CameraType.THIRD_PERSON_FRONT, 180, 8);
+		shot("c_beam");
+		ctx.getInput().releaseKey(InputConstants.KEY_H);
+		check("the beam burns deeper with time (" + first + " then " + last + ")", first > 0 && last > first * 1.4f);
+		clearTargets();
+
+		// Out of it, and back in.
+		view(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(40);
+		tap(InputConstants.KEY_B, 45);
+		check("stands on its own", test(p -> p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved()).size() == 1) && !whole(Phase3Suits.MARK_45));
+		look(CameraType.FIRST_PERSON, 0, 5);
+		shot("d_sentry");
+		ctx.waitTicks(80);
+		server(p -> p.interactOn(p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
+		ctx.waitTicks(80);
+		check("and closes on its owner again, whole", whole(Phase3Suits.MARK_45));
+		finish();
+	}
+
+	void gadgets() {
+		begin();
+		server(p -> HeroPowers.grantPath(p, SpiderAbilities.PATH));
+		wear(Phase3Suits.SPIDER_MAN);
+		ctx.waitTicks(12);
+		server(p -> maxOut(p, SpiderAbilities.PATH));
+		check("one key to choose, one to use", now(ActionSlot.SLOT_6).equals("gadget_switch") && now(ActionSlot.SLOT_7).equals("electric_web") && now(ActionSlot.SLOT_8).isEmpty());
+
+		clearTargets();
+		golem(60.5, -7);
+		golem(63, -7);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		refill();
+		tap(InputConstants.KEY_H, 2);
+		shot("a_electric_web");
+		ctx.waitTicks(8);
+		check("the current holds and hurts both", golems(NewSuitScenes::webbed) == 2 && golems(e -> e.getHealth() < e.getMaxHealth()) == 2);
+
+		tap(InputConstants.KEY_N, 6);
+		check("the next gadget", now(ActionSlot.SLOT_7).equals("web_grenade"));
+		clearTargets();
+		golem(60.5, -7);
+		golem(62.5, -8);
+		view(CameraType.FIRST_PERSON, 180, 6);
+		refill();
+		ctx.waitTicks(20);
+		tap(InputConstants.KEY_H, 5);
+		shot("b_grenade_flying");
+		ctx.waitTicks(9);
+		shot("b_grenade_open");
+		check("wraps everyone around (" + golems(NewSuitScenes::webbed) + ")", golems(NewSuitScenes::webbed) == 2);
+		clearTargets();
+
+		// A wall, somebody behind it.
+		tap(InputConstants.KEY_N, 6);
+		check("the last gadget", now(ActionSlot.SLOT_7).equals("scout_drone"));
+		command("fill 55 " + y + " -8 66 " + (y + 5) + " -8 minecraft:stone_bricks");
+		husk(60.5, -12);
+		view(CameraType.FIRST_PERSON, 180, -5);
+		refill();
+		check("hidden so far", !scouted());
+		tap(InputConstants.KEY_H, 30);
+		check("the drone is out", drones() == 1);
+		check("and shows who is behind the wall", scouted());
+		shot("c_drone");
+		command("tp @a 60.5 " + y + " -4.5 180 -20");
+		ctx.waitTicks(6);
+		shot("c_drone_close");
+		tap(InputConstants.KEY_H, 40);
+		check("the same key calls it back", drones() == 0 && !scouted());
+		key(InputConstants.KEY_LSHIFT, 1);
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_N, 4);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		check("crouching goes back", now(ActionSlot.SLOT_7).equals("web_grenade"));
+		tap(InputConstants.KEY_N, 4);
+
+		// Gone with its owner to another world, or without them.
+		refill();
+		tap(InputConstants.KEY_H, 10);
+		check("out again", drones() == 1);
+		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 0");
+		ctx.waitTicks(60);
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
+		ctx.waitTicks(60);
+		check("no drone left behind, the suit whole", drones() == 0 && whole(Phase3Suits.SPIDER_MAN));
+		command("kill @e[type=husk]");
+		command("fill 55 " + y + " -8 66 " + (y + 5) + " -8 minecraft:air");
+
+		// The wings: a jump while falling.
+		server(p -> p.setHealth(p.getMaxHealth()));
+		look(CameraType.THIRD_PERSON_FRONT, 180, 10);
+		command("tp @a 60.5 " + (y + 45) + " 0.5 180 10");
+		ctx.waitTicks(10);
+		check("falls like anybody", !test(ServerPlayer::isFallFlying));
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(8);
+		check("a jump opens them", test(WebWings::glides));
+		shot("d_wings_front");
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		double from = playerZ(), high = playerY();
+		shot("d_wings_back");
+		look(CameraType.THIRD_PERSON_BACK, 180, -30);
+		ctx.waitTicks(14);
+		check("looking up does not lift one back up (" + (playerY() - high) + ")", playerY() < high);
+		look(CameraType.THIRD_PERSON_BACK, 180, 12);
+		ctx.waitTicks(30);
+		check("carried far (" + (from - playerZ()) + ")", from - playerZ() > 15);
+		float own = ownHealth();
+		for (int i = 0; i < 200 && !test(p -> p.onGround()); i++) ctx.waitTicks(1);
+		ctx.waitTicks(5);
+		check("lands on its feet (" + (own - ownHealth()) + ")", !test(ServerPlayer::isFallFlying) && ownHealth() >= own);
+
+		// Into a wall: hands and feet, not the nose.
+		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:stone_bricks");
+		command("tp @a 60.5 " + (y + 34) + " 0.5 180 8");
+		look(CameraType.THIRD_PERSON_BACK, 180, 8);
+		ctx.waitTicks(6);
+		key(InputConstants.KEY_SPACE, 2);
+		for (int i = 0; i < 80 && WallCrawl.own != WallCrawl.WALL; i++) ctx.waitTicks(1);
+		ctx.waitTicks(6);
+		check("holds on to the wall it flies into (" + playerZ() + ", " + (own - ownHealth()) + ")", WallCrawl.own == WallCrawl.WALL && test(p -> WallCrawl.grip(p) == WallCrawl.WALL && !p.isFallFlying()) && ownHealth() >= own);
+		shot("e_on_the_wall");
+		look(CameraType.THIRD_PERSON_BACK, 0, 0);
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(3);
+		check("the leap off it does not open them", !test(ServerPlayer::isFallFlying));
+		ctx.waitTicks(8);
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(3);
+		check("another jump does", test(WebWings::glides));
+		wear(Phase3Suits.IRON_SPIDER);
+		ctx.waitTicks(4);
+		check("not sewn into the other suit", !test(ServerPlayer::isFallFlying));
+		ctx.waitTicks(60);
+		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:air");
+		finish();
+	}
+
+	private long drones() {
+		return sp.getServer().computeOnServer(s -> {
+			long n = 0;
+			for (var level : s.getAllLevels()) n += level.getEntities(Phase3Entities.SCOUT_DRONE, e -> !e.isRemoved()).size();
+			return n;
+		});
+	}
+
+	private boolean scouted() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.HUSK && InfraredScan.shows(e)) return true;
+			return false;
+		});
+	}
+
+	void iron() {
+		begin();
+		wear(Phase3Suits.IRON_SPIDER);
+		ctx.waitTicks(12);
+		check("only plates without the powers of Spider-Man", now(ActionSlot.SLOT_8).isEmpty() && now(ActionSlot.PRIMARY).isEmpty());
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+			HeroPowers.grantPath(p, SpiderAbilities.PATH);
+		});
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		wear(Phase3Suits.IRON_SPIDER);
+		ctx.waitTicks(9);
+		shot("a_nanites_1");
+		ctx.waitTicks(7);
+		shot("a_nanites_2");
+		ctx.waitTicks(30);
+		server(p -> maxOut(p, SpiderAbilities.PATH));
+		sides("a_iron_spider");
+		check("webs, gadgets and legs, without a reactor", now(ActionSlot.PRIMARY).equals("web_shot") && now(ActionSlot.UTILITY).equals("web_swing")
+				&& now(ActionSlot.SLOT_7).equals("electric_web") && now(ActionSlot.SLOT_8).equals("spider_legs") && !test(p -> HeroPowers.has(p, IronManAbilities.PATH)));
+
+		// Struck by the four of them.
+		target(-2.2);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		refill();
+		float before = health();
+		tap(InputConstants.KEY_J, 1);
+		shot("b_strike_1");
+		ctx.waitTicks(2);
+		shot("b_strike_2");
+		ctx.waitTicks(6);
+		check("the legs strike (" + (before - health()) + ")", before - health() > 12);
+		ctx.waitTicks(16);
+		clearTargets();
+		sides("b_legs_out");
+		target(-2.2);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		tap(InputConstants.KEY_J, 1);
+		shot("b_strike_eyes");
+		ctx.waitTicks(20);
+
+		// Crossed in front: from there nothing gets through, from behind everything does.
+		clearTargets();
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		refill();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(16);
+		shot("c_guard");
+		float breath = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
+		float lost = blow(-3, 8);
+		float left = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
+		check("parries from the front (" + lost + ", stamina " + breath + " to " + left + ")", lost == 0 && left < breath - 15);
+		lost = blow(4, 8);
+		check("not from behind (" + lost + ")", lost > 0);
+		look(CameraType.FIRST_PERSON, 180, 0);
+		shot("c_guard_eyes");
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(4);
+		check("nor once lowered", blow(-3, 8) > 0);
+		clearTargets();
+
+		// On a wall, then under a ceiling.
+		command("fill 56 " + y + " -4 65 " + (y + 7) + " -4 minecraft:stone_bricks");
+		command("fill 56 " + (y + 8) + " -4 65 " + (y + 8) + " 6 minecraft:stone_bricks");
+		refill();
+		command("tp @a 60.5 " + y + " -2.6 180 0");
+		look(CameraType.THIRD_PERSON_BACK, 180, 0);
+		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.waitTicks(4);
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(16);
+		check("climbs (" + (playerY() - y) + ")", WallCrawl.own == WallCrawl.WALL && playerY() > y + 2);
+		shot("d_wall");
+		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.waitTicks(14);
+		check("and nothing shakes it off", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8));
+		look(CameraType.THIRD_PERSON_FRONT, 90, 0);
+		ctx.waitTicks(4);
+		shot("d_wall_side");
+		look(CameraType.THIRD_PERSON_BACK, 180, 0);
+		key(InputConstants.KEY_W, 40);
+		ctx.getInput().holdKey(InputConstants.KEY_S);
+		ctx.waitTicks(30);
+		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		ctx.waitTicks(8);
+		check("then along the ceiling", WallCrawl.own == WallCrawl.CEILING);
+		shot("d_ceiling");
+		key(InputConstants.KEY_LSHIFT, 4);
+		ctx.waitTicks(30);
+		command("fill 56 " + y + " -4 65 " + (y + 8) + " 6 minecraft:air");
+		ctx.waitTicks(12);
+		check("lighter on the ground again", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.8));
+
+		check("airtight", test(Vacuum::airtight));
+		tap(InputConstants.KEY_U, 12);
+		check("not with the helmet open", !test(Vacuum::airtight));
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("e_helmet_open");
+		tap(InputConstants.KEY_U, 12);
+		server(p -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).setDamageValue(20));
+		ctx.waitTicks(100);
+		int torn = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getDamageValue());
+		check("mends itself (20 to " + torn + ")", torn < 20 && torn > 14);
+		finish();
+	}
+
+	private float scale() {
+		return ctx.computeOnClient(mc -> mc.player.getScale());
+	}
+
+	private boolean flying() {
+		return ctx.computeOnClient(mc -> mc.player.getAbilities().flying);
+	}
+
+	void wasp() {
+		begin();
+		wear(Phase3Suits.WASP);
+		ctx.waitTicks(30);
+		check("the suit makes a Wasp", test(p -> HeroPowers.has(p, AntAbilities.PATH)));
+		server(p -> maxOut(p, AntAbilities.PATH));
+		sides("a_wasp");
+		check("stingers and a dive, no giant and no ants", now(ActionSlot.PRIMARY).equals("shrink") && now(ActionSlot.SECONDARY).equals("pym_disc")
+				&& now(ActionSlot.UTILITY).equals("wasp_sting") && now(ActionSlot.ULTIMATE).equals("wasp_dive"));
+
+		target(-9);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		refill();
+		float before = health();
+		tap(InputConstants.KEY_V, 1);
+		shot("b_sting_eyes");
+		ctx.waitTicks(4);
+		float tall = before - health();
+		check("the stingers bite (" + tall + ")", tall > 5);
+		look(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.waitTicks(14);
+		tap(InputConstants.KEY_V, 2);
+		shot("b_sting");
+		ctx.waitTicks(14);
+
+		// Wings: only once small.
+		look(CameraType.FIRST_PERSON, 180, 5);
+		clearTargets();
+		refill();
+		twice();
+		check("too heavy to fly", !flying());
+		ctx.waitTicks(12);
+		tap(InputConstants.KEY_R, 14);
+		check("small (" + scale() + ")", Math.abs(scale() - 0.125f) < 0.001f);
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		ctx.waitTicks(6);
+		shot("c_small_back");
+		look(CameraType.THIRD_PERSON_FRONT, 180, 10);
+		shot("c_small_front");
+		twice();
+		key(InputConstants.KEY_SPACE, 12);
+		ctx.waitTicks(3);
+		check("then the wings carry (" + (playerY() - y) + ")", flying() && playerY() > y + 0.8);
+		shot("d_flying_front");
+		look(CameraType.THIRD_PERSON_BACK, 180, 10);
+		ctx.waitTicks(3);
+		shot("d_flying_back");
+		float breath = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
+		check("for some breath (" + breath + ")", breath < 99);
+		tap(InputConstants.KEY_R, 16);
+		check("full size, back on foot", scale() == 1f && !flying());
+		ctx.waitTicks(20);
+
+		// Straight through somebody.
+		target(-4);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		refill();
+		ctx.waitTicks(10);
+		before = health();
+		tap(InputConstants.KEY_Z, 3);
+		look(CameraType.THIRD_PERSON_BACK, 180, 5);
+		shot("e_dive");
+		ctx.waitTicks(12);
+		check("dives through (" + (before - health()) + ", " + playerZ() + ")", before - health() > 6 && playerZ() < -5 && Math.abs(scale() - 0.125f) < 0.001f);
+		clearTargets();
+		target(-14);
+		refill();
+		ctx.waitTicks(8);
+		before = health();
+		ctx.runOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.IRON_GOLEM) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getBoundingBox().getCenter());
+		});
+		ctx.waitTicks(3);
+		tap(InputConstants.KEY_V, 5);
+		check("as strong when small (" + (before - health()) + ")", Math.abs(before - health() - tall) < 0.5f);
+		clearTargets();
+
+		// One who grew in the other suit does not stay a giant in this one.
+		tap(InputConstants.KEY_R, 16);
+		wear(Phase3Suits.ANT_MAN);
+		ctx.waitTicks(20);
+		server(p -> PymSize.ask(p, PymSize.GIANT));
+		ctx.waitTicks(30);
+		check("a giant as Ant-Man (" + scale() + ")", scale() > 2);
+		wear(Phase3Suits.WASP);
+		ctx.waitTicks(40);
+		check("not as the Wasp (" + scale() + ")", scale() == 1f);
+		finish();
+	}
+
+	/** Space, twice. */
+	private void twice() {
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(2);
+		key(InputConstants.KEY_SPACE, 2);
+		ctx.waitTicks(2);
+	}
+}

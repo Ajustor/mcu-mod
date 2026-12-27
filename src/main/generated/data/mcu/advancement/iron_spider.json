@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:web_shooters",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:iron_spider_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.iron_spider.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:iron_spider_chestplate"
+    },
+    "title": {
+      "translate": "advancements.mcu.iron_spider.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

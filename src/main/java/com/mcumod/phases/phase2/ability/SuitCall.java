@@ -105,7 +105,7 @@ public final class SuitCall extends PlayerAbility {
 			ModularSuit.sendAllOff(player);
 			return true;
 		}
-		if (off && wears(player, Phase3Suits.MARK_50) && NanoSuit.isMissing(player)) {
+		if (off && NanoSuit.isMissing(player)) {
 			for (SuitPart part : NanoSuit.worn(player)) NanoSuit.toggle(player, part.ordinal());
 			return true;
 		}
@@ -116,9 +116,9 @@ public final class SuitCall extends PlayerAbility {
 			player.sendOverlayMessage(Component.translatable("message.mcu.hulkbuster_waits"));
 			return true;
 		}
-		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50}) {
+		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50, Phase3Suits.MARK_85}) {
 			if (!wears(player, suit)) continue;
-			if (suit == Phase3Suits.MARK_50 && NanoSuit.isMissing(player)) {
+			if (NanoSuit.isNano(suit) && NanoSuit.isMissing(player)) {
 				ItemStack rest = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s));
 				if (!rest.isEmpty()) return SuitCarrierItem.toggle(player, rest); // the rest of it first
 			}

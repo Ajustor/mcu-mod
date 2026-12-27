@@ -31,6 +31,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
+import com.mcumod.phases.ultron.UltronItems;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.DyeColor;
@@ -41,7 +44,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * No suit asks for another one: whoever has the materials builds the one they want, the later ones being dearer.
+ * No suit asks for another one: whoever has the materials builds the one they want, the later ones being dearer. The Mark 85
+ * alone is made out of the Mark 50, whose nanites it keeps.
  * Reactors do grow out of each other. The Tesseract is found, never crafted; the weapons of Thor
  * are forged in the light of a star (see {@code StarCrucibleBlockEntity}).
  */
@@ -197,6 +201,9 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('T', Phase1Items.TITANIUM_INGOT).define('W', Items.DYE.pick(DyeColor.WHITE)).define('B', Phase3Items.OXYGEN_TANK).define('E', emitter).define('P', strong));
 					piece(Phase3Suits.MARK_47, piece, alloy, b -> b.pattern("MGM").pattern("EPE").pattern("MVM")
 							.define('M', alloy).define('G', Items.GOLD_BLOCK).define('E', emitter).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', strong));
+					// Mark 45: rounded plates, and a crystal behind the six sides of its reactor.
+					piece(Phase3Suits.MARK_45, piece, alloy, b -> b.pattern("RAR").pattern("EPE").pattern("MDM")
+							.define('R', Items.DYE.pick(DyeColor.RED)).define('A', Items.AMETHYST_SHARD).define('E', emitter).define('P', strong).define('M', alloy).define('D', Items.DIAMOND));
 					// Mark 50: nanites instead of plates, in a housing of their own.
 					piece(Phase3Suits.MARK_50, piece, Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("VDV").pattern("EPE").pattern("DRD")
 							.define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND).define('E', emitter).define('R', Items.REDSTONE_BLOCK).define('P', strong));
@@ -204,6 +211,24 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.COMBAT, Phase3Items.NANO_HOUSING)
 						.pattern("MGM").pattern("VDV").pattern("MGM").define('M', alloy).define('G', Items.GLOWSTONE).define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND_BLOCK)
 						.unlockedBy("has_mark50", has(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))), "nano_housing");
+
+				// Mark 85: each piece of the Mark 50 keeps its wear and its enchantments.
+				for (SuitPiece piece : SuitPiece.values()) {
+					Item result = Phase1Items.piece(Phase3Suits.MARK_85, piece);
+					SmithingTransformRecipeBuilder.smithing(Ingredient.of(Phase1Items.VIBRANIUM_INGOT), Ingredient.of(Phase1Items.piece(Phase3Suits.MARK_50, piece)),
+							Ingredient.of(Phase3Items.ENERGY_CONDENSER), RecipeCategory.COMBAT, result).unlocks("has_condenser", has(Phase3Items.ENERGY_CONDENSER))
+							.save(output, key(BuiltInRegistries.ITEM.getKey(result).getPath()));
+				}
+				save(shaped(RecipeCategory.COMBAT, Phase3Items.MARK_85_HOUSING)
+						.pattern("MNM").pattern("VDV").pattern("MNM").define('M', alloy).define('N', Items.NETHERITE_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND_BLOCK)
+						.unlockedBy("has_condenser", has(Phase3Items.ENERGY_CONDENSER)), "mark85_housing");
+				// The core of Ultron holds enough for a whole suit; far from Sokovia, a star does for half of it.
+				save(shaped(RecipeCategory.MISC, Phase3Items.ENERGY_CONDENSER, 4)
+						.pattern("GVG").pattern("VUV").pattern("GVG").define('G', alloy).define('V', Phase1Items.VIBRANIUM_INGOT).define('U', UltronItems.ULTRON_CORE)
+						.unlockedBy("has_ultron_core", has(UltronItems.ULTRON_CORE)), "energy_condenser");
+				save(shaped(RecipeCategory.MISC, Phase3Items.ENERGY_CONDENSER, 2)
+						.pattern("BVB").pattern("VSV").pattern("BVB").define('B', Items.BREEZE_ROD).define('V', Phase1Items.VIBRANIUM_INGOT).define('S', Items.NETHER_STAR)
+						.unlockedBy("has_mark50", has(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))), "energy_condenser_from_star");
 
 				// Mark 44: built to hold the Hulk. Blocks of iron, pistons and vibranium where it hurts.
 				piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET, emitter, b -> b.pattern("BMB").pattern("MEM")
@@ -258,6 +283,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('R', red).define('S', Items.STRING).define('B', blue).define('P', base).define('T', Phase1Items.TITANIUM_INGOT));
 					piece(Phase3Suits.ANT_MAN, pieces[i], Phase3Items.PYM_PARTICLES, b -> b.pattern("RTR").pattern("KPK").pattern("RYR")
 							.define('R', red).define('T', Phase1Items.TITANIUM_INGOT).define('K', black).define('P', base).define('Y', Phase3Items.PYM_PARTICLES));
+					piece(Phase3Suits.WASP, pieces[i], Phase3Items.PYM_PARTICLES, b -> b.pattern("GTG").pattern("BPB").pattern("GYG")
+							.define('G', Items.GOLD_INGOT).define('T', Phase1Items.TITANIUM_INGOT).define('B', blue).define('P', base).define('Y', Phase3Items.PYM_PARTICLES));
+					// No reactor in it: vibranium for the nanites, redstone to wake them.
+					piece(Phase3Suits.IRON_SPIDER, pieces[i], Phase3Items.WEB_SHOOTERS, b -> b.pattern("RMB").pattern("VPV").pattern("MSM")
+							.define('R', red).define('B', blue).define('M', Phase1Items.GOLD_TITANIUM_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', strong).define('S', Items.REDSTONE_BLOCK));
 					piece(Phase3Suits.BLACK_PANTHER, pieces[i], Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("KVK").pattern("TPT").pattern("K K")
 							.define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					if (i == 0) continue; // bare-headed

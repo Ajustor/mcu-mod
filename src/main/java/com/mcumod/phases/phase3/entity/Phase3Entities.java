@@ -32,6 +32,14 @@ public final class Phase3Entities {
 	public static final EntityType<Benatar> BENATAR = register("benatar",
 			EntityType.Builder.<Benatar>of(Benatar::new, MobCategory.MISC).sized(4f, 2.9f).clientTrackingRange(16).updateInterval(1).fireImmune());
 
+	/** Never saved, like all that flies for a second or for as long as its owner is there. */
+	public static final EntityType<SwarmDart> SWARM_DART = register("swarm_dart",
+			EntityType.Builder.<SwarmDart>of(SwarmDart::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(6).updateInterval(2).noSave());
+	public static final EntityType<WebGrenade> WEB_GRENADE = register("web_grenade",
+			EntityType.Builder.<WebGrenade>of(WebGrenade::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).noSave());
+	public static final EntityType<ScoutDrone> SCOUT_DRONE = register("scout_drone",
+			EntityType.Builder.<ScoutDrone>of(ScoutDrone::new, MobCategory.MISC).sized(0.5f, 0.25f).clientTrackingRange(8).updateInterval(2).noSave().fireImmune());
+
 	private Phase3Entities() {
 	}
 

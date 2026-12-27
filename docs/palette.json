@@ -62,6 +62,7 @@
   "loki": {"gold": "#D9A93A", "dark": "#7A5716", "lining": "#1E2A22"},
   "space_mask": {"red": "#8E2B30", "metal": "#6F7780", "dark": "#1C1E24"},
   "mark46": {"red": "#8E1B22", "gold": "#B8954F", "silver": "#A9AFB7"},
+  "mark85": {"red": "#8A0A16", "gold": "#D0A040", "silver": "#7F868F"},
   "mark50": {"red": "#8F1420", "gold": "#C2923A", "silver": "#8E959E"},
   "mark47": {"red": "#A3222B", "gold": "#BE9742", "silver": "#B9BEC6"},
   "mark43": {
@@ -76,6 +77,9 @@
   "captain_suit": {"blue": "#2B4C86", "red": "#A8322D", "white": "#DEDEDA", "leather": "#6B4128"},
   "asgardian": {"leather": "#23262C", "silver": "#A9B0B8", "mail": "#7D858E", "cape": "#9A1C22", "gold": "#B9964F"},
   "mystic_robes": {"cloth": "#27406B", "inner": "#1A2A47", "leather": "#5A3B26", "wrap": "#A98C5C"},
+  "mark45": {"red": "#AC1722", "gold": "#C9A04C", "silver": "#A9B0BA"},
+  "iron_spider": {"red": "#A5161F", "blue": "#1C2740", "gold": "#D2A23C", "eye": "#F2F5F7"},
+  "wasp": {"navy": "#1B2236", "gold": "#CC9A34", "red": "#8E1F28", "silver": "#9AA3B0", "lens": "#FFB52E", "wing": "#E8C878"},
   "ant_man": {"red": "#A3262A", "black": "#1E1F24", "silver": "#A8AFB8", "lens": "#E8202A", "tube": "#C9D0D8"},
   "spider_man": {"red": "#B3202A", "blue": "#24437E", "line": "#4A0C12", "eye": "#F2F5F7"},
   "black_panther": {"weave": "#17171C", "panel": "#24242C", "silver": "#B9BEC8", "vein": "#7D7796", "glow": "#B07CFF"},

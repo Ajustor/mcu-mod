@@ -1970,6 +1970,352 @@ def hulk():
     return {"chest": head + body + arm + leg}
 
 
+# ------------------------------------------------------------------------------------------------ Closer to the films (1.7.1)
+def mark45():
+    """Age of Ultron, the last one: the Mark 43 without its corners. Domed shoulders, a breast drawn in arcs that all start from the
+    six-sided reactor, gold kept to thin bands and to the thighs."""
+    red, gold, silver = colours("mark45", "red", "gold", "silver")
+    d, dg, ds = seam(red), seam(gold), seam(silver)
+    r, thin = panel(red), 0.14
+
+    def arc(c, cx, cy, rad, a0, a1, half=thin, n=8):
+        """Part of a circle, angles in degrees from the right, going down."""
+        at = [(cx + rad * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + rad * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+        return [("line", c, *a, *b, half) for a, b in zip(at, at[1:])]
+
+    suit = classic(Colours(red, gold), head=helmet(Colours(red, gold), notch=red, ridge=False),
+        belly=panel(red, front_m=[*arc(gold, 4, 5, 3.2, 100, 180, 0.24), *arc(d, 4, 5, 4.6, 95, 175), *arc(d, 4, 5, 6.1, 92, 160), ("poly", gold, [(3.2, 9.4), (4, 9), (4, 11), (3.4, 10.6)])],
+            sides=[*arc(d, 2, 3.4, 1.6, 0, 360, 0.12, 14), ("line", gold, 0, 7.2, 4, 7.2, 0.2), ("line", d, 0, 8.8, 4, 8.8, 0.1), ("line", d, 0, 10.2, 4, 10.2, 0.1)],
+            back_m=[("line", d, 4, 0, 4, 12, 0.25), *arc(d, 4, 2, 5, 90, 160), *arc(gold, 4, 3, 6, 90, 150, 0.18), *arc(d, 4, 4, 7, 90, 140)]),
+        middle=hexagon(red, shade(gold, 1.12)), under=panel(red, front_m=[*arc(gold, 3.5, -2.4, 3, 90, 150, 0.2)]),
+        breast=panel(red, front=[*arc(d, 3.2, 2.4, 2.9, 95, 265), *arc(gold, 3.6, 2.4, 2.2, 110, 250, 0.12)]),
+        neck=panel(red, top=[("line", gold, 0, 1.1, 2.5, 1.1, 0.12)]), clip=None, flank=None, pivot=None, spine=panel(shade(red, 0.7), back=[("disc", gold, 0.5, y, 0.28) for y in (1, 2.6, 4.2, 5.8, 7.4)]),
+        blade=panel(red, back=[*arc(d, 1.75, 2.5, 1.5, 0, 360, 0.12, 14), ("disc", dg, 1.75, 2.5, 0.75), ("disc", gold, 1.75, 2.5, 0.55)]),
+        shoulder=None, cap=None,
+        sleeve=palm(red, rect(gold, 0, 3, 4, 4.6), ("line", dg, 0, 3.8, 4, 3.8, 0.1), ("line", d, 0, 2.8, 4, 2.8), rect(ds, 0, 4.7, 4, 5.8), ("line", silver, 0, 5.2, 4, 5.2, 0.12), ("line", d, 0, 10.6, 4, 10.6)), elbow=None,
+        forearm=panel(red, around=[*arc(gold, 2.5, -0.6, 2.4, 20, 160, 0.16), *arc(d, 2.5, 5.4, 2.6, 200, 340)], right=[("disc", d, 2.5, 2.2, 1.1), ("disc", red, 2.5, 2.2, 0.85)]),
+        flare=None, belt=panel(red, front_m=[*arc(gold, 1.5, -0.4, 1.6, 90, 180, 0.14)]), hip=panel(red, front=[("line", gold, 0, 0.3, 2, 0.3, 0.12)]),
+        thigh=panel(red, around=[rect(gold, 0, 3.2, 4, 5.6), ("line", dg, 0, 4.4, 4, 4.4, 0.1), *arc(d, 2, -0.4, 2.2, 20, 160)]),
+        thigh_plate=panel(red, front=[*arc(gold, 1.5, -0.6, 2.4, 30, 150, 0.14), *arc(d, 1.5, -0.6, 3.4, 60, 120), rect(gold, 1, 3, 2, 3.5)]),
+        thigh_side=panel(red, right=[("disc", dg, 1.5, 2.2, 1.2), ("disc", gold, 1.5, 2.2, 0.95), ("disc", red, 1.5, 2.2, 0.55)]), knee=panel(gold, front=[*arc(dg, 1.5, -0.4, 1.4, 20, 160, 0.1)]),
+        shin=panel(red, front=[*arc(d, 1.5, 3.6, 2.6, 200, 340), ("line", gold, 1.5, 0.4, 1.5, 2.4, 0.16)]), calf=panel(red, back=[*arc(d, 1.5, 0, 2, 20, 160)]),
+        ankle=panel(red, right=[("disc", dg, 1, 1, 0.8), ("disc", gold, 1, 1, 0.6), ("disc", dg, 1, 1, 0.22)]), toe=panel(red, top=[("line", gold, 0, 1.7, 4, 1.7, 0.25)], front_m=[("line", d, 0, 0.9, 2, 0.9)]))
+    # Round shoulders: each layer a little smaller than the one below, and a disc on the outside.
+    dome = panel(red, around=[("line", gold, 0, 2.2, 5.5, 2.2, 0.16)])
+    suit["chest"] += [Box("arm", -3.9, -2.2, -2.75, 4.5, 2.5, 5.5, dome, rot=(0, 0, -5)), Box("arm", -3.6, -2.95, -2.4, 4, 1, 4.8 + 0.2, r, rot=(0, 0, -5)),
+                      Box("arm", -3, -3.45, -1.8, 3, 1, 3.5, r, rot=(0, 0, -5)), Box("arm", -3.6, 0.2, -2.2, 4, 1.5, 4.5, r, rot=(0, 0, -3)),
+                      *boss("arm", "right", 0, -0.6, -4.45, 1.5, [(0.5, silver), (0.65, dg), (1, red), (1.15, d), (1.5, gold)])]
+    # The sides of the breast are rounded off too.
+    suit["chest"] += pair("body", -4.75, 1.2, -2.4, 0.5, 4, 4.5, panel(red, sides=[*arc(d, 2.25, 2, 1.7, 0, 360, 0.12, 14)]))
+    return suit
+
+
+def pentagon(k):
+    """Housing of the last reactor, in units of a middle plate: wide above, round corners, narrow below."""
+    return [(2.5 + (x - 2.5) * k, 2.8 + (y - 2.8) * k) for x, y in ((1.3, 0.9), (3.7, 0.9), (4.3, 1.4), (4.25, 2.2), (3.2, 4.5), (2.8, 4.75), (2.2, 4.75), (1.8, 4.5), (0.75, 2.2), (0.7, 1.4))]
+
+
+def mark85():
+    """Endgame, the last one: a glossy deep red body carved like muscle, plate over plate, with gold all over the upper arms, the outside
+    of the thighs and the edge of the ribs, dark silver in the creases. The reactor sits in the breastplate, under a pentagon with round
+    corners, and its light runs up to the shoulders. The four segments of the back are mark85_fins."""
+    red, gold, silver = colours("mark85", "red", "gold", "silver")
+    d, dg, ds, deep = seam(red), seam(gold), seam(silver), shade(red, 0.72)
+    r, g, s = panel(red), panel(gold), panel(silver)
+    thin = 0.13
+
+    def way(c, half, *points):
+        return [("line", c, *a, *b, half) for a, b in zip(points, points[1:])]
+
+    middle = panel(red, front=[*way(CYAN, 0.12, (0, 0.2), (1.2, 1.2)), *way(CYAN, 0.12, (5, 0.2), (3.8, 1.2)), ("poly", d, pentagon(1.2)), ("poly", gold, pentagon(1.1)), ("poly", ds, pentagon(0.92)), ("poly", REACTOR_OFF, pentagon(0.82))])
+    suit = classic(Colours(red, gold), head=[],
+        belly=panel(silver, front_m=[rect(red, 0, 0, 4, 5.6), ("poly", red, [(0, 5), (1.5, 6), (1, 9), (1.7, 12), (0, 12)]), *way(gold, 0.2, (0.2, 5.4), (1.6, 6.4), (1.15, 9), (1.8, 11.2)), *(("line", ds, 1.6, y, 4, y, 0.1) for y in (7.6, 9.3))],
+            sides=[rect(red, 0, 0, 4, 5.4), *way(gold, 0.2, (0, 5.4), (4, 4.6)), *(("line", ds, 0, y, 4, y - 0.6, 0.12) for y in (7.2, 8.6, 10)), rect(red, 0, 10.6, 4, 12)],
+            back_m=[rect(red, 0, 0, 4, 12), ("line", silver, 4, 0, 4, 12, 0.5), *way(gold, thin, (0.2, 6), (1.8, 7.4), (2.6, 11.6)), ("poly", silver, [(0, 6.8), (1.4, 8), (2, 11), (0, 11)]), *way(ds, 0.1, (0, 9), (1.6, 9.6))]),
+        middle=middle, under=None, breast=None, neck=None, clip=None, flank=None, blade=None, loin=None, spine=panel(silver, back=[("line", ds, 0, y, 1, y, 0.12) for y in (1, 2.2, 3.4, 4.6, 5.8, 7, 8.2)]),
+        shoulder=None, cap=None, pivot=None, elbow=None, forearm=None, flare=None, hand=panel(red, right=way(gold, thin, (0, 0.3), (5, 0.3))),
+        # Gold from the shoulder down to the elbow, drawn like a biceps.
+        sleeve=palm(red, rect(gold, 0, 1.4, 4, 5.9), *way(dg, 0.1, (0.5, 1.4), (0.9, 4), (2, 5.2), (3.1, 4), (3.5, 1.4)), rect(silver, 0, 5.9, 4, 6.6), ("line", ds, 0, 6.2, 4, 6.2, 0.1), ("line", d, 0, 10.6, 4, 10.6), ("line", gold, 0, 11.4, 4, 11.4, thin)),
+        belt=panel(red, front_m=[*way(gold, thin, (0.2, 0), (1.1, 2.4)), ("line", d, 0, 0.9, 0.6, 0.9, 0.1)]), hip=None, waist=waist(red, ds),
+        thigh=panel(red, around=[("line", d, 0, 1, 4, 1, 0.1)], front=[*way(ds, 0.12, (0.4, 1.2), (1, 6.4)), *way(ds, 0.12, (3.6, 1.2), (3, 6.4))], right=[rect(gold, 0, 1.2, 4, 7)], back=[("poly", silver, [(1.3, 1.6), (2.7, 1.6), (2.4, 6.8), (1.6, 6.8)]), *way(gold, thin, (0.5, 1.2), (1.1, 6.8)), *way(gold, thin, (3.5, 1.2), (2.9, 6.8))]),
+        thigh_plate=None, thigh_side=None, knee=None,
+        boot=sole(red, 6.5, ("line", d, 0, 10, 4, 10)), cuff=None, shin=None, calf=None, ankle=None,
+        toe=panel(red, front_m=[("line", gold, 0, 0.9, 2, 0.9, thin)], top=[*way(gold, thin, (0, 1.6), (2, 1), (4, 1.6))]))
+
+    # A narrower face than the older suits: longer cheeks, silver at the jaw, gold on the crown.
+    head = helmet(Colours(red, gold), notch=gold, chin=red, ridge=False)
+    head += pair("head", -4.85, -3.4, -3.4, 0.5, 2.5, 3.5, panel(red, right=[*way(gold, thin, (0, 2), (2.2, 1.7), (3.5, 0.4))]))
+    suit["head"] = head
+
+    # Chest: two pectorals over the plate, the light of the reactor runs through their upper edge.
+    pec = panel(red, front=[*way(CYAN, 0.14, (3, 1.6), (1.9, 0.75), (0, 0.55)), *way(d, 0.12, (0, 1.5), (1.7, 1.75), (2.7, 2.9)), *way(d, 0.1, (0.4, 3.2), (1.8, 4)), ("poly", dg, [(0, 3.75), (1.2, 4.5), (3, 4.5), (3, 5), (0, 5)]), ("poly", gold, [(0, 4), (1.1, 4.7), (3, 4.7), (3, 5), (0, 5)])], bottom=[rect(gold, 0, 0, 3, 1)], sides=[*way(gold, 0.2, (0, 4.8), (2, 4.8))])
+    body = [*pair("body", -4.65, 0.6, -3.35, 3, 5, 1.5, pec, rot=(3, 9, 3)),
+            Box("body", -1.5, 5.4, -3, 3, 1, 1, panel(silver, front=[*way(ds, 0.1, (0.6, 0), (1, 1)), *way(ds, 0.1, (2.4, 0), (2, 1))])),
+            # The belly, two by two, dark silver showing between them.
+            *(b for y, w, h, z in ((6.15, 2, 1.5, -3.05), (7.8, 2, 1.5, -3), (9.45, 1.5, 1, -2.9)) for b in pair("body", -w - 0.12, y, z, w, h, 0.5, panel(red, front=[*way(d, 0.1, (0.3, h - 0.3), (w - 0.2, h - 0.2))]))),
+            # Ribs: they lean towards the hips, with a gold edge.
+            *pair("body", -4.4, 6.2, -2.75, 1.5, 4.5, 1, panel(red, front=[*way(gold, 0.18, (0, 0.2), (1.35, 0.9), (1.35, 4.5)), *way(d, 0.12, (0, 1.9), (1.1, 2.4)), *way(d, 0.12, (0, 3.3), (1.1, 3.8))], right=[*way(gold, 0.18, (0, 0.2), (1, 0.2))]), rot=(0, 10, -8)),
+            *pair("body", -4.75, 1, -1.9, 0.5, 4.5, 4, panel(red, right=[*way(d, 0.12, (0.4, 0.4), (1.4, 4.2)), *way(gold, 0.15, (0, 4), (4, 3.2))])),
+            *pair("body", -4.7, 6.2, -1.4, 0.5, 3.5, 3, panel(gold, right=[*way(dg, 0.12, (0, 1.1), (3, 0.7)), *way(dg, 0.12, (0, 2.3), (3, 1.9))])),
+            # Collar and the muscles of the neck.
+            *pair("body", -4.3, -1.1, -2.2, 2.5, 1.5, 4.5, panel(red, top=[*way(gold, thin, (0.6, 0.2), (0.6, 4.3))], front=[*way(gold, thin, (0, 0.5), (2.5, 0.2))]), rot=(0, 0, -17)),
+            *pair("body", -2.2, -0.4, -2.95, 1.5, 1, 1, s, rot=(0, 0, 28)),
+            # Back: shoulder blades, the seat of the four segments, the small of the back.
+            *pair("body", -4.3, 0.6, 2, 3, 4.5, 1, panel(red, back_m=[*way(d, 0.12, (0.4, 1), (1.2, 4))], back=[*way(gold, thin, (0, 4.1), (3, 3.3))], bottom=[rect(gold, 0, 0, 3, 1)]), rot=(6, -8, 4)),
+            *pair("body", -3.2, 5.4, 1.95, 2.5, 3, 0.5, panel(red, back=[*way(d, 0.12, (0, 1.2), (2.5, 0.6)), *way(gold, thin, (0, 2.7), (2.5, 2.1))]), rot=(0, 0, 6)),
+            Box("body", -1.5, 1, 2.7, 3, 4, 0.5, panel(silver, back=[("disc", ds, 1.5, 1.3, 1), ("disc", gold, 1.5, 1.3, 0.8), ("disc", CYAN, 1.5, 1.3, 0.42), *way(ds, 0.1, (0.4, 2.8), (2.6, 2.8)), *way(ds, 0.1, (0.6, 3.4), (2.4, 3.4))])),
+            Box("body", -3.5, 9.3, 1.9, 7, 1.5, 0.5, panel(red, back_m=[*way(gold, thin, (0, 0.2), (2.6, 0.5), (3.5, 1.2))]))]
+    suit["chest"] = suit["chest"][:3] + body + suit["chest"][3:]
+    # Shoulders: a rounded cap in three layers, gold underneath; then the biceps, and a forearm that thins out at the wrist.
+    suit["chest"] += [
+        Box("arm", -4.1, -2.35, -2.75, 4.5, 2.5, 5.5, panel(red, around=[("line", gold, 0, 2.25, 5.5, 2.25, 0.2), ("line", d, 0, 1.2, 5.5, 1.2, 0.1)]), rot=(0, 0, -9)),
+        Box("arm", -3.8, -3.1, -2.4, 4, 1, 5, panel(red, top=[*way(d, 0.12, (1.4, 0), (1.4, 5))]), rot=(0, 0, -9)), Box("arm", -3.1, -3.6, -1.75, 3, 1, 3.5, r, rot=(0, 0, -9)),
+        Box("arm", -4.45, -1.4, -1.5, 0.5, 2, 3, panel(gold, right=[("poly", red, [(0.5, 0.4), (2.5, 0.4), (1.5, 1.6)])]), rot=(0, 0, -5)),
+        Box("arm", -2.6, 0.7, -2.75, 3, 3.5, 0.5, panel(gold, front=[*way(dg, 0.12, (0.2, 0.2), (0.7, 2.6), (1.5, 3.2), (2.3, 2.6), (2.8, 0.2))])),
+        Box("arm", -2.6, 0.7, 2.3, 3, 4, 0.5, panel(gold, back=[*way(dg, 0.12, (1.5, 0.2), (1.5, 2.4), (0.5, 3.6)), *way(dg, 0.12, (1.5, 2.4), (2.5, 3.6))])),
+        Box("arm", -3.65, 1.2, -1.5, 0.5, 3.5, 3, panel(gold, right=[*way(dg, 0.12, (0.4, 0.3), (1.5, 3), (2.6, 0.3))])),
+        Box("arm", -3.6, 5, -2.5, 5, 2.5, 5, panel(red, front=[*way(gold, 0.15, (0.3, 0.2), (2.5, 1.6), (4.7, 0.2)), *way(d, 0.1, (2.5, 1.7), (2.5, 2.5))], back=[*way(gold, 0.15, (0.3, 0.2), (2.5, 1.6), (4.7, 0.2))], sides=[*way(d, 0.1, (0, 1.2), (5, 1.2))], top=[rect(silver, 0, 0, 5, 5)])),
+        Box("arm", -3.4, 7.4, -2.5, 4.5, 1.5, 5, panel(red, around=[*way(gold, thin, (0, 1.2), (5, 1.2))])),
+        Box("arm", -4, 4.6, -1.5, 0.5, 4.5, 3, panel(gold, right=[("poly", red, [(0.4, 1), (2.6, 1), (1.9, 4), (1.1, 4)]), *way(dg, 0.1, (0.3, 0.9), (1.1, 4.2), (1.9, 4.2), (2.7, 0.9))])),
+        Box("arm", -2.5, 3.9, -2.75, 3, 1, 0.5, panel(silver, front=[("line", ds, 0, 0.5, 3, 0.5, 0.1)])),
+    ]
+    # Thighs: red in front in two bands of muscle, gold outside down to the knee.
+    suit["legs"] += [
+        *pair("body", -4.4, 9.6, -2.75, 2.5, 1.5, 0.5, panel(red, front=[*way(gold, thin, (0, 0.2), (2.5, 1.2))]), rot=(0, 0, 14)),
+        Box("body", -4.6, 9.7, -1.5, 0.5, 1.5, 3, g), Box("body", 4.1, 9.7, -1.5, 0.5, 1.5, 3, g),
+        Box("leg", -1.8, 0.9, -2.75, 3.5, 4, 0.5, panel(red, front=[*way(d, 0.12, (1.9, 0), (1.6, 2.4), (2.1, 4)), *way(ds, 0.12, (0.5, 0.3), (0.5, 2.6), (1, 4)), *way(ds, 0.12, (3.1, 0.3), (3, 2.6), (2.6, 4)), *way(gold, thin, (0, 0.2), (3.5, 0.2))])),
+        Box("leg", -2.75, 0.4, -1.7, 0.5, 5.5, 3.5, panel(gold, right=[*way(dg, 0.12, (0.3, 0.8), (1.75, 1.8), (3.2, 0.8)), *way(dg, 0.12, (0.5, 5.2), (1.2, 2.2)), *way(dg, 0.12, (3, 5.2), (2.3, 2.2))])),
+        Box("leg", -2.35, 0.8, -2.55, 0.5, 5, 0.5, panel(gold)), Box("leg", -2.3, 0.8, 2.05, 0.5, 5, 0.5, panel(gold)),
+        Box("leg", -1.5, 5, -2.9, 3, 1.5, 1, panel(gold, front=[*way(dg, 0.12, (0, 0.3), (1.5, 1), (3, 0.3)), ("poly", red, [(0.9, 0), (2.1, 0), (1.5, 0.6)])])),
+    ]
+    suit["feet"] += [
+        Box("leg", -2, 6.6, -2.7, 4, 1, 5, panel(red, around=[("line", gold, 0, 0.15, 5, 0.15, thin)]), grow=(0.25, 0, 0)),
+        Box("leg", -1.5, 7, -3, 3, 3, 1, panel(red, front=[("poly", gold, [(0.9, 0), (2.1, 0), (1.7, 1.8), (1.5, 2.6), (1.3, 1.8)]), *way(dg, 0.08, (0.9, 0), (1.5, 2.7), (2.1, 0)), *way(ds, 0.1, (0.3, 0), (0.7, 3)), *way(ds, 0.1, (2.7, 0), (2.3, 3))])),
+        Box("leg", -1.5, 6.9, 1.8, 3, 3, 1, panel(red, back=[*way(d, 0.12, (1.5, 0), (1.5, 2)), *way(gold, thin, (0.2, 2.2), (1.5, 2.8), (2.8, 2.2))]), rot=(-7, 0, 0)),
+        Box("leg", -2.9, 7, -1.2, 0.5, 3, 2.5, panel(gold, right=[("poly", red, [(0.4, 0.3), (2.1, 0.3), (1.6, 2.4), (0.9, 2.4)])])),
+        Box("leg", 2.35, 8, -0.75, 0.5, 1.5, 1.5, s),
+    ]
+    return suit
+
+
+def mark85_fins():
+    """One of the four segments of the back, along +y from its joint: they lie flat along the spine, and open into a fan."""
+    red, gold, silver = colours("mark85", "red", "gold", "silver")
+    d, dg, ds = seam(red), seam(gold), seam(silver)
+    return {"chest": [
+        Box("fin", -0.75, 0, -0.25, 1.5, 6, 0.5, panel(red, front=[("line", gold, 0.1, 0, 0.1, 6, 0.12), ("line", gold, 1.4, 0, 1.4, 6, 0.12), ("line", CYAN, 0.75, 1, 0.75, 6, 0.15)], back=[("line", gold, 0.1, 0, 0.1, 6, 0.12), ("line", gold, 1.4, 0, 1.4, 6, 0.12), ("line", CYAN, 0.75, 1, 0.75, 6, 0.15)], sides=[("line", dg, 0.25, 0, 0.25, 6, 0.1)])),
+        Box("fin", -0.5, 5.8, -0.25, 1, 2, 0.5, panel(gold, front=[("line", CYAN, 0.5, 0, 0.5, 1.6, 0.15)], back=[("line", CYAN, 0.5, 0, 0.5, 1.6, 0.15)]), grow=-0.02),
+        Box("fin", -0.25, 7.7, -0.25, 0.5, 1, 0.5, panel(shade(gold, 1.2)), grow=-0.05),
+        Box("fin", -0.5, -0.5, -0.5, 1, 1, 1, panel(silver, around=[("disc", ds, 0.5, 0.5, 0.3)]))]}
+
+
+def mark85_blade():
+    """The blade of light of the right arm, along +y from the elbow: what makes it, on the forearm, and the light itself in two shells."""
+    red, gold, silver = colours("mark85", "red", "gold", "silver")
+    halo, core = (95, 214, 255, 105), (214, 248, 255, 235)
+
+    def light_of(colour):
+        return lambda face, x, y, w, h: colour
+    return {"chest": [
+        Box("emitter", -4.6, 5, -1, 1, 4, 2, panel(gold, right=[("line", seam(gold), 1, 0.4, 1, 3.6, 0.14)])), Box("emitter", -4.75, 8.4, -1.5, 1, 1, 3, panel(silver, bottom=[rect(CYAN, 0.2, 0.4, 0.8, 2.6)])),
+        Box("halo", -4.75, 9, -1.5, 1, 10, 3, light_of(halo)), Box("halo", -4.75, 19, -1.25, 1, 3, 2.5, light_of(halo), grow=(0, 0, -0.1)), Box("halo", -4.75, 22, -0.75, 1, 2, 1.5, light_of(halo), grow=(-0.1, 0, -0.1)), Box("halo", -4.75, 24, -0.25, 1, 1.5, 0.5, light_of(halo), grow=(-0.2, 0, 0)),
+        Box("core", -4.5, 9, -1, 0.5, 11, 2, light_of(core)), Box("core", -4.5, 20, -0.5, 0.5, 3, 1, light_of(core))]}
+
+
+def iron_spider():
+    """Nanites after the 2018 suit: smooth metal, red over midnight blue, thin gold edges everywhere, a gold spider whose legs run over
+    the shoulders and round the flanks. The four mechanical legs are iron_spider_legs."""
+    red, blue, gold, eye = colours("iron_spider", "red", "blue", "gold", "eye")
+    d, db, dg, black = seam(red), shade(blue, 1.75), seam(gold), hexc("#101117")
+    thin, edge = 0.13, 0.2
+    r_, b_ = panel(red), panel(blue)
+    weave = [("line", db, 0, y, 8, y, 0.06) for y in np.arange(0.75, 12, 1.5)]
+
+    def way(c, half, *points):
+        return [("line", c, *a, *b, half) for a, b in zip(points, points[1:])]
+
+    def lens(grow, colour, lid=None):
+        @fine
+        def paint(face, x, y, w, h):
+            far = inside([(1.4, 3.6), (6.4, 3), (12.8, 9), (11.8, 12.2), (5, 12.6), (1.6, 9)], x + 0.5, y + 0.5)
+            return None if face != "front" or far > grow else lid if lid and y < 6 else colour
+        return paint
+    mask = panel(red, front_m=[*way(d, 0.09, (4, 4.4), (2.6, 1.8), (2.4, 0)), *way(d, 0.09, (4, 4.4), (0, 2)), *way(d, 0.09, (4, 6), (1.4, 8)), *way(d, 0.09, (0, 6.4), (2.4, 6.9), (4, 6.6)), *way(gold, thin, (4, 0), (4, 1.6))],
+                 sides=[*way(d, 0.09, (0, 2), (4, 2.6), (8, 2)), *way(d, 0.09, (0, 5.2), (4, 4.6), (8, 5.4)), *way(d, 0.09, (4, 0), (4, 8))],
+                 top_m=[*way(gold, thin, (4, 0), (4, 8)), *way(d, 0.09, (2.4, 0), (2, 4), (2.4, 8))], back_m=[*way(gold, thin, (4, 0), (4, 5)), *way(d, 0.09, (4, 5), (0, 3)), *way(d, 0.09, (4, 5), (1, 8)), *way(d, 0.09, (4, 2), (0, 0.4))])
+    head = [Box("head", -4, -8, -4, 8, 8, 8, mask, grow=0.4),
+            *pair("head", -3.6, -5.8, -4.6, 3.5, 3.5, 0.5, lens(2.1, gold)), *pair("head", -3.6, -5.8, -4.75, 3.5, 3.5, 0.5, lens(1.2, black)), *pair("head", -3.6, -5.8, -4.95, 3.5, 3.5, 0.5, lens(0, eye, shade(eye, 0.82))),
+            *pair("head", -4.75, -2.6, -3.6, 0.5, 2, 4, panel(red, sides=way(gold, thin, (0, 1.6), (4, 0.6)))), Box("head", -2, -1.1, -4.8, 4, 1, 0.5, panel(red, front=way(d, 0.1, (0, 0.2), (2, 0.6), (4, 0.2))))]
+
+    base = panel(blue, front=weave, back=weave, sides=weave)
+    # The spider: a body on the breastbone, and legs that go on over the edge of the plate.
+    legs_ = [*way(gold, edge, (3.6, 2), (2.4, 0.5), (0, 0)), *way(gold, edge, (3.5, 2.5), (1.6, 1.9), (0, 2.2)), *way(gold, edge, (3.5, 3), (1.8, 3.4), (0, 4.9)), *way(gold, edge, (3.6, 3.5), (2.8, 5.2), (2.2, 6))]
+    body_ = ("poly", gold, [(3.5, 1.4), (4, 0.9), (4, 6), (3.4, 4.2), (3.1, 3), (3.4, 2.2)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, base, grow=0.3),
+             Box("body", -4, 0.2, -2.8, 8, 6, 1, panel(red, front_m=[*way(d, 0.1, (0, 3.4), (4, 5.6)), *legs_, body_]), grow=(0.25, 0, 0)),
+             Box("body", -2.5, 6.1, -2.6, 5, 2, 0.5, panel(red, front=[*way(gold, thin, (0, 0), (0.7, 2)), *way(gold, thin, (5, 0), (4.3, 2)), ("poly", gold, [(2.1, 0), (2.9, 0), (2.5, 1.7)])])),
+             Box("body", -1.5, 8, -2.55, 3, 2, 0.5, panel(red, front=[*way(gold, thin, (0, 0), (0.6, 2)), *way(gold, thin, (3, 0), (2.4, 2))])),
+             *pair("body", -4.65, 6.4, -1.6, 0.5, 3, 3, panel(red, sides=[*way(gold, thin, (0, 0.2), (1.5, 1), (3, 0.2)), *way(gold, thin, (0, 1.8), (1.5, 2.6), (3, 1.8))])),
+             Box("body", -4, 0.2, 2.1, 8, 5.5, 0.5, panel(red, back_m=[*legs_, body_]), grow=(0.25, 0, 0)), Box("body", -2, 5.6, 2, 4, 4.5, 0.5, panel(red, back=[*way(gold, thin, (0, 0), (0.8, 4.5)), *way(gold, thin, (4, 0), (3.2, 4.5)), *way(gold, thin, (2, 0), (2, 4))])),
+             # Where the legs come from.
+             *pair("body", -2.4, 1.2, 2.5, 1.5, 1.5, 0.5, panel(dg, back=[("disc", gold, 0.75, 0.75, 0.6), ("disc", black, 0.75, 0.75, 0.3)])), *pair("body", -2.2, 4, 2.5, 1.5, 1.5, 0.5, panel(dg, back=[("disc", gold, 0.75, 0.75, 0.6), ("disc", black, 0.75, 0.75, 0.3)])),
+             Box("body", -3.5, -0.5, -2.5, 7, 0.5, 5, panel(red, around=way(gold, thin, (0, 0.3), (7, 0.3))))]
+
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, panel(blue, around=[*weave, rect(red, 0, 6.6, 4, 12), ("line", gold, 0, 6.5, 4, 6.5, thin)], bottom=[rect(red, 0, 0, 4, 4)], top=[rect(red, 0, 0, 4, 4)]), grow=0.29),
+            Box("arm", -3.6, -2.55, -2.5, 4.5, 2.5, 5, panel(red, around=way(gold, thin, (0, 2.1), (5, 2.1)), top=[*way(gold, edge, (0, 1), (4.5, 1.6)), *way(gold, edge, (0, 4), (4.5, 3.4))]), rot=(0, 0, -5)),
+            Box("arm", -3.55, -0.2, -2, 1, 3, 4, panel(red, right=[*way(gold, thin, (0, 0.6), (2, 2.4), (4, 0.6)), *way(d, 0.1, (2, 0), (2, 2.2))], around=way(gold, thin, (0, 2.8), (4, 2.8)))),
+            Box("arm", -3.5, 4.4, -2.5, 5, 4, 5, panel(red, front=[*way(gold, thin, (0.4, 0), (2.5, 2.4), (4.6, 0)), *way(d, 0.1, (2.5, 2.4), (2.5, 4))], back=[*way(gold, thin, (0.4, 0), (2.5, 2.4), (4.6, 0))], sides=[*way(gold, thin, (0, 3.6), (5, 3.6)), *way(d, 0.1, (0, 1.4), (5, 1.4))])),
+            Box("arm", -2.2, 7.4, -2.9, 2.5, 1.5, 0.5, panel(gold, front=[("disc", black, 1.25, 0.75, 0.5), ("disc", dg, 1.25, 0.75, 0.22)])),
+            Box("arm", -3.85, 5, -1, 0.5, 3, 2, panel(gold, right=way(dg, 0.12, (1, 0.3), (1, 2.7)))), Box("arm", -3.5, 8.7, -1.5, 0.5, 1, 3, r_)]
+
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(base, 9.4), grow=0.26),
+            Box("body", -4.5, 9.7, -2.5, 9, 1, 5, panel(red, around=[*way(gold, thin, (0, 0.15), (9, 0.15)), *way(gold, thin, (0, 0.85), (9, 0.85))])), Box("body", -1.5, 9.8, -2.9, 3, 2, 0.5, panel(red, front=way(gold, thin, (0, 0.2), (1.5, 1.7), (3, 0.2)))),
+            Box("leg", -2, 0, -2, 4, 12, 4, panel(blue, around=weave), grow=0.24),
+            Box("leg", -2.6, 0.4, -1.5, 0.5, 5.5, 3, panel(red, right=[*way(gold, thin, (0, 0.8), (1.5, 2.4), (3, 0.8)), *way(gold, thin, (1.5, 2.4), (1.5, 5.5))])),
+            Box("leg", -1.8, 0.6, -2.6, 2.5, 3, 0.5, panel(red, front=[*way(gold, thin, (0, 1.6), (1.2, 2.8), (2.5, 1.2))])),
+            Box("leg", -1.5, 4.2, -2.75, 3, 2, 0.5, panel(red, front=[*way(gold, thin, (0.2, 0), (1.5, 1.3), (2.8, 0))]))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(panel(red, sides=way(gold, thin, (0, 9.6), (2, 8.4), (4, 9.6)), back=way(gold, thin, (0, 9), (2, 7.8), (4, 9))), 6, black), grow=(0.36, 0.02, 0.36)),
+             Box("leg", -2.5, 5.9, -2.5, 5, 0.5, 5, panel(gold), grow=0.02),
+             Box("leg", -1.5, 6.4, -2.85, 3, 3.5, 0.5, panel(red, front=[*way(gold, thin, (0, 0.4), (1.5, 2), (3, 0.4)), *way(gold, thin, (1.5, 2), (1.5, 3.5))])),
+             Box("leg", -2, 10.2, -3.1, 4, 1.5, 1.5, panel(red, front=way(gold, thin, (0, 0.9), (2, 0.4), (4, 0.9)), top=way(gold, thin, (0, 1), (4, 1))), grow=(0.28, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
+def wasp():
+    """The Wasp of 2018: midnight blue leather, golden plates that sweep down from the shoulders to the waist, dark red between them, a
+    dark helmet framed in gold with amber lenses. The wings are wasp_wings; folded, only their cases show on the back."""
+    navy, gold, red, silver, glass = colours("wasp", "navy", "gold", "red", "silver", "lens")
+    k_, r_ = cloth(navy, 161, 0.05), cloth(red, 162, 0.05)
+    dk, dr, dg, ds, line, black = shade(navy, 0.5), seam(red), seam(gold), seam(silver), shade(navy, 1.9), hexc("#0E1016")
+    g, thin = panel(gold), 0.12
+
+    def way(c, half, *points):
+        return [("line", c, *a, *b, half) for a, b in zip(points, points[1:])]
+
+    shell = panel(shade(navy, 1.15), top=[rect(gold, 3.3, 0, 4.7, 8), *way(dg, 0.1, (4, 0), (4, 8)), *way(line, 0.1, (1.4, 0), (1.4, 8)), *way(line, 0.1, (6.6, 0), (6.6, 8))],
+                  back=[("poly", gold, [(3.3, 0), (4.7, 0), (4.4, 5.4), (3.6, 5.4)]), *way(line, 0.1, (0.6, 0), (2.4, 6), (5.6, 6), (7.4, 0))],
+                  sides=[*way(line, 0.1, (0, 6.4), (8, 6.4))], front_m=[("poly", gold, [(3.2, 0), (4, 0), (4, 3), (3.6, 2.6)])])
+
+    def lens(grow, colour, shine=None):
+        @fine
+        def paint(face, x, y, w, h):
+            far = inside([(0.8, 1.8), (6, 3), (13, 8.4), (12.4, 11.6), (6.4, 12.6), (1.4, 9)], x + 0.5, y + 0.5)
+            return None if face != "front" or far > grow else shine if shine and (x + y in (9, 10) or y < 5) else colour
+        return paint
+    head = [Box("head", -4, -8, -4, 8, 8, 8, shell, grow=0.45),
+            *pair("head", -3.9, -6, -4.7, 3.5, 3.5, 0.5, lens(1.8, black)), *pair("head", -3.9, -6, -4.9, 3.5, 3.5, 0.5, lens(0, glass, shade(glass, 1.4))),
+            *pair("head", -4.3, -6.7, -4.95, 4, 0.5, 1, g, rot=(0, 0, 17)),                                                                       # brow
+            *pair("head", -4.7, -6.2, -4.6, 0.5, 5, 1.5, g, rot=(0, 0, -4)), *pair("head", -4.2, -2.2, -4.95, 1.5, 2, 0.5, g, rot=(0, 0, -28)),     # frame of the face
+            Box("head", -1.5, -2.4, -5.1, 3, 2, 1, panel(silver, front=[("line", ds, x, 0.4, x, 1.6, 0.12) for x in (0.8, 1.5, 2.2)])), Box("head", -2.5, -0.7, -4.9, 5, 1, 1, panel(shade(navy, 1.5), front=way(gold, 0.1, (0, 0.5), (5, 0.5)))),
+            *boss("head", "right", 0.2, -4, -5.05, 1.5, [(0.45, glass), (0.75, black), (1.1, gold), (1.5, shade(navy, 1.6))]), *boss("head", "left", 0.2, -4, 5.05, 1.5, [(0.45, glass), (0.75, black), (1.1, gold), (1.5, shade(navy, 1.6))]),
+            *pair("head", -4.7, -9.2, -0.6, 0.5, 4, 0.5, g, rot=(-26, 0, -6))]
+
+    torso = sewn(k_, front_m=[*way(line, 0.08, (1.4, 6.6), (4, 7.4)), *way(line, 0.08, (1.4, 8), (4, 8.8)), *way(line, 0.08, (1.4, 9.4), (4, 10.2))],
+                 sides=[("poly", red, [(0.8, 1.5), (3.2, 1.5), (2.6, 11), (1.4, 11)]), *way(dr, 0.1, (0.8, 1.5), (1.4, 11)), *way(dr, 0.1, (3.2, 1.5), (2.6, 11))], back_m=[*way(line, 0.08, (0.6, 7.6), (4, 8.4)), *way(line, 0.08, (0.6, 9.2), (4, 10))])
+    core = [(0.5, glass), (0.7, black), (1, gold)]
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.3),
+             *pair("body", -4.3, 0.6, -2.75, 2.5, 4, 0.5, panel(gold, front=[*way(dg, 0.1, (0.7, 0), (1.9, 4)), ("poly", shade(navy, 1.1), [(0, 2.4), (0.9, 4), (0, 4)])]), rot=(0, 0, -12)),
+             *pair("body", -3, 4.3, -2.7, 1.5, 5, 0.5, panel(gold, front=way(dg, 0.1, (0.75, 0), (0.75, 5))), rot=(0, 0, -11)),
+             *pair("body", -1.9, 0.9, -2.65, 1.5, 4, 0.5, sewn(r_, front=way(dr, 0.1, (0.2, 1.2), (1.5, 1.8)))),
+             *boss("body", "front", 0, 3.4, -3.15, 1, core, cut=0.5), Box("body", -0.5, 5, -2.6, 1, 4.5, 0.5, sewn(r_, front=way(dr, 0.1, (0.5, 0), (0.5, 4.5)))),
+             Box("body", -3, -0.6, -2.5, 6, 1, 5, sewn(k_, around=[("line", gold, 0, 0.2, 6, 0.2, 0.1)])),
+             # The cases of the wings, and the regulator between them.
+             *pair("body", -3.4, 0.8, 2.15, 2, 6.5, 1, panel(gold, back=[*way(dg, 0.1, (0.6, 0.4), (0.9, 6)), *way(dg, 0.1, (1.4, 0.4), (1.2, 6))]), rot=(4, 0, 9)),
+             Box("body", -1, 0.8, 2.2, 2, 4.5, 1, panel(silver, back=[("disc", black, 1, 1.2, 0.7), ("disc", glass, 1, 1.2, 0.42), ("line", ds, 0.3, 2.6, 1.7, 2.6, 0.1), ("line", ds, 0.3, 3.5, 1.7, 3.5, 0.1)]))]
+
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(k_, around=[*way(line, 0.08, (0, 3.4), (4, 3.4)), *way(line, 0.08, (0, 4.6), (4, 4.6)), *way(line, 0.08, (0, 10.6), (4, 10.6))]), grow=0.3),
+            Box("arm", -3.6, -2.5, -2.4, 4, 2, 5, panel(gold, around=way(dg, 0.1, (0, 1.5), (5, 1.5)), top=way(dg, 0.1, (2, 0), (2, 5))), rot=(0, 0, -8)),
+            Box("arm", -3.6, -0.6, -1.5, 0.5, 3.5, 3, sewn(r_, right=[*way(dr, 0.1, (0, 1.2), (3, 1.2)), *way(dr, 0.1, (0, 2.4), (3, 2.4))])),
+            Box("arm", -3.5, 4.4, -2.5, 5, 3.5, 5, sewn(k_, around=[rect(gold, 0, 0, 5, 0.4), rect(gold, 0, 3.1, 5, 3.5)], front=[("poly", red, [(1.4, 0.4), (3.6, 0.4), (2.5, 3)])])),
+            # The stingers: a barrel along each forearm.
+            Box("arm", -3.2, 4.2, -3.1, 1.5, 4.5, 1, panel(silver, front=way(ds, 0.1, (0.75, 0.4), (0.75, 4)))), Box("arm", -3.1, 8.6, -3, 1, 0.5, 0.5, panel(glass)),
+            Box("arm", -3.55, 8.4, -2.5, 5, 0.5, 5, g, grow=(0, 0, 0.02))]
+
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(k_, 9.4), grow=0.27),
+            Box("body", -4.5, 9.8, -2.5, 9, 1, 5, panel(gold, around=[("line", dg, x, 0.1, x, 0.9, 0.1) for x in (1.5, 3, 6, 7.5)])), *boss("body", "front", 0, 10.3, -3.2, 1, core, cut=0.5),
+            Box("leg", -2, 0, -2, 4, 12, 4, sewn(k_, front=[*way(line, 0.08, (0, 3), (4, 3.6)), *way(line, 0.08, (0, 5), (4, 5.6))], back=[*way(line, 0.08, (0, 3), (4, 3)), *way(line, 0.08, (0, 5), (4, 5))], left=[("poly", red, [(1, 0), (3, 0), (2.4, 7), (1.6, 7)])]), grow=0.25),
+            Box("leg", -2.65, 0.2, -1.5, 0.5, 5.5, 3, panel(gold, right=[*way(dg, 0.1, (0.8, 0), (1.5, 5.5)), *way(dg, 0.1, (2.2, 0), (1.5, 5.5)), ("poly", navy, [(0, 2.6), (0.9, 5.5), (0, 5.5)]), ("poly", navy, [(3, 2.6), (2.1, 5.5), (3, 5.5)])])),
+            Box("leg", -1.5, 4.4, -2.8, 3, 2, 0.5, panel(gold, front=way(dg, 0.1, (0, 0.8), (1.5, 1.5), (3, 0.8))))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(sewn(k_, back=way(gold, thin, (0, 8), (2, 9), (4, 8))), 6.4, black), grow=(0.36, 0.02, 0.36)),
+             Box("leg", -2.5, 6.3, -2.5, 5, 0.5, 5, g, grow=0.02), Box("leg", -1.5, 6.8, -2.85, 3, 3.5, 0.5, panel(gold, front=[("poly", red, [(0.9, 0.4), (2.1, 0.4), (1.5, 2.8)]), *way(dg, 0.1, (0.7, 0.2), (1.5, 3), (2.3, 0.2))])),
+             Box("leg", -2, 10.2, -3.1, 4, 1.5, 1.5, sewn(k_, front=[("line", gold, 0, 0.5, 4, 0.5, 0.14)]), grow=(0.28, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
+# ---- What moves by itself, drawn by layers of the client: each group turns around its own origin.
+def web_wings():
+    """Between the arm and the flank, when they open. Along the arm (+y), from its inner side (+x) towards the body."""
+    (line,) = colours("spider_man", "line")
+    web = (206, 212, 220, 255)
+
+    @fine
+    def skin(face, x, y, w, h):
+        """A sail of pale webbing: from the hip to the wrist, its edge barely hollow, dark threads fanning out from the shoulder."""
+        if face not in ("front", "back"):
+            return None
+        a, b = (x + 0.5) / w if face == "front" else 1 - (x + 0.5) / w, (y + 0.5) / h
+        reach = a ** 1.05 + b ** 1.05
+        if reach > 1:
+            return None
+        rib = abs((math.atan2(b, a + 0.001) * 10 / math.pi) % 1 - 0.5) > 0.42
+        ring = (math.hypot(a, b) * 4.2) % 1 < 0.16
+        return line if reach > 0.94 or rib or ring else shade(web, 0.9 + 0.1 * b)
+    return {"chest": [Box("wing", 0, 0, -0.25, 11, 10, 0.5, skin)]}
+
+
+def iron_spider_legs():
+    """One mechanical leg in two lengths, along +y from its joint; the second one ends in a point."""
+    gold, red = colours("iron_spider", "gold", "red")
+    dg, black = seam(gold), hexc("#17181E")
+    joint = panel(shade(gold, 0.8), around=[("disc", dg, 1, 1, 0.7), ("disc", gold, 1, 1, 0.42)])
+    upper = [Box("thigh", -0.75, 0, -0.75, 1.5, 12, 1.5, panel(gold, around=[("line", dg, 0.75, 0.6, 0.75, 11.4, 0.13)])), Box("thigh", -1, -1, -1, 2, 2, 2, joint),
+             Box("thigh", -0.5, 2, -1.2, 1, 7, 0.5, panel(red, front=[("line", seam(red), 0.5, 0, 0.5, 7, 0.1)]))]
+    lower = [Box("blade", -1, -1, -1, 2, 2, 2, joint), Box("blade", -0.5, 0, -0.75, 1, 8, 1.5, panel(gold, sides=[("line", dg, 0.75, 0.8, 0.75, 7.6, 0.13)])),
+             Box("blade", -0.5, 8, -0.5, 1, 4, 1, panel(shade(gold, 1.1), around=[("line", black, 0, 0.1, 1, 0.1, 0.14)])), Box("blade", -0.25, 12, -0.25, 0.5, 3, 0.5, panel(shade(gold, 1.3)))]
+    return {"chest": upper + lower}
+
+
+def wasp_wings():
+    """Thin and clear like an insect's, with golden veins. Root at the origin, out along +x."""
+    wing_, gold = colours("wasp", "wing", "gold")
+
+    def clear(tip, long_, wide):
+        @fine
+        def paint(face, x, y, w, h):
+            if face not in ("front", "back"):
+                return None
+            a, b = (x + 0.5) / w if face == "front" else 1 - (x + 0.5) / w, (y + 0.5) / h
+            top, low = 0.42 - 0.42 * math.sin(math.pi * min(1, a * 0.62)) , 0.5 + tip * math.sin(math.pi * a ** 1.3) * (1 - 0.15 * a)
+            if a > 0.94 and abs(b - 0.25) > 0.18 or not top <= b <= low:
+                return None
+            if b - top < 0.06 or low - b < 0.045:
+                return (*gold[:3], 235)
+            vein = min(abs(b - (top + (low - top) * k)) for k in (0.34, 0.64)) < 0.025 or abs((a * long_ + b * wide * 0.8) % 4 - 2) < 0.12
+            return (*shade(gold, 1.1)[:3], 170) if vein else (*wing_[:3], 70)
+        return paint
+    return {"chest": [Box("fore", 0, -4, -0.25, 17, 8, 0.5, clear(0.46, 17, 8)), Box("hind", 0, -2, -0.25, 11, 6, 0.5, clear(0.42, 11, 6))]}
+
+
+def scout_drone():
+    """The little spider that leaves the emblem: a flat body, two eyes, four rotors on its legs."""
+    red, blue, line = colours("spider_man", "red", "blue", "line")
+    black, grey = hexc("#17181E"), hexc("#565B66")
+    shell = panel(red, top=[("poly", black, [(1.5, 0.8), (2.5, 0.8), (2.9, 3), (2, 4.4), (1.1, 3)])], front=[("disc", CYAN, 1, 0.75, 0.42), ("disc", CYAN, 3, 0.75, 0.42)], sides=[("line", line, 0, 0.8, 5, 0.8, 0.12)])
+
+    @fine
+    def rotor(face, x, y, w, h):
+        if face not in ("top", "bottom"):
+            return None
+        r = math.hypot(x + 0.5 - w / 2, y + 0.5 - h / 2) / (w / 2)
+        return black if 0.82 < r <= 1 or r < 0.2 else (*grey[:3], 90) if r <= 1 else None
+    return {"chest": [Box("body", -2, -0.75, -2.5, 4, 1.5, 5, shell), Box("body", -1.5, -1.25, -1.5, 3, 0.5, 3, panel(black)),
+                      *pair("body", -4.4, -0.4, -2.6, 3, 0.5, 0.5, panel(grey), rot=(0, -28, 0)), *pair("body", -4.4, -0.4, 2.1, 3, 0.5, 0.5, panel(grey), rot=(0, 28, 0)),
+                      *(Box("body", x, -0.95, z, 3, 0.5, 3, rotor) for x in (-6.2, 3.2) for z in (-4.8, 1.8))]}
+
+
+LIMBS = {"web_wings": web_wings, "iron_spider_legs": iron_spider_legs, "wasp_wings": wasp_wings, "scout_drone": scout_drone, "mark85_fins": mark85_fins, "mark85_blade": mark85_blade}
+
+
 SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3": mark3,
          "mark4": mark4, "mark5": mark5, "mark6": mark6, "mark7": mark7,
          "mark8": mark8, "mark9": mark9, "mark10": mark10,
@@ -1980,9 +2326,12 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "hulk": hulk}
 TOOLS = nano_tools()
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
-BODIES = {"hulk", *TOOLS}   # no item for these
+BODIES = {"hulk", *TOOLS, *LIMBS}   # no item for these
+SUITS.update(LIMBS, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp)
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
+# Limbs that move by themselves; only the previews place them.
+PIVOTS.update(wing=[(-5, 2, 1), (5, 2, -1)], thigh=[(-6, 0, 1)], blade=[(0, 0, 1)], fore=[(1, 2, 1), (-1, 2, -1)], hind=[(1, 6, 1), (-1, 6, -1)], fin=[(-2, 1.5, 1), (2, 1.5, -1)], emitter=[(-5, 2, 1)], halo=[(-5, 2, 1)], core=[(-5, 2, 1)])
 
 
 def item_icon(boxes, size=32, keep=lambda side, y: True):
@@ -2058,7 +2407,7 @@ def pack(boxes):
 
 def nanites(name, boxes, height, tex):
     """Mask of the dissolve (opacity = when a pixel is reached) and the swarm that runs ahead of the metal."""
-    origin = (0, 3.5, -3) if name == "mark50" else (-6, 7, 0)
+    origin = (0, 3.5, -3) if name in ("mark50", "mark85", "iron_spider") else (-6, 7, 0)
     spots, far = {}, 0
     for b in boxes:
         (px0, py0, side), (x0, y0, z0), (w, h, d) = PIVOTS[b.part][0], b.pos, b.size
@@ -2104,6 +2453,23 @@ def paint_boxes(name, boxes):
             b.tex[face] = finish(art, face, shiny, [*GLOWING, *GLOWS_AS, REACTOR_OFF], hd)
 
 
+def hexagon_light(x, y):
+    """The light of the Mark 45: six sides, flat above and below."""
+    u, v = abs(x - 15.5), abs(y - 15.5)
+    d = 13.5 - max(v, u * 0.866 + v * 0.5)
+    if d < 0:
+        return CLEAR
+    return (200, 240, 255, 210) if d < 2 else (120, 200, 230, 130) if d < 4 else (255, 255, 255, 255)
+
+
+def pentagon_light(x, y):
+    """The light of the Mark 85: 4.2 units of its breastplate."""
+    u, v = (x + 0.5) / 32 * 4.2 + 0.4, (y + 0.5) / 32 * 4.2 + 0.8
+    if not within(pentagon(0.86), u, v):
+        return CLEAR
+    return (200, 240, 255, 210) if not within(pentagon(0.74), u, v) else (120, 200, 230, 130) if not within(pentagon(0.6), u, v) else (255, 255, 255, 255)
+
+
 def main():
     for name, build in SUITS.items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
@@ -2124,7 +2490,7 @@ def main():
         write_png(tex / f"{name}.png", width, tall, lambda x, y: px[y][x])
         write_png(tex / f"{name}_emissive.png", width, tall,
                   lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
-        if name == "mark50" or name in TOOLS:
+        if name in ("mark50", "mark85", "iron_spider") or name in TOOLS:
             nanites(name, boxes, height, tex)
         model = {"texture_size": [ATLAS_W, height], "slots": {}}
         for slot, bs in slots.items():
@@ -2133,7 +2499,7 @@ def main():
                 parts.setdefault(b.part, []).append(b.to_json())
         for slot, bs in ({} if name in BODIES else slots).items():
             write_png(ASSETS / "textures" / "item" / f"{name}_{PIECES[slot]}.png", 32, 32, item_icon(turned(bs) if name == "cloak_of_levitation" else bs))
-        if name in ("mark42", "mark50"):    # come apart, see SuitParts: the wrist is 4 units below the shoulder
+        if name in ("mark42", "mark50", "mark85"):    # come apart, see SuitParts: the wrist is 4 units below the shoulder
             arms = [b for b in slots["chest"] if b.part == "arm"]
             icons = {"torso": ([b for b in slots["chest"] if b.part == "body"], lambda side, y: True)}
             for which, side in (("right", 1), ("left", -1)):
@@ -2144,6 +2510,10 @@ def main():
         path = ASSETS / "suit_models" / f"{name}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8", newline="\n")
+        if name == "mark45":
+            write_png(ASSETS / "textures" / "entity" / "p1_arc_reactor_hexagon_emissive.png", 32, 32, hexagon_light)
+        if name == "mark85":
+            write_png(ASSETS / "textures" / "entity" / "p1_arc_reactor_pentagon_emissive.png", 32, 32, pentagon_light)
         print(name, len(boxes), "boxes, atlas", width, "x", tall)
 
 

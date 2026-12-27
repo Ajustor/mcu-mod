@@ -75,6 +75,13 @@ final class DuoScenes {
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
+		else if ("suits".equals(System.getenv("MCU_DUO_STORY"))) newSuits();
+		else if ("mark85".equals(System.getenv("MCU_DUO_STORY"))) {
+			if (host) prepare();
+			energySuit();
+			meet("end");
+			if (!host) leave();
+		}
 		else if ("bifrost".equals(System.getenv("MCU_DUO_STORY"))) bifrost();
 		else if ("asgard".equals(System.getenv("MCU_DUO_STORY"))) asgard();
 		else if ("snap".equals(System.getenv("MCU_DUO_STORY"))) snap();
@@ -769,6 +776,254 @@ final class DuoScenes {
 		check("no gauntlet, for both", until(80, () -> gauntlet() == 0f));
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The Mark 45, the Iron Spider, the gadgets and the Wasp between two players: seen, felt, and never deadly at once. */
+	private void newSuits() {
+		if (host) {
+			prepare();
+			server("gamerule pvp true");
+		}
+		energySuit();
+		round("mark45", "mark45", "none");
+		if (host) {
+			tap(InputConstants.KEY_G);
+			await("darts_felt");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the blows pushed them about
+			place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");
+			pause(10);
+			ctx.getInput().holdKey(InputConstants.KEY_H);
+			await("beam_felt");
+			ctx.getInput().releaseKey(InputConstants.KEY_H);
+		} else {
+			hurt("darts hurt another player", true);
+			pause(30);
+			check("the whole volley leaves them standing (" + health() + ")", health() > 10);
+			pendingHealth = health();
+			signal("darts_felt", "");
+			hurt("the beam too", true);
+			pause(10);
+			shot("s_beam");
+			pause(80);
+			check("held to the end, they are still standing (" + health() + ")", health() > 1);
+			signal("beam_felt", "");
+		}
+		round("legs", "iron_spider", "none");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -2.2 0 0");
+		meet("legs_near");
+		if (host) {
+			tap(InputConstants.KEY_J);
+			await("legs_felt");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the blows pushed them about
+			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0");
+			pause(10);
+			ctx.getInput().holdKey(InputConstants.KEY_J);
+			pause(12);
+			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0"); // the legs struck before they crossed
+			pause(5);
+			pendingHealth = health();
+			signal("tony_parries", "");
+			await("steve_hit");
+			pause(10);
+			check("parries another player (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
+			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			pause(10);
+			signal("tony_lowers", "");
+			check("the same blow lands once they are lowered", until(60, () -> health() < pendingHealth));
+			signal("tony_hit", "");
+		} else {
+			hurt("the legs strike another player", true);
+			check("the legs are seen", until(20, () -> limbs() != null && limbs().out() > 0f));
+			shot("s_legs");
+			pause(20);
+			check("still standing (" + health() + ")", health() > 8);
+			signal("legs_felt", "");
+			await("tony_parries");
+			pause(10);
+			shot("s_guard");
+			ctx.getInput().pressMouse(1);
+			pause(8);
+			signal("steve_hit", "");
+			await("tony_lowers");
+			ctx.getInput().pressMouse(1);
+			await("tony_hit");
+		}
+		round("current", "spider_man", "none");
+		if (host) {
+			tap(InputConstants.KEY_H);
+			await("current_felt");
+			// Over the other one's head, on the web wings.
+			place(STEVE, "minecraft:overworld", "60.5 -60 -14 0 -30");
+			place(TONY, "minecraft:overworld", "60.5 -44 6 180 5");
+			pause(8);
+			tap(InputConstants.KEY_SPACE);
+			signal("wings_open", "");
+			await("wings_seen");
+		} else {
+			hurt("the current runs through another player", true);
+			long until = ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.WEBBED, 0L) - mc.level.getGameTime());
+			check("held, but not for long (" + until + ")", until > 0 && until <= 31);
+			check("still standing (" + health() + ")", health() > 12);
+			signal("current_felt", "");
+			await("wings_open");
+			check("the web wings are seen", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase3.ability.WebWings.glides(other(mc)))));
+			for (int i = 0; i < 14; i++) {
+				ctx.runOnClient(mc -> {
+					var other = other(mc);
+					mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.getBoundingBox().getCenter().add(other.getDeltaMovement()));
+				});
+				pause(1);
+				shot("s_wings_" + i);
+				pause(3);
+			}
+			signal("wings_seen", "");
+		}
+		round("wasp", "wasp", "none");
+		if (host) {
+			tap(InputConstants.KEY_R);
+			await("wasp_small");
+			tap(InputConstants.KEY_SPACE);
+			tap(InputConstants.KEY_SPACE);
+			ctx.getInput().holdKey(InputConstants.KEY_SPACE);
+			pause(8);
+			ctx.getInput().releaseKey(InputConstants.KEY_SPACE);
+			signal("wasp_flies", "");
+			await("wasp_seen");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 -10");
+			pause(10);
+			tap(InputConstants.KEY_V);
+			await("wasp_felt");
+		} else {
+			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0");
+			check("the other one is seen small", until(60, () -> otherScale() == 0.125f));
+			signal("wasp_small", "");
+			await("wasp_flies");
+			check("and on wings", until(40, () -> limbs() != null && limbs().wings() >= 1f && ctx.computeOnClient(mc -> com.mcumod.client.anim.BodyAnim.flies(other(mc)))));
+			shot("s_wasp");
+			pendingHealth = health();
+			signal("wasp_seen", "");
+			hurt("stung by it", true);
+			check("a sting, no more (" + health() + ")", health() > 10);
+			signal("wasp_felt", "");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The Mark 85: its shield, its blade and its collector as the other one sees and feels them, then the lightning of a friend. */
+	private void energySuit() {
+		if (host) server("gamerule pvp true");
+		round("energy", "mark85", "none");
+		if (host) tap(InputConstants.KEY_B);
+		check("the Mark 85 is on, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85) == SuitPiece.values().length && covered() >= 1f));
+		if (!host) check("its segments are seen, folded", limbs() != null && limbs().fins() >= 1f && limbs().fan() == 0f);
+
+		round("light shield", null, null);
+		place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0");
+		meet("light_near");
+		if (host) {
+			pendingHealth = health();
+			ctx.getInput().holdKey(InputConstants.KEY_N);
+			pause(10);
+			signal("tony_glows", "");
+			await("steve_punched");
+			pause(10);
+			check("the light stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
+			ctx.getInput().releaseKey(InputConstants.KEY_N);
+			pause(12);
+			signal("tony_dark", "");
+			check("the same blow lands once it is lowered", until(60, () -> health() < pendingHealth));
+			signal("tony_punched", "");
+		} else {
+			await("tony_glows");
+			check("the shield is seen", until(20, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyShields.up(other(mc)))));
+			shot("e_shield");
+			ctx.getInput().pressMouse(1);
+			pause(8);
+			signal("steve_punched", "");
+			await("tony_dark");
+			check("and seen gone", until(20, () -> !ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyShields.up(other(mc)))));
+			ctx.getInput().pressMouse(1);
+			await("tony_punched");
+		}
+
+		round("light blade", null, null);
+		place(STEVE, "minecraft:overworld", "60.5 -60 -2.4 0 0");
+		meet("blade_near");
+		if (host) {
+			tap(InputConstants.KEY_G);
+			await("blade_felt");
+		} else {
+			hurt("the blade of light cuts another player", true);
+			check("the blade is seen", until(10, () -> limbs() != null && limbs().blade() > 0f));
+			shot("e_blade");
+			pause(10);
+			check("still standing (" + health() + ")", health() > 8);
+			signal("blade_felt", "");
+		}
+
+		round("collector", null, null);
+		if (host) {
+			ctx.getInput().holdKey(InputConstants.KEY_J);
+			await("collector_felt");
+			ctx.getInput().releaseKey(InputConstants.KEY_J);
+		} else {
+			check("the segments are seen opening", until(40, () -> limbs() != null && limbs().fan() >= 1f));
+			shot("e_collector_gathers");
+			hurt("the beam burns another player", true);
+			shot("e_collector_beam");
+			pause(30);
+			check("and leaves them standing (" + health() + ")", health() > 4);
+			signal("collector_felt", "");
+		}
+
+		// Friends: Thor cannot hurt anybody, yet his lightning is of use.
+		if (host) server("gamerule pvp false");
+		round("thunder", "mark85", "stormbreaker");
+		if (host) tap(InputConstants.KEY_B);
+		check("on again, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85) == SuitPiece.values().length && covered() >= 1f));
+		meet("thunder_ready");
+		if (host) {
+			pendingHealth = health();
+			check("the lightning of a friend charges the suit", until(80, this::crackles));
+			pause(20);
+			check("and does not hurt (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
+			signal("tony_struck", "");
+			await("thunder_seen");
+			server("gamerule pvp true");
+			server("kit Steve none");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			pause(20);
+			signal("tony_answers", "");
+			ctx.getInput().holdKey(InputConstants.KEY_J);
+			await("answer_felt");
+			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			check("spent", until(20, () -> !crackles()));
+		} else {
+			tap(InputConstants.KEY_R);
+			check("he sees them full of it", until(80, this::crackles));
+			await("tony_struck");
+			shot("e_struck");
+			signal("thunder_seen", "");
+			await("tony_answers");
+			pendingHealth = health();
+			hurt("it comes back as a beam", true);
+			shot("e_answer");
+			pause(30);
+			check("which one survives (" + health() + ")", health() > 0);
+			signal("answer_felt", "");
+		}
+	}
+
+	/** Whoever wears the Mark 85 has lightning in it. */
+	private boolean crackles() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(com.mcumod.phases.phase3.ability.Mark85Weapons::isOvercharged));
+	}
+
+	/** What the suit of the other one adds to a body. */
+	private com.mcumod.client.anim.SuitLimbs.Frame limbs() {
+		return ctx.computeOnClient(mc -> other(mc) == null ? null : com.mcumod.client.anim.SuitLimbs.extract(other(mc), 0f));
 	}
 
 	private void glove() {

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "D": "minecraft:diamond",
+    "E": "mcu:repulsor_emitter",
+    "M": "mcu:gold_titanium_ingot",
+    "P": "minecraft:diamond_leggings",
+    "R": "minecraft:red_dye"
+  },
+  "pattern": [
+    "RAR",
+    "EPE",
+    "MDM"
+  ],
+  "result": {
+    "id": "mcu:mark45_leggings"
+  }
+}

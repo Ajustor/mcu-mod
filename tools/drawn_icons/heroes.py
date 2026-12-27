@@ -19,8 +19,8 @@ def rgb(colour):
 
 
 class Drawing:
-    def __init__(self):
-        self.art = np.zeros((N, N, 3))
+    def __init__(self, back="#000000"):
+        self.art = np.zeros((N, N, 3)) + rgb(back)
 
     # ---- masks
     def _mask(self, paint):
@@ -293,6 +293,93 @@ def draw():
         d.path(at((-5, 0), (0, -2.4), (5, 0)), .8 * s, dark, flat=True, outline=0)
     helmet(21.6, 19, .82, "#1F7A45", "#0F3D24")
     helmet(12, 20.4, 1, "#F0C24A", "#7A5716")
+    # ---- Mark 45: darts bursting out in every direction; two beams that meet
+    d = new("swarm_darts")
+    for a in (-160, -125, -90, -55, -20):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        d.path([(16 + c * 5, 25 + s * 5), (16 + c * 13, 25 + s * 13)], 1.6, "#FF9A3D", flat=True, outline=0)
+        x, y = 16 + c * 20, 25 + s * 20
+        d.poly([(x + c * 4, y + s * 4), (x - c * 4 - s * 2.4, y - s * 4 + c * 2.4), (x - c * 2, y - s * 2), (x - c * 4 + s * 2.4, y - s * 4 - c * 2.4)], "#E8EDF4", outline=.6)
+    d.path([(10, 28), (22, 28)], 6, RED, round_=1.4)
+
+    d = new("converging_beam")
+    for m in (-1, 1):
+        d.path([(16 + m * 11, 26), (16, 9)], 4, "#5FD8FF", flat=True, outline=0)
+        d.path([(16 + m * 11, 26), (16, 9)], 1.8, "#FFFFFF", flat=True, outline=0)
+        d.oval(16 + m * 11, 26, 4.4, 4.4, RED).oval(16 + m * 11, 26, 2, 2, "#DFF8FF", flat=True, outline=0)
+    d.rays(16, 9, 3.4, 8.6, 12, 2, "#9FEBFF", 90).oval(16, 9, 3.6, 3.6, "#FFFFFF", flat=True, outline=0)
+    # ---- Mark 85: a pane before the forearm, a blade of light, two bolts, four segments and what they gather
+    d = new("forearm_shield")
+    d.path([(4, 29), (13, 18)], 7, RED, round_=1.6).path([(5.4, 23), (9.4, 27)], 2, "#E8B040", flat=True, outline=.3)
+    d.poly([(15, 2), (27, 5), (30, 15), (25, 26), (14, 29), (10, 16)], "#1E7FA8", round_=2.2)
+    d.poly([(16, 5), (25.4, 7.4), (27.4, 15), (23.6, 23.6), (15.4, 26), (12.6, 16)], "#5FD8FF", round_=3, outline=0)
+    for p in ([(12.6, 16), (27.4, 15)], [(19.5, 15.6), (16, 5)], [(19.5, 15.6), (15.4, 26)]):
+        d.path(p, .9, "#E8FBFF", flat=True, outline=0)
+    d = new("energy_blade")
+    d.path([(9, 23), (28, 4)], 5.4, "#2FA8D8", flat=True, outline=0).path([(9, 23), (28, 4)], 3.6, "#7FE8FF", flat=True, outline=0).path([(9, 23), (27.4, 4.6)], 1.6, "#FFFFFF", flat=True, outline=0)
+    d.path([(4, 28), (11, 21)], 8, RED, round_=1.8).path([(7.4, 19), (13, 24.6)], 2.6, "#E8B040", round_=.7)
+    d = new("energy_bolts")
+    for x, y in ((9, 25), (21, 27)):
+        d.path([(x, y), (x + 8, y - 17)], 5, "#2FA8D8", flat=True, outline=0).path([(x + 2, y - 4), (x + 8, y - 17)], 2.6, "#FFFFFF", flat=True, outline=0)
+        d.rays(x + 8, y - 18, 1.6, 5, 8, 1.6, "#9FEBFF", 22).oval(x, y, 4.4, 4.4, RED).oval(x, y, 2, 2, "#DFF8FF", flat=True, outline=0)
+    d = new("lightning_collector")
+    for a in (-158, -118, -62, -22):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        d.poly([(16 + c * 5 - s * 2.4, 20 + s * 5 + c * 2.4), (16 + c * 13.4, 20 + s * 13.4), (16 + c * 5 + s * 2.4, 20 + s * 5 - c * 2.4)], RED, round_=1)
+        d.path([(16 + c * 14, 20 + s * 14), (16 + c * 16, 20 + s * 16)], 1.8, "#9FEBFF", flat=True, outline=0)
+    d.poly([(17.4, 1), (9.6, 13), (14.6, 13), (12.4, 21), (21.6, 9.4), (16.4, 9.4), (19.6, 1)], YELLOW, round_=.8)
+    d.poly([(10, 21), (22, 21), (21, 29), (16, 31), (11, 29)], RED, round_=1.6)
+    d.poly([(13, 22.6), (19, 22.6), (18, 27), (16, 28.6), (14, 27)], "#DFF8FF", flat=True, outline=.5)
+    # ---- Gadgets of Spider-Man
+
+    def web(cx, cy, r, w=.9):
+        for a in range(0, 360, 45):
+            d.path([(cx, cy), (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))], w, WEB, flat=True, outline=0)
+        for k in (.42, .78):
+            pts = [(cx + r * k * math.cos(math.radians(a)), cy + r * k * math.sin(math.radians(a))) for a in range(0, 361, 45)]
+            d.path(pts, w, WEB, flat=True, outline=0)
+    d = new("electric_web")
+    web(16, 16, 14.6)
+    d.poly([(19.6, 1.6), (9.4, 17.4), (15, 17.4), (11.8, 30.4), (23, 13), (17, 13)], YELLOW, outline=1)
+
+    d = new("web_grenade")
+    web(20.6, 11.4, 11, .8)
+    d.oval(13, 19, 8.4, 8.4, "#59657A")
+    d.path([(5.6, 19), (20.4, 19)], 2.2, RED, flat=True, outline=.3).oval(13, 19, 2.6, 2.6, "#BFE4FF", flat=True)
+    d.path([(7.6, 11.4), (5, 8)], 2.6, STEEL)
+
+    d = new("scout_drone")
+    for x, y in ((6.6, 8.6), (25.4, 8.6), (6.6, 23.4), (25.4, 23.4)):
+        d.path([(16, 16), (x, y)], 1.8, STEEL, round_=.6)
+        d.oval(x, y, 5, 5, "#8FA2BC", round_=1).oval(x, y, 3, 3, "#2A3550", flat=True, outline=0).oval(x, y, 1.1, 1.1, WHITE, flat=True, outline=0)
+    d.oval(16, 16, 5.2, 7, RED).oval(16, 12.6, 2.2, 2, "#BFF0FF", flat=True, outline=.3)
+
+    d = new("gadget_switch")
+    d.arc(16, 16, 12, 200, 330, 2.6, WHITE).arc(16, 16, 12, 20, 150, 2.6, WHITE)
+    d.poly([(30.6, 12.4), (22.4, 11.4), (28.2, 5.2)], WHITE, flat=True, outline=0).poly([(1.4, 19.6), (9.6, 20.6), (3.8, 26.8)], WHITE, flat=True, outline=0)
+    web(16, 16, 7.4, .8)
+
+    d = new("spider_legs")
+    for m in (-1, 1):
+        for knee, tip in (((9, 3), (13.4, 15)), ((12.6, 14), (11, 28.6))):
+            d.path([(16 + m * 2, 14), (16 + m * knee[0], knee[1])], 2.6, "#F0BE4A", round_=.7)
+            x, y = 16 + m * knee[0], knee[1]
+            d.poly([(x - 1.5, y), (x + 1.5, y), (16 + m * tip[0], tip[1])], "#FFDE8A", outline=.6)
+    d.oval(16, 15, 4.6, 6.6, RED).oval(16, 14.4, 1.7, 2.6, "#F0BE4A", flat=True, outline=.3)
+    # ---- The Wasp
+    d = new("wasp_sting")
+    d.path([(4, 28), (12.6, 19.4)], 7, "#2B3A63", round_=1.4)
+    d.path([(10, 17), (15, 22)], 3.4, "#E9B93C", round_=.8)
+    d.path([(14.6, 17.4), (29, 3)], 3.6, "#FFC92E", flat=True, outline=0).path([(14.6, 17.4), (29, 3)], 1.5, "#FFFBE0", flat=True, outline=0)
+    d.rays(15, 17, 2.4, 7.4, 10, 2, "#FFE27A", 20).oval(15, 17, 2.8, 2.8, "#FFFFFF", flat=True, outline=0)
+
+    d = new("wasp_dive")
+    for x, y in ((2, 10), (6, 4), (13, 2.4)):
+        d.path([(x, y), (x + 6, y + 6)], 1.3, "#FFE27A", flat=True, outline=0)
+    for pts in ([(16, 14), (27, 1.6), (30, 6.4), (18.4, 16)], [(14, 16), (1.6, 27), (6.4, 30), (16, 18.4)]):
+        d.poly(pts, "#CFE9FF", round_=.8, outline=.6)
+    d.path([(11.6, 11.6), (19.6, 19.6)], 6, "#2B3A63").path([(14.4, 12.4), (12.4, 14.4)], 1.8, "#E9B93C", flat=True, outline=0).path([(18.2, 16.2), (16.2, 18.2)], 1.8, "#E9B93C", flat=True, outline=0)
+    d.oval(23.6, 23.6, 4.6, 4.6, "#D9A62E").path([(23.4, 27), (27, 23.4)], 2, "#FF5A4A", flat=True, outline=.3)
     # ---- Suits: jaws, four small cannons, two engines, a fist, a cage
     gold, dark, light = "#E8B040", "#4A5260", "#7FEFFF"
     d = new("nano_clamps")
@@ -331,4 +418,31 @@ def draw():
     d.path([(5, 17), (27, 17)], 2, gold)
     d.path([(4, 27.6), (28, 27.6)], 4, RED)
     d.oval(16, 6, 2.4, 1.6, light, flat=True)
+    return {name: d.image() for name, d in out.items()}
+
+
+def things():
+    """Items drawn here too, on the magenta that is cut out."""
+    out, gold = {}, "#E8B040"
+
+    def new(name):
+        out[name] = Drawing("#FF00FF")
+        return out[name]
+    # The housing of the Mark 85: the five sides of its reactor.
+    d = new("mark85_housing")
+    d.poly([(5, 8), (10, 3), (22, 3), (27, 8), (27, 20), (16, 30), (5, 20)], "#A3101E", round_=1.8)
+    for m in (-1, 1):
+        d.poly([(16 + m * 11, 8), (16 + m * 6, 3), (16 + m * 6, 8), (16 + m * 8, 11), (16 + m * 8, 18), (16 + m * 11, 20)], gold, round_=.8, outline=.4)
+    d.poly([(10, 9), (22, 9), (23, 16), (16, 23.6), (9, 16)], "#3A414C", round_=.8, outline=.5)
+    d.poly([(11.6, 10.6), (20.4, 10.6), (21, 15.6), (16, 21), (11, 15.6)], "#5FD8FF", flat=True, outline=0)
+    d.poly([(13.6, 12), (18.4, 12), (18.8, 15), (16, 18), (13.2, 15)], "#FFFFFF", flat=True, outline=0)
+    # The condenser: light between two caps of vibranium.
+    d = new("energy_condenser")
+    d.path([(10, 22), (22, 10)], 9, "#2FA8D8", round_=2)
+    d.path([(11, 21), (21, 11)], 5, "#8FEFFF", flat=True, outline=0).path([(11.6, 20.4), (20.4, 11.6)], 2.2, "#FFFFFF", flat=True, outline=0)
+    for x, y in ((8, 24), (24, 8)):
+        d.path([(x - 3.4, y - 3.4), (x + 3.4, y + 3.4)], 6.6, "#7C8799", round_=1.3)
+        d.path([(x - 3, y - 3), (x + 3, y + 3)], 1.6, "#B9A2FF", flat=True, outline=0)
+    for x, y in ((13.4, 12.6), (19.4, 18.6)):
+        d.path([(x - 1, y - 1), (x + 1, y + 1)], 1.6, gold, flat=True, outline=.4)
     return {name: d.image() for name, d in out.items()}

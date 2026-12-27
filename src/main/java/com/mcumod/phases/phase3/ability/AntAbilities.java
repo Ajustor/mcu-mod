@@ -9,9 +9,6 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase3.entity.PymAnt;
 import com.mcumod.phases.phase3.entity.PymDisc;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -54,6 +51,7 @@ public final class AntAbilities {
 		registry.register(new Disc());
 		registry.register(new Giant());
 		registry.register(new Ants());
+		WaspAbilities.register(registry);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) PymSize.update(player);
 			PymSize.updateHits();
@@ -77,21 +75,25 @@ public final class AntAbilities {
 	}
 
 	public static boolean suited(Player player) {
-		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getItem() instanceof MarkSuitPieceItem worn
-				&& worn.suit() == Phase3Suits.ANT_MAN;
+		return SpiderAbilities.wears(player, Phase3Suits.ANT_MAN);
+	}
+
+	/** Ant-Man's suit or the Wasp's: a regulator, and Pym particles in it. Only the first makes giants and talks to ants. */
+	public static boolean pym(Player player) {
+		return suited(player) || WaspAbilities.suited(player);
 	}
 
 	public static boolean able(Player player) {
-		return HeroPowers.has(player, PATH) && suited(player) && player.isAlive() && !HeroPowers.profile(player).transformed();
+		return HeroPowers.has(player, PATH) && pym(player) && player.isAlive() && !HeroPowers.profile(player).transformed();
 	}
 
-	/** Whoever puts the suit on is Ant-Man. Batched every period. */
+	/** Whoever puts the suit on is Ant-Man, or the Wasp. Batched every period. */
 	public static void update(ServerPlayer player) {
-		if (suited(player) && !HeroPowers.has(player, PATH)) HeroPowers.grantPath(player, PATH);
+		if (pym(player) && !HeroPowers.has(player, PATH)) HeroPowers.grantPath(player, PATH);
 	}
 
 	/** Not at the end of a web nor on a wall: those are made for one size. */
-	private static boolean free(Player player) {
+	static boolean free(Player player) {
 		return able(player) && !player.hasAttached(McuAttachments.WEB_LINE) && WallCrawl.known(player) == WallCrawl.NONE && !player.isPassenger();
 	}
 
@@ -105,7 +107,7 @@ public final class AntAbilities {
 		level.playSound(null, player.blockPosition(), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.4f, 0.6f);
 	}
 
-	private static AbilityCost stamina(float amount, int cooldown) {
+	static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
@@ -133,7 +135,7 @@ public final class AntAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return free(player);
+			return free(player) && suited(player);
 		}
 
 		@Override
@@ -169,7 +171,7 @@ public final class AntAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return able(player);
+			return able(player) && suited(player);
 		}
 
 		@Override

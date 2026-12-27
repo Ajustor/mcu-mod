@@ -1,5 +1,6 @@
 package com.mcumod.client;
 
+import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.client.fx.BifrostFx;
 import com.mcumod.client.fx.NanoFx;
 import com.mcumod.client.fx.StarForgeFx;
@@ -11,9 +12,11 @@ import com.mcumod.client.render.BenatarRenderer;
 import com.mcumod.client.render.PymAntRenderer;
 import com.mcumod.client.hud.SpaceHud;
 import com.mcumod.client.render.AsteroidSky;
+import com.mcumod.client.render.ScoutDroneRenderer;
 import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.client.render.StarRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
+import com.mcumod.client.render.SuitLimbsLayer;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -38,6 +41,12 @@ final class Phase3Client {
 		PymAntRenderer.register();
 		EntityRendererRegistry.register(Phase3Entities.PYM_ANT, PymAntRenderer::new);
 		EntityRendererRegistry.register(Phase3Entities.PYM_DISC, context -> new ThrownItemRenderer<>(context, 0.6f, true));
+		EntityRendererRegistry.register(Phase3Entities.SWARM_DART, context -> new ThrownItemRenderer<>(context, 0.4f, true));
+		EntityRendererRegistry.register(Phase3Entities.WEB_GRENADE, context -> new ThrownItemRenderer<>(context, 0.7f, false));
+		ScoutDroneRenderer.register();
+		EntityRendererRegistry.register(Phase3Entities.SCOUT_DRONE, ScoutDroneRenderer::new);
+		SuitLimbsLayer.register();
+		SuitLimbs.register();
 		ShipCrossing.register();
 		AsteroidSky.register();
 		SpaceHud.register();

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond_block",
+    "M": "mcu:gold_titanium_ingot",
+    "N": "minecraft:netherite_ingot",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    "MNM",
+    "VDV",
+    "MNM"
+  ],
+  "result": {
+    "id": "mcu:mark85_housing"
+  }
+}

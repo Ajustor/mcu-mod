@@ -160,9 +160,21 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> NANO_WEAPON = AttachmentRegistry.create(McuMod.id("nano_weapon"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
-	/** Parts of the Mark 50 flowing back into their housing, one bit each. Synced to everyone. Never saved. */
+	/** What the gadget key of Spider-Man's suits does, by ordinal. Synced to everyone. Never saved. */
+	public static final AttachmentType<Integer> SPIDER_GADGET = AttachmentRegistry.create(McuMod.id("spider_gadget"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+	/** Parts of a suit of nanites flowing back into their housing, one bit each. Synced to everyone. Never saved. */
 	public static final AttachmentType<Integer> NANO_FOLDING = AttachmentRegistry.create(McuMod.id("nano_folding"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+	/** Until when, in game time, the blade of light of the Mark 85 is lit. Synced to everyone, who must see it. Never saved. */
+	public static final AttachmentType<Long> ENERGY_BLADE = AttachmentRegistry.create(McuMod.id("energy_blade"),
+			b -> b.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+
+	/** The Mark 85 took lightning in, and has not fired it back yet. Synced to everyone, who must see it crackle. Never saved. */
+	public static final AttachmentType<Boolean> OVERCHARGED = AttachmentRegistry.create(McuMod.id("overcharged"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
 	/** The web one swings from. Synced to everyone, who must see it. Never saved. */
 	public static final AttachmentType<WebLine> WEB_LINE = AttachmentRegistry.create(McuMod.id("web_line"),

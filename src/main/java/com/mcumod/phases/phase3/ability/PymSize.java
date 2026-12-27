@@ -126,7 +126,8 @@ public final class PymSize {
 	/** Every tick. */
 	static void update(ServerPlayer player) {
 		int size = of(player);
-		if (size != NORMAL && !AntAbilities.able(player)) {
+		// The suit of the Wasp makes nobody a giant, not even one who changes suits up there.
+		if (size != NORMAL && !AntAbilities.able(player) || size == GIANT && !AntAbilities.suited(player)) {
 			player.setAttached(McuAttachments.PYM_SIZE, NORMAL);
 			size = NORMAL;
 		}

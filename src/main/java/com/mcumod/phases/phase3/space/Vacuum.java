@@ -6,8 +6,10 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.story.item.Illusion;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -33,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Out in space: no air, and next to no weight. Only space itself is like that; one breathes on every world of the mod.
  * <p>
- * Who holds out: the Mark 50 and the Mark 39, airtight; the machines Vision and Ultron; whoever has oxygen in a space suit or
+ * Who holds out: the Mark 50, the Mark 85, the Mark 39 and the Iron Spider, airtight; the machines Vision and Ultron; whoever has oxygen in a space suit or
  * a mask. The other suits of Iron Man are not airtight. An Asgardian just holds their breath far longer.
  */
 public final class Vacuum {
@@ -67,7 +69,8 @@ public final class Vacuum {
 
 	/** Nothing gets in or out: nanites, or the suit Stark built to leave the atmosphere. */
 	public static boolean airtight(Player player) {
-		return (Oxygen.complete(player, Phase3Suits.MARK_50) || Oxygen.complete(player, Phase3Suits.MARK_39)) && Oxygen.closed(player)
+		SuitDefinition nano = NanoSuit.suit(player);
+		return (nano != null && Oxygen.complete(player, nano) || Oxygen.complete(player, Phase3Suits.MARK_39) || Oxygen.complete(player, Phase3Suits.IRON_SPIDER)) && Oxygen.closed(player)
 				&& player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) == 0;
 	}
 

@@ -1,10 +1,15 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.client.fx.GantryFx;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.client.fx.NanoFx;
+import com.mcumod.client.fx.CastFxHandler;
+import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.mcumod.phases.phase3.ability.WebWings;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.McuRenderData;
@@ -31,6 +36,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -50,6 +56,8 @@ public final class BodyAnim {
 	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
 	/** Ticks a piece takes to close on the body. */
 	public static final int CLAMP = 9;
+	/** The same for a piece whose nanites run over it (the Iron Spider): no plate closes. */
+	private static final int SPREAD = 28;
 	private static final int KEEP_OPEN = 12;
 	/** The body turns around this height. */
 	public static final double HIPS = 0.9;
@@ -221,6 +229,7 @@ public final class BodyAnim {
 	public static void cast(Player player, String ability) {
 		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
 		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
+		if (ability.equals(IronSpider.LEGS.toString())) SuitLimbs.strike(player);
 		Gesture gesture = Gesture.of(ability);
 		if (gesture != null) of(player).play(gesture, player.level().getGameTime());
 	}
@@ -285,6 +294,8 @@ public final class BodyAnim {
 		} else if (grip != WallCrawl.NONE) {
 			boolean moves = player.position().distanceToSqr(player.xo, player.yo, player.zo) > 1.0E-4;
 			target = Gesture.CRAWL.at(moves ? time : 0);
+		} else if (WebWings.glides(player)) {
+			target = Gesture.GLIDE.at(0);
 		} else if (time - formed < NanoSuit.FORM || folds) {
 			target = Gesture.FLOW.at(0);
 		} else if (SuitStep.isStepping(player)) {
@@ -293,7 +304,7 @@ public final class BodyAnim {
 			target = Gesture.ASSEMBLE.at(0);
 		}
 
-		if (holding != null || gesture != null) target = SuitParts.isLeftHanded(player) ? target.mirrored() : target;
+		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) ? target.mirrored() : target;
 
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
@@ -336,7 +347,7 @@ public final class BodyAnim {
 		glide(AIM, target.aim, GLIDE);
 		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
 		glide(ROLL, now[ROLL] + Mth.wrapDegrees(roll - now[ROLL]), web != null ? 0.35f : SLOW_GLIDE); // the short way round
-		glide(AIR, air || web != null ? 1f : 0f, SLOW_GLIDE);
+		glide(AIR, air || web != null || WebWings.glides(player) ? 1f : 0f, SLOW_GLIDE);
 		glide(LEGS, target.legs, GLIDE);
 	}
 
@@ -386,6 +397,14 @@ public final class BodyAnim {
 		return anim.open ? 1f - done : done;
 	}
 
+	/** Worn piece by piece like any armour, but made of nanites: they spread instead of clamping shut. */
+	public static boolean spreads(SuitDefinition suit) {
+		return suit == Phase3Suits.IRON_SPIDER;
+	}
+
+	/** Where they run to, by {@link SuitPiece}. */
+	private static final SuitPart[] NANITES = {SuitPart.BOOTS, SuitPart.LEGS, SuitPart.TORSO, SuitPart.HELMET};
+
 	/** Notices the pieces that were just put on. */
 	private void suit(ClientLevel level, Player player, long time) {
 		boolean first = worn == null;
@@ -415,6 +434,12 @@ public final class BodyAnim {
 			if (first || SuitStep.isStepping(player)) continue; // the plates themselves were seen closing
 			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // see nano()
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
+			if (item instanceof MarkSuitPieceItem put && spreads(put.suit())) {
+				closed = true;
+				clamped[i] = time;
+				CastFxHandler.sound(level, player, SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.6f, 1.8f);
+				continue;
+			}
 			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
 				closed = true;
 				if (GantryFx.isHandled(level, player)) {
@@ -426,6 +451,9 @@ public final class BodyAnim {
 			} else if (old instanceof MarkSuitPieceItem off && off.suit().isPowered()) {
 				SuitUpFx.release(level, player, piece);
 			}
+		}
+		for (int i = 0; i < 4; i++) {
+			if (worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) && time - clamped[i] < SPREAD) NanoFx.stream(level, player, NANITES[i]);
 		}
 		if (!closed || SuitParts.isShare(plate) || !(worn[0] instanceof MarkSuitPieceItem one)) return;
 		for (Item item : worn) if (!(item instanceof MarkSuitPieceItem other) || other.suit() != one.suit()) return;
@@ -454,7 +482,7 @@ public final class BodyAnim {
 		for (int i = 0; i < SIZE; i++) pose[i] = Mth.lerp(partial, anim.before[i], anim.now[i]);
 		float[] clamp = new float[4];
 		long time = player.level().getGameTime();
-		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / CLAMP, 0f, 1f);
+		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / (anim.worn != null && anim.worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) ? SPREAD : CLAMP), 0f, 1f);
 		float[] parts = new float[anim.parted.length];
 		for (int i = 0; i < parts.length; i++) parts[i] = Mth.clamp((time - anim.parted[i] + partial) / CLAMP, 0f, 1f);
 		return new Frame(pose, clamp, parts);

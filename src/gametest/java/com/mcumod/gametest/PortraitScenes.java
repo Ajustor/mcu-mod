@@ -51,7 +51,7 @@ class PortraitScenes extends HeroScenes {
 		boolean heroes = "heroes".equals(System.getenv("MCU_PART")); // without the suits of Stark
 		for (SuitDefinition suit : heroes ? List.<SuitDefinition>of() : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,
 				Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII,
-				Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER)) {
+				Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase2Suits.MARK_42, Phase2Suits.MARK_43, com.mcumod.phases.phase3.item.Phase3Suits.MARK_45, com.mcumod.phases.phase3.item.Phase3Suits.MARK_85, Phase2Suits.HULKBUSTER)) {
 			portrait("iron_man_" + suit.id(), HeroProfile.NONE.with(HeroProfile.IRON_MAN), suit, null, null);
 		}
 		portrait("captain_america", HeroProfile.NONE.with("soldier"), Costumes.CAPTAIN_AMERICA, Phase1Items.VIBRANIUM_SHIELD, null);
@@ -61,6 +61,8 @@ class PortraitScenes extends HeroScenes {
 		portrait("shield_agent", HeroProfile.NONE.with("agent"), Costumes.SHIELD_SUIT, Phase2Items.WIDOW_BITE, Phase2Items.GRAPPLE_GUN);
 		portrait("black_panther", HeroProfile.NONE.with("panther"), com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER, null, null);
 		portrait("spider_man", HeroProfile.NONE.with("spider"), com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN, null, null);
+		portrait("iron_spider", HeroProfile.NONE.with("spider"), com.mcumod.phases.phase3.item.Phase3Suits.IRON_SPIDER, null, null);
+		portrait("wasp", HeroProfile.NONE.with("ant_man"), com.mcumod.phases.phase3.item.Phase3Suits.WASP, null, null);
 		portrait("ant_man", HeroProfile.NONE.with("ant_man"), com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, null, null);
 		powers();
 	}
@@ -72,7 +74,7 @@ class PortraitScenes extends HeroScenes {
 	private void costumes() {
 		List<SuitDefinition> all = List.of(Costumes.CAPTAIN_AMERICA, Costumes.ASGARDIAN, Costumes.MYSTIC_ROBES, Costumes.SHIELD_SUIT,
 				com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER, com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN,
-				com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, Phase2Suits.CLOAK);
+				com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, com.mcumod.phases.phase3.item.Phase3Suits.IRON_SPIDER, com.mcumod.phases.phase3.item.Phase3Suits.WASP, Phase2Suits.CLOAK);
 		for (SuitDefinition suit : all) portrait(suit.id(), HeroProfile.NONE, suit, null, null);
 		cloaked = true;
 		for (SuitDefinition suit : all) if (suit != Phase2Suits.CLOAK) portrait("cloak_over_" + suit.id(), HeroProfile.NONE, suit, null, null);

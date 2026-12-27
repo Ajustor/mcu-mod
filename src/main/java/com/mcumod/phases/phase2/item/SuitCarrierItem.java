@@ -87,7 +87,7 @@ public class SuitCarrierItem extends Item {
 	public static boolean toggle(ServerPlayer player, ItemStack carrier) {
 		if (!(carrier.getItem() instanceof SuitCarrierItem item) || player.getCooldowns().isOnCooldown(carrier)) return false;
 		// Nanites take a moment to flow back: NanoSuit stores them at the end.
-		if (item.suit.equipMode() == SuitEquipMode.NANOTECH && !isLoaded(carrier) && NanoSuit.fold(player)) return true;
+		if (item.suit.equipMode() == SuitEquipMode.NANOTECH && !isLoaded(carrier) && NanoSuit.fold(player, item.suit)) return true;
 		return item.move(player, carrier);
 	}
 
@@ -113,7 +113,7 @@ public class SuitCarrierItem extends Item {
 			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return refuse(player, "message.mcu.carrier_busy");
 		}
 		boolean nano = suit.equipMode() == SuitEquipMode.NANOTECH;
-		if (nano ? !NanoSuit.fits(player) : UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
+		if (nano ? !NanoSuit.fits(player, suit) : UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
 		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
 		if (nano && ArcReactor.of(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
 		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();

@@ -19,6 +19,8 @@ public final class WallCrawl {
 	private static final double SPEED = 0.24;
 	/** The server sees the player a little late. */
 	private static final double LENIENT = 0.6;
+	/** A hand has to touch; the legs of the Iron Spider hold on from a little further. */
+	private static final double HAND = 0.08, LEG = 0.4;
 
 	/** What the player of this very game holds on to. Always {@link #NONE} on a dedicated server. */
 	public static int own = NONE;
@@ -39,6 +41,11 @@ public final class WallCrawl {
 		AABB body = player.getBoundingBox();
 		if (!player.level().noCollision(player, body.inflate(reach, -0.01, reach))) return WALL;
 		return player.level().noCollision(player, body.expandTowards(0, reach, 0)) ? NONE : CEILING;
+	}
+
+	/** How far from a surface this player can hold on to it. */
+	public static double reach(Player player) {
+		return IronSpider.legs(player) ? LEG : HAND;
 	}
 
 	/** Read by the game's own climbing, as for a ladder. */
@@ -74,14 +81,15 @@ public final class WallCrawl {
 			set(player, player.hasAttached(McuAttachments.WEB_LINE) ? HEAD_DOWN : NONE);
 			return;
 		}
-		boolean held = surface != NONE && able(player) && surface(player, LENIENT) != NONE;
+		if (surface != NONE && WebWings.glides(player)) player.stopFallFlying();
+		boolean held = surface != NONE && able(player) && surface(player, LENIENT + reach(player)) != NONE;
 		set(player, held ? Math.clamp(surface, WALL, CEILING) : NONE);
 	}
 
 	/** Every tick. */
 	static void update(ServerPlayer player) {
 		if (grip(player) == NONE || grip(player) == HEAD_DOWN && player.hasAttached(McuAttachments.WEB_LINE)) return;
-		if (!able(player) || surface(player, LENIENT) == NONE) {
+		if (!able(player) || surface(player, LENIENT + reach(player)) == NONE) {
 			set(player, NONE);
 			return;
 		}

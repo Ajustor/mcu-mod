@@ -19,6 +19,6 @@ public enum SuitEquipMode {
 	ORBITAL,
 	/** Pieces fly in / assemble on the wearer (Mark 42). */
 	MODULAR_ASSEMBLY,
-	/** Kept in a housing on the chest, flows out of the arc reactor over the body (Mark 50). */
+	/** Kept in a housing on the chest, flows out of the arc reactor over the body (Mark 50, Mark 85). */
 	NANOTECH
 }

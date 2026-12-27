@@ -79,6 +79,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			UltronFights.play(ctx);
 			return;
 		}
+		if ("mark85".equals(System.getenv("MCU_SHOWCASE"))) {
+			Mark85Scenes.play(ctx);
+			return;
+		}
 		if ("loki".equals(System.getenv("MCU_SHOWCASE"))) {
 			LokiFights.loki(ctx);
 			return;
@@ -207,13 +211,22 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 			if ("spider".equals(System.getenv("MCU_SHOWCASE"))) {
-				new Phase3Scenes(ctx, sp, ground).spider();
+				switch (System.getenv().getOrDefault("MCU_PART", "")) {
+					case "gadgets" -> new NewSuitScenes(ctx, sp, ground).gadgets();
+					case "iron" -> new NewSuitScenes(ctx, sp, ground).iron();
+					default -> new Phase3Scenes(ctx, sp, ground).spider();
+				}
 				return;
 			}			if ("ant".equals(System.getenv("MCU_SHOWCASE"))) {
-				new Phase3Scenes(ctx, sp, ground).ant();
+				if ("wasp".equals(System.getenv("MCU_PART"))) new NewSuitScenes(ctx, sp, ground).wasp();
+				else new Phase3Scenes(ctx, sp, ground).ant();
 				return;
 			}			if ("villagers".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase3Scenes(ctx, sp, ground).villagers();
+				return;
+			}
+			if ("mark45".equals(System.getenv("MCU_SHOWCASE"))) {
+				new NewSuitScenes(ctx, sp, ground).mark45();
 				return;
 			}
 			if (java.util.Set.of("walkin", "marks").contains(System.getenv().getOrDefault("MCU_SHOWCASE", ""))) {

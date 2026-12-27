@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "mcu:energy_condenser",
+  "base": "mcu:mark50_helmet",
+  "result": {
+    "id": "mcu:mark85_helmet"
+  },
+  "template": "mcu:vibranium_ingot"
+}

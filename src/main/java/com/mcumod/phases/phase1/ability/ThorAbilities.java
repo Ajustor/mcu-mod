@@ -11,6 +11,7 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
+import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.particles.ParticleTypes;
@@ -71,6 +72,7 @@ public final class ThorAbilities {
 	}
 
 	static void shock(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity target, float damage) {
+		if (Mark85Weapons.absorbs(target)) return;
 		float share = target instanceof Player ? might.players() : 1f;
 		Combat.burn(target, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage) * share);
 	}
@@ -82,6 +84,7 @@ public final class ThorAbilities {
 	/** A bolt from the sky: only visual, so it neither burns the scenery nor turns villagers into witches. */
 	private static void bolt(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, Vec3 at, float damage, Predicate<LivingEntity> spare) {
 		light(player, level, at);
+		Mark85Weapons.struck(level, at, 2.5);
 		List<LivingEntity> hit = Combat.inRadius(player, at, 2.5).stream().filter(spare.negate()).toList();
 		for (LivingEntity e : hit) shock(player, level, might, e, damage);
 		if (!hit.isEmpty()) chain(player, level, might, hit.getFirst(), damage * 0.5f, spare);
@@ -165,7 +168,9 @@ public final class ThorAbilities {
 			Vec3 end = Combat.lookEnd(player, STRIKE_RANGE);
 			List<LivingEntity> aimed = Combat.alongBeam(player, end, 0.6);
 			ThorWeaponItem.Might might = might(player);
-			bolt(player, level, might, aimed.isEmpty() ? end : aimed.getFirst().position(), might.bolt(), e -> false);
+			LivingEntity target = aimed.isEmpty() ? null : aimed.getFirst(), friend = Mark85Weapons.conductor(player, end);
+			if (friend != null && (target == null || friend.distanceToSqr(player) < target.distanceToSqr(player))) target = friend;
+			bolt(player, level, might, target == null ? end : target.position(), might.bolt(), e -> false);
 			return true;
 		}
 	}
