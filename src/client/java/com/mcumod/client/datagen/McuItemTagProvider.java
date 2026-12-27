@@ -42,6 +42,7 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("ant_man")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("space_suit")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("smart_glasses")).add(key(Items.GLASS_PANE));
+		builder(Phase1Items.repairTag("loki")).add(key(Items.GOLD_INGOT));
 		builder(Assistants.SMART_GLASSES).add(key(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET)));
 		builder(Phase1Items.repairTag("space_mask")).add(key(Items.IRON_INGOT));
 		builder(Phase1Items.repairTag("spider_man")).add(key(Items.STRING));

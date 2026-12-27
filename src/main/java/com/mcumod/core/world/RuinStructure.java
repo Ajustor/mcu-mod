@@ -40,7 +40,8 @@ public final class RuinStructure extends Structure {
 			settingsCodec(i),
 			Identifier.CODEC.fieldOf("feature").forGetter(s -> s.feature),
 			Codec.BOOL.optionalFieldOf("in_water", false).forGetter(s -> s.inWater),
-			ResourceKey.codec(Registries.STRUCTURE_SET).listOf().optionalFieldOf("apart_from", List.of()).forGetter(s -> s.apart)).apply(i, RuinStructure::new));
+			ResourceKey.codec(Registries.STRUCTURE_SET).listOf().optionalFieldOf("apart_from", List.of()).forGetter(s -> s.apart),
+			Codec.INT.optionalFieldOf("headroom", 0).forGetter(s -> s.headroom)).apply(i, RuinStructure::new));
 
 	private static final StructureType<RuinStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, McuMod.id("ruin"), () -> CODEC);
 	private static final StructurePieceType PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, McuMod.id("ruin"),
@@ -52,12 +53,15 @@ public final class RuinStructure extends Structure {
 	private final boolean inWater;
 	/** Others it leaves room to: the game itself only knows of one such set. */
 	private final List<ResourceKey<StructureSet>> apart;
+	/** Blocks there must be between the ground and the top of the world. */
+	private final int headroom;
 
-	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater, List<ResourceKey<StructureSet>> apart) {
+	private RuinStructure(StructureSettings settings, Identifier feature, boolean inWater, List<ResourceKey<StructureSet>> apart, int headroom) {
 		super(settings);
 		this.feature = feature;
 		this.inWater = inWater;
 		this.apart = apart;
+		this.headroom = headroom;
 	}
 
 	/** Forces class loading, thus registration. */
@@ -69,6 +73,7 @@ public final class RuinStructure extends Structure {
 		if (crowded(context)) return Optional.empty();
 		int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
 		int surface = height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
+		if (surface + headroom > context.heightAccessor().getMaxY()) return Optional.empty();
 		// The features refuse to stand on water: better no ruin at all than one that is announced and missing.
 		if (!inWater && surface > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG)) return Optional.empty();
 		BlockPos origin = new BlockPos(x, surface, z);

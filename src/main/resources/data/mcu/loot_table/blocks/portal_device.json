@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mcu:portal_device"
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mcu:tesseract"
+    }
+   ],
+   "condition": {
+    "type": "minecraft:match_block",
+    "blocks": "mcu:portal_device",
+    "state": {
+     "content": "tesseract"
+    }
+   }
+  }
+ ]
+}

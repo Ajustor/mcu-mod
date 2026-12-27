@@ -6,7 +6,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 /** Comes within range, stops to take aim for all to see, fires at where the target was a moment before, and moves on. */
-final class ShootGoal extends Goal {
+public final class ShootGoal extends Goal {
 
 	/** The aim is taken that long before the shot: whoever steps aside then is missed. */
 	private static final int LOCKED = 4;
@@ -18,7 +18,7 @@ final class ShootGoal extends Goal {
 	private Vec3 at;
 
 	/** @param pose what is shown while aiming */
-	ShootGoal(Trooper mob, int pose, int windUp, int rest, double speed, double range) {
+	public ShootGoal(Trooper mob, int pose, int windUp, int rest, double speed, double range) {
 		this.mob = mob;
 		this.pose = pose;
 		this.windUp = windUp;

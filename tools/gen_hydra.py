@@ -323,26 +323,29 @@ def transmitter():
 
 
 # ------------------------------------------------------------------------------------------------ what they leave
+def item(name, weight=1, low=None, high=None, damaged=False):
+    e = {"type": "minecraft:item", "name": name, "weight": weight}
+    if low is not None:
+        e["modifier"] = {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}
+    if damaged:
+        e["modifier"] = {"type": "minecraft:set_damage", "damage": {"type": "minecraft:uniform", "min": 0.15, "max": 0.6}}
+    return e
+
+
+def chest(name, treasures, filler, rolls):
+    dump(DATA / "loot_table" / "chests" / f"{name}.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": entries} for entries in treasures]
+         + [{"rolls": {"type": "minecraft:uniform", "min": rolls[0], "max": rolls[1]}, "entries": filler}]})
+
+
+def body(name, always, gun=None, chance=0.0):
+    pools = [{"rolls": 1, "entries": [e]} for e in always]
+    if gun:
+        pools.append({"rolls": 1, "entries": [item(gun, damaged=True)], "condition": {"type": "minecraft:all_of", "terms": [
+            {"type": "minecraft:killed_by_player"}, {"type": "minecraft:random_chance", "chance": chance}]}})
+    dump(DATA / "loot_table" / "entities" / f"{name}.json", {"type": "minecraft:entity", "pools": pools})
+
+
 def loot():
-    def item(name, weight=1, low=None, high=None, damaged=False):
-        e = {"type": "minecraft:item", "name": name, "weight": weight}
-        if low is not None:
-            e["modifier"] = {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}
-        if damaged:
-            e["modifier"] = {"type": "minecraft:set_damage", "damage": {"type": "minecraft:uniform", "min": 0.15, "max": 0.6}}
-        return e
-
-    def chest(name, treasures, filler, rolls):
-        dump(DATA / "loot_table" / "chests" / f"{name}.json", {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": entries} for entries in treasures]
-             + [{"rolls": {"type": "minecraft:uniform", "min": rolls[0], "max": rolls[1]}, "entries": filler}]})
-
-    def body(name, always, gun=None, chance=0.0):
-        pools = [{"rolls": 1, "entries": [e]} for e in always]
-        if gun:
-            pools.append({"rolls": 1, "entries": [item(gun, damaged=True)], "condition": {"type": "minecraft:all_of", "terms": [
-                {"type": "minecraft:killed_by_player"}, {"type": "minecraft:random_chance", "chance": chance}]}})
-        dump(DATA / "loot_table" / "entities" / f"{name}.json", {"type": "minecraft:entity", "pools": pools})
-
     ammunition = [item("mcu:tesseract_cell", 5, 1, 3), item("minecraft:iron_ingot", 6, 3, 8), item("minecraft:bread", 5, 2, 5), item("minecraft:redstone", 4, 4, 10),
                   item("minecraft:gunpowder", 3, 2, 6), item("mcu:raw_titanium", 3, 1, 4)]
     chest("shield_outpost", [[item("mcu:shield_pistol")]], [item("minecraft:bread", 6, 2, 6), item("minecraft:iron_ingot", 5, 2, 6), item("minecraft:torch", 4, 4, 12),

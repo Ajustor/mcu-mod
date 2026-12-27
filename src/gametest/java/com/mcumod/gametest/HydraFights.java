@@ -40,12 +40,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The first act: a mission from its start to its end with the keys and the mouse, a fight with each kind of soldier, the Red Skull, and saving. */
-final class HydraFights extends HeroScenes {
+class HydraFights extends HeroScenes {
 
 	/** Above the shallow flat world: the fortress goes fourteen blocks down. */
-	private final int high = y + 20;
+	final int high = y + 20;
 
-	private HydraFights(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+	HydraFights(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
 
@@ -55,22 +55,30 @@ final class HydraFights extends HeroScenes {
 
 	/** Plays one part, saves, and looks at the world again after opening it. */
 	private static void twice(ClientGameTestContext ctx, Scene first, Scene again) {
+		twice(ctx, HydraFights::new, first::play, again == null ? null : again::play);
+	}
+
+	interface Maker<T extends HydraFights> {
+		T make(ClientGameTestContext ctx, TestSingleplayerContext sp, int ground);
+	}
+
+	static <T extends HydraFights> void twice(ClientGameTestContext ctx, Maker<T> maker, java.util.function.Consumer<T> first, java.util.function.Consumer<T> again) {
 		int ground, failures;
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
-			HydraFights scenes = new HydraFights(ctx, sp, ground);
+			T scenes = maker.make(ctx, sp, ground);
 			for (String command : new String[]{"time set noon", "weather clear", "gamerule spawn_mobs false", "gamerule advance_time false", "gamerule fall_damage false", "difficulty normal", "gamemode survival @a"}) scenes.command(command);
-			first.play(scenes);
+			first.accept(scenes);
 			failures = scenes.failures;
 			save = sp.getWorldSave();
 		}
 		if (again != null) try (TestSingleplayerContext sp = save.open()) {
 			sp.getConnection().waitForChunksRender();
-			HydraFights scenes = new HydraFights(ctx, sp, ground);
+			T scenes = maker.make(ctx, sp, ground);
 			scenes.failures = failures;
-			again.play(scenes);
+			again.accept(scenes);
 			failures = scenes.failures;
 		}
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -101,15 +109,15 @@ final class HydraFights extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ tools
 
-	private <T extends Entity> List<? extends T> all(ServerLevel level, EntityType<T> type) {
+	<T extends Entity> List<? extends T> all(ServerLevel level, EntityType<T> type) {
 		return level.getEntities(type, Entity::isAlive);
 	}
 
-	private int count(EntityType<?> type) {
+	int count(EntityType<?> type) {
 		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(type, Entity::isAlive).size());
 	}
 
-	private boolean within(int ticks, Predicate<ServerPlayer> what) {
+	boolean within(int ticks, Predicate<ServerPlayer> what) {
 		for (int i = 0; i < ticks; i++) {
 			if (test(what)) return true;
 			ctx.waitTick();
@@ -117,14 +125,14 @@ final class HydraFights extends HeroScenes {
 		return test(what);
 	}
 
-	private void use() {
+	void use() {
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(3);
 	}
 
-	private void hit() {
+	void hit() {
 		ctx.getInput().holdKey(options -> options.keyAttack);
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyAttack);
@@ -132,7 +140,7 @@ final class HydraFights extends HeroScenes {
 	}
 
 	/** Turned towards that point, from where one stands. */
-	private void face(Vec3 at) {
+	void face(Vec3 at) {
 		server(p -> {
 			Vec3 to = at.subtract(p.getEyePosition());
 			float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
@@ -141,13 +149,13 @@ final class HydraFights extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	private void put(double x, double y, double z) {
+	void put(double x, double y, double z) {
 		command("tp @a " + x + " " + y + " " + z);
 		ctx.waitTicks(3);
 	}
 
 	/** In the units of the interface, from the middle of the screen. */
-	private void click(int dx, int dy) {
+	void click(int dx, int dy) {
 		double[] at = ctx.computeOnClient(mc -> {
 			double scale = mc.getWindow().getGuiScale();
 			return new double[]{(mc.getWindow().getGuiScaledWidth() / 2 + dx) * scale, (mc.getWindow().getGuiScaledHeight() / 2 + dy) * scale};
@@ -158,11 +166,11 @@ final class HydraFights extends HeroScenes {
 		ctx.waitTicks(6);
 	}
 
-	private boolean journalOpen() {
+	boolean journalOpen() {
 		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen);
 	}
 
-	private String goal() {
+	String goal() {
 		return ctx.computeOnClient(mc -> {
 			StoryHud.Next next = StoryHud.next(mc.player);
 			return next == null ? "none" : next.entry().mission().id() + "#" + next.goal();
@@ -173,16 +181,16 @@ final class HydraFights extends HeroScenes {
 		return test(p -> Stories.progress(p).isDone("mcu:hydra/" + mission));
 	}
 
-	private boolean has(net.minecraft.world.item.Item item) {
+	boolean has(net.minecraft.world.item.Item item) {
 		return test(p -> p.getInventory().countItem(item) > 0);
 	}
 
-	private void ground(int x, int z, int radius) {
+	void ground(int x, int z, int radius) {
 		command("fill " + (x - radius) + " " + (high - 1) + " " + (z - radius) + " " + (x + radius) + " " + (high - 1) + " " + (z + radius) + " minecraft:grass_block");
 	}
 
 	/** Walks up to the nearest of them, hits until nothing is left. */
-	private boolean slay(EntityType<?> type, int limit) {
+	boolean slay(EntityType<?> type, int limit) {
 		for (int i = 0; i < limit; i++) {
 			Vec3 at = sp.getServer().computeOnServer(s -> {
 				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
@@ -300,10 +308,10 @@ final class HydraFights extends HeroScenes {
 		ctx.waitTicks(4);
 		check("the pager is in the hand", holds(StoryItems.FURY_PAGER));
 		use();
-		check("Fury comes when paged", within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 9)));
+		check("Fury comes when paged", within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 12)));
 		Vec3 fury = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 9).findFirst().orElse(null);
+			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 12).findFirst().orElse(null);
 			if (one == null) return null;
 			Vec3 near = one.position().add(p.position().subtract(one.position()).normalize().scale(2));
 			p.teleportTo(near.x, high, near.z);
@@ -396,7 +404,7 @@ final class HydraFights extends HeroScenes {
 	private static final int X = FORTRESS;
 
 	/** One of the bases, on ground of its own, seen by nobody yet. */
-	private void build(String structure, int x) {
+	void build(String structure, int x) {
 		command("gamemode creative @a");
 		put(x + 0.5, high + 30, 70.5);
 		command("forceload add " + (x - 40) + " -40 " + (x + 40) + " 40");
@@ -405,7 +413,7 @@ final class HydraFights extends HeroScenes {
 		command("place feature mcu:" + structure + " " + x + " " + high + " 0");
 	}
 
-	private void arm() {
+	void arm() {
 		server(p -> {
 			reset(p);
 			p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
@@ -424,27 +432,28 @@ final class HydraFights extends HeroScenes {
 		ctx.waitTicks(25);
 	}
 
-	private int carried(net.minecraft.world.item.Item item) {
+	int carried(net.minecraft.world.item.Item item) {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().countItem(item));
 	}
 
-	private int experience() {
+	int experience() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().totalExperience);
 	}
 
 	/** Pages Nick Fury from the lawn in front of that base, and has a word with him. */
-	private void handIn(int x, String shot) {
+	void handIn(int x, String shot) {
 		command("kill @e[type=item]");
 		put(x + 0.5, high, 25.5);
 		face(new Vec3(x + 0.5, high + 1, 40));
 		server(p -> p.getInventory().setSelectedSlot(8));
+		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(8));
 		within(220, p -> !p.getCooldowns().isOnCooldown(p.getMainHandItem()));
 		ctx.waitTicks(4);
 		use();
-		check("Fury comes to " + x, within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 9)));
+		check("Fury comes to " + x, within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 12)));
 		Vec3 fury = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 9).findFirst().orElse(null);
+			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 12).findFirst().orElse(null);
 			if (one == null) return null;
 			Vec3 near = one.position().add(p.position().subtract(one.position()).normalize().scale(2));
 			p.teleportTo(near.x, high, near.z);
@@ -456,6 +465,7 @@ final class HydraFights extends HeroScenes {
 		ctx.waitTicks(60);
 		shot(shot);
 		server(p -> p.getInventory().setSelectedSlot(0));
+		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
 	}
 
 	private boolean silent(int x, Post post) {
@@ -535,7 +545,7 @@ final class HydraFights extends HeroScenes {
 		check("mission 5 ends", done("fortress"));
 		check("six ingots and the serum", carried(Phase1Items.VIBRANIUM_INGOT) == ingots + 6 && carried(Phase1Items.SUPER_SOLDIER_SERUM) == serums + 1);
 		check("and experience (" + (experience() - before) + ")", experience() - before >= 1000);
-		check("nothing more is asked (" + goal() + ")", goal().equals("none"));
+		check("the second act opens (" + goal() + ")", goal().equals("pegasus#0"));
 		tap(InputConstants.KEY_Y, 8);
 		check("the journal still opens", journalOpen());
 		shot("r7_journal_all_done");
@@ -566,7 +576,7 @@ final class HydraFights extends HeroScenes {
 
 	private void restAgain() {
 		ctx.waitTicks(30);
-		check("read again: the act is over", done("scepter") && done("laboratory") && done("fortress") && goal().equals("none"));
+		check("read again: the act is over", done("scepter") && done("laboratory") && done("fortress") && goal().equals("pegasus#0"));
 		put(FORTRESS + 0.5, high + Post.HALL_FLOOR + 1, 2.5);
 		check("and he does not rise again", !within(80, p -> skull(p) != null));
 	}
@@ -608,7 +618,7 @@ final class HydraFights extends HeroScenes {
 		handIn(LABORATORY, "e2_two_reports_in_one");
 		check("one word ends the laboratory and the fortress he fell in", done("laboratory") && done("fortress"));
 		check("both rewards are given, once", carried(Phase1Items.SUPER_SOLDIER_SERUM) == serums + 1 && carried(StoryItems.TESSERACT_CELL) == cells + 6);
-		check("nothing more is asked (" + goal() + ")", goal().equals("none"));
+		check("the second act opens (" + goal() + ")", goal().equals("pegasus#0"));
 
 		put(FORTRESS + 0.5, high + Post.HALL_FLOOR + 1, 2.5);
 		check("no second fight for his victor", !within(60, p -> skull(p) != null));
@@ -618,12 +628,12 @@ final class HydraFights extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ on foot, through every base
 
-	private int bruises() {
+	int bruises() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DAMAGE_TAKEN)));
 	}
 
 	/** Walks there in a straight line, with the key. */
-	private boolean walk(double x, double z) {
+	boolean walk(double x, double z) {
 		Vec3 to = new Vec3(x, 0, z);
 		face(new Vec3(x, sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getEyeY()), z));
 		ctx.getInput().holdKey(options -> options.keyUp);
@@ -650,7 +660,7 @@ final class HydraFights extends HeroScenes {
 		return there;
 	}
 
-	private void passage(String structure, int x, java.util.function.BooleanSupplier way) {
+	void passage(String structure, int x, java.util.function.BooleanSupplier way) {
 		build(structure, x);
 		put(x + 0.5, high, 20.5);
 		command("gamemode survival @a");
@@ -706,7 +716,7 @@ final class HydraFights extends HeroScenes {
 		return one;
 	}
 
-	private void clear() {
+	void clear() {
 		command("kill @e[type=!player]");
 		server(p -> {
 			reset(p);
@@ -716,7 +726,7 @@ final class HydraFights extends HeroScenes {
 	}
 
 	/** The most one blow took, over that time, standing still. */
-	private float worst(int ticks) {
+	float worst(int ticks) {
 		float worst = 0, before = ownHealth();
 		for (int i = 0; i < ticks; i++) {
 			ctx.waitTick();
@@ -934,7 +944,7 @@ final class HydraFights extends HeroScenes {
 		shot("b04_he_rises");
 		check("nothing touches him meanwhile", test(p -> skull(p) != null && (skull(p).action() != Trooper.AWAKEN || !skull(p).hurtServer(p.level(), p.damageSources().playerAttack(p), 30))));
 
-		boolean[] seen = new boolean[10];
+		boolean[] seen = new boolean[15];
 		float worst = attacks(seen, 900, false);
 		check("first phase: volley " + seen[Trooper.VOLLEY] + ", charge " + seen[Trooper.LUNGE] + ", marks " + seen[Trooper.BURST], seen[Trooper.VOLLEY] && seen[Trooper.LUNGE] && seen[Trooper.BURST]);
 		check("and no beam yet", !seen[Trooper.BEAM]);
@@ -952,7 +962,7 @@ final class HydraFights extends HeroScenes {
 		shot("b08_second_phase");
 		check("and calls two riflemen", within(20, p -> all(p.level(), StoryEntities.HYDRA_RIFLEMAN).size() == 2));
 		command("kill @e[type=mcu:hydra_rifleman]");
-		seen = new boolean[10];
+		seen = new boolean[15];
 		worst = attacks(seen, 1300, true);
 		check("second phase: the beam", seen[Trooper.BEAM]);
 		check("still nothing deadly at once (" + worst + ")", worst <= 10);

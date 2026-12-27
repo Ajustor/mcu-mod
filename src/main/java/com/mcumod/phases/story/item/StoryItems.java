@@ -11,11 +11,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** Items of the story. Ids are frozen. */
 public final class StoryItems {
@@ -28,11 +33,18 @@ public final class StoryItems {
 	public static final Item SKULL_PISTOL = gun("red_skull_pistol", 600, Rarity.EPIC, new EnergyWeaponItem.Shot(9, 1.6f, 2, 16, EnergyBolt.TESSERACT, SoundEvents.SHULKER_SHOOT, 1.2f));
 	public static final Item FURY_PAGER = register("fury_pager", PagerItem::new, ItemHints.hint(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), "fury_pager"));
 
+	/** Fast, and it comes back to the hand before it has left it. */
+	public static final Item LOKI_DAGGER = register("loki_dagger", LokiDaggerItem::new, ItemHints.hint(new Item.Properties().durability(500).repairable(Items.GOLD_INGOT).rarity(Rarity.EPIC)
+			.attributes(ItemAttributeModifiers.builder()
+					.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 5, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.build()), "loki_dagger"));
+
 	private StoryItems() {
 	}
 
 	public static List<Item> all() {
-		return List.of(FURY_PAGER, TESSERACT_CELL, HYDRA_RIFLE, HYDRA_CANNON, HYDRA_PISTOL, SKULL_PISTOL, SHIELD_PISTOL);
+		return List.of(FURY_PAGER, TESSERACT_CELL, HYDRA_RIFLE, HYDRA_CANNON, HYDRA_PISTOL, SKULL_PISTOL, SHIELD_PISTOL, LOKI_DAGGER);
 	}
 
 	private static Item gun(String name, int durability, Rarity rarity, EnergyWeaponItem.Shot shot) {

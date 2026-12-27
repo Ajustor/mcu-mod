@@ -3,20 +3,29 @@ package com.mcumod.phases.story.world;
 import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.invasion.InvasionBlocks;
+import com.mcumod.phases.invasion.Invasions;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
+import com.mcumod.phases.story.LogPayload;
+import com.mcumod.phases.story.entity.Loki;
+import com.mcumod.phases.story.entity.LokiDouble;
 import com.mcumod.phases.story.entity.RedSkull;
+import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.entity.Thrall;
 import com.mcumod.phases.story.entity.Trooper;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +38,6 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -38,12 +46,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TransmitterBlockEntity extends BlockEntity {
 
-	private static final int PERIOD = 20, DAYS = 24000 * 3, AGENTS_BACK = 6000;
+	private static final int PERIOD = 20, DAYS = 24000 * 3, AGENTS_BACK = 6000, AGAIN = 1200, OPENS = 60;
 	/** How far a visitor is noticed, and how far from the players the missing ones appear. */
-	private static final double SIGHT = 48, UNSEEN = 14, REACHED = 26;
+	private static final double UNSEEN = 14, REACHED = 26;
 
 	private final Set<UUID> known = new HashSet<>(), winners = new HashSet<>();
 	private long manned = Long.MIN_VALUE / 2;
+	/** When the machine of the tower starts, after Loki fell. 0 for not at all. */
+	private long opens;
 
 	public TransmitterBlockEntity(BlockPos pos, BlockState state) {
 		super(StoryBlocks.TRANSMITTER_ENTITY, pos, state);
@@ -67,13 +77,16 @@ public class TransmitterBlockEntity extends BlockEntity {
 
 	void tick() {
 		if (!(level instanceof ServerLevel here) || Math.floorMod(here.getGameTime() + worldPosition.asLong(), PERIOD) != 0) return;
-		Vec3 middle = Vec3.atCenterOf(worldPosition);
-		List<ServerPlayer> near = here.players().stream().filter(p -> Stories.takesPart(p) && p.position().distanceTo(middle) < SIGHT).toList();
+		if (opens > 0 && here.getGameTime() >= opens) {
+			opens = 0;
+			open(here);
+		}
+		List<ServerPlayer> near = here.players().stream().filter(p -> Stories.takesPart(p) && post().notices(origin(), p.position())).toList();
 		if (near.isEmpty() || !everythingLoaded(here)) return;
 		// From the middle of the place, wherever its transmitter is hidden.
 		Vec3 heart = Vec3.atCenterOf(origin());
-		for (ServerPlayer player : near) if (player.position().distanceTo(heart) < REACHED) Stories.reached(player, post().structure(), worldPosition);
-		if (!post().isHydra()) {
+		for (ServerPlayer player : near) if (Math.hypot(player.getX() - heart.x, player.getZ() - heart.z) < REACHED) Stories.reached(player, post().structure(), worldPosition);
+		if (!post().isHostile()) {
 			// Whoever comes finds somebody to talk to. Agents who fell are replaced, later.
 			boolean all = here.getGameTime() - manned > AGENTS_BACK;
 			man(here, near, all);
@@ -83,12 +96,15 @@ public class TransmitterBlockEntity extends BlockEntity {
 		}
 		if (here.getDifficulty() == Difficulty.PEACEFUL) return;
 		List<ServerPlayer> strangers = near.stream().filter(p -> !known.contains(p.getUUID())).toList();
-		boolean back = !silent() && here.getGameTime() - manned > DAYS;
+		// Those still to be freed come back sooner, for whoever has not freed enough of them.
+		boolean back = !silent() && here.getGameTime() - manned > DAYS || post() == Post.PEGASUS && here.getGameTime() - manned > AGAIN
+				&& near.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.USE, Thrall.FREED))) && people(here).isEmpty();
 		if (!strangers.isEmpty() || back) {
 			strangers.forEach(p -> known.add(p.getUUID()));
 			manned = here.getGameTime();
 			if (!strangers.isEmpty()) {
-				silent(false);
+				// Not while what Loki opened goes on: he would rise in the middle of it.
+				if (post() != Post.GLASS_TOWER || !Invasions.isActive(here)) silent(false);
 				restock(here);
 			}
 			man(here, near, true);
@@ -106,9 +122,13 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	private List<Trooper> people(ServerLevel here) {
+		return here.getEntitiesOfClass(Trooper.class, post().grounds(origin()), t -> t.isAlive() && worldPosition.equals(t.base()));
+	}
+
 	private void man(ServerLevel here, List<ServerPlayer> near, boolean all) {
 		BlockPos origin = origin();
-		List<Trooper> present = here.getEntitiesOfClass(Trooper.class, new AABB(origin).inflate(48), t -> t.isAlive() && worldPosition.equals(t.base()));
+		List<Trooper> present = people(here);
 		for (Post.Guard guard : Post.Guard.values()) {
 			if (!all && guard != Post.Guard.FURY) continue;
 			long left = present.stream().filter(t -> t.getType() == Garrison.type(guard)).count();
@@ -138,26 +158,94 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private void awaken(ServerLevel here, List<ServerPlayer> near) {
 		BlockPos origin = origin();
 		if (near.stream().noneMatch(p -> !p.isCreative() && !hasWon(p) && post().isInHall(origin, p.position()))) return;
-		if (!here.getEntitiesOfClass(RedSkull.class, new AABB(origin).inflate(48), RedSkull::isAlive).isEmpty()) return;
-		RedSkull skull = new RedSkull(StoryEntities.RED_SKULL, here);
-		BlockPos throne = origin().offset(Post.THRONE);
-		skull.snapTo(throne.getX() + 0.5, throne.getY(), throne.getZ() + 0.5, 0, 0);
-		skull.station(worldPosition, origin().offset(0, Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
-		here.addFreshEntity(skull);
-		skull.awaken();
-		Alerts.around(here, skull.position(), SIGHT, new Alert(Component.translatable("alert.mcu.red_skull"), Component.translatable("alert.mcu.red_skull.text"),
+		if (!here.getEntitiesOfClass(StoryBoss.class, post().grounds(origin), StoryBoss::isAlive).isEmpty()) return;
+		boolean tower = post() == Post.GLASS_TOWER;
+		// Not while the sky he opened is: he had his turn. An invasion elsewhere is no concern of his.
+		if (tower && (opens > 0 || silent() && Invasions.isActive(here))) return;
+		StoryBoss boss = tower ? new Loki(StoryEntities.LOKI, here) : new RedSkull(StoryEntities.RED_SKULL, here);
+		BlockPos waits = origin.offset(tower ? Post.WAITS : Post.THRONE);
+		boss.snapTo(waits.getX() + 0.5, waits.getY(), waits.getZ() + 0.5, 0, 0);
+		boss.station(worldPosition, origin.offset(0, tower ? Post.TERRACE : Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
+		here.addFreshEntity(boss);
+		boss.awaken();
+		String key = "alert.mcu." + master().getPath();
+		Alerts.around(here, boss.position(), 48, new Alert(Component.translatable(key), Component.translatable(key + ".text"),
 				Alert.HOSTILE, SoundEvents.RAID_HORN.value(), 100));
 	}
 
 	/** Beaten here, unless their story began again since: it would ask for a fight nobody offers. */
+	private Identifier master() {
+		return McuMod.id(post() == Post.GLASS_TOWER ? "loki" : "red_skull");
+	}
+
 	private boolean hasWon(ServerPlayer player) {
-		return winners.contains(player.getUUID()) && !Stories.stillAsks(player, Goal.deed(Goal.Kind.DEFEAT, McuMod.id("red_skull").toString()));
+		return winners.contains(player.getUUID()) && !Stories.stillAsks(player, Goal.deed(Goal.Kind.DEFEAT, master().toString()));
 	}
 
 	/** Its master fell to them: he will not rise again for them here. */
 	public void won(List<ServerPlayer> players) {
 		players.forEach(p -> winners.add(p.getUUID()));
+		// The last thing Loki does; not for those who closed the portal long ago.
+		if (post() == Post.GLASS_TOWER) {
+			silent(true);
+			if (players.stream().anyMatch(TransmitterBlockEntity::needsPortal)) opens = level.getGameTime() + OPENS;
+		}
 		setChanged();
+	}
+
+	// ------------------------------------------------------------------------------------------------ the log of Pegasus
+
+	void read(ServerPlayer player) {
+		ServerLevel here = player.level();
+		boolean first = Stories.stillAsks(player, Goal.deed(Goal.Kind.USE, post().structure()));
+		Stories.used(player, post().structure());
+		ServerPlayNetworking.send(player, new LogPayload(post().getSerializedName()));
+		here.playSound(null, worldPosition, SoundEvents.UI_STONECUTTER_SELECT_RECIPE, SoundSource.BLOCKS, 1f, 1.4f);
+		silent(true);
+		if (!first) return;
+		// He had been waiting for somebody to read it.
+		Vec3 at = Garrison.spot(here, Vec3.atBottomCenterOf(worldPosition.offset(0, 0, 5)), 0, 2.5, 30);
+		if (at != null) LokiDouble.visit(here, at, player);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the console of the tower
+
+	/** Whether the invasion still has something for them to do. */
+	private static boolean needsPortal(ServerPlayer player) {
+		return Stories.needs(player, Goal.deed(Goal.Kind.USE, "mcu:portal_device")) || Stories.needs(player, Goal.deed(Goal.Kind.DEFEAT, "mcu:leviathan"))
+				|| Stories.needs(player, Goal.deed(Goal.Kind.DEFEAT, "#mcu:chitauri"));
+	}
+
+	/** @return false when there was one */
+	private boolean placeDevice(ServerLevel here) {
+		BlockPos device = origin().offset(Post.DEVICE);
+		return !here.getBlockState(device).is(InvasionBlocks.PORTAL_DEVICE) && here.setBlock(device, InvasionBlocks.PORTAL_DEVICE.defaultBlockState(), 3);
+	}
+
+	private boolean open(ServerLevel here) {
+		placeDevice(here);
+		if (Invasions.start(here, origin().offset(Post.DEVICE))) {
+			silent(true);
+			return true;
+		}
+		for (ServerPlayer player : here.players()) {
+			if (post().notices(origin(), player.position())) player.sendOverlayMessage(Component.translatable("message.mcu.portal_refused"));
+		}
+		return false;
+	}
+
+	/** An invasion that was lost or left can be taken up again, by whoever beat Loki. */
+	void start(ServerPlayer player) {
+		ServerLevel here = player.level();
+		boolean beaten = winners.contains(player.getUUID()) || !Stories.stillAsks(player, Goal.deed(Goal.Kind.DEFEAT, master().toString()));
+		String answer = Invasions.isActive(here) || opens > 0 ? "message.mcu.portal_open" : !beaten ? "message.mcu.portal_locked"
+				: !needsPortal(player) ? spare(player) ? "message.mcu.portal_spare" : "message.mcu.portal_over" : open(here) ? "message.mcu.portal_again" : null;
+		if (answer != null) player.sendOverlayMessage(Component.translatable(answer));
+	}
+
+	/** Somebody took the machine away: whoever closed the portal may have one all the same, once. */
+	private boolean spare(ServerPlayer player) {
+		return !player.level().getBlockState(origin().offset(Post.DEVICE)).is(InvasionBlocks.PORTAL_DEVICE) && Stories.giveOnce(player, "mcu:portal_device") && placeDevice(player.level());
 	}
 
 	void silence(ServerPlayer player) {

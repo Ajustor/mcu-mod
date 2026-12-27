@@ -131,6 +131,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> SPECTACLED = AttachmentRegistry.create(McuMod.id("spectacled"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/** Wears Loki's helmet in the hero equipment, and nothing over it. Synced to everyone, who must see it. Never saved. */
+	public static final AttachmentType<Boolean> HORNED = AttachmentRegistry.create(McuMod.id("horned"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	/** What was added to the arc reactor in the chest. Survives death, like the reactor itself. */
 	public static final AttachmentType<ReactorCells> REACTOR_CELLS = AttachmentRegistry.create(McuMod.id("reactor_cells"),
 			b -> b.persistent(ReactorCells.CODEC).copyOnDeath().syncWith(ReactorCells.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));

@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 
 /** HYDRA, S.H.I.E.L.D. and their leaders: one body, the parts each of them wears, and a pose for everything they are about to do. */
@@ -36,7 +37,8 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	/** What each wears besides their clothes. */
 	private enum Look {
 		HYDRA_RIFLEMAN(true, false, false, true, false), HYDRA_HEAVY(true, false, false, true, true), HYDRA_OFFICER(false, true, true, false, false),
-		RED_SKULL(false, true, false, false, false), SHIELD_AGENT(false, false, false, false, false), NICK_FURY(false, true, false, false, false);
+		RED_SKULL(false, true, false, false, false), SHIELD_AGENT(false, false, false, false, false), NICK_FURY(false, true, false, false, false),
+		ENTHRALLED_AGENT(false, false, false, false, false), LOKI(true, true, false, false, false);
 
 		final boolean helmet, coat, cap, pack, heavy;
 
@@ -59,7 +61,8 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	}
 
 	public static final class Model extends HumanoidModel<State> {
-		private final ModelPart coat, cap, pack, tanks;
+		private final ModelPart coat, cap, pack, tanks, cape;
+		private final ModelPart[] horns;
 		private final ModelPart[] pads;
 		private final Look look;
 
@@ -70,6 +73,8 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			cap = head.getChild("cap");
 			pack = body.getChild("pack");
 			tanks = body.getChild("tanks");
+			cape = body.getChild("cape");
+			horns = new ModelPart[]{head.getChild("right_horn"), head.getChild("left_horn")};
 			pads = new ModelPart[]{rightArm.getChild("pad"), leftArm.getChild("pad")};
 		}
 
@@ -83,6 +88,15 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			cap.addOrReplaceChild("visor", CubeListBuilder.create().texOffs(64, 28).addBox(-4, 0, -3, 8, 1, 3), PartPose.offsetAndRotation(0, -7.4f, -4.2f, 0.25f, 0, 0));
 			root.getChild("right_arm").addOrReplaceChild("pad", CubeListBuilder.create().texOffs(92, 34).addBox(-3.6f, -2.8f, -2.5f, 5, 4, 5, new CubeDeformation(0.2f)), PartPose.ZERO);
 			root.getChild("left_arm").addOrReplaceChild("pad", CubeListBuilder.create().texOffs(92, 34).mirror().addBox(-1.4f, -2.8f, -2.5f, 5, 4, 5, new CubeDeformation(0.2f)), PartPose.ZERO);
+			body.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(0, 32).addBox(-5, 0, 0, 10, 18, 1), PartPose.offset(0, 0.2f, 2.6f));
+			for (int side = -1; side <= 1; side += 2) {
+				// Forward from the temples, then up, then back.
+				PartDefinition root1 = head.addOrReplaceChild(side < 0 ? "right_horn" : "left_horn", CubeListBuilder.create().texOffs(32, 32).addBox(-1, -4, -1, 2, 4, 2),
+						PartPose.offsetAndRotation(side * 2.4f, -7.2f, -4, 0.75f, 0, side * 0.12f));
+				PartDefinition middle = root1.addOrReplaceChild("middle", CubeListBuilder.create().texOffs(40, 32).addBox(-1, -5, -1, 2, 5, 2, new CubeDeformation(-0.15f)),
+						PartPose.offsetAndRotation(0, -3.6f, 0, -0.65f, 0, side * 0.08f));
+				middle.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(48, 32).addBox(-0.5f, -5, -0.5f, 1, 5, 1), PartPose.offsetAndRotation(0, -4.6f, 0, -0.7f, 0, 0));
+			}
 			return LayerDefinition.create(mesh, 128, 64);
 		}
 
@@ -94,6 +108,12 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			cap.visible = look.cap;
 			pack.visible = look.pack;
 			tanks.visible = look.heavy;
+			cape.visible = look == Look.LOKI;
+			for (ModelPart horn : horns) horn.visible = look == Look.LOKI;
+			// Reflections do everything with the other hand.
+			boolean mirrored = state.mainArm == HumanoidArm.LEFT;
+			ModelPart main = mirrored ? leftArm : rightArm, other = mirrored ? rightArm : leftArm;
+			float side = mirrored ? -1 : 1;
 			for (ModelPart pad : pads) pad.visible = look.heavy;
 			float t = state.time, in = Mth.clamp(t / 5f, 0f, 1f), breath = Mth.sin(state.ageInTicks * 0.08f) * 0.03f;
 			switch (state.action) {
@@ -110,14 +130,14 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 				}
 				case Trooper.WIND_UP -> {
 					float low = Mth.clamp(t / 12f, 0f, 1f);
-					rightArm.xRot = Mth.lerp(low, rightArm.xRot, 1.1f);
-					rightArm.zRot = 0.5f * low;
-					leftArm.xRot = Mth.lerp(low, leftArm.xRot, -0.9f);
+					main.xRot = Mth.lerp(low, main.xRot, 1.1f);
+					main.zRot = 0.5f * low * side;
+					other.xRot = Mth.lerp(low, other.xRot, -0.9f);
 					lean(0.45f * low, 1.6f * low);
 				}
 				case Trooper.LUNGE -> {
-					rightArm.xRot = -1.7f;
-					leftArm.xRot = 0.9f;
+					main.xRot = -1.7f;
+					other.xRot = 0.9f;
 					lean(0.55f, 1.2f);
 				}
 				case Trooper.BURST -> {
@@ -126,7 +146,34 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 					rightArm.xRot = Mth.lerp(in, rightArm.xRot, 0.3f);
 					head.xRot = Mth.lerp(in, head.xRot, 0.15f);
 				}
-				case Trooper.AWAKEN -> {
+				case Trooper.THROW -> {
+					// The free hand goes back over the shoulder, and the three blades with it.
+					float up = Mth.clamp(t / 10f, 0f, 1f);
+					other.xRot = Mth.lerp(up, other.xRot, -2.7f);
+					other.zRot = 0.35f * up * side;
+					main.xRot = Mth.lerp(up, main.xRot, 0.35f);
+				}
+				case Trooper.SWAY -> {
+					float up = Mth.clamp(t / 12f, 0f, 1f);
+					main.xRot = Mth.lerp(up, main.xRot, -2.95f);
+					main.zRot = Mth.sin(t * 0.9f) * 0.05f;
+					other.xRot = Mth.lerp(up, other.xRot, -1.2f);
+					other.yRot = 0.4f * side * up;
+				}
+				case Trooper.STAGGER -> {
+					main.xRot = Mth.lerp(in, main.xRot, 0.2f);
+					other.xRot = Mth.lerp(in, other.xRot, -2.1f);
+					other.yRot = 0.7f * side * in;
+					head.xRot = 0.55f * in;
+					lean(0.4f * in, 1.4f * in);
+				}
+				case Trooper.DAZED -> {
+					rightArm.xRot = leftArm.xRot = -0.5f * in;
+					head.xRot = 0.75f * in;
+					head.zRot = Mth.sin(t * 0.25f) * 0.12f;
+					lean(0.5f * in, 1.8f * in);
+				}
+				case Trooper.AWAKEN, Trooper.SPLIT -> {
 					float up = Mth.clamp(t / 20f, 0f, 1f);
 					rightArm.xRot = leftArm.xRot = -0.35f * up;
 					rightArm.zRot = 1.2f * up + breath * 4;
@@ -144,6 +191,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			}
 			float stride = Math.min(1f, state.walkAnimationSpeed);
 			coat.xRot = stride * 0.32f + breath - body.xRot * 0.6f;
+			cape.xRot = 0.08f + stride * 0.75f + breath - body.xRot * 0.4f;
 			if (coat.visible) {
 				rightLeg.xRot *= 0.75f;
 				leftLeg.xRot *= 0.75f;
@@ -183,13 +231,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 
 	private final Look look;
 
-	private TrooperRenderer(EntityRendererProvider.Context context, Look look) {
-		super(context, new Model(context.bakeLayer(LAYER), look), look.heavy ? 0.6f : 0.5f);
+	private TrooperRenderer(EntityRendererProvider.Context context, Look look, float shadow) {
+		super(context, new Model(context.bakeLayer(LAYER), look), shadow);
 		this.look = look;
 	}
 
 	private static void register(EntityType<? extends Trooper> type, Look look) {
-		EntityRendererRegistry.register(type, context -> new TrooperRenderer(context, look));
+		EntityRendererRegistry.register(type, context -> new TrooperRenderer(context, look, look.heavy ? 0.6f : 0.5f));
 	}
 
 	public static void register() {
@@ -200,6 +248,10 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.RED_SKULL, Look.RED_SKULL);
 		register(StoryEntities.SHIELD_AGENT, Look.SHIELD_AGENT);
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
+		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
+		register(StoryEntities.LOKI, Look.LOKI);
+		// No shadow: that is how one knows.
+		EntityRendererRegistry.register(StoryEntities.LOKI_DOUBLE, context -> new TrooperRenderer(context, Look.LOKI, 0f));
 		// All light, no body.
 		EntityRendererRegistry.register(StoryEntities.ENERGY_BOLT, NoopRenderer::new);
 		EnergyBolt.trail = (bolt, from) -> {

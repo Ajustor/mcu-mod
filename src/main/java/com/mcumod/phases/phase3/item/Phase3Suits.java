@@ -58,7 +58,10 @@ public final class Phase3Suits {
 	/** Dark glasses that show things, and through which one is heard. */
 	public static final SuitDefinition SMART_GLASSES = new SuitDefinition("smart_glasses", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES);
+	/** Gold and horns. Whoever wears it, on the head or in the hero equipment, leaves a double behind: {@link com.mcumod.phases.story.item.Illusion}. */
+	public static final SuitDefinition LOKI = new SuitDefinition("loki", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
+
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI);
 
 	private Phase3Suits() {
 	}

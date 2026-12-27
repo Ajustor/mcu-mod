@@ -1,6 +1,7 @@
 #!/bin/bash
 # Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
-# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|bifrost|asgard|snap|ship|space|void|story]
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|bifrost|asgard|snap|ship|space|void|story|invasion|loki]
+# DUO_LIMIT: seconds each player gets, 200 by default (loki needs 500).
 # Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
 cd "$(dirname "$0")/../.." || exit 1
 R=build/run/duo
@@ -9,6 +10,11 @@ export MCU_DUO_STORY="${2:-portals}"
 export MCU_DUO_DIR="$ROOT/$R/signals"
 rm -rf "$R"; mkdir -p "$R"/{server,signals,tony,steve}
 echo eula=true > "$R/server/eula.txt"
+if [ "$MCU_DUO_STORY" = invasion ]; then # an act of its own, that asks for the portal to be shut
+	P="$R/server/world/datapacks/duo"; mkdir -p "$P/data/duo/mcu/act"
+	echo '{"pack":{"description":"duo","min_format":121,"max_format":9999}}' > "$P/pack.mcmeta"
+	echo '{"order":99,"missions":[{"id":"shut","goals":[{"kind":"use","target":"mcu:portal_device"},{"kind":"defeat","target":"#mcu:chitauri","count":99}],"rewards":[],"experience":0}]}' > "$P/data/duo/mcu/act/duo.json"
+fi
 # Offline accounts and no whitelist: only this computer can reach it.
 cat > "$R/server/server.properties" <<'P'
 server-ip=127.0.0.1
@@ -31,12 +37,12 @@ done
 
 python -I tools/duo/delay.py 25598 25599 "${1:-0.075}" & RELAY=$!
 trap 'touch "$R/stop"; kill $RELAY 2>/dev/null' EXIT
-( until [ -f "$R/stop" ]; do sleep 1; done; echo stop; sleep 20 ) | timeout 280 ./gradlew runDuoServer --console=plain > "$R/server.log" 2>&1 & SERVER=$!
+( until [ -f "$R/stop" ]; do sleep 1; done; echo stop; sleep 20 ) | timeout $((${DUO_LIMIT:-200} + 80)) ./gradlew runDuoServer --console=plain > "$R/server.log" 2>&1 & SERVER=$!
 for _ in $(seq 90); do grep -q "Done (" "$R/server.log" && break; sleep 1; done
 grep -q "Done (" "$R/server.log" || { echo "the server did not start"; tail -20 "$R/server.log"; exit 1; }
 
-MCU_DUO_ADDRESS=127.0.0.1:25599 timeout 200 ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
-MCU_DUO_ADDRESS=127.0.0.1:25598 timeout 200 ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
+MCU_DUO_ADDRESS=127.0.0.1:25599 timeout ${DUO_LIMIT:-200} ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
+MCU_DUO_ADDRESS=127.0.0.1:25598 timeout ${DUO_LIMIT:-200} ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
 wait $TONY; T=$?
 wait $STEVE; U=$?
 touch "$R/stop"; wait $SERVER

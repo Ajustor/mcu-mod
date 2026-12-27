@@ -36,6 +36,9 @@ import com.mcumod.phases.phase3.block.Phase3Blocks;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.invasion.InvasionBlocks;
+import com.mcumod.phases.invasion.InvasionItems;
+import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.StoryBlocks;
 import com.mcumod.phases.story.world.TransmitterBlock;
@@ -80,6 +83,9 @@ public class McuModelProvider extends FabricModelProvider {
 		// tools/gen_hydra.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StoryBlocks.TRANSMITTER).with(PropertyDispatch.initial(TransmitterBlock.POST, TransmitterBlock.SILENT)
 				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post.isHydra() ? "hydra" : "shield"))))));
+		// tools/gen_invasion.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
+				.generate((content, active) -> BlockModelGenerators.plainVariant(McuMod.id("block/portal_device_" + (content == PortalDeviceBlock.Content.EMPTY ? "empty" : active ? "active" : "ready"))))));
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {
@@ -117,9 +123,14 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(Phase1Items.MJOLNIR, ItemModelUtils.plainModel(McuMod.id("item/mjolnir")));
 		items.itemModelOutput.accept(Phase3Items.STORMBREAKER, ItemModelUtils.plainModel(McuMod.id("item/stormbreaker"))); // tools/gen_asgard_assets.py
 		// tools/gen_hydra.py
-		for (Item gun : List.of(StoryItems.HYDRA_RIFLE, StoryItems.HYDRA_CANNON, StoryItems.HYDRA_PISTOL, StoryItems.SHIELD_PISTOL, StoryItems.SKULL_PISTOL)) items.itemModelOutput.accept(gun,
+		for (Item gun : List.of(StoryItems.HYDRA_RIFLE, StoryItems.HYDRA_CANNON, StoryItems.HYDRA_PISTOL, StoryItems.SHIELD_PISTOL, StoryItems.SKULL_PISTOL, StoryItems.LOKI_DAGGER)) items.itemModelOutput.accept(gun,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(gun).getPath())));
 		for (Item flat : List.of(StoryItems.TESSERACT_CELL, StoryItems.FURY_PAGER)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		// tools/gen_invasion.py
+		for (Item solid : List.of(InvasionItems.CHITAURI_RIFLE, InvasionItems.CHITAURI_LANCE, InvasionItems.LEVIATHAN_TROPHY)) items.itemModelOutput.accept(solid,
+				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(solid).getPath())));
+		items.generateFlatItem(InvasionItems.CHITAURI_METAL, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(InvasionBlocks.PORTAL_DEVICE_ITEM, ItemModelUtils.plainModel(McuMod.id("block/portal_device_empty")));
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}

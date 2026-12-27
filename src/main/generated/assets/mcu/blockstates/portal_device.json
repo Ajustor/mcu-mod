@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "active=false,content=empty": {
+      "model": "mcu:block/portal_device_empty"
+    },
+    "active=false,content=fallen": {
+      "model": "mcu:block/portal_device_ready"
+    },
+    "active=false,content=lent": {
+      "model": "mcu:block/portal_device_ready"
+    },
+    "active=false,content=tesseract": {
+      "model": "mcu:block/portal_device_ready"
+    },
+    "active=true,content=empty": {
+      "model": "mcu:block/portal_device_empty"
+    },
+    "active=true,content=fallen": {
+      "model": "mcu:block/portal_device_active"
+    },
+    "active=true,content=lent": {
+      "model": "mcu:block/portal_device_active"
+    },
+    "active=true,content=tesseract": {
+      "model": "mcu:block/portal_device_active"
+    }
+  }
+}

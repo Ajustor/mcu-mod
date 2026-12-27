@@ -8,7 +8,8 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.3 | Affichage du casque, lunettes connectées, batterie du réacteur et ses améliorations (faite, [plan](2026-12-26-jarvis.md)) |
 | 1.4 | JARVIS : voix, ordres, plusieurs IA, réglages (faite, même plan) |
 | 1.5 | Histoire, acte 1 : missions et journal, Nick Fury, bases HYDRA, agents et chef d'HYDRA (faite) |
-| 1.6 | Acte 2 : Loki et les Chitauris ; premier événement, l'invasion de New York |
+| 1.6 | Acte 2 : Loki et les Chitauris ; premier événement, l'invasion de New York (faite, [plan](2026-12-27-acte-2.md)) |
+| 1.6.1 | Une seule Pierre de l'Infini de chaque par monde ([plan](2026-12-27-pierres-uniques.md)) |
 | 1.7 | Acte 3 : drones hostiles et Ultron ; Wakanda, région sur Terre |
 | 1.8 | Acte 4 : Dormammu et la Dimension Noire, Hela à Asgard |
 | 1.9 | Acte 5 : Outriders et Thanos sur Titan (cadran solaire, 0, 0) |

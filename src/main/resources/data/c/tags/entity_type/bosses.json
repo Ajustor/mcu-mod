@@ -1,5 +1,7 @@
 {
   "values": [
-    "mcu:red_skull"
+    "mcu:red_skull",
+    "mcu:leviathan",
+    "mcu:loki"
   ]
 }

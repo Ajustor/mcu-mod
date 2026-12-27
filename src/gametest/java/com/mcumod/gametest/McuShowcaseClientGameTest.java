@@ -63,6 +63,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			HydraFights.story(ctx);
 			return;
 		}
+		if ("invasion".equals(System.getenv("MCU_SHOWCASE"))) {
+			InvasionScenes.play(ctx);
+			return;
+		}
+		if ("loki".equals(System.getenv("MCU_SHOWCASE"))) {
+			LokiFights.loki(ctx);
+			return;
+		}
 		if ("hydra".equals(System.getenv("MCU_SHOWCASE"))) {
 			HydraFights.hydra(ctx);
 			return;

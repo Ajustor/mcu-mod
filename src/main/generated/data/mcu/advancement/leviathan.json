@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:loki_scepter",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:leviathan_trophy"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.leviathan.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:leviathan_trophy"
+    },
+    "title": {
+      "translate": "advancements.mcu.leviathan.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

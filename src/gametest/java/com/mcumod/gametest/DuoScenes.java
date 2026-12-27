@@ -84,6 +84,8 @@ final class DuoScenes {
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
 		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
+		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
+		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -1655,6 +1657,123 @@ final class DuoScenes {
 		check("a fall " + steve + " blocks from Steve: " + has + " to their name, " + should + " expected", has == should);
 	}
 
+	/** Stage, wave, still to come, there, bodies in the world, size of the wave: as the server has them. */
+	private String[] invade(String what) {
+		String name = "invade" + asked++;
+		server("invade " + name + " " + what);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	private boolean invaded(int ticks, java.util.function.Predicate<String[]> what) {
+		for (int i = 0; i < ticks; i += 30) { // more often, and the server throws one out
+			if (what.test(invade("tell"))) return true;
+			pause(30);
+		}
+		return false;
+	}
+
+	private void barSays(String what, String text) {
+		boolean says = until(100, () -> bossBar().contains(text));
+		check(what + ": " + bossBar(), says);
+	}
+
+	private int asked;
+
+	private boolean hole() {
+		return ctx.computeOnClient(mc -> mc.level.hasAttached(com.mcumod.phases.invasion.InvasionModule.SKY_HOLE));
+	}
+
+	private boolean alerted() {
+		return ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null);
+	}
+
+	/** The invasion of New York on a dedicated server. tools/duo/run.sh gives it an act that asks for the end of it. */
+	private void invasion() {
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "gamemode creative @a", "kill @e[type=!minecraft:player]"}) server(rule);
+			server("fill -4 -31 -4 4 -31 4 minecraft:light_gray_concrete");
+			server("setblock 0 -30 0 mcu:portal_device");
+			place(TONY, "minecraft:overworld", "3.5 -30 3.5 135 -30");
+			place(STEVE, "minecraft:overworld", "50.5 -40 50.5 135 -35");
+			server("fill 44 -41 44 56 -41 56 minecraft:grass_block");
+			pause(60);
+		}
+		meet("placed");
+		if (host) check("it starts", invade("start")[0].equals("NOTICE"));
+		meet("started");
+		check("the alert is on this screen", until(60, this::alerted));
+		barSays("and the bar", "portal is opening");
+		check("the hole is known here before it opens", until(60, this::hole));
+		meet("warned");
+		if (host) check("the first wave", invaded(900, s -> s[0].equals("WAVES")));
+		meet("open");
+		pause(30);
+		barSays("the bar counts the waves", "wave 1 of 4");
+		check("Chitauri on this screen", until(200, () -> ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.invasion.entity.Chitauri) return true;
+			return false;
+		})));
+		if (host) place(TONY, "minecraft:overworld", "40.5 -30 40.5 135 -52");
+		pause(10);
+		shot("a_portal");
+		meet("seen");
+		if (host) {
+			place(TONY, "minecraft:overworld", "3.5 -30 3.5 135 0");
+			server("effect give @a minecraft:resistance infinite 4 true");
+			for (int wave = 2; wave <= 4; wave++) {
+				int number = wave;
+				check("then wave " + wave, invaded(2400, s -> {
+					if (Integer.parseInt(s[1]) < number && s[2].equals("0")) invade("slay");
+					return Integer.parseInt(s[1]) >= number;
+				}));
+			}
+			check("the scepter waits for the last of them", invade("close")[0].equals("WAVES"));
+			check("all through", invaded(1200, s -> s[2].equals("0")));
+		}
+		meet("last");
+		barSays("the bar says it can be closed", "can be closed");
+		if (!host) {
+			// Gone and back in the middle of it.
+			leave();
+			connect();
+			check("back, the hole is still there", until(100, this::hole));
+			barSays("and the bar", "can be closed");
+			shot("b_back");
+		}
+		meet("ready");
+		int before = deed("use:mcu:portal_device");
+		meet("counted");
+		if (host) check("closed by Tony", invade("close")[0].equals("CLOSING"));
+		meet("closed");
+		check("the end counts here (" + before + " then " + deed("use:mcu:portal_device") + ")", until(60, () -> deed("use:mcu:portal_device") == before + 1));
+		check("no bar left", until(60, () -> bossBar().equals("0 bars")));
+		check("no hole left", until(200, () -> !hole()));
+		pause(200);
+		check("no Chitauri left on this screen", ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (com.mcumod.phases.invasion.entity.Invader.isOne(e)) return false;
+			return true;
+		}));
+		if (host) check("nor on the server", invade("tell")[4].equals("0"));
+		meet("over");
+
+		// Both leave, on their two feet: it ends without them.
+		if (host) {
+			check("again", invade("start")[0].equals("NOTICE") && invaded(900, s -> s[0].equals("WAVES") && Integer.parseInt(s[3]) > 2));
+			place(TONY, "minecraft:overworld", "900.5 -30 3.5 135 0");
+			place(STEVE, "minecraft:overworld", "900.5 -30 9.5 135 0");
+			pause(40);
+			server("tick sprint 2600t");
+			check("over with nobody there", invaded(1200, s -> s[0].equals("none")));
+			place(TONY, "minecraft:overworld", "3.5 -30 3.5 135 0");
+			pause(100);
+			String[] left = invade("tell");
+			check("and nobody left behind: " + String.join(" ", left), left[4].equals("0"));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
 	private void mission() {
 		String fall = "defeat:mcu:red_skull";
 		if (host) {
@@ -1777,6 +1896,163 @@ final class DuoScenes {
 		pause(80);
 		if (host) check("and he stays down while his victors are there", base("boss_none", f, high)[3].equals("0"));
 		shot("e_victors");
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The second act, for one who is there and one who has not begun the first. */
+	/** The invasion that goes on, up to when the scepter can end it. */
+	private void throughTheWaves() {
+		check("the machine starts", invaded(200, s -> !s[0].equals("none")));
+		check("all the waves are through", invaded(6000, s -> {
+			if (Integer.parseInt(s[1]) < 4 && s[2].equals("0")) invade("slay");
+			return s[0].equals("HOLD") || s[1].equals("4") && s[2].equals("0");
+		}));
+	}
+
+	private void loki() {
+		int x = 200, high = -40, t = 400, top = high + com.mcumod.phases.story.world.Post.TERRACE;
+		String freed = "use:mcu:freed_agent", fall = "defeat:mcu:loki";
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "kill @e[type=minecraft:slime]",
+					"item replace entity @a weapon.mainhand with minecraft:netherite_sword", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			for (String mission : new String[]{"contact", "signal", "scepter", "laboratory", "fortress"}) server("execute as Tony run mcu story skip mcu:hydra/" + mission);
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			server("gamemode spectator Tony");
+			place(TONY, "minecraft:overworld", x + ".5 -20 40.5 180 30");
+			pause(100);
+			server("fill " + (x - 20) + " -41 -20 " + (x + 20) + " -41 30 minecraft:grass_block");
+			server("place feature mcu:pegasus " + x + " " + high + " 0");
+			pause(40);
+			place(TONY, "minecraft:overworld", x + ".5 " + high + " 22.5 180 0");
+			server("gamemode survival Tony");
+			pause(60);
+			String[] manned = base("pegasus_tony", x, high);
+			check("five agents for Tony, full chests: " + String.join(" ", manned), manned[0].equals("5") && manned[1].equals("full"));
+			for (int i = 0; i < 5; i++) {
+				server("damage @e[type=mcu:enthralled_agent,limit=1,sort=random,nbt={dazed:0}] 90 minecraft:player_attack by Tony");
+				pause(8);
+			}
+			check("Tony brought them round: " + deed(freed), until(40, () -> deed(freed) == 5));
+			pause(70);
+			server("kill @e[type=!minecraft:player]");
+			for (int side = -10; side <= 10; side += 20) server("data remove block " + (x + side) + " " + (high - 13) + " -12 LootTable");
+			pause(60);
+			String[] left = base("pegasus_left", x, high);
+			check("nobody comes back for Tony: " + String.join(" ", left), left[0].equals("0") && left[1].equals("empty"));
+			signal("tony_emptied", "");
+		} else {
+			await("tony_emptied");
+			check("nothing of it is Steve's: " + deed(freed), deed(freed) == 0);
+			place(STEVE, "minecraft:overworld", x + ".5 " + high + " 21.5 180 0");
+			server("gamemode survival Steve");
+			pause(80);
+			String[] manned = base("pegasus_steve", x, high);
+			check("manned and stocked again for Steve: " + String.join(" ", manned), manned[0].equals("5") && manned[1].equals("full"));
+			shot("a_pegasus_steve");
+		}
+		meet("pegasus_shared");
+		if (host) {
+			server("damage @e[type=mcu:enthralled_agent,limit=1,sort=nearest,nbt={dazed:0}] 90 minecraft:player_attack by Tony");
+		}
+		check("one freed by Tony counts for both: " + deed(freed), until(60, () -> deed(freed) == (host ? 6 : 1)));
+		meet("freed");
+
+		// The tower: Loki for one, then for both.
+		if (host) {
+			server("execute as Tony run mcu story skip mcu:loki/pegasus");
+			server("gamemode spectator @a");
+			server("kill @e[type=!minecraft:player]");
+			place(TONY, "minecraft:overworld", t + ".5 " + (top + 10) + " 30.5 180 30");
+			place(STEVE, "minecraft:overworld", t + ".5 " + (top + 10) + " 33.5 180 30");
+			pause(120);
+			server("fill " + (t - 20) + " -41 -20 " + (t + 20) + " -41 30 minecraft:grass_block");
+			server("place feature mcu:glass_tower " + t + " " + high + " 0");
+			pause(60);
+			place(TONY, "minecraft:overworld", (t + 2) + ".5 " + top + " 5.5 180 0");
+			server("gamemode survival Tony");
+			check("he comes for Tony", until(100, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.LOKI) == 1));
+			pause(20);
+			String[] one = base("loki_one", t, high);
+			check("240 points against one: " + one[3], one[3].equals("240"));
+			// Tony wins alone, closes the portal and leaves nothing behind.
+			pause(70); // nothing touches him while he rises
+			server("data merge entity @e[type=mcu:loki,limit=1] {Health:3f}");
+			pause(5);
+			server("damage @e[type=mcu:loki,limit=1] 10 minecraft:player_attack by Tony");
+			check("Tony beats him alone", until(100, () -> deed(fall) == 1));
+			throughTheWaves();
+			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
+			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
+			pause(20);
+			ctx.getInput().pressKey(options -> options.keyUse);
+			check("and closes the portal", until(100, () -> deed("use:mcu:portal_device") == 1));
+			server("item replace entity Tony weapon.mainhand with minecraft:netherite_sword");
+			check("the hole shuts", invaded(400, s -> s[0].equals("none")));
+			server("kill @e[type=!minecraft:player]");
+			for (int side = 0; side <= 6; side += 6) server("data remove block " + (t + side) + " " + (high + 42) + " -8 LootTable");
+			place(TONY, "minecraft:overworld", (t + 2) + ".5 " + top + " 5.5 180 0");
+			pause(60);
+			String[] left = base("tower_left", t, high);
+			check("he does not come back for Tony, the tower is empty: " + String.join(" ", left), left[0].equals("0") && left[1].equals("empty") && left[3].equals("0"));
+			signal("tony_fights", "");
+		} else await("tony_fights");
+		meet("joined");
+		if (!host) {
+			check("Tony's victory is not Steve's: " + deed(fall), deed(fall) == 0);
+			place(STEVE, "minecraft:overworld", (t + 3) + ".5 " + high + " 24.5 180 0");
+			server("gamemode survival Steve");
+			pause(60);
+			String[] manned = base("tower_steve", t, high);
+			check("the tower is manned and stocked for Steve: " + String.join(" ", manned), manned[0].equals("6") && manned[1].equals("full"));
+			place(STEVE, "minecraft:overworld", (t - 1) + ".5 " + top + " 9.5 180 0");
+			check("Loki rises for Steve, though a friend beat him", until(100, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.LOKI) == 1));
+			server("gamemode survival Steve");
+			pause(40);
+			String[] two = base("loki_two", t, high);
+			check("384 against two: " + two[3], two[3].equals("384"));
+		}
+		meet("both");
+		check("his bar is on this screen: " + bossBar(), until(60, () -> bossBar().startsWith("Loki ")));
+		check("among three doubles, on both screens", until(900, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.LOKI_DOUBLE) == 3));
+		shot("b_who_is_who");
+		check("only the doubles are left-handed here", ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.filter(e -> e.getType() == com.mcumod.phases.story.entity.StoryEntities.LOKI || e.getType() == com.mcumod.phases.story.entity.StoryEntities.LOKI_DOUBLE)
+				.allMatch(e -> ((net.minecraft.world.entity.Mob) e).isLeftHanded() == (e.getType() == com.mcumod.phases.story.entity.StoryEntities.LOKI_DOUBLE))));
+		meet("seen");
+		if (host) server("damage @e[type=mcu:loki,limit=1] 8 minecraft:player_attack by Steve");
+		check("the true one struck, they are gone for both", until(60, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.LOKI_DOUBLE) == 0));
+		meet("found");
+		if (host) {
+			server("data merge entity @e[type=mcu:loki,limit=1] {Health:196f}"); // half is 192
+			pause(5);
+			server("damage @e[type=mcu:loki,limit=1] 20 minecraft:player_attack by Tony");
+		}
+		check("the second phase is announced to both", until(160, () -> ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null
+				&& com.mcumod.client.hud.AlertBanner.shown().title().getString().equals(net.minecraft.network.chat.Component.translatable("alert.mcu.loki_2").getString()))));
+		meet("second");
+		pause(70);
+		if (host) {
+			server("data merge entity @e[type=mcu:loki,limit=1] {Health:3f}");
+			pause(5);
+			server("damage @e[type=mcu:loki,limit=1] 10 minecraft:player_attack by Tony");
+		}
+		check("he falls for both", until(100, () -> deed(fall) == (host ? 2 : 1)));
+		check("only Tony was asked to", ctx.computeOnClient(mc -> com.mcumod.phases.story.Stories.progress(mc.player).isDone("mcu:loki/tower")) == host);
+		check("and has the helmet", until(40, () -> ctx.computeOnClient(mc -> mc.player.getInventory().countItem(com.mcumod.phases.story.item.Illusion.helmet())) == (host ? 1 : 0)));
+		meet("fallen");
+		pause(80);
+		shot("c_the_machine");
+		// The scepter closes the portal for everybody around.
+		if (host) throughTheWaves();
+		meet("through");
+		if (host) {
+			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
+			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
+			pause(20);
+			ctx.getInput().pressKey(options -> options.keyUse);
+		}
+		check("closed for both: " + deed("use:mcu:portal_device"), until(100, () -> deed("use:mcu:portal_device") == (host ? 2 : 1)));
 		meet("end");
 		if (!host) leave();
 	}
@@ -2135,6 +2411,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until(700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
 	}
 }

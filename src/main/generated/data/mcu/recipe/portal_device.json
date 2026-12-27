@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:comparator",
+    "G": "minecraft:glass",
+    "I": "minecraft:iron_block",
+    "M": "mcu:chitauri_metal",
+    "T": "mcu:tesseract_cell"
+  },
+  "pattern": [
+    "MGM",
+    "TCT",
+    "MIM"
+  ],
+  "result": {
+    "id": "mcu:portal_device"
+  }
+}

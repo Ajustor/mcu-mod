@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_chitauri_metal": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:chitauri_metal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "mcu:portal_device"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_chitauri_metal"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mcu:portal_device"
+    ]
+  }
+}

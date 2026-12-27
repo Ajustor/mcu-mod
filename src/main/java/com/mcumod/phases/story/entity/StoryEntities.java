@@ -22,6 +22,15 @@ public final class StoryEntities {
 			EntityType.Builder.<ShieldAgent>of(ShieldAgent::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<NickFury> NICK_FURY = register("nick_fury",
 			EntityType.Builder.<NickFury>of(NickFury::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	public static final EntityType<Loki> LOKI = register("loki",
+			EntityType.Builder.<Loki>of(Loki::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).fireImmune().notInPeaceful());
+	/** Never saved either: he makes others. */
+	public static final EntityType<LokiDouble> LOKI_DOUBLE = register("loki_double",
+			EntityType.Builder.<LokiDouble>of(LokiDouble::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).fireImmune().noLootTable().noSave());
+	public static final EntityType<Thrall> ENTHRALLED_AGENT = register("enthralled_agent",
+			EntityType.Builder.<Thrall>of(Thrall::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable().notInPeaceful());
+	public static final EntityType<LokiDagger> LOKI_DAGGER = register("loki_dagger",
+			EntityType.Builder.<LokiDagger>of(LokiDagger::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(6).updateInterval(2).noSave());
 	/** Never saved: gone before anybody could tell. */
 	public static final EntityType<EnergyBolt> ENERGY_BOLT = register("energy_bolt",
 			EntityType.Builder.<EnergyBolt>of(EnergyBolt::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(6).updateInterval(2).noSave());
@@ -43,6 +52,9 @@ public final class StoryEntities {
 
 	public static void bootstrap() {
 		FabricDefaultAttributeRegistry.register(RED_SKULL, RedSkull.attributes());
+		FabricDefaultAttributeRegistry.register(LOKI, Loki.attributes());
+		FabricDefaultAttributeRegistry.register(LOKI_DOUBLE, LokiDouble.attributes());
+		FabricDefaultAttributeRegistry.register(ENTHRALLED_AGENT, Thrall.attributes());
 		FabricDefaultAttributeRegistry.register(SHIELD_AGENT, ShieldAgent.attributes());
 		FabricDefaultAttributeRegistry.register(NICK_FURY, NickFury.attributes());
 	}

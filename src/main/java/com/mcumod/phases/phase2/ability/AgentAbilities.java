@@ -13,6 +13,7 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.story.item.Illusion;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.level.ServerLevel;
@@ -62,14 +63,14 @@ public final class AgentAbilities {
 		return player.getAttachedOrElse(McuAttachments.STEALTH, false);
 	}
 
-	private static void reveal(ServerPlayer player) {
+	public static void reveal(ServerPlayer player) {
 		player.setAttached(McuAttachments.STEALTH, false);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.4f, 1.8f);
 	}
 
 	/** Batched upkeep. */
 	public static void update(ServerPlayer player, int period) {
-		if (!isHidden(player)) return;
+		if (!isHidden(player) || Illusion.hides(player)) return;
 		float saving = 1f - Math.min(0.6f, HeroPowers.bonus(player, PATH, Passive.COST));
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES)
 				.add(ResourceType.STAMINA, -STEALTH_PER_TICK * saving * period);

@@ -4,7 +4,9 @@ import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.invasion.entity.Flyer;
 import com.mcumod.phases.phase2.astral.Astral;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +53,7 @@ public final class Stories {
 	public static final ResourceKey<Registry<Act>> ACTS = ResourceKey.createRegistryKey(McuMod.id("act"));
 	private static final int PERIOD = 20;
 	/** A fight is shared by whoever is that close to its end; a place is reached from that far. */
-	private static final double SHARED = 48, REACHED = 26;
+	private static final double SHARED = 48, REACHED = 26, FROM_BELOW = 128;
 	/** In squares of the structure's own spacing. Looked for again after that many blocks, when there was none. */
 	private static final int SEARCH = 24, AGAIN = 800;
 
@@ -113,6 +115,13 @@ public final class Stories {
 		return of(player.registryAccess()).asksFor(deed) && progress(player).deed(deed) == 0;
 	}
 
+	/** Whether a mission they have not finished waits for more of that. */
+	public static boolean needs(ServerPlayer player, String deed) {
+		StoryProgress progress = progress(player);
+		return of(player.registryAccess()).entries().stream().anyMatch(entry -> !progress.isDone(entry.id())
+				&& entry.mission().goals().stream().anyMatch(goal -> goal.deed().equals(deed) && progress.deed(deed) < goal.count()));
+	}
+
 	/** A machine was used: what of is for it to say. */
 	public static void used(ServerPlayer player, String what) {
 		did(player, Goal.deed(Goal.Kind.USE, what), 1);
@@ -143,7 +152,7 @@ public final class Stories {
 				.map(target -> Goal.deed(Goal.Kind.DEFEAT, target)).filter(story::asksFor).toList();
 		if (deeds.isEmpty()) return;
 		for (ServerPlayer player : List.copyOf(level.players())) {
-			if (!takesPart(player) || player.distanceTo(victim) > SHARED) continue;
+			if (!takesPart(player) || player.distanceTo(victim) > (victim instanceof Flyer ? FROM_BELOW : SHARED)) continue;
 			for (String deed : deeds) did(player, deed, 1);
 			moveOn(player);
 		}
@@ -295,6 +304,31 @@ public final class Stories {
 		Story.Entry next = open.getFirst();
 		// Asked again, they put it shortly.
 		Speech.say(player, name, next.key() + (moved || story.current(after, next) == 0 ? ".brief" : ".hint"));
+	}
+
+	/** Somebody else than those who give missions has something to say. */
+	public static void hear(ServerPlayer player, Component name, String key) {
+		Speech.say(player, name, key);
+	}
+
+	/** Loki's scepter closes the portal: Fury finds another for whoever beat Loki and no longer has it, once a day. */
+	public static void lend(ServerPlayer player, Component name) {
+		String given = "given:" + BuiltInRegistries.ITEM.getKey(Phase2Items.LOKI_SCEPTER);
+		StoryProgress progress = progress(player);
+		int today = (int) (player.level().getServer().overworld().getGameTime() / 24000) + 1;
+		if (progress.deed(Goal.deed(Goal.Kind.DEFEAT, "mcu:loki")) == 0 || !needs(player, Goal.deed(Goal.Kind.USE, "mcu:portal_device"))) return;
+		if (progress.deed(given) >= today || player.getInventory().contains(stack -> stack.is(Phase2Items.LOKI_SCEPTER))) return;
+		update(player, p -> p.atLeast(given, today));
+		player.getInventory().placeItemBackInInventory(new ItemStack(Phase2Items.LOKI_SCEPTER), Prediction.SERVER_ONLY);
+		Speech.say(player, name, "story.mcu.nick_fury.scepter");
+	}
+
+	/** @return whether that is given to them now: it only ever is once */
+	public static boolean giveOnce(ServerPlayer player, String what) {
+		String given = "given:" + what;
+		if (progress(player).deed(given) > 0) return false;
+		update(player, p -> p.atLeast(given, 1));
+		return true;
 	}
 
 	private static void remindOfAll(ServerPlayer player, Story story) {

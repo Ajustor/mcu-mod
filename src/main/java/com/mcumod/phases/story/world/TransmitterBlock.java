@@ -50,8 +50,12 @@ public class TransmitterBlock extends BaseEntityBlock {
 		if (!(level.getBlockEntity(pos) instanceof TransmitterBlockEntity radio)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		if (!Stories.takesPart(server)) return InteractionResult.FAIL;
-		if (state.getValue(POST).isHydra()) radio.silence(server);
-		else server.sendOverlayMessage(Component.translatable("message.mcu.transmitter_shield"));
+		switch (state.getValue(POST)) {
+			case SHIELD_OUTPOST -> server.sendOverlayMessage(Component.translatable("message.mcu.transmitter_shield"));
+			case PEGASUS -> radio.read(server);
+			case GLASS_TOWER -> radio.start(server);
+			default -> radio.silence(server);
+		}
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

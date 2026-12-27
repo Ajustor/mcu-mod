@@ -88,6 +88,7 @@ public class NickFury extends Trooper {
 		if (player instanceof ServerPlayer visitor) {
 			Stories.met(visitor, Post.SHIELD_OUTPOST.structure());
 			Stories.talk(visitor, ID, getDisplayName());
+			Stories.lend(visitor, getDisplayName());
 			if (leaves > 0) leaves = Math.max(leaves, 600);
 		}
 		return InteractionResult.SUCCESS;

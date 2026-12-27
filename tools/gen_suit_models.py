@@ -1847,6 +1847,52 @@ def smart_glasses():
                      Box("head", -4.4, -4.9, -4.6, 1, 0.5, 0.5, arm), Box("head", 3.4, -4.9, -4.6, 1, 0.5, 0.5, arm)]}
 
 
+def loki():
+    """His helmet alone: a band of gold that leaves the face open, comes down over the cheeks, and the two horns."""
+    gold, dark, lining = (hexc(PAL["loki"][c]) for c in ("gold", "dark", "lining"))
+    line = seam(gold)
+
+    @fine
+    def shell(face, x, y, w, h):
+        a, b = x / (PX * SCALE), y / (PX * SCALE)
+        wide = w / (PX * SCALE)
+        u = min(a, wide - a)
+        if face == "bottom":
+            return CLEAR
+        if face == "front":
+            # Open from the brows down, a point between the eyes, two plates along the cheeks.
+            if b > 2.6 + 1.6 * max(0, 1 - abs(a - wide / 2) / 0.9) and u > (1.5 if b > 4.5 else 1.05):
+                return CLEAR
+            if b > 7:
+                return CLEAR
+        elif face in ("right", "left"):
+            front = wide - a if face == "right" else a
+            if b > 7.2 - 0.9 * front and front > 2.2:
+                return CLEAR
+            if near(front, b, 1.2, 1, 5.5, 2.2) < 0.18 or near(front, b, 1.4, 3, 1.4, 6.5) < 0.18:
+                return line
+        elif face == "back" and b > 4.6:
+            return CLEAR
+        if face in ("front", "back") and abs(b - 1.5) < 0.16:
+            return line
+        if face == "top" and abs(a - wide / 2) < 0.25:
+            return dark
+        return gold
+    shell.metal = True
+
+    def horn(light):
+        def paint(face, x, y, w, h):
+            return shade(metal(gold, x, y, 5, 0.05), light * (0.8 if y % 4 == 3 else 1.08))
+        paint.metal = True
+        return paint
+    boxes = [Box("head", -4, -8, -4, 8, 8, 8, shell, grow=0.75), Box("head", -1.5, -8.6, -5.3, 3, 2, 0.5, plate(gold, 3))]
+    for side in (-1, 1):
+        # Forward from the temples, then up, then back.
+        for x, y, z, w, h, d, tilt, light in ((2.6, -9.6, -5.6, 2, 3, 2, 45, 0.9), (2.9, -13.4, -6.8, 1.5, 4.5, 1.5, 10, 1.0), (3.1, -17, -6.4, 1, 4.5, 1, -25, 1.1), (3.2, -19.6, -4.4, 0.5, 3.5, 0.5, -50, 1.2)):
+            boxes.append(Box("head", x if side > 0 else -x - w, y, z, w, h, d, horn(light), rot=(tilt, 0, side * 5)))
+    return {"head": boxes}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -1917,7 +1963,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
-         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses,
+         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki,
          "hulk": hulk}
 TOOLS = nano_tools()
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})

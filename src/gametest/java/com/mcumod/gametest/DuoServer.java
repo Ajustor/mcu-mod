@@ -188,17 +188,38 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				// base <signal> <x> <y> <z>: who holds the place whose origin that is, and what is left of it
 				String[] w = words[1].split(" ");
 				BlockPos origin = new BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]));
-				var box = new net.minecraft.world.phys.AABB(origin).inflate(40);
-				int men = home.getEntitiesOfClass(com.mcumod.phases.story.entity.HydraAgent.class, box,
-						t -> t.isAlive() && t.getHomeRadius() < 12).size(); // not those an officer called since, who stray that far
+				var box = new net.minecraft.world.phys.AABB(origin).inflate(40).expandTowards(0, 40, 0);
+				int men = home.getEntitiesOfClass(com.mcumod.phases.story.entity.Trooper.class, box,
+						t -> (t instanceof com.mcumod.phases.story.entity.HydraAgent || t instanceof com.mcumod.phases.story.entity.Thrall) && t.isAlive() && t.getHomeRadius() < 12).size(); // not those an officer called since, who stray that far
 				boolean full = false, silent = false;
-				for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -14, -14), origin.offset(14, 7, 14))) {
+				for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-14, -14, -14), origin.offset(14, 52, 14))) {
 					var state = home.getBlockState(pos);
 					if (state.is(com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER)) silent = state.getValue(com.mcumod.phases.story.world.TransmitterBlock.SILENT);
 					if (home.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity chest && chest.getLootTable() != null) full = true;
 				}
-				var skull = home.getEntitiesOfClass(com.mcumod.phases.story.entity.RedSkull.class, box, net.minecraft.world.entity.Entity::isAlive);
+				var skull = home.getEntitiesOfClass(com.mcumod.phases.story.entity.StoryBoss.class, box, net.minecraft.world.entity.Entity::isAlive);
 				DuoScenes.signal(w[0], men + " " + (full ? "full" : "empty") + " " + (silent ? "silent" : "on") + " " + (skull.isEmpty() ? 0 : Math.round(skull.getFirst().getMaxHealth())));
+			}
+			case "invade" -> {
+				// invade <signal> start|slay|close|tell: an invasion above the machine at 0 -30 0
+				String[] w = words[1].split(" ");
+				BlockPos device = new BlockPos(0, -30, 0);
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				switch (w[1]) {
+					case "start" -> com.mcumod.phases.invasion.Invasions.start(home, device);
+					case "close" -> com.mcumod.phases.invasion.Invasions.close(home, device, tony);
+					case "slay" -> {
+						for (var e : home.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), com.mcumod.phases.invasion.entity.Invader::isOne)) {
+							e.damageCooldownTime = 0;
+							e.hurtServer(home, home.damageSources().playerAttack(tony), 5000);
+						}
+					}
+					default -> { }
+				}
+				var state = home.getAttached(com.mcumod.phases.invasion.InvasionModule.INVASION);
+				int there = home.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.LivingEntity.class), com.mcumod.phases.invasion.entity.Invader::isOne).size();
+				DuoScenes.signal(w[0], state == null ? "none 0 0 0 " + there : state.stage() + " " + state.wave() + " " + state.toCome().size() + " " + state.alive().size() + " " + there
+						+ " " + state.size());
 			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();

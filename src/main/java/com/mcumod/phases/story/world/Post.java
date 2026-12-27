@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,11 +33,21 @@ public enum Post implements StringRepresentable {
 			new Station(Guard.OFFICER, 0, 0, -7, 4), new Station(Guard.HEAVY, -5, 0, 4, 6), new Station(Guard.HEAVY, 5, 0, 4, 6),
 			new Station(Guard.RIFLEMAN, -4, 0, 9, 6), new Station(Guard.RIFLEMAN, 4, 0, 9, 6), new Station(Guard.RIFLEMAN, 0, 0, 1, 6),
 			new Station(Guard.RIFLEMAN, 5, 6, 13, 4)),
-			List.of(new Cache(-6, 0, -12, "hydra_fortress"), new Cache(6, 0, -12, "hydra_fortress")));
+			List.of(new Cache(-6, 0, -12, "hydra_fortress"), new Cache(6, 0, -12, "hydra_fortress"))),
+	/** What is left of a laboratory. Its machine is the log of the project. */
+	PEGASUS(new BlockPos(0, -13, -12), List.of(
+			new Station(Guard.THRALL, -8, 0, -4, 5), new Station(Guard.THRALL, -2, 0, -3, 5), new Station(Guard.THRALL, -5, -13, 1, 5),
+			new Station(Guard.THRALL, 5, -13, 1, 5), new Station(Guard.THRALL, 0, -13, -8, 4)),
+			List.of(new Cache(-10, -13, -12, "pegasus"), new Cache(10, -13, -12, "pegasus"))),
+	/** Loki's. Its machine is the console of the portal. */
+	GLASS_TOWER(new BlockPos(4, 48, -11), List.of(
+			new Station(Guard.THRALL, 5, 0, -2, 5), new Station(Guard.THRALL, 0, 0, -4, 5), new Station(Guard.THRALL, 1, 12, 0, 4),
+			new Station(Guard.THRALL, 1, 24, -4, 4), new Station(Guard.THRALL, 6, 24, 5, 4), new Station(Guard.THRALL, 6, 36, 0, 4)),
+			List.of(new Cache(0, 42, -8, "glass_tower"), new Cache(6, 42, -8, "glass_tower")));
 
 	/** Those one may find at a station. */
 	public enum Guard {
-		FURY, AGENT, RIFLEMAN, HEAVY, OFFICER
+		FURY, AGENT, RIFLEMAN, HEAVY, OFFICER, THRALL
 	}
 
 	/** @param radius how far they stray from it */
@@ -58,6 +69,11 @@ public enum Post implements StringRepresentable {
 	private static final double STAIRS_EAST = -5.5, STAIRS_NORTH = 5.5;
 	public static final BlockPos THRONE = new BlockPos(0, HALL_FLOOR + 2, -9);
 
+	/** At the top of the tower: its terrace, the machine on it, and where Loki waits. */
+	public static final int TERRACE = 48;
+	public static final BlockPos DEVICE = new BlockPos(0, TERRACE + 1, -10), WAITS = new BlockPos(0, TERRACE, -5);
+	private static final double SIGHT = 48;
+
 	/** Where the transmitter stands. */
 	public final BlockPos at;
 	public final List<Station> stations;
@@ -74,14 +90,38 @@ public enum Post implements StringRepresentable {
 		return McuMod.id(getSerializedName()).toString();
 	}
 
-	public boolean isHydra() {
+	/** Held by somebody one has to fight. */
+	public boolean isHostile() {
 		return this != SHIELD_OUTPOST;
+	}
+
+	/** One whose machine is a radio, to be turned off. */
+	public boolean isHydra() {
+		return isHostile() && this != PEGASUS && this != GLASS_TOWER;
+	}
+
+	/** Whether somebody there is noticed. The tower is tall: from its foot as well as from its top. */
+	boolean notices(BlockPos origin, Vec3 at) {
+		if (this != GLASS_TOWER) return at.distanceTo(Vec3.atCenterOf(origin.offset(this.at))) < SIGHT;
+		return Math.hypot(at.x - origin.getX() - 0.5, at.z - origin.getZ() - 0.5) < SIGHT && at.y > origin.getY() - SIGHT / 2 && at.y < origin.getY() + TERRACE + SIGHT;
+	}
+
+	/** Where its people may be. */
+	AABB grounds(BlockPos origin) {
+		AABB around = new AABB(origin).inflate(SIGHT);
+		return this == GLASS_TOWER ? around.expandTowards(0, SIGHT, 0) : around;
+	}
+
+	/** On the terrace, from its middle: where the staircase comes out. */
+	public static boolean isOverStairs(double x, double z) {
+		return x > -9 && x < -1 && z > -1 && z < 9;
 	}
 
 	/** Whether that is where one meets the master of the place: his hall, not the stairs that lead to it. */
 	boolean isInHall(BlockPos origin, Vec3 at) {
-		if (this != HYDRA_FORTRESS) return false;
 		double x = at.x - origin.getX() - 0.5, y = at.y - origin.getY(), z = at.z - origin.getZ() - 0.5;
+		if (this == GLASS_TOWER) return y > TERRACE - 0.5 && y < TERRACE + 12 && Math.abs(x) < 13 && Math.abs(z) < 13 && !isOverStairs(x, z);
+		if (this != HYDRA_FORTRESS) return false;
 		boolean stairs = x < STAIRS_EAST && z > STAIRS_NORTH;
 		return Math.abs(x) <= HALL_WIDE + 0.5 && Math.abs(z) <= HALL_WIDE + 0.5 && y > HALL_FLOOR && y < HALL_CEILING && !stairs;
 	}

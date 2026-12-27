@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.phases.story.item.StoryItems;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,12 +23,17 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and never a player. */
 public class ShieldAgent extends Trooper {
 
-	private static final int LINES = 4;
+	private static final int LINES = 4, STAYS = 1200;
+
+	/** One who was brought back: goes home after that long. 0 for those who stay. */
+	private int leaves;
 
 	public ShieldAgent(EntityType<? extends ShieldAgent> type, Level level) {
 		super(type, level);
@@ -50,6 +56,44 @@ public class ShieldAgent extends Trooper {
 		targetSelector.addGoal(1, new HurtByTargetGoal(this, Player.class));
 		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, HydraAgent.class, true));
 		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
+	}
+
+	/** In the place of somebody who has just come to. */
+	static ShieldAgent freed(ServerLevel level, Trooper from) {
+		ShieldAgent agent = new ShieldAgent(StoryEntities.SHIELD_AGENT, level);
+		agent.snapTo(from.getX(), from.getY(), from.getZ(), from.getYRot(), 0);
+		agent.setYHeadRot(from.getYHeadRot());
+		agent.setYBodyRot(from.yBodyRot);
+		agent.setHomeTo(from.blockPosition(), 6);
+		agent.leaves = STAYS;
+		level.addFreshEntity(agent);
+		return agent;
+	}
+
+	/** A word to those around. */
+	void thank() {
+		Component line = Component.translatable("message.mcu.freed_agent." + random.nextInt(LINES));
+		if (level() instanceof ServerLevel level) for (ServerPlayer player : level.players()) if (player.distanceTo(this) < 14) player.sendOverlayMessage(line);
+	}
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
+		if (leaves == 0 || --leaves > 0) return;
+		level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.01);
+		discard();
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("leaves", leaves);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		leaves = input.getIntOr("leaves", 0);
 	}
 
 	@Override

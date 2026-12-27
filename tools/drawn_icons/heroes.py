@@ -281,4 +281,16 @@ def draw():
     d.path([(16.6, 12), (23.4, 14), (27, 9)], 3, "#FFD98A")
     d.path([(16, 10.6), (15.4, 16.6)], 7, "#FFD98A")
     d.oval(16.4, 5, 3.8, 4.2, "#FFF0C2")
+    # ---- Loki: the helmet with its horns, and the one that is not there behind it
+    d = new("illusion")
+
+    def helmet(x, y, s, gold, dark):
+        def at(*points):
+            return [(x + a * s, y + b * s) for a, b in points]
+        for m in (-1, 1):
+            d.path(at((m * 4.4, -3), (m * 7.4, -8), (m * 7, -13), (m * 4, -17)), 2.5 * s, gold, round_=.8)
+        d.poly(at((-7, -2), (-4, -6), (4, -6), (7, -2), (6.6, 6), (3.6, 10), (2.6, 3), (0, 5.4), (-2.6, 3), (-3.6, 10), (-6.6, 6)), gold, round_=1.2)
+        d.path(at((-5, 0), (0, -2.4), (5, 0)), .8 * s, dark, flat=True, outline=0)
+    helmet(21.6, 19, .82, "#1F7A45", "#0F3D24")
+    helmet(12, 20.4, 1, "#F0C24A", "#7A5716")
     return {name: d.image() for name, d in out.items()}

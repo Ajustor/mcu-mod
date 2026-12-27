@@ -1,0 +1,39 @@
+{
+  "order": 2,
+  "missions": [
+    {
+      "id": "pegasus",
+      "needs": ["mcu:hydra/fortress"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:pegasus"},
+        {"kind": "use", "target": "mcu:freed_agent", "count": 4},
+        {"kind": "use", "target": "mcu:pegasus"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:tesseract_cell", "count": 6}, {"item": "mcu:vibranium_ingot", "count": 2}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 500
+    },
+    {
+      "id": "tower",
+      "needs": ["pegasus"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:glass_tower"},
+        {"kind": "defeat", "target": "mcu:loki"}
+      ],
+      "rewards": [{"item": "mcu:loki_helmet"}, {"item": "mcu:loki_dagger", "count": 2}],
+      "experience": 1200
+    },
+    {
+      "id": "invasion",
+      "needs": ["tower"],
+      "goals": [
+        {"kind": "defeat", "target": "#mcu:chitauri", "count": 15, "place": "mcu:glass_tower"},
+        {"kind": "defeat", "target": "mcu:leviathan"},
+        {"kind": "use", "target": "mcu:portal_device"},
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:enchanted_golden_apple"}, {"item": "minecraft:netherite_ingot", "count": 2}],
+      "experience": 2000
+    }
+  ]
+}

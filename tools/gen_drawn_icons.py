@@ -21,7 +21,8 @@ from sheets import SHEETS  # noqa: E402
 
 TEX = HERE.parent / "src/main/resources/assets/mcu/textures"
 PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#22331A", "mystic": "#38230F",
-         "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244", "stone": "#241C2E", "vision": "#34141E", "ultron": "#262A30"}
+         "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244", "stone": "#241C2E", "vision": "#34141E", "ultron": "#262A30",
+         "loki": "#1C3324"}
 SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
 PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1, ("gui/ability", "nano_switch"): 1,
@@ -33,7 +34,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
           "hammer_flight": "thor", "mjolnir_throw": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",
-          "astral_form": "mystic"}
+          "astral_form": "mystic", "illusion": "loki"}
 
 
 def span(lit):

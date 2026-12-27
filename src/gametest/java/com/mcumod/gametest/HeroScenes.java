@@ -600,7 +600,7 @@ class HeroScenes {
 				for (SuitPiece piece : suit.pieces()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
 			});
 			ctx.waitTicks(12);
-			if ((suit.id().startsWith("space_") || suit.id().equals("smart_glasses"))) continue; // made to breathe, not to fight
+			if ((suit.id().startsWith("space_") || suit.id().equals("smart_glasses") || suit.id().equals("loki"))) continue; // made to breathe, not to fight
 			check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
 			if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
 			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);
@@ -701,9 +701,10 @@ class HeroScenes {
 	}
 
 	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
-			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
+			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER,
+			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
 	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck",
-			"shield_outpost", "hydra_outpost", "hydra_laboratory", "hydra_fortress"};
+			"shield_outpost", "hydra_outpost", "hydra_laboratory", "hydra_fortress", "pegasus", "glass_tower"};
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {

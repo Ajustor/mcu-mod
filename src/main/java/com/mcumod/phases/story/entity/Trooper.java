@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
 public abstract class Trooper extends PathfinderMob {
 
 	/** What the body shows. The numbers only travel, they are not saved. */
-	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9;
+	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9,
+			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14;
 
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Trooper.class, EntityDataSerializers.INT);
 	/** Since when, by one's own age: on both sides. */
@@ -68,11 +69,16 @@ public abstract class Trooper extends PathfinderMob {
 	/** Which way they fight. */
 	public abstract boolean isHydra();
 
+	/** Those who are neither one nor the other say so. */
+	protected boolean isStranger() {
+		return false;
+	}
+
 	/** Comrades, unless one of the two follows somebody else's will. */
 	@Override
 	protected boolean considersEntityAsAlly(Entity other) {
 		if (super.considersEntityAsAlly(other)) return true;
-		return other instanceof Trooper trooper && trooper.isHydra() == isHydra() && MindControl.masterOf(this) == null && MindControl.masterOf(trooper) == null;
+		return other instanceof Trooper trooper && trooper.isHydra() == isHydra() && !trooper.isStranger() && MindControl.masterOf(this) == null && MindControl.masterOf(trooper) == null;
 	}
 
 	@Override

@@ -30,6 +30,7 @@ public final class Garrison {
 			case RIFLEMAN -> StoryEntities.HYDRA_RIFLEMAN;
 			case HEAVY -> StoryEntities.HYDRA_HEAVY;
 			case OFFICER -> StoryEntities.HYDRA_OFFICER;
+			case THRALL -> StoryEntities.ENTHRALLED_AGENT;
 		};
 	}
 

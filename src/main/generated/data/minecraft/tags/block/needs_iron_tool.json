@@ -5,6 +5,7 @@
     "mcu:deepslate_palladium_ore",
     "mcu:titanium_ore",
     "mcu:deepslate_titanium_ore",
-    "mcu:asteroid_palladium_ore"
+    "mcu:asteroid_palladium_ore",
+    "mcu:portal_device"
   ]
 }

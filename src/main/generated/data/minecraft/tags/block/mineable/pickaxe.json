@@ -28,6 +28,7 @@
     "mcu:asteroid_crust",
     "mcu:asteroid_palladium_ore",
     "mcu:asteroid_vibranium_ore",
-    "mcu:oxygen_compressor"
+    "mcu:oxygen_compressor",
+    "mcu:portal_device"
   ]
 }

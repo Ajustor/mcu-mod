@@ -25,6 +25,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Boolean> GHOST = RenderStateDataKey.create(() -> "mcu:ghost");
 	/** The connected glasses of the hero equipment. */
 	public static final RenderStateDataKey<Boolean> GLASSES = RenderStateDataKey.create(() -> "mcu:glasses");
+	/** Loki's helmet, in the hero equipment. */
+	public static final RenderStateDataKey<Boolean> HORNS = RenderStateDataKey.create(() -> "mcu:horns");
 	/** The Cloak of Levitation on the back. */
 	public static final RenderStateDataKey<Boolean> MASK = RenderStateDataKey.create(() -> "mcu:mask");
 	public static final RenderStateDataKey<Boolean> CLOAK = RenderStateDataKey.create(() -> "mcu:cloak");

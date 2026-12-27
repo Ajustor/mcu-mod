@@ -38,15 +38,18 @@ public class EnergyBolt extends ThrowableProjectile {
 
 	/** @param blast how far it hurts around where it lands, 0 for a plain shot */
 	public static EnergyBolt fire(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 at, double speed, float damage, float blast, int colour) {
-		EnergyBolt bolt = new EnergyBolt(StoryEntities.ENERGY_BOLT, level);
-		bolt.setOwner(owner);
-		bolt.setPos(from.x, from.y, from.z);
-		bolt.setDeltaMovement(at.subtract(from).normalize().scale(speed));
-		bolt.damage = damage;
-		bolt.entityData.set(COLOUR, colour);
-		bolt.entityData.set(BLAST, blast);
-		level.addFreshEntity(bolt);
-		return bolt;
+		return new EnergyBolt(StoryEntities.ENERGY_BOLT, level).let(level, owner, from, at, speed, damage, blast, colour);
+	}
+
+	protected EnergyBolt let(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 at, double speed, float damage, float blast, int colour) {
+		setOwner(owner);
+		setPos(from.x, from.y, from.z);
+		setDeltaMovement(at.subtract(from).normalize().scale(speed));
+		this.damage = damage;
+		entityData.set(COLOUR, colour);
+		entityData.set(BLAST, blast);
+		level.addFreshEntity(this);
+		return this;
 	}
 
 	@Override

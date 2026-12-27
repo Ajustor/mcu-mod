@@ -14,6 +14,8 @@ import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.invasion.InvasionBlocks;
+import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -231,6 +233,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.TOOLS, StoryItems.FURY_PAGER)
 						.pattern("I  ").pattern("IRI").pattern("ICI").define('I', Items.IRON_INGOT).define('R', Items.REDSTONE).define('C', Items.COMPASS)
 						.unlockedBy("has_compass", has(Items.COMPASS)), "fury_pager");
+
+				save(shaped(RecipeCategory.MISC, InvasionBlocks.PORTAL_DEVICE_ITEM)
+						.pattern("MGM").pattern("TCT").pattern("MIM").define('M', InvasionItems.CHITAURI_METAL).define('G', Items.GLASS).define('T', StoryItems.TESSERACT_CELL)
+						.define('C', Items.COMPARATOR).define('I', Items.IRON_BLOCK)
+						.unlockedBy("has_chitauri_metal", has(InvasionItems.CHITAURI_METAL)), "portal_device");
 
 				// What the others wear: tailored from leather, or from diamond for the armour of Asgard.
 				Item[] leather = {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS};

@@ -45,6 +45,7 @@ mcu-mod/
     │   │   └── zone/        FrozenZones (temps arrêté)
     │   ├── core/alert/      Alert, Alerts (bandeau d'alerte), WorldEvent (ce qu'un événement devra dire)
     │   ├── phases/story/    l'histoire : actes, missions, HYDRA, S.H.I.E.L.D. (§8 ter)
+    │   ├── phases/invasion/ l'invasion de New York : le trou dans le ciel, les vagues, les Chitauris (§8 quater)
     │   ├── phases/phase2/   Phase2Module + item/ entity/ ability/ world/
     │   └── phases/phase1/
     │       ├── Phase1Module.java, Phase1SuitRules.java
@@ -459,17 +460,54 @@ Module `phases/story`, scènes `story` (une mission de bout en bout, puis relect
 
 **Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
 
-**Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements à venir ; aucun n'existe encore.
+**Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements ; le premier est l'invasion (§8 quater).
+
+## 8 quater. L'invasion de New York
+
+Module `phases/invasion`, scène `invasion` (`MCU_PART=waves` : du premier clic à la fermeture ; `save` : sauvegarde en pleine vague, départ de tous, invasion spontanée ; `views` : le trou sous tous les angles ; `cast` : portraits).
+
+**Le trou** (`SkyHole`, pur et testé ; `SkyHoleView`, shader `sky_hole`)
+- Un attachement du monde, synchronisé à tous : la machine, la hauteur, la phase et depuis quand. Client et serveur en déduisent la même taille. Ce n'est pas une entité : on le voit au-delà des chunks chargés.
+- Trois dessins : l'ouverture (l'espace en vraie perspective derrière elle, vaisseaux compris ; dans la passe du terrain, avec sa profondeur, donc ce qui est derrière est caché), l'orage (volume parcouru par rayon) et le rayon, à la fin de l'image. La hauteur évite les nuages du jeu.
+
+**Le déroulement** (`InvasionRules`, purs et testés ; `Invasion`, `InvasionState` enregistré avec le monde ; `Invasions` pour les autres modules)
+- Alerte 8 s, rayon, ouverture, quatre vagues (la dernière avec un Léviathan), puis des renforts jusqu'à la fermeture. Au plus 14 envahisseurs, 6 de plus par joueur, 32 en tout ; moins si le serveur peine.
+- `InvasionState.alive` est la liste de ceux qui en font partie. Un envahisseur qui n'y est plus disparaît de lui-même (`Invader.rollCall`), où qu'il se réveille : rien ne reste, même dans un chunk déchargé.
+- Fin : le sceptre de Loki avec sa pierre, dès que la dernière vague est passée ; les autres s'effondrent au crédit de qui l'a fermé et `Stories.used("mcu:portal_device")` compte pour tous à 96 blocs. Sans gagnant : personne à 160 blocs pendant deux minutes de jeu, difficulté Paisible, machine disparue.
+- Spontanées : seulement près de qui a fini l'acte `mcu:loki`, entre 104 et 128 blocs de ce joueur, loin des autres et du point d'apparition. Règles de jeu `mcu:spontaneous_invasions` (oui) et `mcu:event_damage` (non : aucun bloc cassé).
+
+**La machine** (`PortalDeviceBlock`) : le Tesseract n'est que l'état du bloc, il ne peut ni se perdre ni se dédoubler. `lent` : celui de l'histoire, qui n'est à personne ; `fallen` : une machine tombée du ciel, qui repart avec le trou. En marche, elle ne se casse ni ne se pousse.
+
+**Les Chitauris** (`Chitauri`, `Chariot`, `Leviathan` ; `tools/gen_invasion.py`) : `Flight` fait tourner ce qui vole sans jamais s'arrêter, au-dessus des toits. Le corps du Léviathan suit le chemin de sa tête (`Flight.Trail`, le même calcul des deux côtés) ; `LeviathanPart` permet de le frapper partout, un seul coup par tick.
+
+### Acte 2 : Loki
+
+Scène `loki` (les trois missions, puis relecture ; `MCU_PART=boss|walk|gear|world`), à deux : `tools/duo/run.sh loki`. Textes : `LokiTexts`. Dessins et butins : `tools/gen_loki.py` (casque : `gen_suit_models.py`).
+
+**Missions** (`act/loki.json`) : `pegasus`, `tower`, `invasion`. La première s'ouvre avec `mcu:hydra/fortress`, y compris pour une partie finie en 1.5. Buts propres : `use mcu:freed_agent` (un agent ramené à lui, partagé à 48 blocs), `use mcu:pegasus` (journal lu), `use mcu:portal_device` (portail fermé).
+Personne ne reste coincé :
+- les agents de Pegasus reviennent au bout d'une minute pour qui n'en a pas libéré assez (`Stories.needs`) ;
+- Loki se présente à quiconque ne l'a pas vaincu, même si un ami l'a fait ; casque et dagues viennent de la mission, pas du cadavre ;
+- la console de la terrasse relance l'invasion pour qui a vaincu Loki et n'en a pas fini, et repose la machine si elle manque. Une fois l'acte fini, si quelqu'un a emporté la machine, elle en repose une, une seule fois par joueur : la recette demande du métal chitauri, la première machine vient donc toujours d'ici ;
+- `Stories.lend` : Fury rend un sceptre entier à qui doit fermer le portail et n'en a plus, une fois par jour de jeu.
+
+**Lieux** : `Post.PEGASUS` et `Post.GLASS_TOWER`, même bloc émetteur que les bases ; il y sert de journal (`LogPayload`, `LogScreen`) et de console. `isHostile` : tenu par quelqu'un ; `isHydra` : sa machine est une radio. L'ensemble `loki_places` s'écarte de tous les autres, jamais l'inverse : déplacer les lieux de l'acte 1 fausserait les journaux existants. La tour fait 48 blocs jusqu'à la terrasse ; la dernière volée d'escalier fait partie du combat, car Loki peut y projeter quelqu'un. `headroom` (`RuinStructure`) demande 110 blocs libres sous la limite du monde. Rien au-dessus de la machine : le ciel doit rester ouvert.
+
+**Agents envoûtés** (`Thrall`) : aucun coup ne les tue ; à terre, ils reprennent leurs esprits et deviennent des `ShieldAgent` qui s'en vont après une minute.
+
+**Boss** : `StoryBoss` porte ce que Crâne Rouge et Loki ont en commun (barre, combattants, dégâts plafonnés, charge, deux phases, abandon). **Loki** (`LokiRules`, pur et testé) : 240 PV, +60 % par joueur de plus. Éventail de trois dagues, charge au sceptre, et la séparation : deux doubles, quatre après la mi-vie, un de plus par joueur, six au plus. Un double (`LokiDouble`, jamais enregistré, sans dégâts) imite chaque pose et part au premier coup ; le vrai répond alors par ses dagues, annoncées. Frapper le vrai dissipe tout et le laisse sans défense deux secondes. Indices : un double est un reflet, donc sceptre à gauche et pas d'ombre. L'ombre dépend d'une option graphique, pas la main. Après la mi-vie, il lève le sceptre (près de deux secondes et demie) : qui reste en vue est affaibli, ralenti et attiré ; un pilier suffit.
+
+**Illusion** (`story/item/Illusion`) : un `Mannequin` marqué, copie sans valeur, retiré au premier coup, après neuf secondes, à l'arrêt du serveur ou au rechargement de son chunk.
 
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

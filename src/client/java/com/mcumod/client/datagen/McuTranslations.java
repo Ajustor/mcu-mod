@@ -61,6 +61,8 @@ final class McuTranslations {
 		villagers();
 		AssistantTexts.add();
 		StoryTexts.write();
+		InvasionTexts.write();
+		LokiTexts.write();
 	}
 
 	private static void villagers() {

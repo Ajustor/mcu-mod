@@ -80,8 +80,12 @@ public class JournalScreen extends Screen {
 		return mx >= left() + 6 && mx < left() + LIST && row >= 0 && row < ROWS ? row + scroll : -1;
 	}
 
+	/** Opens on the mission at hand, however many there are behind. */
 	@Override
 	protected void init() {
+		StoryProgress progress = Stories.progress(minecraft.player);
+		Story.Entry now = shown(progress);
+		if (now != null) scroll = Math.max(0, rows(progress).indexOf(new Row(now.act(), now)) - ROWS + 2);
 		addRenderableWidget(quiet = new Sheet.Press(left() + LIST + 10, top() + HEIGHT - 26, WIDTH - LIST - 32, 16, Component.empty(), 0, b ->
 				ClientPlayNetworking.send(new QuietPayload(!Stories.progress(minecraft.player).quiet()))));
 	}

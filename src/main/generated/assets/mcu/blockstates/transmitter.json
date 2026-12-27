@@ -1,5 +1,11 @@
 {
   "variants": {
+    "post=glass_tower,silent=false": {
+      "model": "mcu:block/transmitter_shield"
+    },
+    "post=glass_tower,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
     "post=hydra_base,silent=false": {
       "model": "mcu:block/transmitter_hydra"
     },
@@ -22,6 +28,12 @@
       "model": "mcu:block/transmitter_hydra"
     },
     "post=hydra_outpost,silent=true": {
+      "model": "mcu:block/transmitter_off"
+    },
+    "post=pegasus,silent=false": {
+      "model": "mcu:block/transmitter_shield"
+    },
+    "post=pegasus,silent=true": {
       "model": "mcu:block/transmitter_off"
     },
     "post=shield_outpost,silent=false": {

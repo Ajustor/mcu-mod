@@ -41,10 +41,10 @@ def ore(name, stone, deepslate, size, count, low, high, exposed_loss=0.0, rarity
         {"type": "minecraft:biome"}]})
 
 
-def structure(name, spacing, biomes, in_water=False, away_from="villages", apart_from=(), alone=True):
+def structure(name, spacing, biomes, in_water=False, away_from="villages", apart_from=(), alone=True, headroom=0):
     """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it. Those of the game that
     share its biomes would be built over it: it keeps six chunks away from them, and four away from those of apart_from.
-    Not alone: it shares the squares of a set written by set_of."""
+    Not alone: it shares the squares of a set written by set_of. Headroom: blocks there must be above the ground."""
     write("feature", name, {"type": f"mcu:{name}"})
     tags = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / f"{name}.json"
     tags.parent.mkdir(parents=True, exist_ok=True)
@@ -54,6 +54,8 @@ def structure(name, spacing, biomes, in_water=False, away_from="villages", apart
         data["in_water"] = True
     if apart_from:
         data["apart_from"] = list(apart_from)
+    if headroom:
+        data["headroom"] = headroom
     write("structure", name, data)
     if alone:
         set_of(name, spacing, {name: 1}, away_from)
@@ -92,4 +94,9 @@ structure("hydra_outpost", 0, OPEN + WOODS + ["#is_badlands"], apart_from=OTHERS
 structure("hydra_laboratory", 0, OPEN + WOODS + ["#is_badlands", "swamp"], apart_from=OTHERS + ["mcu:shield_outpost"], alone=False)
 structure("hydra_fortress", 0, OPEN + WOODS + ["snowy_slopes", "grove"], apart_from=OTHERS + ["mcu:shield_outpost"], alone=False)
 set_of("hydra_bases", 14, {"hydra_outpost": 3, "hydra_laboratory": 2, "hydra_fortress": 2})
+# Loki's. Added later: they keep clear of all the others, never the other way round, or the places known to a journal would move.
+BEFORE = OTHERS + ["mcu:shield_outpost", "mcu:hydra_bases"]
+structure("pegasus", 0, OPEN + WOODS + ["#is_badlands"], apart_from=BEFORE, alone=False)
+structure("glass_tower", 0, OPEN + WOODS, apart_from=BEFORE, alone=False, headroom=110)
+set_of("loki_places", 13, {"pegasus": 1, "glass_tower": 1})
 print("worldgen written to", OUT)

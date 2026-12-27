@@ -99,4 +99,44 @@ class StoryTest {
 		}
 		assertTrue(story.open(progress).isEmpty());
 	}
+
+	private static Act act(String name) throws java.io.IOException {
+		return Act.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/mcu/mcu/act/" + name + ".json")))).getOrThrow();
+	}
+
+	/** Both acts together, one mission at a time from the first to the last. */
+	@Test
+	void theSecondActFollowsTheFirst() throws java.io.IOException {
+		Story story = new Story(Map.of("mcu:loki", act("loki"), "mcu:hydra", act("hydra")));
+		StoryProgress progress = StoryProgress.NEW;
+		for (Story.Entry expected : story.entries()) {
+			assertEquals(List.of(expected), story.open(progress));
+			for (Goal goal : expected.mission().goals()) {
+				progress = goal.kind() == Goal.Kind.TALK ? story.talk(progress, goal.target()) : progress.atLeast(goal.deed(), goal.count());
+			}
+			assertTrue(story.finished(progress).contains(expected), expected.id());
+			progress = progress.finish(expected.id());
+		}
+		assertTrue(story.open(progress).isEmpty());
+	}
+
+	/** Saved by 1.5, once through and once half way: whoever is through has the second act, the other what they were at. */
+	@Test
+	void savesFromBeforeTheSecondActGoOn() throws java.io.IOException {
+		Story story = new Story(Map.of("mcu:loki", act("loki"), "mcu:hydra", act("hydra")));
+		String deeds = "\"deeds\":{\"reach:mcu:shield_outpost\":1,\"defeat:#mcu:hydra\":19,\"defeat:mcu:red_skull\":1,\"mcu:hydra/fortress#2\":1}";
+		StoryProgress through = StoryProgress.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{" + deeds
+				+ ",\"done\":[\"mcu:hydra/contact\",\"mcu:hydra/signal\",\"mcu:hydra/scepter\",\"mcu:hydra/laboratory\",\"mcu:hydra/fortress\"]}")).getOrThrow();
+		assertEquals(List.of("mcu:loki/pegasus"), story.open(through).stream().map(Story.Entry::id).toList());
+		assertEquals(0, story.current(through, story.get("mcu:loki/pegasus")));
+		StoryProgress half = StoryProgress.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{" + deeds + ",\"done\":[\"mcu:hydra/contact\"]}")).getOrThrow();
+		assertEquals(List.of("mcu:hydra/signal"), story.open(half).stream().map(Story.Entry::id).toList());
+	}
+
+	/** Where the journal sends one for each goal of the invasion: the tower, whatever the goal, then Fury. */
+	@Test
+	void theInvasionTakesPlaceAtTheTower() throws java.io.IOException {
+		Story.Entry invasion = new Story(Map.of("mcu:loki", act("loki"))).get("mcu:loki/invasion");
+		assertEquals(List.of("mcu:glass_tower", "mcu:glass_tower", "mcu:glass_tower", "mcu:shield_outpost"), List.of(invasion.place(0), invasion.place(1), invasion.place(2), invasion.place(3)));
+	}
 }

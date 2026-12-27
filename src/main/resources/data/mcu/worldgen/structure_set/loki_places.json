@@ -1,0 +1,22 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 449256111,
+    "separation": 4,
+    "spacing": 13,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "mcu:pegasus",
+      "weight": 1
+    },
+    {
+      "structure": "mcu:glass_tower",
+      "weight": 1
+    }
+  ]
+}

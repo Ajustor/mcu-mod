@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:loki_scepter",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:loki_helmet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.loki.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:loki_helmet"
+    },
+    "title": {
+      "translate": "advancements.mcu.loki.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
