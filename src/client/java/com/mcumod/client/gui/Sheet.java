@@ -67,6 +67,35 @@ public final class Sheet {
 		g.fill(x, y + size - 1, x + size, y + size + 1, under);
 	}
 
+	/** On the edge of a map, towards something out of sight: {@code dx} or {@code dy} is 1 or -1. */
+	public static void arrow(GuiGraphicsExtractor g, int x, int y, int w, int h, int dx, int dy, int color, boolean hovered) {
+		g.fill(x, y, x + w, y + h, hovered ? HOVER : WELL);
+		g.outline(x, y, w, h, hovered ? WHITE : EDGE);
+		int middleX = x + w / 2, middleY = y + h / 2;
+		for (int i = 0; i < 4; i++) {
+			int along = 2 - i; // from the point backwards
+			if (dx != 0) g.fill(middleX + dx * along, middleY - i, middleX + dx * along + 1, middleY + i + 1, color);
+			else g.fill(middleX - i, middleY + dy * along, middleX + i + 1, middleY + dy * along + 1, color);
+		}
+	}
+
+	/** Seven by eight, on a ground that cuts it out of what is behind. */
+	public static void padlock(GuiGraphicsExtractor g, int x, int y, int color, int ground) {
+		g.fill(x - 1, y - 1, x + 8, y + 9, ground);
+		g.fill(x + 2, y, x + 5, y + 1, color);
+		g.fill(x + 1, y + 1, x + 2, y + 3, color);
+		g.fill(x + 5, y + 1, x + 6, y + 3, color);
+		g.fill(x, y + 3, x + 7, y + 8, color);
+		g.fill(x + 3, y + 5, x + 4, y + 7, ground);
+	}
+
+	/** A colour of a hero, half way to the paper. */
+	public static int dim(int color) {
+		int mixed = 0xFF000000;
+		for (int shift = 0; shift < 24; shift += 8) mixed |= ((color >> shift & 0xFF) + (PAPER >> shift & 0xFF)) / 2 << shift;
+		return mixed;
+	}
+
 	/** The object of a hero, drawn as on a plan: {@code textures/gui/blueprint/<name>.png}. */
 	public static void plan(GuiGraphicsExtractor g, String name, int x, int y) {
 		g.blit(RenderPipelines.GUI_TEXTURED, McuMod.id("textures/gui/blueprint/" + name + ".png"), x, y, 0f, 0f, 96, 80, 96, 80, 96, 80, PLAN);
@@ -97,6 +126,12 @@ public final class Sheet {
 		}
 		g.pose().popMatrix();
 		return Math.round(line * scale);
+	}
+
+	/** Of the same text on lines of that width, at its size or at the first one smaller. */
+	public static int height(Font font, Component text, int width, boolean smaller) {
+		int whole = Math.max(4, Minecraft.getInstance().getWindow().getGuiScale()), step = smaller ? whole - 1 : whole;
+		return Math.ceilDiv(font.split(text, width * whole / step).size() * 10 * step, whole);
 	}
 
 	/** The colour of the hero an ability belongs to; grey for that of an object. */

@@ -8,6 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.progression.SkillNode.Passive;
+import com.mcumod.core.attachment.McuCodecs;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +21,9 @@ class HeroProgressTest {
 	private static final String PATH = "test_path";
 	private static final AbilityId PUNCH = AbilityId.parse("mcu:test_punch");
 	private static final AbilityId KICK = AbilityId.parse("mcu:test_kick");
+	private static final AbilityId RITE = AbilityId.parse("mcu:test_rite");
+	private static final String BOOK = "test_book";
+	private static SkillNode rite;
 	private static SkillNode power;
 	private static SkillNode kick;
 
@@ -26,6 +34,10 @@ class HeroProgressTest {
 		kick = SkillNode.ability(KICK, PATH, 2, 0, 1, 2, "test_power");
 		SkillTree.register(power);
 		SkillTree.register(kick);
+		rite = SkillNode.ability(RITE, PATH, 3, 0, 2, 10, "test_kick").taught(BOOK);
+		SkillTree.register(rite);
+		SkillTree.register(SkillNode.passive("test_lore", PATH, 3, 1, 12, 3, Passive.HEAT, 0.1f).taught(BOOK));
+		SkillTree.register(SkillNode.ability(AbilityId.parse("mcu:test_after"), PATH, 4, 0, 1, 1, "test_rite"));
 	}
 
 	private static HeroProgress atLevel(int level) {
@@ -79,5 +91,59 @@ class HeroProgressTest {
 		assertEquals(3, p.points(PATH));
 		assertEquals(PUNCH.toString(), p.assigned(ActionSlot.PRIMARY));
 		assertEquals("", p.assigned(ActionSlot.UTILITY));
+	}
+
+	@Test
+	void whatIsTaughtNeedsBothTheKnowledgeAndTheLevel() {
+		assertFalse(rite.isInnate(), "or everyone would have it");
+		assertEquals(0, atLevel(20).rank("test_rite"), "the level alone");
+		assertEquals(0, atLevel(9).learn(BOOK).rank("test_rite"), "the book alone");
+		HeroProgress p = atLevel(9).learn(BOOK);
+		p = p.addXp(PATH, HeroProgress.xpForLevel(10) - HeroProgress.xpForLevel(9));
+		assertEquals(1, p.rank("test_rite"), "comes by itself, whatever it hangs from");
+		assertEquals(10, p.points(PATH), "and costs nothing");
+		assertEquals(0, p.rank("test_lore"));
+		assertEquals(0.2f, atLevel(13).learn(BOOK).bonus(PATH, Passive.HEAT), 1e-6f, "a rank a level");
+		assertEquals(3, atLevel(20).learn(BOOK).rank("test_lore"));
+	}
+
+	@Test
+	void whatIsTaughtCannotBeBought() {
+		assertFalse(atLevel(20).canBuy(rite));
+		assertFalse(atLevel(20).learn(BOOK).canBuy(rite));
+		HeroProgress before = atLevel(20);
+		assertSame(before, before.buy(rite));
+		SkillNode after = SkillTree.get("test_after");
+		assertFalse(before.canBuy(after));
+		assertTrue(before.learn(BOOK).canBuy(after), "but opens the way like another");
+	}
+
+	@Test
+	void aResetTakesNothingThatWasLearnt() {
+		HeroProgress p = atLevel(12).learn(BOOK).buy(power).assign(ActionSlot.PRIMARY, RITE.toString()).respec(PATH);
+		assertTrue(p.knows(BOOK));
+		assertEquals(1, p.rank("test_rite"));
+		assertEquals(0, p.rank("test_power"));
+		assertEquals(12, p.points(PATH));
+		assertEquals(RITE.toString(), p.assigned(ActionSlot.PRIMARY));
+	}
+
+	@Test
+	void savesOfBeforeAreReadAndUnknownKnowledgeIsKept() {
+		var old = McuCodecs.HERO_PROGRESS.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+				{"xp": {"test_path": 120}, "ranks": {"test_power": 2, "of_later": 1}, "loadout": ["mcu:test_punch"]}""")).getOrThrow();
+		assertEquals(2, old.rank("test_power"));
+		assertEquals(3, old.level(PATH));
+		assertEquals(PUNCH.toString(), old.assigned(ActionSlot.PRIMARY));
+		assertEquals(Set.of(), old.known());
+
+		HeroProgress p = old.learn("of_a_later_version").learn(BOOK).addXp(PATH, 5).buy(power).assign(ActionSlot.PRIMARY, "").respec(PATH);
+		var saved = McuCodecs.HERO_PROGRESS.encodeStart(JsonOps.INSTANCE, p).getOrThrow();
+		HeroProgress back = McuCodecs.HERO_PROGRESS.parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertEquals(p, back);
+		assertEquals(Set.of("of_a_later_version", BOOK), back.known());
+		var wire = Unpooled.buffer();
+		McuCodecs.HERO_PROGRESS_STREAM.encode(wire, p);
+		assertEquals(p, McuCodecs.HERO_PROGRESS_STREAM.decode(wire), "its owner knows as much");
 	}
 }

@@ -138,6 +138,7 @@ public final class Phase2Abilities {
 		SkillTree.register(SkillNode.ability(Hulkbuster.JACKHAMMER, IronManAbilities.PATH, 3, 2, 2, 5, "suit_call"));
 
 		String mystic = HeroPath.register(new HeroPath(MysticAbilities.PATH, 0xFFFF9A3D)).id();
+		// One branch a line: combat, defence, travel, then the mind.
 		SkillTree.register(SkillNode.ability(MysticAbilities.BOLT, mystic, 0, 0, 0, 1));
 		SkillTree.register(SkillNode.ability(MysticAbilities.MANDALA, mystic, 0, 1, 0, 1));
 		SkillTree.register(SkillNode.ability(MysticAbilities.PORTAL, mystic, 0, 2, 0, 1));
@@ -147,7 +148,7 @@ public final class Phase2Abilities {
 		SkillTree.register(SkillNode.passive(MysticAbilities.COMBOS, mystic, 2, 0, 3, 2, Passive.SPECIAL, 1f, "eldritch_whip"));
 		SkillTree.register(SkillNode.passive("quick_gestures", mystic, 2, 1, 5, 3, Passive.COOLDOWN, 0.1f, "inner_focus"));
 		SkillTree.register(SkillNode.ability(MysticAbilities.MIRROR, mystic, 2, 2, 2, 4, "sling_mark"));
-		SkillTree.register(SkillNode.ability(Astral.ID, mystic, 3, 1, 1, Astral.LEVEL, "mirror_dimension"));
+		SkillTree.register(SkillNode.ability(Astral.ID, mystic, 3, 3, 1, Astral.LEVEL, "mirror_dimension"));
 		SkillTree.register(new SkillNode(PortalPlaces.COORDINATES, mystic, 3, 2, 3, 6, 1, java.util.List.of("mirror_dimension"), null, Passive.SPECIAL, 1f));
 		SkillTree.register(SkillNode.passive("eldritch_mastery", mystic, 3, 0, 6, 3, Passive.DAMAGE, 0.15f, MysticAbilities.COMBOS));
 

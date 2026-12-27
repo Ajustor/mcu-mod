@@ -4,18 +4,22 @@ import com.mcumod.core.abilities.ActionSlot;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * A player's progression: experience per path, ranks bought in the skill trees, and which ability sits on which key.
+ * A player's progression: experience per path, ranks bought in the skill trees, which ability sits on which key, and what was
+ * learnt in the world.
  * Immutable. Unknown ids (written by a newer phase) are kept untouched.
  *
  * @param xp      total experience by path id
  * @param ranks   bought ranks by skill id
  * @param loadout ability id per {@link ActionSlot} ordinal, "" = follow the worn equipment
+ * @param known   ids of what was learnt, which some skills depend on (see {@link SkillNode#taught}). Never forgotten.
  */
-public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout) {
+public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known) {
 
 	public static final int MAX_LEVEL = 20;
 	public static final HeroProgress NEW = new HeroProgress(Map.of(), Map.of(), List.of());
@@ -26,6 +30,11 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		List<String> slots = new ArrayList<>(loadout);
 		while (slots.size() < ActionSlot.values().length) slots.add("");
 		loadout = Collections.unmodifiableList(slots);
+		known = Collections.unmodifiableSet(new LinkedHashSet<>(known));
+	}
+
+	public HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout) {
+		this(xp, ranks, loadout, Set.of());
 	}
 
 	/** Total experience needed to reach {@code level}: 0, 40, 120, 240, 400... */
@@ -63,6 +72,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		SkillNode node = SkillTree.get(skillId);
 		if (node == null) return 0;
 		if (node.isInnate()) return node.maxRank();
+		if (node.isTaught()) return knows(node.knowledge()) ? Math.clamp(level(node.path()) - node.requiredLevel() + 1, 0, node.maxRank()) : 0;
 		return Math.min(ranks.getOrDefault(skillId, 0), node.maxRank());
 	}
 
@@ -82,7 +92,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 
 	/** Everything except owning the path, which the caller checks. */
 	public boolean canBuy(SkillNode node) {
-		if (node.isInnate() || rank(node.id()) >= node.maxRank()) return false;
+		if (node.isInnate() || node.isTaught() || rank(node.id()) >= node.maxRank()) return false;
 		if (level(node.path()) < nextRankLevel(node) || points(node.path()) < node.cost()) return false;
 		return node.requires().stream().allMatch(id -> rank(id) > 0);
 	}
@@ -91,24 +101,35 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		if (!canBuy(node)) return this;
 		Map<String, Integer> next = new LinkedHashMap<>(ranks);
 		next.merge(node.id(), 1, Integer::sum);
-		return new HeroProgress(xp, next, loadout);
+		return new HeroProgress(xp, next, loadout, known);
 	}
 
-	/** Gives back every point of a path; keys holding a now-locked ability are freed. */
+	public boolean knows(String knowledge) {
+		return known.contains(knowledge);
+	}
+
+	public HeroProgress learn(String knowledge) {
+		if (knows(knowledge)) return this;
+		Set<String> next = new LinkedHashSet<>(known);
+		next.add(knowledge);
+		return new HeroProgress(xp, ranks, loadout, next);
+	}
+
+	/** Gives back every point of a path, but takes away nothing that was learnt; keys holding a now-locked ability are freed. */
 	public HeroProgress respec(String path) {
 		Map<String, Integer> next = new LinkedHashMap<>(ranks);
 		List<String> slots = new ArrayList<>(loadout);
 		for (SkillNode node : SkillTree.ofPath(path)) {
 			next.remove(node.id());
-			if (node.ability() != null && !node.isInnate()) slots.replaceAll(s -> s.equals(node.ability().toString()) ? "" : s);
+			if (node.ability() != null && !node.isInnate() && !node.isTaught()) slots.replaceAll(s -> s.equals(node.ability().toString()) ? "" : s);
 		}
-		return new HeroProgress(xp, next, slots);
+		return new HeroProgress(xp, next, slots, known);
 	}
 
 	public HeroProgress addXp(String path, int amount) {
 		Map<String, Integer> next = new LinkedHashMap<>(xp);
 		next.put(path, Math.clamp((long) xp(path) + amount, 0, xpForLevel(MAX_LEVEL)));
-		return new HeroProgress(next, ranks, loadout);
+		return new HeroProgress(next, ranks, loadout, known);
 	}
 
 	public String assigned(ActionSlot slot) {
@@ -120,6 +141,6 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		List<String> slots = new ArrayList<>(loadout);
 		if (!abilityId.isEmpty()) slots.replaceAll(s -> s.equals(abilityId) ? "" : s);
 		slots.set(slot.ordinal(), abilityId);
-		return new HeroProgress(xp, ranks, slots);
+		return new HeroProgress(xp, ranks, slots, known);
 	}
 }

@@ -1,0 +1,11 @@
+{
+	"skill.mcu.test_page": "Page d’un livre d’essai",
+	"skill.mcu.test_page.desc": "Rend aux choses la forme qu’elles avaient un instant plus tôt, tant que la page reste ouverte devant elles.",
+	"knowledge.mcu.test_book": "Dans un livre gardé au fond de la bibliothèque d’un sanctuaire",
+	"skill.mcu.test_above": "Essai, au-dessus",
+	"skill.mcu.test_above.desc": "Juste au-dessus d’une autre compétence.",
+	"skill.mcu.test_back": "Essai, en arrière",
+	"skill.mcu.test_back.desc": "À gauche de ce qu’elle demande.",
+	"skill.mcu.test_far": "Essai, au loin",
+	"skill.mcu.test_far.desc": "Hors d’un petit cadre."
+}

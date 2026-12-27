@@ -1078,6 +1078,7 @@
   "screen.mcu.arc_motor.speed": "Vitesse de rotation",
   "screen.mcu.assign_tip": "Glissez-la sur une touche, ou appuyez sur la touche",
   "screen.mcu.bifrost_hint": "Cliquez un lieu ou un royaume : le Bifrost y mènera",
+  "screen.mcu.comes_at": "Vient d'elle-même au niveau %s",
   "screen.mcu.coordinates": "Coordonnées (X, Y, Z)",
   "screen.mcu.coordinates_locked": "Apprenez Coordonnées cosmiques pour ouvrir un portail n'importe où",
   "screen.mcu.cost": "Coût : %s point(s) — niveau %s",

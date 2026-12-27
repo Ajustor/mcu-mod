@@ -97,6 +97,8 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `MirrorSight` | Depuis le miroir on voit les joueurs du monde réel, pâles et intouchables ; eux ne voient rien. |
 | `AbilityCombo` / `ComboTracker` | Suites de sorts reconnues par le serveur ; le résultat repasse par `CastPipeline`. |
 | `HeroPath` / `SkillTree` | Voies, niveaux, points, nœuds (capacités et passifs) ; touches assignables dans `HeroProgress`. |
+| `SkillMap` | Géométrie pure de la carte des compétences : cadre, limites, liens, flèches au bord. Un nœud se place à n'importe quelle colonne et ligne entière, négative comprise. |
+| `SkillNode.taught(savoir)` | Compétence qui s'apprend autrement qu'avec des points : `HeroPowers.teach(joueur, savoir)` côté serveur, `knows` des deux côtés. Elle vient seule à son niveau, sans coût, et reste à la réinitialisation. `requires` ne sert alors qu'à la placer sur la carte. Texte à fournir : `knowledge.mcu.<savoir>` (où le trouver). |
 | `ModPhases` / `PhaseModule` | Enregistrement par phase, dans l'ordre chronologique. |
 
 ## 4. Armures de la Phase 1 (ordre des films, de *Iron Man* à *Avengers*)
@@ -558,7 +560,7 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 

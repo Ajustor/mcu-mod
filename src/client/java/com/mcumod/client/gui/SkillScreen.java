@@ -10,13 +10,16 @@ import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.Mastery;
+import com.mcumod.core.progression.SkillMap;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.HashMap;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -33,24 +36,37 @@ import net.minecraft.sounds.SoundEvents;
 /**
  * Skill trees and key assignment. One tab per path the player has: nothing is shown of the other heroes, and someone
  * without any power is told they are an ordinary human. The skill pointed at, or else the last one clicked, is explained on
- * the right, with the button that learns it. To put an ability on a key: drag it there,
+ * the right, with the button that learns it. The tree is a map ({@link SkillMap}): drag its background, or turn the wheel; a mark
+ * on its edge leads to a skill that could be learnt further away. To put an ability on a key: drag it there,
  * click it then the slot (in any order), or point at it and press the key. That goes for the slots too, and for what the
  * equipment offers without a key (tags out on the right). Right-click a slot to free it.
  * Everything shown comes from synced attachments; clicks are only requests to the server.
  */
 public class SkillScreen extends Screen {
 
-	private static final int NODE = 24;
-	private static final int STEP_Y = 42;
-	private static final int HEIGHT = 226;
+	private static final int NODE = SkillMap.NODE;
+	/** Of the title, above the map. */
+	private static final int HEADER = 47;
+	/** Of the keys, under it. */
+	private static final int FOOTER = 44;
+	/** A press that moves less than this is a click. */
+	private static final double STILL = 2;
 	private static final int TAB = 24;
 	private static final int SLOT = 24;
 
 	private static String lastPath;
+	/** Skill last clicked, and where the map was left, by path. As long as the game runs. */
+	private static final Map<String, String> LOOKED_AT = new HashMap<>();
+	private static final Map<String, double[]> PLACES = new HashMap<>();
 
 	private String path;
-	/** Skill last clicked. */
-	private SkillNode shown;
+	/** Made for the open path and the size of the window: see {@link #map()}. */
+	private SkillMap map;
+	private String mapped;
+	/** Mouse button holding the background of the map, or -1; and where it was last. */
+	private int holding = -1;
+	private double heldX, heldY;
+	private boolean sliding;
 	/** Ability picked up, waiting for a slot. */
 	private AbilityId picked;
 	/** Slot it was taken from, if any. */
@@ -79,14 +95,12 @@ public class SkillScreen extends Screen {
 		List<HeroPath> paths = paths();
 		if (paths.stream().noneMatch(p -> p.id().equals(path))) {
 			path = paths.isEmpty() ? null : paths.getFirst().id();
-			shown = null;
 			letGo();
 		}
 	}
 
 	public void select(String newPath) {
 		path = newPath;
-		shown = null;
 		lastPath = newPath;
 		letGo();
 	}
@@ -101,7 +115,11 @@ public class SkillScreen extends Screen {
 
 	/** Room is left on both sides for the tabs and the tags. */
 	private int panelWidth() {
-		return Math.min(width - 60, 340);
+		return Math.min(width - 60, 520);
+	}
+
+	private int panelHeight() {
+		return Math.clamp(height - 14, 226, 300);
 	}
 
 	private int left() {
@@ -109,24 +127,64 @@ public class SkillScreen extends Screen {
 	}
 
 	private int top() {
-		return Math.max(4, (height - HEIGHT) / 2);
+		return Math.max(4, (height - panelHeight()) / 2);
 	}
 
 	private int stepX() {
 		return panelWidth() < 320 ? 33 : 42;
 	}
 
+	private int mapX() {
+		return left() + 1;
+	}
+
+	private int mapY() {
+		return top() + HEADER;
+	}
+
+	private int mapBottom() {
+		return top() + panelHeight() - FOOTER;
+	}
+
+	/** Of the open path. Another size of the window keeps the place one looks at; opening it shows the skill last looked at. */
+	private SkillMap map() {
+		int w = foldX() - mapX(), h = mapBottom() - mapY();
+		boolean opened = map == null || !path.equals(mapped);
+		if (!opened && map.width == w && map.height == h && map.stepX == stepX()) return map;
+		boolean seen = opened || map.shows(shown());
+		map = new SkillMap(SkillTree.ofPath(path), stepX(), w, h);
+		mapped = path;
+		if (PLACES.containsKey(path)) map.place(PLACES.get(path));
+		if (seen) map.reveal(shown());
+		if (opened) moved();
+		return map;
+	}
+
+	private void moved() {
+		PLACES.put(path, map.place());
+	}
+
+	/** Skill last clicked in this path, or its first one. */
+	private SkillNode shown() {
+		SkillNode last = SkillTree.get(LOOKED_AT.getOrDefault(path, ""));
+		return last != null ? last : SkillTree.ofPath(path).getFirst();
+	}
+
+	private void show(SkillNode node) {
+		LOOKED_AT.put(path, node.id());
+	}
+
 	private int nodeX(SkillNode node) {
-		return left() + 14 + node.column() * stepX();
+		return mapX() + map().x(node);
 	}
 
 	private int nodeY(SkillNode node) {
-		return top() + 53 + node.row() * STEP_Y;
+		return mapY() + map().y(node);
 	}
 
-	/** Of the line between the skills and what is said of one. */
+	/** Of the line between the map and what is said of a skill. */
 	private int foldX() {
-		return left() + 14 + 3 * stepX() + NODE + 28;
+		return left() + Math.round(panelWidth() * 0.57f);
 	}
 
 	private int textWidth() {
@@ -140,11 +198,11 @@ public class SkillScreen extends Screen {
 	}
 
 	private int slotY() {
-		return top() + 188;
+		return top() + panelHeight() - 38;
 	}
 
 	private int tabY(int index) {
-		return top() + 13 + index * Math.min(TAB + 3, (HEIGHT - 26) / paths().size());
+		return top() + 13 + index * Math.min(TAB + 3, (panelHeight() - 26) / paths().size());
 	}
 
 	private int tabAt(double mx, double my) {
@@ -157,11 +215,23 @@ public class SkillScreen extends Screen {
 	}
 
 	private SkillNode nodeAt(double mx, double my) {
-		if (path == null) return null;
-		for (SkillNode node : SkillTree.ofPath(path)) {
-			if (inside(mx, my, nodeX(node), nodeY(node), NODE, NODE)) return node;
-		}
-		return null;
+		return path == null || arrowAt(mx, my) != null ? null : map().at(mx - mapX(), my - mapY());
+	}
+
+	private boolean onMap(double mx, double my) {
+		return path != null && map().contains(mx - mapX(), my - mapY());
+	}
+
+	/** Towards the skills one could learn now, but does not see. */
+	private List<SkillMap.Arrow> arrows() {
+		LocalPlayer player = minecraft.player;
+		if (player == null || path == null) return List.of();
+		HeroProgress progress = HeroPowers.progress(player);
+		return map().arrows(SkillTree.ofPath(path).stream().filter(progress::canBuy).toList());
+	}
+
+	private SkillMap.Arrow arrowAt(double mx, double my) {
+		return arrows().stream().filter(a -> a.contains(mx - mapX(), my - mapY())).findFirst().orElse(null);
 	}
 
 	private ActionSlot slotAt(double mx, double my) {
@@ -172,10 +242,21 @@ public class SkillScreen extends Screen {
 		return null;
 	}
 
-	/** Middle of a skill of the open tab, on the screen. */
+	/** Middle of a skill of the open tab, on the screen. Brings it into view first. */
 	public int[] centre(String skill) {
 		SkillNode node = SkillTree.get(skill);
+		map().reveal(node);
+		moved();
 		return new int[]{nodeX(node) + NODE / 2, nodeY(node) + NODE / 2};
+	}
+
+	/** The map as it is now, and its corner on the screen. */
+	public SkillMap view() {
+		return map();
+	}
+
+	public int[] corner() {
+		return new int[]{mapX(), mapY()};
 	}
 
 	public int[] centre(ActionSlot slot) {
@@ -226,7 +307,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private int learnY() {
-		return top() + 151;
+		return slotY() - 31;
 	}
 
 	/** Middle of the button that learns the skill shown. */
@@ -235,7 +316,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private boolean onLearn(double mx, double my) {
-		return shown != null && minecraft.player != null && HeroPowers.progress(minecraft.player).canBuy(shown)
+		return minecraft.player != null && HeroPowers.progress(minecraft.player).canBuy(shown())
 				&& inside(mx, my, foldX() + 8, learnY(), textWidth(), 17);
 	}
 
@@ -254,16 +335,25 @@ public class SkillScreen extends Screen {
 		HeroProgress progress = HeroPowers.progress(player);
 		HeroPath current = HeroPath.byId(path);
 
-		SkillNode hovered = nodeAt(mouseX, mouseY);
-		if (shown == null) shown = SkillTree.ofPath(path).iterator().next();
-		SkillNode told = hovered != null && picked == null ? hovered : shown;
-		Sheet.sheet(g, left(), top(), panelWidth(), HEIGHT);
+		SkillNode hovered = sliding ? null : nodeAt(mouseX, mouseY);
+		SkillNode told = hovered != null && picked == null ? hovered : shown();
+		Sheet.sheet(g, left(), top(), panelWidth(), panelHeight());
 		tabs(g, mouseX, mouseY);
 		header(g, progress, current, mouseX, mouseY);
+		g.fill(left() + 1, mapY() - 1, left() + panelWidth() - 1, mapY(), Sheet.EDGE);
+		g.fill(left() + 1, mapBottom(), left() + panelWidth() - 1, mapBottom() + 1, Sheet.EDGE);
+		g.fill(foldX(), mapY(), foldX() + 1, mapBottom(), Sheet.EDGE);
+		g.enableScissor(mapX(), mapY(), foldX(), mapBottom());
 		links(g, player, current.color());
-		for (SkillNode node : SkillTree.ofPath(path)) node(g, player, progress, node, current.color(), node == told);
+		int called = callOut(g, told);
+		for (SkillNode node : SkillTree.ofPath(path)) if (map().shows(node)) node(g, player, progress, node, current.color(), node == told);
+		SkillMap.Arrow pointed = arrowAt(mouseX, mouseY);
+		for (SkillMap.Arrow arrow : arrows()) {
+			Sheet.arrow(g, mapX() + arrow.x(), mapY() + arrow.y(), arrow.width(), arrow.height(), arrow.dx(), arrow.dy(), current.color(), arrow.equals(pointed) && !sliding);
+		}
+		g.disableScissor();
+		if (called >= 0) g.fill(foldX() - 1, called - 1, foldX() + 2, called + 2, Sheet.INK);
 		explain(g, player, progress, told, current, mouseX, mouseY);
-		g.fill(left() + 1, slotY() - 6, left() + panelWidth() - 1, slotY() - 5, Sheet.EDGE);
 		slots(g, player, mouseX, mouseY);
 
 		List<AbilityId> spare = spare();
@@ -273,7 +363,7 @@ public class SkillScreen extends Screen {
 		}
 		AbilityId loose = spareAt(mouseX, mouseY);
 		if (loose != null && picked == null) {
-			g.setComponentTooltipForNextFrame(font, List.of(Component.translatable("skill.mcu." + loose.path()),
+			tooltip(g, List.of(Component.translatable("skill.mcu." + loose.path()),
 					Component.translatable("screen.mcu.no_key").withStyle(ChatFormatting.GOLD)), mouseX, mouseY);
 		}
 
@@ -295,8 +385,13 @@ public class SkillScreen extends Screen {
 				now(player, slot).ifPresent(ability -> lines.add(Component.translatable("screen.mcu.slot_meanwhile",
 						Component.translatable("skill.mcu." + ability.path())).withStyle(ChatFormatting.GRAY)));
 			}
-			g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+			tooltip(g, lines, mouseX, mouseY);
 		}
+	}
+
+	/** On as many lines as it takes to stay in a small window. */
+	private void tooltip(GuiGraphicsExtractor g, List<Component> lines, int x, int y) {
+		g.setTooltipForNextFrame(font, lines.stream().flatMap(line -> font.split(line, Math.min(240, width / 2)).stream()).toList(), x, y);
 	}
 
 	private void human(GuiGraphicsExtractor g) {
@@ -342,25 +437,42 @@ public class SkillScreen extends Screen {
 		g.fill(rx, y + 21, rx + font.width(respec) - 1, y + 22, color == Sheet.SOFT ? Sheet.EDGE : color);
 	}
 
+	/** Those of the skills one has over the others, where they share a way. */
 	private void links(GuiGraphicsExtractor g, LocalPlayer player, int color) {
-		for (SkillNode node : SkillTree.ofPath(path)) {
+		for (int pass = 0; pass < 3; pass++) for (SkillNode node : SkillTree.ofPath(path)) {
 			for (String parentId : node.requires()) {
 				SkillNode parent = SkillTree.get(parentId);
 				if (!parent.path().equals(path)) continue;
-				boolean open = HeroPowers.rank(player, parentId) > 0;
-				int tone = !open ? Sheet.FAINT : HeroPowers.rank(player, node.id()) > 0 ? color & 0xFFFFFF | 0x80000000 : Sheet.EDGE;
-				int x0 = nodeX(parent) + NODE, y0 = nodeY(parent) + NODE / 2;
-				int x1 = nodeX(node), y1 = nodeY(node) + NODE / 2;
-				if (y0 == y1) {
-					g.fill(x0, y0, x1, y0 + 1, tone);
-					continue;
+				int state = HeroPowers.rank(player, node.id()) > 0 ? 2 : HeroPowers.rank(player, parentId) > 0 ? 1 : 0;
+				if (state != pass) continue;
+				int tone = state == 0 ? Sheet.FAINT : state == 1 ? Sheet.EDGE : Sheet.dim(color);
+				List<int[]> way = map().link(parent, node);
+				for (int i = 1; i < way.size(); i++) {
+					int x0 = mapX() + map().x(way.get(i - 1)[0]), y0 = mapY() + map().y(way.get(i - 1)[1]);
+					int x1 = mapX() + map().x(way.get(i)[0]), y1 = mapY() + map().y(way.get(i)[1]);
+					g.fill(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1) + 1, Math.max(y0, y1) + 1, tone);
 				}
-				int mid = (x0 + x1) / 2;
-				g.fill(x0, y0, mid, y0 + 1, tone);
-				g.fill(mid, Math.min(y0, y1), mid + 1, Math.max(y0, y1) + 1, tone);
-				g.fill(mid + 1, y1, x1, y1 + 1, tone);
 			}
 		}
+	}
+
+	/**
+	 * The line from a skill to what is said of it, as on a drawing: from its upper corner, or the lower one when that is cut by
+	 * the frame, or straight from its side against the fold. Returns where it meets the fold, -1 when the skill is out of the frame.
+	 */
+	private int callOut(GuiGraphicsExtractor g, SkillNode node) {
+		if (!map().shows(node)) return -1;
+		int x = nodeX(node) + NODE, y = nodeY(node), fold = foldX();
+		if (x + 10 > fold) {
+			int middle = (Math.max(y, mapY()) + Math.min(y + NODE, mapBottom())) / 2;
+			g.fill(x, middle, fold, middle + 1, Sheet.SOFT);
+			return middle;
+		}
+		boolean up = y - 4 > mapY() + 1;
+		int from = up ? y + 2 : y + NODE - 2, bend = up ? 6 : 8, way = up ? -1 : 1;
+		for (int i = 0; i < bend; i++) g.fill(x + i, from + way * i, x + i + 1, from + way * i + 1, Sheet.SOFT);
+		g.fill(x + bend, from + way * bend, fold, from + way * bend + 1, Sheet.SOFT);
+		return from + way * bend;
 	}
 
 	private void node(GuiGraphicsExtractor g, LocalPlayer player, HeroProgress progress, SkillNode node, int color, boolean told) {
@@ -370,46 +482,47 @@ public class SkillScreen extends Screen {
 		Sheet.plate(g, x, y, NODE, NODE, rank > 0 ? Sheet.HOVER : Sheet.WELL, 4, 0);
 		Sheet.frame(g, x, y, NODE, NODE, told ? Sheet.WHITE : rank > 0 ? color : buyable ? Sheet.SOFT : Sheet.FAINT, 4, 0);
 		HeroHud.icon(g, node.id(), x + 4, y + 4, rank > 0 ? 0xFFFFFFFF : buyable ? 0xFFC0C0C0 : 0xFF4C5054);
+		if (node.isTaught() && !progress.knows(node.knowledge())) Sheet.padlock(g, x + NODE - 10, y + NODE - 11, Sheet.INK, Sheet.WELL);
 		if (node.maxRank() == 1) return;
 		int from = x + (NODE - node.maxRank() * 5 + 1) / 2;
 		for (int i = 0; i < node.maxRank(); i++) g.fill(from + i * 5, y + NODE + 3, from + i * 5 + 4, y + NODE + 5, i < rank ? color : Sheet.FAINT);
 	}
 
-	/** On the right, called out from the skill as on a drawing: what it does, and how to get it or put it on a key. */
+	/** On the right: what a skill does, and how to get it or put it on a key. */
 	private void explain(GuiGraphicsExtractor g, LocalPlayer player, HeroProgress progress, SkillNode node, HeroPath current, int mouseX, int mouseY) {
-		int fold = foldX(), x = fold + 8, w = textWidth();
-		Sheet.plan(g, path, left() + panelWidth() - 100, top() + 99);
-		g.fill(fold, top() + 55, fold + 1, top() + 172, Sheet.EDGE);
-		int cx = nodeX(node) + NODE, cy = nodeY(node) + 2;
-		for (int i = 0; i < 6; i++) g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, Sheet.SOFT);
-		g.fill(cx + 6, cy - 6, fold - 4, cy - 5, Sheet.SOFT);
-		g.fill(fold - 6, cy - 7, fold - 3, cy - 4, Sheet.INK);
+		int x = foldX() + 8, w = textWidth();
+		Sheet.plan(g, path, left() + panelWidth() - 100, slotY() - 89);
 
-		int y = top() + 55;
+		int y = mapY() + 8;
 		for (var line : font.split(Component.translatable("skill.mcu." + node.id()), w)) {
 			g.text(font, line, x, y, Sheet.WHITE);
 			y += 10;
 		}
 		int rank = HeroPowers.rank(player, node.id());
-		boolean ready = progress.canBuy(node), buyable = ready && node == shown; // the button is for the one clicked
+		boolean ready = progress.canBuy(node), buyable = ready && node == shown(); // the button is for the one clicked
 		List<Component> lacks = new ArrayList<>();
-		if (rank < node.maxRank() && !buyable) {
+		if (node.isTaught() && rank < node.maxRank()) {
+			if (!progress.knows(node.knowledge())) lacks.add(Component.translatable("knowledge.mcu." + node.knowledge()));
+			if (progress.level(path) < progress.nextRankLevel(node)) lacks.add(Component.translatable("screen.mcu.comes_at", progress.nextRankLevel(node)));
+		} else if (rank < node.maxRank() && !buyable) {
 			for (String parent : node.requires()) {
 				if (HeroPowers.rank(player, parent) == 0) lacks.add(Component.translatable("screen.mcu.requires", Component.translatable("skill.mcu." + parent)));
 			}
 			lacks.add(Component.translatable("screen.mcu.cost", node.cost(), progress.nextRankLevel(node)));
 		}
 		int bottom = learnY() - 4;
-		int foot = buyable ? learnY() : top() + 172;
-		for (int i = lacks.size() - 1; i >= 0; i--) foot -= font.split(lacks.get(i), w).size() * 10;
-		boolean tip = rank > 0 && node.ability() != null;
-		Component how = Component.translatable("screen.mcu.assign_tip");
-		if (tip) foot -= font.split(how, w).size() * 10;
+		int foot = buyable ? learnY() : slotY() - 12;
+		boolean had = rank > 0 && node.ability() != null;
+		int tone = ready || had || rank > 0 && node.isTaught() ? Sheet.SOFT : Sheet.REFUSED;
+		if (had) lacks.add(Component.translatable("screen.mcu.assign_tip"));
+		Component what = Component.translatable("skill.mcu." + node.id() + ".desc");
+		int under = lacks.stream().mapToInt(lack -> Sheet.height(font, lack, w, false)).sum() + (node.maxRank() > 1 ? 12 : 0);
+		boolean tight = Sheet.height(font, what, w, true) > foot - under - y - 6; // then both are smaller, rather than one tiny
+		for (Component lack : lacks) foot -= Sheet.height(font, lack, w, tight);
 		if (node.maxRank() > 1) g.text(font, Component.translatable("screen.mcu.rank", rank, node.maxRank()), x, buyable ? bottom - 8 : foot - 12, Sheet.SOFT);
 		int room = (node.maxRank() > 1 ? (buyable ? bottom - 8 : foot - 12) : foot) - y - 6;
-		Sheet.paragraph(g, font, Component.translatable("skill.mcu." + node.id() + ".desc"), x, y + 2, w, room, Sheet.INK);
-		for (Component lack : lacks) foot += Sheet.paragraph(g, font, lack, x, foot, w, 100, ready ? Sheet.SOFT : Sheet.REFUSED);
-		if (tip) Sheet.paragraph(g, font, how, x, foot, w, 100, Sheet.SOFT);
+		Sheet.paragraph(g, font, what, x, y + 2, w, room, Sheet.INK);
+		for (Component lack : lacks) foot += Sheet.paragraph(g, font, lack, x, foot, w, Sheet.height(font, lack, w, tight), tone);
 		if (buyable) {
 			Sheet.key(g, font, Component.translatable(rank > 0 ? "screen.mcu.improve" : "screen.mcu.learn", node.cost()), x, learnY(), w, 17,
 					current.color(), onLearn(mouseX, mouseY));
@@ -466,6 +579,10 @@ public class SkillScreen extends Screen {
 				assign(slot, pointed.toString());
 				return true;
 			}
+			if (event.button() == InputConstants.MOUSE_BUTTON_MIDDLE && onMap(mx, my) && nodeAt(mx, my) == null) {
+				hold(event);
+				return true;
+			}
 			return super.mouseClicked(event, doubled);
 		}
 		ActionSlot slot = slotAt(mx, my);
@@ -489,16 +606,28 @@ public class SkillScreen extends Screen {
 			take(spare);
 			return true;
 		}
+		SkillMap.Arrow arrow = arrowAt(mx, my);
+		if (arrow != null) {
+			show(arrow.node());
+			map().look(arrow.node());
+			moved();
+			click(1f);
+			return true;
+		}
 		SkillNode node = nodeAt(mx, my);
 		if (node != null && minecraft.player != null) {
-			shown = node;
+			show(node);
 			if (canAssign(node)) take(node.ability());
 			else click(1f);
 			return true;
 		}
 		if (onLearn(mx, my)) {
-			send(SkillActionPayload.BUY, shown.id(), 0);
+			send(SkillActionPayload.BUY, shown().id(), 0);
 			click(1.4f);
+			return true;
+		}
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && onMap(mx, my)) {
+			hold(event);
 			return true;
 		}
 		letGo();
@@ -510,9 +639,47 @@ public class SkillScreen extends Screen {
 		return super.mouseClicked(event, doubled);
 	}
 
+	/** The background of the map: what is held stays held, unless this turns out to be a mere click. */
+	private void hold(MouseButtonEvent event) {
+		holding = event.button();
+		heldX = event.x();
+		heldY = event.y();
+		sliding = false;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (path == null || holding != event.button()) return super.mouseDragged(event, dx, dy);
+		if (!sliding && Math.hypot(event.x() - heldX, event.y() - heldY) < STILL) return true;
+		sliding = true;
+		slide(event.x() - heldX, event.y() - heldY);
+		heldX = event.x();
+		heldY = event.y();
+		return true;
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double sideways, double up) {
+		if (!onMap(mx, my)) return super.mouseScrolled(mx, my, sideways, up);
+		boolean shift = minecraft.hasShiftDown();
+		slide((shift ? sideways + up : sideways) * NODE, shift ? 0 : up * NODE);
+		return true;
+	}
+
+	private void slide(double dx, double dy) {
+		map().drag(dx, dy);
+		moved();
+	}
+
 	/** Dropped on a slot. */
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		if (holding == event.button()) {
+			if (!sliding && holding == InputConstants.MOUSE_BUTTON_LEFT) letGo();
+			holding = -1;
+			sliding = false;
+			return true;
+		}
 		ActionSlot slot = slotAt(event.x(), event.y());
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && picked != null && slot != null && slot != pickedFrom) {
 			assign(slot, picked.toString());

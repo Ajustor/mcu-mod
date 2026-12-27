@@ -8,8 +8,8 @@ import java.util.List;
  *
  * @param id            stable save id, also the lang key {@code skill.mcu.<id>}
  * @param path          owning {@link HeroPath} id
- * @param column        grid position in the skill screen
- * @param row           grid position in the skill screen
+ * @param column        place on the map of the skill screen: any whole number, negative to the left of the others
+ * @param row           place on that map, negative above the others
  * @param cost          points per rank; 0 = known from the start by whoever has the path (or the item)
  * @param requiredLevel path level needed for the first rank (each further rank asks for one more level)
  * @param maxRank       1 for abilities
@@ -17,9 +17,10 @@ import java.util.List;
  * @param ability       unlocked ability, or null for a passive
  * @param passive       kind of bonus, or null for an ability
  * @param perRank       bonus per rank (0.1 = 10 %); meaning depends on {@code passive}
+ * @param knowledge     what has to be learnt in the world to have this skill (a book read...), or null: see {@link #taught}
  */
 public record SkillNode(String id, String path, int column, int row, int cost, int requiredLevel, int maxRank,
-		List<String> requires, AbilityId ability, Passive passive, float perRank) {
+		List<String> requires, AbilityId ability, Passive passive, float perRank, String knowledge) {
 
 	public enum Passive {
 		/** Path abilities hit harder. */
@@ -37,6 +38,12 @@ public record SkillNode(String id, String path, int column, int row, int cost, i
 	public SkillNode {
 		requires = List.copyOf(requires);
 		if ((ability == null) == (passive == null)) throw new IllegalArgumentException(id + ": ability XOR passive");
+		if (knowledge != null && cost != 0) throw new IllegalArgumentException(id + ": taught, so it costs no point");
+	}
+
+	public SkillNode(String id, String path, int column, int row, int cost, int requiredLevel, int maxRank,
+			List<String> requires, AbilityId ability, Passive passive, float perRank) {
+		this(id, path, column, row, cost, requiredLevel, maxRank, requires, ability, passive, perRank, null);
 	}
 
 	/** The node id of an ability is its id path ({@code mcu:unibeam} → {@code unibeam}). */
@@ -51,8 +58,21 @@ public record SkillNode(String id, String path, int column, int row, int cost, i
 		return new SkillNode(id, path, column, row, 1, level, maxRank, List.of(requires), null, kind, perRank);
 	}
 
-	/** Known without spending points. */
+	/**
+	 * The same skill, had by learning {@code knowledge} ({@link HeroPowers#teach}) instead of spending points: it comes by itself
+	 * at its level, then one rank per level. {@code requires} only says where it hangs on the map. The lang key
+	 * {@code knowledge.mcu.<knowledge>} tells whoever does not know yet where to look.
+	 */
+	public SkillNode taught(String knowledge) {
+		return new SkillNode(id, path, column, row, 0, requiredLevel, maxRank, requires, ability, passive, perRank, knowledge);
+	}
+
+	public boolean isTaught() {
+		return knowledge != null;
+	}
+
+	/** Had from the start by whoever has the path, or the object. */
 	public boolean isInnate() {
-		return cost == 0;
+		return cost == 0 && knowledge == null;
 	}
 }

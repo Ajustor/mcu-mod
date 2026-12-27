@@ -278,11 +278,11 @@ class HeroScenes {
 		ctx.waitTicks(4);
 	}
 
-	private boolean on(ActionSlot slot, String ability) {
+	boolean on(ActionSlot slot, String ability) {
 		return test(p -> HeroPowers.progress(p).assigned(slot).equals("mcu:" + ability));
 	}
 
-	private void hover(java.util.function.Function<SkillScreen, int[]> where) {
+	void hover(java.util.function.Function<SkillScreen, int[]> where) {
 		double[] at = ctx.computeOnClient(mc -> {
 			int[] c = where.apply((SkillScreen) mc.gui.screen());
 			double scale = mc.getWindow().getGuiScale();
@@ -292,7 +292,7 @@ class HeroScenes {
 		ctx.waitTicks(2);
 	}
 
-	private void click(java.util.function.Function<SkillScreen, int[]> where, int button) {
+	void click(java.util.function.Function<SkillScreen, int[]> where, int button) {
 		hover(where);
 		ctx.getInput().pressMouse(button);
 		ctx.waitTicks(2);

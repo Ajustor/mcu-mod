@@ -229,6 +229,7 @@ final class McuTranslations {
 		add("screen.mcu.improve", "Improve (%s pt)", "Améliorer (%s pt)");
 		add("screen.mcu.respec", "Reset", "Réinitialiser");
 		add("screen.mcu.cost", "Cost: %s point(s) — level %s", "Coût : %s point(s) — niveau %s");
+		add("screen.mcu.comes_at", "Comes by itself at level %s", "Vient d'elle-même au niveau %s");
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
 		add("screen.mcu.assign_tip", "Drag it onto a key, or press the key", "Glissez-la sur une touche, ou appuyez sur la touche");
 		add("screen.mcu.no_key", "On no key: drag it onto one", "Sur aucune touche : glissez-la sur l'une d'elles");

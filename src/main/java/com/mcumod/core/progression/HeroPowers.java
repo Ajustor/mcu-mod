@@ -34,6 +34,22 @@ public final class HeroPowers {
 		return progress(player).rank(skillId);
 	}
 
+	/** Whether the player has learnt that (a book read...). Their own client is told too. */
+	public static boolean knows(Player player, String knowledge) {
+		return progress(player).knows(knowledge);
+	}
+
+	/**
+	 * Learnt for good, through death and points given back: the skills that depend on it (see {@link SkillNode#taught}) come at
+	 * their level, whether the player has their path yet or not. Says nothing to the player. False if they knew already.
+	 */
+	public static boolean teach(ServerPlayer player, String knowledge) {
+		HeroProgress before = progress(player);
+		if (before.knows(knowledge)) return false;
+		player.setAttached(McuAttachments.HERO_PROGRESS, before.learn(knowledge));
+		return true;
+	}
+
 	public static float bonus(Player player, String path, SkillNode.Passive kind) {
 		return path == null || !has(player, path) ? 0f : progress(player).bonus(path, kind);
 	}

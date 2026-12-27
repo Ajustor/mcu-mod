@@ -1,0 +1,11 @@
+{
+	"skill.mcu.test_page": "Page of a test book",
+	"skill.mcu.test_page.desc": "Gives back to things the shape they had a moment ago, as long as the page is held open before them.",
+	"knowledge.mcu.test_book": "In a book kept at the back of the library of a sanctum",
+	"skill.mcu.test_above": "Test, above",
+	"skill.mcu.test_above.desc": "Straight above another skill.",
+	"skill.mcu.test_back": "Test, backwards",
+	"skill.mcu.test_back.desc": "To the left of what it needs.",
+	"skill.mcu.test_far": "Test, far away",
+	"skill.mcu.test_far.desc": "Out of a small frame."
+}

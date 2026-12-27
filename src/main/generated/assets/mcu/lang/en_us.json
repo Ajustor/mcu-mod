@@ -1078,6 +1078,7 @@
   "screen.mcu.arc_motor.speed": "Rotation Speed",
   "screen.mcu.assign_tip": "Drag it onto a key, or press the key",
   "screen.mcu.bifrost_hint": "Click a place or a realm: the Bifrost will lead there",
+  "screen.mcu.comes_at": "Comes by itself at level %s",
   "screen.mcu.coordinates": "Coordinates (X, Y, Z)",
   "screen.mcu.coordinates_locked": "Learn Cosmic Coordinates to open portals anywhere",
   "screen.mcu.cost": "Cost: %s point(s) — level %s",

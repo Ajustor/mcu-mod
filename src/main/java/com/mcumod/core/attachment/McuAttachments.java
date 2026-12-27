@@ -53,7 +53,7 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> ARC_REACTOR = AttachmentRegistry.create(McuMod.id("arc_reactor"),
 			b -> b.persistent(Codec.INT).copyOnDeath().syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
-	/** Levels, learned skills and key loadout. Only the owner needs them. Survives death. */
+	/** Levels, learned skills, key loadout and what was learnt in the world. Only the owner needs them. Survives death. */
 	public static final AttachmentType<HeroProgress> HERO_PROGRESS = AttachmentRegistry.create(McuMod.id("hero_progress"),
 			b -> b
 					.persistent(McuCodecs.HERO_PROGRESS)
