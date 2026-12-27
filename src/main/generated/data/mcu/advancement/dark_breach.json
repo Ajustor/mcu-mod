@@ -1,0 +1,34 @@
+{
+  "parent": "mcu:sling_ring",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "#mcu:zealots"
+          }
+        }
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.dark_breach.description"
+    },
+    "icon": {
+      "id": "mcu:sanctum_seal"
+    },
+    "title": {
+      "translate": "advancements.mcu.dark_breach.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

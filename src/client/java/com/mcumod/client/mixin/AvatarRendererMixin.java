@@ -26,6 +26,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
 import net.minecraft.world.entity.player.Player;
@@ -77,6 +78,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.MASK, entity.getAttachedOrElse(McuAttachments.MASKED, false));
 		state.setData(McuRenderData.GLASSES, entity.getAttachedOrElse(McuAttachments.SPECTACLED, false) && !astral);
 		state.setData(McuRenderData.HORNS, entity.getAttachedOrElse(McuAttachments.HORNED, false) && !astral);
+		state.setData(McuRenderData.ANTLERS, entity.getAttachedOrElse(HelaModule.ANTLERED, false) && !astral);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false) && !astral);
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);

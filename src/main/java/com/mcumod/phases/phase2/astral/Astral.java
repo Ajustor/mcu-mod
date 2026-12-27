@@ -10,6 +10,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.synth.SynthMind;
@@ -106,7 +107,7 @@ public final class Astral {
 		if (SyntheticBody.is(player)) return "message.mcu.astral_synth";
 		if (HulkAbilities.isHulk(player)) return "message.mcu.synth_hulk";
 		if (player.isPassenger() || !player.onGround()) return "message.mcu.synth_stand";
-		if (MirrorDimension.isMirror(player.level())) return "message.mcu.not_here";
+		if (MirrorDimension.isMirror(player.level()) || DarkDimension.isDark(player.level())) return "message.mcu.not_here";
 		return null;
 	}
 

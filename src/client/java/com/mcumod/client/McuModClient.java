@@ -74,6 +74,8 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.WakandanRenderer.register();
 		InvasionClient.register();
 		com.mcumod.client.render.ultron.UltronView.register();
+		com.mcumod.client.render.dormammu.DormammuView.register();
+		com.mcumod.client.render.hela.HelaView.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();

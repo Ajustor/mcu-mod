@@ -542,6 +542,27 @@ Personne ne reste coincé :
 
 **Drones** (`UltronDrone`, étiquette `#mcu:ultron_drones`) : rien à voir avec les corps amis de la Phase 2 (`phase2/synth`). **Ultron** (`UltronRules`, purs et testés) : 280 PV, +60 % par joueur de plus ; rayon balayé à sauter, gravats annoncés au sol, bond, appel. À la mi-vie son corps reste vide 17 s ; il revient avec 36 % de sa vie si le drone hôte est abattu, 60 % sinon.
 
+### Acte 4 : la Dimension Noire
+
+Paquet `phases/dormammu`, rendu `render/dormammu`, textes `DormammuTexts`, dessins `tools/gen_dormammu.py` et `tools/dormammu_bodies.py` (aperçus `build/dormammu_art.png` et `build/dormammu.png`). Scène `dormammu` (`MCU_PART=look|breach|kaecilius|story|loop|strays|bodies|spirit|reload|rewards` ; `bodies` joue dans un monde extrême), à deux : `tools/duo/run.sh dormammu`.
+
+**Missions** (`act/darkness.json`) : `heimdall`, `bridge`, `hela` (moitié Asgard : étiquettes `#mcu:fenris` et `#mcu:hela`, actes `use mcu:heimdall` et `use mcu:ragnarok`), puis `sanctum`, `kaecilius`, `dormammu`. Toutes les 40 ticks, le Sanctum rouvre ce qui manque à la mission en cours (brèche, faille du miroir, faille noire) : une faille refermée ne bloque jamais l'histoire.
+
+**La brèche** (`BreachRules`, purs et testés ; `Breach`, `BreachState` enregistré ; `BreachView`, ce que voient les clients) : alerte 10 s, trois ancres de 24 points gardées par des zélotes, fermeture. Refusée en paisible, hors de l'Overworld, ou pendant une invasion ou un soulèvement. Les veines (`BreachFx`) sont un arbre calculé par le client sur les faces exposées ; aucun bloc n'est posé, déplacé ni cassé.
+
+**La boucle** (`LoopRules`, purs et testés ; `TimeLoop`) : tout découle d'une graine, les deux côtés calculent la même suite de coups.
+- En faire partie, c'est être là : aucune liste enregistrée. Partir par n'importe quel moyen suffit à en sortir.
+- `ALLOW_DEATH` est écouté dans une phase d'avant les autres (`mcu:before_all`) : ni totem, ni corps synthétique, ni sort n'est consommé. La chute compte dès `DarkPlan.LOST`.
+- Rien n'est jamais restauré depuis une copie d'inventaire : position, santé et jauges seulement.
+- `mcu:dark_power` ignore l'armure, donc n'use pas les pièces portées.
+- La lassitude monte à chaque boucle : `LoopRules.most()` borne leur nombre, même pour qui ne fait que mourir.
+- Tout ce qui tient au lieu (éclat, provenance, pesanteur) est retiré quand le joueur apparaît dans un autre monde : peu importe par où il est sorti.
+- L'éclat de l'Œil est une pièce jointe non enregistrée, jamais un objet : la Pierre du Temps reste unique.
+
+**Livre** (`BookItem`, `BookRules`, `BookPowers`) : lu jusqu'au bout, il est appris pour de bon (pièce jointe `mcu:cagliostro_learnt`, enregistrée, gardée après la mort, envoyée au joueur) et n'est pas consommé. `BookPowers.hasLearnt(player)` est le seul test, valable des deux côtés. Les deux pouvoirs sont des capacités ordinaires, ouvertes par ce test et par le niveau 10 ou 12 ; ils se posent sur une touche depuis l'écran des compétences.
+
+**Corps manquants** : Kaecilius emprunte celui d'un zélote adepte (`DormammuView`) et Dormammu n'est pas dessiné. `LoopFx.presence` est l'endroit prévu : il reçoit la vue de la boucle, le coup en cours et le milieu où se tenir.
+
 ## 8 quinquies. L'énergie et le Wakanda
 
 Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à deux : `tools/duo/run.sh wakanda`. Textes : `WakandaTexts`. Dessins et butins : `tools/gen_wakanda.py`.
@@ -564,12 +585,12 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

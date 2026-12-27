@@ -3,6 +3,8 @@ package com.mcumod.client.mixin;
 import com.mcumod.client.render.AsteroidSky;
 import com.mcumod.client.render.PlanetSky;
 import com.mcumod.client.render.SpaceView;
+import com.mcumod.client.render.hela.EmberSky;
+import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.space.Space;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -38,6 +40,7 @@ public class SkyRendererMixin {
 	private void mcu$remember(GpuBufferSlice fog, SkyRenderState state, CallbackInfo ci) {
 		mcu$current = ((PlanetSky.Holder) state).mcu$sky();
 		if (mcu$current != null) PlanetSky.prepare(mcu$current);
+		EmberSky.prepare();
 		mcu$space = ((PlanetSky.Holder) state).mcu$space();
 		if (mcu$space != null) SpaceView.prepare();
 		if (mcu$space != null) AsteroidSky.prepare(mcu$space);
@@ -49,6 +52,7 @@ public class SkyRendererMixin {
 		if (mcu$current == null) SpaceView.sky(pass, mcu$space);
 		else {
 			PlanetSky.render(pass, mcu$current);
+			if (mcu$current.equals(PlanetSky.of(Asgard.KEY))) EmberSky.render(pass);
 			if (mcu$space != null) SpaceView.openSky(pass, mcu$space);
 		}
 		if (mcu$space != null) AsteroidSky.render(pass);

@@ -250,6 +250,89 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				var state = home.getAttached(com.mcumod.phases.ultron.UltronModule.UPRISING);
 				DuoScenes.signal(w[0], (state == null ? "none 0" : state.stage() + " " + state.wave()) + " " + home.getEntities(all, net.minecraft.world.entity.Entity::isAlive).size());
 			}
+			case "loop" -> {
+				// loop <signal> enter|tell|at <clock> <weary> <loops>|knot <player>|circle <player>|leave <player>: the one Dormammu is caught in
+				String[] w = words[1].split(" ");
+				ServerLevel dark = server.getLevel(com.mcumod.phases.dormammu.dark.DarkDimension.KEY);
+				ServerPlayer who = w.length == 3 ? server.getPlayerList().getPlayerByName(w[2]) : null;
+				switch (w[1]) {
+					case "enter" -> java.util.List.copyOf(server.getPlayerList().getPlayers()).forEach(com.mcumod.phases.dormammu.dark.DarkDimension::enter);
+					case "at" -> com.mcumod.phases.dormammu.TimeLoop.hasten(Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]));
+					case "knot" -> {
+						var now = com.mcumod.phases.dormammu.TimeLoop.state(dark);
+						com.mcumod.phases.dormammu.TimeLoop.hasten(com.mcumod.phases.dormammu.LoopRules.shows(0) + 2, now.weary(), now.loops());
+						double[] at = com.mcumod.phases.dormammu.LoopRules.node(now.seed(), 0);
+						who.teleportTo(at[0] + 0.5, com.mcumod.phases.dormammu.dark.DarkPlan.FLOOR, at[1] + 0.5);
+					}
+					case "circle" -> who.teleportTo(0.5, com.mcumod.phases.dormammu.dark.DarkPlan.FLOOR, 0.5);
+					case "leave" -> com.mcumod.phases.dormammu.dark.DarkDimension.leave(who);
+					default -> { }
+				}
+				var state = com.mcumod.phases.dormammu.TimeLoop.state(dark);
+				StringBuilder said = new StringBuilder(state == null ? "none 0" : state.phase() + " " + state.loops());
+				for (var item : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.DIAMOND, com.mcumod.phases.dormammu.DormammuItems.BOOK}) for (String name : new String[]{"Tony", "Steve"}) {
+					ServerPlayer p = server.getPlayerList().getPlayerByName(name);
+					said.append(' ').append(p == null ? -1 : p.getInventory().countItem(item));
+				}
+				DuoScenes.signal(w[0], said.toString());
+			}
+			case "ragnarok" -> {
+				// ragnarok <signal> talk|horn|slay|throw|half|end|tell: what goes on in Asgard; Tony strikes and speaks, Steve throws his shield
+				String[] w = words[1].split(" ");
+				ServerLevel asgard = server.getLevel(com.mcumod.phases.phase3.asgard.Asgard.KEY);
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				var blow = home.damageSources().playerAttack(tony);
+				var dead = asgard.getEntities(net.minecraft.world.level.entity.EntityTypeTest.<net.minecraft.world.entity.Entity, com.mcumod.phases.hela.entity.DeadOne>forClass(com.mcumod.phases.hela.entity.DeadOne.class), net.minecraft.world.entity.Entity::isAlive);
+				var she = asgard.getEntities(com.mcumod.phases.hela.entity.HelaEntities.HELA, net.minecraft.world.entity.Entity::isAlive).stream().findFirst().orElse(null);
+				switch (w[1]) {
+					case "talk", "horn" -> {
+						tony.setShiftKeyDown(w[1].equals("horn"));
+						asgard.getEntities(com.mcumod.phases.phase3.entity.Phase3Entities.ASGARDIAN, a -> a.role() == com.mcumod.phases.phase3.entity.Asgardian.Role.HEIMDALL).getFirst()
+								.interact(tony, InteractionHand.MAIN_HAND, tony.position());
+						tony.setShiftKeyDown(false);
+					}
+					case "slay" -> {
+						dead.forEach(one -> {
+							one.damageCooldownTime = 0;
+							for (int i = 0; i < 4 && one.isAlive(); i++) one.hurtServer(asgard, blow, 5000);
+						});
+						asgard.getEntities(com.mcumod.phases.hela.entity.HelaEntities.FENRIS, net.minecraft.world.entity.Entity::isAlive).forEach(one -> {
+							one.setHealth(3); // he takes only so much at a time, and nothing as long as he has not risen
+							one.damageCooldownTime = 0;
+							one.hurtServer(asgard, blow, 10);
+						});
+					}
+					case "throw" -> {
+						ItemStack shield = steve.getMainHandItem();
+						if (she != null && shield.is(Phase1Items.VIBRANIUM_SHIELD)) {
+							var to = she.getBoundingBox().getCenter().subtract(steve.getEyePosition());
+							var flying = new com.mcumod.phases.phase1.entity.ThrownShield(asgard, steve, shield.copy());
+							flying.configure(4, 1);
+							flying.shoot(to.x, to.y, to.z, 1.6f, 0);
+							steve.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+							asgard.addFreshEntity(flying);
+						}
+					}
+					case "half", "end" -> {
+						she.damageCooldownTime = 0;
+						she.setHealth(w[1].equals("end") ? 3 : she.getMaxHealth() * 0.5f + 2);
+						she.hurtServer(asgard, blow, 12);
+					}
+					default -> { }
+				}
+				int shields = 0;
+				for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+					shields += p.getInventory().countItem(Phase1Items.VIBRANIUM_SHIELD);
+					for (ItemStack kept : com.mcumod.phases.hela.KeptWeapons.of(p)) if (kept.is(Phase1Items.VIBRANIUM_SHIELD)) shields++;
+				}
+				for (var e : asgard.getAllEntities()) {
+					if (e.isRemoved()) continue;
+					if (e instanceof net.minecraft.world.entity.item.ItemEntity lying && lying.getItem().is(Phase1Items.VIBRANIUM_SHIELD)) shields++;
+					if (e instanceof com.mcumod.phases.phase1.entity.ThrownShield) shields++;
+				}
+				var state = asgard.getAttached(com.mcumod.phases.hela.HelaModule.RAGNAROK);
+				DuoScenes.signal(w[0], (state == null ? "none 0" : state.stage() + " " + state.wave()) + " " + dead.size() + " 0 " + shields);
+			}
 			case "city" -> {
 				// city <signal> build|talk <who> <player>|off <player>|tell: the hidden city whose plaza is at 0 -31 0
 				String[] w = words[1].split(" ");

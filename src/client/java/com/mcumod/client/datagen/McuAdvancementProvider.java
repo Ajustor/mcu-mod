@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.hela.HelaItems;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -21,6 +22,8 @@ import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
 import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.world.item.Items;
+import com.mcumod.phases.dormammu.DormammuItems;
+import com.mcumod.phases.dormammu.entity.DormammuEntities;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.story.item.Illusion;
 import com.mcumod.phases.story.item.StoryItems;
@@ -35,6 +38,7 @@ import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.triggers.ConsumeItemTrigger;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.KilledTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -124,6 +128,10 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		task("mystic_robes", ring, Phase1Items.piece(Costumes.MYSTIC_ROBES, SuitPiece.CHEST));
 		add("eye_of_agamotto", ring, Phase2Items.EYE_OF_AGAMOTTO, AdvancementType.GOAL, has(Phase2Items.EYE_OF_AGAMOTTO));
 		task("cloak_of_levitation", ring, Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST));
+		AdvancementHolder breach = add("dark_breach", ring, DormammuItems.SEAL, AdvancementType.TASK, KilledTrigger.TriggerInstance.playerKilledEntity(
+				EntityPredicate.Builder.entity().of(registries.lookupOrThrow(Registries.ENTITY_TYPE), DormammuEntities.ZEALOTS)));
+		AdvancementHolder pages = add("stolen_pages", breach, DormammuItems.PAGES, AdvancementType.GOAL, has(DormammuItems.PAGES));
+		add("dormammu", pages, DormammuItems.BOOK, AdvancementType.CHALLENGE, has(DormammuItems.BOOK));
 		add("mirror_dimension", ring, Items.AMETHYST_SHARD, AdvancementType.GOAL,
 				ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(MirrorDimension.KEY));
 		add("power_orb", vibranium, Phase2Items.POWER_ORB, AdvancementType.GOAL, has(Phase2Items.POWER_ORB));
@@ -133,6 +141,8 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("red_skull", scepter, StoryItems.SKULL_PISTOL, AdvancementType.CHALLENGE, has(StoryItems.SKULL_PISTOL));
 		add("leviathan", scepter, InvasionItems.LEVIATHAN_TROPHY, AdvancementType.CHALLENGE, has(InvasionItems.LEVIATHAN_TROPHY));
 		add("ultron", vibranium, com.mcumod.phases.ultron.UltronItems.ULTRON_CORE, AdvancementType.CHALLENGE, has(com.mcumod.phases.ultron.UltronItems.ULTRON_CORE));
+		add("hela", mjolnir, HelaItems.headdress(), AdvancementType.CHALLENGE, has(HelaItems.headdress()));
+		add("necrosword", mjolnir, HelaItems.NECROSWORD, AdvancementType.GOAL, has(HelaItems.NECROSWORD));
 		add("loki", scepter, Illusion.helmet(), AdvancementType.CHALLENGE, has(Illusion.helmet()));
 		AdvancementHolder mind = task("mind_stone", scepter, Phase2Items.MIND_STONE);
 		AdvancementHolder cradle = task("regeneration_cradle", mind, Phase2Items.CRADLE_ITEM);

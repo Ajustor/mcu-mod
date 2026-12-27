@@ -1,6 +1,7 @@
 {
   "values": [
     "mcu:snap",
-    "mcu:vacuum"
+    "mcu:vacuum",
+    "mcu:dark_power"
   ]
 }

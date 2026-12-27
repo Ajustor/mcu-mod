@@ -33,6 +33,7 @@
 		"ClientPacketListenerMixin",
 		"LevelLoadingScreenMixin",
 		"SkyRendererMixin",
+		"EmberFogMixin",
 		"SkyRenderStateMixin",
 		"ClientLanguageMixin",
 		"BlockEntityRenderDispatcherMixin",

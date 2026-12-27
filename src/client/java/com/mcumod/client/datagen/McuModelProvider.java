@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.item.EmptyModel;
 import net.minecraft.client.data.models.model.TextureMapping;
 import java.util.Locale;
 import java.util.ArrayList;
+import com.mcumod.phases.hela.HelaItems;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.wakanda.block.DomeGeneratorBlock;
@@ -36,6 +37,7 @@ import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
+import com.mcumod.phases.dormammu.DormammuItems;
 import com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
@@ -100,6 +102,7 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/drone_assembler_" + (on ? "on" : "off"))))));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.SHELL, BlockModelGenerators.plainVariant(McuMod.id("block/drone_shell"))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		wakanda(blocks);
+		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
 				.generate((content, active) -> BlockModelGenerators.plainVariant(McuMod.id("block/portal_device_" + (content == PortalDeviceBlock.Content.EMPTY ? "empty" : active ? "active" : "ready"))))));
@@ -164,7 +167,9 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(InvasionItems.CHITAURI_METAL, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(InvasionBlocks.PORTAL_DEVICE_ITEM, ItemModelUtils.plainModel(McuMod.id("block/portal_device_empty")));
 		items.generateFlatItem(UltronItems.ULTRON_CORE, ModelTemplates.FLAT_ITEM);
+		for (Item flat : List.of(DormammuItems.SEAL, DormammuItems.PAGES, DormammuItems.BOOK)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM); // tools/gen_dormammu.py
 		items.itemModelOutput.accept(WakandaItems.SPEAR, ItemModelUtils.plainModel(McuMod.id("item/wakandan_spear"))); // tools/gen_wakanda.py
+		items.itemModelOutput.accept(HelaItems.NECROSWORD, ItemModelUtils.plainModel(McuMod.id("item/necrosword"))); // tools/gen_hela.py
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}

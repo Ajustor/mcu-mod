@@ -84,8 +84,8 @@ public final class Bifrost {
 	private record Landing(UUID host, ServerLevel level, Vec3 center, Set<UUID> settled, int until) {
 	}
 
-	/** Someone Heimdall sends on their way, once the far end is there. */
-	private record Request(UUID player, Way to, int until) {
+	/** Someone Heimdall sends on their way, once the far end is there. @param fetched taken from where they are, not from beside him */
+	private record Request(UUID player, Way to, int until, boolean fetched) {
 	}
 
 	/** Until when Heimdall waits for each answer. */
@@ -150,15 +150,26 @@ public final class Bifrost {
 		if (way == null) return false;
 		PortalPlaces.prepare(way.level(), way.pos());
 		REQUESTS.removeIf(request -> request.player().equals(player.getUUID()));
-		REQUESTS.add(new Request(player.getUUID(), way, player.level().getServer().getTickCount() + PATIENCE));
+		REQUESTS.add(new Request(player.getUUID(), way, player.level().getServer().getTickCount() + PATIENCE, false));
 		player.sendOverlayMessage(Component.translatable("message.mcu.heimdall_opens"));
+		return true;
+	}
+
+	/** Heimdall takes somebody to Asgard himself, whatever they are and wherever they stand. @return whether he can */
+	public static boolean fetch(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		Way way = Asgard.isAsgard(player.level()) ? null : toAsgard(server).orElse(null);
+		if (way == null || TRAVELS.stream().anyMatch(travel -> travel.travellers().contains(player))) return false;
+		PortalPlaces.prepare(way.level(), way.pos());
+		REQUESTS.removeIf(request -> request.player().equals(player.getUUID()));
+		REQUESTS.add(new Request(player.getUUID(), way, server.getTickCount() + PATIENCE, true));
 		return true;
 	}
 
 	/** @return whether it is settled, one way or the other */
 	private static boolean grant(MinecraftServer server, Request request) {
 		ServerPlayer player = server.getPlayerList().getPlayer(request.player());
-		if (player == null || !player.isAlive() || !atGate(player)) return true;
+		if (player == null || !player.isAlive() || !request.fetched() && !atGate(player)) return true;
 		Way way = request.to();
 		boolean loaded = PortalPlaces.isLoaded(way.level(), way.pos());
 		if (!loaded && server.getTickCount() < request.until()) return false;

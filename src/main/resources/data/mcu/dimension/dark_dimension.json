@@ -1,0 +1,18 @@
+{
+ "type": "mcu:dark_dimension",
+ "generator": {
+  "type": "mcu:dark_dimension",
+  "settings": {
+   "biome": "mcu:dark_dimension",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

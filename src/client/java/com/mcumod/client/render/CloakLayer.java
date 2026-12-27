@@ -23,6 +23,7 @@ public class CloakLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.MASK))) SuitArmorRenderer.renderFace(Phase3Suits.SPACE_MASK, state, pose, collector, light);
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.GLASSES))) SuitArmorRenderer.renderFace(Phase3Suits.SMART_GLASSES, state, pose, collector, light);
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.HORNS))) SuitArmorRenderer.renderFace(Phase3Suits.LOKI, state, pose, collector, light);
+		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.ANTLERS))) SuitArmorRenderer.renderFace(Phase3Suits.HELA, state, pose, collector, light);
 		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.CLOAK))) return;
 		if (SuitParts.overTorso(state.chestEquipment).getItem() instanceof MarkSuitPieceItem worn && (worn.suit().isPowered() || worn.suit() == Phase2Suits.CLOAK)) return;
 		SuitArmorRenderer.renderCloak(state, pose, collector, light);

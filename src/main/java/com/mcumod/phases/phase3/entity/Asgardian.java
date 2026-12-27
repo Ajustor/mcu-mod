@@ -1,6 +1,8 @@
 package com.mcumod.phases.phase3.entity;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.hela.HeimdallsWatch;
+import com.mcumod.phases.hela.entity.DeadOne;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
@@ -22,9 +24,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
@@ -138,6 +142,7 @@ public class Asgardian extends AbstractVillager {
 		}
 		goalSelector.addGoal(2, new MeleeAttackGoal(this, 0.8, true));
 		targetSelector.addGoal(1, new HurtByTargetGoal(this, Asgardian.class).setAlertOthers());
+		if (role == Role.CITIZEN) goalSelector.addGoal(1, new AvoidEntityGoal<>(this, LivingEntity.class, 14, 0.9, 1.1, DeadOne::isOne));
 		if (role == Role.GUARD) targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
 	}
 
@@ -170,7 +175,10 @@ public class Asgardian extends AbstractVillager {
 				visitor.sendSystemMessage(Component.translatable("message.mcu.keeper_price"));
 				Bifrost.ask(visitor, role());
 			}
-			case HEIMDALL, EITRI -> Bifrost.ask(visitor, role());
+			case HEIMDALL -> {
+				if (!HeimdallsWatch.speaks(visitor, this)) Bifrost.ask(visitor, role());
+			}
+			case EITRI -> Bifrost.ask(visitor, role());
 			case SMITH -> {
 				if (isTrading()) break;
 				if (level.getGameTime() - restocked > RESTOCK) {

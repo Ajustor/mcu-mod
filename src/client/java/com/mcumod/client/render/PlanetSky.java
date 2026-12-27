@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.titan.Titan;
@@ -22,6 +23,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * The skies of the other worlds: six faces on one picture, three by two, painted by tools/gen_asgard_world.py. The world's
@@ -44,7 +47,7 @@ public final class PlanetSky {
 
 	private static final Map<ResourceKey<Level>, Identifier> SKIES = Map.of(Asgard.KEY, McuMod.id("textures/environment/asgard_sky.png"),
 			Nidavellir.KEY, McuMod.id("textures/environment/nidavellir_sky.png"), Vormir.KEY, McuMod.id("textures/environment/vormir_sky.png"),
-			Titan.KEY, McuMod.id("textures/environment/titan_sky.png"));
+			Titan.KEY, McuMod.id("textures/environment/titan_sky.png"), DarkDimension.KEY, McuMod.id("textures/environment/dark_dimension_sky.png"));
 	private static final int FACES = 6, INDICES = FACES * 6;
 	private static final float FAR = 100;
 	private static GpuBuffer cube;
@@ -53,7 +56,11 @@ public final class PlanetSky {
 	}
 
 	public static Identifier of(Level level) {
-		return SKIES.get(level.dimension());
+		return of(level.dimension());
+	}
+
+	public static Identifier of(ResourceKey<Level> level) {
+		return SKIES.get(level);
 	}
 
 	/** Loads what is needed: nothing can be sent to the graphics card once the pass has begun. */
@@ -65,12 +72,17 @@ public final class PlanetSky {
 
 	/** Like {@code SkyRenderer.renderEndSky}, with another cube. */
 	public static void render(RenderPass pass, Identifier sky) {
+		render(pass, sky, 1, 1);
+	}
+
+	/** @param light of the picture; @param alpha less than 1 to lay it over another */
+	public static void render(RenderPass pass, Identifier sky, float light, float alpha) {
 		AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(sky);
 		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(INDICES);
 		pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.END_SKY));
 		RenderSystem.bindDefaultUniforms(pass);
-		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
+		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(light, light, light, alpha), new Vector3f(), new Matrix4f()));
 		pass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
 		pass.setVertexBuffer(0, cube.slice());
 		pass.setIndexBuffer(indices, quads.type());

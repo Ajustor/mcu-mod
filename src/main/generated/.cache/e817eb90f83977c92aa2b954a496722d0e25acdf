@@ -165,6 +165,7 @@ c2a0a9c5305104b7007c98d7b82be3b2ea3e236d data/mcu/advancement/recipes/misc/porta
 40d5b7692c5d83254d80e2b1c80601e0fb81c6f9 data/mcu/advancement/recipes/misc/power_stone.json
 c03bc2bdb6c9787fbc013f7563799d037de0acbc data/mcu/advancement/recipes/misc/reality_stone.json
 acc4ca392f1860c2f556ff6f6cd0ff585b67d789 data/mcu/advancement/recipes/misc/repulsor_emitter.json
+c2e2bbfcb1971abb190615d83ec7bd4810f6ea54 data/mcu/advancement/recipes/misc/sanctum_seal.json
 929f87e5edd84e97867da4ce0f018474f4ab7198 data/mcu/advancement/recipes/misc/soul_stone.json
 90afe6ae3255c98195d906668d24b8cbb70f91e7 data/mcu/advancement/recipes/misc/space_stone.json
 309c7eac7e5ffa0545fefc41e10a76c8aa49c6b2 data/mcu/advancement/recipes/misc/titanium_ingot_from_blasting_deepslate_titanium_ore.json
@@ -326,6 +327,7 @@ c3259638c9792a8bd0706fcc13e7893e3e45b102 data/mcu/recipe/reactor_trickle.json
 9413bd3b2f04b39fd87c13e4038c1f2599d7e781 data/mcu/recipe/reality_stone.json
 85e610295d5ad757c526574e25a47d15ed1eaa51 data/mcu/recipe/regeneration_cradle.json
 d18cf7764c6201460183a54c8ff508d0fb047d8c data/mcu/recipe/repulsor_emitter.json
+c2d769e94a4c6778dde994464b273f1eb1da4dbd data/mcu/recipe/sanctum_seal.json
 0438ced57a92c7d4d3e5b6a5e1cb24853b0ca7ae data/mcu/recipe/shield_badge.json
 8237885c4ed2564e57578fb4ce1fcd1e828d29eb data/mcu/recipe/shield_suit_boots.json
 6ffe7b3f38a7eb1828b088abd7261e65b5613cfb data/mcu/recipe/shield_suit_chestplate.json

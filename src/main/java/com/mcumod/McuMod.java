@@ -15,6 +15,7 @@ import com.mcumod.phases.phase2.Phase2Module;
 import com.mcumod.phases.phase3.Phase3Module;
 import com.mcumod.phases.invasion.InvasionModule;
 import com.mcumod.phases.story.StoryModule;
+import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.ultron.UltronModule;
 import com.mcumod.phases.wakanda.WakandaModule;
 import java.util.List;
@@ -45,6 +46,8 @@ public final class McuMod implements ModInitializer {
 		InvasionModule.register();
 		UltronModule.register();
 		WakandaModule.register();
+		com.mcumod.phases.dormammu.DormammuModule.register();
+		HelaModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();

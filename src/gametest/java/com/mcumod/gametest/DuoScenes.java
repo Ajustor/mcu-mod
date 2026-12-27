@@ -95,7 +95,9 @@ final class DuoScenes {
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
+		else if ("hela".equals(System.getenv("MCU_DUO_STORY"))) hela();
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
+		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if (host) tony();
 		else steve();
@@ -2661,6 +2663,126 @@ final class DuoScenes {
 				.anyMatch(e -> e instanceof com.mcumod.phases.ultron.entity.Ultron one && one.isAlive() && how.test(one)));
 	}
 
+	/** What the server knows of the end of Asgard, after doing that: stage, wave, how many of the dead, copies of the hammer and of the shield. */
+	private String[] ragnarok(String what) {
+		String name = (host ? "ragnarok_t" : "ragnarok_s") + asked++;
+		server("ragnarok " + name + " " + what);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	private boolean sees(java.util.function.Predicate<net.minecraft.world.entity.Entity> which) {
+		return ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false).anyMatch(which));
+	}
+
+	private boolean seesHela(java.util.function.Predicate<com.mcumod.phases.hela.entity.Hela> how) {
+		return sees(e -> e instanceof com.mcumod.phases.hela.entity.Hela one && one.isAlive() && how.test(one));
+	}
+
+	private int carries(net.minecraft.world.item.Item item) {
+		return ctx.computeOnClient(mc -> mc.player.getInventory().countItem(item));
+	}
+
+	/** Both hold the bridge, Hela catches what Steve throws, and what she leaves is for both. */
+	private void hela() {
+		String held = "use:mcu:ragnarok", heard = "use:mcu:heimdall";
+		meet("both_there");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true",
+					"clear @a", "give Steve mcu:vibranium_shield", "give Tony minecraft:netherite_sword"}) server(rule);
+			place(TONY, "mcu:asgard", "-1.5 71 206.5 0 0");
+			place(STEVE, "mcu:asgard", "1.5 71 206.5 0 0");
+		}
+		check("both in Asgard", until(400, () -> in(Asgard.KEY)));
+		pause(80);
+		meet("in_asgard");
+		if (host) ragnarok("talk");
+		check("Heimdall speaks to both", until(100, () -> deed(heard) == 1));
+		meet("heard");
+		if (host) {
+			ragnarok("horn");
+			check("Tony has the horn sounded", !ragnarok("horn")[0].equals("none"));
+			place(TONY, "mcu:asgard", "-1.5 71 168.5 180 0");
+			place(STEVE, "mcu:asgard", "1.5 71 172.5 180 0");
+		}
+		check("green embers over both", until(200, () -> ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.phases.hela.HelaModule.EMBERS) != null)));
+		if (host) check("the dead come", ragnaroks("WAVES", 1));
+		check("they rise in front of both", until(300, () -> sees(e -> e instanceof com.mcumod.phases.hela.entity.DeadOne)));
+		pause(40);
+		shot("a_the_dead");
+		check("both bars are there: " + bossBar(), until(60, () -> bossBar().equals("2 bars")));
+		meet("waves");
+		if (host) check("up to Fenris", ragnaroks("WAVES", 3));
+		meet("last_wave");
+		check("he is there for both", until(400, () -> sees(e -> e instanceof com.mcumod.phases.hela.entity.Fenris)));
+		check("tougher against two", until(60, () -> sees(e -> e instanceof com.mcumod.phases.hela.entity.Fenris wolf
+				&& Math.abs(wolf.getMaxHealth() - com.mcumod.phases.hela.entity.HelaRules.health(com.mcumod.phases.hela.entity.HelaRules.FENRIS, 2)) < 1)));
+		pause(30);
+		shot("b_fenris");
+		meet("wolf");
+		if (host) check("the bridge holds", ragnaroks("THRONE", 0));
+		meet("bridge_held");
+		check("that counts for both", until(100, () -> deed(held) == 1));
+		check("and the wolf too", until(60, () -> deed("defeat:#mcu:fenris") == 1));
+		meet("held");
+		if (host) {
+			place(TONY, "mcu:asgard", "-3.5 71 -66.5 180 0");
+			place(STEVE, "mcu:asgard", "3.5 71 -64.5 180 0");
+		}
+		check("Hela comes for both", until(500, () -> seesHela(h -> true)));
+		check("tougher as well", until(60, () -> seesHela(h -> Math.abs(h.getMaxHealth() - com.mcumod.phases.hela.entity.HelaRules.health(com.mcumod.phases.hela.entity.HelaRules.HEALTH, 2)) < 1)));
+		until(300, () -> seesHela(h -> h.action() != com.mcumod.phases.story.entity.Trooper.AWAKEN));
+		meet("she_is_there");
+		boolean caught = false;
+		for (int i = 0; i < 8 && !caught; i++) {
+			if (!host) ragnarok("throw");
+			caught = until(30, () -> seesHela(h -> !h.caught().isEmpty()));
+		}
+		check("she catches the shield, on this screen too", caught);
+		shot("c_caught");
+		if (!host) {
+			check("there is one of it, and it is still Steve's", ragnarok("tell")[4].equals("1"));
+			check("it comes back to him", until(200, () -> carries(com.mcumod.phases.phase1.item.Phase1Items.VIBRANIUM_SHIELD) == 1));
+			check("one of it", ragnarok("tell")[4].equals("1"));
+		} else check("not to Tony", carries(com.mcumod.phases.phase1.item.Phase1Items.VIBRANIUM_SHIELD) == 0);
+		meet("given_back");
+		if (host) ragnarok("half");
+		check("her antlers come out for both", until(200, () -> seesHela(com.mcumod.phases.hela.entity.Hela::isCrowned)));
+		until(300, () -> seesHela(h -> h.action() != com.mcumod.phases.story.entity.Trooper.AWAKEN));
+		shot("d_antlers");
+		meet("antlers");
+		if (host) {
+			// Steve is dead when she falls.
+			server("effect clear Steve");
+			server("execute as Steve in mcu:asgard run damage @s 10000 minecraft:generic_kill");
+		} else until(100, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying()));
+		pause(20);
+		meet("one_is_dead");
+		if (host) ragnarok("end");
+		meet("she_fell");
+		if (!host) {
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(200, () -> ctx.computeOnClient(mc -> mc.player.isAlive()));
+			ctx.setScreen(() -> null);
+		}
+		check("her sword and her antlers are for both, even for whoever lay dead", until(200, () -> carries(com.mcumod.phases.hela.HelaItems.NECROSWORD) == 1 && carries(com.mcumod.phases.hela.HelaItems.headdress()) == 1));
+		if (host) check("the sky clears", until(500, () -> ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.phases.hela.HelaModule.EMBERS) == null)));
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Until it is there, the dead struck down as they come. */
+	private boolean ragnaroks(String stage, int wave) {
+		for (int i = 0; i < 90; i++) {
+			String[] now = ragnarok("tell");
+			if (now[0].equals(stage) && Integer.parseInt(now[1]) >= wave) return true;
+			pause(30);
+			if (now[0].equals("WAVES")) ragnarok("slay");
+			pause(30);
+		}
+		return false;
+	}
+
 	/** Once for Tony alone; then for Steve, whose friend has already won. */
 	private void ultron() {
 		int x = 200, high = -40;
@@ -2744,6 +2866,101 @@ final class DuoScenes {
 		}
 		check("he falls for both", until(100, () -> deed(fall) == (host ? 2 : 1)));
 		check("the town comes down for both", until(400, () -> ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.phases.ultron.UltronModule.RISING) == null)));
+		meet("end");
+		if (!host) leave();
+	}
+
+	private com.mcumod.phases.dormammu.LoopView loopView() {
+		return ctx.computeOnClient(mc -> mc.level == null ? null : mc.level.getAttached(com.mcumod.phases.dormammu.DormammuModule.LOOP_VIEW));
+	}
+
+	private boolean inPhase(com.mcumod.phases.dormammu.LoopRules.Phase phase, int ticks) {
+		return until(ticks, () -> loopView() != null && loopView().phase() == phase);
+	}
+
+	private boolean inTheDark() {
+		return ctx.computeOnClient(mc -> mc.level != null && com.mcumod.phases.dormammu.dark.DarkDimension.isDark(mc.level));
+	}
+
+	private boolean atTheStart() {
+		return ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive() && mc.player.getHealth() == mc.player.getMaxHealth()
+				&& Math.abs(mc.player.getZ() - com.mcumod.phases.dormammu.dark.DarkPlan.ARRIVAL_Z - 0.5) < 3);
+	}
+
+	/** loop <how>: what the server says of it, see DuoServer */
+	private String[] loop(String how) {
+		String name = (host ? "loop_t" : "loop_s") + asked++;
+		server("loop " + name + " " + how);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	/** The death of one takes both back; one who leaves, or whose line is cut, holds nobody and loses nothing. */
+	private void dormammu() {
+		var fight = com.mcumod.phases.dormammu.LoopRules.Phase.LOOP;
+		meet("both_there");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "difficulty normal", "gamemode survival @a", "clear @a", "give @a minecraft:diamond 5"}) server(rule);
+			place(TONY, "minecraft:overworld", "4.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "-4.5 -60 0.5 180 0");
+			pause(20);
+			loop("enter");
+		}
+		check("both are in the dark", until(200, this::inTheDark));
+		check("the loop begins for both", inPhase(fight, 400));
+		meet("begun");
+		shot("a_begun");
+		if (host) loop("at 200 0 0");
+		meet("set");
+		if (host) server("damage Tony 1000 minecraft:magic");
+		check("the death of one takes both back", until(100, () -> loopView() != null && loopView().loops() == 1) && until(60, this::atTheStart));
+		meet("back");
+		inPhase(fight, 120);
+		if (host) check("nobody has lost anything: " + String.join(" ", loop("tell")), loop("tell")[2].equals("5") && loop("tell")[3].equals("5"));
+		meet("counted");
+		// A knot cut by one counts for both.
+		if (host) loop("knot Steve");
+		check("a knot cut by Steve is seen by both", until(100, () -> loopView() != null && loopView().touched() != 0));
+		meet("cut");
+		// Steve's line is cut in the middle of it, and he comes back.
+		if (host) loop("at 300 20 2");
+		meet("again");
+		if (!host) {
+			leave();
+			signal("steve_out", "");
+			await("tony_alone");
+			connect();
+			check("back in the dark, alive", until(300, this::inTheDark) && ctx.computeOnClient(mc -> mc.player.isAlive()));
+			signal("steve_rejoined", "");
+		} else {
+			await("steve_out");
+			pause(40);
+			check("Tony goes on alone", inTheDark() && loopView() != null);
+			signal("tony_alone", "");
+			await("steve_rejoined");
+			check("Steve still has everything: " + String.join(" ", loop("tell")), loop("tell")[3].equals("5"));
+		}
+		meet("whole");
+		inPhase(fight, 200);
+		if (host) {
+			loop("at 200 94 7");
+			pause(5);
+			server("damage Tony 1000 minecraft:magic");
+		}
+		check("he has had enough", inPhase(com.mcumod.phases.dormammu.LoopRules.Phase.BARGAIN, 200));
+		check("and whoever died of it is whole again", until(40, () -> ctx.computeOnClient(mc -> mc.player.getHealth() >= mc.player.getMaxHealth())));
+		shot("b_circle");
+		meet("terms");
+		if (host) loop("circle Tony");
+		check("one of them settles it for both", inPhase(com.mcumod.phases.dormammu.LoopRules.Phase.GONE, 200));
+		meet("settled");
+		if (host) check("a book for each: " + String.join(" ", loop("tell")), loop("tell")[4].equals("1") && loop("tell")[5].equals("1"));
+		meet("books");
+		if (host) loop("leave Tony");
+		check(host ? "Tony goes home" : "Steve may stay", host ? until(100, () -> !inTheDark()) : inTheDark());
+		meet("one_home");
+		if (host) loop("leave Steve");
+		check("both are home", until(200, () -> !inTheDark()));
 		meet("end");
 		if (!host) leave();
 	}
@@ -3102,6 +3319,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) || "hela".equals(System.getenv("MCU_DUO_STORY")) || "dormammu".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
 	}
 }

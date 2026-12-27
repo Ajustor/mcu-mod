@@ -230,6 +230,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("BVB").pattern("VSV").pattern("BVB").define('B', Items.BREEZE_ROD).define('V', Phase1Items.VIBRANIUM_INGOT).define('S', Items.NETHER_STAR)
 						.unlockedBy("has_mark50", has(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))), "energy_condenser_from_star");
 
+				save(shaped(RecipeCategory.MISC, com.mcumod.phases.dormammu.DormammuItems.SEAL)
+						.pattern("GAG").pattern("ECE").pattern("GAG").define('G', Items.GOLD_INGOT).define('A', Items.AMETHYST_SHARD).define('E', Items.ENDER_PEARL).define('C', Items.CLOCK)
+						.unlockedBy("has_clock", has(Items.CLOCK)), "sanctum_seal");
+
 				// Mark 44: built to hold the Hulk. Blocks of iron, pistons and vibranium where it hurts.
 				piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET, emitter, b -> b.pattern("BMB").pattern("MEM")
 						.define('B', Items.IRON_BLOCK).define('M', alloy).define('E', emitter));

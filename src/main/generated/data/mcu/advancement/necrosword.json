@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mjolnir",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:necrosword"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.necrosword.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "mcu:necrosword"
+    },
+    "title": {
+      "translate": "advancements.mcu.necrosword.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -8,6 +8,11 @@ feffa80894c084a3be53e4635aa237b3ca65ace8 assets/mcu/blockstates/asteroid_palladi
 c88e54117853186b0a6625045d52b324679576b3 assets/mcu/blockstates/asteroid_rock.json
 bb988ed5b32a2f1a8ceb681a5addb07ae8fc9ffd assets/mcu/blockstates/asteroid_vibranium_ore.json
 a41d1ec5f2f032c4fea26adde1aaf21a68f8f308 assets/mcu/blockstates/base_dome_generator.json
+b5dc69969828619b1f19175c2280170434c709cd assets/mcu/blockstates/dark_crust.json
+1221981a10a768fe9d9c7a9b2321401e16592e2c assets/mcu/blockstates/dark_ember.json
+6db5b549b650929288cf2ef9b614deaf8d90e52c assets/mcu/blockstates/dark_filament.json
+39ab5b22492de84152d1b389d290255e8ba5aa7d assets/mcu/blockstates/dark_orb.json
+c933c65860afca5664dd84d0a6ab5680b47ee583 assets/mcu/blockstates/dark_stone.json
 4227484032b63c1da1528816ca357b7071ca317c assets/mcu/blockstates/deepslate_palladium_ore.json
 774cf67402d6d630f3defb637bc39c1e5b3b9951 assets/mcu/blockstates/deepslate_titanium_ore.json
 d382144569f1e6d15d385ed9d9a1419dc09d99cf assets/mcu/blockstates/dome_generator.json
@@ -83,6 +88,7 @@ de2eac935b49a432b77db459f9fecfd7c26a1920 assets/mcu/items/asteroid_vibranium_ore
 7be704d4a50a28f46da4da46ef9b209f80c980ca assets/mcu/items/black_panther_chestplate.json
 b142760f828102990d19e5611c0e14ac95ba5914 assets/mcu/items/black_panther_helmet.json
 f8a0c86cb6d946c234146d3fea3ffc9a8c6e4738 assets/mcu/items/black_panther_leggings.json
+7d7086b3f764bbc43358538a0f48a456249338aa assets/mcu/items/cagliostro_book.json
 362d6ccf9bd6f30dbe3918d90fd516cf7927786f assets/mcu/items/captain_america_boots.json
 b3b3ced65838be726651ee00a35aa4bbdc48ef12 assets/mcu/items/captain_america_chestplate.json
 f9b0ffbe6fde6f7da67b0ae1d76444069862e17c assets/mcu/items/captain_america_helmet.json
@@ -110,6 +116,7 @@ e9314218ece998924999122b7e7372b727e910c6 assets/mcu/items/gold_titanium_ingot.js
 47f4984dfe2ad2b86550aa9aa66dd3bf983cdb8d assets/mcu/items/groot_branch.json
 2dc84d1abf943a975ac000095a1df22421cfe6ea assets/mcu/items/heart_shaped_elixir.json
 bc5dcf06e51e2d437a502a8ec5a47466b62e8011 assets/mcu/items/heart_shaped_herb.json
+f3f67d284ab97bcd8841a37aee7fbab4d291a830 assets/mcu/items/hela_helmet.json
 91372c37b7c76abe1fd1a91a9afb1bf3c2846ddf assets/mcu/items/hydra_cannon.json
 e776a9955b6ca648027c1e452bfd635b0afde633 assets/mcu/items/hydra_pistol.json
 3e2992661bfd9e0bb8814a375458d757f9c9cabf assets/mcu/items/hydra_rifle.json
@@ -210,6 +217,7 @@ a131555ace938d021433d58bbbf023d7b1c3a713 assets/mcu/items/mystic_robes_chestplat
 2294a38ca6f6edfe22de35142fca04df5a9a06f0 assets/mcu/items/mystic_robes_leggings.json
 dbf4287bb5f35ba9490e77a3c53ec7517786b3a6 assets/mcu/items/mystic_tome.json
 34cc88a34ffb4c5a77a5ccba7aefcb20159f70c1 assets/mcu/items/nano_housing.json
+c4f06b46035ff05c0f3d08a479b59ec23534c75f assets/mcu/items/necrosword.json
 66be6d2c772c250594e8eef9902bbf2d04605531 assets/mcu/items/neural_link.json
 09aa19b48ca4f8b78515fed065eca5ddacea31b8 assets/mcu/items/oxygen_compressor.json
 b88e69f401dce8679cd47df74c8a31dc0d9bd575 assets/mcu/items/oxygen_tank.json
@@ -235,6 +243,7 @@ b527a007e783b1765ee26fe7aa767d2a9dc96aa0 assets/mcu/items/reality_stone.json
 64c14cc9181bd1966f06a52b476b82932e8d401b assets/mcu/items/red_skull_pistol.json
 abe49814dd196db5f298b1dd8e4142c8268f8d13 assets/mcu/items/regeneration_cradle.json
 055372e5a0a1fa52f657e1b1fe1caef3cf835c3f assets/mcu/items/repulsor_emitter.json
+1482666907a82c6957a73fbfebfca247c8e9d0ef assets/mcu/items/sanctum_seal.json
 b204413c0d5fb061fb997a172c075fbe7f7f8be4 assets/mcu/items/shield_badge.json
 986e914994b52ca1acc0ecf7c8c1fe5de414737a assets/mcu/items/shield_pistol.json
 325cd20323a34a28b1fcc1c7eea7b66da620f848 assets/mcu/items/shield_suit_boots.json
@@ -258,6 +267,7 @@ b0625e5e657107a5ad736b70206fd0113a05077b assets/mcu/items/spider_jar.json
 4fb7a3eac765c97b516725ee01bf1dae74a0c399 assets/mcu/items/spider_man_helmet.json
 c89c027387682083aad9b99ce11f6a72568920b5 assets/mcu/items/spider_man_leggings.json
 b610887d69f37a90e1f63a7d7e1ce2e03ec74a89 assets/mcu/items/stark_workbench.json
+8b634068ff26ed16f7c03c27150a930ad1266aff assets/mcu/items/stolen_pages.json
 2d40c8208f2b22983e0df99cfc851265dd765a98 assets/mcu/items/stormbreaker.json
 c002584aa926f7a4ee8c63e22e613fbb96e1ce80 assets/mcu/items/super_soldier_serum.json
 763983ef5c64584d620e4e0fe08f6ea91c5c0a0c assets/mcu/items/tesseract.json
@@ -314,6 +324,7 @@ deaf06df73d1ccedcd65879bcd6dae773c9fd5c6 assets/mcu/models/item/asgardian_boots.
 7d72d4853537b76c5f44b5d01bf4be7d31a58608 assets/mcu/models/item/black_panther_chestplate.json
 fec32e8544a668b039f55d2e8a6f1f25a1c85906 assets/mcu/models/item/black_panther_helmet.json
 dea020fcf0937a77004295355b4ad5aa18689999 assets/mcu/models/item/black_panther_leggings.json
+9ca0d97b4cd75484f850214e3f5a8bf1acf4a153 assets/mcu/models/item/cagliostro_book.json
 9d8235076dcc34c1fbe6822db1ae42c865057f29 assets/mcu/models/item/captain_america_boots.json
 823dc67a7e767f0dd1b47093ebf12ec39d5f1d58 assets/mcu/models/item/captain_america_chestplate.json
 1fbfe54cbe825a6d716a0b8b98f677c2aa1fef9f assets/mcu/models/item/captain_america_helmet.json
@@ -330,6 +341,7 @@ a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json
 2d058263160cd45b18b014fd187234a87144f8db assets/mcu/models/item/grapple_gun.json
 f06fc82c4222ac90abde11ae50f4fdba7a5bcd6f assets/mcu/models/item/groot_branch.json
 6a311ece52e97167eaa92c829097793bdefb3ce1 assets/mcu/models/item/heart_shaped_elixir.json
+f6ffe9db621f07968470c64ae2dc101c948d9c37 assets/mcu/models/item/hela_helmet.json
 44b1d93f241672018b56e18cf3b9aee35b1acd48 assets/mcu/models/item/infinity_gauntlet.json
 c64f923759a7db116ab92ec82079432e85a4493b assets/mcu/models/item/iron_spider_boots.json
 c3823b3c25c1157dcbefa51bbac51bf701a58b84 assets/mcu/models/item/iron_spider_chestplate.json
@@ -439,6 +451,7 @@ b602c7dffa37b75efe78fcc9a1f7a40727a06e04 assets/mcu/models/item/raw_palladium.js
 f0664de176fa5f9f39008a934c7c2d7da42f2a24 assets/mcu/models/item/reactor_trickle.json
 e8bd6114ad6fc19d04aaf4d25d34c164c4935f14 assets/mcu/models/item/reality_stone.json
 7ded9a6a5eaa27563437bb13598713305b1c11cf assets/mcu/models/item/repulsor_emitter.json
+7d2db8518fe87a90272d4c5963b7aa39cf39c27a assets/mcu/models/item/sanctum_seal.json
 8c33f02ece0829773db001e9a75f4a16a42f471b assets/mcu/models/item/shield_badge.json
 1d8bbc3eea136910908b16424b22767ca304374f assets/mcu/models/item/shield_suit_boots.json
 edc1c2acc785c333938d6baa5b56b273acaf72af assets/mcu/models/item/shield_suit_chestplate.json
@@ -459,6 +472,7 @@ d7dc4bd944081d89f4875ce053b3dc524202c43f assets/mcu/models/item/spider_man_boots
 0cea3530f0fcf5b2580f8c50b0e078b7d7e34443 assets/mcu/models/item/spider_man_chestplate.json
 6f6d5d79e9a095ba86b84614bcf50e7ccc8945b1 assets/mcu/models/item/spider_man_helmet.json
 35293b189753957b4c09c22c4ea74935115cad13 assets/mcu/models/item/spider_man_leggings.json
+5f250f5b2be2394a6fedc6e15d33983afd7de977 assets/mcu/models/item/stolen_pages.json
 2c81c7b2d161ae5a1b9b442bf78eae5cbb47c640 assets/mcu/models/item/super_soldier_serum.json
 c26f0ffc2a329d8acd87cd3eadf2c462fc4e0272 assets/mcu/models/item/tesseract_cell.json
 e669778a2199cf3ab26bb5e60c237fdfa031c2aa assets/mcu/models/item/time_stone.json

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "minecraft:clock",
+    "E": "minecraft:ender_pearl",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "GAG",
+    "ECE",
+    "GAG"
+  ],
+  "result": {
+    "id": "mcu:sanctum_seal"
+  }
+}

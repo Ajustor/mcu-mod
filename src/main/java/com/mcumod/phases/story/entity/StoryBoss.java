@@ -99,6 +99,11 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	protected void change(ServerLevel level) {
 	}
 
+	/** Ticks from his change to its alert: the alert lies across the top of the screen, where there may be something to see first. */
+	protected int warnsAfter() {
+		return 0;
+	}
+
 	/** Whether he is somewhere else than in this body for now: then nothing else happens to it. */
 	protected boolean absent(ServerLevel level) {
 		return false;
@@ -192,6 +197,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	private void rise(ServerLevel level) {
 		if (clock % 5 == 0) cloud(level, position(), 16);
 		if (clock == 1) playSound(SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.5f, 0.6f);
+		if (second && clock == warnsAfter()) warn(level);
 		if (clock < AWAKENS) return;
 		Combat.shockwave(this, damageSources().mobAttack(this), position(), 5, 1, 1.1, e -> { });
 		playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.2f, 0.8f);
@@ -206,9 +212,13 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	private void enrage(ServerLevel level) {
 		second = true;
 		bar.setColor(angry);
-		tell(level, "_2", light(), SoundEvents.BEACON_ACTIVATE, 80);
+		if (warnsAfter() == 0) warn(level);
 		change(level);
 		begin(AWAKEN);
+	}
+
+	private void warn(ServerLevel level) {
+		tell(level, "_2", light(), SoundEvents.BEACON_ACTIVATE, 80);
 	}
 
 	private void forget(ServerLevel level) {

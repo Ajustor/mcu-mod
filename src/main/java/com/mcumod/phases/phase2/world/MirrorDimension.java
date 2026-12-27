@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -59,7 +60,7 @@ public final class MirrorDimension {
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
 				Commands.literal("mcu").then(Commands.literal("return").executes(c -> {
 					ServerPlayer player = c.getSource().getPlayerOrException();
-					if (!isMirror(player.level())) return 0;
+					if (!isMirror(player.level())) return DarkDimension.leave(player) ? 1 : 0;
 					exit(player);
 					return 1;
 				}))));
@@ -104,6 +105,14 @@ public final class MirrorDimension {
 				guest.sendSystemMessage(Component.translatable("message.mcu.mirror_guest"));
 			}
 		}
+		return true;
+	}
+
+	/** One player alone, through a tear that anybody can use. Only the overworld has a reflection. */
+	public static boolean carry(ServerPlayer player) {
+		ServerLevel mirror = player.level().getServer().getLevel(KEY);
+		if (mirror == null || !player.level().dimension().equals(Level.OVERWORLD)) return false;
+		cross(player, mirror);
 		return true;
 	}
 

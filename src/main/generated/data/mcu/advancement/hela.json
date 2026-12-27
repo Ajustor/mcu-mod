@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:mjolnir",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:hela_helmet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.hela.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:hela_helmet"
+    },
+    "title": {
+      "translate": "advancements.mcu.hela.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

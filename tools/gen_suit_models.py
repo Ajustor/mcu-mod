@@ -1906,6 +1906,99 @@ def loki():
     return {"head": boxes}
 
 
+def horn_line(part, points, wide, deep, paint, side=1, steps=3, bend=True):
+    """A horn or a blade: a line through these points, rounded, one box per step and each thinner than the last. `side` -1 mirrors it."""
+    p = [np.array(q, float) for q in points]
+    p = [2 * p[0] - p[1], *p, 2 * p[-1] - p[-2]]
+    path = [points[0]]
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for t in (np.arange(steps) + 1) / steps:
+            path.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) if bend else b + (c - b) * t)
+    out = []
+    for i, (u, v) in enumerate(zip(path, path[1:])):
+        (dx, dy, dz), t = np.array(v, float) - u, i / max(1, len(path) - 2)
+        dx, length = dx * side, math.sqrt(dx * dx + dy * dy + dz * dz)
+        w, d = (max(0.12, lo + (hi - lo) * t) for lo, hi in (wide, deep))
+        size = [max(0.5, round(n * PX) / PX) for n in (w, length, d)]
+        middle = (np.array(u, float) + v) / 2 * (side, 1, 1)
+        rot = (math.degrees(math.asin(max(-1, min(1, -dz / length)))), 0, math.degrees(math.atan2(dx, -dy)))
+        out.append(Box(part, *(float(m - n / 2) for m, n in zip(middle, size)), *size, paint, tuple((n - m) / 2 for n, m in zip((w, length + 0.3 * w, d), size)), rot))
+    return out
+
+
+# Hela's antlers, on the wearer's right: broken lines from the band to the point, and their tines.
+ANTLERS = {
+    "front": [[(-2.6, -7.4, -3.2), (-4.8, -8.9, -3.0), (-7.4, -9.6, -2.0), (-9.4, -11.8, -0.8), (-10.2, -14.8, 0.2), (-9.8, -17.6, 0.8)], [(-7.4, -9.6, -2.0), (-7.7, -12.2, -3.0), (-7.0, -14.6, -3.6)]],
+    "side": [[(-3.6, -5.6, -1.0), (-6.4, -6.2, 0.0), (-9.6, -6.4, 1.0), (-12.4, -8.2, 1.6), (-13.8, -11.4, 1.8), (-13.6, -14.0, 1.6)], [(-9.6, -6.4, 1.0), (-11.8, -4.9, 0.2), (-14.4, -4.6, -0.6)]],
+    "low": [[(-3.6, -3.6, 1.4), (-6.0, -2.4, 2.8), (-8.8, -1.8, 3.4), (-11.4, -3.0, 3.6), (-13.0, -5.0, 3.4)]],
+    "top": [[(-1.2, -8.0, -2.4), (-2.0, -10.2, -2.2), (-2.0, -12.6, -1.4), (-1.4, -14.6, -0.4)]],
+    "back": [[(-2.4, -7.6, 2.2), (-4.4, -10.0, 4.2), (-5.6, -13.2, 5.6), (-5.2, -16.6, 6.2)]],
+}
+
+
+def hela(wide=8):
+    """The headdress of Hela: a black cowl with a point on the brow, and the antlers. Boxes of an antler carry its name (tools/hela_bodies.py moves them)."""
+    black, edge, green = (hexc(PAL["hela"][c]) for c in ("crown", "edge", "line"))
+
+    @fine
+    def cowl(face, x, y, w, h):
+        a, b = x / (PX * SCALE), y / (PX * SCALE)
+        across = w / (PX * SCALE)
+        u = min(a, across - a)
+        if face == "bottom":
+            return CLEAR
+        if face == "front":
+            middle = across / 2 - u                                  # distance to the line of the nose
+            brow = max(1.5 + 0.55 * middle, 3.5 - 2.6 * middle)      # a long point between the eyes, and arches over them
+            cheek = 1.15 if b < 5 else 1.15 - (b - 5) * 0.55
+            if b > brow and u > cheek:
+                return CLEAR
+            if brow - 0.3 < b <= brow or b > brow and u > cheek - 0.25:
+                return green
+            if abs(middle - 1.1 - (2.2 - b) * 0.35) < 0.14 or abs(middle - 2.3 - (2.2 - b) * 0.25) < 0.12:
+                return edge
+        elif face in ("right", "left"):
+            front = across - a if face == "right" else a
+            if b > 7.6 - 0.45 * front:
+                return CLEAR
+            if near(front, b, 0.3, 3.2, 7.6, 1.6) < 0.14 or near(front, b, 0.8, 5.0, 7.6, 3.4) < 0.12:
+                return edge
+        elif face == "top":
+            if abs(u - across / 2 + 0.9) < 0.14 or abs(u - 1.4) < 0.12:
+                return edge
+        elif b > 4.4 + 0.5 * (across / 2 - abs(a - across / 2)):
+            return CLEAR
+        return black
+    cowl.metal = True
+
+    @fine
+    def horn(face, x, y, w, h):
+        """Glossy: a light along one edge. No bevel, for the lengths to run into one another."""
+        if face in ("top", "bottom"):
+            return black
+        light = 1.0 + 0.5 * (1 - (x + 0.5) / w) if face in ("front", "left") else 0.75
+        return edge if face == "front" and x == 0 else shade(black, light + 0.12 * noise(x, 0, 7))
+    horn.raw = True
+
+    half = wide / 2
+    boxes = [Box("head", -half, -8, -half, wide, 8, wide, cowl, grow=0.55),
+             Box("head", -1, -8.9, -half - 0.9, 2, 2.5, 0.5, panel(black, front=[("line", edge, 1, 0, 1, 2.5), ("line", green, 0.2, 0.3, 0.9, 2.4, 0.1), ("line", green, 1.8, 0.3, 1.1, 2.4, 0.1)]), rot=(-14, 0, 0)),
+             Box("head", -0.5, -8.9, -half, 1, 0.5, wide, panel(black, top=[("line", edge, 0.5, 0, 0.5, wide)]))]
+    boxes += pair("head", -half - 0.75, -6.9, -half - 0.1, 0.5, 3, 3.5, panel(black, sides=[("line", edge, 0.4, 0.8, 3.2, 2.2), ("line", green, 0.4, 1.6, 2.8, 2.7, 0.1)]), rot=(0, 0, 6))
+    for b in boxes:
+        b.horn = None
+    for name, stretches in ANTLERS.items():
+        for i, points in enumerate(stretches):
+            # They leave from the band, whatever the width of the head.
+            points = [(x + (4 - half) * (1 if j < 2 else 0.5), y, z) for j, (x, y, z) in enumerate(points)]
+            wide = (1.5, 0.25) if i == 0 and name in ("front", "side") else (1.2, 0.2) if i == 0 else (0.8, 0.15)
+            for side in (1, -1):
+                for b in horn_line("head", points, wide, (wide[0] * 0.75, 0.2), horn, side):
+                    b.horn = (name, side)
+                    boxes.append(b)
+    return {"head": boxes}
+
+
 def hulk():
     """Not a suit: the muscles drawn over the Hulk's skin. They swell from inside the body when he transforms (HulkLayer)."""
     skin, trousers = shade(hexc(PAL["hulk"]["olive"]), 1.25), shade(hexc(PAL["hulk"]["indigo"]), 1.25)
@@ -2326,8 +2419,8 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "hulk": hulk}
 TOOLS = nano_tools()
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
-BODIES = {"hulk", *TOOLS, *LIMBS}   # no item for these
-SUITS.update(LIMBS, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp)
+BODIES = {"hulk", "hela", *TOOLS, *LIMBS}   # no item for these; gen_hela.py draws the icon of the headdress
+SUITS.update(LIMBS, hela=hela, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp)
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 # Limbs that move by themselves; only the previews place them.
@@ -2450,7 +2543,7 @@ def paint_boxes(name, boxes):
         for face, area in b.faces().items():
             w, h = (int(c * (PX * SCALE if hd else PX)) for c in area[2:])
             art = np.array([[b.paint(face, x, y, w, h) or CLEAR for x in range(w)] for y in range(h)], float).reshape(h, w, 4)
-            b.tex[face] = finish(art, face, shiny, [*GLOWING, *GLOWS_AS, REACTOR_OFF], hd)
+            b.tex[face] = np.round(art) if getattr(b.paint, "raw", False) else finish(art, face, shiny, [*GLOWING, *GLOWS_AS, REACTOR_OFF], hd)
 
 
 def hexagon_light(x, y):
