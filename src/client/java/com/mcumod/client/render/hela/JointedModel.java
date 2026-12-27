@@ -32,7 +32,7 @@ import net.minecraft.util.Mth;
  * A body with elbows, knees, a jaw or antlers of its own: {@code assets/mcu/mob_models/<name>.json}, written by tools/hela_bodies.py.
  * Its joints hang from one another in the order of the file; each box turns around its own middle, as on the suits.
  */
-abstract class JointedModel<S extends EntityRenderState> extends EntityModel<S> {
+public abstract class JointedModel<S extends EntityRenderState> extends EntityModel<S> {
 
 	private record Joint(String name, String parent, JsonObject json) {
 	}
@@ -42,7 +42,7 @@ abstract class JointedModel<S extends EntityRenderState> extends EntityModel<S> 
 	/** From the root down to each. */
 	private final Map<String, List<ModelPart>> ways = new HashMap<>();
 
-	JointedModel(ModelPart root, String name) {
+	protected JointedModel(ModelPart root, String name) {
 		super(root);
 		for (Joint joint : joints(read(name))) {
 			ModelPart part = (joint.parent() == null ? root : joints.get(joint.parent())).getChild(joint.name());
@@ -53,11 +53,11 @@ abstract class JointedModel<S extends EntityRenderState> extends EntityModel<S> 
 		}
 	}
 
-	static ModelLayerLocation location(String name) {
+	public static ModelLayerLocation location(String name) {
 		return new ModelLayerLocation(McuMod.id(name), "joints");
 	}
 
-	static LayerDefinition layer(String name) {
+	public static LayerDefinition layer(String name) {
 		JsonObject json = read(name);
 		MeshDefinition mesh = new MeshDefinition();
 		Map<String, PartDefinition> parts = new LinkedHashMap<>();
@@ -108,24 +108,38 @@ abstract class JointedModel<S extends EntityRenderState> extends EntityModel<S> 
 		}
 	}
 
-	ModelPart joint(String name) {
+	/** The boxes of a body that are smaller than that, in cubic pixels: nobody misses them from afar. */
+	public List<ModelPart> small(String name, float volume) {
+		List<ModelPart> out = new ArrayList<>();
+		for (Joint joint : joints(read(name))) {
+			int index = 0;
+			for (JsonElement box : joint.json().getAsJsonArray("boxes")) {
+				float[] size = vec(box.getAsJsonObject(), "size");
+				if (size[0] * size[1] * size[2] < volume) out.add(joints.get(joint.name()).getChild("box" + index));
+				index++;
+			}
+		}
+		return out;
+	}
+
+	public ModelPart joint(String name) {
 		return joints.get(name);
 	}
 
 	/** Into the frame of that joint, as it was last posed. */
-	void follow(PoseStack pose, String name) {
+	public void follow(PoseStack pose, String name) {
 		ways.get(name).forEach(part -> part.translateAndRotate(pose));
 	}
 
 	/** Part of the way towards those angles, in radians. */
-	static void turn(ModelPart part, float in, float x, float y, float z) {
+	public static void turn(ModelPart part, float in, float x, float y, float z) {
 		part.xRot = Mth.lerp(in, part.xRot, x);
 		part.yRot = Mth.lerp(in, part.yRot, y);
 		part.zRot = Mth.lerp(in, part.zRot, z);
 	}
 
 	/** From 0 to 1 between those two times, slowly at both ends. */
-	static float ease(float t, float from, float to) {
+	public static float ease(float t, float from, float to) {
 		float x = Mth.clamp((t - from) / (to - from), 0f, 1f);
 		return x * x * (3 - 2 * x);
 	}

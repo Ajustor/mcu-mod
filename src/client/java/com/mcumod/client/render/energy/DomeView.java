@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.client.mixin.LevelRendererAccessor;
 import com.mcumod.client.mixin.RenderPipelinesInvoker;
 import com.mcumod.client.render.portal.LivePortals;
+import com.mcumod.core.energy.DomeGap;
+import com.mcumod.core.energy.DomeGaps;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.energy.EnergyFade;
@@ -245,18 +247,23 @@ public final class DomeView {
 			out.putVec4(dome.radius(), (float) (dome.ground() - eye.y), EnergyFade.edge(up, turned), EnergyFade.flare(up, turned));
 			out.putVec4((dome.colour() >> 16 & 255) / 255f, (dome.colour() >> 8 & 255) / 255f, (dome.colour() & 255) / 255f, (float) (now % 72000) / 20f);
 			out.putVec4(up ? dome.reserve().left(dome.rules(), (long) now) : 1f, RenderSystem.getDevice().getDeviceInfo().isZZeroToOne() ? 1 : 0, shown.outside ? 0 : 1, (float) GUESSED);
+			// In what is left over behind the first wave: which way a section of it is open, how wide, how high.
+			DomeGap gap = Minecraft.getInstance().level == null ? null : DomeGaps.in(Minecraft.getInstance().level, dome);
+			float open = gap == null ? 0 : gap.open(now), turn = gap == null ? 0 : gap.turn(), wide = gap == null ? 0 : gap.half() * open, high = gap == null ? 0 : gap.high() * open;
 			int count = 0;
 			for (int i = WAVING.size() - 1; i >= 0 && count < WAVES; i--) {
 				Wave wave = WAVING.get(i);
 				if (Math.abs(dome.sphere().beyond(wave.at)) > 2) continue;
 				Vec3 way = dome.sphere().outwards(wave.at);
 				out.putVec4((float) way.x, (float) way.y, (float) way.z, (float) Math.max(0, now - wave.start) / 20f);
-				out.putVec4(wave.strength, 0, 0, 0);
+				if (count == 0) out.putVec4(wave.strength, turn, wide, high);
+				else out.putVec4(wave.strength, 0, 0, 0);
 				count++;
 			}
 			for (; count < WAVES; count++) {
 				out.putVec4(0, 1, 0, 0);
-				out.putVec4(0, 0, 0, 0);
+				if (count == 0) out.putVec4(0, turn, wide, high);
+				else out.putVec4(0, 0, 0, 0);
 			}
 			RenderSystem.getDevice().createCommandEncoder().writeToBuffer(shown.uniforms.slice(), out.get());
 		}

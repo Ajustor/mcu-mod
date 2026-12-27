@@ -68,6 +68,8 @@ final class McuTranslations {
 		WakandaTexts.write();
 		DormammuTexts.write();
 		HelaTexts.write();
+		OutriderTexts.write();
+		ThanosTexts.write();
 	}
 
 	/** The Mark 45, the gadgets of Spider-Man, the Iron Spider and the Wasp. */

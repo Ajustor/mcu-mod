@@ -4,6 +4,7 @@ import com.mcumod.client.render.AsteroidSky;
 import com.mcumod.client.render.PlanetSky;
 import com.mcumod.client.render.SpaceView;
 import com.mcumod.client.render.hela.EmberSky;
+import com.mcumod.client.render.outriders.DuskSky;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.space.Space;
@@ -34,6 +35,13 @@ public class SkyRendererMixin {
 	private void mcu$whichWorld(ClientLevel level, float partialTick, Camera camera, SkyRenderState state, CallbackInfo ci) {
 		((PlanetSky.Holder) state).mcu$setSky(PlanetSky.of(level));
 		((PlanetSky.Holder) state).mcu$setSpace(Space.isSpace(level) || Nidavellir.isNidavellir(level) ? SpaceView.from(level, camera.position()) : null);
+	}
+
+	/** The sun, the moon and the stars go out with the day, as in the rain. */
+	@Inject(method = "extractRenderState", at = @At("TAIL"))
+	private void mcu$dusk(ClientLevel level, float partialTick, Camera camera, SkyRenderState state, CallbackInfo ci) {
+		float dusk = DuskSky.strength();
+		if (dusk > 0) state.rainBrightness *= 1 - 0.94f * dusk;
 	}
 
 	@Inject(method = "render", at = @At("HEAD"))

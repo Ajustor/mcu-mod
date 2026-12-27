@@ -563,6 +563,28 @@ Paquet `phases/dormammu`, rendu `render/dormammu`, textes `DormammuTexts`, dessi
 
 **Corps manquants** : Kaecilius emprunte celui d'un zélote adepte (`DormammuView`) et Dormammu n'est pas dessiné. `LoopFx.presence` est l'endroit prévu : il reçoit la vue de la boucle, le coup en cours et le milieu où se tenir.
 
+### Acte 5 : les Outriders
+
+Paquet `phases/outriders`, rendu `render/outriders`, textes `OutriderTexts`, dessins `tools/gen_outriders.py` et `tools/outrider_bodies.py` (aperçu `build/outriders.png`). Scène `outriders` (`MCU_PART=look|event|lieutenants|rewards|amplifier|crowd`, ou rien : le monde fermé en plein assaut), à deux : `tools/duo/run.sh outriders`. Commande `/mcu outriders start [vague]|last|raid|stop`.
+
+**L'assaut** (`OutriderRules`, purs et testés ; `Assault`, `AssaultState` enregistré ; `Dusk`, le ciel que voient les clients) : `TChallasCall` le lance. L'événement tient ses propres comptes du dôme et du générateur : le vrai dôme n'en montre que le reflet (`EnergyDomes.refill`) et ne tombe jamais. `Assault.restore` rend la réserve, les gardes et ferme la section, une seule fois, quelle que soit la fin. L'horloge attend quand personne ne participe (un spectateur ne compte pas) et tout s'arrête après deux minutes.
+- `DomeGap` et `DomeGaps` : une section ouverte dans un dôme. Le shader la découpe, `EnergyDomes` y laisse passer, `DomeVeil` ne cache plus la cité tant qu'elle est ouverte.
+- `Besieger` : une créature dont les coups sont comptés ailleurs ne vide pas la réserve en touchant le dôme.
+- Les Outriders courent droit, sans recherche de chemin, hors du dôme. Celui qui n'avance plus saute de côté, puis meurt ; une vague ne dure jamais plus de deux minutes. Au plus 40, moins si le serveur peine.
+- `RallyGoal` : les gardes viennent à la porte, puis retournent à leur poste.
+
+**Récompenses** : dues par `KeptWeapons`, une seule fois (`Stories.giveOnce`), à tous ceux qui ont tenu la cité, même morts au moment où elle est sauvée. L'amplificateur est gardé par `BaseDomeBlockEntity` et sort comme le réacteur.
+
+### Acte 5 : Thanos
+
+Paquet `phases/thanos`, rendu `render/thanos`, textes `ThanosTexts` (missions de tout l'acte comprises, `data/mcu/mcu/act/infinity.json`), dessins `tools/thanos_bodies.py` (lui et la lune, aperçu `build/thanos.png`) et `tools/gen_thanos.py` (armure à porter, lame, trou bleu, butin ; aperçu `build/thanos_items.png`). Scène `thanos` (`MCU_PART=look|poses|call|act|fight|snap|rewards`, ou rien : le monde fermé en plein combat), à deux : `tools/duo/run.sh 0.075 thanos`. Commande, sur Titan : `/mcu thanos start|stop`.
+
+- `ThanosModule` : le sol de la place touché accroupi, avec une pierre sur soi (`UniqueStones.onThem`, sans le coffre de l'Ender). Poser le pied sur Titan est noté pour l'histoire.
+- `Thanos` est un `StoryBoss` à trois phases : `turns()`, `stage()` et `forgets()` y ont été ajoutés, les autres boss gardent leurs deux phases. `ThanosRules` (pur et testé) a tous les nombres, dont la couleur de la main avant chaque pouvoir. Hors de la place, il y est ramené.
+- Ses pierres ne sont qu'un dessin : elles ne comptent pas dans `UniqueStones`, il n'en prend ni n'en laisse jamais.
+- `HurledBlade`, `FallingMoon` et `SoulDouble` ne sont pas enregistrés ; `ThrownBlade` (la lame d'un joueur) l'est, comme toute `ReturningWeapon`.
+- `ThanosRewards` : à tous ceux qui l'ont combattu et sont connectés, par `KeptWeapons`, seulement ce qui leur manque.
+
 ## 8 quinquies. L'énergie et le Wakanda
 
 Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à deux : `tools/duo/run.sh wakanda`. Textes : `WakandaTexts`. Dessins et butins : `tools/gen_wakanda.py`.
@@ -585,12 +607,12 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `outriders` (acte 5, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu|outriders|thanos]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

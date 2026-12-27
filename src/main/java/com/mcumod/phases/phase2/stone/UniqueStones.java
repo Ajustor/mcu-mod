@@ -162,9 +162,15 @@ public final class UniqueStones {
 	}
 
 	private static Set<InfinityStone> carried(ServerPlayer player) {
+		Set<InfinityStone> all = onThem(player);
+		for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) collect(player.getEnderChestInventory().getItem(i), all, 0);
+		return all;
+	}
+
+	/** In their bag, their hands or their hero equipment, whatever it is kept in. Only looked at. */
+	public static Set<InfinityStone> onThem(ServerPlayer player) {
 		Set<InfinityStone> all = EnumSet.noneOf(InfinityStone.class);
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) collect(player.getInventory().getItem(i), all, 0);
-		for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) collect(player.getEnderChestInventory().getItem(i), all, 0);
 		Gear.find(player, stack -> {
 			collect(stack, all, 0);
 			return false;

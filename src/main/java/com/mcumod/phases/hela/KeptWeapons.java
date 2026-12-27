@@ -56,7 +56,7 @@ public final class KeptWeapons {
 	}
 
 	/** Theirs, whatever happens to them until they have it. */
-	static void owe(ServerPlayer player, ItemStack stack) {
+	public static void owe(ServerPlayer player, ItemStack stack) {
 		List<ItemStack> kept = new ArrayList<>(of(player));
 		kept.add(stack);
 		player.setAttached(HelaModule.KEPT, List.copyOf(kept));

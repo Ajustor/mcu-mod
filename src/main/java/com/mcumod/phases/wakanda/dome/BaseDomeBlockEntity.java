@@ -55,6 +55,8 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	/** What was asked of it; there is a dome when there is a reactor as well. */
 	private boolean on = true;
 	private ItemStack reactor = ItemStack.EMPTY;
+	/** What makes a full reactor hold half as much again. */
+	private ItemStack amplifier = ItemStack.EMPTY;
 	/** While there is no reactor: how much of its strength is left, and whether it had fallen. Below 0 when the dome itself knows. */
 	private float left = BaseDomeRules.FIRST;
 	private boolean fallen;
@@ -127,9 +129,9 @@ public class BaseDomeBlockEntity extends BlockEntity {
 			}
 			if (stood) raise(here, dome.radius(), dome.ground(), dome.rules(), dome.reserve(), false, now);
 		} else {
-			EnergyReserve.Rules rules = BaseDomeRules.reserve(source);
+			EnergyReserve.Rules rules = BaseDomeRules.reserve(source, !amplifier.isEmpty());
 			EnergyReserve reserve = left >= 0 || dome == null ? new EnergyReserve(Math.max(left, 0) * rules.capacity(), now, fallen)
-					: dome.rules().equals(rules) ? dome.reserve() : BaseDomeRules.moved(dome.reserve(), dome.rules(), rules, now);
+					: dome.rules().equals(rules) ? dome.reserve() : dome.rules().recharge() == rules.recharge() ? BaseDomeRules.amplified(dome.reserve(), dome.rules(), rules, now) : BaseDomeRules.moved(dome.reserve(), dome.rules(), rules, now);
 			left = -1;
 			fallen = false;
 			DomeGround ground = DomeGrounds.of(here, worldPosition);
@@ -195,12 +197,33 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		player.sendOverlayMessage(refused != null ? refused : Component.translatable(on ? "message.mcu.base_dome_fed" : "message.mcu.base_dome_fed_off"));
 	}
 
+	/** With an amplifier in hand: it goes in, if there is none. */
+	void amplify(ServerPlayer player, InteractionHand hand) {
+		if (!lets(player)) return;
+		if (!amplifier.isEmpty()) {
+			open(player);
+			return;
+		}
+		ItemStack held = player.getItemInHand(hand);
+		change(held.copyWithCount(1));
+		held.consume(1, player);
+		sound(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f);
+		player.sendOverlayMessage(Component.translatable("message.mcu.base_dome_amplified"));
+	}
+
+	/** What it held stays what it was. */
+	private void change(ItemStack to) {
+		amplifier = to;
+		if (left > 0) left = to.isEmpty() ? Math.min(1, left * 1.5f) : left / 1.5f;
+		settle(false);
+	}
+
 	void open(ServerPlayer player) {
 		if (lets(player)) show(player, null);
 	}
 
 	private void show(ServerPlayer player, Component notice) {
-		ServerPlayNetworking.send(player, new BaseDomePayloads.View(worldPosition, ownerName, mayManage(player), radius, on, reactor, friends, java.util.Optional.ofNullable(notice)));
+		ServerPlayNetworking.send(player, new BaseDomePayloads.View(worldPosition, ownerName, mayManage(player), radius, on, reactor, amplifier, friends, java.util.Optional.ofNullable(notice)));
 	}
 
 	/** Whatever the screen says is only a wish: everything is looked at again here. */
@@ -232,10 +255,14 @@ public class BaseDomeBlockEntity extends BlockEntity {
 				settle(true);
 			}
 			case EJECT -> {
-				if (reactor.isEmpty()) break;
-				ItemStack out = reactor;
-				reactor = ItemStack.EMPTY;
-				settle(false);
+				// 1: what makes it stronger, not what feeds it.
+				ItemStack out = value == 1 ? amplifier : reactor;
+				if (out.isEmpty()) break;
+				if (value == 1) change(ItemStack.EMPTY);
+				else {
+					reactor = ItemStack.EMPTY;
+					settle(false);
+				}
 				player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
 				sound(SoundEvents.IRON_TRAPDOOR_OPEN, 1.3f);
 			}
@@ -261,14 +288,15 @@ public class BaseDomeBlockEntity extends BlockEntity {
 
 	// ------------------------------------------------------------------------------------------------ taken away, saved
 
-	/** Whatever takes it away, its reactor stays, and its dome does not. */
+	/** Whatever takes it away, its reactor and its amplifier stay, and its dome does not. */
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		if (!(level instanceof ServerLevel here)) return;
-		ItemStack out = reactor;
-		reactor = ItemStack.EMPTY;
+		ItemStack out = reactor, more = amplifier;
+		reactor = amplifier = ItemStack.EMPTY;
 		if (!out.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), out);
+		if (!more.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), more);
 		BaseDomes.gone(here, pos);
 	}
 
@@ -281,6 +309,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		radius = BaseDomeRules.radius(input.getIntOr("radius", BaseDomeRules.USUAL));
 		on = input.getBooleanOr("on", true);
 		reactor = input.read("reactor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+		amplifier = input.read("amplifier", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		left = Math.clamp(input.getFloatOr("left", BaseDomeRules.FIRST), -1, 1);
 		fallen = input.getBooleanOr("fallen", false);
 	}
@@ -294,6 +323,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		output.putInt("radius", radius);
 		output.putBoolean("on", on);
 		if (!reactor.isEmpty()) output.store("reactor", ItemStack.CODEC, reactor);
+		if (!amplifier.isEmpty()) output.store("amplifier", ItemStack.CODEC, amplifier);
 		output.putFloat("left", left);
 		output.putBoolean("fallen", fallen);
 	}

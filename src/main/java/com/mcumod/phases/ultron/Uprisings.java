@@ -63,6 +63,7 @@ public final class Uprisings {
 	public static String refusal(ServerLevel level) {
 		if (isActive(level)) return "message.mcu.core_already";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.core_peaceful";
+		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";
 		return Invasions.isActive(level) ? "message.mcu.core_invasion" : null;
 	}
 

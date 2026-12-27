@@ -78,4 +78,19 @@ class BaseDomeRulesTest {
 		EnergyReserve down = new EnergyReserve(0, 1000, true), still = BaseDomeRules.moved(down, first, best, 1100);
 		assertFalse(still.holds(best, 1100), "a dome that has fallen does not stand up for a new reactor");
 	}
+
+	@Test
+	void anAmplifierAddsHalfAndWinsNothingAtOnce() {
+		for (ArcReactor reactor : ArcReactor.values()) {
+			EnergyReserve.Rules plain = BaseDomeRules.reserve(reactor, false), more = BaseDomeRules.reserve(reactor, true);
+			assertEquals(BaseDomeRules.reserve(reactor), plain);
+			assertEquals(1.5f * plain.capacity(), more.capacity(), 1e-3);
+			assertEquals(plain.recharge(), more.recharge(), 1e-6, "it fills up no faster");
+			EnergyReserve half = new EnergyReserve(plain.capacity() / 2, 1000, false), now = half;
+			for (int i = 0; i < 20; i++) now = BaseDomeRules.amplified(BaseDomeRules.amplified(now, plain, more, 1000), more, plain, 1000);
+			assertEquals(half.chargeAt(plain, 1000), now.chargeAt(plain, 1000), 1e-3, "in and out as often as one likes");
+			assertTrue(BaseDomeRules.amplified(EnergyReserve.full(more, 1000), more, plain, 1000).chargeAt(plain, 1000) <= plain.capacity(), "never more than it holds");
+			assertFalse(BaseDomeRules.amplified(new EnergyReserve(0, 1000, true), plain, more, 1001).holds(more, 1001), "a dome that has fallen does not come back for it");
+		}
+	}
 }

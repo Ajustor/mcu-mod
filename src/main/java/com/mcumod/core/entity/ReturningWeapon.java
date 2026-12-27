@@ -65,6 +65,11 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		return true;
 	}
 
+	/** Whether it goes through whoever it hits, and on. */
+	protected boolean pierces() {
+		return false;
+	}
+
 	/** What the blow is worth on this target. */
 	protected float against(Entity target, float damage) {
 		return damage;
@@ -134,7 +139,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		target.push(getDeltaMovement().normalize().scale(0.5));
 		if (target instanceof LivingEntity living) onStrike(server, living);
 		impactSound(true);
-		if (!bounceToNextTarget()) startReturn();
+		if (!pierces() && !bounceToNextTarget()) startReturn();
 	}
 
 	@Override

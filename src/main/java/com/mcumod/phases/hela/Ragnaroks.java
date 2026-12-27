@@ -135,7 +135,7 @@ public final class Ragnaroks {
 	// ------------------------------------------------------------------------------------------------ what stories ask for
 
 	/** Whether one of the missions they can work at now waits for that: those still to come do not call anybody. */
-	static boolean needs(ServerPlayer player, Goal.Kind kind, String target) {
+	public static boolean needs(ServerPlayer player, Goal.Kind kind, String target) {
 		String deed = Goal.deed(kind, target);
 		StoryProgress progress = Stories.progress(player);
 		return Stories.of(player.registryAccess()).open(progress).stream().anyMatch(entry -> entry.mission().goals().stream()

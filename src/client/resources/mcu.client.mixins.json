@@ -32,6 +32,7 @@
 		"SoundManagerMixin",
 		"ClientPacketListenerMixin",
 		"LevelLoadingScreenMixin",
+		"EnvironmentAttributeProbeMixin",
 		"SkyRendererMixin",
 		"EmberFogMixin",
 		"SkyRenderStateMixin",

@@ -68,6 +68,7 @@ public final class Breaches {
 		if (isActive(level)) return "message.mcu.breach_already";
 		if (level.dimension() != Level.OVERWORLD) return "message.mcu.breach_elsewhere";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.breach_peaceful";
+		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";
 		return Invasions.isActive(level) || Uprisings.isActive(level) ? "message.mcu.breach_other" : null;
 	}
 

@@ -96,6 +96,8 @@ final class DuoScenes {
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
 		else if ("hela".equals(System.getenv("MCU_DUO_STORY"))) hela();
+		else if ("outriders".equals(System.getenv("MCU_DUO_STORY"))) outriders();
+		else if ("thanos".equals(System.getenv("MCU_DUO_STORY"))) thanos();
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
@@ -2771,6 +2773,245 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	private String[] siege(String what) {
+		String name = (host ? "siege_t" : "siege_s") + asked++;
+		server("siege " + name + " " + what);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	private String[] square(String what) {
+		String name = (host ? "square_t" : "square_s") + asked++;
+		server("square " + name + " " + what);
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	/** Until it is there, the Outriders struck down as they come. */
+	private boolean sieges(String stage, int wave) {
+		for (int i = 0; i < 90; i++) {
+			String[] now = siege("slay");
+			if (now[0].equals(stage) && Integer.parseInt(now[1]) >= wave) return true;
+			pause(30);
+		}
+		return false;
+	}
+
+	private boolean seesChief(Class<? extends com.mcumod.phases.outriders.entity.Lieutenant> who, double alone) {
+		return sees(e -> who.isInstance(e) && e.isAlive() && Math.abs(who.cast(e).getMaxHealth() - com.mcumod.phases.outriders.entity.OutriderNumbers.health(alone, 2)) < 1);
+	}
+
+	private boolean dusk() {
+		return ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.phases.outriders.OutriderModule.DUSK) != null);
+	}
+
+	private boolean seesThanos(java.util.function.Predicate<com.mcumod.phases.thanos.entity.Thanos> how) {
+		return sees(e -> e instanceof com.mcumod.phases.thanos.entity.Thanos he && he.isAlive() && how.test(he));
+	}
+
+	/** Blows from that one, as long as it takes. */
+	private void beat(String who, int amount, int most, java.util.function.Predicate<String[]> until) {
+		for (int i = 0; i < most && !until.test(square("tell")); i++) {
+			square("blow " + who + " " + amount);
+			pause(20); // the server sends away whoever talks faster
+		}
+	}
+
+	/** Thanos against two: seen by both the same way, tougher, and both have their share though one lies dead at the end. */
+	private void thanos() {
+		String beaten = "use:mcu:thanos", landed = "use:mcu:titan";
+		meet("joined");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "difficulty normal", "clear @a", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "execute in mcu:titan run forceload add -40 -40 40 40"}) server(rule);
+			place(TONY, "mcu:titan", "-3.5 64 8.5 180 0");
+			place(STEVE, "mcu:titan", "3.5 64 8.5 180 0");
+			pause(100);
+			signal("landed", "");
+		} else await("landed");
+		check("both have landed, for the story", until(200, () -> deed(landed) == 1));
+		meet("there");
+		if (host) {
+			square("touch Tony");
+			pause(10);
+			check("without a stone, nobody", square("tell")[0].equals("none"));
+			square("stone Tony");
+			square("touch Tony");
+		}
+		check("both see him come", until(200, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.Thanos.ARRIVE)));
+		pause(12);
+		shot("a_comes");
+		check("then both see him fight", until(300, () -> seesThanos(he -> he.action() != com.mcumod.phases.thanos.entity.Thanos.ARRIVE)));
+		check("tougher against two, for both", until(100, () -> seesThanos(he -> Math.abs(he.getMaxHealth() - com.mcumod.phases.thanos.entity.ThanosRules.health(2)) < 1)));
+		check("one bar each: " + bossBar(), until(60, () -> bossBar().startsWith("Thanos")));
+		check("his blade flies on both screens", until(1500, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.HurledBlade) && seesThanos(he -> !he.isArmed())));
+		meet("first");
+		if (!host) beat("Steve", 40, 60, now -> now[1].equals("2"));
+		check("the gauntlet, for both", until(600, () -> seesThanos(he -> he.phase() == 2)));
+		pause(70);
+		shot("b_gauntlet");
+		check("doubles on both screens", until(3000, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.SoulDouble)));
+		meet("second");
+		if (host) beat("Tony", 40, 60, now -> now[1].equals("3"));
+		check("the last part, for both", until(600, () -> seesThanos(he -> he.phase() == 3)));
+		meet("third");
+		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
+		shot("c_fingers");
+		if (!host) for (int i = 0; i < 3; i++) square("blow Steve 1");
+		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
+		meet("stopped");
+		if (host) {
+			server("effect clear Steve");
+			server("execute as Steve run damage @s 10000 minecraft:generic_kill");
+		} else until(100, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying()));
+		pause(20);
+		meet("one_is_dead");
+		if (host) beat("Tony", 200, 200, now -> now[0].equals("none"));
+		if (!host) {
+			await("fallen");
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(200, () -> ctx.computeOnClient(mc -> mc.player.isAlive()));
+			ctx.setScreen(() -> null);
+		} else {
+			check("he falls", square("tell")[0].equals("none"));
+			signal("fallen", "");
+		}
+		check("his blade for both, even for whoever lay dead", until(300, () -> carries(com.mcumod.phases.thanos.ThanosItems.BLADE) == 1));
+		check("his armour for both", until(100, () -> java.util.Arrays.stream(com.mcumod.core.suit.SuitPiece.values()).allMatch(piece -> carries(com.mcumod.phases.phase1.item.Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.THANOS, piece)) == 1)));
+		check("counted for both", until(100, () -> deed(beaten) == 1));
+		if (host) check("Tony still has his stone", carries(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE) == 1);
+		else check("Steve has none", carries(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE) == 0);
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Both hold the city; one of them goes away for a while, one of them lies dead when it is won. */
+	private void outriders() {
+		String heard = "use:mcu:tchalla_calls", held = "use:mcu:dome_held";
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "kill @e[type=minecraft:slime]", "gamemode spectator @a", "clear @a"}) server(rule);
+			place(TONY, "minecraft:overworld", "-3.5 -20 60.5 0 10");
+			place(STEVE, "minecraft:overworld", "3.5 -20 60.5 0 10");
+			pause(120);
+			siege("build");
+			pause(100);
+			for (String rule : new String[]{"gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			place(TONY, "minecraft:overworld", "-1.5 -26 -35.5 180 0");
+			place(STEVE, "minecraft:overworld", "1.5 -26 -35.5 180 0");
+			pause(40);
+			signal("built", "");
+		} else await("built");
+		check("both have the dome", until(100, () -> domed(true)));
+		meet("built_too");
+		String[] before = siege("tell");
+		meet("told");
+		if (host) siege("talk Tony");
+		check("the king is heard by both", until(100, () -> deed(heard) == 1));
+		meet("heard");
+		if (host) {
+			siege("ask Tony");
+			pause(10);
+			check("Tony alone has not sounded it", siege("tell")[0].equals("none"));
+		}
+		meet("asked");
+		if (!host) {
+			siege("ask Steve");
+			pause(10);
+			check("nor has Steve, asked for the first time", siege("ask Steve")[0].equals("NOTICE"));
+		}
+		meet("alarm");
+		check("it grows dark for both", until(100, this::dusk));
+		if (host) {
+			place(TONY, "minecraft:overworld", "-4.5 -30 58.5 0 -12");
+			place(STEVE, "minecraft:overworld", "4.5 -30 58.5 0 -12");
+		}
+		check("both see the needles fall", until(300, () -> sees(e -> e instanceof com.mcumod.phases.outriders.entity.NeedleShip)));
+		pause(40);
+		shot("a_ships");
+		check("both see the Outriders", until(600, () -> sees(e -> e instanceof com.mcumod.phases.outriders.entity.Outrider)));
+		String[] wave = siege("tell");
+		check("half as many again against two: " + String.join(" ", wave), wave[2].equals(String.valueOf(com.mcumod.phases.outriders.OutriderRules.wave(1, 2))));
+		check("they throw themselves at the dome, on both screens", until(400, () -> sees(e -> e instanceof com.mcumod.phases.outriders.entity.Outrider one && one.action() == com.mcumod.phases.outriders.entity.Outrider.CLING)));
+		shot("b_at_the_dome");
+		check("both bars are there: " + bossBar(), until(60, () -> bossBar().equals("2 bars")));
+		meet("waves");
+		// Steve goes away; Tony holds on.
+		if (host) {
+			place(STEVE, "minecraft:overworld", "900.5 -30 0.5 0 0");
+			pause(60);
+			signal("steve_away", "");
+		} else await("steve_away");
+		if (!host) check("far away, no bar is left: " + bossBar(), until(100, () -> bossBar().equals("0 bars")));
+		if (host) check("it goes on for Tony", sieges("WAVES", 2));
+		meet("second_wave");
+		if (host) place(STEVE, "minecraft:overworld", "4.5 -30 58.5 0 0");
+		check("back, he sees them again", until(200, () -> bossBar().equals("2 bars")) && dusk());
+		meet("back");
+		if (host) check("up to the section that gives way", sieges("LAST", 1));
+		meet("open");
+		check("it is open on both screens", until(100, () -> ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.core.energy.DomeGaps.GAP) != null)));
+		if (host) {
+			place(TONY, "minecraft:overworld", "-3.5 -30 80.5 180 -8");
+			place(STEVE, "minecraft:overworld", "3.5 -30 80.5 180 -8");
+		}
+		pause(40);
+		shot("c_open");
+		if (host) {
+			place(TONY, "minecraft:overworld", "-3.5 -30 57.5 0 0");
+			place(STEVE, "minecraft:overworld", "3.5 -30 57.5 0 0");
+		}
+		check("both lieutenants, tougher against two, for both", until(500, () -> seesChief(com.mcumod.phases.outriders.entity.CullObsidian.class, com.mcumod.phases.outriders.entity.OutriderNumbers.GIANT)
+				&& seesChief(com.mcumod.phases.outriders.entity.Proxima.class, com.mcumod.phases.outriders.entity.OutriderNumbers.LANCE)));
+		pause(60);
+		shot("d_lieutenants");
+		meet("chiefs");
+		if (!host) for (int i = 0; i < 40 && sees(e -> e instanceof com.mcumod.phases.outriders.entity.Proxima && e.isAlive()); i++) {
+			siege("lance Steve");
+			pause(20);
+		}
+		check("she falls", until(400, () -> !sees(e -> e instanceof com.mcumod.phases.outriders.entity.Proxima && e.isAlive())));
+		meet("she_fell");
+		check("nothing is won yet", deed(held) == 0 && carries(com.mcumod.phases.outriders.OutriderItems.SPEAR) == 0);
+		meet("not_yet");
+		// Steve is dead when it is won.
+		if (host) {
+			server("effect clear Steve");
+			server("execute as Steve run damage @s 10000 minecraft:generic_kill");
+		} else until(100, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying()));
+		pause(20);
+		meet("one_is_dead");
+		if (host) {
+			String[] now = siege("tell");
+			for (int i = 0; i < 40 && now[0].equals("LAST"); i++) {
+				now = siege("giant Tony");
+				pause(20);
+			}
+			check("it is won: " + now[0], now[0].equals("SETTLING"));
+		}
+		meet("won");
+		if (!host) {
+			pause(260); // until all of it is over: whoever lies dead hears nothing of that
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(200, () -> ctx.computeOnClient(mc -> mc.player.isAlive()));
+			ctx.setScreen(() -> null);
+			server("effect give @a minecraft:resistance infinite 4 true");
+			place(STEVE, "minecraft:overworld", "4.5 -30 58.5 90 0");
+		}
+		check("the spear and the amplifier are for both, even for whoever lay dead", until(200, () -> carries(com.mcumod.phases.outriders.OutriderItems.SPEAR) == 1 && carries(com.mcumod.phases.outriders.OutriderItems.AMPLIFIER) == 1));
+		check("the city that held counts for both", until(60, () -> deed(held) == 1));
+		meet("spoils");
+		check("the light comes back", until(400, () -> !dusk()));
+		boolean whole = until(60, () -> domed(true) && ctx.computeOnClient(mc -> mc.level.getAttached(com.mcumod.core.energy.DomeGaps.GAP) == null
+				&& com.mcumod.core.energy.EnergyDomes.all(mc.level).stream().allMatch(d -> d.powered() && !d.reserve().broken() && d.reserve().left(d.rules(), mc.level.getGameTime()) == 1)));
+		check("the dome is whole on both screens: " + ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyDomes.all(mc.level).size() + " dome, gap " + mc.level.getAttached(com.mcumod.core.energy.DomeGaps.GAP) + ", time " + mc.level.getGameTime()
+				+ com.mcumod.core.energy.EnergyDomes.all(mc.level).stream().map(d -> ", up " + d.up(mc.level.getGameTime()) + " " + d.reserve() + " powered " + d.powered()).toList()), whole);
+		shot("e_over");
+		pause(120);
+		String[] after = siege("tell");
+		check("the city is as before: " + String.join(" ", before) + " / " + String.join(" ", after), after[0].equals("none") && after[4].equals("0") && after[5].equals(before[5]) && after[6].equals(before[6]) && Integer.parseInt(after[7]) >= Integer.parseInt(before[7]));
+		meet("end");
+		if (!host) leave();
+	}
+
 	/** Until it is there, the dead struck down as they come. */
 	private boolean ragnaroks(String stage, int wave) {
 		for (int i = 0; i < 90; i++) {
@@ -3319,6 +3560,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) || "hela".equals(System.getenv("MCU_DUO_STORY")) || "dormammu".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) || "hela".equals(System.getenv("MCU_DUO_STORY")) || "dormammu".equals(System.getenv("MCU_DUO_STORY")) || "outriders".equals(System.getenv("MCU_DUO_STORY")) || "thanos".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
 	}
 }

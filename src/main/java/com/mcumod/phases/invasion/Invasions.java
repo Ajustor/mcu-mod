@@ -80,6 +80,7 @@ public final class Invasions {
 	public static String refusal(ServerLevel level, BlockPos device) {
 		if (isActive(level)) return "message.mcu.portal_already";
 		if (com.mcumod.phases.ultron.Uprisings.isActive(level)) return "message.mcu.portal_uprising";
+		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.portal_peaceful";
 		if (level.dimension() != Level.OVERWORLD || !Space.hasAir(level)) return "message.mcu.portal_elsewhere";
 		if (!level.getBlockState(device).is(InvasionBlocks.PORTAL_DEVICE) || level.getHeight(Heightmap.Types.MOTION_BLOCKING, device.getX(), device.getZ()) > device.getY() + 1) return "message.mcu.portal_covered";

@@ -1,6 +1,7 @@
 package com.mcumod.phases.wakanda.dome;
 
 import com.mcumod.core.energy.EnergyDome;
+import com.mcumod.phases.outriders.OutriderItems;
 import com.mcumod.phases.phase1.item.ArcReactorItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -79,9 +80,11 @@ public class BaseDomeBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (!(stack.getItem() instanceof ArcReactorItem) || !(level.getBlockEntity(pos) instanceof BaseDomeBlockEntity generator)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+		boolean amplifies = stack.is(OutriderItems.AMPLIFIER);
+		if (!(stack.getItem() instanceof ArcReactorItem || amplifies) || !(level.getBlockEntity(pos) instanceof BaseDomeBlockEntity generator)) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
-		generator.feed(server, hand);
+		if (amplifies) generator.amplify(server, hand);
+		else generator.feed(server, hand);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

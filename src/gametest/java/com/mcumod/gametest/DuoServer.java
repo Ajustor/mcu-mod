@@ -356,6 +356,56 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				}
 				DuoScenes.signal(w[0], said.toString());
 			}
+			case "siege" -> {
+				// siege <signal> build|talk <who>|ask <who>|slay|giant <who>|lance <who>|tell: the Outriders at the hidden city whose plaza is at 0 -31 0, on a plain
+				String[] w = words[1].split(" ");
+				BlockPos middle = new BlockPos(0, -31, 0);
+				ServerPlayer who = w.length > 2 ? server.getPlayerList().getPlayerByName(w[2]) : server.getPlayerList().getPlayers().getFirst();
+				if (w[1].equals("build")) {
+					com.mcumod.phases.wakanda.WakandaCities.build(home, middle);
+					for (int x = -90; x <= 90; x++) for (int z = -40; z <= 124; z++) {
+						BlockPos at = new BlockPos(x, -31, z);
+						if (Math.hypot(x, z) > 50 && home.isLoaded(at) && home.getBlockState(at).isAir() && home.getBlockState(at.above()).isAir()) home.setBlock(at, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+					}
+				}
+				var people = home.getEntitiesOfClass(com.mcumod.phases.wakanda.entity.Wakandan.class, new net.minecraft.world.phys.AABB(middle).inflate(130), one -> one.isAlive());
+				if (w[1].equals("talk") || w[1].equals("ask")) for (var one : people) if (one.getType() == com.mcumod.phases.wakanda.entity.WakandaEntities.TCHALLA) {
+					who.setShiftKeyDown(w[1].equals("ask"));
+					one.interact(who, InteractionHand.MAIN_HAND, one.position());
+					who.setShiftKeyDown(false);
+				}
+				var blow = home.damageSources().playerAttack(who);
+				if (w[1].equals("slay")) home.getEntities(com.mcumod.phases.outriders.entity.OutriderEntities.OUTRIDER, net.minecraft.world.entity.Entity::isAlive).stream().limit(8).toList().forEach(one -> {
+					one.damageCooldownTime = 0;
+					one.hurtServer(home, blow, 500);
+				});
+				if (w[1].equals("giant") || w[1].equals("lance")) home.getEntities(net.minecraft.world.level.entity.EntityTypeTest.<net.minecraft.world.entity.Entity, com.mcumod.phases.outriders.entity.Lieutenant>forClass(com.mcumod.phases.outriders.entity.Lieutenant.class),
+						one -> one.isAlive() && one instanceof com.mcumod.phases.outriders.entity.CullObsidian == w[1].equals("giant")).forEach(one -> {
+					one.damageCooldownTime = 0;
+					one.setHealth(Math.min(one.getHealth(), 3));
+					one.hurtServer(home, blow, 12);
+				});
+				var state = home.getAttached(com.mcumod.phases.outriders.OutriderModule.ASSAULT);
+				var city = com.mcumod.phases.wakanda.WakandaCities.all(home).getFirst();
+				var dome = com.mcumod.core.energy.EnergyDomes.of(home, city.generator());
+				DuoScenes.signal(w[0], (state == null ? "none 0 0 0" : state.stage() + " " + state.wave() + " " + state.size() + " " + state.toCome()) + " "
+						+ home.getEntities(com.mcumod.phases.outriders.entity.OutriderEntities.OUTRIDER, net.minecraft.world.entity.Entity::isAlive).size() + " " + people.size() + " " + com.mcumod.phases.wakanda.WakandaCities.posts(home, city)
+						+ " " + (dome == null ? -1 : Math.round(dome.reserve().left(dome.rules(), home.getGameTime()) * 100)));
+			}
+			case "square" -> {
+				// square <signal> touch <who>|blow <who> <amount>|to <part>|tell: Thanos, on the round square of Titan
+				String[] w = words[1].split(" ");
+				var titan = server.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY);
+				ServerPlayer who = w.length > 2 ? server.getPlayerList().getPlayerByName(w[2]) : null;
+				if (w[1].equals("stone")) who.getInventory().setItem(5, new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE));
+				if (w[1].equals("touch")) com.mcumod.phases.thanos.ThanosModule.touch(who);
+				var he = titan.getEntities(com.mcumod.phases.thanos.entity.ThanosEntities.THANOS, net.minecraft.world.entity.Entity::isAlive).stream().findFirst().orElse(null);
+				if (w[1].equals("blow") && he != null) {
+					he.damageCooldownTime = 0;
+					he.hurtServer(titan, titan.damageSources().playerAttack(who), Float.parseFloat(w[3]));
+				}
+				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth()));
+			}
 			case "dome" -> {
 				// dome <signal> put|tell: the generator of Tony at 0 -60 0, with a reactor; what the server knows of it
 				String[] w = words[1].split(" ");

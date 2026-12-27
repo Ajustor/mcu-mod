@@ -51,6 +51,7 @@ dae6bdd678c7247a82f8431dda76dcc83f588a21 data/mcu/advancement/mark9.json
 a915eda4dfdd716a7c0c0fa6af01710b57f9762c data/mcu/advancement/oxygen_tank.json
 0bfdf4d7343e88e708b473ce8fef283f17924379 data/mcu/advancement/power_orb.json
 75d8555f0fe3ff8729dc3cae7531874aa5c94ac1 data/mcu/advancement/prototype_rig.json
+e16fed8d7c042f3c4920e811608914b1da1b23f5 data/mcu/advancement/proxima_spear.json
 3ec2aaf8bd1ec4c832d5d3f5a294a47d59e7946f data/mcu/advancement/pym_particles.json
 a741bf8d0879516b6dbb674fa9ffbec4508563ae data/mcu/advancement/red_skull.json
 184c405f1243704bc11879bbb15ac7c5c78b7f58 data/mcu/advancement/regeneration_cradle.json
@@ -69,6 +70,7 @@ adf0bb017665742e82b71666a6b8d0dcc11d69ca data/mcu/advancement/spider_man.json
 296e9bb164f06721d21f6c195accba350e1953bb data/mcu/advancement/stolen_pages.json
 78b1b069068610db537fcd3642b35b1153c92313 data/mcu/advancement/stormbreaker.json
 49d5b53f30b43701bdec9804b92a96668070db32 data/mcu/advancement/tesseract.json
+8db1ae488818e70f3aa2e1c1eea785a6083d4762 data/mcu/advancement/thanos.json
 4353019659477eb39f2458966a1bd234568d6462 data/mcu/advancement/titan.json
 dd0840a5cc52ea24d60b8244f2c6d74b5d6f7b80 data/mcu/advancement/ultron.json
 120f781259fd3f822c3ff4294b2ba313d0b1adbd data/mcu/advancement/ultron_body.json

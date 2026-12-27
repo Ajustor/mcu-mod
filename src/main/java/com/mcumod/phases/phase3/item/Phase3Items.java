@@ -44,6 +44,8 @@ public final class Phase3Items {
 		Phase1Items.suit(Phase3Suits.SMART_GLASSES, Phase1Items.material("smart_glasses", 15, new int[]{0, 0, 0, 0}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.LOKI, Phase1Items.material("loki", 37, new int[]{0, 0, 0, 3}, 2f, 0f, SoundEvents.ARMOR_EQUIP_GOLD), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.HELA, Phase1Items.material("hela", 40, new int[]{0, 0, 0, 3}, 3f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		// Better than netherite by a little on every count; it cannot be crafted.
+		Phase1Items.suit(Phase3Suits.THANOS, Phase1Items.material("thanos", 45, new int[]{4, 7, 9, 4}, 4f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{4, 7, 9, 4}, 4.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);

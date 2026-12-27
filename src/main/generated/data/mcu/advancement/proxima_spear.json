@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:wakandan_spear",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:proxima_spear"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.proxima_spear.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:proxima_spear"
+    },
+    "title": {
+      "translate": "advancements.mcu.proxima_spear.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

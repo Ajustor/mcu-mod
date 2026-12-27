@@ -3,6 +3,8 @@ package com.mcumod.client.datagen;
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaItems;
+import com.mcumod.phases.outriders.OutriderItems;
+import com.mcumod.phases.thanos.ThanosItems;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -119,8 +121,9 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder bottle = task("oxygen_tank", root, Phase3Items.OXYGEN_TANK);
 		task("space_suit", bottle, Phase1Items.piece(Phase3Suits.SPACE_SUIT, SuitPiece.CHEST));
 		AdvancementHolder space = add("space", bottle, SpaceBlocks.VIBRANIUM_ORE.asItem(), AdvancementType.GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Space.KEY));
-		add("titan", space, Items.RED_SAND, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
+		AdvancementHolder titan = add("titan", space, Items.RED_SAND, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
 				.located(LocationPredicate.Builder.inDimension(Titan.KEY)).flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))));
+		add("thanos", titan, ThanosItems.BLADE, AdvancementType.CHALLENGE, has(ThanosItems.BLADE));
 		add("hulkbuster", mark43, Phase2Items.VERONICA_BEACON, AdvancementType.GOAL, has(Phase2Items.VERONICA_BEACON));
 		AdvancementHolder badge = task("shield_badge", root, Phase2Items.SHIELD_BADGE);
 		task("shield_suit", badge, Phase1Items.piece(Costumes.SHIELD_SUIT, SuitPiece.CHEST));
@@ -142,6 +145,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("leviathan", scepter, InvasionItems.LEVIATHAN_TROPHY, AdvancementType.CHALLENGE, has(InvasionItems.LEVIATHAN_TROPHY));
 		add("ultron", vibranium, com.mcumod.phases.ultron.UltronItems.ULTRON_CORE, AdvancementType.CHALLENGE, has(com.mcumod.phases.ultron.UltronItems.ULTRON_CORE));
 		add("hela", mjolnir, HelaItems.headdress(), AdvancementType.CHALLENGE, has(HelaItems.headdress()));
+		add("proxima_spear", spear, OutriderItems.SPEAR, AdvancementType.CHALLENGE, has(OutriderItems.SPEAR));
 		add("necrosword", mjolnir, HelaItems.NECROSWORD, AdvancementType.GOAL, has(HelaItems.NECROSWORD));
 		add("loki", scepter, Illusion.helmet(), AdvancementType.CHALLENGE, has(Illusion.helmet()));
 		AdvancementHolder mind = task("mind_stone", scepter, Phase2Items.MIND_STONE);

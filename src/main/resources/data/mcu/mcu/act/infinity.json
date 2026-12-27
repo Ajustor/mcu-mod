@@ -1,0 +1,53 @@
+{
+  "order": 5,
+  "missions": [
+    {
+      "id": "wakanda",
+      "needs": ["mcu:darkness/dormammu"],
+      "goals": [
+        {"kind": "use", "target": "mcu:tchalla_calls", "place": "mcu:wakanda"}
+      ],
+      "rewards": [{"item": "minecraft:golden_carrot", "count": 16}],
+      "experience": 600
+    },
+    {
+      "id": "dome",
+      "needs": ["wakanda"],
+      "goals": [
+        {"kind": "use", "target": "mcu:dome_held", "place": "mcu:wakanda"},
+        {"kind": "defeat", "target": "#mcu:outriders", "count": 20},
+        {"kind": "defeat", "target": "#mcu:cull_obsidian"},
+        {"kind": "defeat", "target": "#mcu:proxima"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 2500
+    },
+    {
+      "id": "titan",
+      "needs": ["dome"],
+      "goals": [
+        {"kind": "use", "target": "mcu:titan", "place": "0,0", "world": "mcu:titan"}
+      ],
+      "rewards": [{"item": "mcu:titanium_ingot", "count": 12}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 1000
+    },
+    {
+      "id": "thanos",
+      "needs": ["titan"],
+      "goals": [
+        {"kind": "use", "target": "mcu:thanos", "place": "0,0", "world": "mcu:titan"}
+      ],
+      "rewards": [{"item": "minecraft:netherite_ingot", "count": 4}, {"item": "minecraft:enchanted_golden_apple"}],
+      "experience": 4000
+    },
+    {
+      "id": "rest",
+      "needs": ["thanos"],
+      "goals": [
+        {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 16}, {"item": "minecraft:diamond", "count": 16}],
+      "experience": 3000
+    }
+  ]
+}

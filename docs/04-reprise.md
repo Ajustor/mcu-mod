@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 27 décembre 2026, après la version **1.8.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 27 décembre 2026, après la version **1.9.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -33,7 +33,8 @@
 | Générateur de dôme portable pour sa base ([plan](plans/2026-12-27-dome-de-base.md) ; scène `basedome`, duo `basedome`) | fait (1.7.2) |
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
-| Acte 5, les Outriders puis Thanos sur Titan | **prochaine étape** (1.9) |
+| Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
+| War Machine et Faucon | **prochaine étape** (1.10) |
 
 ## 2. Prochaines étapes
 
@@ -49,7 +50,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - Étape 1, le Benatar et son épave : faite. Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
 - Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait. Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
 - Étape 3, Titan : faite. Scènes `titan` (`MCU_PART=views` : les vues à la place) et `planets` avec `MCU_PART=titan`. Aperçu sans lancer le jeu : `TITAN_PREVIEW=<dossier> ./gradlew test --tests '*TitanPlan*' --rerun`.
-- Étape 4, à venir : Thanos. Sa place est prête : le cadran solaire, autour de 0, 0.
+- Étape 4, Thanos : faite (1.9), sur la place ronde, autour de 0, 0.
 
 ## 3. Décisions à respecter
 

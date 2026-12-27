@@ -67,6 +67,9 @@ public final class Phase3Suits {
 	/** The antlers of Hela. On the head or in the hero equipment; they wake her sword up ({@link com.mcumod.phases.hela.NecroswordItem}). */
 	public static final SuitDefinition HELA = new SuitDefinition("hela", SuitEquipMode.MANUAL, EnumSet.of(SuitPiece.HELMET), Map.of());
 
+	/** The armour of Thanos, cut for a man: no power, only plates. Given to those who beat him ({@link com.mcumod.phases.thanos.ThanosRewards}). */
+	public static final SuitDefinition THANOS = new SuitDefinition("thanos", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
+
 	/** Age of Ultron, the last one: the Mark 43 without its corners. Fights a crowd, or one enemy with both hands ({@link Mark45Weapons}). */
 	public static final SuitDefinition MARK_45 = new SuitDefinition("mark45", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
 			ActionSlot.SECONDARY, Mark45Weapons.DARTS,
@@ -87,7 +90,7 @@ public final class Phase3Suits {
 			ActionSlot.SLOT_7, NanoSuit.REPAIR,
 			ActionSlot.SLOT_8, Mark85Weapons.COLLECTOR)));
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI, MARK_45, IRON_SPIDER, WASP, MARK_85, HELA);
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI, MARK_45, IRON_SPIDER, WASP, MARK_85, HELA, THANOS);
 
 	private Phase3Suits() {
 	}

@@ -62,6 +62,7 @@ public final class EnergyDomes {
 	}
 
 	static void register() {
+		DomeGaps.register();
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (stoppable(entity)) WATCHED.computeIfAbsent(level, l -> new java.util.LinkedHashMap<>()).put(entity, entity.position());
 		});
@@ -131,14 +132,25 @@ public final class EnergyDomes {
 		level.setAttached(DOMES, List.copyOf(domes));
 	}
 
+	/** A wave starts there, for whoever may see it. It costs nothing. */
+	public static void ripple(ServerLevel level, Vec3 at, float strength) {
+		EnergyRipplePayload payload = new EnergyRipplePayload(-1, at, strength);
+		for (ServerPlayer player : PlayerLookup.around(level, at, SEEN)) ServerPlayNetworking.send(player, payload);
+	}
+
+	/** Says how much it has left, for whoever counts that themselves. */
+	public static void refill(ServerLevel level, BlockPos source, EnergyReserve reserve) {
+		EnergyDome dome = of(level, source);
+		if (dome != null && !dome.reserve().equals(reserve)) change(level, dome, d -> new EnergyDome(d.source(), d.centre(), d.radius(), d.core(), d.ground(), d.colour(), d.rules(), reserve, d.powered(), d.since()));
+	}
+
 	/** Something struck it there. */
 	public static void strike(ServerLevel level, EnergyDome dome, Vec3 at, float cost) {
 		EnergyDome now = of(level, dome.source());
 		if (now == null) return;
 		change(level, now, d -> d.struck(level.getGameTime(), cost));
 		EnergyDome after = of(level, dome.source());
-		EnergyRipplePayload payload = new EnergyRipplePayload(-1, at, Math.clamp(cost / 8, 0.25f, 3));
-		for (ServerPlayer player : PlayerLookup.around(level, at, SEEN)) ServerPlayNetworking.send(player, payload);
+		ripple(level, at, Math.clamp(cost / 8, 0.25f, 3));
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, Math.min(2.5f, 0.6f + cost / 12), 0.7f);
 		if (after != null && now.up(level.getGameTime()) && !after.up(level.getGameTime())) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 4f, 0.5f);
@@ -170,7 +182,7 @@ public final class EnergyDomes {
 		if (sphere.beyond(here) > shot.getDeltaMovement().length() + 1 && sphere.beyond(last) > 0) return;
 		boolean through = !sphere.holds(last) && sphere.holds(here);
 		Vec3 entry = through ? sphere.entry(last, here) : sphere.entry(here, to);
-		if (entry == null) return;
+		if (entry == null || DomeGaps.lets(level, dome, entry)) return;
 		if (shot instanceof ReturningWeapon weapon) {
 			Entity owner = shot.getOwner();
 			if (weapon.isReturning() || owner != null && sphere.holds(owner.position())) return;
@@ -192,7 +204,7 @@ public final class EnergyDomes {
 		if (walker.isPassenger()) return;
 		EnergySphere sphere = dome.sphere();
 		Vec3 here = walker.position();
-		if (sphere.holds(last) || sphere.beyond(here) > 0.4) return;
+		if (sphere.holds(last) || sphere.beyond(here) > 0.4 || DomeGaps.lets(level, dome, here)) return;
 		Vec3 out = sphere.surface(here, 0.6);
 		// Along the ground: pushed up in the air it would walk on the dome.
 		Vec3 flat = new Vec3(here.x - sphere.centre().x, 0, here.z - sphere.centre().z);
@@ -207,7 +219,7 @@ public final class EnergyDomes {
 		walker.setDeltaMovement(away.x * 0.35, 0.15, away.z * 0.35);
 		walker.syncVelocity = true;
 		if (walker instanceof Mob mob) mob.getNavigation().stop();
-		if ((now + walker.getId()) % 10 == 0) strike(level, dome, sphere.surface(here.add(0, walker.getBbHeight() / 2, 0), 0), PUSH);
+		if ((now + walker.getId()) % 10 == 0 && !(walker instanceof Besieger one && one.isCounted())) strike(level, dome, sphere.surface(here.add(0, walker.getBbHeight() / 2, 0), 0), PUSH);
 	}
 
 	/** Where a look or a beam from one place to another stops because of a dome: {@code to} if nothing is in the way. */
@@ -216,7 +228,7 @@ public final class EnergyDomes {
 		for (EnergyDome dome : domes) {
 			if (!dome.up(level.getGameTime())) continue;
 			Vec3 entry = dome.sphere().entry(from, to);
-			if (entry != null) to = entry;
+			if (entry != null && !DomeGaps.lets(level, dome, entry)) to = entry;
 		}
 		return to;
 	}

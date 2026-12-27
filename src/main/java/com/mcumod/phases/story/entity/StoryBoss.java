@@ -99,6 +99,21 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	protected void change(ServerLevel level) {
 	}
 
+	/** Whether he changes now. Twice at most in a fight, for those who have three ways to it. */
+	protected boolean turns() {
+		return !second && SkullRules.isSecondPhase(getHealth(), getMaxHealth());
+	}
+
+	/** Which of his ways of fighting he is at, for the alert that says so. */
+	protected int stage() {
+		return 2;
+	}
+
+	/** Ticks with nobody there before he goes. */
+	protected int forgets() {
+		return FORGETS;
+	}
+
 	/** Ticks from his change to its alert: the alert lies across the top of the screen, where there may be something to see first. */
 	protected int warnsAfter() {
 		return 0;
@@ -147,7 +162,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 			rise(level);
 			return;
 		}
-		if (!second && SkullRules.isSecondPhase(getHealth(), getMaxHealth())) {
+		if (turns()) {
 			enrage(level);
 			return;
 		}
@@ -218,12 +233,12 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	}
 
 	private void warn(ServerLevel level) {
-		tell(level, "_2", light(), SoundEvents.BEACON_ACTIVATE, 80);
+		tell(level, "_" + stage(), light(), SoundEvents.BEACON_ACTIVATE, 80);
 	}
 
 	private void forget(ServerLevel level) {
 		if (action() != NONE) end();
-		if (++alone < FORGETS) return;
+		if (++alone < forgets()) return;
 		// Nobody left: the next who comes finds him where he waited.
 		cloud(level, position(), 40);
 		discard();

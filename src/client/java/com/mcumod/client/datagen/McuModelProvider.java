@@ -6,9 +6,12 @@ import net.minecraft.client.renderer.item.properties.conditional.CustomModelData
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.EmptyModel;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.resources.model.sprite.Material;
 import java.util.Locale;
 import java.util.ArrayList;
 import com.mcumod.phases.hela.HelaItems;
+import com.mcumod.phases.outriders.OutriderItems;
+import com.mcumod.phases.thanos.ThanosItems;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.phases.wakanda.block.DomeGeneratorBlock;
@@ -169,6 +172,13 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(UltronItems.ULTRON_CORE, ModelTemplates.FLAT_ITEM);
 		for (Item flat : List.of(DormammuItems.SEAL, DormammuItems.PAGES, DormammuItems.BOOK)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM); // tools/gen_dormammu.py
 		items.itemModelOutput.accept(WakandaItems.SPEAR, ItemModelUtils.plainModel(McuMod.id("item/wakandan_spear"))); // tools/gen_wakanda.py
+		items.itemModelOutput.accept(OutriderItems.SPEAR, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(McuMod.id("item/proxima_spear")), // tools/gen_outriders.py
+				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED), ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(McuMod.id("item/proxima_spear_icon"),
+						TextureMapping.layer0(new Material(McuMod.id("item/proxima_spear_icon"))), items.modelOutput)))));
+		items.itemModelOutput.accept(ThanosItems.BLADE, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(McuMod.id("item/thanos_blade")), // tools/gen_thanos.py
+				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED), ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(McuMod.id("item/thanos_blade_icon"),
+						TextureMapping.layer0(new Material(McuMod.id("item/thanos_blade_icon"))), items.modelOutput)))));
+		items.generateFlatItem(OutriderItems.AMPLIFIER, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(HelaItems.NECROSWORD, ItemModelUtils.plainModel(McuMod.id("item/necrosword"))); // tools/gen_hela.py
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);

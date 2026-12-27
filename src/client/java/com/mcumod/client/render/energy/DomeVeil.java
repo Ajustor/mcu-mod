@@ -2,6 +2,7 @@ package com.mcumod.client.render.energy;
 
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.SodiumBridge;
+import com.mcumod.core.energy.DomeGaps;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -75,7 +76,8 @@ public final class DomeVeil {
 
 	/** Whether what is under this dome is hidden from there. */
 	static boolean veils(EnergyDome dome, Vec3 eye, double time) {
-		return dome.veils(time) && !dome.sphere().holds(eye);
+		// Once a section of it is open, it does not hide anything any more.
+		return dome.veils(time) && !dome.sphere().holds(eye) && DomeGaps.in(Minecraft.getInstance().level, dome) == null;
 	}
 
 	/** Once for each frame, before the terrain is chosen. @return whether anything is hidden */

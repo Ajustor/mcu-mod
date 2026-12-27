@@ -1,7 +1,7 @@
 #!/bin/bash
 # Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
-# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|suits|mark85|bifrost|asgard|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu]
-# DUO_LIMIT: seconds each player gets, 200 by default (loki, ultron, hela and dormammu need 500).
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|arsenal|motion|suitup|health|phase3|nano|suits|mark85|bifrost|asgard|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu|outriders|thanos]
+# DUO_LIMIT: seconds each player gets, 200 by default (loki, ultron, hela, dormammu, outriders and thanos need 500).
 # Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
 cd "$(dirname "$0")/../.." || exit 1
 R=build/run/duo
@@ -19,6 +19,16 @@ if [ "$MCU_DUO_STORY" = hela ]; then # and one that asks for the end of Asgard
 	P="$R/server/world/datapacks/duo"; mkdir -p "$P/data/duo/mcu/act"
 	echo '{"pack":{"description":"duo","min_format":121,"max_format":9999}}' > "$P/pack.mcmeta"
 	echo '{"order":99,"missions":[{"id":"heimdall","goals":[{"kind":"use","target":"mcu:heimdall"}],"rewards":[],"experience":0},{"id":"bridge","needs":["heimdall"],"goals":[{"kind":"use","target":"mcu:ragnarok"},{"kind":"defeat","target":"#mcu:fenris"}],"rewards":[],"experience":0},{"id":"hela","needs":["bridge"],"goals":[{"kind":"defeat","target":"#mcu:hela"}],"rewards":[],"experience":0}]}' > "$P/data/duo/mcu/act/duo.json"
+fi
+if [ "$MCU_DUO_STORY" = outriders ]; then # and one that asks for a city to be held
+	P="$R/server/world/datapacks/duo"; mkdir -p "$P/data/duo/mcu/act"
+	echo '{"pack":{"description":"duo","min_format":121,"max_format":9999}}' > "$P/pack.mcmeta"
+	echo '{"order":99,"missions":[{"id":"wakanda","goals":[{"kind":"use","target":"mcu:tchalla_calls"}],"rewards":[],"experience":0},{"id":"dome","needs":["wakanda"],"goals":[{"kind":"use","target":"mcu:dome_held"},{"kind":"defeat","target":"#mcu:cull_obsidian"},{"kind":"defeat","target":"#mcu:proxima"}],"rewards":[],"experience":0}]}' > "$P/data/duo/mcu/act/duo.json"
+fi
+if [ "$MCU_DUO_STORY" = thanos ]; then # and one that asks for Thanos
+	P="$R/server/world/datapacks/duo"; mkdir -p "$P/data/duo/mcu/act"
+	echo '{"pack":{"description":"duo","min_format":121,"max_format":9999}}' > "$P/pack.mcmeta"
+	echo '{"order":99,"missions":[{"id":"titan","goals":[{"kind":"use","target":"mcu:titan"}],"rewards":[],"experience":0},{"id":"thanos","needs":["titan"],"goals":[{"kind":"use","target":"mcu:thanos"}],"rewards":[],"experience":0}]}' > "$P/data/duo/mcu/act/duo.json"
 fi
 # Offline accounts and no whitelist: only this computer can reach it.
 cat > "$R/server/server.properties" <<'P'

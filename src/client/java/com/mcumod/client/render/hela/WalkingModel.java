@@ -7,25 +7,25 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.util.Mth;
 
 /** What Hela and her dead have in common: hips, a chest, a head, and limbs in two pieces. */
-abstract class WalkingModel extends JointedModel<WalkingModel.State> {
+public abstract class WalkingModel extends JointedModel<WalkingModel.State> {
 
-	static class State extends LivingEntityRenderState {
-		int action;
-		float time;
+	public static class State extends LivingEntityRenderState {
+		public int action;
+		public float time;
 		boolean crowned;
 		/** What the left hand shows, if anything. */
 		final ItemStackRenderState held = new ItemStackRenderState();
 	}
 
-	final ModelPart hips = joint("hips"), chest = joint("chest"), head = joint("head"), rightArm = joint("right_arm"), leftArm = joint("left_arm"), rightFore = joint("right_fore"), leftFore = joint("left_fore"),
+	protected final ModelPart hips = joint("hips"), chest = joint("chest"), head = joint("head"), rightArm = joint("right_arm"), leftArm = joint("left_arm"), rightFore = joint("right_fore"), leftFore = joint("left_fore"),
 			rightLeg = joint("right_leg"), leftLeg = joint("left_leg"), rightShin = joint("right_shin"), leftShin = joint("left_shin");
 
-	WalkingModel(ModelPart root, String name) {
+	protected WalkingModel(ModelPart root, String name) {
 		super(root, name);
 	}
 
 	/** Walks, breathes, and looks where it must. */
-	void stand(State state) {
+	protected void stand(State state) {
 		float stride = Math.min(1f, state.walkAnimationSpeed), step = state.walkAnimationPos * 0.62f, breath = Mth.sin(state.ageInTicks * 0.07f);
 		float swing = Mth.cos(step) * stride;
 		rightLeg.xRot = swing * 0.85f;
@@ -47,7 +47,7 @@ abstract class WalkingModel extends JointedModel<WalkingModel.State> {
 	}
 
 	/** Knees and hips give way, and the feet stay where they are. */
-	void crouch(float in) {
+	protected void crouch(float in) {
 		hips.y += 3.4f * in;
 		rightLeg.xRot -= 0.75f * in;
 		leftLeg.xRot -= 0.45f * in;
@@ -61,7 +61,7 @@ abstract class WalkingModel extends JointedModel<WalkingModel.State> {
 	}
 
 	/** Hit so hard that it cannot stand straight. */
-	void reel(State state) {
+	protected void reel(State state) {
 		float in = Mth.clamp(state.time / 5f, 0f, 1f), sway = Mth.sin(state.ageInTicks * 0.35f) * 0.08f;
 		turn(chest, in, 0.35f, sway, sway);
 		turn(rightArm, in, 0.3f, 0, 0.5f);
@@ -70,7 +70,7 @@ abstract class WalkingModel extends JointedModel<WalkingModel.State> {
 		crouch(0.35f * in);
 	}
 
-	static void read(Trooper one, State state, float partialTick) {
+	public static void read(Trooper one, State state, float partialTick) {
 		state.action = one.action();
 		state.time = one.actionTime() + partialTick;
 	}

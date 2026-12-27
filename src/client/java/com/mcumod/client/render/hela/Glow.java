@@ -15,14 +15,19 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
 /** The green in them, whatever the light around: as strong as they say. */
-final class Glow<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
+public final class Glow<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
 
 	private final RenderType type;
 	private final Function<S, Float> strength;
 
 	Glow(RenderLayerParent<S, M> parent, String name, Function<S, Float> strength) {
+		this(parent, "hela", name, strength);
+	}
+
+	/** @param folder where the picture is, among those of the creatures */
+	public Glow(RenderLayerParent<S, M> parent, String folder, String name, Function<S, Float> strength) {
 		super(parent);
-		type = RenderTypes.eyes(McuMod.id("textures/entity/hela/" + name + "_glow.png"));
+		type = RenderTypes.eyes(McuMod.id("textures/entity/" + folder + "/" + name + "_glow.png"));
 		this.strength = strength;
 	}
 

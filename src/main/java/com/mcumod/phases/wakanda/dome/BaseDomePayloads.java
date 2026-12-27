@@ -28,7 +28,7 @@ public final class BaseDomePayloads {
 	public enum Act {
 		/** On when the value is not 0. */
 		SWITCH, RADIUS,
-		/** The reactor comes out. */
+		/** The reactor comes out; the amplifier when the value is 1. */
 		EJECT, INVITE, DISMISS;
 
 		private static final Act[] ALL = values();
@@ -40,11 +40,11 @@ public final class BaseDomePayloads {
 	 * @param manage whether this player may change the list
 	 * @param notice why what was asked was not done
 	 */
-	public record View(BlockPos pos, String owner, boolean manage, int radius, boolean on, ItemStack reactor, List<Friend> friends, Optional<Component> notice) implements CustomPacketPayload {
+	public record View(BlockPos pos, String owner, boolean manage, int radius, boolean on, ItemStack reactor, ItemStack amplifier, List<Friend> friends, Optional<Component> notice) implements CustomPacketPayload {
 		public static final Type<View> TYPE = new Type<>(McuMod.id("base_dome"));
 		private static final StreamCodec<ByteBuf, Friend> FRIEND = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Friend::id, ByteBufCodecs.STRING_UTF8, Friend::name, Friend::new);
 		public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, View::pos, ByteBufCodecs.STRING_UTF8, View::owner,
-				ByteBufCodecs.BOOL, View::manage, ByteBufCodecs.VAR_INT, View::radius, ByteBufCodecs.BOOL, View::on, ItemStack.OPTIONAL_STREAM_CODEC, View::reactor,
+				ByteBufCodecs.BOOL, View::manage, ByteBufCodecs.VAR_INT, View::radius, ByteBufCodecs.BOOL, View::on, ItemStack.OPTIONAL_STREAM_CODEC, View::reactor, ItemStack.OPTIONAL_STREAM_CODEC, View::amplifier,
 				FRIEND.apply(ByteBufCodecs.list(64)), View::friends, ComponentSerialization.OPTIONAL_STREAM_CODEC, View::notice, View::new);
 
 		@Override

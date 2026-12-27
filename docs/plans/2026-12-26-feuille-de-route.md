@@ -14,7 +14,7 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.7.1 | Armures fidèles aux films ; Mark 45, gadgets de Spider-Man, Iron Spider, la Guêpe et Mark 85 (faite, [plan](2026-12-27-armures-fideles.md)) |
 | 1.7.2 | Générateur de dôme portable, pour cacher et protéger sa base ([plan](2026-12-27-dome-de-base.md)) ; l'arbre des compétences devient une carte à déplacer ([plan](2026-12-27-carte-des-competences.md)) (faite) |
 | 1.8 | Acte 4 : Dormammu et la Dimension Noire, Hela à Asgard ([plan](2026-12-27-acte-4.md)) (faite) |
-| 1.9 | Acte 5 : Outriders et Thanos sur Titan (cadran solaire, 0, 0) |
+| 1.9 | Acte 5 : Outriders au Wakanda et Thanos sur Titan (place ronde, 0, 0) ([plan](2026-12-27-acte-5.md)) (faite) |
 | 1.10 et suivantes | Héros absents : War Machine et Faucon (vol et armes existent), Soldat de l'hiver et Hawkeye, Wanda, Captain Marvel, Gardiens |
 | Ensuite | Autres événements |
 

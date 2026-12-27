@@ -39,6 +39,17 @@ public final class BaseDomeRules {
 		return new EnergyReserve.Rules(200 * reactor.output, 0.1f * reactor.output, 200, 0.5f);
 	}
 
+	/** With an amplifier, a reactor keeps half as much again; it fills up no faster. */
+	public static EnergyReserve.Rules reserve(ArcReactor reactor, boolean amplified) {
+		EnergyReserve.Rules rules = reserve(reactor);
+		return amplified ? new EnergyReserve.Rules(1.5f * rules.capacity(), rules.recharge(), rules.delay(), rules.returns()) : rules;
+	}
+
+	/** An amplifier goes in or comes out: what there is stays what it was, as far as there is room for it. Nothing is won by the change. */
+	public static EnergyReserve amplified(EnergyReserve before, EnergyReserve.Rules old, EnergyReserve.Rules rules, long now) {
+		return new EnergyReserve(Math.min(before.chargeAt(old, now), rules.capacity()), now, !before.holds(old, now));
+	}
+
 	/** Another reactor, or the same one after a while out: nothing is won by the change. */
 	public static EnergyReserve moved(EnergyReserve before, EnergyReserve.Rules old, EnergyReserve.Rules rules, long now) {
 		return new EnergyReserve(before.left(old, now) * rules.capacity(), now, !before.holds(old, now));

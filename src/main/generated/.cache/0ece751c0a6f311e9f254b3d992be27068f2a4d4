@@ -100,6 +100,7 @@ f2ea82da272d2bf5e6b44faa2b29c5173a15c0ac assets/mcu/items/cloak_of_levitation_ch
 19432faf83bc6066f25e03fe7a364b868f18147a assets/mcu/items/containment_orb.json
 a6635c0c96af74d835b70a01151d064963d0593d assets/mcu/items/deepslate_palladium_ore.json
 c1b2ccaaf51ba49fd5c5ed1ae3424c43ac350d51 assets/mcu/items/deepslate_titanium_ore.json
+6c0e5046017c93f8d0af2768b8b5f5dd4b50dcc5 assets/mcu/items/dome_amplifier.json
 17cd255f5a7d46148ab29fa5f42df7c297787cc4 assets/mcu/items/dome_generator.json
 ae1da096c7c3663c7c899e47ff42bce9eb4da5e7 assets/mcu/items/dwarven_brick.json
 15360535a5b0c67474cafedd3b03e12c3310d65c assets/mcu/items/dwarven_plate.json
@@ -228,6 +229,7 @@ b88e69f401dce8679cd47df74c8a31dc0d9bd575 assets/mcu/items/oxygen_tank.json
 71fc6d5966e23133ee0dea0e8c4a708edcc97caf assets/mcu/items/power_stone.json
 2275b07bb924ef7cdbd1f274d820af4c43a3fb11 assets/mcu/items/prototype_rig_boots.json
 ed8fa156ffcd84713906b17e8cf75809bc11b19b assets/mcu/items/prototype_rig_chestplate.json
+f0219b050c0b558cace9cfba43d301ef98cc047b assets/mcu/items/proxima_spear.json
 21344c7135e970919946ecf3f3f6ec0edccca702 assets/mcu/items/pym_disc_blue.json
 9864298a95103dcca79066b34f48e848fa40eeb1 assets/mcu/items/pym_disc_red.json
 1b6d903d57e483f1f1f66b00d8d44108dfcebbd9 assets/mcu/items/pym_particles.json
@@ -272,6 +274,11 @@ b610887d69f37a90e1f63a7d7e1ce2e03ec74a89 assets/mcu/items/stark_workbench.json
 c002584aa926f7a4ee8c63e22e613fbb96e1ce80 assets/mcu/items/super_soldier_serum.json
 763983ef5c64584d620e4e0fe08f6ea91c5c0a0c assets/mcu/items/tesseract.json
 2bcad4cbdc74b2a2d994e6584d9634dc1ccba181 assets/mcu/items/tesseract_cell.json
+299e3fc0b5bf1b215577d09e09162898d1973518 assets/mcu/items/thanos_blade.json
+f3aa4951f5a708f1277dd59e67da2d932707ea50 assets/mcu/items/thanos_boots.json
+22581fea5691b0af2adf8887f9e538adc1e53f91 assets/mcu/items/thanos_chestplate.json
+64554facf8fcbfa901a752fb53c1e8fbc976ef0e assets/mcu/items/thanos_helmet.json
+c5a9fc317a06b43fb304d4e917fb643298c8077d assets/mcu/items/thanos_leggings.json
 540cb48a9526ac75350d3d7d22fcd5d7f84846bf assets/mcu/items/time_stone.json
 d6785d970ff33fae62387c5d9cf0a80b0165bfa7 assets/mcu/items/titanium_ingot.json
 604abe8e5d9a1a253b83b71818244f9d32936a6e assets/mcu/items/titanium_ore.json
@@ -332,6 +339,7 @@ dea020fcf0937a77004295355b4ad5aa18689999 assets/mcu/models/item/black_panther_le
 b59ae485fc7a753fc9691619d52a6f0ec797e59e assets/mcu/models/item/chitauri_metal.json
 df0085aaa4b00714fe153e2beedd6430105aa2da assets/mcu/models/item/cloak_of_levitation_chestplate.json
 eb59ec1cef5098a4f76ec5fdcf331245407a2df0 assets/mcu/models/item/containment_orb.json
+4c0e4940aa048d698a23ce3834dcf656f0265716 assets/mcu/models/item/dome_amplifier.json
 2bc650e5d63aea301bcc6e884de129978ebf6c88 assets/mcu/models/item/energy_condenser.json
 6c4b148767f0da8c2689e4c0e44f188adf484636 assets/mcu/models/item/eye_of_agamotto.json
 d791b728532b4d88bd417cddc0a31e120ec24753 assets/mcu/models/item/eye_of_agamotto_empty.json
@@ -439,6 +447,7 @@ ba6211037d3a572ff2b497e375e942186ece5141 assets/mcu/models/item/power_orb.json
 38ad7e8e7a7f83d349ca52d48d43980ba3b0121b assets/mcu/models/item/power_stone.json
 22e06767c3cbb1a888095f4cd64a1b33f0c3f785 assets/mcu/models/item/prototype_rig_boots.json
 24d3f59cca25caf7a601157c53777953cce1ef4e assets/mcu/models/item/prototype_rig_chestplate.json
+d2f130ce958fea5e24a94bb8c77b15dc1a3aa7b8 assets/mcu/models/item/proxima_spear_icon.json
 0ec6c69daf3d436fecd9b60391dddf1e43240a30 assets/mcu/models/item/pym_disc_blue.json
 08072dc4f423be1aeed71041c1aa73f9a642985a assets/mcu/models/item/pym_disc_red.json
 b89e1eddf9115fb4c6c5df00a8c86297945702d9 assets/mcu/models/item/pym_particles.json
@@ -475,6 +484,11 @@ d7dc4bd944081d89f4875ce053b3dc524202c43f assets/mcu/models/item/spider_man_boots
 5f250f5b2be2394a6fedc6e15d33983afd7de977 assets/mcu/models/item/stolen_pages.json
 2c81c7b2d161ae5a1b9b442bf78eae5cbb47c640 assets/mcu/models/item/super_soldier_serum.json
 c26f0ffc2a329d8acd87cd3eadf2c462fc4e0272 assets/mcu/models/item/tesseract_cell.json
+4269491bf5128bd6dde4ec761ad9f034abaad0d7 assets/mcu/models/item/thanos_blade_icon.json
+459a2eacb6acfb742bf1683198408b3562716d24 assets/mcu/models/item/thanos_boots.json
+7805d81f801380f9c4b2b35aefa342b0426cde9b assets/mcu/models/item/thanos_chestplate.json
+332fb684253545f1802f6cd84fb9a70ca999c9bc assets/mcu/models/item/thanos_helmet.json
+d40321a635d3e8960c0bb0886bffbd8565e91d41 assets/mcu/models/item/thanos_leggings.json
 e669778a2199cf3ab26bb5e60c237fdfa031c2aa assets/mcu/models/item/time_stone.json
 5d746a0fddf7b0fe06707c0ce294385c1f675056 assets/mcu/models/item/titanium_ingot.json
 6f82086dff6f651910dca5da234511121e5d8ef8 assets/mcu/models/item/ultron_body.json

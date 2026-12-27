@@ -91,6 +91,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			HelaFights.play(ctx);
 			return;
 		}
+		if ("outriders".equals(System.getenv("MCU_SHOWCASE"))) {
+			OutriderScenes.play(ctx);
+			return;
+		}
+		if ("thanos".equals(System.getenv("MCU_SHOWCASE"))) {
+			ThanosScenes.play(ctx);
+			return;
+		}
 		if ("mark85".equals(System.getenv("MCU_SHOWCASE"))) {
 			Mark85Scenes.play(ctx);
 			return;

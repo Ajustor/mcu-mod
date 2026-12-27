@@ -1,0 +1,33 @@
+{
+  "parent": "mcu:titan",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:thanos_blade"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.thanos.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:thanos_blade"
+    },
+    "title": {
+      "translate": "advancements.mcu.thanos.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

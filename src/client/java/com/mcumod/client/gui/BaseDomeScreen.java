@@ -17,11 +17,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /** The generator of one's own dome: what it has left, how wide it is, who may touch it. Every change is asked of the server. */
 public class BaseDomeScreen extends Screen {
 
-	private static final int WIDTH = 236, HEIGHT = 226, ROW = 13, ROWS = 4, ACCENT = 0xFF000000 | EnergyDome.BLUE_VIOLET;
+	private static final int WIDTH = 236, HEIGHT = 235, ROW = 13, ROWS = 3, ACCENT = 0xFF000000 | EnergyDome.BLUE_VIOLET;
 	/** Ticks without another click before the server is asked for that radius: it looks at the land each time. */
 	private static final int WAIT = 8;
 
@@ -57,7 +58,7 @@ public class BaseDomeScreen extends Screen {
 	}
 
 	private int listTop() {
-		return top() + 122;
+		return top() + 144;
 	}
 
 	@Override
@@ -65,10 +66,11 @@ public class BaseDomeScreen extends Screen {
 		int x = left(), y = top();
 		addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 34, 68, 18, Component.translatable(view.on() ? "screen.mcu.dome_switch_off" : "screen.mcu.dome_switch_on"), view.on() ? 0 : ACCENT, b -> ask(Act.SWITCH, view.on() ? 0 : 1, "")));
 		if (!view.reactor().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 60, 68, 18, Component.translatable("screen.mcu.dome_eject"), 0, b -> ask(Act.EJECT, 0, "")));
+		if (!view.amplifier().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 82, 68, 18, Component.translatable("screen.mcu.dome_take_amplifier"), 0, b -> ask(Act.EJECT, 1, "")));
 		int[] steps = {-8, -1, 1, 8};
 		for (int i = 0; i < 4; i++) {
 			int step = steps[i];
-			addRenderableWidget(new Sheet.Press(x + WIDTH - 118 + i * 28, y + 86, 24, 18, Component.literal(step > 0 ? "+" + step : "−" + -step), 0, b -> widen(step)));
+			addRenderableWidget(new Sheet.Press(x + WIDTH - 118 + i * 28, y + 108, 24, 18, Component.literal(step > 0 ? "+" + step : "−" + -step), 0, b -> widen(step)));
 		}
 		if (!view.manage()) {
 			name = null;
@@ -150,17 +152,12 @@ public class BaseDomeScreen extends Screen {
 		String percent = Math.round(left * 100) + " %";
 		g.text(font, percent, x + 16 + wide, y + 42, Sheet.SOFT);
 
-		Sheet.well(g, x + 10, y + 58, 20, Sheet.EDGE, view.reactor().isEmpty() ? Sheet.FAINT : ACCENT);
-		if (view.reactor().isEmpty()) g.textWithWordWrap(font, Component.translatable("screen.mcu.dome_no_reactor"), x + 38, y + 60, WIDTH - 50, Sheet.SOFT);
-		else {
-			g.fakeItem(view.reactor(), x + 12, y + 60);
-			Component name = view.reactor().getHoverName();
-			g.textWithWordWrap(font, name, x + 38, font.width(name) > WIDTH - 122 ? y + 60 : y + 65, WIDTH - 122, Sheet.INK);
-		}
+		piece(g, view.reactor(), "screen.mcu.dome_no_reactor", x, y + 58);
+		piece(g, view.amplifier(), "screen.mcu.dome_no_amplifier", x, y + 80);
 
-		g.text(font, Component.translatable("screen.mcu.dome_radius", radius), x + 10, y + 91, asking >= 0 ? Sheet.WHITE : Sheet.INK);
+		g.text(font, Component.translatable("screen.mcu.dome_radius", radius), x + 10, y + 113, asking >= 0 ? Sheet.WHITE : Sheet.INK);
 
-		g.text(font, Component.translatable("screen.mcu.dome_friends", view.owner()), x + 10, y + 111, Sheet.SOFT);
+		g.text(font, Component.translatable("screen.mcu.dome_friends", view.owner()), x + 10, y + 133, Sheet.SOFT);
 		List<Friend> friends = view.friends();
 		scroll = Math.clamp(scroll, 0, Math.max(0, friends.size() - ROWS));
 		if (friends.isEmpty()) g.text(font, Component.translatable("screen.mcu.dome_nobody"), x + 14, listTop() + 3, Sheet.FAINT);
@@ -181,6 +178,19 @@ public class BaseDomeScreen extends Screen {
 		}
 		Component said = view.notice().orElse(null);
 		if (said != null) Sheet.paragraph(g, font, said, x + 16, y + HEIGHT - 26, WIDTH - 26, 20, Sheet.REFUSED);
+	}
+
+	/** What is in it, or what may be put there. */
+	private void piece(GuiGraphicsExtractor g, ItemStack stack, String none, int x, int y) {
+		Sheet.well(g, x + 10, y, 20, Sheet.EDGE, stack.isEmpty() ? Sheet.FAINT : ACCENT);
+		if (stack.isEmpty()) {
+			Component text = Component.translatable(none);
+			g.textWithWordWrap(font, text, x + 38, font.width(text) > WIDTH - 50 ? y + 2 : y + 7, WIDTH - 50, Sheet.SOFT);
+			return;
+		}
+		g.fakeItem(stack, x + 12, y + 2);
+		Component name = stack.getHoverName();
+		g.textWithWordWrap(font, name, x + 38, font.width(name) > WIDTH - 122 ? y + 2 : y + 7, WIDTH - 122, Sheet.INK);
 	}
 
 	private int rowAt(double mx, double my) {

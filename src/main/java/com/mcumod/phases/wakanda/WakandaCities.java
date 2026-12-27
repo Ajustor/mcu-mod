@@ -163,6 +163,7 @@ public final class WakandaCities {
 			BlockPos at = city.at(post.x(), post.y(), post.z());
 			if (there.contains(i)) {
 				EMPTY.remove(at);
+				filled |= 1L << i;
 				continue;
 			}
 			if (!awake(level, at)) continue;
@@ -175,6 +176,25 @@ public final class WakandaCities {
 		if (filled == city.filled()) return;
 		long now = filled;
 		level.setAttached(CITIES, all(level).stream().map(c -> c.middle().equals(city.middle()) ? new City(c.middle(), now) : c).toList());
+	}
+
+	/** The posts somebody holds who is there now, one bit each. */
+	public static long posts(ServerLevel level, City city) {
+		AABB whole = AABB.ofSize(Vec3.atCenterOf(city.middle()), WakandaPlan.RIM * 2, 110, WakandaPlan.RIM * 2);
+		long there = 0;
+		for (Wakandan one : level.getEntitiesOfClass(Wakandan.class, whole, w -> w.isAlive() && w.post() >= 0 && city.middle().equals(w.base()))) there |= 1L << one.post();
+		for (Villager one : level.getEntitiesOfClass(Villager.class, whole, Villager::isAlive)) for (String tag : one.entityTags()) {
+			if (tag.startsWith(TRADER)) there |= 1L << Integer.parseInt(tag.substring(TRADER.length()));
+		}
+		return there;
+	}
+
+	/** After a battle: whoever is wounded is healed, and nobody waits for those who fell to be replaced. @param before the posts that were held */
+	public static void mend(ServerLevel level, City city, long before) {
+		long missing = before & ~posts(level, city);
+		AABB whole = AABB.ofSize(Vec3.atCenterOf(city.middle()), WakandaPlan.RIM * 3, 160, WakandaPlan.RIM * 3);
+		for (Wakandan one : level.getEntitiesOfClass(Wakandan.class, whole, w -> w.isAlive() && city.middle().equals(w.base()))) one.setHealth(one.getMaxHealth());
+		if (missing != 0) level.setAttached(CITIES, all(level).stream().map(c -> c.middle().equals(city.middle()) ? new City(c.middle(), c.filled() & ~missing) : c).toList());
 	}
 
 	private static void settle(ServerLevel level, City city, int number, Post post, BlockPos at) {

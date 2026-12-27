@@ -5,6 +5,8 @@ import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.core.energy.EnergyShield;
 import com.mcumod.core.energy.EnergyShields;
 import com.mcumod.core.energy.EnergyShot;
+import com.mcumod.phases.outriders.Assaults;
+import com.mcumod.phases.outriders.TChallasCall;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.ShootGoal;
 import com.mcumod.phases.story.entity.Trooper;
@@ -124,6 +126,7 @@ public class Wakandan extends Trooper {
 		if (is(WakandaEntities.TCHALLA) || is(WakandaEntities.MBAKU)) goalSelector.addGoal(1, new DuelGoal(this));
 		if (is(WakandaEntities.SPEAR_GUARD)) goalSelector.addGoal(2, new ShootGoal(this, AIM, 14, 26, 1.1, 16));
 		if (is(WakandaEntities.SHIELD_GUARD)) goalSelector.addGoal(2, new CapeGoal(this));
+		if (isGuard()) goalSelector.addGoal(3, new RallyGoal(this));
 		if (is(WakandaEntities.CITIZEN)) goalSelector.addGoal(2, new PanicGoal(this, 1.3));
 		if (isGuard() || is(WakandaEntities.CITIZEN) || is(WakandaEntities.SHURI)) {
 			goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
@@ -203,7 +206,8 @@ public class Wakandan extends Trooper {
 		}
 		if (getTarget() != null && !canAttack(getTarget())) setTarget(null);
 		double far = position().distanceTo(Vec3.atBottomCenterOf(getHomePosition()));
-		boolean strayed = getTarget() == null && far > (isNamed() ? radius + 1.5 : radius + 6);
+		boolean rallies = isGuard() && Assaults.rally(level, base(), post) != null;
+		boolean strayed = !rallies && getTarget() == null && far > (isNamed() ? radius + 1.5 : radius + 6);
 		away = strayed ? away + 1 : 0;
 		// Named ones are waited for; the others walk back, unless something keeps them from it.
 		if (away > (isNamed() ? STRAYED : LOST)) {
@@ -259,7 +263,7 @@ public class Wakandan extends Trooper {
 		}
 		if (is(WakandaEntities.TCHALLA)) {
 			Stories.used(visitor, "mcu:tchalla");
-			if (gives(visitor)) return;
+			if (gives(visitor) || TChallasCall.speaks(visitor, this)) return;
 		}
 		if (is(WakandaEntities.MBAKU) && Ritual.ask(visitor, this)) return;
 		if (Stories.giveOnce(visitor, "mcu:met_" + who)) for (int i = 0; i < 3; i++) Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + ".first." + i);

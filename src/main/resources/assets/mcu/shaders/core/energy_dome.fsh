@@ -11,7 +11,7 @@ layout(std140) uniform EnergyDome {
     vec4 Shape;    // radius, height of the ground, lowest height of what is gone (0 to 1), how opaque it flares
     vec4 Light;    // colour, time in seconds
     vec4 State;    // charge left, 1 if depth goes from 0 to 1, 1 if the eye is inside, how far from the surface one still sees it
-    vec4 Ripples[16]; // two for each: direction from the middle and age in seconds; then strength
+    vec4 Ripples[16]; // two for each: direction from the middle and age in seconds; then strength, and for the first one what is open: which way, half its width, its height
 };
 
 layout(location=0) in vec3 toward;
@@ -80,6 +80,18 @@ void main() {
     float edge = Shape.z >= 1.0 ? 10.0 : Shape.z * 1.12 - 0.06 - height - ragged;
     if (Shape.z <= 0.0 || edge < 0.0) discard;
     float burning = Shape.z >= 1.0 ? 0.0 : exp(-edge * 26.0);
+
+    // A section that gave way: an arch from the ground up, its edge torn and alight.
+    vec3 gap = Ripples[1].yzw;
+    if (gap.y > 0.05 && gap.z > 0.05) {
+        float ahead = n.x * sin(gap.x) + n.z * cos(gap.x), across = (n.x * cos(gap.x) - n.z * sin(gap.x)) * radius;
+        if (ahead > 0.0) {
+            float torn = (hash(cell.yz + 3.1) - 0.5) * 0.20 + (noise(flat2 * 0.7 + time * 1.4) - 0.5) * 0.12;
+            float rim = length(vec2(across / gap.y, max(p.y - Shape.y, 0.0) / gap.z)) - 1.0 - torn;
+            if (rim < 0.0) discard;
+            burning = max(burning, exp(-rim * 9.0) * (0.75 + 0.25 * sin(time * 7.0 + cell.y * 2.0)));
+        }
+    }
 
     float wave = 0.0, shock = 0.0;
     for (int i = 0; i < 8; i++) {
