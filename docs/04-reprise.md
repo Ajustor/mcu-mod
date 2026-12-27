@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 27 décembre 2026, après la version **1.6.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 27 décembre 2026, après la version **1.6.1** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -27,6 +27,7 @@
 | JARVIS : voix, ordres, quatre assistants, réglages, langue du mod (scènes `jarvis` et `jarvis:fetch`) ; **micro et voix à essayer par l’auteur**, les tests n’ouvrent ni micro ni son | fait (1.4.0) |
 | Acte 1 de l’histoire : missions, journal (**Y**), Nick Fury, HYDRA, Crâne Rouge, alertes lues par l’assistant (scènes `story` et `hydra`, `tools/duo/run.sh 0.075 story`) | fait (1.5.0) |
 | Acte 2 : Pegasus, la tour, Loki, l’invasion de New York et les Chitauris (scènes `loki` et `invasion`, `tools/duo/run.sh 0.075 loki` avec `DUO_LIMIT=500`, ou `invasion`) | fait (1.6.0) |
+| Une seule Pierre de l’Infini de chaque par monde : `UniqueStones`, `/mcu stones` (scène `unique`) | fait (1.6.1) |
 | Acte 3 : drones hostiles et Ultron, Wakanda sur Terre | **prochaine étape** |
 | Wakanda | plus tard ; reste une région sur Terre, pas une planète |
 

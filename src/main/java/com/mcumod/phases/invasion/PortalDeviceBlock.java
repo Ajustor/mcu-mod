@@ -127,10 +127,6 @@ public class PortalDeviceBlock extends Block {
 			server.sendOverlayMessage(Component.translatable("message.mcu.portal_ready"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		if (stack.is(Phase2Items.SCEPTER_EMPTY)) {
-			server.sendOverlayMessage(Component.translatable("message.mcu.portal_scepter_empty"));
-			return InteractionResult.FAIL;
-		}
 		if (Invasions.close(here, pos, server)) return InteractionResult.SUCCESS_SERVER;
 		server.sendOverlayMessage(Component.translatable("message.mcu.portal_too_strong"));
 		here.playSound(null, pos, SoundEvents.SHIELD_BLOCK.value(), SoundSource.BLOCKS, 0.8f, 0.6f);

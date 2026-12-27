@@ -2,10 +2,12 @@ package com.mcumod.phases.phase1.block;
 
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,10 +15,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.UniqueStones;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,9 +70,35 @@ public class TesseractBlock extends Block {
 		if (!level.getBlockTicks().hasScheduledTick(pos, this)) level.scheduleTick(pos, this, PERIOD);
 	}
 
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack stack) {
+		super.setPlacedBy(level, pos, state, by, stack);
+		if (level instanceof ServerLevel here && by instanceof ServerPlayer player) UniqueStones.placed(here, InfinityStone.SPACE, player.getScoreboardName(), pos);
+	}
+
+	/** In a shrine nobody robbed, while the real one was found elsewhere: only its light was there. */
+	private static boolean isEcho(ServerLevel level, BlockPos pos) {
+		if (!UniqueStones.isFound(level.getServer(), InfinityStone.SPACE) || UniqueStones.isAt(level, InfinityStone.SPACE, pos)) return false;
+		// The game only knows the middle of a ruin, which may have moved a few blocks away from it.
+		Structure shrine = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(McuMod.id("tesseract_shrine"));
+		if (shrine == null) return false;
+		for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+			StructureStart start = level.getChunk((pos.getX() >> 4) + x, (pos.getZ() >> 4) + z).getStartForStructure(shrine);
+			if (start == null || !start.isValid()) continue;
+			BlockPos middle = start.getBoundingBox().getCenter();
+			if (Math.abs(middle.getX() - pos.getX()) <= 12 && Math.abs(middle.getZ() - pos.getZ()) <= 12) return true;
+		}
+		return false;
+	}
+
 	/** Mined, it comes along whole. Crouching, one breaks it for good, and only what it held is left. */
 	@Override
 	public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
+		if (isEcho(level, pos)) {
+			UniqueStones.instead(new ItemStack(this)).forEach(stack -> popResource(level, pos, stack));
+			UniqueStones.tellElsewhere(player, InfinityStone.SPACE);
+			return;
+		}
 		if (!player.isShiftKeyDown()) {
 			super.playerDestroy(level, player, pos, state, entity, tool);
 			return;

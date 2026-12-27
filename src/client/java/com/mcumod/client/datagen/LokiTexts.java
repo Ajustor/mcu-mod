@@ -113,8 +113,8 @@ final class LokiTexts {
 				"Loki a ouvert le ciel au-dessus de la tour. Contenez ce qui en sort, puis fermez la machine avec son sceptre.",
 				"Defeat the Chitauri", "Vaincre des Chitauris", "Bring down a Leviathan", "Abattre un Léviathan",
 				"Close the portal with the scepter", "Fermer le portail au sceptre", "Report to Nick Fury", "Faire votre rapport à Nick Fury");
-		fury("invasion", "There is a hole in the sky over that tower. If it has gone quiet, the console on the terrace opens it again. The scepter closes it, whole, with its stone.",
-				"Il y a un trou dans le ciel au-dessus de cette tour. S'il s'est refermé, la console de la terrasse le rouvre. Le sceptre le ferme, entier, avec sa pierre.",
+		fury("invasion", "There is a hole in the sky over that tower. If it has gone quiet, the console on the terrace opens it again. The scepter closes it, even without its stone.",
+				"Il y a un trou dans le ciel au-dessus de cette tour. S'il s'est refermé, la console de la terrasse le rouvre. Le sceptre le ferme, même sans sa pierre.",
 				"Hold, bring down the big one, then the scepter on the machine. No scepter? Talk to me. No friends? Find some.",
 				"Tenez, abattez le gros, puis le sceptre sur la machine. Pas de sceptre ? Parlez-moi. Pas d'amis ? Trouvez-en.",
 				"The sky is closed and the bill is enormous. Somebody sent that army, and it was not Loki. Get some sleep while you can.",

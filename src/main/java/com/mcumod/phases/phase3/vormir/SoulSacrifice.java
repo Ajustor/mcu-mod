@@ -1,6 +1,8 @@
 package com.mcumod.phases.phase3.vormir;
 
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.UniqueStones;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -69,6 +71,11 @@ public final class SoulSacrifice {
 
 	static void ask(ServerPlayer player, ServerLevel level, BlockPos altar) {
 		if (RITES.containsKey(player.getUUID()) || ASLEEP.containsKey(player.getUUID())) return;
+		// Before anybody dies for it.
+		if (!player.isCreative() && (UniqueStones.isFound(level.getServer(), InfinityStone.SOUL) || !RITES.isEmpty() || !ASLEEP.isEmpty())) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.altar_empty"));
+			return;
+		}
 		int now = level.getServer().getTickCount();
 		Offer offer = OFFERS.remove(player.getUUID());
 		Animal animal = player.isShiftKeyDown() && offer != null && now < offer.until() && level.getEntity(offer.animal()) instanceof Animal named
@@ -145,6 +152,7 @@ public final class SoulSacrifice {
 	private static void leave(ServerLevel level) {
 		ItemEntity waiting = new ItemEntity(level, Vormir.ALTAR.getX() + 0.5, Vormir.ALTAR.getY() + 1, Vormir.ALTAR.getZ() + 0.5, new ItemStack(Phase2Items.SOUL_STONE), 0, 0, 0);
 		waiting.setUnlimitedLifetime();
+		UniqueStones.saw(level, InfinityStone.SOUL, "", Vormir.ALTAR);
 		level.addFreshEntity(waiting);
 	}
 

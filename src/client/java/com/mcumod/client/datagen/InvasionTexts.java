@@ -21,7 +21,7 @@ final class InvasionTexts {
 		add("alert.mcu.invasion_leviathan", "Leviathan", "Léviathan");
 		add("alert.mcu.invasion_leviathan.text", "It roars before it dives: move aside", "Il rugit avant de plonger : écartez-vous");
 		add("alert.mcu.invasion_hold", "Close the portal", "Fermez le portail");
-		add("alert.mcu.invasion_hold.text", "Loki's scepter, with its stone, on the machine", "Le sceptre de Loki, avec sa pierre, sur la machine");
+		add("alert.mcu.invasion_hold.text", "Loki's scepter, on the machine", "Le sceptre de Loki, sur la machine");
 		add("alert.mcu.invasion_over", "The portal is closed", "Le portail est fermé");
 		add("alert.mcu.invasion_over.text", "The Chitauri fall where they stand", "Les Chitauris s'effondrent sur place");
 		add("event.mcu.invasion", "The portal is opening", "Le portail s'ouvre");
@@ -39,8 +39,7 @@ final class InvasionTexts {
 		add("message.mcu.portal_elsewhere", "The portal only opens in the sky of the Overworld", "Le portail ne s'ouvre que dans le ciel de la Surface");
 		add("message.mcu.portal_covered", "The machine needs the open sky above it", "La machine doit être à ciel ouvert");
 		add("message.mcu.portal_too_strong", "The beam is too strong: hold until the last wave", "Le rayon est trop puissant : tenez jusqu'à la dernière vague");
-		add("message.mcu.portal_needs_scepter", "Only Loki's scepter, with its stone, can cut the beam", "Seul le sceptre de Loki, avec sa pierre, peut couper le rayon");
-		add("message.mcu.portal_scepter_empty", "The scepter has lost its stone", "Le sceptre a perdu sa pierre");
+		add("message.mcu.portal_needs_scepter", "Only Loki's scepter can cut the beam", "Seul le sceptre de Loki peut couper le rayon");
 		add("message.mcu.portal_repels", "The portal throws you back", "Le portail vous repousse");
 
 		add("item.mcu.chitauri_metal", "Chitauri Metal", "Métal chitauri");

@@ -468,6 +468,13 @@ final class McuTranslations {
 		add("tooltip.mcu.vessel_full", "Crouch and use: take the stone out", "Accroupi, clic droit : en retirer la pierre");
 		add("tooltip.mcu.vessel_empty", "Crouch and use: put the stone back", "Accroupi, clic droit : y remettre la pierre");
 		add("tooltip.mcu.tesseract", "Once placed, break it crouching: it shatters for good and leaves its stone", "Posé, cassez-le accroupi : il se brise pour de bon et laisse sa pierre");
+		add("message.mcu.stone_elsewhere", "%s was already found: only what held it was left here", "%s a déjà été trouvée : il ne restait ici que ce qui la contenait");
+		add("message.mcu.altar_empty", "The altar is silent: the Soul Stone has already been given", "L'autel se tait : la Pierre de l'Âme a déjà été donnée");
+		add("alert.mcu.stone_lost", "%s is lost", "%s est perdue");
+		add("alert.mcu.stone_lost.text", "It waits somewhere in this world for whoever looks", "Elle attend quelque part dans ce monde qui la cherchera");
+		add("message.mcu.stones_free", "%s: to be found", "%s : à trouver");
+		add("message.mcu.stones_seen", "%s: last seen with %s at %s %s %s (%s)", "%s : vue pour la dernière fois avec %s en %s %s %s (%s)");
+		add("message.mcu.stones_unknown", "Unknown stone: %s", "Pierre inconnue : %s");
 		add("message.mcu.no_stone", "You need this: %s", "Il vous faut : %s");
 		add("message.mcu.strong_mind", "%s cannot be controlled", "Impossible de contrôler : %s");
 		add("message.mcu.swayed", "%s fights for you for a minute", "%s combat pour vous pendant une minute");

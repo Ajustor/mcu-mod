@@ -248,11 +248,11 @@ final class StoneScenes extends HeroScenes {
 		command("tp @a 325.5 " + (y - 8) + " 7.5 140 15");
 		ctx.waitTicks(10);
 		shot("s11_hydra_cells");
-		check("the scepter is in the chest", test(p -> {
+		check("the scepter is in the chest, without the stone that was already found", test(p -> {
 			for (BlockPos pos : BlockPos.betweenClosed(310, y - 14, -5, 330, y, 12)) {
 				if (p.level().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
 					chest.unpackLootTable(p);
-					return chest.countItem(Phase2Items.LOKI_SCEPTER) == 1;
+					return chest.countItem(Phase2Items.SCEPTER_EMPTY) == 1;
 				}
 			}
 			return false;

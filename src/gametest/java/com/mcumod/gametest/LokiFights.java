@@ -281,11 +281,11 @@ final class LokiFights extends HydraFights {
 		giveUp();
 		server(p -> p.level().setBlockAndUpdate(tower(Post.DEVICE), Blocks.AIR.defaultBlockState()));
 		handIn(TOWER, "a11_lost_scepter");
-		check("Fury finds the scepter again", carried(Phase2Items.LOKI_SCEPTER) == 1);
+		check("Fury finds the scepter again", carried(Phase2Items.LOKI_SCEPTER) + carried(Phase2Items.SCEPTER_EMPTY) == 1);
 		server(p -> p.getInventory().clearContent());
 		server(p -> p.getInventory().setItem(8, new ItemStack(StoryItems.FURY_PAGER)));
 		server(p -> Stories.lend(p, net.minecraft.network.chat.Component.literal("Fury")));
-		check("but not twice in a day", carried(Phase2Items.LOKI_SCEPTER) == 0);
+		check("but not twice in a day", carried(Phase2Items.LOKI_SCEPTER) + carried(Phase2Items.SCEPTER_EMPTY) == 0);
 		operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
 		ctx.waitTicks(4);
 		check("the console starts it again", invaded());
@@ -297,7 +297,7 @@ final class LokiFights extends HydraFights {
 		command("effect clear @a");
 		server(p -> {
 			p.getInventory().setSelectedSlot(0);
-			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.LOKI_SCEPTER));
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.SCEPTER_EMPTY));
 		});
 		operate(tower(Post.DEVICE), 0, -1, 2.6);
 		ctx.waitTicks(6);

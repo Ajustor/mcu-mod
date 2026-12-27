@@ -7,6 +7,8 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.invasion.entity.Flyer;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.UniqueStones;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -317,9 +319,9 @@ public final class Stories {
 		StoryProgress progress = progress(player);
 		int today = (int) (player.level().getServer().overworld().getGameTime() / 24000) + 1;
 		if (progress.deed(Goal.deed(Goal.Kind.DEFEAT, "mcu:loki")) == 0 || !needs(player, Goal.deed(Goal.Kind.USE, "mcu:portal_device"))) return;
-		if (progress.deed(given) >= today || player.getInventory().contains(stack -> stack.is(Phase2Items.LOKI_SCEPTER))) return;
+		if (progress.deed(given) >= today || player.getInventory().contains(stack -> stack.is(Phase2Items.LOKI_SCEPTER) || stack.is(Phase2Items.SCEPTER_EMPTY))) return;
 		update(player, p -> p.atLeast(given, today));
-		player.getInventory().placeItemBackInInventory(new ItemStack(Phase2Items.LOKI_SCEPTER), Prediction.SERVER_ONLY);
+		player.getInventory().placeItemBackInInventory(new ItemStack(UniqueStones.isFound(player.level().getServer(), InfinityStone.MIND) ? Phase2Items.SCEPTER_EMPTY : Phase2Items.LOKI_SCEPTER), Prediction.SERVER_ONLY);
 		Speech.say(player, name, "story.mcu.nick_fury.scepter");
 	}
 

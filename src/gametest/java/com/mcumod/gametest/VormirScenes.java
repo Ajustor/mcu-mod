@@ -136,7 +136,31 @@ final class VormirScenes extends HeroScenes {
 		check("accepted, a soul is taken", until(200, () -> wolves() == 0));
 		check("one wakes up in the water, the stone in hand", until(100, () -> test(p -> p.getMainHandItem().is(Phase2Items.SOUL_STONE) && p.isInWater() && !p.isInWall() && p.getY() >= com.mcumod.phases.phase3.vormir.VormirPlan.WATER - 1.05)));
 		check("only one", test(p -> p.getInventory().countItem(Phase2Items.SOUL_STONE) == 1));
-		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.SOUL_VESSEL)));
+		// Nobody else dies for a stone that is no longer there.
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.SOUL_VESSEL));
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+		});
+		ctx.waitTicks(25);
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			var wolf = EntityTypes.WOLF.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			wolf.snapTo(3.5, VormirPlan.SUMMIT, -6.5, 0, 0);
+			wolf.tame(p);
+			wolf.setOrderedToSit(true);
+			p.level().addFreshEntity(wolf);
+		});
+		command("execute in mcu:vormir run tp @a 0.5 " + VormirPlan.SUMMIT + " -6.3 180 26");
+		ctx.waitTicks(20);
+		useAltar(true);
+		ctx.waitTicks(5);
+		useAltar(true);
+		ctx.waitTicks(60);
+		check("a second animal is safe: the altar has nothing left to give", wolves() == 1);
+		server(p -> {
+			p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(net.minecraft.world.entity.Entity::discard);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.SOUL_VESSEL));
+		});
 		ctx.waitTicks(80);
 		shot("w11_awake");
 		check("its keeper is still at his post", test(p -> p.level().getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.KEEPER).size() == 1));

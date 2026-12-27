@@ -42,6 +42,11 @@ public enum InfinityStone {
 		return stack.is(bare()) || held.get().stream().anyMatch(stack::is);
 	}
 
+	/** Bare, or in whatever was made for it, the Eye too. */
+	boolean isIn(ItemStack stack) {
+		return is(stack) || this == TIME && stack.is(Phase2Items.EYE_OF_AGAMOTTO);
+	}
+
 	public static boolean carriesBare(Player player) {
 		return player.getInventory().contains(stack -> {
 			for (InfinityStone stone : values()) if (stack.is(stone.bare())) return true;

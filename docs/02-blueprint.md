@@ -270,6 +270,8 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 
 - `Snap` : `Mob` et joueurs de tous les niveaux chargés, mélangés, exactement la moitié ; ils tombent en poussière en cinq secondes. Épargnés : tag `mcu:snap_proof` (boss, armures parties seules, corps synthétiques), gardiens des mondes, corps endormis, joueurs en créatif. Un animal apprivoisé laisse ce qu'il portait. Dégâts `mcu:snap`, qu'aucun totem n'arrête. Dix minutes de repos ensuite, seulement si le claquement a eu lieu : `CooldownTracker.start` ne raccourcit jamais un repos en cours, un canal peut donc en fixer un plus long que son coût.
 
+**Pierres uniques** (`UniqueStones`, `StonesLedger` pur et testé, scène `unique`) : un registre sur l'Overworld. Le butin des coffres et des créatures passe par `LootTableEvents.MODIFY_DROPS` : une pierre déjà trouvée y est remplacée par son contenant vide. Une pierre vue dans un inventaire (coffre de l'Ender, équipement, boîtes) compte comme trouvée. Un Tesseract de sanctuaire n'est qu'un écho quand l'original est ailleurs ; posé par un joueur, il est reconnu à sa place exacte. Au sol, rien ne détruit une pierre sauf le vide, qui la remet en jeu. Toute nouvelle source doit être une table de butin, ou demander à `UniqueStones.isFound`.
+
 **Vision, Ultron et l'esprit transféré** (`phases/phase2/synth`, scène `synth`)
 - `CradleBlock` : deux blocs, `CONTENT` de 0 à 3. La foudre à moins de 6 blocs éveille Vision.
 - `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
