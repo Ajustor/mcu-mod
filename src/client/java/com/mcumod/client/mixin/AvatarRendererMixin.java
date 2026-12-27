@@ -58,7 +58,12 @@ public abstract class AvatarRendererMixin {
 		// One's own body, seen from outside: outlined in gold, through any wall.
 		LocalPlayer self = Minecraft.getInstance().player;
 		if (self != null && self.getAttached(McuAttachments.ASTRAL) instanceof AstralState out && out.body().equals(entity.getUUID())) state.outlineColor = McuRenderData.HALO;
-		if (astral) {
+		if (astral && entity != self && (self == null || !Astral.sees(self))) {
+			state.isInvisibleToPlayer = true; // should one be told of it all the same
+			state.outlineColor = 0;
+			state.nameTag = null;
+		} else if (astral) {
+			state.isInvisibleToPlayer = false;
 			// Whole, where the game only draws the head of a spectator; what it wears stayed on the body.
 			state.setData(McuRenderData.GHOST, true);
 			state.isSpectator = false;

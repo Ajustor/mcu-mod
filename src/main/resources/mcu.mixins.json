@@ -9,6 +9,7 @@
 		"ItemEntityMixin",
 		"LivingEntityMixin",
 		"SpectatorPacketMixin",
+		"SpiritMixin",
 		"BreathMixin",
 		"AboardMixin",
 		"EntityUnloadMixin",

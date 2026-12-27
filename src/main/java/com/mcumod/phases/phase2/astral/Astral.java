@@ -132,12 +132,24 @@ public final class Astral {
 		glow(level, body.position());
 		Vec3 back = Vec3.directionFromRotation(0f, player.getYRot()).scale(-2.2);
 		player.teleportTo(level, player.getX() + back.x, player.getY() + 1.2, player.getZ() + back.z, Set.of(), player.getYRot(), 35f, true);
+		show(player);
 		return true;
 	}
 
 	private static void glow(ServerLevel level, Vec3 at) {
 		level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.6, at.z, 40, 0.4, 0.5, 0.4, 0.06);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.9f, 0.7f);
+	}
+
+	/** Knows how to look at spirits. */
+	public static boolean sees(Player viewer) {
+		return HeroPowers.has(viewer, MysticAbilities.PATH);
+	}
+
+	/** Who is told of this mind: the game only asks itself when somebody has walked far enough. */
+	private static void show(ServerPlayer player) {
+		var tracked = player.level().getChunkSource().chunkMap.entityMap.get(player.getId());
+		if (tracked != null) tracked.updatePlayers(player.level().players());
 	}
 
 	// ------------------------------------------------------------------------------------------------ out there
@@ -170,6 +182,7 @@ public final class Astral {
 			return;
 		}
 		SEARCHED.remove(player.getUUID());
+		if (now % 20 == 0) show(player); // somebody may just have learnt
 		if (!OUT.contains(player.getUUID()) || !player.isSpectator() || player.level() != there) {
 			wake(player, state, body);
 			return;
@@ -222,6 +235,7 @@ public final class Astral {
 		if (body != null) body.discard();
 		player.teleportTo(there, home.x, home.y, home.z, Set.of(), yaw, 0f, true);
 		if (player.isSpectator()) player.setGameMode(GameType.byId(state.mode()));
+		show(player);
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
 		if (player.isAlive()) player.setHealth(Math.clamp(body == null ? state.health() : body.getHealth(), 1f, player.getMaxHealth()));

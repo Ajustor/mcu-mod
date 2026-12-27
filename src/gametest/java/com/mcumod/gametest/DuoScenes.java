@@ -86,6 +86,7 @@ final class DuoScenes {
 		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
+		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -1156,6 +1157,36 @@ final class DuoScenes {
 	}
 
 	/** One of them in the body of Vision, seen by the other; then a snap, again and again until the other one is gone. */
+	/** A mind out of its body: nothing of it reaches those who do not know the mystic arts. */
+	private void astral() {
+		if (host) prepare();
+		round("spirit", "mystic", "none");
+		check("each sees the other", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null)));
+		meet("together");
+		if (host) tap(InputConstants.KEY_H);
+		check("the body stays there, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		if (host) check("out", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase2.astral.Astral.is(mc.player))));
+		else check("Steve's game is not even told of the spirit", until(40, () -> ctx.computeOnClient(mc -> other(mc) == null)));
+		pause(30);
+		if (!host) check("nor later", ctx.computeOnClient(mc -> other(mc) == null));
+		shot("a_unseen");
+		meet("unseen");
+		if (host) server("kit Steve mystic");
+		if (!host) {
+			check("once he has learnt, he sees it", until(80, () -> ctx.computeOnClient(mc -> other(mc) != null && com.mcumod.phases.phase2.astral.Astral.is(other(mc)))));
+			pause(10);
+			shot("b_seen");
+		}
+		meet("seen");
+		if (host) server("kit Steve none");
+		if (!host) check("and no more without the arts", until(80, () -> ctx.computeOnClient(mc -> other(mc) == null)));
+		meet("forgotten");
+		if (host) tap(InputConstants.KEY_H);
+		check("back, for both", until(80, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
+				&& ctx.computeOnClient(mc -> other(mc) != null && !com.mcumod.phases.phase2.astral.Astral.is(host ? mc.player : other(mc)))));
+		meet("back");
+	}
+
 	private void snap() {
 		if (host) prepare();
 		round("vision", "vision", "none");
