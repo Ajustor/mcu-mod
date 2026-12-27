@@ -503,7 +503,7 @@ Personne ne reste coincé :
 
 ### Acte 3 : Ultron
 
-Scène `ultron` (l'usine et la ville d'un bout à l'autre, puis relecture ; `MCU_PART=kinds|walk|event|boss|world`), à deux : `tools/duo/run.sh ultron`. Textes : `UltronTexts`. Dessins et butins : `tools/gen_ultron.py`. Code : `phases/ultron`.
+Corps : `tools/ultron_bodies.py`, mêmes boîtes et mêmes peintres que les armures, aperçu dans `build/ultron.png` ; `UltronBody` les met aussi sur le corps fabriqué et sur le joueur qui l'habite. Scène `ultron` (l'usine et la ville d'un bout à l'autre, puis relecture ; `MCU_PART=look|kinds|walk|event|boss|world`), à deux : `tools/duo/run.sh ultron`. Textes : `UltronTexts`. Dessins et butins : `tools/gen_ultron.py`. Code : `phases/ultron`.
 
 **Missions** (`act/ultron.json`) : `wakanda`, `factory`, `sokovia`. La première ne connaît que la structure `mcu:wakanda` et l'acte `use mcu:tchalla` ; une structure absente n'arrête pas le journal (`Stories.seek`). Buts propres : `use mcu:drone_assembler` (chaîne arrêtée), `use mcu:sokovia_core` (dernière vague tenue).
 Personne ne reste coincé :
@@ -527,7 +527,7 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 - `EnergyShot.fire` et `EnergyShotItem` : tirs. `story/EnergyBolt` en hérite et garde son identifiant.
 - `EnergyDomes` : dômes d'un niveau, enregistrés et synchronisés. Projectiles et monstres venus du dehors sont arrêtés en début de tick, les rayons par `Combat.lookEnd`, les explosions par `ServerExplosionMixin`. Ce qui part du dedans sort. Une perle passe.
 
-**Cacher la cité** : le client ne dessine pas ce qui est sous le dôme quand la caméra est dehors (`DomeVeil` : sections, entités, blocs-entités, particules ; `SodiumChunkRendererMixin` avec Sodium) et dessine une savane à la place (`DomeMirage`, maillage fait une fois, hors du fil principal). La surface est un shader (`energy_dome.fsh`). Un mod de lointain (Voxy) montre encore la cité au-delà de la distance de vue.
+**Cacher la cité** : le client ne dessine pas ce qui est sous le dôme quand la caméra est dehors (`DomeVeil` : sections, entités, blocs-entités, particules ; `SodiumChunkRendererMixin` avec Sodium) et dessine une savane à la place (`DomeMirage`, maillage fait une fois, hors du fil principal). La surface est un shader (`energy_dome.fsh`). Du dehors elle ne montre que les ondes des contacts ; du dedans, tout le maillage. Un mod de lointain (Voxy) montre encore la cité au-delà de la distance de vue.
 
 **Cité** : `WakandaPlan` la décrit bloc par bloc, sans le jeu ; ses tests vérifient qu'on va partout à pied et qu'on revient de partout. `WakandaCity` la pose colonne par colonne, donc chaque chunk n'écrit que chez lui. `WakandaStructure` cherche un sol sec et régulier en savane et cède la place à toute structure de surface qui se trouve vraiment là, y compris celles d'autres mods : aucun lieu existant ne bouge. `WakandaCities` lève le dôme dès qu'un premier chunk de la cité se charge, et remplace les absents (cinq minutes ; les trois personnages nommés, aussitôt).
 
