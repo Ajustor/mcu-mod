@@ -30,6 +30,18 @@
     "mcu:asteroid_vibranium_ore",
     "mcu:oxygen_compressor",
     "mcu:portal_device",
-    "mcu:drone_shell"
+    "mcu:drone_shell",
+    "mcu:wakandan_clay",
+    "mcu:wakandan_dark_clay",
+    "mcu:wakandan_carving",
+    "mcu:wakandan_metal",
+    "mcu:wakandan_vein",
+    "mcu:wakandan_paving",
+    "mcu:wakandan_lit_paving",
+    "mcu:wakandan_window",
+    "mcu:wakandan_lamp",
+    "mcu:wakandan_screen",
+    "mcu:wakandan_stairs",
+    "mcu:shuri_bench"
   ]
 }

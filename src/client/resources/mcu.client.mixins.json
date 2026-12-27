@@ -33,7 +33,8 @@
 		"LevelLoadingScreenMixin",
 		"SkyRendererMixin",
 		"SkyRenderStateMixin",
-		"ClientLanguageMixin"
+		"ClientLanguageMixin",
+		"BlockEntityRenderDispatcherMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

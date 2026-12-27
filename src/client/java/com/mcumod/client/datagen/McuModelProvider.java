@@ -10,6 +10,9 @@ import java.util.Locale;
 import java.util.ArrayList;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.village.McuVillagers;
+import com.mcumod.phases.wakanda.block.DomeGeneratorBlock;
+import com.mcumod.phases.wakanda.block.WakandaBlocks;
+import com.mcumod.phases.wakanda.item.WakandaItems;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -94,9 +97,23 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.ASSEMBLER).with(PropertyDispatch.initial(AssemblerBlock.RUNNING)
 				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/drone_assembler_" + (on ? "on" : "off"))))));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.SHELL, BlockModelGenerators.plainVariant(McuMod.id("block/drone_shell"))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		wakanda(blocks);
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
 				.generate((content, active) -> BlockModelGenerators.plainVariant(McuMod.id("block/portal_device_" + (content == PortalDeviceBlock.Content.EMPTY ? "empty" : active ? "active" : "ready"))))));
+	}
+
+	/** Written by tools/gen_wakanda.py, but for the stairs. */
+	private static void wakanda(BlockModelGenerators blocks) {
+		for (Block block : WakandaBlocks.cubes()) existing(blocks, block);
+		existing(blocks, WakandaBlocks.BENCH);
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(WakandaBlocks.GENERATOR).with(PropertyDispatch.initial(DomeGeneratorBlock.ON)
+				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/dome_generator" + (on ? "" : "_off"))))));
+		TextureMapping clay = TextureMapping.cube(WakandaBlocks.CLAY);
+		blocks.blockStateOutput.accept(BlockModelGenerators.createStairs(WakandaBlocks.STAIRS,
+				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput)),
+				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_STRAIGHT.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput)),
+				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_OUTER.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput))));
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {
@@ -143,6 +160,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(InvasionItems.CHITAURI_METAL, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(InvasionBlocks.PORTAL_DEVICE_ITEM, ItemModelUtils.plainModel(McuMod.id("block/portal_device_empty")));
 		items.generateFlatItem(UltronItems.ULTRON_CORE, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(WakandaItems.SPEAR, ItemModelUtils.plainModel(McuMod.id("item/wakandan_spear"))); // tools/gen_wakanda.py
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}

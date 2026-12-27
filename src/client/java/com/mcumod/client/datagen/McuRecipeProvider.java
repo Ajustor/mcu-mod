@@ -1,5 +1,7 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.phases.wakanda.block.WakandaBlocks;
+import com.mcumod.phases.wakanda.item.WakandaItems;
 import com.mcumod.village.McuVillagers;
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.SuitDefinition;
@@ -302,6 +304,13 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.DECORATIONS, McuVillagers.WAKANDAN_TRADER.item())
 						.pattern("AGA").pattern("BBB").pattern("BBB").define('A', Items.AMETHYST_SHARD).define('G', Items.GOLD_INGOT).define('B', Items.BLACKSTONE)
 						.unlockedBy("has_blackstone", has(Items.BLACKSTONE)), "wakandan_stall");
+				save(shaped(RecipeCategory.COMBAT, WakandaItems.SPEAR)
+						.pattern(" V ").pattern("AVA").pattern(" B ").define('V', Phase1Items.VIBRANIUM_INGOT).define('A', Items.AMETHYST_SHARD).define('B', Items.BREEZE_ROD)
+						.unlockedBy("has_vibranium", has(Phase1Items.VIBRANIUM_INGOT)), "wakandan_spear");
+				save(shaped(RecipeCategory.DECORATIONS, WakandaBlocks.BENCH)
+						.pattern("AGA").pattern("VVV").pattern("NRN").define('A', Items.AMETHYST_SHARD).define('G', Items.GLASS_PANE).define('V', Phase1Items.VIBRANIUM_INGOT)
+						.define('N', Items.NETHERITE_SCRAP).define('R', Items.REDSTONE_BLOCK)
+						.unlockedBy("has_vibranium", has(Phase1Items.VIBRANIUM_INGOT)), "shuri_bench");
 				save(shaped(RecipeCategory.BREWING, Phase3Items.SPIDER_JAR)
 						.pattern("PEP").pattern("GFG").pattern("PBP").define('P', Phase1Items.RAW_PALLADIUM).define('E', Items.SPIDER_EYE)
 						.define('G', Items.GLOWSTONE_DUST).define('F', Items.FERMENTED_SPIDER_EYE).define('B', Items.GLASS_BOTTLE)

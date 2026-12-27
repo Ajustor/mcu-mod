@@ -5,7 +5,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"SodiumWorldRendererMixin",
-		"SodiumLevelExtractorMixin"
+		"SodiumLevelExtractorMixin",
+		"SodiumChunkRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

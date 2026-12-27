@@ -7,6 +7,7 @@ import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
+import com.mcumod.phases.wakanda.block.WakandaBlocks;
 import com.mcumod.village.McuVillagers;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -43,6 +44,8 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		builder(BlockTags.NEEDS_DIAMOND_TOOL).add(key(SpaceBlocks.VIBRANIUM_ORE));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(InvasionBlocks.PORTAL_DEVICE)).add(key(com.mcumod.phases.ultron.block.UltronBlocks.SHELL));
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(InvasionBlocks.PORTAL_DEVICE));
+		for (Block block : WakandaBlocks.all()) builder(block == WakandaBlocks.THATCH ? BlockTags.MINEABLE_WITH_HOE : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		builder(BlockTags.STAIRS).add(key(WakandaBlocks.STAIRS));
 		builder(BlockTags.MINEABLE_WITH_AXE).add(key(McuVillagers.MYSTIC_MASTER.block())).add(key(McuVillagers.WAKANDAN_TRADER.block()));
 	}
 

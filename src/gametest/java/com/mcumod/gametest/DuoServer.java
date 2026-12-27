@@ -234,6 +234,29 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				var state = home.getAttached(com.mcumod.phases.ultron.UltronModule.UPRISING);
 				DuoScenes.signal(w[0], (state == null ? "none 0" : state.stage() + " " + state.wave()) + " " + home.getEntities(all, net.minecraft.world.entity.Entity::isAlive).size());
 			}
+			case "city" -> {
+				// city <signal> build|talk <who> <player>|off <player>|tell: the hidden city whose plaza is at 0 -31 0
+				String[] w = words[1].split(" ");
+				BlockPos middle = new BlockPos(0, -31, 0);
+				if (w[1].equals("build")) com.mcumod.phases.wakanda.WakandaCities.build(home, middle);
+				var all = home.getEntitiesOfClass(com.mcumod.phases.wakanda.entity.Wakandan.class, new net.minecraft.world.phys.AABB(middle).inflate(100), one -> one.isAlive());
+				if (w[1].equals("talk")) for (var one : all) if (net.minecraft.world.entity.EntityType.getKey(one.getType()).getPath().equals(w[2])) {
+					one.interact(server.getPlayerList().getPlayerByName(w[3]), InteractionHand.MAIN_HAND, one.position());
+				}
+				BlockPos generator = middle.offset(-36, 2, 0);
+				if (w[1].equals("off")) {
+					com.mcumod.phases.wakanda.block.DomeGeneratorBlock.turn(home, generator, false);
+					com.mcumod.phases.wakanda.Grudges.blame(server.getPlayerList().getPlayerByName(w[2]), "generator");
+				}
+				if (w[1].equals("on")) com.mcumod.phases.wakanda.block.DomeGeneratorBlock.turn(home, generator, true);
+				StringBuilder said = new StringBuilder().append(all.size());
+				for (String name : new String[]{"Tony", "Steve"}) {
+					ServerPlayer p = server.getPlayerList().getPlayerByName(name);
+					if (p == null) continue;
+					said.append(' ').append(all.stream().filter(one -> one.getTarget() == p).count()).append(' ').append(com.mcumod.phases.wakanda.Ritual.isFighting(p));
+				}
+				DuoScenes.signal(w[0], said.toString());
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

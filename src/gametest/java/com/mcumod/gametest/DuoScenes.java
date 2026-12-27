@@ -88,6 +88,7 @@ final class DuoScenes {
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
+		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -1941,6 +1942,122 @@ final class DuoScenes {
 			if (Integer.parseInt(s[1]) < 4 && s[2].equals("0")) invade("slay");
 			return s[0].equals("HOLD") || s[1].equals("4") && s[2].equals("0");
 		}));
+	}
+
+	private int cityAsked;
+
+	/** Asks the server something about the city. @return people, then for Tony and for Steve: how many are after them, whether they fight in the circle */
+	private String[] city(String what) {
+		String name = "city_" + (host ? "tony" : "steve") + cityAsked++;
+		server("city " + name + " " + what);
+		await(name);
+		return read(name).split(" ");
+	}
+
+	private boolean domed(boolean up) {
+		return ctx.computeOnClient(mc -> {
+			var domes = com.mcumod.core.energy.EnergyDomes.all(mc.level);
+			return domes.size() == 1 && domes.getFirst().up(mc.level.getGameTime()) == up;
+		});
+	}
+
+	/** The hidden city, one of them within and the other without; a grudge against one only; a challenge the other cannot join. */
+	private void wakanda() {
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "difficulty normal", "kill @e[type=minecraft:slime]", "gamemode spectator @a"}) server(rule);
+			place(TONY, "minecraft:overworld", "0.5 -20 20.5 180 10");
+			place(STEVE, "minecraft:overworld", "4.5 -20 20.5 180 10");
+			pause(100);
+			city("build");
+			pause(100);
+			signal("built", "");
+		} else await("built");
+		check("both have the dome", until(60, () -> domed(true)));
+		String[] all = city("tell");
+		check("the city is full: " + all[0], Integer.parseInt(all[0]) == com.mcumod.phases.wakanda.WakandaPlan.POSTS.stream().filter(post -> post.who() != com.mcumod.phases.wakanda.WakandaPlan.Who.TRADER).count());
+		meet("full");
+		// Steve outside sees savanna, and not Tony who is within.
+		if (host) {
+			server("gamemode survival @a");
+			server("effect give @a minecraft:resistance infinite 4 true");
+			place(TONY, "minecraft:overworld", "0.5 -30 44.5 180 0");
+			place(STEVE, "minecraft:overworld", "0.5 -20 92.5 180 10");
+			server("gamemode spectator Steve");
+		}
+		pause(60);
+		check(host ? "nothing is hidden from who is within" : "Tony and the city are hidden from who is without", ctx.computeOnClient(mc -> {
+			boolean friend = com.mcumod.client.render.energy.DomeVeil.hides(0.5, -30, 44.5), palace = com.mcumod.client.render.energy.DomeVeil.hides(0.5, -20, -34.5);
+			return friend != host && palace != host;
+		}));
+		shot(host ? "a_within" : "a_without");
+		meet("seen");
+		// Both talk to the king: each has heard him for themselves.
+		if (host) city("talk tchalla Tony");
+		pause(20);
+		boolean wanted = ctx.computeOnClient(mc -> com.mcumod.phases.story.Stories.of(mc.level.registryAccess()).asksFor("use:mcu:tchalla"));
+		check("the king spoke to Tony only: " + deed("use:mcu:tchalla") + (wanted ? "" : ", no mission asks for it"), until(40, () -> deed("use:mcu:tchalla") == (host && wanted ? 1 : 0)));
+		meet("king");
+		if (host) server("gamemode survival Steve");
+		// Tony cuts the generator: the guards are after Tony, not after Steve.
+		if (host) {
+			place(TONY, "minecraft:overworld", "-20.5 -30 0.5 90 0");
+			place(STEVE, "minecraft:overworld", "-18.5 -30 3.5 90 0");
+			pause(20);
+			city("off Tony");
+		}
+		meet("cut");
+		check("both see it go out", until(60, () -> domed(false)));
+		pause(80);
+		String[] after = city("tell");
+		check("guards are after Tony: " + after[1] + ", and not after Steve: " + after[3], Integer.parseInt(after[1]) > 0 && after[3].equals("0"));
+		shot("b_guards");
+		meet("chased");
+		if (host) {
+			city("on");
+			server("kill Tony");
+			check("Tony dies", until(60, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+			ctx.runOnClient(mc -> mc.player.respawn());
+			pause(40);
+			check("forgiven after that", city("tell")[1].equals("0"));
+			signal("respawned", "");
+		} else await("respawned");
+		check("the dome is back for both", until(60, () -> domed(true)));
+		// Steve in the circle, Tony beside it.
+		if (host) {
+			server("effect clear @a");
+			server("item replace entity @a weapon.mainhand with minecraft:iron_sword");
+			place(STEVE, "minecraft:overworld", "28.5 -30 -21.5 -145 5");
+			place(TONY, "minecraft:overworld", "27.5 -30 -17.5 -160 5");
+			pause(20);
+			city("talk mbaku Steve");
+			city("talk mbaku Steve");
+			check("Steve fights", city("tell")[4].equals("true"));
+			city("talk mbaku Tony");
+			city("talk mbaku Tony");
+			check("the circle is taken for Tony", city("tell")[2].equals("false"));
+			signal("fight", "");
+		} else await("fight");
+		pause(90);
+		shot("c_challenge");
+		meet("fought");
+		// Whoever leaves gives up; the other goes on.
+		if (host) {
+			signal("tony_watches", "");
+			check("Steve is gone", until(400, () -> players(here()) == 1));
+			pause(100); // the master of the circle goes back to his place
+			place(TONY, "minecraft:overworld", "28.5 -30 -21.5 -145 5");
+			pause(20);
+			city("talk mbaku Tony");
+			city("talk mbaku Tony");
+			check("whoever leaves gives up: the circle is free again", city("tell")[2].equals("true"));
+			place(TONY, "minecraft:overworld", "20.5 -30 -10.5 -135 0");
+			pause(10);
+			check("and Tony gives up by walking out", city("tell")[2].equals("false"));
+		} else {
+			await("tony_watches");
+			ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("bye")));
+			pause(20);
+		}
 	}
 
 	private void loki() {

@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:wakandan_spear"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.wakandan_spear.description"
+    },
+    "icon": {
+      "id": "mcu:wakandan_spear"
+    },
+    "title": {
+      "translate": "advancements.mcu.wakandan_spear.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

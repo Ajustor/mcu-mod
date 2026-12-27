@@ -16,6 +16,7 @@ import com.mcumod.phases.phase3.Phase3Module;
 import com.mcumod.phases.invasion.InvasionModule;
 import com.mcumod.phases.story.StoryModule;
 import com.mcumod.phases.ultron.UltronModule;
+import com.mcumod.phases.wakanda.WakandaModule;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -36,12 +37,14 @@ public final class McuMod implements ModInitializer {
 		HeroExperience.register();
 		FallGuard.register();
 		FrozenZones.register();
+		com.mcumod.core.energy.EnergyModule.register();
 		McuCommands.register();
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 		StoryModule.register();
 		InvasionModule.register();
 		UltronModule.register();
+		WakandaModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();

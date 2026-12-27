@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
+import com.mcumod.core.energy.EnergyDomes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,17 +38,18 @@ public final class Combat {
 		return !attacker.isAlliedTo(target);
 	}
 
-	/** End of the line of sight: the first solid block, or {@code range}. */
+	/** End of the line of sight: the first solid block, a dome of energy seen from outside, or {@code range}. */
 	public static Vec3 lookEnd(LivingEntity from, double range) {
 		Vec3 eye = from.getEyePosition();
 		Vec3 end = eye.add(from.getLookAngle().scale(range));
 		HitResult hit = from.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, from));
-		return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+		return EnergyDomes.clip(from.level(), eye, hit.getType() == HitResult.Type.MISS ? end : hit.getLocation());
 	}
 
 	/** Everyone touched by a beam from the attacker's eyes to {@code end}, nearest first. */
 	public static List<LivingEntity> alongBeam(LivingEntity attacker, Vec3 end, double width) {
 		Vec3 eye = attacker.getEyePosition();
+		if (attacker.level() instanceof ServerLevel level) EnergyDomes.burnt(level, eye, end);
 		List<LivingEntity> out = new ArrayList<>();
 		for (LivingEntity e : around(attacker, new AABB(eye, end).inflate(width + 1))) {
 			AABB box = e.getBoundingBox().inflate(width);

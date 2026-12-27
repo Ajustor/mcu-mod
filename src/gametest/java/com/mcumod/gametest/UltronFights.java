@@ -708,7 +708,7 @@ final class UltronFights extends HydraFights {
 		tap(InputConstants.KEY_Y, 8);
 		shot("a01_journal");
 		tap(InputConstants.KEY_Y, 6);
-		// STUB B: the city and its king are the other half's; here somebody says they were there and had their word.
+		// The city and its king are played for real in the scene wakanda, part world.
 		server(p -> {
 			Stories.reached(p, "mcu:wakanda", p.blockPosition());
 			Stories.used(p, "mcu:tchalla");

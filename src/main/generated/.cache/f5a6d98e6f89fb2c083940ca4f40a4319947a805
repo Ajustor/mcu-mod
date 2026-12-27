@@ -1,7 +1,9 @@
 // 26.3	-999999999-01-01T00:00:00	MCU/Tags for minecraft:block
 b1a069129b6ee9ce4316d50af6f505f5960cf926 data/minecraft/tags/block/leaves.json
 2a6dfee710616048b69905b46e6afb5378a0f4d1 data/minecraft/tags/block/mineable/axe.json
-2ed9f901ae88de772be5ecfd5ee568569b0d9f82 data/minecraft/tags/block/mineable/pickaxe.json
+3187ed99b0a891e438400d20f7393f8ccd13136a data/minecraft/tags/block/mineable/hoe.json
+f8d4ee19d58c09d1b7df0def611ef32fd0ab0dd2 data/minecraft/tags/block/mineable/pickaxe.json
 3a49fdcb50e15a9c2b5bbed2e1d6bdd9e1de5e26 data/minecraft/tags/block/mineable/shovel.json
 3555d43acc7bc6b095a62612f02cd96278cc1d74 data/minecraft/tags/block/needs_diamond_tool.json
 1b7cd22caaccc530447525da154b08776cd07706 data/minecraft/tags/block/needs_iron_tool.json
+55fdc154701c74c1000e77229bf49c95da1a2b90 data/minecraft/tags/block/stairs.json

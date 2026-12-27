@@ -518,15 +518,30 @@ Personne ne reste coincé :
 
 **Drones** (`UltronDrone`, étiquette `#mcu:ultron_drones`) : rien à voir avec les corps amis de la Phase 2 (`phase2/synth`). **Ultron** (`UltronRules`, purs et testés) : 280 PV, +60 % par joueur de plus ; rayon balayé à sauter, gravats annoncés au sol, bond, appel. À la mi-vie son corps reste vide 17 s ; il revient avec 36 % de sa vie si le drone hôte est abattu, 60 % sinon.
 
+## 8 quinquies. L'énergie et le Wakanda
+
+Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à deux : `tools/duo/run.sh wakanda`. Textes : `WakandaTexts`. Dessins et butins : `tools/gen_wakanda.py`.
+
+**`core/energy`** ne sait pas qui s'en sert ; mode d'emploi dans son `package-info`. Règles pures et testées : `EnergyReserve` (réserve qui baisse, se vide, revient ; calculée depuis l'heure du jeu, rien à envoyer à chaque tick), `EnergySphere`, `EnergyFade`.
+- `EnergyShields.raise(porteur, genre)` : bouclier devant soi ou bulle, synchronisé et dessiné sans une ligne côté client.
+- `EnergyShot.fire` et `EnergyShotItem` : tirs. `story/EnergyBolt` en hérite et garde son identifiant.
+- `EnergyDomes` : dômes d'un niveau, enregistrés et synchronisés. Projectiles et monstres venus du dehors sont arrêtés en début de tick, les rayons par `Combat.lookEnd`, les explosions par `ServerExplosionMixin`. Ce qui part du dedans sort. Une perle passe.
+
+**Cacher la cité** : le client ne dessine pas ce qui est sous le dôme quand la caméra est dehors (`DomeVeil` : sections, entités, blocs-entités, particules ; `SodiumChunkRendererMixin` avec Sodium) et dessine une savane à la place (`DomeMirage`, maillage fait une fois, hors du fil principal). La surface est un shader (`energy_dome.fsh`). Un mod de lointain (Voxy) montre encore la cité au-delà de la distance de vue.
+
+**Cité** : `WakandaPlan` la décrit bloc par bloc, sans le jeu ; ses tests vérifient qu'on va partout à pied et qu'on revient de partout. `WakandaCity` la pose colonne par colonne, donc chaque chunk n'écrit que chez lui. `WakandaStructure` cherche un sol sec et régulier en savane et cède la place à toute structure de surface qui se trouve vraiment là, y compris celles d'autres mods : aucun lieu existant ne bouge. `WakandaCities` lève le dôme dès qu'un premier chunk de la cité se charge, et remplace les absents (cinq minutes ; les trois personnages nommés, aussitôt).
+
+**Rancune** (`Grudges`) : frapper, couper le générateur, ou être vu en train de voler (herbe, minerai, coffres). Trois minutes, enregistrée, effacée par la mort. **Générateur** : accroupi pour le couper ; il repart seul en trois minutes. **Défi** (`Ritual`) : M'Baku, puis T'Challa après une victoire. Sans armure, coups des autres ignorés, coup fatal remplacé par l'abandon ; hors du cercle, déconnecté ou mort, on a perdu. Rien n'est enregistré, sauf les victoires et la date du prochain prix (`gameplay/wakanda_challenge`, trois jours de jeu). **Établi de Shuri** : composant `vibranium_weave`, trois fois par pièce, +8 % d'énergie cinétique gardée chaque fois.
+
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|ultron]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

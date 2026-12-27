@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "B": "minecraft:breeze_rod",
+    "V": "mcu:vibranium_ingot"
+  },
+  "pattern": [
+    " V ",
+    "AVA",
+    " B "
+  ],
+  "result": {
+    "id": "mcu:wakandan_spear"
+  }
+}

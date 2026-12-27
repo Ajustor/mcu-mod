@@ -18,6 +18,7 @@ import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.wakanda.item.VibraniumWeave;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -103,7 +104,7 @@ public final class PantherAbilities {
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		if (!suited(player) || !pool.isEnabled(KINETIC) || damage <= 0f) return;
 		float before = pool.get(KINETIC);
-		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE))));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE) + VibraniumWeave.worn(player))));
 		glow(player);
 		if (before < KINETIC.max() && kinetic(player) >= KINETIC.max()) player.sendOverlayMessage(Component.translatable("message.mcu.kinetic_full"));
 	}

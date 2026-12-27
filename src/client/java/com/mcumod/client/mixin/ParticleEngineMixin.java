@@ -1,5 +1,6 @@
 package com.mcumod.client.mixin;
 
+import com.mcumod.client.render.energy.DomeVeil;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
@@ -14,7 +15,7 @@ public class ParticleEngineMixin {
 
 	@Inject(method = "add", at = @At("HEAD"), cancellable = true)
 	private void mcu$notHere(Particle particle, CallbackInfo ci) {
-		if (ForeignWorlds.isActing()) ci.cancel();
+		if (ForeignWorlds.isActing() || DomeVeil.hides(particle.getBoundingBox().minX, particle.getBoundingBox().minY, particle.getBoundingBox().minZ)) ci.cancel();
 	}
 
 	@Inject(method = "createTrackingEmitter*", at = @At("HEAD"), cancellable = true)

@@ -18,11 +18,11 @@ final class McuTranslations {
 		if (ALL.put(key, new Text(en, fr)) != null) throw new IllegalStateException("Duplicate translation " + key);
 	}
 
-	private static void item(String id, String en, String fr) {
+	static void item(String id, String en, String fr) {
 		add("item.mcu." + id, en, fr);
 	}
 
-	private static void block(String id, String en, String fr) {
+	static void block(String id, String en, String fr) {
 		add("block.mcu." + id, en, fr);
 	}
 
@@ -64,6 +64,7 @@ final class McuTranslations {
 		InvasionTexts.write();
 		LokiTexts.write();
 		UltronTexts.write();
+		WakandaTexts.write();
 	}
 
 	private static void villagers() {

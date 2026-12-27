@@ -1,0 +1,284 @@
+package com.mcumod.phases.wakanda.entity;
+
+import com.mcumod.core.energy.EnergyDome;
+import com.mcumod.core.energy.EnergyReserve;
+import com.mcumod.core.energy.EnergyShield;
+import com.mcumod.core.energy.EnergyShields;
+import com.mcumod.core.energy.EnergyShot;
+import com.mcumod.phases.story.Stories;
+import com.mcumod.phases.story.entity.ShootGoal;
+import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.wakanda.Grudges;
+import com.mcumod.phases.wakanda.Ritual;
+import com.mcumod.phases.wakanda.WakandaPlan.Who;
+import com.mcumod.phases.wakanda.item.WakandaItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Those of Wakanda. The guards fight monsters, and whoever {@link Grudges} names; the king, his sister and the master of the circle
+ * cannot be harmed, except in the circle, where nobody dies.
+ */
+public class Wakandan extends Trooper {
+
+	/** Seated: on top of the poses all troopers have, far from their numbers. */
+	public static final int SIT = 100;
+	/** The cape that becomes a shield. */
+	public static final EnergyShield.Kind CAPE = EnergyShield.Kind.front(75, 1.05f, EnergyDome.BLUE_VIOLET, new EnergyReserve.Rules(30, 0.15f, 60, 0.5f));
+
+	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Wakandan.class, EntityDataSerializers.INT);
+	private static final int LINES = 4, STRAYED = 60, LOST = 600;
+
+	private int post = -1, radius, away;
+	private float yaw;
+
+	public Wakandan(EntityType<? extends Wakandan> type, Level level) {
+		super(type, level);
+		if (isGuard()) hold(WakandaItems.SPEAR);
+	}
+
+	public static Wakandan of(ServerLevel level, Who who) {
+		return new Wakandan(WakandaEntities.of(who), level);
+	}
+
+	static AttributeSupplier.Builder attributes(double health, double strength) {
+		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.31)
+				.add(Attributes.ATTACK_DAMAGE, strength).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
+	}
+
+	private boolean is(EntityType<Wakandan> type) {
+		return getType() == type;
+	}
+
+	public boolean isGuard() {
+		return is(WakandaEntities.SPEAR_GUARD) || is(WakandaEntities.SHIELD_GUARD);
+	}
+
+	/** Those there is only one of. */
+	public boolean isNamed() {
+		return is(WakandaEntities.TCHALLA) || is(WakandaEntities.SHURI) || is(WakandaEntities.MBAKU);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(LOOK, 0);
+	}
+
+	/** Which of the ways to dress of their kind. */
+	public int look() {
+		return entityData.get(LOOK);
+	}
+
+	/** @param number of their post in the city */
+	public void settle(BlockPos city, int number, BlockPos home, int radius, float yaw) {
+		station(city, home, radius);
+		this.post = number;
+		this.radius = radius;
+		this.yaw = yaw;
+		entityData.set(LOOK, number % 4);
+	}
+
+	public int post() {
+		return post;
+	}
+
+	@Override
+	protected void registerGoals() {
+		goalSelector.addGoal(0, new FloatGoal(this));
+		if (is(WakandaEntities.TCHALLA) || is(WakandaEntities.MBAKU)) goalSelector.addGoal(1, new DuelGoal(this));
+		if (is(WakandaEntities.SPEAR_GUARD)) goalSelector.addGoal(2, new ShootGoal(this, AIM, 14, 26, 1.1, 16));
+		if (is(WakandaEntities.SHIELD_GUARD)) goalSelector.addGoal(2, new CapeGoal(this));
+		if (is(WakandaEntities.CITIZEN)) goalSelector.addGoal(2, new PanicGoal(this, 1.3));
+		if (isGuard() || is(WakandaEntities.CITIZEN) || is(WakandaEntities.SHURI)) {
+			goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
+			goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6) {
+				@Override
+				public boolean canUse() {
+					return radius > 0 && super.canUse();
+				}
+			});
+		}
+		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8f));
+		goalSelector.addGoal(9, new RandomLookAroundGoal(this) {
+			@Override
+			public boolean canUse() {
+				return radius > 0 && super.canUse();
+			}
+		});
+		if (!isGuard()) return;
+		targetSelector.addGoal(1, new HurtByTargetGoal(this));
+		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, level) -> e instanceof Player player && Grudges.against(player)));
+		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
+	}
+
+	// ------------------------------------------------------------------------------------------------ friends and foes
+
+	@Override
+	public boolean isHydra() {
+		return false;
+	}
+
+	@Override
+	protected boolean isStranger() {
+		return true;
+	}
+
+	@Override
+	protected boolean considersEntityAsAlly(Entity other) {
+		return other instanceof Wakandan || super.considersEntityAsAlly(other);
+	}
+
+	/** A grudge that has passed ends the fight. */
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		return super.canAttack(target) && (!(target instanceof Player player) || Grudges.against(player));
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
+		if (Ritual.isFighting(this)) {
+			float blow = Ritual.blow(this, source, amount);
+			return blow > 0 && super.hurtServer(level, source, blow);
+		}
+		if (source.getEntity() instanceof ServerPlayer attacker) {
+			if (attacker.isCreative() && !isNamed()) return super.hurtServer(level, source, amount);
+			// A shot gone astray in the middle of a fight against monsters is not an attack.
+			if (source.getDirectEntity() == attacker || getTarget() == null) Grudges.blame(attacker, "attack");
+		}
+		return !isNamed() && super.hurtServer(level, source, amount);
+	}
+
+	@Override
+	protected void shoot(LivingEntity target, Vec3 at) {
+		if (!(level() instanceof ServerLevel level)) return;
+		EnergyShot.fire(level, this, muzzle(), at, new EnergyShot.Charge(1.7, 5, 0, EnergyDome.BLUE_VIOLET));
+		level.playSound(null, blockPosition(), SoundEvents.SHULKER_SHOOT, getSoundSource(), 0.7f, 1.6f);
+	}
+
+	// ------------------------------------------------------------------------------------------------ at their post
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
+		if (post < 0 || Ritual.isFighting(this)) {
+			away = 0;
+			return;
+		}
+		if (getTarget() != null && !canAttack(getTarget())) setTarget(null);
+		double far = position().distanceTo(Vec3.atBottomCenterOf(getHomePosition()));
+		boolean strayed = getTarget() == null && far > (isNamed() ? radius + 1.5 : radius + 6);
+		away = strayed ? away + 1 : 0;
+		// Named ones are waited for; the others walk back, unless something keeps them from it.
+		if (away > (isNamed() ? STRAYED : LOST)) {
+			flash(level);
+			Vec3 home = Vec3.atBottomCenterOf(getHomePosition());
+			teleportTo(home.x, home.y, home.z);
+			getNavigation().stop();
+			flash(level);
+			away = 0;
+		}
+		if (radius > 0 || getTarget() != null || far > 1.5) {
+			if (action() == SIT) act(NONE);
+			return;
+		}
+		if (is(WakandaEntities.TCHALLA)) act(SIT);
+		setYRot(yaw);
+		setYBodyRot(yaw);
+	}
+
+	private void flash(ServerLevel level) {
+		level.sendParticles(new DustParticleOptions(EnergyDome.BLUE_VIOLET, 1.2f), getX(), getY() + 1, getZ(), 30, 0.3, 0.6, 0.3, 0);
+	}
+
+	// ------------------------------------------------------------------------------------------------ what they say
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (hand != InteractionHand.MAIN_HAND) return super.mobInteract(player, hand);
+		if (player instanceof ServerPlayer visitor) speak(visitor);
+		return InteractionResult.SUCCESS;
+	}
+
+	private void speak(ServerPlayer visitor) {
+		if (Ritual.isFighting(this)) return;
+		boolean angry = Grudges.against(visitor);
+		String who = is(WakandaEntities.TCHALLA) ? "tchalla" : is(WakandaEntities.SHURI) ? "shuri" : is(WakandaEntities.MBAKU) ? "mbaku" : isGuard() ? "guard" : "citizen";
+		if (!isNamed()) {
+			visitor.sendOverlayMessage(Component.translatable("message.mcu.wakanda." + who + (angry ? ".angry" : "." + random.nextInt(LINES))));
+			return;
+		}
+		if (angry) {
+			Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + ".angry");
+			return;
+		}
+		if (is(WakandaEntities.TCHALLA)) Stories.used(visitor, "mcu:tchalla");
+		if (is(WakandaEntities.MBAKU) && Ritual.ask(visitor, this)) return;
+		if (Stories.giveOnce(visitor, "mcu:met_" + who)) for (int i = 0; i < 3; i++) Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + ".first." + i);
+		else Stories.hear(visitor, getDisplayName(), "message.mcu.wakanda." + who + "." + random.nextInt(LINES));
+	}
+
+	// ------------------------------------------------------------------------------------------------ saved
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (!level().isClientSide()) Ritual.gone(this);
+		super.remove(reason);
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("post", post);
+		output.putInt("radius", radius);
+		output.putFloat("post_yaw", yaw);
+		output.putInt("look", look());
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		post = input.getIntOr("post", -1);
+		radius = input.getIntOr("radius", 0);
+		yaw = input.getFloatOr("post_yaw", 0);
+		entityData.set(LOOK, input.getIntOr("look", 0));
+	}
+
+	/** Raises or folds the cape. */
+	void cape(boolean raised) {
+		if (raised) EnergyShields.raise(this, CAPE);
+		else EnergyShields.lower(this);
+	}
+}

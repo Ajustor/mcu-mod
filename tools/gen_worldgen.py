@@ -107,4 +107,9 @@ LATER = BEFORE + ["mcu:loki_places"]
 structure("drone_factory", 0, OPEN + WOODS + ["#is_badlands"], apart_from=LATER, alone=False)
 structure("sokovia", 0, ["plains", "sunflower_plains", "meadow", "snowy_plains", "forest", "birch_forest", "taiga", "snowy_taiga"], apart_from=LATER, alone=False, around="sokovia_house")
 set_of("ultron_places", 15, {"drone_factory": 1, "sokovia": 1})
+# Wakanda: one piece as wide as ten chunks, that looks for itself at the ground and at what really stands around (WakandaStructure).
+tag = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / "wakanda.json"
+tag.write_text(json.dumps({"values": ["#minecraft:is_savanna"]}, indent=2) + "\n", encoding="utf-8")
+write("structure", "wakanda", {"type": "mcu:wakanda", "biomes": "#mcu:has_structure/wakanda", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "step": "surface_structures"})
+write("structure_set", "wakanda", {"placement": {"type": "minecraft:random_spread", "salt": zlib.crc32(b"wakanda") % 2 ** 31, "separation": 12, "spacing": 20}, "structures": [{"structure": "mcu:wakanda", "weight": 1}]})
 print("worldgen written to", OUT)

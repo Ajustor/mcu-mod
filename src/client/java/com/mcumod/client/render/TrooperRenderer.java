@@ -21,7 +21,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -252,15 +251,6 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.LOKI, Look.LOKI);
 		// No shadow: that is how one knows.
 		EntityRendererRegistry.register(StoryEntities.LOKI_DOUBLE, context -> new TrooperRenderer(context, Look.LOKI, 0f));
-		// All light, no body.
-		EntityRendererRegistry.register(StoryEntities.ENERGY_BOLT, NoopRenderer::new);
-		EnergyBolt.trail = (bolt, from) -> {
-			Vec3 to = bolt.position(), tail = to.subtract(bolt.getDeltaMovement().normalize().scale(Math.min(1.6, to.distanceTo(from) + 0.3)));
-			float width = bolt.blast() > 0 ? 0.2f : 0.09f;
-			BeamRenderer.add(tail, to, bolt.colour(), width, 2);
-			if (bolt.blast() > 0) BeamRenderer.glow(to, bolt.colour(), 0.55f, 2);
-			DynamicLights.flash(to, bolt.blast() > 0 ? 11 : 7, 2);
-		};
 		RedSkull.beam = (skull, burning) -> {
 			Vec3 end = Combat.lookEnd(skull, RedSkull.REACH), from = skull.muzzle();
 			if (!burning) {

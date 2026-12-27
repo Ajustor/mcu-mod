@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "on=false": {
+      "model": "mcu:block/dome_generator_off"
+    },
+    "on=true": {
+      "model": "mcu:block/dome_generator"
+    }
+  }
+}

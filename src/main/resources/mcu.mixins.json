@@ -27,7 +27,8 @@
 		"IngredientMixin",
 		"RepairItemRecipeMixin",
 		"AnvilMenuMixin",
-		"GrindstoneMenuMixin"
+		"GrindstoneMenuMixin",
+		"ServerExplosionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

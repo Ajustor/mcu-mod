@@ -1,0 +1,11 @@
+{
+  "type": "mcu:wakanda",
+  "biomes": "#mcu:has_structure/wakanda",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures"
+}
