@@ -61,8 +61,8 @@ public final class HeroHud {
 	}
 
 	public static void register() {
-		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p) && Assistants.available(p)));
-		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p) && Assistants.available(p)));
+		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p) && Assistants.available(p) && !HelmetHud.on()));
+		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p) && Assistants.available(p) && !HelmetHud.on()));
 		gauge(new Gauge(ResourceType.STAMINA, 0xFF7BE36A, 0xFFFF6A3D, 0.2f, (p, pool) -> pool.ratio(ResourceType.STAMINA) < 1f
 				|| p.isHolding(Phase1Items.VIBRANIUM_SHIELD) || p.isHolding(ThorWeaponItem::is)));
 		gauge(new Gauge(HulkAbilities.RAGE, 0xFFD4FF3A, 0xFF7A8A2A, 0.5f, (p, pool) -> true));
@@ -123,8 +123,9 @@ public final class HeroHud {
 				&& (cost.resource() == null || caster.resources().canAfford(cost.resource(), cost.amount()));
 		boolean active = channel.ability().equals(ability.id().toString())
 				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player);
-		Sheet.plate(g, x, y, CELL, CELL, 0xD0111B26, 3, 0);
-		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? Sheet.EDGE : Sheet.FAINT, 3, 0);
+		boolean visor = HelmetHud.on(); // of light, like the rest of what is in there
+		Sheet.plate(g, x, y, CELL, CELL, visor ? 0x50081824 : 0xD0111B26, 3, 0);
+		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? visor ? 0xC05FE6FF : Sheet.EDGE : visor ? 0x405FE6FF : Sheet.FAINT, 3, 0);
 		icon(g, ability.id(), x + 2, y + 2, usable ? 0xFFFFFFFF : 0xFF5A5A5A);
 
 		if (usable) g.fill(x, y + CELL - 1, x + CELL, y + CELL, active ? Sheet.WHITE : Sheet.color(ability.id()));

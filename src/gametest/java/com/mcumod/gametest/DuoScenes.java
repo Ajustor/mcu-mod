@@ -1185,6 +1185,7 @@ final class DuoScenes {
 		check("back, for both", until(80, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& ctx.computeOnClient(mc -> other(mc) != null && !com.mcumod.phases.phase2.astral.Astral.is(host ? mc.player : other(mc)))));
 		meet("back");
+		if (!host) leave();
 	}
 
 	private void snap() {

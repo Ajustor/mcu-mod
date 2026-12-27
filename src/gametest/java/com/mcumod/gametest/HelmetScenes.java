@@ -144,6 +144,7 @@ final class HelmetScenes extends HeroScenes {
 		check("gauges in the helmet", gauges());
 		shot("b_helmet");
 		check("nothing is used up at rest", HelmetHud.autonomy() == -1);
+		crowded();
 
 		command("kill @e[type=husk]");
 		tap(InputConstants.KEY_SPACE, 2);
@@ -157,6 +158,7 @@ final class HelmetScenes extends HeroScenes {
 		int left = HelmetHud.autonomy();
 		check("time left in the air (" + left + " s)", left > 30 && left < 400);
 		shot("c_flight");
+		wide("c_full");
 		ctx.getInput().releaseKey(o -> o.keyUp);
 		server(p -> {
 			p.getAbilities().flying = false;
@@ -170,6 +172,43 @@ final class HelmetScenes extends HeroScenes {
 		if (gauges()) McuMod.LOGGER.info("[check] still closed here; open on the server: {}", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
 		check("no gauges with the helmet open", !gauges());
 		shot("d_open");
+	}
+
+	/** Everything that may be on the screen at once, as large as it gets. */
+	private void crowded() {
+		int before = ctx.computeOnClient(mc -> mc.options.guiScale().get());
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(2);
+			mc.resizeGui();
+			com.mcumod.client.assistant.AssistantHud.show("JARVIS", "Three hostiles, sir. The nearest is six blocks away, straight ahead.");
+		});
+		command("bossbar add mcu:one \"Red Skull\"");
+		command("bossbar set mcu:one players @a");
+		command("bossbar set mcu:one value 60");
+		server(p -> com.mcumod.core.alert.Alerts.send(p, new com.mcumod.core.alert.Alert(net.minecraft.network.chat.Component.literal("Chitauri invasion"),
+				net.minecraft.network.chat.Component.literal("A portal is opening above the tower"), com.mcumod.core.alert.Alert.HOSTILE, net.minecraft.sounds.SoundEvents.BELL_BLOCK, 100)));
+		ctx.waitTicks(25);
+		shot("b_crowded");
+		command("bossbar remove mcu:one");
+		ctx.waitTicks(100);
+		shot("b_large");
+		ctx.runOnClient(mc -> com.mcumod.client.assistant.AssistantHud.clear());
+		wide("b_full");
+		ctx.runOnClient(mc -> {
+			com.mcumod.client.assistant.AssistantHud.clear();
+			mc.options.guiScale().set(before);
+			mc.resizeGui();
+		});
+		ctx.waitTicks(5);
+	}
+
+	/** As on a real screen. */
+	private void wide(String name) {
+		ctx.getInput().resizeWindow(1920, 1080);
+		ctx.waitTicks(4);
+		shot(name);
+		ctx.getInput().resizeWindow(854, 480);
+		ctx.waitTicks(4);
 	}
 
 	private void glasses() {

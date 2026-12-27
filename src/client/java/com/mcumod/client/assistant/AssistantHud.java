@@ -35,7 +35,7 @@ public final class AssistantHud {
 		HudElementRegistry.addLast(McuMod.id("assistant"), AssistantHud::extract);
 	}
 
-	static void show(String name, String words) {
+	public static void show(String name, String words) {
 		last = words;
 		if (WAITING.size() >= 3) WAITING.removeLast();
 		if (WAITING.isEmpty()) since = System.nanoTime();

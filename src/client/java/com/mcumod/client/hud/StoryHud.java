@@ -97,15 +97,15 @@ public final class StoryHud {
 		List<net.minecraft.util.FormattedCharSequence> lines = font.split(next.text(progress, Stories.of(player.registryAccess())), WIDTH - 26);
 		List<net.minecraft.util.FormattedCharSequence> way = font.split(distance(player, next), WIDTH - 12);
 		int h = 9 + (lines.size() + way.size()) * 10, x = 0, y = top(g.guiHeight(), h);
-		Sheet.plate(g, x, y, WIDTH, h, 0xB0111B26, 6, 0);
-		g.fill(x, y, x + 2, y + h, Sheet.EDGE);
+		Sheet.plate(g, x, y, WIDTH, h, HelmetHud.on() ? 0x60081824 : 0xB0111B26, 6, 0);
+		g.fill(x, y, x + 2, y + h, HelmetHud.on() ? 0xC05FE6FF : Sheet.EDGE);
 		int line = y + 4;
 		for (var row : lines) {
 			g.text(font, row, x + 7, line, Sheet.INK, false);
 			line += 10;
 		}
 		for (var row : way) {
-			g.text(font, row, x + 7, line + 1, Sheet.SOFT, false);
+			g.text(font, row, x + 7, line + 1, HelmetHud.on() ? 0xFFAEEFFF : Sheet.SOFT, false);
 			line += 10;
 		}
 		if (next.place() != null && here(player, next.place())) arrow(g, x + WIDTH - 11, y + h / 2f, bearing(player, next.place()), Sheet.WHITE);

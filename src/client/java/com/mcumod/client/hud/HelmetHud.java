@@ -8,9 +8,8 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.story.Stories;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,18 +32,17 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What is read inside a closed helmet, and, less of it, on the glasses: where one is, what threatens, what is left of
- * the reactor and of the armour. Everything is worked out once a tick; drawing only shows it.
+ * What is read inside a closed helmet ({@link HelmetDisplay}) and, less of it, on a small panel of the glasses: where one
+ * is, what threatens, what is left of the reactor and of the armour. Everything is worked out once a tick; drawing only shows it.
  */
 public final class HelmetHud {
 
-	private static final int WIDTH = 124, LINE = 10, RADAR = 24, SIGHT = 32, AROUND = 34;
+	private static final int WIDTH = 124, LINE = 10, RADAR = 24, SIGHT = 32, LIGHTS = 12, LOCKS = 5;
 	private static final int BLUE = 0xFF5FE6FF, AMBER = 0xFFFFB347, RED = 0xFFFF5A4A, DIM = 0xFF9FB0BF, BACK = 0xD0111B26;
 	private static final String[] WINDS = {"s", "sw", "w", "nw", "n", "ne", "e", "se"};
 	/** Ticks over which the use of the reactor is measured. */
@@ -52,7 +50,12 @@ public final class HelmetHud {
 
 	private static boolean helmet, glasses;
 	private static final List<LivingEntity> THREATS = new ArrayList<>();
+	/** Those of them in sight. */
+	private static final List<LivingEntity> SEEN = new ArrayList<>();
 	private static LivingEntity target;
+	/** Ticks since the helmet closed, and since that target was found. */
+	private static int lit, locked;
+	private static StoryHud.Next next;
 	private static double speed;
 	private static Vec3 last = Vec3.ZERO;
 	private static final float[] CHARGE = new float[TREND];
@@ -70,6 +73,11 @@ public final class HelmetHud {
 	/** What the panel hides, for others to stay clear of; empty when it is not there. */
 	static List<HudSpace.Area> covered() {
 		return covered == null ? List.of() : List.of(covered);
+	}
+
+	/** Whether the visor shows everything itself: gauges have no place elsewhere. */
+	static boolean on() {
+		return helmet;
 	}
 
 	/** For test scenes. */
@@ -93,7 +101,11 @@ public final class HelmetHud {
 		helmet = player != null && !player.isSpectator() && Assistants.helmetClosed(player);
 		glasses = player != null && !player.isSpectator() && !helmet && Assistants.glasses(player);
 		THREATS.clear();
+		SEEN.clear();
+		LivingEntity before = target;
 		target = null;
+		next = null;
+		if (!helmet) lit = 0;
 		if (!helmet && !glasses) {
 			ticks = 0;
 			return;
@@ -110,6 +122,11 @@ public final class HelmetHud {
 		THREATS.addAll(player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RADAR), e -> threatens(player, e)));
 		THREATS.sort(Comparator.comparingDouble(player::distanceToSqr));
 		target = lookedAt(player);
+		locked = target != null && target == before ? locked + 1 : 0;
+		if (!helmet) return;
+		lit++;
+		for (LivingEntity threat : THREATS) if (SEEN.size() < 8 && player.hasLineOfSight(threat)) SEEN.add(threat);
+		if (!Stories.progress(player).quiet()) next = StoryHud.next(player);
 	}
 
 	private static boolean threatens(LocalPlayer player, LivingEntity e) {
@@ -137,11 +154,16 @@ public final class HelmetHud {
 		LocalPlayer player = mc.player;
 		covered = null;
 		if (player == null || !helmet && !glasses || mc.getDebugOverlay().showDebugScreen()) return;
+		if (helmet) {
+			float partial = delta.getGameTimeDeltaPartialTick(false), light = Mth.clamp((lit + partial) / LIGHTS, 0, 1);
+			covered = new HelmetDisplay(g, light * (2 - light), partial).draw(THREATS, SEEN, target, Mth.clamp((locked + partial) / LOCKS, 0, 1), next, speed, autonomy());
+			return;
+		}
 		Font font = mc.font;
 		List<SuitReport.Entry> suits = player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits();
-		int shown = helmet ? 0 : Math.min(3, suits.size());
+		int shown = Math.min(3, suits.size());
 		boolean reactor = HeroPowers.has(player, HeroProfile.IRON_MAN);
-		int height = 6 + LINE * (3 + (reactor ? 1 : 0)) + (helmet ? 40 : LINE * (1 + shown));
+		int height = 6 + LINE * (3 + (reactor ? 1 : 0)) + LINE * (1 + shown);
 		int x = 5, y = 5;
 		for (HudSpace.Area map : MinimapBridge.covered()) if (map.left() < x + WIDTH && map.top() < y + height) y = Math.max(y, map.bottom() + 4);
 		covered = new HudSpace.Area(x, y, x + WIDTH, y + height);
@@ -162,15 +184,8 @@ public final class HelmetHud {
 		}
 		Component threats = Component.translatable("hud.mcu.threats", THREATS.size());
 		int alarm = THREATS.isEmpty() ? DIM : RED;
-		if (helmet) {
-			armour(g, font, player, x + 7, row + 3);
-			g.text(font, threats, x + 42, row + 4, alarm);
-			if (!THREATS.isEmpty()) g.text(font, Component.translatable("hud.mcu.nearest", (int) THREATS.getFirst().distanceTo(player)), x + 42, row + 14, Sheet.INK);
-			around(g, player, delta.getGameTimeDeltaPartialTick(false));
-		} else {
-			row = line(g, font, x, row, threats, Component.empty(), alarm, alarm);
-			for (int i = 0; i < shown; i++) row = suit(g, font, player, suits.get(i), x, row);
-		}
+		row = line(g, font, x, row, threats, Component.empty(), alarm, alarm);
+		for (int i = 0; i < shown; i++) row = suit(g, font, player, suits.get(i), x, row);
 		if (target != null) target(g, font, target);
 	}
 
@@ -182,17 +197,17 @@ public final class HelmetHud {
 		return y + LINE;
 	}
 
-	private static String clock(LocalPlayer player) {
+	static String clock(LocalPlayer player) {
 		long time = Math.floorMod(player.level().getDefaultClockTime() + 6000, 24000L);
 		return String.format(Locale.ROOT, "%02d:%02d", time / 1000, time % 1000 * 60 / 1000);
 	}
 
-	private static Component biome(LocalPlayer player) {
+	static Component biome(LocalPlayer player) {
 		return player.level().getBiome(player.blockPosition()).unwrapKey()
 				.map(key -> (Component) Component.translatable(key.identifier().toLanguageKey("biome"))).orElse(Component.empty());
 	}
 
-	private static Component weather(LocalPlayer player) {
+	static Component weather(LocalPlayer player) {
 		if (!player.level().dimensionType().hasSkyLight()) return Component.empty();
 		return Component.translatable("hud.mcu.weather." + (player.level().isThundering() ? "storm" : player.level().isRaining() ? "rain" : "clear"));
 	}
@@ -216,49 +231,12 @@ public final class HelmetHud {
 		return c;
 	}
 
-	/** A small figure: helmet, chest with its arms, legs, boots. What is not worn is only outlined. */
-	private static void armour(GuiGraphicsExtractor g, Font font, LocalPlayer player, int x, int y) {
-		int[][] helmet = {{10, 0, 7, 6}}, chest = {{8, 7, 11, 10}, {4, 7, 3, 11}, {20, 7, 3, 11}}, legs = {{8, 18, 5, 8}, {14, 18, 5, 8}}, boots = {{7, 27, 6, 4}, {14, 27, 6, 4}};
-		int[][][] parts = new int[SuitPiece.values().length][][];
-		parts[SuitPiece.HELMET.ordinal()] = helmet;
-		parts[SuitPiece.CHEST.ordinal()] = chest;
-		parts[SuitPiece.LEGS.ordinal()] = legs;
-		parts[SuitPiece.BOOTS.ordinal()] = boots;
-		int worst = 101;
-		for (SuitPiece piece : SuitPiece.values()) {
-			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
-			int state = worn.isEmpty() ? 0 : SuitReport.state(worn);
-			if (!worn.isEmpty()) worst = Math.min(worst, state);
-			for (int[] r : parts[piece.ordinal()]) {
-				if (worn.isEmpty()) g.outline(x + r[0], y + r[1], r[2], r[3], Sheet.EDGE);
-				else g.fill(x + r[0], y + r[1], x + r[0] + r[2], y + r[1] + r[3], colour(state / 100f));
-			}
-		}
-		if (worst <= 100) g.text(font, Component.translatable("hud.mcu.armour", worst), x + 35, y + 21, colour(worst / 100f));
-	}
-
-	/** Around the crosshair, the side from which come those that one does not see. */
-	private static void around(GuiGraphicsExtractor g, LocalPlayer player, float partial) {
-		int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2, drawn = 0;
-		for (LivingEntity threat : THREATS) {
-			Vec3 to = threat.getPosition(partial).subtract(player.getPosition(partial));
-			float side = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - player.getViewYRot(partial));
-			if (Math.abs(side) < 45) continue;
-			if (++drawn > 6) return;
-			double a = Math.toRadians(side);
-			int x = cx + (int) Math.round(Math.sin(a) * AROUND), y = cy - (int) Math.round(Math.cos(a) * AROUND);
-			int colour = threat.distanceTo(player) < 8 ? RED : AMBER;
-			g.fill(x - 1, y - 2, x + 2, y + 3, colour);
-			g.fill(x - 2, y - 1, x + 3, y + 2, colour);
-		}
-	}
-
 	private static void target(GuiGraphicsExtractor g, Font font, LivingEntity who) {
 		Component name = who.getDisplayName();
 		float health = Mth.clamp(who.getHealth() / who.getMaxHealth(), 0, 1);
 		String life = Mth.ceil(who.getHealth()) + " / " + Mth.ceil(who.getMaxHealth());
 		int w = Math.max(50, Math.max(font.width(name), font.width(life)));
-		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - AROUND - 32; // over the marks around the crosshair: the assistant speaks underneath
+		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - 58; // the assistant speaks underneath
 		g.fill(x - 3, y - 3, x + w + 3, y + 23, BACK);
 		g.text(font, name, x + (w - font.width(name)) / 2, y, who instanceof Enemy ? RED : who instanceof Player ? BLUE : Sheet.WHITE);
 		g.fill(x, y + 10, x + w, y + 12, 0xFF22303E);
