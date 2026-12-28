@@ -30,18 +30,23 @@ public final class ComboTracker {
 
 	/** Records a cast; returns the ability it completes, if any (the history is then consumed). */
 	public Optional<AbilityId> cast(Object caster, AbilityId ability, long now) {
+		return cast(caster, ability, now, 0);
+	}
+
+	/** @param more ticks added to the window of every combo, for this cast */
+	public Optional<AbilityId> cast(Object caster, AbilityId ability, long now, int more) {
 		Deque<Cast> casts = history.computeIfAbsent(caster, k -> new ArrayDeque<>());
 		casts.addFirst(new Cast(ability, now));
 		while (casts.size() > MEMORY) casts.removeLast();
 		for (AbilityCombo combo : combos) {
-			if (!matches(combo, casts)) continue;
+			if (!matches(combo, casts, more)) continue;
 			casts.clear();
 			return Optional.of(combo.result());
 		}
 		return Optional.empty();
 	}
 
-	private static boolean matches(AbilityCombo combo, Deque<Cast> latestFirst) {
+	private static boolean matches(AbilityCombo combo, Deque<Cast> latestFirst, int more) {
 		List<AbilityId> sequence = combo.sequence();
 		if (latestFirst.size() < sequence.size()) return false;
 		Iterator<Cast> it = latestFirst.iterator();
@@ -49,7 +54,7 @@ public final class ComboTracker {
 		for (int i = sequence.size() - 1; i >= 0; i--) {
 			Cast cast = it.next();
 			if (!cast.ability().equals(sequence.get(i))) return false;
-			if (next >= 0 && next - cast.time() > combo.windowTicks()) return false;
+			if (next >= 0 && next - cast.time() > combo.windowTicks() + more) return false;
 			next = cast.time();
 		}
 		return true;

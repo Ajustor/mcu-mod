@@ -46,6 +46,7 @@ public final class HeroStats {
 		set(player, Attributes.MAX_HEALTH, ASGARD, might > 0, 4 * might, Operation.ADD_VALUE);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, ASGARD, might > 0, 0.25 * might, Operation.ADD_VALUE);
 
+		ThorTactics.update(player);
 		size(player);
 		set(player, Attributes.MAX_HEALTH, HULK, hulk, 30, Operation.ADD_VALUE);
 		set(player, Attributes.ARMOR, HULK, hulk, 14, Operation.ADD_VALUE);

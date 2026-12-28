@@ -84,6 +84,11 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		return false;
 	}
 
+	/** Whether it strikes whoever it has not hit yet on its way back, without being called. */
+	protected boolean cutsOnReturn() {
+		return false;
+	}
+
 	/** What the blow is worth on this target. */
 	protected float against(Entity target, float damage) {
 		return damage;
@@ -226,6 +231,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 
 	private void startReturn() {
 		if (isReturning()) return;
+		if (cutsOnReturn()) cutting = true;
 		entityData.set(RETURNING, true);
 		noPhysics = true;
 		flightTicks = 0;
