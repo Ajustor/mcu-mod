@@ -1,0 +1,94 @@
+# Énergie Stark et armures autonomes
+
+Plan écrit le 28 décembre 2026, d'après les choix de l'auteur. Branche `feat/energie-et-armures`, à part de la 1.10. Les nombres sont à régler en jeu et regroupés dans une seule classe, `StarkPower`.
+
+## Décidé avec l'auteur
+- Le nouvel élément se fait dans un **accélérateur** alimenté en courant, plus sur un établi.
+- Les armures **dès la Mark VII** se rangent en station de charge, s'appellent à distance et partent seules : VII, VIII, IX, X, 39, 42, 43, 45, 46, 47. La Hulkbuster (Veronica) et les nanites (50, 85) gardent leur fonctionnement.
+- **Toutes les machines Stark** demandent du courant : portique, compresseur d'oxygène, station de charge, accélérateur.
+- Une armure envoyée protéger quelqu'un **se referme sur lui sans demander**.
+- **Le protégé a les armes et le vol** de l'armure. Batterie vide : elle l'éjecte, pour ne jamais le bloquer. S'il en sort et qu'il reste de la batterie, elle retourne seule à sa station.
+- Les stations servent de **parking** aux armures que personne ne porte. **Seul le propriétaire** peut laisser une armure où elle est, et demander à JARVIS de la remettre à sa station.
+- Les porte-armures ne répondent plus aux appels : la station les remplace.
+
+## 1. Le courant
+- FE au sens de Fabric : bibliothèque `teamreborn:energy:5.0.0`, incluse dans le `.jar`. Tout bloc passe par `EnergyStorage.SIDED`. Aucune énergie propre au mod.
+- **Générateur Arc** (`arc_generator`) : reçoit un réacteur, comme le Moteur Arc (mêmes gestes, même palladium, même arrêt par redstone). Il pousse son courant dans les blocs voisins. Le palladium ne brûle que si quelqu'un prend le courant.
+
+| Réacteur | Production | Un lingot de palladium |
+|---|---|---|
+| Palladium | 40 FE/tic | 10 min |
+| Perfectionné | 120 FE/tic | 20 min |
+| Nouvel élément | 480 FE/tic | aucun |
+| Nanotechnologique | 1 920 FE/tic | aucun |
+
+- **Câble** (`stark_cable`) : se relie de lui-même aux six côtés, à tout bloc qui a du courant. Il ne garde rien : ce qu'on y pousse est réparti aussitôt entre les receveurs du réseau, 2 000 FE/tic au plus par réseau. Le réseau est mis en cache et refait quand un câble ou un voisin change ; jamais de tronçon chargé pour lui. Deux réseaux reliés par une machine ne bouclent pas.
+
+## 2. Moteur et générateur : voir le réacteur
+Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
+- La face du réacteur devient un **logement** : large collerette d'acier en saillie, creux de trois pixels, quatre griffes de cuivre aux coins, anneau clair autour du trou. Vide, on voit le creux, les contacts et un liseré orange ; il ne ressemble à aucune autre face.
+- Le réacteur occupe presque toute la face (échelle 1 au lieu de 0,74) et dépasse un peu. En marche, le liseré passe au bleu.
+- Moteur : arbre d'un côté, logement de l'autre. Générateur : socle plus massif, logement devant, vers le joueur à la pose ; prises de cuivre sur les autres côtés.
+- Viser le logement avec un réacteur en main affiche où il ira (contour en surbrillance de la face).
+
+## 3. Machines
+- **Portique** : réserve de 20 000 FE, 2 000 par pièce posée. Sans courant il ne monte rien et le dit. **Retirer une armure ou le réacteur reste toujours possible et gratuit.** Pour débuter, un premier réacteur au palladium, un générateur et un lingot suffisent.
+- **Compresseur d'oxygène** : 20 FE/tic en marche, réserve de 4 000.
+- **Accélérateur de particules** (`particle_accelerator`) : anneau posé sur un socle, un seul bloc. On y met un lingot de vibranium et quatre diamants ; il prend jusqu'à 200 FE/tic, 200 000 en tout, et le faisceau tourne de plus en plus vite. Il en sort le **nouvel élément** (`new_element`), triangle lumineux. Coupé de courant, il garde son avance.
+- **Réacteur au nouvel élément** : réacteur perfectionné au centre, nouvel élément au-dessus, vibranium au-dessous, or-titane sur les côtés. L'ancienne recette disparaît ; les réacteurs déjà faits restent bons.
+- Un conseil d'aide dit où trouver la suite, sur le réacteur perfectionné et l'accélérateur.
+
+## 4. Station de charge et charge des armures
+- La charge est un composant du **plastron** (`suit_charge`), 200 000 FE. Il suit l'objet partout. Absent, l'armure est pleine : les mondes existants ne perdent rien.
+- **Station** (`suit_station`) : remplace le porte-armure. L'armure s'y tient debout et visible, un anneau et une jauge montrent sa charge. Réserve de 20 000 FE, jusqu'à 400 FE/tic vers l'armure. Clic droit avec une pièce : la poser ; main vide : entrer dedans si elle est complète ; accroupi, main vide : reprendre une pièce. Armure portée et station vide : on y recule et elle s'y range. Elle appartient à qui l'a posée.
+- Portée par son propriétaire, l'armure marche comme avant sur son réacteur, et se recharge lentement (5 FE/tic).
+
+| Seule, l'armure dépense | FE |
+|---|---|
+| garde immobile | 1/tic |
+| vol | 20/tic |
+| combat | 10/tic, plus 200 par tir |
+| portée par un protégé | 10/tic, plus 50 par point d'énergie que coûtent ses armes et son vol |
+| appel | 1 000, plus 10 par bloc |
+
+- **À zéro**, elle se pose, s'éteint et attend ; son propriétaire peut toujours y entrer ou la ramasser. Un protégé en est **éjecté**, prévenu à 20 % et à 5 %, et sans dégâts de chute s'il volait ; l'armure vide reste là, et le rapport des lunettes dit où.
+- Une armure sans assez de charge ne répond pas à l'appel ; JARVIS dit pourquoi. Le rapport des lunettes montre la charge.
+- **À distance** : les stations d'un joueur sont retenues par monde (`SavedData`). L'armure appelée quitte sa station où qu'elle soit dans la même dimension, puis arrive du ciel. La station n'est chargée que le temps d'en sortir les pièces. Une armure n'existe jamais deux fois, même si le serveur s'arrête entre-temps.
+
+## 5. Armures autonomes
+- `SuitDefinition.isAutonomous()` dit lesquelles. Les Mark VIII, IX et X passent de `STATION_ONLY` à `WALK_IN` : elles s'ouvrent, sans sceau ni portique. Celles déjà accrochées à un portique se reprennent à la main. La VII garde son pod et ses bracelets, et sait aussi s'ouvrir.
+- `SuitSentry` apprend à **voler** : elle décolle, contourne, se pose. Ses tirs partent des paumes.
+- Chaque armure garde son propriétaire, même portée par un autre.
+
+## 6. Ordres
+| Ordre | Exemple | Effet |
+|---|---|---|
+| Attaquer | « envoie la Mark 43 affronter ma cible » | l'armure va combattre qui l'on regarde, jusqu'à sa mort, un autre ordre ou la fin de sa charge, puis rentre |
+| Protéger en drone | « protège-le », « envoie la Mark 7 protéger Steve » | elle suit la personne et tire sur ce qui l'attaque |
+| Protéger en l'enfilant | « mets-le dans la Mark 46 », « enferme Steve dans la Mark 46 » | elle vole jusqu'au joueur et se referme sur lui |
+| Ranger | « renvoie la Mark 43 à sa station » | elle rentre à sa station : ordre du propriétaire seul |
+
+- La personne est celle que l'on nomme (à l'écrit) ou, sinon, celle que l'on **regarde** : le micro ne connaît pas les noms des joueurs. Sans armure nommée : la plus chargée parmi les plus proches.
+- Contre un joueur : règles de `Combat.canHit`, et toujours deux tirs par ordre. Jamais contre son maître ni celui qu'elle protège.
+- **Le protégé** n'a pas besoin de réacteur ni de la voie Iron Man : tant qu'il porte l'armure, il en a les armes et le vol, payés par la batterie de l'armure et non par la réserve d'un réacteur. Il n'y gagne ni compétence, ni expérience Iron Man, ni pouvoir gardé après. Il sort quand il veut avec **B**. Ses propres pièces d'armure vont dans son inventaire et lui sont remises à la sortie. Déjà dans une armure Stark, transformé en Hulk ou en géant : elle le protège en drone à la place, et on le dit.
+- **Sa station** : la dernière où elle s'est rangée si elle est libre, sinon la station libre la plus proche de son propriétaire dans la dimension. Sans station libre, elle reste sur place, en garde, et le propriétaire est prévenu.
+- **En sortant** : un protégé la renvoie toujours à sa station ; le propriétaire la laisse où elle est, en garde, jusqu'à ce qu'il demande de la ranger.
+- Mort, déconnexion ou changement de dimension du protégé : l'armure se détache et rentre à sa station ; elle n'est ni perdue ni gardée par lui.
+
+## Avec l'autre branche
+`claude/charming-mendel-w5nt5k` (1.10) touche aussi `McuTranslations`, `McuAttachments`, `McuNetworking` et `04-reprise.md`. On ne change pas la version ici, et `src/main/generated` se régénère après la fusion au lieu de se corriger à la main. Son « Protocole Légion » (1.10.1, pas encore codé) prévoit des armures qui suivent et des renforts : il doit **se poser sur** `SuitSentry` et la station d'ici, pas les refaire.
+
+## Tâches
+1. Bibliothèque, `StarkPower`, câbles, générateur (modèle provisoire). Tests : réseau, boucle, limite.
+2. Modèles du moteur, du générateur et du câble (après 1).
+3. Portique et compresseur alimentés, accélérateur, nouvel élément (après 1).
+4. Charge, station, stations retenues, appel à distance (après 1).
+5. Mark VII à X autonomes, vol, dépense (après 4).
+6. Ordres et protégés (après 5).
+7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
+
+## Vérifier
+- Aucune armure perdue ni doublée : appel puis arrêt, station cassée pendant l'appel, protégé qui meurt ou se déconnecte.
+- Tests d'ordres : « attaque » du pilotage à distance (Mark 42) ne prend pas la place du nouvel ordre, et inversement.
+- À deux : protégé qui sort, armure qui le suit, station vue par l'autre.
+- Montrer les captures du moteur, du générateur, de la station et de l'accélérateur à l'auteur avant de publier.
