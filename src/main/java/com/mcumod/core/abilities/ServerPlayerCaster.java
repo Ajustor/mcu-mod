@@ -41,8 +41,9 @@ public final class ServerPlayerCaster extends PlayerCaster {
 
 	@Override
 	public void channelChanged(AbilityId ability, int ahead) {
+		int form = ability != null && McuCore.ABILITIES.get(ability).orElse(null) instanceof PlayerAbility own ? own.form(player) : 0;
 		player.setAttached(McuAttachments.CHANNEL,
-				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime() - ahead));
+				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime() - ahead, form));
 	}
 
 	@Override

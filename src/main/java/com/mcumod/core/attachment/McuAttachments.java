@@ -75,6 +75,10 @@ public final class McuAttachments {
 					.initializer(() -> ChannelState.NONE)
 					.syncWith(ChannelState.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
+	/** Entities the weapons of a suit are locked on, in the order they were. Synced to everyone, who must see where they fire. Never saved. */
+	public static final AttachmentType<java.util.List<Integer>> LOCKED_ON = AttachmentRegistry.create(McuMod.id("locked_on"),
+			b -> b.initializer(java.util.List::of).syncWith(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.all()));
+
 	/** Which armour slots were sealed by a gantry. Server-only. */
 	public static final AttachmentType<SuitLock> SUIT_LOCK = AttachmentRegistry.create(McuMod.id("suit_lock"),
 			b -> b

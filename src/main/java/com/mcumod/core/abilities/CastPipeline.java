@@ -70,14 +70,14 @@ public final class CastPipeline {
 		if (!ability.execute(ctx)) return CastResult.EXECUTION_FAILED;
 
 		// 4. commit + client event. Re-read the pool: execute() may legitimately have changed it.
-		ResourcePool after = caster.resources();
+		ResourcePool before = caster.resources(), after = before;
 		if (cost.resource() != null) after = after.add(cost.resource(), -cost.amount());
 		if (cost.heat() > 0) after = after.add(ResourceType.OVERHEAT, cost.heat());
 		caster.setResources(after);
 		caster.setCooldowns(caster.cooldowns().start(id.toString(), now, cost.cooldownTicks()));
 		caster.emitCastEvent(id, ctx.slot());
 		caster.onCast(ability);
-		if (ability instanceof ChanneledAbility channeled) channels.begin(channeled, ctx);
+		if (ability instanceof ChanneledAbility channeled) channels.begin(channeled, ctx, cost.amount(), after.get(ResourceType.OVERHEAT) - before.get(ResourceType.OVERHEAT));
 		return CastResult.SUCCESS;
 	}
 }

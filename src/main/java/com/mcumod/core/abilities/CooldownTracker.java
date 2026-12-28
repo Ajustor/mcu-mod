@@ -32,6 +32,14 @@ public record CooldownTracker(Map<String, Long> readyAt) {
 		return new CooldownTracker(m);
 	}
 
+	/** As if it had not been used. */
+	public CooldownTracker cancel(String abilityId) {
+		if (!readyAt.containsKey(abilityId)) return this;
+		Map<String, Long> m = new HashMap<>(readyAt);
+		m.remove(abilityId);
+		return new CooldownTracker(m);
+	}
+
 	/** Drops expired entries (call occasionally, e.g. on save) to keep the table small. */
 	public CooldownTracker prune(long now) {
 		Map<String, Long> m = new HashMap<>();

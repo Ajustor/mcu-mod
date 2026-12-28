@@ -12,6 +12,7 @@ import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
@@ -44,6 +45,21 @@ public enum Gesture {
 	BOTH(12, (a, p) -> p.right(-1.57f, -0.15f, 0f).left(-1.57f, 0.15f, 0f).aim()),
 	/** Chest forward, arms thrown back. */
 	CHEST(10, (a, p) -> p.right(0.55f, 0f, 0.55f).left(0.55f, 0f, -0.55f).lean(-9f)),
+	/** Picking targets: one hand goes from one to the next, both feet planted under the launchers. */
+	TARGETING(1, (a, p) -> p.right(-1.5f + 0.12f * (float) Math.sin(a * 0.5f), 0.35f * (float) Math.sin(a * 0.31f), 0f).left(-0.55f, 0.2f, -0.45f).legs(0.18f).lean(9f).aim()),
+	/** What the shoulders send off throws the body back. */
+	VOLLEY(18, (a, p) -> a < 4 ? p.right(0.7f, 0f, 0.6f).left(0.7f, 0f, -0.6f).legs(0.24f).lean(-15f) : p.right(-0.3f, 0f, 0.35f).left(-0.3f, 0f, -0.35f).legs(0.2f).lean(8f)),
+	/** Every weapon at once: drawn in and shaking, then one palm after the other, the chest offered to its beam. */
+	WEAPONS_FREE(1, (a, p) -> {
+		if (a < Artillery.GATHERS) {
+			float shake = 0.05f * (float) Math.sin(a * 2.6f);
+			return p.right(-0.75f + shake, -0.55f, 0.35f).left(-0.75f - shake, 0.55f, -0.35f).legs(0.2f).lean(20f);
+		}
+		boolean first = (int) (a - Artillery.GATHERS) / Artillery.SHOT_EVERY % 2 == 0;
+		return p.right(first ? -1.57f : -0.45f, first ? -0.05f : 0.2f, first ? 0f : 0.45f).left(first ? -0.45f : -1.57f, first ? -0.2f : 0.05f, first ? -0.45f : 0f).legs(0.24f).lean(-4f).aim();
+	}),
+	/** The heat goes: bent, arms held off the body, then slowly up again. */
+	VENTING(44, (a, p) -> p.right(-0.25f + 0.02f * (float) Math.sin(a * 1.7f), 0f, 0.8f).left(-0.25f - 0.02f * (float) Math.sin(a * 1.7f), 0f, -0.8f).legs(0.2f).lean(a < 26 ? 22f : 8f)),
 	/** Steady on both legs while the shoulders fire. */
 	BRACE(10, (a, p) -> p.right(-0.35f, 0f, 0.3f).left(-0.35f, 0f, -0.3f).legs(0.14f).lean(7f)),
 	WIDE(12, (a, p) -> p.right(0f, 0f, 1.45f).left(0f, 0f, -1.45f).legs(0.14f)),
@@ -195,6 +211,10 @@ public enum Gesture {
 		put(BOTH, MysticAbilities.MANDALA, MysticAbilities.BANDS, Phase2SuitWeapons.SLEEPING_GAS);
 		put(CHEST, IronManAbilities.UNIBEAM);
 		put(BRACE, SuitWeapons.SHOULDER_GUNS, Phase2SuitWeapons.SHOULDER_MUNITIONS, IronManAbilities.MISSILES);
+		put(TARGETING, Artillery.BARRAGE);
+		put(VOLLEY, Artillery.VOLLEY);
+		put(WEAPONS_FREE, Artillery.SALVO);
+		put(VENTING, Artillery.VENT);
 		put(WIDE, SuitWeapons.FLANK_REPULSORS, MysticAbilities.NOVA, MysticAbilities.MIRROR, StoneAbilities.REALITY_WARP, Phase2SuitWeapons.SPARE_MODULE);
 		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID, Bifrost.CALL);
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);

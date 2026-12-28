@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityProvider;
 import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
@@ -68,6 +69,13 @@ public final class Phase1Abilities {
 					default -> null;
 				});
 		provide(SUIT_PRIORITY, AbilitySource.SUIT, slot -> player -> suitGrant(player, slot).orElse(null));
+		// What a gunner has whatever the suit: crouching, where that suit has something else on the key, or a Mark 42 away is called back by it.
+		provide(SUIT_PRIORITY + 1, AbilitySource.SUIT, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
+			case ULTIMATE -> gunner(player, Artillery.SALVO);
+			case SLOT_8 -> suitGrant(player, slot).isPresent() || player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) ? gunner(player, Artillery.BARRAGE) : null;
+			default -> null;
+		});
+		provide(INNATE_PRIORITY - 1, AbilitySource.SUIT, slot -> player -> slot == ActionSlot.SLOT_8 ? gunner(player, Artillery.BARRAGE) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
 			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.THROW : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
@@ -90,6 +98,13 @@ public final class Phase1Abilities {
 		return HeroPowers.rank(player, ability.path()) > 0 ? ability : null;
 	}
 
+	/** Learnt, and the worn suit is able to. */
+	private static AbilityId gunner(Player player, AbilityId ability) {
+		if (learnt(player, ability) == null) return null;
+		boolean able = IronManAbilities.suitOffers(player, IronManAbilities.UNIBEAM) || ability == Artillery.SALVO && Artillery.hasRepulsors(player);
+		return able ? ability : null;
+	}
+
 	/** What the worn suit pieces put on this key. */
 	private static Optional<AbilityId> suitGrant(Player player, ActionSlot slot) {
 		for (SuitPiece piece : SuitPiece.values()) {
@@ -99,8 +114,8 @@ public final class Phase1Abilities {
 		return Optional.empty();
 	}
 
-	private static void skillTrees() {
-		String iron = HeroPath.register(new HeroPath(IronManAbilities.PATH, 0xFFE4C078)).id();
+	static void skillTrees() {
+		String iron = HeroPath.register(new HeroPath(IronManAbilities.PATH, 0xFFE4C078, 35)).id();
 		add(SkillNode.ability(IronManAbilities.REPULSOR, iron, 0, 0, 0, 1));
 		add(SkillNode.ability(IronManAbilities.HOVER, iron, 0, 1, 0, 1));
 		add(SkillNode.ability(IronManAbilities.FLAMETHROWER, iron, 0, 2, 0, 1));
@@ -111,6 +126,8 @@ public final class Phase1Abilities {
 		add(SkillNode.passive("arc_efficiency", iron, 2, 1, 4, 3, Passive.COST, 0.1f, "suit_cooling"));
 		add(SkillNode.ability(IronManAbilities.UNIBEAM, iron, 3, 0, 2, 5, "micro_missiles"));
 		add(SkillNode.passive("combat_systems", iron, 3, 1, 6, 3, Passive.COOLDOWN, 0.1f, "arc_efficiency"));
+		SkillTree.branch(iron, Artillery.GUNNER, 3, Artillery.BARRAGE, SkillNode.passive(Artillery.COOLING, iron, 2, 3, 14, 3, Passive.SPECIAL, 1f, "barrage"), Artillery.PIERCING);
+		SkillTree.summit(Artillery.SALVO, Artillery.PIERCING);
 
 		String soldier = HeroPath.register(new HeroPath(SoldierAbilities.PATH, 0xFF5B86C9)).id();
 		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1));

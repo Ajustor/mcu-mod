@@ -13,13 +13,19 @@ public final class ChannelTracker {
 		final ActionSlot slot;
 		final AbilitySource source;
 		final int tier;
+		/** What it took at the start. */
+		final float paid, heat;
 		int elapsed;
+		/** Its key is up again, though it goes on. */
+		boolean released;
 
-		Active(ChanneledAbility ability, AbilityContext ctx) {
+		Active(ChanneledAbility ability, AbilityContext ctx, float paid, float heat) {
 			this.ability = ability;
 			this.slot = ctx.slot();
 			this.source = ctx.source();
 			this.tier = ctx.tier();
+			this.paid = paid;
+			this.heat = heat;
 		}
 	}
 
@@ -39,9 +45,9 @@ public final class ChannelTracker {
 		return spent.getOrDefault(caster.key(), Set.of()).contains(slot);
 	}
 
-	void begin(ChanneledAbility ability, AbilityContext ctx) {
+	void begin(ChanneledAbility ability, AbilityContext ctx, float paid, float heat) {
 		// Practice: one starts part of the way into the preparation. Everything else keeps counting from the same clock.
-		Active a = new Active(ability, ctx);
+		Active a = new Active(ability, ctx, paid, heat);
 		a.elapsed = Math.round(ability.chargeTicks() * ctx.caster().chargeSkipped(ability));
 		active.put(ctx.caster().key(), a);
 		ctx.caster().channelChanged(ability.id(), a.elapsed);
@@ -63,7 +69,10 @@ public final class ChannelTracker {
 	/** The key that started the channel was released. */
 	public void release(AbilityCaster caster, ActionSlot slot) {
 		Active a = active.get(caster.key());
-		if (a != null && a.slot == slot) end(caster);
+		if (a != null && a.slot == slot) {
+			a.released = true;
+			if (a.ability.untilReleased()) end(caster);
+		}
 		Set<ActionSlot> down = spent.get(caster.key());
 		if (down != null && down.remove(slot) && down.isEmpty()) spent.remove(caster.key());
 	}
@@ -76,10 +85,18 @@ public final class ChannelTracker {
 	public void end(AbilityCaster caster) {
 		Active a = active.remove(caster.key());
 		if (a == null) return;
-		spent.computeIfAbsent(caster.key(), key -> EnumSet.noneOf(ActionSlot.class)).add(a.slot);
-		a.ability.channelEnd(context(caster, a), a.elapsed);
-		int cooldown = caster.adjustCost(a.ability, a.ability.cost()).cooldownTicks();
-		caster.setCooldowns(caster.cooldowns().start(a.ability.id().toString(), caster.gameTime(), cooldown));
+		if (!a.released || a.ability.untilReleased()) spent.computeIfAbsent(caster.key(), key -> EnumSet.noneOf(ActionSlot.class)).add(a.slot);
+		AbilityContext ctx = context(caster, a);
+		String id = a.ability.id().toString();
+		boolean wasted = a.ability.wasted(ctx, a.elapsed);
+		a.ability.channelEnd(ctx, a.elapsed);
+		if (wasted) {
+			ResourcePool pool = caster.resources().add(ResourceType.OVERHEAT, -a.heat);
+			caster.setResources(a.ability.cost().resource() == null ? pool : pool.add(a.ability.cost().resource(), a.paid));
+			caster.setCooldowns(caster.cooldowns().cancel(id));
+		} else {
+			caster.setCooldowns(caster.cooldowns().start(id, caster.gameTime(), caster.adjustCost(a.ability, a.ability.cost()).cooldownTicks()));
+		}
 		caster.channelChanged(null, 0);
 	}
 

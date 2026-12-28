@@ -52,6 +52,11 @@ public abstract class PlayerAbility implements Ability {
 		return 0;
 	}
 
+	/** What the others have to know of how this player does it, since they are not told what one has learnt. 0: like everybody. */
+	protected int form(Player player) {
+		return 0;
+	}
+
 	@Override
 	public final boolean checkPrerequisites(AbilityContext ctx) {
 		return ctx.caster().handle(Player.class).map(p -> p.isAlive() && canUse(p)).orElse(false);

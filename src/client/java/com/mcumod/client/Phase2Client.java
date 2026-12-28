@@ -80,6 +80,7 @@ final class Phase2Client {
 		MysticFx.register();
 		Phase2Fx.register();
 		SuitFx.register();
+		com.mcumod.client.fx.ArtilleryFx.register();
 		PortalView.register();
 		LivePortals.register();
 		ForeignWorlds.register();

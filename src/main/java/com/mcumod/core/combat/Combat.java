@@ -58,6 +58,12 @@ public final class Combat {
 		return EnergyDomes.clip(from.level(), eye, hit.getType() == HitResult.Type.MISS ? end : hit.getLocation());
 	}
 
+	/** The same for what goes through walls: only a dome of energy stops it. */
+	public static Vec3 lookThrough(LivingEntity from, double range) {
+		Vec3 eye = from.getEyePosition();
+		return EnergyDomes.clip(from.level(), eye, eye.add(from.getLookAngle().scale(range)));
+	}
+
 	/** Everyone touched by a beam from the attacker's eyes to {@code end}, nearest first. */
 	public static List<LivingEntity> alongBeam(LivingEntity attacker, Vec3 end, double width) {
 		Vec3 eye = attacker.getEyePosition();

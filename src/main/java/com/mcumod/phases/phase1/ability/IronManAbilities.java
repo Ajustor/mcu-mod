@@ -63,6 +63,7 @@ public final class IronManAbilities {
 		registry.register(new Missiles());
 		registry.register(new Unibeam());
 		SuitWeapons.register(registry);
+		Artillery.register(registry);
 	}
 
 	private static AbilityCost arc(float energy, float heat, int cooldown) {
@@ -198,11 +199,17 @@ public final class IronManAbilities {
 			return suitOffers(player, UNIBEAM);
 		}
 
+		/** 1: through walls. */
+		@Override
+		protected int form(Player player) {
+			return HeroPowers.rank(player, Artillery.PIERCING) > 0 ? 1 : 0;
+		}
+
 		@Override
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			if (tick % 4 != 1) return true;
-			for (LivingEntity e : Combat.alongBeam(player, Combat.lookEnd(player, UNIBEAM_RANGE), 0.5)) {
-				Combat.burn(e, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 4f));
+			for (LivingEntity e : Combat.alongBeam(player, Artillery.beamEnd(player), 0.5)) {
+				Combat.burn(e, level, player.damageSources().playerAttack(player), Artillery.beamDamage(player, e, 4f));
 				Combat.knock(e, player.getLookAngle(), 0.15, 0.02);
 			}
 			return true;

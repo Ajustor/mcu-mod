@@ -21,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BeamRenderer {
 
 	private static final RenderType GLOW = RenderTypes.eyes(McuMod.id("textures/entity/beam.png"));
+	/** Not light but paint: read as well against the sky. */
+	private static final RenderType PAINT = RenderTypes.debugQuads();
 	private static final List<Beam> BEAMS = new ArrayList<>();
 
 	private record Beam(Vec3 from, Vec3 to, int rgb, float width, long start, int life) {
@@ -79,6 +81,8 @@ public final class BeamRenderer {
 			});
 			ThrusterFx.draw(mc.level, BodyAnim.framePartial(), pen);
 			WebFx.draw(mc.level, partial, pen);
+			ArtilleryFx.draw(mc.level, partial, (from, to, rgb, width) -> context.submitNodeCollector().submitCustomGeometry(pose, PAINT, (p, vc) ->
+					ribbon(p, vc, from.subtract(camera), to.subtract(camera), width, argb(rgb, 1f))));
 			for (Iterator<Beam> it = BEAMS.iterator(); it.hasNext(); ) {
 				Beam beam = it.next();
 				float age = (now - beam.start) / beam.life;

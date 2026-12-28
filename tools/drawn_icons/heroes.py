@@ -616,6 +616,7 @@ def draw():
     d.oval(16, 6, 2.4, 1.6, light, flat=True)
     branches_of_the_sky(new)
     branches_of_the_runes(new)
+    branches_of_the_reactor(new)
     return {name: d.image() for name, d in out.items()}
 
 
@@ -716,6 +717,56 @@ def branches_of_the_runes(new):
     for a, b, c, col in (((3, 4), (14, 2), (8, 15), "#C9BFFF"), ((29, 4), (18, 2), (24, 15), violet), ((3, 28), (14, 30), (8, 17), violet), ((29, 28), (18, 30), (24, 17), "#C9BFFF")):
         d.poly([a, b, c], col, round_=1)
     someone(d, 16, 14.6, 1, RED)
+
+
+def branches_of_the_reactor(new):
+    red, gold, arc, pale, hot = "#C42030", "#F0B63C", "#5FD8FF", "#D8F8FF", "#FF7A2A"
+
+    def rocket(d, x, y, s, turn=0):
+        t = math.radians(turn)
+
+        def at(u, v):
+            return x + s * (u * math.cos(t) - v * math.sin(t)), y + s * (u * math.sin(t) + v * math.cos(t))
+        d.poly([at(-2, 5), at(2, 5), at(0, 11)], YELLOW, round_=.7)
+        d.poly([at(-4.4, 5.4), at(-2, 0), at(2, 0), at(4.4, 5.4)], gold, round_=.7)
+        d.poly([at(-2.2, 5), at(-2.2, -4), at(0, -8.4), at(2.2, -4), at(2.2, 5)], red, round_=1)
+    d = new("artillery")
+    d.rays(16, 16, 9, 15, 12, 3, hot)
+    ring(d, 16, 16, 9.4, gold, 3)
+    d.oval(16, 16, 6, 6, arc)
+    d.oval(16, 16, 2.8, 2.8, WHITE, outline=0, flat=True)
+    d = new("barrage")
+    for x, y, turn in ((7, 18, -20), (25, 18, 20), (16, 13, 0)):
+        rocket(d, x, y, 1.12, turn)
+    d = new("fast_cooling")
+    for i in range(3):
+        a = math.radians(60 * i + 30)
+        ux, uy = math.cos(a), math.sin(a)
+        d.path([(16 - 13 * ux, 16 - 13 * uy), (16 + 13 * ux, 16 + 13 * uy)], 2.4, pale, round_=.7)
+        for m in (-1, 1):
+            for n in (-1, 1):
+                b = a + n * .75
+                x, y = 16 + m * 8 * ux, 16 + m * 8 * uy
+                d.path([(x, y), (x + m * 4.4 * math.cos(b), y + m * 4.4 * math.sin(b))], 2, arc, round_=.6)
+    d.oval(16, 16, 4.4, 4.4, arc)
+    d.oval(16, 16, 2, 2, WHITE, outline=0, flat=True)
+    d = new("piercing_unibeam")
+    for y, xs in ((2, (12, 18)), (9, (13, 19)), (20, (13, 19)), (27, (12, 18))):
+        d.poly([(xs[0] - 1, y), (xs[1] + 3, y), (xs[1] + 3, y + 5), (xs[0] - 1, y + 5)], ROCK, round_=.9)
+    d.path([(5, 16.5), (24, 16.5)], 5.4, arc, round_=1.2)
+    d.poly([(23, 9.6), (31, 16.5), (23, 23.4)], arc, round_=1)
+    d.path([(5, 16.5), (25, 16.5)], 2, WHITE, flat=True, outline=0)
+    d.oval(5.4, 16.5, 4.4, 4.4, gold)
+    d.oval(5.4, 16.5, 2.2, 2.2, WHITE, outline=0, flat=True)
+    d = new("full_salvo")
+    d.rays(16, 18, 5, 15, 9, 2.4, arc, 180, 180)
+    for m in (-1, 1):
+        rocket(d, 16 + m * 10, 11, .86, m * 28)
+        d.path([(16 + m * 4, 24), (16 + m * 13, 26)], 3.4, red, round_=1)
+        d.oval(16 + m * 13, 26, 3, 3, pale)
+    d.poly([(9, 15), (23, 15), (21.6, 26), (16, 31), (10.4, 26)], red, round_=1.8)
+    d.oval(16, 20, 4, 4, arc)
+    d.oval(16, 20, 1.9, 1.9, WHITE, outline=0, flat=True)
 
 
 def things():

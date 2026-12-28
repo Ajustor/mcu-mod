@@ -170,6 +170,34 @@ class HeroProgressTest {
 	}
 
 	@Test
+	void eachPathHasItsOwnLastLevel() {
+		String path = HeroPath.register(new HeroPath("test_long", 0, 35)).id();
+		HeroProgress all = HeroProgress.NEW.addXp(path, Integer.MAX_VALUE).addXp(PATH, Integer.MAX_VALUE);
+		assertEquals(35, all.level(path));
+		assertEquals(HeroProgress.xpForLevel(35), all.xp(path));
+		assertEquals(35, all.points(path));
+		assertEquals(1f, all.levelProgress(path));
+		assertEquals(30, all.level(PATH));
+		assertEquals(HeroProgress.xpForLevel(30), all.xp(PATH));
+		HeroProgress old = HeroProgress.NEW.addXp(path, HeroProgress.xpForLevel(30));
+		assertEquals(30, old.level(path));
+		assertEquals(31, old.addXp(path, HeroProgress.xpForLevel(31) - HeroProgress.xpForLevel(30)).level(path), "a save of level 30 goes on");
+	}
+
+	@Test
+	void aBranchAndItsSummitTakeSeventeenPoints() {
+		String path = "test_summit";
+		SkillTree.branch(path, "test_way", 3, AbilityId.parse("mcu:test_first"), SkillNode.passive("test_training", path, 2, 3, 14, 3, Passive.SPECIAL, 1f, "test_first"), "test_last");
+		SkillTree.summit(AbilityId.parse("mcu:test_crown"), "test_last");
+		assertEquals(17, SkillTree.ofPath(path).stream().mapToInt(n -> n.cost() * n.maxRank()).sum());
+		SkillNode crown = SkillTree.get("test_crown");
+		assertEquals(4, crown.column());
+		assertEquals(3, crown.row());
+		assertEquals("test_way", crown.branch());
+		assertEquals(30, crown.requiredLevel());
+	}
+
+	@Test
 	void aSaveOfTheOldCapKeepsItsLevelAndGoesOn() {
 		HeroProgress old = atLevel(20);
 		assertEquals(20, old.level(PATH));

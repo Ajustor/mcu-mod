@@ -41,6 +41,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
                                        "asgard_warrior", "hammer_whirl", "warrior_vigour", "cutting_return")},
           **{name: "mystic" for name in ("kamar_taj_master", "mirror_images", "flowing_gestures", "strike_behind",
                                          "sanctum_guardian", "return_portal", "steady_runes", "mirror_prison")},
+          **{name: "iron" for name in ("artillery", "barrage", "fast_cooling", "piercing_unibeam", "full_salvo")},
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
           "hammer_flight": "thor", "mjolnir_throw": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",

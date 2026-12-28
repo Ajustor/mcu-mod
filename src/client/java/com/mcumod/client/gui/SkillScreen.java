@@ -549,7 +549,7 @@ public class SkillScreen extends Screen {
 			}
 			lacks.add(Component.translatable("screen.mcu.cost", node.cost(), progress.nextRankLevel(node)));
 		}
-		if (node.branch() != null && progress.branch(path) == null) lacks.addFirst(Component.translatable("screen.mcu.branch_choice", otherWay(node)));
+		if (node.branch() != null && progress.branch(path) == null && !otherWay(node).getString().isEmpty()) lacks.addFirst(Component.translatable("screen.mcu.branch_choice", otherWay(node)));
 		int bottom = learnY() - 4;
 		int foot = buyable ? learnY() : slotY() - 12;
 		boolean had = rank > 0 && node.ability() != null;

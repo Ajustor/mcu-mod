@@ -1,0 +1,80 @@
+package com.mcumod.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.phys.Vec3;
+
+/** Looks at the player from anywhere, as somebody else would: the player still aims where they look. */
+final class FixedCamera extends Camera {
+
+	private static Camera own;
+
+	private final Vec3 at;
+	private final float yaw, pitch;
+
+	private FixedCamera(Vec3 at, float yaw, float pitch) {
+		this.at = at;
+		this.yaw = yaw;
+		this.pitch = pitch;
+	}
+
+	/** Until {@link #leave}, without the panels. */
+	static void place(ClientGameTestContext ctx, Vec3 at, Vec3 towards, int fov) {
+		Vec3 way = towards.subtract(at);
+		float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z)), pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+		ctx.runOnClient(mc -> {
+			if (own == null) own = mc.gameRenderer.mainCamera();
+			FixedCamera camera = new FixedCamera(at, yaw, pitch);
+			camera.setLevel(mc.level);
+			camera.setEntity(mc.player);
+			put(mc, camera);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.options.fov().set(fov);
+			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+		});
+		ctx.waitTicks(10);
+	}
+
+	static void leave(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			put(mc, own);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.options.fov().set(70);
+			if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+		});
+		own = null;
+	}
+
+	private static void put(Minecraft mc, Camera camera) {
+		try {
+			var field = GameRenderer.class.getDeclaredField("mainCamera");
+			field.setAccessible(true);
+			field.set(mc.gameRenderer, camera);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	@Override
+	protected void setPosition(Vec3 position) {
+		super.setPosition(at == null ? position : at);
+	}
+
+	@Override
+	protected void setPosition(double x, double y, double z) {
+		if (at == null) super.setPosition(x, y, z);
+		else super.setPosition(at.x, at.y, at.z);
+	}
+
+	@Override
+	protected void setRotation(float yRot, float xRot) {
+		super.setRotation(yaw, pitch);
+	}
+
+	@Override
+	protected void move(float forwards, float up, float left) {
+	}
+}

@@ -163,6 +163,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if ("branches".equals(System.getenv("MCU_SHOWCASE")) && "iron_left".equals(System.getenv("MCU_PART"))) {
+			BranchScenes.left(ctx);
+			return;
+		}
 		if ("mystic".equals(System.getenv("MCU_SHOWCASE"))) {
 			int ground;
 			int failures;

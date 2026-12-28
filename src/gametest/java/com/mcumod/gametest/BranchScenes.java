@@ -2,17 +2,27 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.energy.EnergyDome;
+import com.mcumod.core.energy.EnergyDomes;
+import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase2.ability.MysticTactics;
@@ -25,7 +35,9 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +45,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -40,8 +53,12 @@ import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
-/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor or mystic alone. */
+/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor, mystic or iron alone; iron_left closes the game in the middle of a power. */
 class BranchScenes extends HeroScenes {
 
 	BranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -59,6 +76,7 @@ class BranchScenes extends HeroScenes {
 		if (part.isEmpty() || part.equals("agent")) agent();
 		if (part.isEmpty() || part.equals("thor")) thor();
 		if (part.isEmpty() || part.equals("mystic")) mystic();
+		if (part.isEmpty() || part.equals("iron")) iron();
 		clear();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -729,6 +747,495 @@ class BranchScenes extends HeroScenes {
 
 	private int turrets() {
 		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.SHIELD_TURRET, e -> true).size());
+	}
+
+	// ------------------------------------------------------------------------------------------------ Iron Man, artillery
+
+	private void iron() {
+		command("gamemode survival @a");
+		command("time set noon");
+		page("iron_man", "80_iron_tree");
+		check("the last level of Iron Man is 35, that of the others 30", HeroProgress.maxLevel("iron_man") == 35 && HeroProgress.maxLevel("thor") == 30);
+		int points = SkillTree.ofPath("iron_man").stream().filter(n -> n.branch() == null || n.branch().equals(Artillery.GUNNER)).mapToInt(n -> n.cost() * n.maxRank()).sum();
+		check("the trunk and artillery take every point (" + points + ")", points == 35);
+		oneWay();
+		if (GIF) {
+			films();
+			return;
+		}
+		heat();
+		barrage();
+		piercing();
+		salvo();
+	}
+
+	private static final boolean GIF = "1".equals(System.getenv("MCU_GIF"));
+
+	/** The choice, when there is only one way to choose; then the whole tree. */
+	private void oneWay() {
+		ctx.getInput().resizeWindow(1920, 1080);
+		language("fr_fr");
+		open("iron_man");
+		click(s -> s.centre(Artillery.GUNNER), InputConstants.MOUSE_BUTTON_LEFT);
+		shot("80_only_way");
+		learn();
+		check("artillery is learnt on the screen", rank(Artillery.GUNNER) == 1 && test(p -> Artillery.GUNNER.equals(HeroPowers.progress(p).branch("iron_man"))));
+		ctx.waitTicks(3);
+		click(SkillScreen::centreOfRespec, InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		check("and given back", rank(Artillery.GUNNER) == 0 && test(p -> HeroPowers.progress(p).branch("iron_man") == null && HeroPowers.progress(p).points("iron_man") == 14));
+		become("iron_man", Artillery.GUNNER);
+		check("everything is learnt at level 35, and nothing left", rank("full_salvo") == 1 && rank(Artillery.COOLING) == 3 && test(p -> HeroPowers.progress(p).level("iron_man") == 35 && HeroPowers.progress(p).points("iron_man") == 0));
+		open("iron_man");
+		click(s -> s.centre("full_salvo"), InputConstants.MOUSE_BUTTON_LEFT);
+		shot("80_fifth_column");
+		ctx.getInput().resizeWindow(640, 480);
+		ctx.waitTicks(4);
+		open("iron_man");
+		click(s -> s.centre("full_salvo"), InputConstants.MOUSE_BUTTON_LEFT);
+		shot("80_fifth_column_small");
+		ctx.setScreen(() -> null);
+		ctx.getInput().resizeWindow(854, 480);
+		language("en_us");
+	}
+
+	private void wear(SuitDefinition suit) {
+		server(p -> {
+			dress(p, suit);
+			p.setHealth(p.getMaxHealth());
+		});
+		rest();
+		ctx.waitTicks(20);
+	}
+
+	/** Cold, full and ready. */
+	private void rest() {
+		refill();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
+		ctx.waitTicks(2);
+	}
+
+	private void heat(float heat) {
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.OVERHEAT, heat)));
+	}
+
+	private float of(ResourceType type) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(type));
+	}
+
+	private int cooldown(AbilityId ability) {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return (int) p.getAttachedOrCreate(McuAttachments.COOLDOWNS).remaining(ability.toString(), p.level().getGameTime());
+		});
+	}
+
+	private boolean channels(AbilityId ability) {
+		return test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(ability.toString()));
+	}
+
+	private int locks() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrElse(McuAttachments.LOCKED_ON, List.of()).size());
+	}
+
+	private int missiles() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.MICRO_MISSILE, e -> true).size());
+	}
+
+	private int hurt(float health) {
+		return sp.getServer().computeOnServer(s -> (int) husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(e -> e.getHealth() < health).count());
+	}
+
+	private void combo(int key) {
+		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(2);
+	}
+
+	private void combined(int key) {
+		ctx.getInput().releaseKey(key);
+		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		ctx.waitTicks(1);
+	}
+
+	private float shotAt(float heat) {
+		husk(-6, 500);
+		rest();
+		heat(heat);
+		tap(InputConstants.KEY_R, 5);
+		return 500 - zombies();
+	}
+
+	private int timeToCool() {
+		heat(100);
+		long start = sp.getServer().computeOnServer(s -> s.overworld().getGameTime());
+		for (int i = 0; i < 80 && of(ResourceType.OVERHEAT) > 0; i++) ctx.waitTicks(5);
+		return sp.getServer().computeOnServer(s -> (int) (s.overworld().getGameTime() - start));
+	}
+
+	/** So many ranks of the first two skills of the way, and all of the trunk. */
+	private void trained(int cooling) {
+		become("iron_man", Artillery.GUNNER);
+		server(p -> {
+			HeroProgress progress = HeroPowers.progress(p).respec("iron_man").buy(SkillTree.get(Artillery.GUNNER));
+			for (String skill : new String[]{"repulsor_power", "micro_missiles", "unibeam"}) progress = progress.buy(SkillTree.get(skill));
+			if (cooling < 0) progress = progress.respec("iron_man");
+			else if (cooling > 0) {
+				progress = progress.buy(SkillTree.get("barrage"));
+				for (int i = 0; i < cooling; i++) progress = progress.buy(SkillTree.get(Artillery.COOLING));
+			}
+			p.setAttached(McuAttachments.HERO_PROGRESS, progress);
+		});
+		wear(Phase1Suits.MARK_VII);
+	}
+
+	private void heat() {
+		wear(Phase1Suits.MARK_VII);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		float cold = shotAt(50), hot = shotAt(70);
+		check("a repulsor at 70 heat hits 20% harder than at 50 (" + cold + ", " + hot + ")", cold > 0 && Math.abs(hot / cold - 1.2f) < 0.01f);
+		trained(-1);
+		int plain = timeToCool();
+		trained(0);
+		int gunner = timeToCool();
+		trained(3);
+		int fast = timeToCool();
+		check("from 100 to 0: " + plain + " ticks without the way, " + gunner + " with it, " + fast + " trained", Math.abs(plain - 250) <= 15 && Math.abs(gunner - 304) <= 15 && Math.abs(fast - 245) <= 15);
+		become("iron_man", Artillery.GUNNER);
+		wear(Phase1Suits.MARK_VII);
+	}
+
+	private void barrage() {
+		view(CameraType.FIRST_PERSON, 180, 2);
+		husk(-10, 500);
+		rest();
+		float energy = of(ResourceType.ARC_ENERGY);
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(15);
+		check("one target is locked once", channels(Artillery.BARRAGE) && locks() == 1);
+		check("nothing leaves meanwhile", missiles() == 0 && zombies() == 500);
+		shot("81_locked");
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(3);
+		check("twelve missiles leave (" + missiles() + ")", missiles() == 12);
+		check("for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy, " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.BARRAGE) + " ticks", energy > of(ResourceType.ARC_ENERGY) && of(ResourceType.OVERHEAT) > 10 && cooldown(Artillery.BARRAGE) > 180);
+		ctx.waitTicks(50);
+		check("all of them for that one (" + (500 - zombies()) + ")", 500 - zombies() > 60 && locks() == 0);
+
+		clear();
+		for (int i = 0; i < 8; i++) summonHusk(55 + i * 1.6, -9 - i % 3 * 2, 100);
+		command("summon minecraft:wolf 60.5 " + y + " -5.5 {NoAI:1b}");
+		server(p -> wolves(p).forEach(w -> w.tame(p)));
+		rest();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(36);
+		check("six at most (" + locks() + ")", locks() == 6);
+		check("not one's own wolf", test(p -> p.getAttachedOrElse(McuAttachments.LOCKED_ON, List.<Integer>of()).stream().noneMatch(id -> p.level().getEntity(id) instanceof Wolf)));
+		shot("81_six_locked");
+		view3();
+		shot("81_six_locked_behind");
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(6);
+		shot("81_volley");
+		ctx.waitTicks(50);
+		check("six of them are hit (" + hurt(100) + ")", hurt(100) >= 6);
+		command("kill @e[type=minecraft:wolf]");
+
+		view(CameraType.FIRST_PERSON, 180, 2);
+		husk(-10, 500);
+		rest();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(75);
+		check("it leaves by itself after three seconds", !channelling());
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(30);
+		check("and hits", zombies() < 500);
+
+		clear();
+		rest();
+		energy = of(ResourceType.ARC_ENERGY);
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(12);
+		check("without a target it aims", channels(Artillery.BARRAGE) && of(ResourceType.ARC_ENERGY) < energy);
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(3);
+		check("and gives all of it back", missiles() == 0 && of(ResourceType.ARC_ENERGY) >= energy - 0.5f && of(ResourceType.OVERHEAT) == 0 && cooldown(Artillery.BARRAGE) == 0);
+
+		husk(-10, 500);
+		rest();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(12);
+		check("locked", locks() == 1);
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0)));
+		ctx.waitTicks(3);
+		check("out of energy, nothing leaves", !channelling() && missiles() == 0 && locks() == 0);
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+
+		// Elsewhere the key has something else to do
+		wear(Phase1Suits.MARK_X);
+		combo(InputConstants.KEY_J);
+		ctx.waitTicks(8);
+		check("crouching on a suit that has its own J", channels(Artillery.BARRAGE) && locks() == 1);
+		combined(InputConstants.KEY_J);
+		ctx.waitTicks(40);
+		wear(Phase1Suits.MARK_VII);
+
+		husk(-10, 500);
+		rest();
+		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.waitTicks(12);
+		check("locked again", locks() == 1);
+		die();
+		check("dead with the key down, nothing leaves", missiles() == 0 && !channelling());
+		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		live();
+		check("nor after", missiles() == 0 && zombies() == 500);
+	}
+
+	private void view3() {
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		ctx.waitTicks(2);
+	}
+
+	private void die() {
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1_000_000));
+		ctx.waitTicks(6);
+	}
+
+	private void live() {
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(20);
+		view(CameraType.FIRST_PERSON, 180, 2);
+	}
+
+	/** A wall two blocks thick, somebody behind it. */
+	private void wall() {
+		command("fill 57 " + y + " -5 64 " + (y + 4) + " -4 minecraft:stone_bricks");
+	}
+
+	private boolean wallStands() {
+		return test(p -> BlockPos.betweenClosedStream(57, y, -5, 64, y + 4, -4).allMatch(pos -> p.level().getBlockState(pos).is(Blocks.STONE_BRICKS)));
+	}
+
+	private float unibeam() {
+		husk(-9, 500);
+		rest();
+		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.waitTicks(45);
+		return 500 - zombies();
+	}
+
+	private void piercing() {
+		wall();
+		trained(0);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		float plain = unibeam();
+		check("the unibeam of everybody stops at the wall", plain == 0 && test(p -> !Artillery.pierces(p)));
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		become("iron_man", Artillery.GUNNER);
+		wear(Phase1Suits.MARK_VII);
+		float through = unibeam();
+		check("the piercing one hurts behind it (" + through + ")", through > 10);
+		check("and the others are told", ctx.computeOnClient(mc -> Artillery.pierces(mc.player)));
+		shot("82_piercing");
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		check("the wall is whole", wallStands());
+
+		BlockPos source = new BlockPos(60, y, -14);
+		server(p -> EnergyDomes.raise(p.level(), EnergyDome.over(source, new Vec3(60.5, y, -13.5), y, 0.5f, 7, 7, EnergyDome.BLUE_VIOLET, new EnergyReserve.Rules(400, 1, 100, 0.5f))));
+		ctx.waitTicks(10);
+		float sheltered = unibeam();
+		shot("82_dome");
+		check("a dome of Wakanda stops it (" + sheltered + ")", sheltered == 0);
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		server(p -> EnergyDomes.remove(p.level(), source));
+		command("fill 57 " + y + " -5 64 " + (y + 4) + " -4 minecraft:air");
+		ctx.waitTicks(5);
+	}
+
+	private void salvo() {
+		clear();
+		for (int i = 0; i < 4; i++) summonHusk(56.5 + i * 2.6, -9 - i % 2 * 2, 1000);
+		command("summon minecraft:wolf 60.5 " + y + " -4.5 {NoAI:1b}");
+		server(p -> wolves(p).forEach(w -> w.tame(p)));
+		view(CameraType.FIRST_PERSON, 180, 2);
+		rest();
+		heat(10);
+		float energy = of(ResourceType.ARC_ENERGY), before = zombies(), wolf = wolf();
+		combo(InputConstants.KEY_Z);
+		combined(InputConstants.KEY_Z);
+		check("one press is enough", channels(Artillery.SALVO));
+		ctx.waitTicks(8);
+		shot("83_gathers");
+		check("nothing leaves while it gathers", zombies() == before && missiles() == 0);
+		ctx.waitTicks(25);
+		shot("83_fires_first_person");
+		float after = zombies();
+		check("then it fires (" + (before - after) + "), " + missiles() + " missiles in the air", after < before);
+		check("without heating (" + of(ResourceType.OVERHEAT) + ")", of(ResourceType.OVERHEAT) <= 10);
+		tap(InputConstants.KEY_G, 2);
+		check("nothing else can be cast", channels(Artillery.SALVO) && cooldown(IronManAbilities.MISSILES) == 0);
+		double z = playerZ();
+		ctx.getInput().holdKey(InputConstants.KEY_S);
+		ctx.waitTicks(10);
+		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		check("one still walks", playerZ() - z > 1);
+		view3();
+		shot("83_fires_behind");
+		int left = 0;
+		while (channelling() && left < 160) {
+			ctx.waitTicks(5);
+			left += 5;
+		}
+		ctx.waitTicks(4);
+		shot("83_vents");
+		check("all four are hit (" + (before - zombies()) + ")", hurt(1000) == 4);
+		check("not one's own wolf", wolf() == wolf);
+		check("then it overheats (" + of(ResourceType.OVERHEAT) + ")", of(ResourceType.OVERHEAT) > 95);
+		check("and rests (" + cooldown(Artillery.SALVO) + " ticks, for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy)", cooldown(Artillery.SALVO) > 1500);
+		check("no block was hurt", test(p -> p.level().getBlockState(new BlockPos(60, y - 1, -9)).isSolid()));
+
+		start();
+		int now = zombiesAfter(0);
+		server(p -> p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY));
+		ctx.waitTicks(4);
+		check("it ends as the chest comes off", !channelling() && of(ResourceType.OVERHEAT) > 95 && cooldown(Artillery.SALVO) > 1500);
+		ctx.waitTicks(30);
+		now = zombiesAfter(0);
+		check("and nothing fires any more", zombiesAfter(20) == now);
+		wear(Phase1Suits.MARK_VII);
+
+		start();
+		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 2");
+		ctx.waitTicks(20);
+		sp.getConnection().waitForChunksRender();
+		check("it ends in another dimension (" + channelling() + ", " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.SALVO) + " ticks)", test(p -> p.level().dimension() == Level.NETHER) && !channelling() && of(ResourceType.OVERHEAT) > 60 && cooldown(Artillery.SALVO) > 1500);
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 2");
+		ctx.waitTicks(20);
+		sp.getConnection().waitForChunksRender();
+
+		start();
+		die();
+		check("it ends in death", !channelling());
+		live();
+		check("nor cold (" + of(ResourceType.OVERHEAT) + " heat)", of(ResourceType.OVERHEAT) > 60);
+		check("which does not make it ready again (" + cooldown(Artillery.SALVO) + ")", cooldown(Artillery.SALVO) > 1500);
+		server(p -> p.getInventory().clearContent());
+
+		// One that only has gauntlets
+		wear(Phase1Suits.MARK_III);
+		start();
+		check("a suit without missiles fires what it has", missiles() == 0);
+		server(p -> p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY));
+		command("kill @e[type=minecraft:wolf]");
+	}
+
+	/** The game closed in the middle of it; then the same world again. */
+	static void left(ClientGameTestContext ctx) {
+		int ground, failures;
+		TestWorldSave save;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
+			BranchScenes scenes = new BranchScenes(ctx, sp, ground);
+			scenes.command("gamerule spawn_mobs false");
+			scenes.command("gamemode survival @a");
+			scenes.become("iron_man", Artillery.GUNNER);
+			scenes.wear(Phase1Suits.MARK_VII);
+			scenes.start();
+			failures = scenes.failures;
+			save = sp.getWorldSave();
+		}
+		try (TestSingleplayerContext sp = save.open()) {
+			sp.getConnection().waitForChunksRender();
+			BranchScenes scenes = new BranchScenes(ctx, sp, ground);
+			scenes.failures = failures;
+			scenes.check("back in the game, nothing fires", !scenes.channelling() && scenes.locks() == 0);
+			scenes.check("hot (" + scenes.of(ResourceType.OVERHEAT) + ") and not ready (" + scenes.cooldown(Artillery.SALVO) + ")", scenes.of(ResourceType.OVERHEAT) > 60 && scenes.cooldown(Artillery.SALVO) > 1500);
+			scenes.check("still a gunner of level 35", scenes.test(p -> Artillery.GUNNER.equals(HeroPowers.progress(p).branch("iron_man")) && HeroPowers.progress(p).level("iron_man") == 35));
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		}
+	}
+
+	private int zombiesAfter(int ticks) {
+		if (ticks > 0) ctx.waitTicks(ticks);
+		return Math.round(zombies());
+	}
+
+	/** Every weapon, for a second and a half. */
+	private void start() {
+		if (zombies() == 0) for (int i = 0; i < 3; i++) summonHusk(58 + i * 2.6, -9, 1000);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		rest();
+		combo(InputConstants.KEY_Z);
+		combined(InputConstants.KEY_Z);
+		ctx.waitTicks(30);
+		check("it fires", channels(Artillery.SALVO));
+	}
+
+	// ---- films
+
+	private void films() {
+		String only = System.getenv().getOrDefault("MCU_FILM", "");
+		ctx.getInput().resizeWindow(1280, 720);
+		command("time set 12800");
+		command("kill @e[type=minecraft:item]");
+		command("gamerule advance_time false");
+		wear(Phase1Suits.MARK_VII);
+		if (only.isEmpty() || only.contains("barrage")) {
+			clear();
+			for (int i = 0; i < 6; i++) summonHusk(57.4 + i * 1.6, -7.5 - (i % 2) * 2.4, 14);
+			view(CameraType.FIRST_PERSON, 180, 2);
+			rest();
+			FixedCamera.place(ctx, new Vec3(56.6, y + 3.1, 3.0), new Vec3(61.0, y + 1.0, -4.5), 70);
+			Film film = Film.start(ctx, "barrage").roll(6);
+			ctx.getInput().holdKey(InputConstants.KEY_J);
+			film.roll(38);
+			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			film.roll(46).stop();
+			FixedCamera.leave(ctx);
+			ctx.waitTicks(20);
+		}
+		if (only.isEmpty() || only.contains("unibeam")) {
+			clear();
+			command("kill @e[type=minecraft:item]");
+			wall();
+			for (int i = 0; i < 2; i++) summonHusk(60.5, -8.5 - i * 2.5, 34);
+			view(CameraType.FIRST_PERSON, 180, 3);
+			rest();
+			FixedCamera.place(ctx, new Vec3(68.3, y + 3.6, -3.4), new Vec3(60.5, y + 1.3, -4.6), 66);
+			Film film = Film.start(ctx, "unibeam").roll(6);
+			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			film.roll(74);
+			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+			film.roll(16).stop();
+			check("the wall of the film is whole", wallStands());
+			FixedCamera.leave(ctx);
+			command("fill 57 " + y + " -5 64 " + (y + 4) + " -4 minecraft:air");
+			command("fill 57 " + (y - 1) + " -5 64 " + (y - 1) + " -4 minecraft:grass_block");
+		}
+		if (only.isEmpty() || only.contains("salvo")) {
+			salvoFilm("salvo", false);
+			salvoFilm("salvo_yeux", true);
+		}
+	}
+
+	private void salvoFilm(String name, boolean own) {
+		clear();
+		command("kill @e[type=minecraft:item]");
+		ctx.waitTicks(60);
+		for (int i = 0; i < 6; i++) summonHusk(54.5 + i * 2.4, -8.5 - (i % 2) * 2.5, i % 2 == 0 ? 90 : 170);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		rest();
+		if (!own) FixedCamera.place(ctx, new Vec3(64.6, y + 2.2, 1.6), new Vec3(60.2, y + 1.15, -2.6), 72);
+		Film film = Film.start(ctx, name).roll(4);
+		combo(InputConstants.KEY_Z);
+		combined(InputConstants.KEY_Z);
+		film.roll(own ? 170 : 180).stop();
+		if (!own) FixedCamera.leave(ctx);
+		ctx.waitTicks(80);
 	}
 
 	// ------------------------------------------------------------------------------------------------ helpers

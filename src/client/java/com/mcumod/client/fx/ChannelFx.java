@@ -8,7 +8,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ChanneledAbility;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
-import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -38,7 +39,8 @@ public final class ChannelFx {
 	private static final Map<String, Effect> EFFECTS = new HashMap<>();
 
 	/** The recorded unibeam swells for that long before it bursts; a new take starts before it dies away. */
-	private static final int UNIBEAM_SWELL = 9, UNIBEAM_LASTS = 24;
+	private static final int UNIBEAM_SWELL = 9;
+	static final int UNIBEAM_LASTS = 24;
 	private static final Map<Player, List<HeldSound>> BEAMS = new HashMap<>();
 
 	private ChannelFx() {
@@ -106,14 +108,38 @@ public final class ChannelFx {
 			if (tick < -UNIBEAM_SWELL && tick % 8 == 0) sound(level, player, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.6f + tick * 0.01f);
 			return;
 		}
-		Vec3 end = Combat.lookEnd(player, IronManAbilities.UNIBEAM_RANGE);
+		Vec3 end = Artillery.beamEnd(player);
 		BeamRenderer.add(chest, end, 0x5FE6FF, 0.42f, 3);
+		if (Artillery.pierces(player)) {
+			pierced(level, player.getEyePosition(), end, tick);
+			return;
+		}
 		level.addParticle(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 0, 0, 0);
 		if (tick % 5 == 1) CastFxHandler.impact(level, end, 0x5FE6FF, 6);
 	}
 
+	/** A beam nothing stops burns wherever it enters a wall and comes out of it, and on the dome that does stop it. */
+	static void pierced(ClientLevel level, Vec3 from, Vec3 end, int tick) {
+		if (tick % 3 != 1) return;
+		Vec3 way = end.subtract(from).normalize();
+		double length = end.distanceTo(from);
+		boolean inside = false;
+		int burns = 0;
+		for (double d = 0.3; d < length && burns < 6; d += 0.2) {
+			Vec3 at = from.add(way.scale(d));
+			BlockPos pos = BlockPos.containing(at);
+			boolean solid = !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+			if (solid != inside) {
+				CastFxHandler.impact(level, at.subtract(way.scale(solid ? 0.25 : -0.1)), 0x5FE6FF, 6);
+				burns++;
+			}
+			inside = solid;
+		}
+		if (length < IronManAbilities.UNIBEAM_RANGE - 0.1) CastFxHandler.impact(level, end, 0x5FE6FF, 8);
+	}
+
 	/** The recorded beam, one take over the end of the other, all of them cut when the channel is. */
-	private static void hum(Player player, boolean again) {
+	static void hum(Player player, boolean again) {
 		List<HeldSound> takes = BEAMS.computeIfAbsent(player, p -> new ArrayList<>());
 		takes.removeIf(take -> !take.isPlaying());
 		if (again && !ForeignWorlds.isActing()) takes.add(HeldSound.play(player, McuSounds.UNIBEAM, 1.2f, 1f, false));

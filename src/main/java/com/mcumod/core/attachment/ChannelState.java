@@ -9,14 +9,16 @@ import net.minecraft.network.codec.StreamCodec;
  *
  * @param ability ability id, "" = none
  * @param start   game time of the start
+ * @param form    how this player does it, see {@code PlayerAbility.form}: their skills are only sent to themselves
  */
-public record ChannelState(String ability, long start) {
+public record ChannelState(String ability, long start, int form) {
 
-	public static final ChannelState NONE = new ChannelState("", 0L);
+	public static final ChannelState NONE = new ChannelState("", 0L, 0);
 
 	public static final StreamCodec<ByteBuf, ChannelState> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.STRING_UTF8, ChannelState::ability,
 			ByteBufCodecs.VAR_LONG, ChannelState::start,
+			ByteBufCodecs.VAR_INT, ChannelState::form,
 			ChannelState::new);
 
 	public boolean isActive() {

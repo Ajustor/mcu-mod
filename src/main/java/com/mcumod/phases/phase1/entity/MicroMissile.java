@@ -27,7 +27,9 @@ public class MicroMissile extends ThrowableItemProjectile {
 	private static final float AGAINST_PLAYERS = 0.25f;
 
 	private UUID target;
-	private float damage = 5f;
+	private float damage = 5f, players = AGAINST_PLAYERS;
+	/** Goes past everybody else. */
+	private boolean sure;
 
 	public MicroMissile(EntityType<? extends MicroMissile> type, Level level) {
 		super(type, level);
@@ -37,6 +39,13 @@ public class MicroMissile extends ThrowableItemProjectile {
 		super(Phase1Entities.MICRO_MISSILE, owner, level, new ItemStack(Items.FIREWORK_ROCKET));
 		this.target = target == null ? null : target.getUUID();
 		this.damage = damage;
+	}
+
+	/** One of a barrage: it hits whom it was locked on, not whoever stands in its way. @param players share of its damage left against a player */
+	public MicroMissile locked(float players) {
+		sure = true;
+		this.players = players;
+		return this;
 	}
 
 	/** Flares: it goes straight on from here. */
@@ -76,6 +85,7 @@ public class MicroMissile extends ThrowableItemProjectile {
 
 	@Override
 	protected boolean canHitEntity(Entity entity) {
+		if (sure && target != null && !entity.getUUID().equals(target) && level() instanceof ServerLevel server && server.getEntity(target) instanceof LivingEntity goal && goal.isAlive()) return false;
 		return super.canHitEntity(entity) && Combat.canHit(getOwner(), entity);
 	}
 
@@ -88,7 +98,7 @@ public class MicroMissile extends ThrowableItemProjectile {
 	private void explode(ServerLevel server) {
 		if (getOwner() instanceof LivingEntity owner) {
 			for (LivingEntity e : Combat.inRadius(owner, position(), BLAST_RADIUS)) {
-				Combat.burn(e, server, damageSources().thrown(this, owner), e instanceof Player ? damage * AGAINST_PLAYERS : damage);
+				Combat.burn(e, server, damageSources().thrown(this, owner), e instanceof Player ? damage * players : damage);
 			}
 		}
 		server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0, 0, 0, 0);

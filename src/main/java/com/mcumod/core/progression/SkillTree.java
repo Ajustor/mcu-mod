@@ -36,6 +36,12 @@ public final class SkillTree {
 		register(new SkillNode(last, path, 3, row, 4, 20, 1, List.of(training.id()), null, SkillNode.Passive.SPECIAL, 1f).in(first));
 	}
 
+	/** What crowns a branch for whoever goes beyond level 30: one more ability, right of its last skill (level 30, 5 points). */
+	public static void summit(AbilityId ability, String last) {
+		SkillNode below = get(last);
+		register(SkillNode.ability(ability, below.path(), below.column() + 1, below.row(), 5, 30, last).in(below.branch()));
+	}
+
 	public static SkillNode get(String id) {
 		return NODES.get(id);
 	}

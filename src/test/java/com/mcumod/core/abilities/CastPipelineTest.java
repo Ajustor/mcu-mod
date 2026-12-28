@@ -141,6 +141,61 @@ class CastPipelineTest {
 		return ticks;
 	}
 
+	private record Held(AbilityId id, boolean untilReleased, boolean wasted) implements ChanneledAbility {
+		@Override public AbilityCost cost() { return new AbilityCost(ResourceType.ARC_ENERGY, 100f, 40f, 300); }
+		@Override public AbilityCost upkeep() { return AbilityCost.free(0); }
+		@Override public int chargeTicks() { return 0; }
+		@Override public int maxTicks() { return 50; }
+		@Override public boolean wasted(AbilityContext ctx, int elapsed) { return wasted; }
+		@Override public boolean channelTick(AbilityContext ctx, int elapsed) { return true; }
+	}
+
+	private CastPipeline with(ChanneledAbility ability) {
+		AbilityRegistry registry = new AbilityRegistry();
+		registry.register(ability);
+		InputRouter router = new InputRouter(registry);
+		router.register(0, (c, slot) -> Optional.of(new AbilityProvider.Grant(ability.id(), AbilitySource.SUIT, 1)));
+		return new CastPipeline(registry, router);
+	}
+
+	@Test
+	void whatCameToNothingIsGivenBack() {
+		AbilityId id = AbilityId.mcu("test_wasted");
+		CastPipeline p = with(new Held(id, true, true));
+		caster.pool = caster.pool.with(ResourceType.ARC_ENERGY, 500f).with(ResourceType.OVERHEAT, 80f);
+		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.SLOT_8));
+		assertEquals(400f, caster.pool.get(ResourceType.ARC_ENERGY));
+		assertEquals(100f, caster.pool.get(ResourceType.OVERHEAT));
+		p.channels().tick(caster);
+		p.channels().release(caster, ActionSlot.SLOT_8);
+		assertEquals(500f, caster.pool.get(ResourceType.ARC_ENERGY));
+		assertEquals(80f, caster.pool.get(ResourceType.OVERHEAT), "only the heat it added");
+		assertTrue(caster.cooldowns.isReady(id.toString(), caster.time));
+	}
+
+	@Test
+	void onePressIsEnoughForWhatGoesOnByItself() {
+		AbilityId id = AbilityId.mcu("test_alone");
+		CastPipeline p = with(new Held(id, false, false));
+		p.castSlot(caster, ActionSlot.ULTIMATE);
+		p.channels().release(caster, ActionSlot.ULTIMATE);
+		assertTrue(p.channels().isChanneling(caster));
+		for (int i = 0; i < 60; i++) p.channels().tick(caster);
+		assertFalse(p.channels().isChanneling(caster));
+		assertEquals(300, caster.cooldowns.remaining(id.toString(), caster.time));
+		caster.time += 300;
+		assertEquals(CastResult.OVERHEATED, castHot(p), "or the next press would be lost");
+		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.ULTIMATE));
+	}
+
+	private CastResult castHot(CastPipeline p) {
+		ResourcePool cool = caster.pool;
+		caster.pool = cool.with(ResourceType.OVERHEAT, ResourceType.OVERHEAT.max());
+		CastResult result = p.castSlot(caster, ActionSlot.ULTIMATE);
+		caster.pool = cool;
+		return result;
+	}
+
 	/** The portal: opens after two ticks of holding, and a press next to it closes it. */
 	@Test
 	void keyStillHeldDoesNotUndoWhatItJustDid() {

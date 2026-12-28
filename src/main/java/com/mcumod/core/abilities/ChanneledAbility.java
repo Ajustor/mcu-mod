@@ -24,6 +24,16 @@ public interface ChanneledAbility extends Ability {
 		return false;
 	}
 
+	/** Lasts as long as the key is held. Otherwise one press is enough: it goes on by itself up to {@link #maxTicks()}. */
+	default boolean untilReleased() {
+		return true;
+	}
+
+	/** Asked as it ends, before {@link #channelEnd}: true if it came to nothing. All it cost at the start is then given back, cooldown included. */
+	default boolean wasted(AbilityContext ctx, int elapsed) {
+		return false;
+	}
+
 	@Override
 	default boolean execute(AbilityContext ctx) {
 		return true;

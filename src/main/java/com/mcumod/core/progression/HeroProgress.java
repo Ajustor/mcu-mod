@@ -21,6 +21,7 @@ import java.util.Set;
  */
 public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known) {
 
+	/** Of a path that says nothing else: see {@link #maxLevel}. */
 	public static final int MAX_LEVEL = 30;
 	public static final HeroProgress NEW = new HeroProgress(Map.of(), Map.of(), List.of());
 
@@ -42,21 +43,27 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		return 20 * level * (level - 1);
 	}
 
+	/** The last level of that path. */
+	public static int maxLevel(String path) {
+		HeroPath known = HeroPath.byId(path);
+		return known == null ? MAX_LEVEL : known.maxLevel();
+	}
+
 	public int xp(String path) {
 		return xp.getOrDefault(path, 0);
 	}
 
 	public int level(String path) {
-		int total = xp(path);
+		int total = xp(path), last = maxLevel(path);
 		int level = 1;
-		while (level < MAX_LEVEL && total >= xpForLevel(level + 1)) level++;
+		while (level < last && total >= xpForLevel(level + 1)) level++;
 		return level;
 	}
 
 	/** 0..1 towards the next level (1 at max level). */
 	public float levelProgress(String path) {
 		int level = level(path);
-		if (level >= MAX_LEVEL) return 1f;
+		if (level >= maxLevel(path)) return 1f;
 		int from = xpForLevel(level);
 		return (xp(path) - from) / (float) (xpForLevel(level + 1) - from);
 	}
@@ -142,7 +149,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 
 	public HeroProgress addXp(String path, int amount) {
 		Map<String, Integer> next = new LinkedHashMap<>(xp);
-		next.put(path, Math.clamp((long) xp(path) + amount, 0, xpForLevel(MAX_LEVEL)));
+		next.put(path, Math.clamp((long) xp(path) + amount, 0, xpForLevel(maxLevel(path))));
 		return new HeroProgress(next, ranks, loadout, known);
 	}
 

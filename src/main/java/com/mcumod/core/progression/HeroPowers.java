@@ -21,8 +21,9 @@ public final class HeroPowers {
 	private HeroPowers() {
 	}
 
+	/** Said twice of a path, both count. */
 	public static void temper(String path, ToDoubleFunction<Player> share) {
-		TEMPERS.put(path, share);
+		TEMPERS.merge(path, share, (one, other) -> player -> one.applyAsDouble(player) * other.applyAsDouble(player));
 	}
 
 	public static HeroProfile profile(Player player) {

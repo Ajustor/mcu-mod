@@ -90,6 +90,7 @@ public final class HoverFlight {
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
+			if (Artillery.isFiring(player)) cooling = 0f; // all of it comes at the end
 			ArcReactor reactor = ArcReactor.of(player);
 			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / ArcReactor.worth(player))
 					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - reactor.cooling) * period);

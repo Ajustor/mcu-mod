@@ -352,6 +352,11 @@ final class McuTranslations {
 		skill("micro_missiles", "Micro-missiles", "Micro-missiles", "Homing salvo", "Salve à tête chercheuse");
 		skill("arc_efficiency", "Arc Efficiency", "Rendement du réacteur", "-10% energy cost per rank", "-10 % de coût en énergie par rang");
 		skill("unibeam", "Unibeam", "Unibeam", "Hold: charges, then fires the chest reactor", "Maintenir : charge puis tire avec le réacteur du torse");
+		skill("artillery", "Artillery", "Artilleur", "Above 60% heat, +20% damage. But heat falls more slowly", "Au-dessus de 60 % de chaleur, +20 % de dégâts. Mais la chaleur redescend moins vite");
+		skill("barrage", "Barrage", "Barrage", "Hold: locks up to six targets. Release: fires everything", "Maintenir : verrouille jusqu'à six cibles. Relâcher : tire tout");
+		skill("fast_cooling", "Fast Cooling", "Refroidissement rapide", "Cools 8% faster per rank", "Refroidit 8 % plus vite par rang");
+		skill("piercing_unibeam", "Piercing Unibeam", "Unibeam perforant", "The unibeam goes through everything, walls too, breaking nothing", "L'unibeam traverse tout, murs compris, sans rien casser");
+		skill("full_salvo", "Weapons Free", "Feu à volonté", "For six seconds every weapon of the suit fires by itself, without heating. Then it overheats", "Pendant six secondes, toutes les armes de l'armure tirent seules, sans chauffer. Puis elle surchauffe");
 		skill("combat_systems", "Combat Systems", "Systèmes de combat", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
 
 		skill("shield_throw_basic", "Shield Throw", "Lancer de bouclier", "Throws the shield; it comes back", "Lance le bouclier, qui revient");
