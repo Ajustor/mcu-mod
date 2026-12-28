@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 27 décembre 2026, après la version **1.9.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 28 décembre 2026, après la version **1.9.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -34,7 +34,7 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| War Machine et Faucon | **prochaine étape** (1.10) |
+| War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | **prochaine étape** (1.10), rien de codé |
 
 ## 2. Prochaines étapes
 
@@ -70,9 +70,33 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Armures** : `tools/gen_suit_models.py` peint à 2 pixels par unité, `tools/suit_finish.py` double la résolution et ajoute biseaux et reflets. Un peintre marqué `@fine` dessine directement à 4 pixels par unité (masques, toiles, étoile). Les icônes d'armures en découlent.
 - **Icônes de capacités et objets** : planches dessinées par IA dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
-- **Dépôt** public, un seul auteur : Ajustor. Commits, poussées et versions seulement sur demande.
+- **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
+- **Publier** : l'auteur autorise d'avance commit, poussée, étiquette et release à la fin de chaque étape de la feuille de route, une fois ses tests passés. Toujours une vraie release (titre, notes en français, `.jar`, captures), jamais une étiquette seule. Installer le mod dans son modpack se demande à part.
+- **Tests** : ne lancer que les scènes liées à ce qui a changé, et dire ce qui n'a pas été rejoué.
+- **Une seule** Pierre de l'Infini de chaque par monde.
+- **Personnages et armures** : tous au même niveau de détail ; montrer des captures à l'auteur avant de publier.
 
 ## 4. Travailler sur le projet
+
+### Sur un nouvel ordinateur
+Tout ce qui est publié est dans `master`. À installer : Git, un JDK 25, PowerShell 7 (`pwsh`), Python avec `Pillow` et `numpy`, et GitHub CLI connecté (`gh auth login`) pour publier. Puis :
+
+```bash
+git clone https://github.com/Ajustor/mcu-mod.git && cd mcu-mod
+git config user.name; git config user.email     # l'identité des commits doit être celle de l'auteur
+export JAVA_HOME="<dossier du JDK 25>"
+bash tools/work/prep.sh                          # n'affiche rien si tout va bien
+```
+
+Ne sont pas dans Git : `references/` (photos des films) et `build/captures` (images montrées à l'auteur). Les copier à la main si besoin ; rien n'en dépend pour compiler.
+
+### Raccourcis (`tools/work`)
+```bash
+bash tools/work/lock.sh main bash tools/work/series.sh mark45 ant:wasp        # des scènes, « scène:partie »
+DUO_LIMIT=500 LIMIT=700 bash tools/work/lock.sh main bash tools/work/duos.sh thanos   # à deux joueurs
+bash tools/work/release.sh 1.10.0 notes.md "1.10 : …" image1.png image2.png   # construit, pousse, étiquette, publie
+```
+`lock.sh` laisse tourner jusqu'à trois jeux, un seul par copie de travail (`main` est le nom de la copie). Ne pas modifier `src` pendant ce temps. `ALONE=1` devant : rien d'autre en même temps, utile si un test échoue par manque de vitesse. Les notes de version et les captures restent hors du dépôt, sinon `release.sh` refuse de partir.
 
 Depuis Git Bash, à la racine, avec `JAVA_HOME` sur un Java 25 ou plus récent :
 
@@ -93,7 +117,7 @@ tools/duo/run.sh 0.075 asgard               # deux joueurs sur un vrai serveur :
 MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mods (pour une autre scène que pack, retirer DreamsMenu : sa cinématique bloque les touches)
 ```
 
-- Une seule série à la fois (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
+- Une seule série à la fois par copie de travail (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
 - `mystic`, `ravine`, `pack` et `voyage` avec d'autres mods demandent `LIMIT=420`.
 - `ruins` cherche douze structures très éloignées : sur un disque dur, la sauvegarde du monde peut dépasser la limite de temps après la fin des vérifications. Juger sur les lignes `[check]`. L’épave du Benatar a sa propre scène, `wrecks`.
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
@@ -105,7 +129,12 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 3. `./gradlew test build`, README, blueprint et ce fichier à jour.
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
+### Jamais essayé
+Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+
 ### Pièges connus
+- Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».
+- Un monde rouvert avec une distance d'affichage de 7 ou plus : `waitForChunksRender` n'aboutit jamais, prendre 5.
 - Aucun envoi de texture ou de tampon pendant une passe de rendu : le faire avant (`PlanetSky.prepare`).
 - Blocs posés directement dans une section : appeler ensuite `recalcBlockCounts()`, sinon Lithium compte faux.
 - Dans une scène, `view()` ramène dans l'Overworld ; dans une autre dimension, placer la caméra soi-même.
