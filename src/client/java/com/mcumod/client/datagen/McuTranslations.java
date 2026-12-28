@@ -232,6 +232,10 @@ final class McuTranslations {
 		add("screen.mcu.learn", "Learn (%s pt)", "Apprendre (%s pt)");
 		add("screen.mcu.improve", "Improve (%s pt)", "Améliorer (%s pt)");
 		add("screen.mcu.respec", "Reset", "Réinitialiser");
+		add("screen.mcu.respec_fight", "Not while fighting: wait ten seconds after the last blow", "Pas en plein combat : attendez dix secondes après le dernier coup");
+		add("screen.mcu.respec_tip", "Gives every point back, for free", "Rend tous les points, gratuitement");
+		add("screen.mcu.branch_closed", "You chose the other way: %s. Reset to change", "Vous avez choisi l'autre voie : %s. Réinitialisez pour changer");
+		add("screen.mcu.branch_choice", "Only one of the two ways: learning this closes %s", "Une seule des deux voies : l'apprendre ferme %s");
 		add("screen.mcu.cost", "Cost: %s point(s) — level %s", "Coût : %s point(s) — niveau %s");
 		add("screen.mcu.comes_at", "Comes by itself at level %s", "Vient d'elle-même au niveau %s");
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
@@ -313,6 +317,7 @@ final class McuTranslations {
 		add("entity.mcu.thrown_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.resting_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
+		add("entity.mcu.hulk_rock", "Rock", "Rocher");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
 		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");
 		add("message.mcu.lasers_spent", "Cartridges spent: go back to the gantry", "Cartouches vides : repassez au portique");
@@ -366,6 +371,16 @@ final class McuTranslations {
 		skill("ground_smash", "Smash", "Écrasement", "Smashes the ground around you", "Fracasse le sol autour de vous");
 		skill("rage_control", "Rage Control", "Maîtrise de la rage", "-12% rage cost per rank", "-12 % de coût en rage par rang");
 		skill("hulk_might", "Hulk Might", "Puissance de Hulk", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("hulk_roar", "Roar", "Rugissement", "Throws enemies back; they strike less hard for five seconds", "Repousse les ennemis, qui frappent moins fort pendant cinq secondes");
+		skill("rock_throw", "Rock", "Rocher", "Tears a rock out of the ground and throws it. The ground is left as it was", "Arrache un rocher et le lance. Le sol reste intact");
+		skill("ravager", "Ravager", "Ravageur", "The higher the rage, the harder the blows: up to +30% damage. But away from a fight, rage falls twice as fast", "Plus la rage est haute, plus les coups portent : jusqu'à +30 % de dégâts. Mais hors combat, elle baisse deux fois plus vite");
+		skill("rampage", "Rampage", "Déchaînement", "Hold: five blows in a row, walking forward", "Maintenir : cinq coups d'affilée en avançant");
+		skill("endless_fury", "Endless Fury", "Fureur sans fin", "Each enemy beaten gives 5 rage per rank", "Chaque ennemi vaincu rend 5 de rage par rang");
+		skill("aftershock", "Aftershock", "Réplique", "Smash is followed by a second, wider wave", "Écrasement est suivi d'une seconde onde, plus large");
+		skill("professor", "Professor Hulk", "Professeur Hulk", "Rage no longer falls away from a fight: remain the Hulk as long as you like. But -20% damage", "La rage ne baisse plus hors combat : restez Hulk tant que vous voulez. Mais -20 % de dégâts");
+		skill("gamma_wave", "Gamma Wave", "Onde gamma", "Heals you, other players and your pets nearby, and burns enemies", "Vous soigne, ainsi que les joueurs et vos animaux proches, et brûle les ennemis");
+		skill("clear_mind", "Clear Mind", "Esprit clair", "Cooldowns 8% shorter per rank", "Recharges 8 % plus courtes par rang");
+		skill("self_control", "Self-Control", "Sang-froid", "Transform from 20 rage instead of 50", "Transformez-vous dès 20 de rage, au lieu de 50");
 
 		skill("tesseract_blink", "Tesseract Blink", "Saut du Tesseract", "Teleports you where you look", "Vous téléporte où vous regardez");
 	}

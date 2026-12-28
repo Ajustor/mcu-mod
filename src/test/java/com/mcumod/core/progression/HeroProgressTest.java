@@ -2,6 +2,7 @@ package com.mcumod.core.progression;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -145,5 +146,33 @@ class HeroProgressTest {
 		var wire = Unpooled.buffer();
 		McuCodecs.HERO_PROGRESS_STREAM.encode(wire, p);
 		assertEquals(p, McuCodecs.HERO_PROGRESS_STREAM.decode(wire), "its owner knows as much");
+	}
+
+	@Test
+	void takingABranchClosesTheOther() {
+		String path = "test_branches";
+		SkillNode left = SkillNode.passive("test_left", path, 0, 0, 1, 1, Passive.SPECIAL, 1f).in("test_left");
+		SkillNode further = SkillNode.passive("test_further", path, 1, 0, 1, 1, Passive.SPECIAL, 1f, "test_left").in("test_left");
+		SkillNode right = SkillNode.passive("test_right", path, 0, 1, 1, 1, Passive.SPECIAL, 1f).in("test_right");
+		SkillNode trunk = SkillNode.passive("test_trunk", path, 0, 2, 1, 1, Passive.SPECIAL, 1f);
+		for (SkillNode node : new SkillNode[]{left, further, right, trunk}) SkillTree.register(node);
+		HeroProgress progress = HeroProgress.NEW.addXp(path, HeroProgress.xpForLevel(10)).buy(trunk);
+		assertNull(progress.branch(path), "the trunk chooses nothing");
+		assertTrue(progress.canBuy(left) && progress.canBuy(right));
+		progress = progress.buy(left);
+		assertEquals("test_left", progress.branch(path));
+		assertTrue(progress.isClosed(right) && !progress.canBuy(right));
+		assertSame(progress, progress.buy(right));
+		assertTrue(progress.canBuy(further) && !progress.isClosed(trunk));
+		progress = progress.respec(path);
+		assertNull(progress.branch(path));
+		assertTrue(progress.canBuy(right), "a reset opens both again");
+	}
+
+	@Test
+	void aSaveOfTheOldCapKeepsItsLevelAndGoesOn() {
+		HeroProgress old = atLevel(20);
+		assertEquals(20, old.level(PATH));
+		assertEquals(21, old.addXp(PATH, HeroProgress.xpForLevel(21) - HeroProgress.xpForLevel(20)).level(PATH));
 	}
 }

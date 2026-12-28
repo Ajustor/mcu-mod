@@ -83,6 +83,26 @@ public final class CastFxHandler {
 			ring(level, p, ParticleTypes.CLOUD, 24, 0.3);
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND, 1f, 0.7f);
 		});
+		add(HulkAbilities.ROCK, (level, p) -> {
+			ring(level, p, ParticleTypes.CLOUD, 16, 0.2);
+			sound(level, p, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.6f);
+		});
+		add(HulkAbilities.ROAR, (level, p) -> {
+			Vec3 mouth = p.getEyePosition().add(p.getLookAngle().scale(1.2));
+			level.addParticle(ParticleTypes.SONIC_BOOM, mouth.x, mouth.y, mouth.z, 0, 0, 0);
+			ring(level, p, ParticleTypes.CLOUD, 50, 0.7);
+			sound(level, p, SoundEvents.RAVAGER_ROAR, 1.8f, 0.6f);
+		});
+		add(HulkAbilities.GAMMA_WAVE, (level, p) -> {
+			ring(level, p, ParticleTypes.HAPPY_VILLAGER, 60, 0.6);
+			for (int i = 0; i < 16; i++) {
+				double a = i * Math.PI / 8;
+				BeamRenderer.add(p.position().add(0, 1, 0), p.position().add(Math.cos(a) * 7, 0.4, Math.sin(a) * 7), 0x7CFF4A, 0.1f, 8);
+			}
+			BeamRenderer.glow(p.position().add(0, 1.2, 0), 0x7CFF4A, 2.6f, 10);
+			DynamicLights.flash(p.position().add(0, 1, 0), 15, 12);
+			sound(level, p, SoundEvents.BEACON_POWER_SELECT, 1.2f, 0.7f);
+		});
 		add(HulkAbilities.SMASH, (level, p) -> {
 			ring(level, p, ParticleTypes.CAMPFIRE_COSY_SMOKE, 30, 0.35);
 			ring(level, p, ParticleTypes.CLOUD, 50, 0.6);

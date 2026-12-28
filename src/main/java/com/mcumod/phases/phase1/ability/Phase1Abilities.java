@@ -16,6 +16,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.world.entity.player.Player;
@@ -48,6 +49,9 @@ public final class Phase1Abilities {
 			case SECONDARY -> HulkAbilities.SMASH;
 			case UTILITY -> HulkAbilities.LEAP;
 			case ULTIMATE -> HulkAbilities.TRANSFORM;
+			case SLOT_5 -> learnt(player, HulkAbilities.ROCK);
+			case SLOT_6 -> learnt(player, HulkAbilities.ROAR);
+			case SLOT_7 -> learnt(player, HulkAbilities.RAMPAGE) != null ? HulkAbilities.RAMPAGE : learnt(player, HulkAbilities.GAMMA_WAVE);
 			default -> null;
 		});
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player -> !ThorAbilities.wields(player) ? null : switch (slot) {
@@ -76,6 +80,11 @@ public final class Phase1Abilities {
 		McuCore.INPUT_ROUTER.register(priority, (AbilityCaster caster, ActionSlot slot) -> caster.handle(Player.class)
 				.map(player -> rule.apply(slot).apply(player))
 				.map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	/** Only puts on a key what the player has bought. */
+	private static AbilityId learnt(Player player, AbilityId ability) {
+		return HeroPowers.rank(player, ability.path()) > 0 ? ability : null;
 	}
 
 	/** What the worn suit pieces put on this key. */
@@ -124,6 +133,21 @@ public final class Phase1Abilities {
 		add(SkillNode.ability(HulkAbilities.SMASH, hulk, 1, 1, 2, 4, "thunderclap"));
 		add(SkillNode.passive("rage_control", hulk, 2, 0, 3, 3, Passive.COST, 0.12f, "hulk_leap"));
 		add(SkillNode.passive("hulk_might", hulk, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "ground_smash"));
+		add(SkillNode.ability(HulkAbilities.ROAR, hulk, 0, 2, 2, 6, "thunderclap"));
+		add(SkillNode.ability(HulkAbilities.ROCK, hulk, 1, 2, 2, 5, "ground_smash"));
+		branch(hulk, HulkAbilities.RAVAGER, 3, HulkAbilities.RAMPAGE, SkillNode.passive(HulkAbilities.FURY, hulk, 2, 3, 14, 3, Passive.SPECIAL, 1f, "rampage"), HulkAbilities.AFTERSHOCK);
+		branch(hulk, HulkAbilities.PROFESSOR, 4, HulkAbilities.GAMMA_WAVE, SkillNode.passive(HulkAbilities.CLEAR_MIND, hulk, 2, 4, 14, 3, Passive.COOLDOWN, 0.08f, "gamma_wave"), HulkAbilities.SELF_CONTROL);
+	}
+
+	/**
+	 * One of the two ways a tree parts in, on a row of its own: what changes the hero (level 8, 2 points), a new ability (12, 3),
+	 * a passive, and what crowns it all (20, 4). The branch has the name of its first skill.
+	 */
+	private static void branch(String path, String first, int row, AbilityId ability, SkillNode training, String last) {
+		add(new SkillNode(first, path, 0, row, 2, 8, 1, List.of(), null, Passive.SPECIAL, 1f).in(first));
+		add(SkillNode.ability(ability, path, 1, row, 3, 12, first).in(first));
+		add(training.in(first));
+		add(new SkillNode(last, path, 3, row, 4, 20, 1, List.of(training.id()), null, Passive.SPECIAL, 1f).in(first));
 	}
 
 	private static void add(SkillNode node) {

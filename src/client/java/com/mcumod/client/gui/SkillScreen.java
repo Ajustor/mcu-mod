@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.network.SkillActionPayload;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
@@ -263,6 +264,14 @@ public class SkillScreen extends Screen {
 		return new int[]{slotX(slot) + SLOT / 2, slotY() + SLOT / 2};
 	}
 
+	public int[] centreOfRespec() {
+		return new int[]{left() + panelWidth() - font.width(respecLabel()) / 2 - 16, top() + 16};
+	}
+
+	public int[] centreOfLearn() {
+		return new int[]{foldX() + 8 + textWidth() / 2, learnY() + 8};
+	}
+
 	/** On no key: what the player's choices pushed aside, and what is in no skill tree to be taken from. */
 	private List<AbilityId> spare() {
 		LocalPlayer player = minecraft.player;
@@ -345,6 +354,7 @@ public class SkillScreen extends Screen {
 		g.fill(foldX(), mapY(), foldX() + 1, mapBottom(), Sheet.EDGE);
 		g.enableScissor(mapX(), mapY(), foldX(), mapBottom());
 		links(g, player, current.color());
+		branches(g, progress, current.color());
 		int called = callOut(g, told);
 		for (SkillNode node : SkillTree.ofPath(path)) if (map().shows(node)) node(g, player, progress, node, current.color(), node == told);
 		SkillMap.Arrow pointed = arrowAt(mouseX, mouseY);
@@ -426,15 +436,42 @@ public class SkillScreen extends Screen {
 		Component level = Component.translatable("screen.mcu.level", progress.level(path));
 		g.text(font, level, x, y + 33, Sheet.INK);
 		int points = progress.points(path);
-		if (points > 0) g.text(font, Component.translatable(points == 1 ? "screen.mcu.point" : "screen.mcu.points", points), x + font.width(level) + 10, y + 33, Sheet.SOFT);
+		int written = x + font.width(level) + 10;
+		if (points > 0) {
+			Component left = Component.translatable(points == 1 ? "screen.mcu.point" : "screen.mcu.points", points);
+			g.text(font, left, written, y + 33, Sheet.SOFT);
+			written += font.width(left) + 6;
+		}
 		int faster = Math.round(100 * Mastery.cooldown(path, progress.level(path)));
 		if (faster > 0) {
 			Component mastery = Component.translatable("screen.mcu.mastery", faster);
+			if (left() + panelWidth() - font.width(mastery) - 16 < written) mastery = Component.literal("-" + faster + " %"); // the smallest window
 			g.text(font, mastery, left() + panelWidth() - font.width(mastery) - 16, y + 33, current.color());
 		}
-		int color = onRespec(mouseX, mouseY) ? Sheet.REFUSED : Sheet.SOFT;
+		boolean fighting = HeroExperience.isFighting(minecraft.player);
+		if (onRespec(mouseX, mouseY)) tooltip(g, List.of(Component.translatable(fighting ? "screen.mcu.respec_fight" : "screen.mcu.respec_tip")), mouseX, mouseY);
+		int color = fighting ? Sheet.FAINT : onRespec(mouseX, mouseY) ? Sheet.REFUSED : Sheet.SOFT;
 		g.text(font, respec, rx, y + 11, color);
 		g.fill(rx, y + 21, rx + font.width(respec) - 1, y + 22, color == Sheet.SOFT ? Sheet.EDGE : color);
+	}
+
+	/** A rule between the trunk and the branches, and a bar beside each: in the colour of the hero once it is theirs, faint once it is closed. */
+	private void branches(GuiGraphicsExtractor g, HeroProgress progress, int color) {
+		String taken = progress.branch(path);
+		boolean first = true;
+		for (SkillNode node : SkillTree.ofPath(path)) {
+			if (node.branch() == null || !node.requires().isEmpty()) continue;
+			int x = nodeX(node), y = nodeY(node);
+			if (first) for (int dash = x - 4; dash < foldX() - 4; dash += 6) g.fill(dash, y - 9, dash + 3, y - 8, Sheet.EDGE);
+			first = false;
+			g.fill(x - 5, y, x - 3, y + NODE, taken == null ? Sheet.EDGE : taken.equals(node.branch()) ? color : Sheet.FAINT);
+		}
+	}
+
+	/** Name of the other way of this path, for a skill of a branch. */
+	private Component otherWay(SkillNode node) {
+		return SkillTree.ofPath(path).stream().filter(n -> n.branch() != null && !n.branch().equals(node.branch())).findFirst()
+				.<Component>map(n -> Component.translatable("skill.mcu." + n.branch())).orElse(Component.empty());
 	}
 
 	/** Those of the skills one has over the others, where they share a way. */
@@ -481,7 +518,7 @@ public class SkillScreen extends Screen {
 		boolean buyable = progress.canBuy(node);
 		Sheet.plate(g, x, y, NODE, NODE, rank > 0 ? Sheet.HOVER : Sheet.WELL, 4, 0);
 		Sheet.frame(g, x, y, NODE, NODE, told ? Sheet.WHITE : rank > 0 ? color : buyable ? Sheet.SOFT : Sheet.FAINT, 4, 0);
-		HeroHud.icon(g, node.id(), x + 4, y + 4, rank > 0 ? 0xFFFFFFFF : buyable ? 0xFFC0C0C0 : 0xFF4C5054);
+		HeroHud.icon(g, node.id(), x + 4, y + 4, rank > 0 ? 0xFFFFFFFF : buyable ? 0xFFC0C0C0 : progress.isClosed(node) ? 0xFF303336 : 0xFF4C5054);
 		if (node.isTaught() && !progress.knows(node.knowledge())) Sheet.padlock(g, x + NODE - 10, y + NODE - 11, Sheet.INK, Sheet.WELL);
 		if (node.maxRank() == 1) return;
 		int from = x + (NODE - node.maxRank() * 5 + 1) / 2;
@@ -504,12 +541,15 @@ public class SkillScreen extends Screen {
 		if (node.isTaught() && rank < node.maxRank()) {
 			if (!progress.knows(node.knowledge())) lacks.add(Component.translatable("knowledge.mcu." + node.knowledge()));
 			if (progress.level(path) < progress.nextRankLevel(node)) lacks.add(Component.translatable("screen.mcu.comes_at", progress.nextRankLevel(node)));
+		} else if (progress.isClosed(node)) {
+			lacks.add(Component.translatable("screen.mcu.branch_closed", otherWay(node)));
 		} else if (rank < node.maxRank() && !buyable) {
 			for (String parent : node.requires()) {
 				if (HeroPowers.rank(player, parent) == 0) lacks.add(Component.translatable("screen.mcu.requires", Component.translatable("skill.mcu." + parent)));
 			}
 			lacks.add(Component.translatable("screen.mcu.cost", node.cost(), progress.nextRankLevel(node)));
 		}
+		if (node.branch() != null && progress.branch(path) == null) lacks.addFirst(Component.translatable("screen.mcu.branch_choice", otherWay(node)));
 		int bottom = learnY() - 4;
 		int foot = buyable ? learnY() : slotY() - 12;
 		boolean had = rank > 0 && node.ability() != null;
@@ -632,6 +672,7 @@ public class SkillScreen extends Screen {
 		}
 		letGo();
 		if (onRespec(mx, my)) {
+			if (HeroExperience.isFighting(minecraft.player)) return true;
 			send(SkillActionPayload.RESPEC, path, 0);
 			click(0.7f);
 			return true;

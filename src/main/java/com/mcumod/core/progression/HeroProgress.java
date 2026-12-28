@@ -21,7 +21,7 @@ import java.util.Set;
  */
 public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known) {
 
-	public static final int MAX_LEVEL = 20;
+	public static final int MAX_LEVEL = 30;
 	public static final HeroProgress NEW = new HeroProgress(Map.of(), Map.of(), List.of());
 
 	public HeroProgress {
@@ -90,8 +90,22 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		return node.requiredLevel() + rank(node.id());
 	}
 
+	/** The branch taken in this path, by the first skill bought on it. Null as long as one can still choose. */
+	public String branch(String path) {
+		for (SkillNode node : SkillTree.ofPath(path)) if (node.branch() != null && ranks.getOrDefault(node.id(), 0) > 0) return node.branch();
+		return null;
+	}
+
+	/** On the branch this player did not take: out of reach until the points are given back. */
+	public boolean isClosed(SkillNode node) {
+		if (node.branch() == null) return false;
+		String taken = branch(node.path());
+		return taken != null && !taken.equals(node.branch());
+	}
+
 	/** Everything except owning the path, which the caller checks. */
 	public boolean canBuy(SkillNode node) {
+		if (isClosed(node)) return false;
 		if (node.isInnate() || node.isTaught() || rank(node.id()) >= node.maxRank()) return false;
 		if (level(node.path()) < nextRankLevel(node) || points(node.path()) < node.cost()) return false;
 		return node.requires().stream().allMatch(id -> rank(id) > 0);

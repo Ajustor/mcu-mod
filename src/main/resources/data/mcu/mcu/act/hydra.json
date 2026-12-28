@@ -8,7 +8,7 @@
         {"kind": "talk", "target": "nick_fury"}
       ],
       "rewards": [{"item": "mcu:fury_pager"}, {"item": "minecraft:golden_carrot", "count": 8}],
-      "experience": 60
+      "experience": 40
     },
     {
       "id": "signal",
@@ -20,7 +20,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:tesseract_cell", "count": 4}, {"item": "mcu:titanium_ingot", "count": 8}],
-      "experience": 200
+      "experience": 120
     },
     {
       "id": "scepter",
@@ -31,7 +31,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:raw_vibranium", "count": 4}, {"item": "minecraft:golden_apple", "count": 2}],
-      "experience": 300
+      "experience": 160
     },
     {
       "id": "laboratory",
@@ -43,7 +43,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 2}, {"item": "mcu:tesseract_cell", "count": 6}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 400
+      "experience": 220
     },
     {
       "id": "fortress",
@@ -54,7 +54,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 6}, {"item": "mcu:super_soldier_serum"}],
-      "experience": 1000
+      "experience": 300
     }
   ]
 }

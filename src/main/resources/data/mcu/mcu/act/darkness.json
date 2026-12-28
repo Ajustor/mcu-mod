@@ -8,7 +8,7 @@
         {"kind": "use", "target": "mcu:heimdall", "place": "0,216", "world": "mcu:asgard"}
       ],
       "rewards": [{"item": "minecraft:golden_carrot", "count": 16}],
-      "experience": 600
+      "experience": 160
     },
     {
       "id": "bridge",
@@ -18,7 +18,7 @@
         {"kind": "use", "target": "mcu:ragnarok"}
       ],
       "rewards": [{"item": "minecraft:golden_apple", "count": 4}, {"item": "mcu:titanium_ingot", "count": 12}],
-      "experience": 1500
+      "experience": 400
     },
     {
       "id": "hela",
@@ -27,7 +27,7 @@
         {"kind": "defeat", "target": "#mcu:hela", "place": "0,-74", "world": "mcu:asgard"}
       ],
       "rewards": [{"item": "minecraft:netherite_scrap", "count": 4}],
-      "experience": 2000
+      "experience": 560
     },
     {
       "id": "sanctum",
@@ -38,7 +38,7 @@
         {"kind": "use", "target": "mcu:dark_breach"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 4}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 1500
+      "experience": 360
     },
     {
       "id": "kaecilius",
@@ -47,7 +47,7 @@
         {"kind": "defeat", "target": "mcu:kaecilius", "place": "mcu:sanctum"}
       ],
       "rewards": [{"item": "minecraft:echo_shard", "count": 4}],
-      "experience": 1500
+      "experience": 360
     },
     {
       "id": "dormammu",
@@ -57,7 +57,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:netherite_ingot", "count": 2}],
-      "experience": 3000
+      "experience": 480
     }
   ]
 }

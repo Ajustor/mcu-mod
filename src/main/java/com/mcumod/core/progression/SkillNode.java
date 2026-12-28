@@ -18,9 +18,10 @@ import java.util.List;
  * @param passive       kind of bonus, or null for an ability
  * @param perRank       bonus per rank (0.1 = 10 %); meaning depends on {@code passive}
  * @param knowledge     what has to be learnt in the world to have this skill (a book read...), or null: see {@link #taught}
+ * @param branch        one of the two ways the tree of a hero parts in, or null for its trunk: see {@link #in}
  */
 public record SkillNode(String id, String path, int column, int row, int cost, int requiredLevel, int maxRank,
-		List<String> requires, AbilityId ability, Passive passive, float perRank, String knowledge) {
+		List<String> requires, AbilityId ability, Passive passive, float perRank, String knowledge, String branch) {
 
 	public enum Passive {
 		/** Path abilities hit harder. */
@@ -43,7 +44,7 @@ public record SkillNode(String id, String path, int column, int row, int cost, i
 
 	public SkillNode(String id, String path, int column, int row, int cost, int requiredLevel, int maxRank,
 			List<String> requires, AbilityId ability, Passive passive, float perRank) {
-		this(id, path, column, row, cost, requiredLevel, maxRank, requires, ability, passive, perRank, null);
+		this(id, path, column, row, cost, requiredLevel, maxRank, requires, ability, passive, perRank, null, null);
 	}
 
 	/** The node id of an ability is its id path ({@code mcu:unibeam} → {@code unibeam}). */
@@ -64,7 +65,12 @@ public record SkillNode(String id, String path, int column, int row, int cost, i
 	 * {@code knowledge.mcu.<knowledge>} tells whoever does not know yet where to look.
 	 */
 	public SkillNode taught(String knowledge) {
-		return new SkillNode(id, path, column, row, 0, requiredLevel, maxRank, requires, ability, passive, perRank, knowledge);
+		return new SkillNode(id, path, column, row, 0, requiredLevel, maxRank, requires, ability, passive, perRank, knowledge, branch);
+	}
+
+	/** The same skill, on that branch: whoever has a skill of one branch of a path cannot learn any of another. */
+	public SkillNode in(String branch) {
+		return new SkillNode(id, path, column, row, cost, requiredLevel, maxRank, requires, ability, passive, perRank, knowledge, branch);
 	}
 
 	public boolean isTaught() {

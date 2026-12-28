@@ -31,6 +31,8 @@ PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1,
                                           "repulsor_emitter", "sling_ring")}}
 # The icons of heroes.py
 HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hulk_transform": "hulk", "thunderclap": "hulk",
+          **{name: "hulk" for name in ("rock_throw", "hulk_roar", "ravager", "rampage", "endless_fury", "aftershock",
+                                       "professor", "gamma_wave", "clear_mind", "self_control")},
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
           "hammer_flight": "thor", "mjolnir_throw": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",

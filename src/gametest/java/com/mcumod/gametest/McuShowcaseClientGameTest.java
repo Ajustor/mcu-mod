@@ -199,6 +199,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				else new HeroScenes(ctx, sp, ground).skillScreen();
 				return;
 			}
+			if ("branches".equals(System.getenv("MCU_SHOWCASE"))) {
+				new BranchScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("assign".equals(System.getenv("MCU_SHOWCASE"))) {
 				new HeroScenes(ctx, sp, ground).assign();
 				return;

@@ -9,7 +9,7 @@
         {"kind": "use", "target": "mcu:tchalla"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 6}, {"item": "minecraft:golden_carrot", "count": 16}],
-      "experience": 1200
+      "experience": 320
     },
     {
       "id": "factory",
@@ -21,7 +21,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:titanium_ingot", "count": 12}, {"item": "mcu:vibranium_ingot", "count": 4}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 1500
+      "experience": 400
     },
     {
       "id": "sokovia",
@@ -34,7 +34,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:ultron_core"}, {"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:netherite_ingot", "count": 2}],
-      "experience": 3000
+      "experience": 600
     }
   ]
 }

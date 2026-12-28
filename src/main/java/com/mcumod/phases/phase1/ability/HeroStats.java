@@ -22,6 +22,7 @@ public final class HeroStats {
 	private static final Identifier SOLDIER = McuMod.id("super_soldier");
 	private static final Identifier SYNTHETIC = McuMod.id("synthetic_body");
 	private static final Identifier HULK = McuMod.id("hulk");
+	private static final Identifier TEMPER = McuMod.id("hulk_temper");
 	private static final Identifier ASGARD = McuMod.id("asgardian_might");
 
 	private HeroStats() {
@@ -44,6 +45,8 @@ public final class HeroStats {
 		set(player, Attributes.MAX_HEALTH, HULK, hulk, 30, Operation.ADD_VALUE);
 		set(player, Attributes.ARMOR, HULK, hulk, 14, Operation.ADD_VALUE);
 		set(player, Attributes.ATTACK_DAMAGE, HULK, hulk, 9, Operation.ADD_VALUE);
+		float temper = Math.round(HulkAbilities.temper(player) * 20) / 20f; // by steps: rage never stands still
+		set(player, Attributes.ATTACK_DAMAGE, TEMPER, temper != 0f, temper, Operation.ADD_MULTIPLIED_TOTAL);
 		set(player, Attributes.ATTACK_KNOCKBACK, HULK, hulk, 1.5, Operation.ADD_VALUE);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, HULK, hulk, 1, Operation.ADD_VALUE);
 		set(player, Attributes.MOVEMENT_SPEED, HULK, hulk, 0.3, Operation.ADD_MULTIPLIED_BASE);
