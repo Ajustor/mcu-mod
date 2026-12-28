@@ -136,7 +136,8 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 Pas dans les tâches ci-dessus. Pistes à valider avec l'auteur avant de coder :
 - Le **plastron** (côté torse, comme la batterie) reçoit un réacteur Arc, que l'on pose et reprend ; il le garde partout, visible sur la poitrine à la couleur du réacteur. Sans lui, tout marche comme aujourd'hui.
 - Il **recharge la batterie en permanence**, même loin d'une station. Ordre de grandeur, à comparer aux dépenses (garde 1, combat 10, vol 20 FE/tic) : palladium 2, perfectionné 5, nouvel élément 12, nanotech 25. Le premier tient la garde, le troisième le combat, le dernier le vol. Le palladium en consomme, comme dans le générateur.
-- **Porté par son propriétaire**, le réacteur du joueur alimente toujours l'armure. À trancher : celui de l'armure s'ajoute-t-il au sien, ou seulement à la batterie ?
+- **Il remplace totalement celui du joueur** pour la batterie et les armes, tant que l'armure est portée (décidé par l'auteur le 28 décembre 2026) : sa puissance compte, meilleure ou moins bonne que celle du réacteur du joueur, et les deux ne s'ajoutent jamais. Le vol suit la même règle (déduit, à confirmer). Armure retirée, ou sans réacteur à elle : celui du joueur, comme aujourd'hui.
+- Dans le code, `ArcReactor.of(player)` répond pour tout le monde (réserve d'énergie, vol, puissance, nanites) : distinguer le réacteur qui alimente l'armure portée de celui que le joueur a dans la poitrine, dont dépendent encore la voie Iron Man et les nanites. Changer de réserve en enfilant ou en retirant l'armure ne doit ni rendre ni offrir d'énergie.
 - **Un protégé** tient alors bien plus longtemps dans l'armure, toujours sans réacteur à lui.
 - À réutiliser : `ReactorBay` (réacteur et palladium du générateur et du moteur), `SuitCharge`.
 
