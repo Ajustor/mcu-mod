@@ -49,6 +49,7 @@ final class Phase2Client {
 
 	static void register() {
 		EntityRendererRegistry.register(Phase2Entities.SLING_PORTAL, SlingPortalRenderer::new);
+		EntityRendererRegistry.register(Phase2Entities.RETURN_PORTAL, com.mcumod.client.render.portal.ReturnPortalRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
 		com.mcumod.client.render.SynthezoidRenderer.register();
 		EntityRendererRegistry.register(Phase2Entities.SUIT_CARRIER, SuitCarrierRenderer::new);

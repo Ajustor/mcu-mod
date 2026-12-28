@@ -58,6 +58,7 @@ public final class Phase2Abilities {
 		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.MANDALA, MysticAbilities.BOLT), 100, MysticAbilities.NOVA));
 		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.WHIP, MysticAbilities.WHIP, MysticAbilities.BOLT),
 				COMBO_WINDOW, MysticAbilities.BANDS));
+		McuCore.COMBOS.register(new AbilityCombo(List.of(MysticAbilities.PORTAL, MysticAbilities.BOLT), 100, MysticTactics.BEHIND));
 
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> {
 			AbilityId worn = GauntletAbilities.of(player, slot);
@@ -114,7 +115,14 @@ public final class Phase2Abilities {
 			case SLOT_8 -> HeroPowers.has(player, MysticAbilities.PATH) && Gear.wears(player, Phase2Items.EYE_OF_AGAMOTTO) ? MysticAbilities.TIME_STOP : null;
 			default -> null;
 		});
+		// The same key as the Eye: crouching when it is worn, or when another power has that key.
+		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 && player.isShiftKeyDown() ? chosenWay(player) : null);
+		provide(INNATE_PRIORITY - 4, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 ? chosenWay(player) : null);
 		skillTrees();
+	}
+
+	private static AbilityId chosenWay(Player player) {
+		return Phase1Abilities.learnt(player, MysticTactics.IMAGES) != null ? MysticTactics.IMAGES : Phase1Abilities.learnt(player, MysticTactics.RETURN);
 	}
 
 	private static AbilityId spell(Player player, ActionSlot slot) {
@@ -156,8 +164,10 @@ public final class Phase2Abilities {
 		SkillTree.register(SkillNode.passive("quick_gestures", mystic, 2, 1, 5, 3, Passive.COOLDOWN, 0.1f, "inner_focus"));
 		SkillTree.register(SkillNode.ability(MysticAbilities.MIRROR, mystic, 2, 2, 2, 4, "sling_mark"));
 		SkillTree.register(SkillNode.ability(Astral.ID, mystic, 3, 3, 1, Astral.LEVEL, "mirror_dimension"));
-		SkillTree.register(new SkillNode(PortalPlaces.COORDINATES, mystic, 3, 2, 3, 6, 1, java.util.List.of("mirror_dimension"), null, Passive.SPECIAL, 1f));
+		SkillTree.register(new SkillNode(PortalPlaces.COORDINATES, mystic, 3, 2, 2, 6, 1, java.util.List.of("mirror_dimension"), null, Passive.SPECIAL, 1f));
 		SkillTree.register(SkillNode.passive("eldritch_mastery", mystic, 3, 0, 6, 3, Passive.DAMAGE, 0.15f, MysticAbilities.COMBOS));
+		SkillTree.branch(mystic, MysticTactics.MASTER, 4, MysticTactics.IMAGES, SkillNode.passive(MysticTactics.GESTURES, mystic, 2, 4, 14, 3, Passive.SPECIAL, 1f, "mirror_images"), MysticTactics.BEHIND.path());
+		SkillTree.branch(mystic, MysticTactics.GUARDIAN, 5, MysticTactics.RETURN, SkillNode.passive(MysticTactics.STEADY, mystic, 2, 5, 14, 3, Passive.SPECIAL, 1f, "return_portal"), MysticTactics.PRISON);
 
 		String agent = HeroPath.register(new HeroPath(AgentAbilities.PATH, 0xFF9AA7B5)).id();
 		SkillTree.register(SkillNode.ability(AgentAbilities.BITE, agent, 0, 0, 0, 1));

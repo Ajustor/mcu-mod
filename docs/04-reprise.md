@@ -34,7 +34,7 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; restent 1.10.1 (Iron Man, Thor, arts mystiques) et 1.10.2 (Black Panther, Spider-Man, Ant-Man). Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; Iron Man **attend la refonte de son système** ([document](plans/2026-12-28-iron-man-branches.md)), ne pas toucher à son arbre ; reste 1.10.2 (Black Panther, Spider-Man, Ant-Man). Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes

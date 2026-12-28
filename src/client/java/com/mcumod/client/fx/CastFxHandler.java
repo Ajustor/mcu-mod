@@ -11,6 +11,7 @@ import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -69,6 +70,10 @@ public final class CastFxHandler {
 		add(ThorAbilities.FLIGHT, (level, p) -> {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.3);
 			sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.9f, 0.7f);
+		});
+		add(ThorTactics.STORM_CALL, (level, p) -> {
+			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.25);
+			sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 0.5f, 1.3f);
 		});
 		add(ThorAbilities.DIVE, (level, p) -> {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 60, 0.7);

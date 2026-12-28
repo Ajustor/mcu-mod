@@ -614,7 +614,108 @@ def draw():
     d.path([(5, 17), (27, 17)], 2, gold)
     d.path([(4, 27.6), (28, 27.6)], 4, RED)
     d.oval(16, 6, 2.4, 1.6, light, flat=True)
+    branches_of_the_sky(new)
+    branches_of_the_runes(new)
     return {name: d.image() for name, d in out.items()}
+
+
+def bolt(d, x, y, s=1.0, colour=YELLOW):
+    """A flash of lightning, its point at the bottom."""
+    d.poly([(x + a * s, y + b * s) for a, b in ((2, -9), (-4, 1), (-.6, 1), (-2.4, 9), (4.4, -2), (.8, -2), (4, -9))], colour, round_=.8)
+
+
+def ring(d, x, y, r, colour, w=1.8, rx=None):
+    d.path([(x + (rx or r) * math.cos(a * math.pi / 16), y + r * math.sin(a * math.pi / 16)) for a in range(33)], w, colour, round_=.6)
+
+
+def cloud(d, x, y, colour="#8794A6"):
+    for a, b, r in ((-7, 1, 4.4), (7, 1, 4.4), (-2.4, -2, 5.4), (3.4, -1, 4.6)):
+        d.oval(x + a, y + b, r, r * .85, colour)
+    d.oval(x, y + 2, 8, 3, colour, outline=0)
+
+
+def someone(d, x, y, s, colour):
+    d.poly([(x - 5 * s, y + 10 * s), (x - 4 * s, y), (x + 4 * s, y), (x + 5 * s, y + 10 * s)], colour)
+    d.oval(x, y - 4 * s, 3.2 * s, 3.4 * s, colour)
+
+
+def branches_of_the_sky(new):
+    d = new("thunder_god")
+    d.rays(16, 16, 10, 15, 10, 1.4, SPARK)
+    d.oval(16, 16, 9, 9, "#2E4A86")
+    bolt(d, 16, 16, 1.05)
+    d = new("storm_call")
+    cloud(d, 16, 7.6)
+    for x, y, s in ((7.6, 21, .8), (24.4, 21, .8), (16, 22.4, 1)):
+        bolt(d, x, y, s)
+    d = new("thunder_fury")
+    bolt(d, 12.6, 17, 1.35)
+    d.poly([(24.6, 4), (30, 11), (26.6, 11), (26.6, 19), (22.6, 19), (22.6, 11), (19.2, 11)], SPARK, round_=.9)
+    d = new("instant_storm")
+    cloud(d, 16, 9)
+    bolt(d, 21, 22, 1)
+    for y, x in ((18, 4), (22.4, 2.4), (26.8, 5)):
+        d.path([(x, y), (x + 8, y)], 1.7, SPARK, round_=.6)
+    d = new("asgard_warrior")
+    for x, y, r, c in ((6.4, 24, 3, "#7C8799"), (13, 18.4, 4, STEEL), (22.4, 10.4, 6, YELLOW)):
+        d.rays(x, y, r * .7, r * 1.4, 8, r * .45, c)
+        d.oval(x, y, r * .8, r * .8, c)
+    d = new("hammer_whirl")
+    for turn in (0, math.pi):
+        arc = [(16 + 11 * math.cos(turn + a * .16), 16 + 11 * math.sin(turn + a * .16)) for a in range(15)]
+        d.path(arc, 3, SPARK, round_=.8)
+        x, y = arc[-1]
+        t = turn + 14 * .16
+        ux, uy = -math.sin(t), math.cos(t)
+        d.poly([(x + ux * 5, y + uy * 5), (x + uy * 4.4, y - ux * 4.4), (x - uy * 4.4, y + ux * 4.4)], SPARK, round_=.8)
+    d.oval(16, 16, 4, 4, STEEL)
+    d = new("warrior_vigour")
+    d.poly([(16, 29), (4, 16), (4, 9), (9.6, 5), (16, 10), (22.4, 5), (28, 9), (28, 16)], RED, round_=2)
+    bolt(d, 16, 16.4, .78)
+    d = new("cutting_return")
+    d.path([(27, 25), (14, 25), (7, 21), (6, 14), (11, 9), (20, 8.4)], 3.6, SPARK, round_=1)
+    d.poly([(18.6, 2.6), (28.6, 8.6), (18.6, 14.6)], SPARK, round_=1)
+    d.rays(16, 25, 2, 6, 8, 1.4, YELLOW)
+    d.oval(16, 25, 2.6, 2.6, YELLOW)
+
+
+def branches_of_the_runes(new):
+    amber, pale, violet = "#FFA62E", "#FFE3A0", "#8E7BD8"
+    d = new("kamar_taj_master")
+    ring(d, 16, 16, 12.4, amber)
+    for turn in (0, 45):
+        c = [(16 + 10 * math.cos(math.radians(turn + 90 * i)), 16 + 10 * math.sin(math.radians(turn + 90 * i))) for i in range(5)]
+        d.path(c, 1.4, amber, round_=.5, outline=.4)
+    d.oval(16, 16, 3.4, 3.4, pale)
+    d = new("mirror_images")
+    for x, s, c in ((7, .85, "#A86A20"), (25, .85, "#A86A20"), (16, 1.25, amber)):
+        someone(d, x, 15.4, s, c)
+    d = new("flowing_gestures")
+    ring(d, 18, 17, 10.4, amber, 2)
+    d.path([(18, 10.6), (18, 17), (22.6, 19.6)], 2, pale, round_=.6)
+    for y in (11, 17, 23):
+        d.path([(2, y), (6, y)], 1.7, amber, round_=.6)
+    d = new("strike_behind")
+    ring(d, 25, 15, 11, amber, 2, rx=4.6)
+    someone(d, 8, 15.4, 1.1, violet)
+    d.path([(25, 15), (18, 15)], 2.8, pale, round_=.8)
+    d.poly([(12.4, 15), (19, 10.6), (19, 19.4)], pale, round_=.8)
+    d = new("sanctum_guardian")
+    d.poly([(16, 2), (28, 6), (27, 17), (16, 30), (5, 17), (4, 6)], amber, round_=2)
+    for x in (11, 21):
+        someone(d, x, 14.6, .72, "#5A3208")
+    d = new("return_portal")
+    ring(d, 9, 16, 12.4, amber, 2.4, rx=5)
+    d.path([(29, 9.6), (13, 9.6), (13, 20.6), (22, 20.6)], 2.4, pale, round_=.8)
+    d.poly([(29, 20.6), (21.6, 16), (21.6, 25.2)], pale, round_=.8)
+    d = new("steady_runes")
+    ring(d, 16, 16, 12.4, amber)
+    d.poly([(16, 6.4), (24.4, 11.2), (24.4, 20.8), (16, 25.6), (7.6, 20.8), (7.6, 11.2)], "#B8701C", round_=1.2)
+    d.path([(11.4, 16), (15, 19.6), (21, 12.6)], 2.6, pale, round_=.8)
+    d = new("mirror_prison")
+    for a, b, c, col in (((3, 4), (14, 2), (8, 15), "#C9BFFF"), ((29, 4), (18, 2), (24, 15), violet), ((3, 28), (14, 30), (8, 17), violet), ((29, 28), (18, 30), (24, 17), "#C9BFFF")):
+        d.poly([a, b, c], col, round_=1)
+    someone(d, 16, 14.6, 1, RED)
 
 
 def things():

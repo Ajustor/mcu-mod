@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
@@ -9,12 +10,15 @@ import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
@@ -37,7 +41,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier or agent alone. */
+/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor or mystic alone. */
 class BranchScenes extends HeroScenes {
 
 	BranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -53,6 +57,8 @@ class BranchScenes extends HeroScenes {
 		}
 		if (part.isEmpty() || part.equals("soldier")) soldier();
 		if (part.isEmpty() || part.equals("agent")) agent();
+		if (part.isEmpty() || part.equals("thor")) thor();
+		if (part.isEmpty() || part.equals("mystic")) mystic();
 		clear();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -438,6 +444,283 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(270);
 		check("the agent goes", agents() == 0);
 		check("and leaves nothing", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> !e.getItem().is(Items.ROTTEN_FLESH)).isEmpty()));
+	}
+
+	// ------------------------------------------------------------------------------------------------ Thor
+
+	private void thor() {
+		command("gamemode survival @a");
+		page("thor", "77_thor_tree");
+		fits("thor", ThorTactics.GOD, ThorTactics.WARRIOR);
+
+		// The hammer in the hands of who has chosen nothing, to compare with.
+		wielder(null);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		float plain = blow();
+
+		wielder(ThorTactics.GOD);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		float soft = blow();
+		check("the god hits less hard (" + soft + " for " + plain + ")", Math.abs(soft / plain - 0.85) < 0.02);
+		husk(-12, 500);
+		wolfAt(62.5, -12);
+		view(CameraType.THIRD_PERSON_BACK, 180, 8);
+		tap(InputConstants.KEY_H, 12);
+		shot("77_storm_call");
+		float first = 500 - zombies();
+		ctx.waitTicks(35);
+		float all = 500 - zombies();
+		check("three bolts (" + first + ", then " + all + ")", first > 0 && Math.abs(all / first - 3) < 0.1);
+		check("the wolf is spared", test(p -> p.level().getEntities(EntityTypes.WOLF, e -> true).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
+		command("kill @e[type=minecraft:wolf]");
+		tap(InputConstants.KEY_H, 3);
+		check("not again at once", zombies() == 500 - all);
+		refill();
+		husk(-9, 500);
+		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.waitTicks(16);
+		check("the storm starts at once (" + zombies() + ")", zombies() < 500);
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		// Who dies meanwhile calls nothing more.
+		ctx.waitTicks(230);
+		refill();
+		husk(-12, 500);
+		tap(InputConstants.KEY_H, 1);
+		wielder(null);
+		ctx.waitTicks(30);
+
+		wielder(ThorTactics.WARRIOR);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		check("a warrior stands firm", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) > 0.29));
+		husk(-2, 500);
+		float[] blows = new float[7];
+		for (int i = 0; i < blows.length; i++) {
+			blows[i] = hit();
+			ctx.waitTicks(12);
+		}
+		check("each blow is stronger (" + java.util.Arrays.toString(blows) + ")", Math.abs(blows[1] / blows[0] - 1.08) < 0.01 && Math.abs(blows[6] / blows[0] - 1.4) < 0.01);
+		ctx.waitTicks(125);
+		check("for a while", Math.abs(hit() - blows[0]) < 0.1);
+
+		clear();
+		summonHusk(60.5, -2, 500);
+		summonHusk(62.5, 1.5, 500);
+		summonHusk(58.5, 2, 500);
+		refill();
+		view(CameraType.THIRD_PERSON_BACK, 180, 20);
+		ctx.getInput().holdKey(InputConstants.KEY_H);
+		ctx.waitTicks(14);
+		shot("77_whirl");
+		check("the whirl hits all around", test(p -> husks(p).size() == 3 && husks(p).stream().allMatch(e -> e.getHealth() < 500)));
+		ctx.waitTicks(100);
+		check("and does not last", !channelling());
+		ctx.getInput().releaseKey(InputConstants.KEY_H);
+
+		// Thrown past somebody who then steps in its way back.
+		refill();
+		clear();
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		tap(InputConstants.KEY_G, 2);
+		boolean back = until(60, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.THROWN_MJOLNIR, e -> e.isReturning()).size() == 1));
+		summonHusk(60.5, -3, 500);
+		ctx.waitTicks(30);
+		check("the hammer strikes on its way back (" + zombies() + ")", back && zombies() < 500);
+
+		// Dying in the middle of it.
+		refill();
+		ctx.waitTicks(120);
+		ctx.getInput().holdKey(InputConstants.KEY_H);
+		ctx.waitTicks(6);
+		boolean held = channelling();
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("thor")));
+		ctx.waitTicks(8);
+		check("a reset ends the whirl", held && !channelling());
+		ctx.getInput().releaseKey(InputConstants.KEY_H);
+		ctx.waitTicks(12);
+		check("and its strength", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.01));
+	}
+
+	private void wielder(String branch) {
+		if (branch != null) become("thor", branch);
+		else server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			HeroPowers.grantPath(p, "thor");
+		});
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+		give(Phase1Items.MJOLNIR);
+		ctx.waitTicks(10);
+	}
+
+	/** Ten points of the hammer, whatever else its owner is worth. */
+	private float hit() {
+		float before = zombies();
+		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10)));
+		return before - zombies();
+	}
+
+	private float blow() {
+		husk(-2, 500);
+		return hit();
+	}
+
+	private void wolfAt(double x, double z) {
+		command("summon minecraft:wolf " + x + " " + y + " " + z + " {NoAI:1b}");
+	}
+
+	/** Trunk and either way fit in the points of the last level, and ask for most of them. */
+	private void fits(String path, String... ways) {
+		for (String way : ways) {
+			int points = SkillTree.ofPath(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
+			check(way + " can be finished (" + points + ")", points > 20 && points <= 30);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ the mystic arts
+
+	private void mystic() {
+		command("gamemode survival @a");
+		page("mystic", "78_mystic_tree");
+		fits("mystic", MysticTactics.MASTER, MysticTactics.GUARDIAN);
+
+		become("mystic", MysticTactics.MASTER);
+		give(Phase2Items.SLING_RING);
+		husk(-8, 500);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		tap(InputConstants.KEY_R, 5);
+		float alone = 500 - zombies();
+		ctx.waitTicks(40);
+		tap(InputConstants.KEY_J, 12);
+		check("three images", images() == 3);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 10);
+		shot("78_images");
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		float before = zombies();
+		tap(InputConstants.KEY_R, 2);
+		shot("78_images_cast");
+		ctx.waitTicks(4);
+		float four = before - zombies();
+		check("they cast too (" + four + " for " + alone + ")", Math.abs(four / alone - 2.05) < 0.1);
+		server(p -> p.level().getEntities(EntityTypes.MANNEQUIN, e -> true).getFirst().hurtServer(p.level(), p.damageSources().generic(), 1));
+		ctx.waitTicks(2);
+		check("a blow dispels one", images() == 2);
+		ctx.waitTicks(200);
+		check("the others go", images() == 0);
+		check("and leave nothing", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> !e.getItem().is(Items.ROTTEN_FLESH)).isEmpty()));
+
+		// Portal then bolt
+		refill();
+		husk(-8, 500);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.waitTicks(30);
+		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		check("a portal", portals() > 0);
+		before = zombies();
+		tap(InputConstants.KEY_R, 2);
+		shot("78_behind");
+		ctx.waitTicks(4);
+		check("struck from behind (" + (before - zombies()) + " for " + alone + ")", before - zombies() > alone * 2);
+		tap(InputConstants.KEY_V, 3); // next to it: closes it
+		ctx.waitTicks(130);
+		refill();
+		husk(-8, 500);
+		tap(InputConstants.KEY_V, 10);
+		tap(InputConstants.KEY_R, 5);
+		check("let go too early, no combo (" + (500 - zombies()) + ")", Math.abs(500 - zombies() - alone) < 0.5);
+
+		// Shield then bolt gives mana back.
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(ResourceType.MYSTIC_MANA, -300)));
+		ctx.waitTicks(60);
+		tap(InputConstants.KEY_G, 2);
+		float mana = mana();
+		tap(InputConstants.KEY_R, 2);
+		check("a combo gives mana (" + mana + " to " + mana() + ")", mana() > mana);
+
+		// The other way
+		become("mystic", MysticTactics.GUARDIAN);
+		give(Phase2Items.SLING_RING);
+		husk(-8, 500);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		tap(InputConstants.KEY_R, 5);
+		check("softer spells (" + (500 - zombies()) + ")", Math.abs((500 - zombies()) / alone - 0.85) < 0.02);
+		tap(InputConstants.KEY_J, 10);
+		view(CameraType.THIRD_PERSON_BACK, 150, 10);
+		shot("79_return_portal");
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		before = zombies();
+		float own = ownHealth();
+		server(p -> {
+			var from = husks(p).getFirst();
+			var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(p.level(), from, new ItemStack(Items.ARROW), null);
+			arrow.setPos(60.5, y + 1.3, -6.5);
+			arrow.setDeltaMovement(0, 0.1, 1.6);
+			p.level().addFreshEntity(arrow);
+		});
+		ctx.waitTicks(20);
+		check("the arrow goes back (" + zombies() + ", own " + ownHealth() + ")", zombies() < before && ownHealth() >= own);
+		ctx.waitTicks(150);
+		check("the portal closes", sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.RETURN_PORTAL, e -> true).isEmpty()));
+
+		// Runes for a friend
+		clear();
+		refill();
+		server(p -> {
+			Wolf wolf = new Wolf(EntityTypes.WOLF, p.level());
+			wolf.setNoAi(true);
+			wolf.tame(p);
+			wolf.snapTo(60.5, y, 3, 180, 0);
+			p.level().addFreshEntity(wolf);
+		});
+		summonHusk(60.5, -3, 100);
+		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.waitTicks(8);
+		check("the runes cover who is behind", bitten(-3) == 0);
+		check("not from behind", bitten(8) > 0);
+		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.waitTicks(20);
+		check("nor once lowered", bitten(-3) > 0);
+		command("kill @e[type=minecraft:wolf]");
+
+		// From twice as far, into the mirror
+		clear();
+		ctx.waitTicks(100);
+		refill();
+		summonHusk(60.5, -11, 500);
+		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		boolean there = until(120, () -> test(p -> MirrorDimension.isMirror(p.level())));
+		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.waitTicks(20);
+		check("one that far comes along", there && test(p -> husks(p).size() == 1));
+		shot("79_prison");
+		ctx.waitTicks(60);
+		tap(InputConstants.KEY_Z, 40);
+		check("and back", test(p -> !MirrorDimension.isMirror(p.level())));
+	}
+
+	/** What a blow from there costs the wolf. */
+	private float bitten(double z) {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			Wolf wolf = p.level().getEntities(EntityTypes.WOLF, e -> true).getFirst();
+			LivingEntity husk = husks(p).getFirst();
+			husk.setPos(60.5, y, z);
+			float before = wolf.getHealth();
+			wolf.hurtServer(p.level(), p.damageSources().mobAttack(husk), 2);
+			return before - wolf.getHealth();
+		});
+	}
+
+	private float mana() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.MYSTIC_MANA));
+	}
+
+	private int images() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.MANNEQUIN, e -> true).size());
+	}
+
+	private int portals() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.SLING_PORTAL, e -> true).size());
 	}
 
 	private int agents() {

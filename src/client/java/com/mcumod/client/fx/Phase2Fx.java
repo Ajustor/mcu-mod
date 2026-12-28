@@ -8,6 +8,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityStone;
@@ -158,6 +159,14 @@ public final class Phase2Fx {
 			DynamicLights.flash(from, 10, 4);
 			DynamicLights.flash(end, 12, 5);
 			CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_CAST_SPELL, 0.8f, 1.7f);
+		});
+		CastFxHandler.add(MysticTactics.IMAGES, (level, p) -> {
+			MysticFx.wave(p.position().add(0, 1, 0), UP, MysticFx.AMBER, 0.4, 3, 12);
+			CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1f, 1.3f);
+		});
+		CastFxHandler.add(MysticTactics.RETURN, (level, p) -> {
+			sparks(level, p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(2)).add(0, 1.3, 0), 16);
+			CastFxHandler.sound(level, p, SoundEvents.EVOKER_CAST_SPELL, 1f, 1.4f);
 		});
 		CastFxHandler.add(MysticAbilities.WHIP, (level, p) -> {
 			Vec3 from = ChannelFx.hand(p, 0.5);

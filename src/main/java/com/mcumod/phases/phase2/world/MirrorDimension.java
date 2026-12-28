@@ -3,9 +3,14 @@ package com.mcumod.phases.phase2.world;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.energy.Besieger;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
+import com.mcumod.phases.outriders.entity.Lieutenant;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.MysticTactics;
+import com.mcumod.phases.story.entity.Loki;
+import com.mcumod.phases.story.entity.StoryBoss;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -94,8 +99,8 @@ public final class MirrorDimension {
 			return false;
 		}
 		if (!real.dimension().equals(Level.OVERWORLD)) return false;
-		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(DRAG_RADIUS), e ->
-				e != caster && e.isAlive() && !e.isPassenger() && (e instanceof Enemy && !(e instanceof com.mcumod.phases.story.entity.RedSkull)
+		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(holds(caster) ? 2 * DRAG_RADIUS : DRAG_RADIUS), e ->
+				e != caster && e.isAlive() && !e.isPassenger() && (follows(caster, e)
 						|| e instanceof ServerPlayer p && p.isShiftKeyDown() && p.distanceTo(caster) < 4));
 		cross(caster, mirror);
 		for (LivingEntity follower : followers) {
@@ -106,6 +111,19 @@ public final class MirrorDimension {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * A fight that belongs to a place stays there: bosses of a base, armies on their way to what they attack. The bosses
+	 * one meets anywhere else only come with whoever knows how to hold them.
+	 */
+	private static boolean follows(ServerPlayer caster, LivingEntity one) {
+		if (!(one instanceof Enemy) || one instanceof Besieger besieger && besieger.isCounted()) return false;
+		return !(one instanceof StoryBoss boss) || holds(caster) && boss.base() == null && (boss instanceof Lieutenant || boss instanceof Loki);
+	}
+
+	private static boolean holds(ServerPlayer caster) {
+		return HeroPowers.rank(caster, MysticTactics.PRISON) > 0;
 	}
 
 	/** One player alone, through a tear that anybody can use. Only the overworld has a reflection. */

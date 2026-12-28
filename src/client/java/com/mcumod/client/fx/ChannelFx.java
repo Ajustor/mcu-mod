@@ -12,6 +12,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +52,7 @@ public final class ChannelFx {
 		add(IronManAbilities.FLAMETHROWER, ChannelFx::flames);
 		add(IronManAbilities.UNIBEAM, ChannelFx::unibeam);
 		add(ThorAbilities.STORM, ChannelFx::storm);
+		add(ThorTactics.WHIRL, ChannelFx::whirl);
 		add(SoldierAbilities.CHARGE, (level, p, tick) ->
 				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
@@ -128,6 +130,21 @@ public final class ChannelFx {
 		}
 		if (tick % 6 == 0) BeamRenderer.add(hand(player, 0.2).add(0, 0.8, 0),
 				player.position().add(random.nextGaussian() * 2, 14, random.nextGaussian() * 2), 0xBFD8FF, 0.12f, 3);
+	}
+
+	/** The trail of the hammer, a third of a turn each tick. */
+	private static void whirl(ClientLevel level, Player player, int tick) {
+		double reach = ThorTactics.WHIRL_REACH * 0.8, turn = tick * Math.PI * 2 / 3;
+		Vec3 middle = player.position().add(0, 1.1, 0);
+		Vec3 before = null;
+		for (int i = 0; i <= 5; i++) {
+			double a = turn + i * Math.PI * 2 / 15;
+			Vec3 at = middle.add(Math.cos(a) * reach, 0.15 * Math.sin(a * 2), Math.sin(a) * reach);
+			if (before != null) BeamRenderer.add(before, at, 0xBFD8FF, 0.1f, 4);
+			before = at;
+		}
+		level.addParticle(ParticleTypes.ELECTRIC_SPARK, before.x, before.y, before.z, 0, 0.05, 0);
+		if (tick % 5 == 0) sound(level, player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
 	}
 
 	private static void sound(ClientLevel level, Player player, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
