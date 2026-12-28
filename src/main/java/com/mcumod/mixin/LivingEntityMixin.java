@@ -2,6 +2,7 @@ package com.mcumod.mixin;
 
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +67,7 @@ public abstract class LivingEntityMixin {
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
 	private float mcu$weakSpots(float damage, ServerLevel level, DamageSource source) {
 		damage = Phase3SuitWeapons.studied((LivingEntity) (Object) this, source, damage);
+		damage = ThorTactics.blow(source, damage);
 		damage = AgentTactics.marked((LivingEntity) (Object) this, source, damage);
 		damage = SoldierTactics.shared((LivingEntity) (Object) this, level, source, damage);
 		return (Object) this instanceof Player player ? SuitTraits.exposed(player, source, damage) : damage;

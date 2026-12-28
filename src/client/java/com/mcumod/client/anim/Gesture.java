@@ -17,8 +17,10 @@ import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
@@ -56,6 +58,8 @@ public enum Gesture {
 	/** One fist after the other, for as long as it is held. */
 	PUNCHES(1, (a, p) -> ((int) (a / 5)) % 2 == 0 ? p.right(-1.6f, -0.25f, 0f).left(-0.6f, 0.4f, 0f).legs(0.18f).lean(14f)
 			: p.left(-1.6f, 0.25f, 0f).right(-0.6f, -0.4f, 0f).legs(0.18f).lean(14f)),
+	/** Arm out, the weapon going round and round. */
+	WHIRLING(1, (a, p) -> p.right(-1.5f, 1.2f * (float) Math.sin(a * 1.25f), 0.25f).left(0.3f, 0f, -0.7f).legs(0.2f).lean(6f)),
 	/** Becoming the Hulk: bent double and shaking, a jolt at each surge, then upright, fists out, roaring. */
 	TRANSFORM(HulkAbilities.GROW + 20, (a, p) -> {
 		float shake = 0.09f * (float) Math.sin(a * 2.6f);
@@ -203,6 +207,11 @@ public enum Gesture {
 		put(SLASH, AgentTactics.EXECUTION);
 		put(BOTH, AgentTactics.TURRET);
 		put(SMASH, ThorAbilities.DIVE);
+		put(RAISE, ThorTactics.STORM_CALL);
+		put(WHIRLING, ThorTactics.WHIRL);
+		put(WIDE, MysticTactics.IMAGES);
+		put(BOTH, MysticTactics.RETURN);
+		put(POINT, MysticTactics.BEHIND);
 		put(CLAP, HulkAbilities.CLAP);
 		put(HURL, HulkAbilities.ROCK);
 		put(ROARING, HulkAbilities.ROAR);

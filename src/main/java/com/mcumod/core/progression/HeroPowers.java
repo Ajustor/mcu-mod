@@ -2,6 +2,9 @@ package com.mcumod.core.progression;
 
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +15,14 @@ import net.minecraft.world.entity.player.Player;
 /** Reads and changes a player's hero progression (attachments {@code hero_profile} and {@code hero_progress}). */
 public final class HeroPowers {
 
+	/** By path: what the way a player has chosen does to all their damage. */
+	private static final Map<String, ToDoubleFunction<Player>> TEMPERS = new HashMap<>();
+
 	private HeroPowers() {
+	}
+
+	public static void temper(String path, ToDoubleFunction<Player> share) {
+		TEMPERS.put(path, share);
 	}
 
 	public static HeroProfile profile(Player player) {
@@ -57,7 +67,8 @@ public final class HeroPowers {
 	/** {@code base} damage raised by the path's DAMAGE passives, and by the reactor. */
 	public static float damage(Player player, String path, float base) {
 		float power = HeroProfile.IRON_MAN.equals(path) ? ArcReactor.of(player).power : 0f;
-		return base * (1f + bonus(player, path, SkillNode.Passive.DAMAGE) + power);
+		ToDoubleFunction<Player> temper = TEMPERS.get(path);
+		return base * (1f + bonus(player, path, SkillNode.Passive.DAMAGE) + power) * (temper == null ? 1f : (float) temper.applyAsDouble(player));
 	}
 
 	/** The power this player has that keeps another out, or null. Read by both sides. */

@@ -44,7 +44,7 @@ public final class ThorAbilities {
 	/** Passive: lightning jumps to more enemies. */
 	public static final String CHAIN = "chain_lightning";
 
-	private static final double STRIKE_RANGE = 40;
+	static final double STRIKE_RANGE = 40;
 
 	private ThorAbilities() {
 	}
@@ -54,6 +54,7 @@ public final class ThorAbilities {
 		registry.register(new Strike());
 		registry.register(new Flight());
 		registry.register(new Storm());
+		ThorTactics.register(registry);
 	}
 
 	public static boolean wields(Player player) {
@@ -76,18 +77,19 @@ public final class ThorAbilities {
 	static void shock(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity target, float damage) {
 		if (Mark85Weapons.absorbs(target)) return;
 		float share = target instanceof Player ? might.players() : 1f;
-		Combat.burn(target, level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, damage) * share);
+		float felt = HeroPowers.damage(player, PATH, damage) * share * ThorTactics.lightning(player);
+		ThorTactics.lightning(() -> Combat.burn(target, level, player.damageSources().playerAttack(player), felt));
 	}
 
-	private static AbilityCost stamina(float amount, int cooldown) {
+	static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
 	/** A bolt from the sky: only visual, so it neither burns the scenery nor turns villagers into witches. */
-	private static void bolt(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, Vec3 at, float damage, Predicate<LivingEntity> spare) {
+	static void bolt(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, Vec3 at, double radius, float damage, Predicate<LivingEntity> spare) {
 		light(player, level, at);
-		Mark85Weapons.struck(level, at, 2.5);
-		List<LivingEntity> hit = Combat.inRadius(player, at, 2.5).stream().filter(spare.negate()).toList();
+		Mark85Weapons.struck(level, at, radius);
+		List<LivingEntity> hit = Combat.inRadius(player, at, radius).stream().filter(spare.negate()).toList();
 		for (LivingEntity e : hit) shock(player, level, might, e, damage);
 		if (!hit.isEmpty()) chain(player, level, might, hit.getFirst(), damage * 0.5f, spare);
 	}
@@ -106,7 +108,7 @@ public final class ThorAbilities {
 	public static void chain(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity from, float damage, Predicate<LivingEntity> spare) {
 		int jumps = HeroPowers.rank(player, CHAIN) + might.jumps();
 		sparks(level, from.getBoundingBox().getCenter());
-		for (LivingEntity next : Combat.inRadius(player, from.position(), might.reach())) {
+		for (LivingEntity next : Combat.inRadius(player, from.position(), ThorTactics.jump(player, might.reach()))) {
 			if (jumps <= 0) return;
 			if (next == from || spare.test(next)) continue;
 			jumps--;
@@ -168,12 +170,12 @@ public final class ThorAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			Vec3 end = Combat.lookEnd(player, STRIKE_RANGE);
+			Vec3 end = Combat.lookEnd(player, ThorTactics.range(player, STRIKE_RANGE));
 			List<LivingEntity> aimed = Combat.alongBeam(player, end, 0.6);
 			ThorWeaponItem.Might might = might(player);
 			LivingEntity target = aimed.isEmpty() ? null : aimed.getFirst(), friend = Mark85Weapons.conductor(player, end);
 			if (friend != null && (target == null || friend.distanceToSqr(player) < target.distanceToSqr(player))) target = friend;
-			bolt(player, level, might, target == null ? end : target.position(), might.bolt(), e -> false);
+			bolt(player, level, might, target == null ? end : target.position(), 2.5, might.bolt(), e -> false);
 			return true;
 		}
 	}
@@ -213,14 +215,20 @@ public final class ThorAbilities {
 		}
 
 		@Override
+		protected float skips(Player player) {
+			return HeroPowers.rank(player, ThorTactics.INSTANT) > 0 ? 1f : 0f;
+		}
+
+		@Override
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			if (tick % 5 != 1) return true;
-			List<LivingEntity> near = Combat.inRadius(player, player.position(), RADIUS).stream()
+			double radius = ThorTactics.range(player, RADIUS);
+			List<LivingEntity> near = Combat.inRadius(player, player.position(), radius).stream()
 					.filter(e -> e instanceof net.minecraft.world.entity.monster.Enemy).toList();
 			Vec3 at;
 			if (near.isEmpty()) {
 				double angle = level.getRandom().nextDouble() * Math.PI * 2;
-				double distance = 5 + level.getRandom().nextDouble() * (RADIUS - 6);
+				double distance = 5 + level.getRandom().nextDouble() * (radius - 6);
 				int x = (int) Math.floor(player.getX() + Math.cos(angle) * distance);
 				int z = (int) Math.floor(player.getZ() + Math.sin(angle) * distance);
 				at = new Vec3(x + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
@@ -228,7 +236,7 @@ public final class ThorAbilities {
 				at = near.get(level.getRandom().nextInt(near.size())).position();
 			}
 			// Nobody aims a storm: villagers, golems and pets are spared.
-			bolt(player, level, might(player), at, might(player).storm(), e -> !(e instanceof net.minecraft.world.entity.monster.Enemy));
+			bolt(player, level, might(player), at, 2.5, might(player).storm(), e -> !(e instanceof net.minecraft.world.entity.monster.Enemy));
 			return true;
 		}
 	}

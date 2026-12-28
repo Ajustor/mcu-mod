@@ -58,7 +58,7 @@ Une branche coûte 12 points.
 | Voie | Tronc actuel | Ajouts au tronc | Avec une branche |
 |---|---|---|---|
 | Iron Man | 18 | | 30 |
-| Arts mystiques | 17 | | 29 |
+| Arts mystiques | 18 (Coordonnées cosmiques passe de 3 à 2 points) | | 30 |
 | Captain America | 12 | 4 | 28 |
 | Agent | 10 | 4 | 26 |
 | Thor | 13 | | 25 |

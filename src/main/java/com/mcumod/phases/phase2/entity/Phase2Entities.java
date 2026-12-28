@@ -32,6 +32,9 @@ public final class Phase2Entities {
 	public static final EntityType<ShieldTurret> SHIELD_TURRET = register("shield_turret",
 			EntityType.Builder.<ShieldTurret>of(ShieldTurret::new, MobCategory.MISC).sized(0.6f, 0.9f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave());
 
+	public static final EntityType<ReturnPortal> RETURN_PORTAL = register("return_portal",
+			EntityType.Builder.<ReturnPortal>of(ReturnPortal::new, MobCategory.MISC).sized(1f, 2.6f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave());
+
 	private Phase2Entities() {
 	}
 

@@ -37,6 +37,21 @@ public abstract class PlayerAbility implements Ability {
 
 	protected abstract boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx);
 
+	/** What it costs this player, as a share of its cost and upkeep. */
+	protected float expense(Player player) {
+		return 1f;
+	}
+
+	/** Share of the preparation this player does without. */
+	protected float skips(Player player) {
+		return 0f;
+	}
+
+	/** Ticks this player has more, between two gestures, for a combo this one completes. */
+	protected int patience(Player player) {
+		return 0;
+	}
+
 	@Override
 	public final boolean checkPrerequisites(AbilityContext ctx) {
 		return ctx.caster().handle(Player.class).map(p -> p.isAlive() && canUse(p)).orElse(false);

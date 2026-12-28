@@ -59,6 +59,7 @@ public final class Phase1Abilities {
 			case SECONDARY -> ThorAbilities.THROW;
 			case UTILITY -> ThorAbilities.FLIGHT;
 			case ULTIMATE -> ThorAbilities.STORM;
+			case SLOT_7 -> learnt(player, ThorTactics.STORM_CALL) != null ? ThorTactics.STORM_CALL : learnt(player, ThorTactics.WHIRL);
 			default -> null;
 		});
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player ->
@@ -131,6 +132,8 @@ public final class Phase1Abilities {
 		add(SkillNode.passive("asgardian_might", thor, 2, 0, 4, 2, Passive.SPECIAL, 1f, "hammer_flight"));
 		add(SkillNode.ability(ThorAbilities.STORM, thor, 2, 1, 2, 5, ThorAbilities.CHAIN));
 		add(SkillNode.passive("storm_lord", thor, 3, 1, 6, 3, Passive.DAMAGE, 0.15f, "thunderstorm"));
+		SkillTree.branch(thor, ThorTactics.GOD, 2, ThorTactics.STORM_CALL, SkillNode.passive(ThorTactics.FURY, thor, 2, 2, 14, 3, Passive.SPECIAL, 1f, "storm_call"), ThorTactics.INSTANT);
+		SkillTree.branch(thor, ThorTactics.WARRIOR, 3, ThorTactics.WHIRL, SkillNode.passive(ThorTactics.VIGOUR, thor, 2, 3, 14, 3, Passive.SPECIAL, 1f, "hammer_whirl"), ThorTactics.CUTTING);
 
 		String hulk = HeroPath.register(new HeroPath(HulkAbilities.PATH, 0xFF7CC25A)).id();
 		add(SkillNode.ability(HulkAbilities.TRANSFORM, hulk, 0, 0, 0, 1));

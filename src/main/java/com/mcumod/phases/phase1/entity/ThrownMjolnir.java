@@ -2,7 +2,9 @@ package com.mcumod.phases.phase1.entity;
 
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.entity.ReturningWeapon;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.minecraft.network.chat.Component;
@@ -61,6 +63,11 @@ public class ThrownMjolnir extends ReturningWeapon {
 	@Override
 	protected void onStrike(ServerLevel level, LivingEntity target) {
 		if (getOwner() instanceof ServerPlayer owner) ThorAbilities.chain(owner, level, might(), target, might().arc(), e -> false);
+	}
+
+	@Override
+	protected boolean cutsOnReturn() {
+		return getOwner() instanceof ServerPlayer owner && HeroPowers.rank(owner, ThorTactics.CUTTING) > 0;
 	}
 
 	@Override

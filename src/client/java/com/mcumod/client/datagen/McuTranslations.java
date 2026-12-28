@@ -318,6 +318,7 @@ final class McuTranslations {
 		add("entity.mcu.resting_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
 		add("entity.mcu.hold_the_line", "Wall of Light", "Mur de lumière");
+		add("entity.mcu.return_portal", "Return Portal", "Portail de renvoi");
 		add("entity.mcu.shield_turret", "S.H.I.E.L.D. Turret", "Tourelle du S.H.I.E.L.D.");
 		add("entity.mcu.hulk_rock", "Rock", "Rocher");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
@@ -376,6 +377,14 @@ final class McuTranslations {
 		skill("asgardian_might", "Asgardian Might", "Puissance asgardienne", "More health and strength", "Plus de vie et de force");
 		skill("thunderstorm", "Thunderstorm", "Orage", "Hold: lightning rains around you", "Maintenir : la foudre pleut autour de vous");
 		skill("storm_lord", "Storm Lord", "Seigneur de l'orage", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("thunder_god", "God of Thunder", "Dieu du tonnerre", "Lightning jumps twice as far. But the hammer hits 15% less hard", "La foudre saute deux fois plus loin. Mais le marteau frappe 15 % moins fort");
+		skill("storm_call", "Storm Call", "Appel de l'orage", "Lightning strikes three times where you look", "La foudre tombe trois fois là où vous regardez");
+		skill("thunder_fury", "Fury of the Sky", "Fureur du ciel", "Lightning: +6% damage per rank", "Foudre : +6 % de dégâts par rang");
+		skill("instant_storm", "Instant Storm", "Orage immédiat", "Thunderstorm starts at once", "Orage commence aussitôt");
+		skill("asgard_warrior", "Warrior of Asgard", "Guerrier d'Asgard", "Each hammer blow makes the next one 8% stronger, up to 40%. But lightning reaches 30% less far", "Chaque coup de marteau renforce le suivant de 8 %, jusqu'à 40 %. Mais la foudre porte 30 % moins loin");
+		skill("hammer_whirl", "Whirl", "Tourbillon", "Hold: swings the hammer all around you", "Maintenir : fait tourner le marteau autour de vous");
+		skill("warrior_vigour", "Warrior's Vigour", "Vigueur du guerrier", "+1 health and knockback resistance per rank", "+1 point de vie et résistance au recul par rang");
+		skill("cutting_return", "Striking Return", "Retour frappant", "The thrown hammer also strikes on its way back", "Le marteau lancé frappe aussi en revenant");
 
 		skill("hulk_transform", "Transform", "Transformation", "Needs rage: fight to build it", "Demande de la rage : battez-vous pour en gagner");
 		skill("thunderclap", "Thunderclap", "Claquement de mains", "Blast that throws everything back", "Onde qui repousse tout devant vous");
@@ -866,6 +875,14 @@ final class McuTranslations {
 		skill("inner_focus", "Inner Focus", "Concentration", "-10% mana cost per rank", "-10 % de coût en mana par rang");
 		skill("quick_gestures", "Quick Gestures", "Gestes rapides", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
 		skill("eldritch_mastery", "Eldritch Mastery", "Maîtrise mystique", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("kamar_taj_master", "Master of Kamar-Taj", "Maître de Kamar-Taj", "Each combo gives back 15 mana. But the mandala costs 30% more", "Chaque combo rend 15 de mana. Mais le mandala coûte 30 % de plus");
+		skill("mirror_images", "Images", "Images", "Three doubles cast your bolt with you for ten seconds. One blow dispels them", "Trois doubles lancent votre trait avec vous pendant dix secondes. Un coup les dissipe");
+		skill("flowing_gestures", "Flowing Gestures", "Gestes fluides", "One more second between the gestures of a combo per rank", "Une seconde de plus entre les gestes d'un combo par rang");
+		skill("strike_behind", "Strike from Behind", "Frappe dans le dos", "Combo: portal then bolt = strikes the target from behind", "Combo : portail puis trait = frappe la cible dans le dos");
+		skill("sanctum_guardian", "Guardian of the Sanctum", "Gardien du Sanctum", "The mandala also covers allies behind you. But your spells deal 15% less damage", "Le mandala couvre aussi les alliés derrière vous. Mais vos sorts font 15 % de dégâts en moins");
+		skill("return_portal", "Return Portal", "Portail de renvoi", "A portal ahead of you sends enemy shots back for eight seconds", "Un portail devant vous renvoie les tirs ennemis pendant huit secondes");
+		skill("steady_runes", "Steady Runes", "Runes stables", "Mandala: -8% mana per rank", "Mandala : -8 % de mana par rang");
+		skill("mirror_prison", "Mirror Prison", "Prison miroir", "Mirror Dimension takes enemies from twice as far, and some bosses", "Dimension Miroir emporte les ennemis deux fois plus loin, et certains boss");
 		skill("astral_form", "Astral Form", "Forme astrale", "Leave your body asleep and fly through walls, unseen. It can be hurt meanwhile; same key to go back", "Laissez votre corps endormi et volez à travers les murs, invisible. Il peut être blessé ; même touche pour y revenir");
 		skill("time_stop", "Stop Time", "Arrêt du temps", "Freezes everything around you but players", "Fige tout autour de vous, sauf les joueurs");
 

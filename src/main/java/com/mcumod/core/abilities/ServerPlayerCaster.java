@@ -49,7 +49,7 @@ public final class ServerPlayerCaster extends PlayerCaster {
 	public void onCast(Ability ability) {
 		HeroExperience.used(player, ability.path());
 		HeroPowers.addXp(player, ability.path(), 1);
-		McuCore.COMBOS.cast(key(), ability.id(), gameTime()).ifPresent(result ->
+		McuCore.COMBOS.cast(key(), ability.id(), gameTime(), ability instanceof PlayerAbility own ? own.patience(player) : 0).ifPresent(result ->
 				McuCore.PIPELINE.triggerCombo(result, this));
 	}
 }

@@ -72,13 +72,14 @@ public class PlayerCaster implements AbilityCaster {
 		float haste = Mastery.haste(Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COOLDOWN)), path, level(path));
 		ArcReactor reactor = ArcReactor.of(player);
 		float output = cost.resource() == ResourceType.ARC_ENERGY ? ArcReactor.worth(player) : 1f;
-		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) / output, cost.heat() * (1f - cooling) * (1f - reactor.cooling),
+		float expense = ability instanceof PlayerAbility own ? own.expense(player) : 1f;
+		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) * expense / output, cost.heat() * (1f - cooling) * (1f - reactor.cooling),
 				Math.round(cost.cooldownTicks() * (1f - haste)));
 	}
 
 	@Override
 	public float chargeSkipped(Ability ability) {
-		return Mastery.charge(ability.path(), level(ability.path()));
+		return Math.max(Mastery.charge(ability.path(), level(ability.path())), ability instanceof PlayerAbility own ? own.skips(player) : 0f);
 	}
 
 	/** 0 without that path: one may hold a hammer without its power. */

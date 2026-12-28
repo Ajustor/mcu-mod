@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.core.McuCore;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
@@ -84,11 +85,12 @@ public final class MysticAbilities {
 		registry.register(new TimeStop());
 		registry.register(new Nova());
 		registry.register(new Bands());
+		MysticTactics.register(registry);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				!(entity instanceof ServerPlayer player && blockedByRunes(player, source)));
+				!(entity instanceof ServerPlayer player && blockedByRunes(player, source)) && !MysticTactics.covered(entity, source));
 	}
 
-	private static AbilityCost mana(float amount, int cooldown) {
+	static AbilityCost mana(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.MYSTIC_MANA, amount, 0f, cooldown);
 	}
 
@@ -101,7 +103,7 @@ public final class MysticAbilities {
 		return Gear.wears(player, item) || player.getInventory().contains(stack -> stack.is(item));
 	}
 
-	private static boolean blockedByRunes(ServerPlayer player, DamageSource source) {
+	static boolean blockedByRunes(ServerPlayer player, DamageSource source) {
 		ChannelState channel = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
 		if (!channel.ability().equals(MANDALA.toString())) return false;
 		// The game lets spells through any shield; stopping them is what this one is for.
@@ -109,8 +111,9 @@ public final class MysticAbilities {
 		Vec3 from = source.getSourcePosition();
 		if (from == null || !RUNES.covers(player.getLookAngle(), from.subtract(player.position()))) return false;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		if (!pool.canAfford(ResourceType.MYSTIC_MANA, RUNES.costPerHit())) return false;
-		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.MYSTIC_MANA, -RUNES.costPerHit()));
+		float cost = RUNES.costPerHit() * MysticTactics.runes(player);
+		if (!pool.canAfford(ResourceType.MYSTIC_MANA, cost)) return false;
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.MYSTIC_MANA, -cost));
 		player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.8f);
 		return true;
 	}
@@ -124,6 +127,11 @@ public final class MysticAbilities {
 		protected boolean canUse(Player player) {
 			return initiated(player);
 		}
+
+		@Override
+		protected int patience(Player player) {
+			return MysticTactics.patience(player);
+		}
 	}
 
 	private static final class Bolt extends Spell {
@@ -134,10 +142,12 @@ public final class MysticAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			List<LivingEntity> hit = Combat.alongBeam(player, Combat.lookEnd(player, BOLT_RANGE), 0.45);
+			float damage = HeroPowers.damage(player, PATH, 5.5f);
 			if (!hit.isEmpty()) {
-				Combat.burn(hit.getFirst(), level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, PATH, 5.5f));
+				Combat.burn(hit.getFirst(), level, player.damageSources().indirectMagic(player, player), damage);
 				Combat.knock(hit.getFirst(), player.getLookAngle(), 0.35, 0.1);
 			}
+			MysticTactics.echo(player, level, hit.isEmpty() ? null : hit.getFirst(), damage);
 			return true;
 		}
 	}
@@ -162,6 +172,11 @@ public final class MysticAbilities {
 	private static final class Mandala extends PlayerAbility.Channeled {
 		Mandala() {
 			super(MANDALA, PATH, mana(8f, 15), mana(0.9f, 0), 0);
+		}
+
+		@Override
+		protected float expense(Player player) {
+			return MysticTactics.runes(player);
 		}
 
 		@Override
@@ -305,6 +320,7 @@ public final class MysticAbilities {
 			if (elapsed >= chargeTicks()) return;
 			ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
 				remote.remove(player.getUUID());
+				McuCore.COMBOS.forget(player.getUUID()); // no portal, no combo
 				player.sendOverlayMessage(Component.translatable("message.mcu.portal_hold"));
 				if (!player.isCreative()) ctx.caster().setResources(ctx.caster().resources().add(cost().resource(), ctx.caster().adjustCost(this, cost()).amount()));
 			});
@@ -423,6 +439,7 @@ public final class MysticAbilities {
 			for (LivingEntity e : Combat.inRadius(player, player.position(), 7)) e.damageCooldownTime = 0;
 			Combat.shockwave(player, player.damageSources().indirectMagic(player, player), player.position(), 7,
 					HeroPowers.damage(player, PATH, 9f), 1.4, e -> { });
+			MysticTactics.woven(player);
 			return true;
 		}
 	}
@@ -446,6 +463,7 @@ public final class MysticAbilities {
 				e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 3, false, true));
 				Combat.burn(e, level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, PATH, 5f));
 			}
+			MysticTactics.woven(player);
 			return true;
 		}
 	}
