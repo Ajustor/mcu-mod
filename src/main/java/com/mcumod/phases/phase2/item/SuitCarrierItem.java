@@ -2,6 +2,7 @@ package com.mcumod.phases.phase2.item;
 
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.core.progression.HeroPowers;
@@ -37,6 +38,10 @@ import net.minecraft.world.level.Level;
 public class SuitCarrierItem extends Item {
 
 	private static final int COOLDOWN = 40;
+
+	private int cooldown() {
+		return suit.equipMode() == SuitEquipMode.SUITCASE ? CaseSequence.LENGTH : COOLDOWN;
+	}
 
 	private final SuitDefinition suit;
 
@@ -80,7 +85,7 @@ public class SuitCarrierItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer server) toggle(server, player.getItemInHand(hand));
-		return InteractionResult.SUCCESS;
+		return suit.equipMode() == SuitEquipMode.SUITCASE ? InteractionResult.CONSUME : InteractionResult.SUCCESS; // that arm has a movement of its own
 	}
 
 	/** Puts the suit on or stores it. False, with a word to the player, when neither can be done. */
@@ -93,11 +98,12 @@ public class SuitCarrierItem extends Item {
 
 	/** Puts it on or stores it, at once. */
 	private boolean move(ServerPlayer player, ItemStack carrier) {
+		if (SuitCarrier.isPlaying(player)) return false; // one at a time around the same body
 		ItemStack before = carrier.copy();
 		boolean isWorn = !player.getInventory().contains(s -> s == carrier);
 		boolean done = isLoaded(carrier) ? deploy(player, carrier) : store(player, carrier);
 		if (done && isWorn) Gear.replace(player, before, carrier);
-		if (done) player.getCooldowns().addCooldown(carrier, COOLDOWN);
+		if (done) player.getCooldowns().addCooldown(carrier, cooldown());
 		return done;
 	}
 
@@ -126,7 +132,7 @@ public class SuitCarrierItem extends Item {
 	private boolean store(ServerPlayer player, ItemStack carrier) {
 		// Half a suit in the carrier and the other half landing on what was underneath: no.
 		if (SuitCarrier.isDelivering(player)) return refuse(player, "message.mcu.carrier_coming");
-		List<ItemStack> pieces = new ArrayList<>();
+		List<ItemStack> pieces = new ArrayList<>(), off = new ArrayList<>();
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (!suit.pieces().contains(piece)) continue;
 			Item wanted = Phase1Items.piece(suit, piece);
@@ -135,6 +141,7 @@ public class SuitCarrierItem extends Item {
 				ItemStack worn = player.getItemBySlot(slot).copy();
 				NanoSuit.lift(worn);
 				pieces.add(worn);
+				off.add(worn);
 				player.setItemSlot(slot, ItemStack.EMPTY);
 				continue;
 			}
@@ -153,7 +160,8 @@ public class SuitCarrierItem extends Item {
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 		UnderSuit.update(player);
 		if (suit == Phase2Suits.HULKBUSTER) wearAgain(player, Phase2Suits.MARK_43);
-		if (suit.equipMode() != SuitEquipMode.NANOTECH) SuitCarrier.takeAway(player.level(), player, suit);
+		if (suit.equipMode() == SuitEquipMode.SUITCASE) SuitCarrier.fold(player.level(), player, suit, off);
+		else if (suit.equipMode() != SuitEquipMode.NANOTECH) SuitCarrier.takeAway(player.level(), player, suit);
 		return true;
 	}
 

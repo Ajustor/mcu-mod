@@ -26,12 +26,15 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.CasePose;
+import com.mcumod.client.anim.CaseStep;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import java.util.List;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -92,6 +95,14 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
 		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set
+		CasePose.Frame suitcase = seen ? CaseStep.frame((Player) entity, partialTick) : null;
+		state.setData(McuRenderData.SUITCASE, suitcase);
+		if (suitcase != null) {
+			suitcase.strip(state);
+		} else if (entity instanceof Player player) { // the case is what they wear
+			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.RIGHT))) state.rightHandItemState.clear();
+			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.LEFT))) state.leftHandItemState.clear();
+		}
 		if (profile.ironMan()) {
 			state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
 			ResourcePool pool = entity.getAttachedOrElse(McuAttachments.RESOURCES, null);

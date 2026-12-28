@@ -1,9 +1,18 @@
 package com.mcumod.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.CasePose;
+import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.render.OwnCase;
+import com.mcumod.core.suit.CaseSequence;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
@@ -22,5 +31,27 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		LocalPlayer me = Minecraft.getInstance().player;
 		if (me == null || hand != InteractionHand.MAIN_HAND || me.getMainArm() != HumanoidArm.RIGHT) return held;
 		return BodyAnim.tool(me, partial) == null ? held : ItemStack.EMPTY;
+	}
+
+	/** Nor the suitcase that has become the suit one wears. */
+	@ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true)
+	private ItemStack mcu$suitcase(ItemStack held, PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, float partial, float pitch, InteractionHand hand) {
+		LocalPlayer me = Minecraft.getInstance().player;
+		return me != null && (CaseStep.isWorn(me, held) || held.is(Phase2Items.MARK_5_CASE) && CaseStep.isStillWorn(me, partial)) ? ItemStack.EMPTY : held;
+	}
+
+	/** The suitcase unfolding on oneself: both hands leave the screen for the two that hold it, and come back in their gauntlets. */
+	@WrapMethod(method = "submitHandsWithItems")
+	private void mcu$unfold(float partial, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, Operation<Void> original) {
+		LocalPlayer me = Minecraft.getInstance().player;
+		CasePose.Frame frame = me == null || player.avatarRenderState == null ? null : CaseStep.frame(me, partial);
+		float hidden = frame == null ? 0f : CaseSequence.hidden(frame.t);
+		if (hidden < 1f) {
+			pose.pushPose();
+			pose.translate(0f, -0.9f * hidden, 0f);
+			original.call(partial, pose, collector, player, hands);
+			pose.popPose();
+		}
+		if (frame != null) OwnCase.submit(player.avatarRenderState, frame, pose, collector, player.avatarRenderState.lightCoords);
 	}
 }

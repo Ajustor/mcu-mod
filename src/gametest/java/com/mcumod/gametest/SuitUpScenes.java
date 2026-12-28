@@ -6,6 +6,7 @@ import com.mcumod.client.render.SuitPlates;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.SuitDefinition;
@@ -23,7 +24,9 @@ import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -37,12 +40,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -271,7 +277,19 @@ final class SuitUpScenes extends HeroScenes {
 		}
 		ctx.waitTicks(40);
 		seen("taken off by hand", 0);
-		for (SuitDefinition suit : List.of(Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) {
+		bare();
+		watch();
+		carrier(Phase1Suits.MARK_V);
+		until(120, () -> wears(SuitPart.values()));
+		ctx.waitTicks(40);
+		List<String> wrong = ctx.computeOnClient(mc -> {
+			on = false;
+			Trajectories.stop();
+			return List.copyOf(WRONG);
+		});
+		check("the mark5 out of its case: worn, nothing flies nor is seen twice " + wrong, wears(SuitPart.values()) && wrong.isEmpty() && hands == 0);
+		shut("mark5");
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) {
 			bare();
 			watch();
 			carrier(suit);
@@ -402,8 +420,41 @@ final class SuitUpScenes extends HeroScenes {
 			}
 			film.roll(26).stop();
 		});
-		for (SuitDefinition suit : List.of(Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) film(only, "porteur_" + suit.id(), () -> {
-			camera(suit == Phase1Suits.MARK_V ? 55 : 80, suit == Phase2Suits.HULKBUSTER ? 9 : 5, 2.2, suit == Phase2Suits.HULKBUSTER ? 1.5 : 1, 50);
+		suitcase(only, "valise_exterieur", 32, 4.3, false);
+		suitcase(only, "valise_dos", 212, 4.3, false);
+		suitcase(only, "valise_rangement", 32, 4.3, true);
+		film(only, "valise_premiere", () -> ownCase("valise_premiere", false, false));
+		film(only, "valise_premiere_rangement", () -> ownCase("valise_premiere_rangement", true, false));
+		film(only, "valise_pieds", () -> ownCase("valise_pieds", false, true));
+		film(only, "valise_pieds_rangement", () -> ownCase("valise_pieds_rangement", true, true));
+		film(only, "valise_gauche", () -> {
+			doll(p -> {
+				ItemStack three = suitcase(true);
+				three.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(SuitCarrierItem.contents(three).subList(0, 3)));
+				p.setItemInHand(InteractionHand.OFF_HAND, three);
+			});
+			camera(-32, 4.3, 1.5, 0.98, 42);
+			ctx.waitTicks(20);
+			Film film = Film.start(ctx, "valise_gauche").roll(4);
+			doll(p -> SuitCarrierItem.toggle(p, p.getOffhandItem()));
+			film.roll(CaseSequence.LENGTH + 10);
+			ctx.waitTicks(10);
+			doll(p -> SuitCarrierItem.toggle(p, p.getOffhandItem()));
+			film.roll(CaseSequence.LENGTH + 10).stop();
+			doll(p -> p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+		});
+		film(only, "valise_appelee", () -> {
+			doll(p -> p.getInventory().setItem(5, suitcase(true)));
+			camera(32, 4.3, 1.5, 0.98, 42);
+			Film film = Film.start(ctx, "valise_appelee").roll(4);
+			doll(p -> SuitCarrierItem.toggle(p, p.getInventory().getItem(5)));
+			film.roll(CaseSequence.LENGTH + 10);
+			ctx.waitTicks(10);
+			doll(p -> SuitCarrierItem.toggle(p, p.getInventory().getItem(5)));
+			film.roll(CaseSequence.LENGTH + 10).stop();
+		});
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) film(only, "porteur_" + suit.id(), () -> {
+			camera(80, suit == Phase2Suits.HULKBUSTER ? 9 : 5, 2.2, suit == Phase2Suits.HULKBUSTER ? 1.5 : 1, 50);
 			carrier(suit);
 			until(100, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.FLYING_SUIT_PIECE, e -> true).size()) > 0);
 			Film.start(ctx, "porteur_" + suit.id()).until(160, () -> wears(SuitPart.values())).roll(40).stop();
@@ -453,6 +504,49 @@ final class SuitUpScenes extends HeroScenes {
 		});
 	}
 
+	/** The Mark V out of the suitcase in their hand, or back into it. */
+	private void suitcase(String only, String name, double around, double far, boolean storing) {
+		film(only, name, () -> {
+			stand(0);
+			if (storing) wear(Phase1Suits.MARK_V);
+			doll(p -> p.setItemInHand(InteractionHand.MAIN_HAND, suitcase(!storing)));
+			camera(around, far, 1.5, 0.98, 42);
+			ctx.waitTicks(40);
+			Film film = Film.start(ctx, name).roll(10);
+			doll(p -> SuitCarrierItem.toggle(p, p.getMainHandItem()));
+			film.roll(CaseSequence.LENGTH + 26).stop();
+		});
+	}
+
+	private static ItemStack suitcase(boolean full) {
+		ItemStack suitcase = new ItemStack(Phase2Items.MARK_5_CASE);
+		if (full) suitcase.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(java.util.stream.Stream.of(SuitPiece.BOOTS, SuitPiece.LEGS, SuitPiece.CHEST, SuitPiece.HELMET)
+				.map(piece -> new ItemStack(Phase1Items.piece(Phase1Suits.MARK_V, piece))).toList()));
+		return suitcase;
+	}
+
+	/** Through the eyes of whoever opens it, or stores it: they look down at it while it is there, or all along. */
+	private void ownCase(String name, boolean storing, boolean stare) {
+		eyes();
+		ctx.getInput().resizeWindow(1280, 720); // what is on the screen goes with the picture
+		server(p -> {
+			if (storing) dress(p, Phase1Suits.MARK_V);
+			p.setItemInHand(InteractionHand.MAIN_HAND, suitcase(!storing));
+		});
+		ctx.waitTicks(storing ? 60 : 20);
+		Film film = Film.start(ctx, name).roll(8);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		for (int i = 0; i < CaseSequence.LENGTH + 24; i++) {
+			int at = storing ? CaseSequence.LENGTH - i : i;
+			double down = stare ? 1 : Math.clamp(at / 5.0, 0, 1) - Math.clamp((at - 9) / 7.0, 0, 1);
+			ctx.runOnClient(mc -> mc.player.setXRot(6f + 60f * (float) (down * down * (3 - 2 * down))));
+			film.roll(1);
+		}
+		film.stop();
+		ctx.getInput().resizeWindow(854, 480);
+		ownEyesShut();
+	}
+
 	private void gantry() {
 		BlockPos at = BlockPos.containing(X, y, Z);
 		sp.getServer().runOnServer(s -> {
@@ -472,6 +566,19 @@ final class SuitUpScenes extends HeroScenes {
 
 	/** Through the eyes of whoever looks. */
 	private void ownEyes() {
+		eyes();
+		server(p -> {
+			int wait = 0;
+			for (SuitPart part : new SuitPart[]{SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE, SuitPart.TORSO, SuitPart.HELMET}) {
+				FlyingSuitPiece.launch(p.level(), p, stack(Phase2Suits.MARK_42, part), p.position().add(p.getLookAngle().scale(7)).add(0, 1.4, 0), p.getYRot(), new Vec3(0, 0.5, 0), wait, true, null);
+				wait += 8;
+			}
+		});
+		Film.start(ctx, "premiere").roll(90).stop();
+		ownEyesShut();
+	}
+
+	private void eyes() {
 		cut();
 		command("gamemode adventure @a");
 		command("tp @a[name=!" + Doll.NAME + "] " + (X + 5) + " " + y + " " + (Z + 5) + " 150 6");
@@ -486,14 +593,9 @@ final class SuitUpScenes extends HeroScenes {
 			mc.gui.toastManager().clear();
 			mc.gui.hud.getChat().clearMessages(true);
 		});
-		server(p -> {
-			int wait = 0;
-			for (SuitPart part : new SuitPart[]{SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE, SuitPart.TORSO, SuitPart.HELMET}) {
-				FlyingSuitPiece.launch(p.level(), p, stack(Phase2Suits.MARK_42, part), p.position().add(p.getLookAngle().scale(7)).add(0, 1.4, 0), p.getYRot(), new Vec3(0, 0.5, 0), wait, true, null);
-				wait += 8;
-			}
-		});
-		Film.start(ctx, "premiere").roll(90).stop();
+	}
+
+	private void ownEyesShut() {
 		server(p -> {
 			for (EquipmentSlot slot : EquipmentSlot.values()) p.setItemSlot(slot, ItemStack.EMPTY);
 		});

@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.GantrySequence;
@@ -254,7 +255,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			}
 			suit.sleeves(piece.getItem(), plates, piece.parts(), pose, collector, light, arm, right);
 		}
-		ItemStack chest = me.getItemBySlot(EquipmentSlot.CHEST);
+		ItemStack chest = CaseStep.sleeves(me, me.getItemBySlot(EquipmentSlot.CHEST), partial);
 		SuitArmorRenderer suit = of(chest);
 		if (suit == null) return;
 		if (suit.nano != null) {

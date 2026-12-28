@@ -71,6 +71,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			SuitUpScenes.play(ctx);
 			return;
 		}
+		if ("carriers".equals(System.getenv("MCU_SHOWCASE")) && java.util.Set.of("case", "save").contains(System.getenv().getOrDefault("MCU_PART", ""))) {
+			CaseScenes.play(ctx);
+			return;
+		}
 		if ("station".equals(System.getenv("MCU_SHOWCASE"))) {
 			StationScenes.play(ctx);
 			return;

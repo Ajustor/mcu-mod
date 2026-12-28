@@ -1,9 +1,12 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.CasePose;
 import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
@@ -90,12 +93,15 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		float heat = state.getDataOrDefault(McuRenderData.HEAT_RATIO, 0f);
 		int argb = pulseColor(state.ageInTicks, arc, heat);
 		ItemStack chest = SuitParts.overTorso(state.chestEquipment);
-		SuitDefinition suit = chest.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
+		// Pressed on the chest, the suitcase is the breastplate already.
+		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
+		boolean folded = suitcase != null && suitcase.t >= CaseSequence.CLAMP && suitcase.pieces.contains(SuitPiece.CHEST);
+		SuitDefinition suit = folded ? Phase1Suits.MARK_V : chest.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
 		boolean huge = suit == Phase2Suits.HULKBUSTER;
-		float z = huge ? Z_HULKBUSTER : chest.isEmpty() ? Z_BARE : Z_ARMORED;
+		float z = huge ? Z_HULKBUSTER : chest.isEmpty() && !folded ? Z_BARE : Z_ARMORED;
 		// While the doors of a breastplate are open, that of the chest shows; its own light comes on last.
 		SuitPlates plates = state.getData(McuRenderData.PLATES);
-		float lit = 1f;
+		float lit = folded ? CaseSequence.reactor(suitcase.t) : 1f;
 		if (plates != null && suit != null && suit.equipMode().isPlated()) for (SuitPart part : SuitParts.of(chest)) lit = Math.min(lit, plates.lamps()[part.ordinal()]);
 
 		poseStack.pushPose();

@@ -311,7 +311,7 @@ public final class BodyAnim {
 		}
 		WebLine web = player.getAttached(McuAttachments.WEB_LINE);
 		Gesture holding = held.isActive() ? Gesture.of(channel) : null;
-		if (player.isDeadOrDying()) {
+		if (player.isDeadOrDying() || CaseStep.isPlaying(player)) { // the suitcase has the arms, see CasePose
 			gesture = null;
 		} else if (holding == Gesture.HANG && grip == WallCrawl.HEAD_DOWN) {
 			target = Gesture.HEAD_DOWN.at(0);
@@ -444,7 +444,7 @@ public final class BodyAnim {
 
 	/** Notices the pieces that were just put on, or taken off. */
 	private void suit(ClientLevel level, Player player, long time) {
-		boolean first = worn == null, stepping = SuitStep.isStepping(player), closed = false;
+		boolean first = worn == null, stepping = SuitStep.isStepping(player), folding = CaseStep.isPlaying(player), closed = false;
 		if (first) worn = new Item[]{Items.AIR, Items.AIR, Items.AIR, Items.AIR};
 		ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
 		Set<SuitPart> parts = SuitParts.of(plate);
@@ -470,7 +470,7 @@ public final class BodyAnim {
 			boolean gone = comesOff(player, piece);
 			worn[i] = item;
 			had[i] = stack.copy();
-			if (first || stepping) continue; // the plates themselves were seen closing
+			if (first || stepping || folding) continue; // the plates themselves were seen closing
 			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // see nano()
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
 			boolean handled = GantryFx.isHandled(level, player);
@@ -516,7 +516,7 @@ public final class BodyAnim {
 
 	/** Plates that somebody no longer has on, which this has not noticed yet. The Hulkbuster goes over another suit, which is there all along. */
 	private boolean comesOff(Player player, SuitPiece piece) {
-		if (worn == null || SuitStep.isStepping(player) || !player.isAlive()) return false;
+		if (worn == null || SuitStep.isStepping(player) || CaseStep.isPlaying(player) || !player.isAlive()) return false;
 		Item on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
 		return on != worn[piece.ordinal()] && worn[piece.ordinal()] instanceof MarkSuitPieceItem old && old.equipMode().isPlated() && !goesOver(on)
 				&& !(on instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) && !(player.level() instanceof ClientLevel level && GantryFx.isHandled(level, player));
@@ -602,7 +602,7 @@ public final class BodyAnim {
 
 	/** Has just come, and is only noticed at the end of this tick: as open already as it will be then. */
 	private boolean isNew(Player player, SuitPart part) {
-		if (worn == null || SuitStep.isStepping(player)) return false;
+		if (worn == null || SuitStep.isStepping(player) || CaseStep.isPlaying(player)) return false;
 		ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece()));
 		if (!(on.getItem() instanceof MarkSuitPieceItem piece) || !piece.equipMode().isPlated() && !spreads(piece.suit())) return false;
 		return on.getItem() != worn[part.piece().ordinal()] || part.piece() == SuitPiece.CHEST && SuitParts.of(on).contains(part) && !chest.contains(part);

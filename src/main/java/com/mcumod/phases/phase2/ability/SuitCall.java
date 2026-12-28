@@ -101,6 +101,7 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+		if (SuitCarrier.isPlaying(player)) return false; // the suitcase is busy with that body
 		boolean off = wish != null && wish.off;
 		SuitDefinition apart = ModularSuit.of(player);
 		if (off && apart != null) {

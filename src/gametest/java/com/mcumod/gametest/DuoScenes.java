@@ -618,11 +618,15 @@ final class DuoScenes {
 					: id.equals("mark5") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_V : Phase2Suits.HULKBUSTER;
 			if (host) tap(InputConstants.KEY_B);
 			// The pods take a while to come down.
-			until(120, () -> beyond(here(), Phase2Entities.FLYING_SUIT_PIECE) > 0);
+			boolean suitcase = id.equals("mark5"); // nothing flies then, it unfolds on him
+			until(120, () -> beyond(here(), suitcase ? Phase2Entities.SUIT_CARRIER : Phase2Entities.FLYING_SUIT_PIECE) > 0);
 			float arms = 0;
 			for (int i = 0; i < 50; i++) {
 				pause(1);
-				arms = Math.max(arms, body()[0]);
+				arms = Math.max(arms, suitcase ? ctx.computeOnClient(mc -> {
+					var frame = com.mcumod.client.anim.CaseStep.frame(host ? mc.player : other(mc), 1f);
+					return frame == null ? 0f : com.mcumod.core.suit.CaseSequence.spread(frame.t);
+				}) : body()[0]);
 				if (i % 5 == 0) shot("u_" + id + "_" + (i / 5));
 				if (i > 10 && wears(suit) == 4) break;
 			}

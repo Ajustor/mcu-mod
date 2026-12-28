@@ -57,6 +57,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<float[]> NANO = RenderStateDataKey.create(() -> "mcu:nano");
 	/** What its right arm has become, and how far. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
+	/** The Mark V suitcase becoming the armour on them, or the armour the suitcase; null the rest of the time. */
+	public static final RenderStateDataKey<com.mcumod.client.anim.CasePose.Frame> SUITCASE = RenderStateDataKey.create(() -> "mcu:suitcase");
 	/** Legs, sails or wings that a suit adds. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.SuitLimbs.Frame> LIMBS = RenderStateDataKey.create(() -> "mcu:limbs");
 	/** How far the thrusters on the back of the Mark 50 are out. */

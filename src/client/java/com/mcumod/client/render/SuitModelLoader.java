@@ -174,7 +174,7 @@ public final class SuitModelLoader {
 		return out;
 	}
 
-	private static JsonObject read(String path) {
+	static JsonObject read(String path) {
 		try (InputStream in = SuitModelLoader.class.getResourceAsStream(path)) {
 			if (in == null) throw new IllegalStateException("Missing suit model " + path);
 			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
