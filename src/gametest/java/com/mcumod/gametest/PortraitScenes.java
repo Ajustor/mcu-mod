@@ -56,6 +56,10 @@ class PortraitScenes extends HeroScenes {
 			for (var type : List.of(StoryEntities.HYDRA_RIFLEMAN, StoryEntities.HYDRA_HEAVY, StoryEntities.HYDRA_OFFICER, StoryEntities.RED_SKULL)) soldier(type);
 			return;
 		}
+		if ("story".equals(System.getenv("MCU_PART"))) {
+			for (var type : List.of(StoryEntities.SHIELD_AGENT, StoryEntities.ENTHRALLED_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI)) soldier(type);
+			return;
+		}
 		boolean heroes = "heroes".equals(System.getenv("MCU_PART")); // without the suits of Stark
 		for (SuitDefinition suit : heroes ? List.<SuitDefinition>of() : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,
 				Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII,
@@ -133,7 +137,7 @@ class PortraitScenes extends HeroScenes {
 		server(p -> p.level().getEntities(EntityTypes.MANNEQUIN, e -> true).forEach(e -> e.discard()));
 	}
 
-	/** One of HYDRA's from three sides, then aiming. */
+	/** One of HYDRA's, or of the others of the story, from three sides, then aiming. */
 	private void soldier(EntityType<? extends Trooper> type) {
 		String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
 		for (int action : new int[]{Trooper.NONE, Trooper.AIM}) {
