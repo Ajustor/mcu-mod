@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 
 /** A sound that follows somebody, for as long as {@link #hold} is called every tick, then dies away. */
 public final class HeldSound extends AbstractTickableSoundInstance {
@@ -12,23 +12,23 @@ public final class HeldSound extends AbstractTickableSoundInstance {
 	private static final int LET_GO = 3, LOST = 10;
 	private static final float FADE = 0.12f;
 
-	private final Player player;
+	private final Entity body;
 	private float full, wanted;
 	private int held, heard;
 
-	private HeldSound(Player player, SoundEvent sound, float volume, float pitch, boolean loop) {
-		super(sound, SoundSource.PLAYERS, player.getRandom());
-		this.player = player;
+	private HeldSound(Entity body, SoundEvent sound, float volume, float pitch, boolean loop) {
+		super(sound, SoundSource.PLAYERS, body.getRandom());
+		this.body = body;
 		looping = loop;
 		hold(volume, pitch);
 		this.volume = loop ? 0.05f : volume;
 		this.pitch = pitch;
-		heard = player.tickCount;
+		heard = body.tickCount;
 		follow();
 	}
 
-	public static HeldSound play(Player player, SoundEvent sound, float volume, float pitch, boolean loop) {
-		HeldSound made = new HeldSound(player, sound, volume, pitch, loop);
+	public static HeldSound play(Entity body, SoundEvent sound, float volume, float pitch, boolean loop) {
+		HeldSound made = new HeldSound(body, sound, volume, pitch, loop);
 		Minecraft.getInstance().getSoundManager().play(made);
 		return made;
 	}
@@ -36,18 +36,18 @@ public final class HeldSound extends AbstractTickableSoundInstance {
 	public void hold(float volume, float pitch) {
 		full = volume;
 		wanted = pitch;
-		held = player.tickCount;
+		held = body.tickCount;
 	}
 
 	/** False once over, or dropped by the game: resources reloaded, volume at zero, another world. */
 	public boolean isPlaying() {
-		return !isStopped() && player.tickCount - heard < LOST;
+		return !isStopped() && body.tickCount - heard < LOST;
 	}
 
 	@Override
 	public void tick() {
-		heard = player.tickCount;
-		boolean on = !player.isRemoved() && player.tickCount - held < LET_GO;
+		heard = body.tickCount;
+		boolean on = !body.isRemoved() && body.tickCount - held < LET_GO;
 		volume += Math.clamp((on ? full : 0f) - volume, -FADE, FADE);
 		pitch += (wanted - pitch) * 0.2f;
 		if (!on && volume <= 0.001f) stop();
@@ -60,8 +60,8 @@ public final class HeldSound extends AbstractTickableSoundInstance {
 	}
 
 	private void follow() {
-		x = player.getX();
-		y = player.getY() + player.getBbHeight() / 2;
-		z = player.getZ();
+		x = body.getX();
+		y = body.getY() + body.getBbHeight() / 2;
+		z = body.getZ();
 	}
 }

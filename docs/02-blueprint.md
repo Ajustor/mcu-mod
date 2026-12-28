@@ -84,7 +84,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ProjectionZone` | Zone/ancre temporaire (centre, rayon, expiration). Champs de confinement → Dimension Miroir. |
 | `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
-| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark 43, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). |
+| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark VIII à X, 39, 43, 45, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). `SuitDefinition.isAutonomous()` : `WALK_IN`, `POD` et `MODULAR_ASSEMBLY`, donc toutes à partir de la Mark VII sauf la Hulkbuster et les nanites. |
 | `GantrySequence` | Machine à états pure de la station (IDLE / ASSEMBLING / DISASSEMBLING), testée unitairement. |
 | `ArmorGantryBlockEntity` | Rack 4 emplacements + séquence + opérateur. Serveur autoritaire, client interpolé. |
 | `SuitController` *(brief)* | Réparti entre `ArmorGantryBlockEntity.transfer` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
@@ -113,7 +113,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark V (valise) | `mark5` | 4 | `SUITCASE` | `repulsor_shot` | aucun : elle ne vole pas |
 | Mark VI (réacteur triangulaire) | `mark6` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
 | Mark VII (*Avengers*) | `mark7` | 4 | `POD` | comme la Mark III | `hover_assist`* |
-| Mark VIII, IX, X (*Iron Man 3*) | `mark8` à `mark10` | 4 | `STATION_ONLY` | comme la Mark III | `hover_assist`* |
+| Mark VIII, IX, X (*Iron Man 3*) | `mark8` à `mark10` | 4 | `WALK_IN` | comme la Mark III | `hover_assist`* |
 
 \* vol : double espace, ou touche UTILITY.
 
@@ -132,10 +132,10 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark IX | micro-missiles | propulseurs latéraux | lasers | leurres | |
 | Mark X | micro-missiles | répulseurs de flanc | lasers | leurres | la plus rapide en vol |
 | Mark 42 | | | | pilotage à distance | |
-| Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | sentinelle (B) |
-| Mark 45 | fléchettes guidées (8, tout autour) | leurres | rayon convergent (maintenu) | | sentinelle (B), réacteur hexagonal |
-| Mark 46 | micro-missiles | analyse de combat | lasers de main | | sentinelle (B) |
-| Mark 47 | munitions d'épaule | scanner infrarouge | propulseurs de sauvetage | | sentinelle (B) |
+| Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | autonome |
+| Mark 45 | fléchettes guidées (8, tout autour) | leurres | rayon convergent (maintenu) | | autonome, réacteur hexagonal |
+| Mark 46 | micro-missiles | analyse de combat | lasers de main | | autonome |
+| Mark 47 | munitions d'épaule | scanner infrarouge | propulseurs de sauvetage | | autonome |
 | Mark 50 | arme en nanites | changer d'arme | réparation | propulseurs dorsaux | boîtier (B) |
 | Mark 85 | lame d'énergie | bouclier d'énergie | réparation | collecteur de foudre | boîtier (B) ; tirs d'énergie sur R |
 | Hulkbuster | `jackhammer` | module de rechange ; accroupi, cage de Veronica | gaz soporifique | poigne de fer | |
@@ -247,7 +247,8 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Orbe / Pierre du Pouvoir | caveau de Morag (plages, marais) | onde de pouvoir G |
 | Éther / Pierre de Réalité | monolithe noir (forêts sombres) | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, un porte-armure ou l'armure partie seule (J) |
-| Mark 43 | fabriquée | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
+| Mark VII | fabriquée, avec ses bracelets | bracelets ou `suit_call` (B) : elle va dans son pod et en revient ; accroupi + B, ou sans bracelets, on en sort et elle reste là comme une autre. Les bracelets vides, à la main, la reprennent |
+| Mark VIII, IX, X, 39, 43 | fabriquées | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
 | Mark 45, 46, 47 | fabriquées | comme la Mark 43 |
 | Mark 50 | fabriquée, avec son boîtier de nanites | boîtier ou `suit_call` (B), réacteur nanotechnologique obligatoire : elle coule du réacteur, par-dessus ce qui est porté, et y retourne |
 | Mark 85 | chaque pièce de la Mark 50 sur une table de forgeron, avec du vibranium et un condensateur d'énergie ; son propre boîtier | comme la Mark 50 ; jamais l'une par-dessus l'autre |
@@ -256,6 +257,13 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 **Ouverture** (`WalkInSequence`, calcul pur testé ; `SuitSentry`) : le visage se lève, le plastron s'ouvre en deux battants, bras et jambes s'écartent, le joueur entre à reculons ou sort en marchant, puis tout se referme. La Hulkbuster ne se referme pas derrière son porteur (`EXIT`, `OPEN`, `BOARD`) : elle reste ouverte et inerte (200 points de vie, taille ×1,65), même après un rechargement du monde, jusqu'à ce qu'on remonte en Mark 43 complète ou que la balise vide la reprenne (`SuitSentry.takeApart`). Dedans, on est à hauteur de sa poitrine, les yeux au niveau des siens (`SuitStep`).
 Les pièces changent de porteur en une fois : à la fin de l'entrée, au début de la sortie. Pendant ce temps l'armure ne bouge pas et ne répond qu'à son occupant ; s'il s'éloigne de plus de 5 blocs ou meurt, elle se referme vide. On n'en sort pas en l'air.
 Dessin : `OpenSuitModel` coupe les boîtes du modèle en avant et arrière ; la doublure vient de `tools/gen_suit_lining.py`. Essai : `MCU_SHOWCASE=walkin` (images) et `marks` (interruptions).
+
+**Armures autonomes** (à partir de la Mark VII). `SuitSentry` est l'armure dehors ; `SentryMind` décide pour elle. Une seule tâche à la fois (`SuitTask` : garder, suivre, venir, aller là, attaquer, rentrer), sauvegardée ; un ordre la remplace (`guard`, `follow`, `come`, `goTo`, `attack`, `goHome`). Son propriétaire ne change jamais et n'est jamais une cible ; un joueur ne l'est que selon `Combat.canHit`, deux tirs par ordre.
+- **Chemin** (`SuitCourse`, pur et testé) : A* en l'air entre blocs déjà chargés, coins arrondis, ni eau ni lave. Moins de dix blocs de plat se font à pied. `SuitPilot` donne la vitesse (elle freine avant les virages et l'arrivée), `SuitStance` la pose : genoux, poussée, inclinaison, dérive en vol stationnaire, réception. Les deux côtés calculent la même chose ; rien ne saute entre deux ticks.
+- **Combat** : au-dessus de 20 % de charge et avec du ciel, elle tourne autour de sa cible en l'air, sinon à pied. Un bras tendu, huit ticks pour viser, un tir de la paume avec son recul.
+- **Batterie** : `StarkPower.SUIT_*`. Prévient à 20 % et 5 %. Sous 5 % elle se pose et ne redécolle plus. À zéro, ses lumières s'éteignent, elle s'affaisse et attend : on peut y entrer, ou la ramasser accroupi main vide.
+- **Mark 42** (`travelsInPieces`, `SuitSwarm`) : loin, pour un détour ou un trou d'un bloc, elle se sépare en huit parties qui suivent chacune leur courbe, puis se rassemble avant de se battre ou de monter la garde. Les vraies pièces restent dans l'équipement de l'entité pendant tout le trajet : les parties ne sont que dessinées, d'après un plan synchronisé et l'heure. Rien à perdre ni à doubler en cas d'arrêt, de mort ou de déchargement.
+- **Lunettes** : le rapport dit ce que fait chaque armure et sa charge. Essai : `MCU_SHOWCASE=autonomous` (`MCU_PART` : `steps`, `guard`, `flight`, `narrow`, `fight`, `empty`, `save` ou `films`).
 
 **Mark 42 en parties** : casque, torse, bras droit et gauche, gants droit et gauche, jambes, bottes. Accroupi + B ouvre `SuitPartsScreen` : clic ou 1 à 8 pour appeler ou renvoyer une partie (8 d'énergie chacune, sans délai).
 B seul appelle tout ce qui manque, ou renvoie tout si rien ne manque. Les parties répondent depuis l'inventaire ou un porte-armure à moins de 48 blocs, jamais par-dessus une autre armure (boulonnée, valise, pod ou Mark 43).
@@ -616,7 +624,7 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences), `sounds` (avec `ALSOFT_DRIVERS=null`, une carte son muette ; `Silence` note dans toute scène les sons du mod qui auraient été joués), `branches` (expérience, choix d'une branche, puis `MCU_PART` : `hulk`, `soldier`, `agent`, `thor` ou `mystic`) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `outriders` (acte 5, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences), `sounds` (avec `ALSOFT_DRIVERS=null`, une carte son muette ; `Silence` note dans toute scène les sons du mod qui auraient été joués), `branches` (expérience, choix d'une branche, puis `MCU_PART` : `hulk`, `soldier`, `agent`, `thor` ou `mystic`) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `autonomous` (armures qui agissent seules, `MCU_PART`), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `outriders` (acte 5, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 

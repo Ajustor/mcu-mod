@@ -143,8 +143,8 @@ public class SuitCarrierItem extends Item {
 				pieces.add(s.split(1));
 			});
 		}
-		SuitSentry standing = pieces.isEmpty() && suit == Phase2Suits.HULKBUSTER ? SuitSentry.hulkbusterOf(player) : null;
-		if (standing != null) {
+		SuitSentry standing = pieces.isEmpty() ? SuitSentry.left(player, suit) : null;
+		if (standing != null && (suit == Phase2Suits.HULKBUSTER || !standing.isBusy())) {
 			SuitCarrier.takeAway(player.level(), player, suit, standing.position());
 			carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(standing.takeApart()));
 			return true;

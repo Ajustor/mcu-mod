@@ -1,6 +1,28 @@
 package com.mcumod.phases.phase2.entity;
 
+import com.mcumod.McuMod;
 import com.mcumod.core.McuSounds;
+import com.mcumod.core.suit.SuitMotion.Frame;
+import com.mcumod.core.suit.SuitStance;
+import com.mcumod.core.suit.SuitStance.Mode;
+import com.mcumod.core.suit.SuitSwarm;
+import com.mcumod.core.suit.SuitTask;
+import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.station.Stations;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,7 +33,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import com.mcumod.core.suit.WalkInSequence.Phase;
 import com.mcumod.core.suit.WalkInSequence;
 import net.minecraft.util.Prediction;
-import com.mcumod.core.combat.Combat;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -49,10 +70,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -63,15 +82,48 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Mark 43 in sentry mode, or Mark 42 under remote control: the empty suit guards the place and shoots monsters. Its owner steps in by using it.
- * The Hulkbuster only stands there, wide open, until its owner climbs back in or sends it back to Veronica.
- * The pieces are its equipment, and always drop if it is destroyed.
+ * An empty suit that goes on its own: it stands guard, walks, flies and fights, on its own battery, and does the one {@link SuitTask} it has been
+ * given last. Its owner steps in by using it. Without power it stands there and waits for them. The Hulkbuster only stands there, wide open, until
+ * its owner climbs back in or sends it back to Veronica.
+ * The pieces are its equipment whatever it does, in parts on its way too: those are only a picture. They always drop if it is destroyed.
  */
-public class SuitSentry extends PathfinderMob implements RangedAttackMob {
+public class SuitSentry extends PathfinderMob {
 
 	private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
 	/** Who is stepping in or out, by entity id. */
 	private static final EntityDataAccessor<Integer> RIDER = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	/** Whom it stretches its arm at, by entity id. */
+	private static final EntityDataAccessor<Integer> AIM = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	/** How many times it has fired. */
+	private static final EntityDataAccessor<Integer> SHOTS = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	/** Out of power. */
+	private static final EntityDataAccessor<Boolean> DARK = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.BOOLEAN);
+
+	private static final StreamCodec<ByteBuf, List<Vec3>> WAY = Vec3.STREAM_CODEC.apply(ByteBufCodecs.list());
+	private static final EntityDataSerializer<SuitSwarm.Plan> PLANS = EntityDataSerializer.forValueType(StreamCodec.<RegistryFriendlyByteBuf, SuitSwarm.Plan>of((buf, plan) -> {
+		WAY.encode(buf, plan.way());
+		for (float room : plan.room()) buf.writeFloat(room);
+		Vec3.STREAM_CODEC.encode(buf, plan.from());
+		Vec3.STREAM_CODEC.encode(buf, plan.to());
+		buf.writeFloat(plan.yaw()).writeFloat(plan.turned()).writeBoolean(plan.loose()).writeBoolean(plan.gathers()).writeInt(plan.parts()).writeFloat(plan.pace());
+	}, buf -> {
+		List<Vec3> way = WAY.decode(buf);
+		List<Float> room = new ArrayList<>();
+		for (int i = 0; i < way.size(); i++) room.add(buf.readFloat());
+		Vec3 from = Vec3.STREAM_CODEC.decode(buf), to = Vec3.STREAM_CODEC.decode(buf);
+		return new SuitSwarm.Plan(way, room, from, buf.readFloat(), to, buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readFloat());
+	}));
+
+	static {
+		FabricEntityDataRegistry.register(McuMod.id("suit_swarm"), PLANS);
+	}
+
+	/** Its parts on their way, when it is in as many. */
+	private static final EntityDataAccessor<SuitSwarm.Plan> SWARM = SynchedEntityData.defineId(SuitSentry.class, PLANS);
+	/** So small that it goes wherever one of its parts does. */
+	private static final EntityDimensions APART = EntityDimensions.scalable(0.6f, 0.6f);
+
 	/** Its height, in blocks. */
 	public static final double TALL = 1.95;
 	private static final double REACH = 5;
@@ -83,7 +135,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	private float facing;
 
 	private UUID owner;
-	private boolean summoned;
+	private final SentryMind mind = new SentryMind(this);
 	/** The station it stands in, and goes back into as soon as nobody is stepping in or out. Null for one on its own. */
 	private BlockPos dock;
 
@@ -115,10 +167,10 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			sentry.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HULKBUSTER_HEALTH);
 			sentry.setHealth((float) HULKBUSTER_HEALTH);
 			sentry.refreshDimensions();
-			// The same tick: its wearer is a man in a Mark 43 again.
-			UnderSuit.update((ServerPlayer) wearer);
-			Hulkbuster.update((ServerPlayer) wearer);
 		}
+		// The same tick: what was underneath is worn again, the Mark 43 of a Hulkbuster for one.
+		UnderSuit.update((ServerPlayer) wearer);
+		if (sentry.isHulkbuster()) Hulkbuster.update((ServerPlayer) wearer);
 		sentry.begin(sentry.isHulkbuster() ? Phase.EXIT : Phase.LEAVE, wearer);
 		level.addFreshEntity(sentry);
 	}
@@ -138,11 +190,11 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		return sentry;
 	}
 
-	/** A suit that has just landed, and walks up to its owner. @return whether it is in the world, and has the pieces */
+	/** A suit that has just landed, and comes up to its owner. @return whether it is in the world, and has the pieces */
 	public static boolean stand(ServerLevel level, Player owner, List<ItemStack> pieces, Vec3 at, float yaw) {
 		SuitSentry sentry = create(level, owner, pieces, at, yaw);
 		if (!level.addFreshEntity(sentry)) return false;
-		sentry.summon();
+		sentry.come(owner);
 		return true;
 	}
 
@@ -173,6 +225,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		sentry.begin(Phase.LEAVE, wearer);
 		if (!level.addFreshEntity(sentry)) return;
 		for (ItemStack piece : pieces) wearer.setItemSlot(ArmorGantryBlockEntity.slotOf(((MarkSuitPieceItem) piece.getItem()).piece()), ItemStack.EMPTY);
+		UnderSuit.update(wearer);
 		wearer.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0f, true);
 	}
 
@@ -183,7 +236,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		for (double far : new double[]{3, 4.5, 6, 2}) {
 			for (int turn = 0; turn < 12; turn++) {
 				Vec3 beside = player.position().add(Vec3.directionFromRotation(0f, player.getYRot() + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)).scale(far));
-				Vec3 at = ground(level, beside);
+				Vec3 at = ground(level, beside, null);
 				if (at == null || taken.stream().anyMatch(other -> other.distanceToSqr(at) < 1.5)) continue;
 				if (level.canSeeSky(BlockPos.containing(at))) return at;
 				if (covered == null) covered = at;
@@ -192,15 +245,15 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		return covered;
 	}
 
-	/** Free ground above or below, the nearest first; far below too, under somebody who flies. */
-	private static Vec3 ground(ServerLevel level, Vec3 at) {
+	/** Free ground above or below, the nearest first; far below too, under somebody who flies. @param but whoever may be in the way, or null */
+	static Vec3 ground(ServerLevel level, Vec3 at, Entity but) {
 		for (int i = 0; i <= 48; i++) {
 			for (int side = i == 0 || i > 4 ? 1 : 0; side < 2; side++) {
 				BlockPos below = BlockPos.containing(at.x, at.y - 1 + (side == 0 ? i : -i), at.z);
 				VoxelShape floor = level.getBlockState(below).getCollisionShape(level, below);
 				if (floor.isEmpty()) continue;
 				Vec3 top = new Vec3(at.x, below.getY() + floor.max(Direction.Axis.Y), at.z);
-				if (isRoom(level, top)) return top;
+				if (isRoom(level, top, but)) return top;
 			}
 		}
 		return null;
@@ -208,20 +261,35 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	/** Solid under the feet, dry, and nobody there. */
 	public static boolean isRoom(ServerLevel level, Vec3 at) {
+		return isRoom(level, at, null);
+	}
+
+	static boolean isRoom(ServerLevel level, Vec3 at, Entity but) {
 		AABB body = Phase2Entities.SUIT_SENTRY.getDimensions().makeBoundingBox(at.add(0, 0.01, 0));
 		return level.noCollision(body) && !level.noCollision(body.move(0, -0.1, 0)) && !level.containsAnyLiquid(body) && !level.getBlockState(BlockPos.containing(at)).is(StarkBlocks.STATION)
-				&& level.getEntitiesOfClass(LivingEntity.class, body, LivingEntity::isAlive).isEmpty();
+				&& level.getEntitiesOfClass(LivingEntity.class, body, e -> e != but && e.isAlive()).isEmpty();
 	}
 
 	/** The Hulkbuster this player left standing somewhere around, or null. */
 	public static SuitSentry hulkbusterOf(ServerPlayer player) {
-		return player.level().getEntities(Phase2Entities.SUIT_SENTRY, s -> !s.isRemoved() && s.isHulkbuster() && s.belongsTo(player)).stream().findFirst().orElse(null);
+		return left(player, Phase2Suits.HULKBUSTER);
+	}
+
+	/** That suit, which this player left standing somewhere around, or null. */
+	public static SuitSentry left(ServerPlayer player, SuitDefinition suit) {
+		return player.level().getEntities(Phase2Entities.SUIT_SENTRY, s -> !s.isRemoved() && s.isSuit(suit) && s.belongsTo(player)).stream().findFirst().orElse(null);
 	}
 
 	/** The one that stands there, or null. */
 	public SuitDefinition suit() {
 		for (SuitPiece piece : SuitPiece.values()) if (getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem item) return item.suit();
 		return null;
+	}
+
+	/** The suit it is. */
+	@Override
+	public Component getTypeName() {
+		return suit() == null ? super.getTypeName() : Component.translatable("suit.mcu." + suit().id());
 	}
 
 	/** What there is of it. */
@@ -239,6 +307,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	/** Its pieces. Nothing is left in it: whoever takes them makes it disappear. */
 	public List<ItemStack> strip() {
+		mind.settle();
 		List<ItemStack> pieces = new ArrayList<>();
 		for (SuitPiece piece : SuitPiece.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
@@ -255,12 +324,32 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		super.defineSynchedData(builder);
 		builder.define(PHASE, 0);
 		builder.define(RIDER, -1);
+		builder.define(MODE, 0);
+		builder.define(AIM, -1);
+		builder.define(SHOTS, 0);
+		builder.define(DARK, false);
+		builder.define(SWARM, SuitSwarm.Plan.NONE);
 	}
 
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
 		super.onSyncedDataUpdated(key);
 		if (PHASE.equals(key)) clock = 0;
+		if (MODE.equals(key)) {
+			held = 0;
+			refreshDimensions();
+			if (mode() != Mode.APART) sight.forget();
+		}
+		if (SWARM.equals(key) && level().isClientSide()) {
+			SuitSwarm.Plan plan = entityData.get(SWARM);
+			if (plan.way().isEmpty()) sight.forget();
+			else sight.follow(plan, sight.isEmpty() || drawn < 0 ? tickCount : drawn, late, part -> Frame.still(part.place(position(), yBodyRot, TALL, 1), part.turned(this)), position().subtract(xo, yo, zo));
+			late = 0;
+		}
+		if (SHOTS.equals(key) && level().isClientSide() && tickCount > 1) {
+			fired = 0;
+			if (aimed(1f) != null) show.fires(this, aimed(1f));
+		}
 	}
 
 	public Phase phase() {
@@ -295,14 +384,18 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		entityData.set(PHASE, phase.ordinal());
 		setTarget(null);
 		getNavigation().stop();
-		summoned = false;
+		mind.still();
+		setMode(Mode.GROUND);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
+		if (level().isClientSide()) watch();
 		if (!isBusy()) {
-			if (dock != null && level() instanceof ServerLevel level) park(level);
+			if (!(level() instanceof ServerLevel level)) return;
+			if (dock != null) park(level);
+			else if (!isHulkbuster() && isAlive()) mind.tick(level);
 			return;
 		}
 		clock++;
@@ -343,8 +436,9 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	/** The plates are shut: the suit and its wearer are one. The only moment the pieces change hands. */
 	private void dress(ServerLevel level, ServerPlayer player) {
 		if (isRemoved() || isBolted(player)) return;
-		boolean over = isHulkbuster();
-		if (over && !canBoard(player)) return;
+		if (isHulkbuster() && !canBoard(player)) return;
+		mind.settle();
+		boolean over = UnderSuit.goesOver(getItemBySlot(EquipmentSlot.CHEST));
 		for (SuitPiece piece : SuitPiece.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			ItemStack mine = getItemBySlot(slot).copy();
@@ -355,7 +449,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			if (over && !before.isEmpty() && UnderSuit.keep(player, piece, before)) continue;
 			if (!before.isEmpty() && !player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
 		}
-		if (over) Hulkbuster.update(player);
+		if (isSuit(player.getItemBySlot(EquipmentSlot.CHEST), Phase2Suits.HULKBUSTER)) Hulkbuster.update(player);
 		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
 		if (dock != null && level.getBlockEntity(dock) instanceof SuitStationBlockEntity station) station.keep(player);
 		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
@@ -378,17 +472,17 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	@Override
 	protected boolean isImmobile() {
-		return super.isImmobile() || isBusy();
+		return super.isImmobile() || isBusy() || isDark();
 	}
 
 	@Override
 	public boolean isPushable() {
-		return !isBusy() && super.isPushable();
+		return !isBusy() && !mode().isInTheAir() && super.isPushable();
 	}
 
 	@Override
 	protected void doPush(Entity other) {
-		if (!isBusy()) super.doPush(other);
+		if (!isBusy() && !mode().isInTheAir()) super.doPush(other);
 	}
 
 	public boolean belongsTo(Player player) {
@@ -415,20 +509,16 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	}
 
 	private boolean isSuit(SuitDefinition suit) {
-		return getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit;
+		return isSuit(getItemBySlot(EquipmentSlot.CHEST), suit);
 	}
 
-	/** Shoot this one, or go and stand there. A player only gets a few shots: it takes another order to go on. */
-	public void order(LivingEntity enemy, Vec3 place) {
-		summoned = false;
-		shots = 0;
-		setTarget(enemy);
-		if (enemy == null) getNavigation().moveTo(place.x, place.y, place.z, 1.4);
-		level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5f, 1.9f);
+	private static boolean isSuit(ItemStack chest, SuitDefinition suit) {
+		return chest.getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit;
 	}
 
 	/** Comes apart: every part flies back onto its owner. */
 	public void flyBack(ServerLevel level, Player player) {
+		mind.settle();
 		int wait = 0;
 		for (SuitPart part : SuitPart.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(part.piece());
@@ -436,68 +526,323 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			if (!SuitParts.of(left).contains(part)) continue;
 			ItemStack taken = SuitParts.take(left, part);
 			setItemSlot(slot, left);
-			if (FlyingSuitPiece.launch(level, player, taken, part.place(position(), yBodyRot, TALL, 1), part.turned(this), SuitFlight.push(part, yBodyRot), wait, true, null) == null) spawnAtLocation(level, taken);
+			Frame from = where(part);
+			if (FlyingSuitPiece.launch(level, player, taken, from.at(), from.yaw(), SuitFlight.push(part, yBodyRot), wait, true, null) == null) spawnAtLocation(level, taken);
 			wait += 3;
 		}
 		discard();
 	}
 
+	@Override
+	protected void registerGoals() {
+		goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8f));
+		goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+		targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (target, level) -> target instanceof Enemy && task().kind().isWatchful() && mind.mayFight(target)));
+	}
+
+	// ------------------------------------------------------------------------------------------------ told what to do
+
+	/** What it does now. There is always one thing, and only one: it is saved, and goes on once the world is there again. */
+	public SuitTask task() {
+		return mind.task();
+	}
+
+	/** What it is busy with at this moment, for whoever asks how it fares. */
+	public SuitTask.Doing doing() {
+		return isHulkbuster() ? SuitTask.Doing.NOTHING : mind.doing();
+	}
+
+	/** Out of power, or a Hulkbuster: it cannot do anything. While its plates move it can still be told what comes after. */
+	public boolean isDeaf() {
+		return isHulkbuster() || isDark() || isRemoved() || !isAlive();
+	}
+
+	/** @return whether it obeys */
+	private boolean told(SuitTask task) {
+		if (isDeaf()) return false;
+		shots = 0;
+		setTarget(null);
+		mind.become(task);
+		return true;
+	}
+
+	/** Stands guard where it is, and fights the monsters that come near. */
+	public boolean guard() {
+		return told(SuitTask.guard(position()));
+	}
+
+	/** Goes wherever they go, at that distance, on the ground or in the air as they do, and fights the monsters that come near. */
+	public boolean follow(LivingEntity whom, double distance) {
+		return whom != this && told(SuitTask.follow(whom.getUUID(), distance));
+	}
+
+	/** Goes up to them, then stands guard there. */
+	public boolean come(LivingEntity whom) {
+		return whom != this && told(SuitTask.come(whom.getUUID()));
+	}
+
+	/** Goes and stands guard there, or as near as it can. */
+	public boolean goTo(Vec3 place) {
+		return told(SuitTask.go(place));
+	}
+
+	/**
+	 * Goes after them until they are dead or it is told otherwise, then stands guard there. A player only gets a few shots: it takes another order to
+	 * go on.
+	 *
+	 * @return false for whoever it may not fight too: its owner, their pets, or players where those may not fight
+	 */
+	public boolean attack(LivingEntity target) {
+		return mind.mayFight(target) && told(SuitTask.attack(target.getUUID()));
+	}
+
+	/** Goes back to its station. @return false when there is none for it: it goes on with what it does */
+	public boolean goHome() {
+		return level() instanceof ServerLevel level && Stations.of(level).home(this) != null && told(SuitTask.home());
+	}
+
+	/** Fight this one, or go and stand there. */
+	public void order(LivingEntity enemy, Vec3 place) {
+		if (enemy == null ? goTo(place) : attack(enemy)) level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5f, 1.9f);
+	}
+
+	/** Whoever it belongs to, wherever they are; null when they are not playing. */
+	ServerPlayer master() {
+		return owner == null || !(level() instanceof ServerLevel level) ? null : level.getServer().getPlayerList().getPlayer(owner);
+	}
+
+	/** Called while it could not open: it does as soon as it can. */
+	void welcome(ServerPlayer player) {
+		if (isBolted(player) || distanceTo(player) >= REACH) mind.still();
+		else begin(Phase.ENTER, player);
+	}
+
+	// ------------------------------------------------------------------------------------------------ in the air and in a fight
+
 	private static final int SHOTS_AT_PLAYERS = 2;
 	/** Fired at a player since the last order. */
 	private int shots;
 
-	/** Called by its owner: walks up to them, then resumes its guard. */
-	public void summon() {
-		summoned = true;
+	public Mode mode() {
+		return Mode.values()[entityData.get(MODE)];
 	}
 
-	@Override
-	protected void registerGoals() {
-		goalSelector.addGoal(1, new RangedAttackGoal(this, 1.0, 25, 16f));
-		goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8f));
-		goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-		targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (target, level) -> target instanceof Enemy));
+	void setMode(Mode mode) {
+		entityData.set(MODE, mode.ordinal());
+		if (mode != Mode.APART) entityData.set(SWARM, SuitSwarm.Plan.NONE);
 	}
 
-	@Override
-	protected void customServerAiStep(ServerLevel level) {
-		super.customServerAiStep(level);
-		if (!summoned || owner == null) return;
-		Player player = level.getPlayerByUUID(owner);
-		if (player == null || distanceTo(player) < 2.2 || tickCount % 1200 == 0) {
-			summoned = false;
-			getNavigation().stop();
-		} else if (tickCount % 10 == 0) {
-			getNavigation().moveTo(player, 1.4);
-		}
+	/** In parts from here on, that way. */
+	void scatter(SuitSwarm.Plan plan) {
+		entityData.set(SWARM, plan);
+		setMode(Mode.APART);
 	}
 
-	@Override
-	public void performRangedAttack(LivingEntity target, float power) {
-		if (!(level() instanceof ServerLevel level)) return;
-		if (target instanceof Player) {
-			Player master = owner == null ? null : level.getPlayerByUUID(owner);
-			if (master == null || !Combat.canHit(master, target) || ++shots > SHOTS_AT_PLAYERS) {
-				setTarget(null);
-				return;
-			}
+	/** It is one of those that come apart, and there is more than one part of it. */
+	boolean comesApart() {
+		return suit() != null && suit().travelsInPieces() && parts().size() > 1;
+	}
+
+	/** Where that part of it is, together with the others or on its own. */
+	public Frame where(SuitPart part) {
+		return mind.where(part);
+	}
+
+	/** Out of power: it waits for somebody to come for it. */
+	public boolean isDark() {
+		return entityData.get(DARK);
+	}
+
+	void setDark(boolean dark) {
+		entityData.set(DARK, dark);
+		if (!dark) return;
+		setTarget(null);
+		getNavigation().stop();
+		aimAt(null);
+	}
+
+	void aimAt(LivingEntity target) {
+		entityData.set(AIM, target == null ? -1 : target.getId());
+	}
+
+	/** @return false when it has done enough to them */
+	boolean fire(ServerLevel level, LivingEntity target) {
+		if (target instanceof Player && ++shots > SHOTS_AT_PLAYERS) {
+			setTarget(null);
+			return false;
 		}
-		Vec3 from = getEyePosition().subtract(0, 0.4, 0);
-		Vec3 to = target.getBoundingBox().getCenter();
-		double length = to.distanceTo(from);
-		for (double d = 0.6; d < length; d += 0.4) {
-			Vec3 p = from.lerp(to, d / length);
-			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-		}
+		entityData.set(SHOTS, entityData.get(SHOTS) + 1);
 		level.playSound(null, blockPosition(), McuSounds.REPULSOR, SoundSource.NEUTRAL, 0.8f, 1f);
 		target.hurtServer(level, damageSources().mobAttack(this), 5f);
+		return true;
 	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose) {
+		return mode() == Mode.APART ? APART : super.getDefaultDimensions(pose);
+	}
+
+	/** In the air it goes where its thrusters push it: no weight, no wind, nothing to swim against. */
+	@Override
+	public void travel(Vec3 input) {
+		if (!mode().isInTheAir()) {
+			super.travel(input);
+			return;
+		}
+		if (mode() != Mode.APART && level() instanceof ServerLevel) move(MoverType.SELF, getDeltaMovement());
+		fallDistance = 0;
+	}
+
+	@Override
+	protected void tickHeadTurn(float yaw) {
+		if (mode() == Mode.GROUND) {
+			super.tickHeadTurn(yaw);
+			return;
+		}
+		// On its feet the body lags behind: it does not catch up all at once.
+		yBodyRot += Mth.clamp(Mth.wrapDegrees(getYRot() - yBodyRot), -14, 14);
+		yHeadRot = yBodyRot + (aim() == null ? 0.8f : 1) * Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -75, 75);
+	}
+
+	/** It has jets under its soles. The other one is too heavy for that to help. */
+	@Override
+	public boolean causeFallDamage(double fallen, float much, DamageSource source) {
+		return isHulkbuster() && super.causeFallDamage(fallen, much, source);
+	}
+
+	@Override
+	public boolean canBreatheUnderwater() {
+		return true;
+	}
+
+	// ------------------------------------------------------------------------------------------------ being looked at
+
+	private final SuitStance stance = new SuitStance();
+	private final SuitSwarm.Sight sight = new SuitSwarm.Sight();
+	/** Ticks since it does what it does with its body, then since it last fired. */
+	private int held, fired = 100;
+	/** Ticks an arm stays up after a shot, until that and its recoil are over. */
+	private static final int FOLLOW_THROUGH = 9;
+	/** Since it ran out of power. */
+	private int dimmed;
+	private Vec3 aimed;
+	/** How long its parts had been on their way when it came into view, and when they were last drawn. */
+	private int late;
+	private float drawn = -1;
+
+	@Override
+	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracked) {
+		return new ClientboundAddEntityPacket(this, tracked, mind.apartFor());
+	}
+
+	@Override
+	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+		super.recreateFromPacket(packet);
+		late = packet.getData();
+	}
+
+	/** Whom it aims at, or null. */
+	public Entity aim() {
+		return entityData.get(AIM) < 0 ? null : level().getEntity(entityData.get(AIM));
+	}
+
+	/** The middle of whoever it aims at, or aimed at last: its arm comes down from there. Null if it never did. */
+	public Vec3 aimed(float partial) {
+		Entity target = aim();
+		if (target != null) aimed = target.getPosition(partial).add(0, target.getBbHeight() / 2, 0);
+		return aimed;
+	}
+
+	/** Its lamps go out for good after a few more tries. */
+	public boolean isLit() {
+		return !isDark() || dimmed < 26 && (dimmed / 2 * 7) % 5 < 2;
+	}
+
+	/** The arm it aims with: 1 for the right one, -1 for the left one. It changes every few shots. */
+	public int side() {
+		return fired < FOLLOW_THROUGH ? firedSide() : entityData.get(SHOTS) / 3 % 2 == 0 ? 1 : -1;
+	}
+
+	/** The one it has just fired with, and how long ago: that may not be the one it aims with any more. */
+	public int firedSide() {
+		return Math.max(0, entityData.get(SHOTS) - 1) / 3 % 2 == 0 ? 1 : -1;
+	}
+
+	public float fired(float partial) {
+		return fired + partial;
+	}
+
+	/** How it holds itself at that instant, and where that is. */
+	public Frame look(float partial) {
+		return stance.at(getPosition(partial), Mth.rotLerp(partial, yBodyRotO, yBodyRot), tickCount + partial, partial);
+	}
+
+	public SuitStance stance() {
+		return stance;
+	}
+
+	/** The same for one of its parts, when it is in as many; null until it is known where they are. */
+	public Frame look(SuitPart part, float partial) {
+		return sight.isEmpty() ? null : sight.at(part, drawn = tickCount + partial);
+	}
+
+	private void watch() {
+		Mode mode = mode();
+		dimmed = !isDark() ? 0 : tickCount <= 1 ? 100 : dimmed + 1;
+		if (tickCount <= 1) stance.reset(mode, aim() == null ? 0 : side(), isDark());
+		Vec3 moved = position().subtract(xo, yo, zo);
+		stance.tick(mode, held++, moved, yBodyRot, Mth.wrapDegrees(yBodyRot - yBodyRotO), aim() == null ? 0 : side(), isDark());
+		fired++;
+		if (mode == Mode.TAKE_OFF && held == 4) {
+			level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.9f, 0.6f, false);
+			SuitFlight.dust(level(), position(), 16, 0.1);
+		}
+		if (mode == Mode.TOUCH && held == 1) {
+			level().playLocalSound(getX(), getY(), getZ(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 0.9f, 0.7f, false);
+			SuitFlight.dust(level(), position(), 20, 0.12);
+		}
+		if (mode == Mode.APART) {
+			if (!sight.isEmpty()) for (SuitPart part : parts()) {
+				Frame now = sight.at(part, tickCount);
+				SuitAloft.hiss(this, now, false);
+				SuitAloft.burn(now, sight.at(part, tickCount + 1).at().subtract(now.at()), false);
+			}
+		} else if (mode != Mode.GROUND) {
+			Frame now = look(1f);
+			SuitAloft.burn(now, moved, true);
+			if (now.thrust() > 0.05f) show.flies(this, now.thrust());
+		}
+	}
+
+	/** What only the client can show of it. */
+	public interface Show {
+		/** @param at what it hits */
+		void fires(SuitSentry suit, Vec3 at);
+
+		/** Every tick, for as long as it does. */
+		void flies(SuitSentry suit, float thrust);
+	}
+
+	public static Show show = new Show() {
+		@Override
+		public void fires(SuitSentry suit, Vec3 at) {
+		}
+
+		@Override
+		public void flies(SuitSentry suit, float thrust) {
+		}
+	};
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (!belongsTo(player)) return InteractionResult.PASS;
+		if (isDark() && !isBusy() && !isRemoved() && player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
+			if (player instanceof ServerPlayer) for (ItemStack piece : takeApart()) player.getInventory().placeItemBackInInventory(piece, Prediction.SERVER_ONLY);
+			return InteractionResult.SUCCESS;
+		}
 		if (player instanceof ServerPlayer server && !isRemoved() && (!isBusy() || phase() == Phase.OPEN) && getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem) {
 			if (isBolted(player)) server.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
+			else if (!isHulkbuster() && mode() != Mode.GROUND) mind.welcome(server);
 			else if (!isHulkbuster()) begin(Phase.ENTER, player);
 			else if (canBoard(server)) begin(Phase.BOARD, player);
 			else server.sendOverlayMessage(Component.translatable("message.mcu.carrier_mark43"));
@@ -510,6 +855,11 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		super.addAdditionalSaveData(output);
 		output.storeNullable("owner", UUIDUtil.CODEC, owner);
 		output.storeNullable("dock", BlockPos.CODEC, dock);
+		if (isHulkbuster()) return;
+		mind.settle();
+		output.store("task", SuitTask.CODEC, task());
+		output.putInt("mode", (mode() == Mode.TAKE_OFF || mode() == Mode.LANDING ? Mode.FLYING : mode() == Mode.TOUCH ? Mode.GROUND : mode()).ordinal());
+		output.putInt("shots", shots);
 	}
 
 	@Override
@@ -517,6 +867,13 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		super.readAdditionalSaveData(input);
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
 		dock = input.read("dock", BlockPos.CODEC).orElse(null);
-		if (isHulkbuster()) entityData.set(PHASE, Phase.OPEN.ordinal());
+		if (isHulkbuster()) {
+			entityData.set(PHASE, Phase.OPEN.ordinal());
+			return;
+		}
+		input.read("task", SuitTask.CODEC).ifPresent(mind::become);
+		setMode(Mode.values()[Math.clamp(input.getIntOr("mode", 0), 0, Mode.values().length - 1)]);
+		shots = input.getIntOr("shots", 0);
+		entityData.set(DARK, mode() == Mode.GROUND && SuitCharge.get(getItemBySlot(EquipmentSlot.CHEST)) == 0);
 	}
 }

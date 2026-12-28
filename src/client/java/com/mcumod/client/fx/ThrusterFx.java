@@ -5,9 +5,11 @@ import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.FastFlight;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase2.entity.SuitAloft;
+import com.mcumod.phases.phase2.entity.SuitSentry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,7 +34,7 @@ public final class ThrusterFx {
 	/** Where the boots were a tick ago, for those who fly fast. */
 	private static final Map<Player, List<Vec3>> TRAILS = new WeakHashMap<>();
 
-	private static final Map<Player, HeldSound> LOOPS = new HashMap<>();
+	private static final Map<Entity, HeldSound> LOOPS = new HashMap<>();
 
 	private ThrusterFx() {
 	}
@@ -66,10 +68,11 @@ public final class ThrusterFx {
 		}
 	}
 
-	private static void roar(Player player, float volume, float pitch) {
-		LOOPS.keySet().removeIf(Player::isRemoved);
-		HeldSound loop = LOOPS.get(player);
-		if (loop == null || !loop.isPlaying()) LOOPS.put(player, HeldSound.play(player, McuSounds.THRUSTERS, volume, pitch, true));
+	/** For as long as it is asked for every tick. */
+	public static void roar(Entity who, float volume, float pitch) {
+		LOOPS.keySet().removeIf(Entity::isRemoved);
+		HeldSound loop = LOOPS.get(who);
+		if (loop == null || !loop.isPlaying()) LOOPS.put(who, HeldSound.play(who, McuSounds.THRUSTERS, volume, pitch, true));
 		else loop.hold(volume, pitch);
 	}
 
@@ -123,6 +126,7 @@ public final class ThrusterFx {
 	/** For the ground below. */
 	public static int light(Entity e) {
 		if (e instanceof SuitAloft suit) return suit.look(1f).thrust() > 0.1f ? suit.plan().whole() ? 11 : 7 : 0;
+		if (e instanceof SuitSentry suit) return suit.mode() == Mode.APART ? 8 : suit.mode() != Mode.GROUND && suit.look(1f).thrust() > 0.1f ? 11 : 0;
 		if (!(e instanceof Player player) || !burns(player)) return 0;
 		var pos = player.blockPosition().mutable();
 		for (int i = 0; i < GROUND; i++) if (!player.level().getBlockState(pos.move(0, -1, 0)).isAir()) return 11;

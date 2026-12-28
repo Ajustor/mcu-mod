@@ -9,11 +9,11 @@ public enum SuitEquipMode {
 	MANUAL,
 	/** Only via the armor gantry (Mark III, v1.0). Manual equip from the inventory is refused. */
 	STATION_ONLY,
-	/** Autonomous suit: the wearer steps into it (Mark 43). */
+	/** Autonomous suit: the wearer steps into it (Mark VIII to X, Mark 43). */
 	WALK_IN,
 	/** Folded in a suitcase carried around, which unfolds onto the wearer (Mark V). */
 	SUITCASE,
-	/** Kept far away, called with bracelets and delivered from the sky in a pod (Mark VII). */
+	/** Kept far away, called with bracelets and delivered from the sky in a pod (Mark VII). Left standing, it is like those one steps into. */
 	POD,
 	/** Kept in orbit, dropped on call and worn over another suit (Mark 44, the Hulkbuster). */
 	ORBITAL,

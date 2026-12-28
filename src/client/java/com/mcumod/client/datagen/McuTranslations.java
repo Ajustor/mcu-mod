@@ -497,7 +497,7 @@ final class McuTranslations {
 		skill("shoulder_munitions", "Shoulder Munitions", "Munitions d'épaule", "Hits up to twelve targets at once", "Touche jusqu'à douze cibles à la fois");
 		skill("bunker_buster", "Bunker Buster", "Missile antibunker", "Goes through walls before it explodes", "Traverse les murs avant d'exploser");
 		skill("infrared_scan", "Infrared Scanner", "Scanner infrarouge", "Shows living things through walls for ten seconds", "Montre les êtres vivants à travers les murs pendant dix secondes");
-		skill("remote_suit", "Remote Control", "Pilotage à distance", "The suit walks off alone, then goes or shoots where you look. Call it to bring it back", "L'armure part seule, puis va ou tire là où vous regardez. Appelez-la pour la récupérer");
+		skill("remote_suit", "Remote Control", "Pilotage à distance", "The suit goes off alone, then flies or fights where you look, on its own charge. Call it to bring it back", "L'armure part seule, puis vole ou se bat là où vous regardez, sur sa propre charge. Appelez-la pour la récupérer");
 		skill("spare_module", "Spare Module", "Module de rechange", "Veronica replaces the most damaged part", "Veronica remplace la partie la plus abîmée");
 		skill("sleeping_gas", "Sleeping Gas", "Gaz soporifique", "Monsters in front drop asleep; players are slowed", "Les monstres devant vous s'endorment, les joueurs sont ralentis");
 		add("message.mcu.carrier_coming", "The suit is still on its way", "L'armure est encore en train d'arriver");
@@ -631,7 +631,7 @@ final class McuTranslations {
 		item("aether_vessel", "Contained Aether", "Éther confiné");
 		add("entity.mcu.sling_portal", "Sling Ring Portal", "Portail");
 		add("entity.mcu.flying_suit_piece", "Flying Armour Piece", "Pièce d'armure volante");
-		add("entity.mcu.suit_sentry", "Mark XLIII (sentry)", "Mark XLIII (sentinelle)");
+		add("entity.mcu.suit_sentry", "Iron Man suit", "Armure d'Iron Man");
 		add("entity.mcu.suit_carrier", "Suit Carrier", "Transport d'armure");
 
 		add("message.mcu.portal_reaching", "Reaching that far place... keep holding", "Le lieu est lointain... maintenez la touche");
@@ -862,7 +862,7 @@ final class McuTranslations {
 		path("mystic", "Mystic Arts", "Arts mystiques");
 		path("agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
 
-		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V, VII, XLII or XLIII, or takes it off; opens the Hulkbuster. Crouch: pick the parts of the Mark XLII, call the Hulkbuster or send it back", "Appelle la Mark V, VII, XLII ou XLIII, ou la retire ; ouvre la Hulkbuster. Accroupi : choisir les parties de la Mark XLII, appeler ou renvoyer la Hulkbuster");
+		skill("suit_call", "Suit Call", "Appel d'armure", "Calls the Mark V or any suit that goes on its own, or takes it off; opens the Hulkbuster. Crouch: pick the parts of the Mark XLII, step out of the Mark VII, call the Hulkbuster or send it back", "Appelle la Mark V ou toute armure autonome, ou la retire ; ouvre la Hulkbuster. Accroupi : choisir les parties de la Mark XLII, sortir de la Mark VII, appeler ou renvoyer la Hulkbuster");
 		skill("eldritch_bolt", "Eldritch Bolt", "Trait mystique", "Bolt of light from the hand", "Trait de lumière lancé de la main");
 		skill("eldritch_whip", "Eldritch Whip", "Fouet mystique", "Strikes and pulls enemies in", "Frappe et attire les ennemis");
 		skill("mandala_shield", "Mandala Shield", "Bouclier mandala", "Hold: blocks from the front, each hit costs mana", "Maintenir : bloque de face, chaque coup coûte du mana");

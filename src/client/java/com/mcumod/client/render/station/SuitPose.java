@@ -6,22 +6,42 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * How an empty suit holds itself in the air, over the pose it has when it stands: at rest it changes nothing. The arms, the legs and the eyes
  * are those of a player who flies in one, see {@code BodyAnim}; the bent knees are those of whoever crouches.
  *
- * @param limbs of somebody a part is about to close on, as {@code BodyAnim.standing} gives them, or null
+ * @param limbs   of somebody a part is about to close on, as {@code BodyAnim.standing} gives them, or null
+ * @param gesture of one that aims at somebody or is out of power, or null
  */
-public record SuitPose(Frame frame, float[] limbs) {
+public record SuitPose(Frame frame, float[] limbs, Gesture gesture) {
+
+	/**
+	 * @param target      as the model sees it, see {@link SuitJets#seen}, or null
+	 * @param right       how far that arm is stretched towards it, 0 to 1; left: the other one
+	 * @param recoilRight how far a shot has thrown that arm back, 0 to 1; recoilLeft: the other one
+	 * @param slump       how far it hangs its head, 0 to 1
+	 * @param legs        how far the right leg is in front of the left one, radians
+	 */
+	public record Gesture(Vec3 target, float right, float left, float recoilRight, float recoilLeft, float slump, float legs) {
+	}
+
+	public SuitPose(Frame frame, float[] limbs) {
+		this(frame, limbs, null);
+	}
 
 	/** The body turns around this height. */
 	private static final float HIPS = 0.9f;
 
 	/** Leans the whole body, whose feet are at the origin and which is turned already. */
 	public void lean(PoseStack pose) {
-		if (limbs != null) return;
+		if (limbs == null) lean(frame, pose);
+	}
+
+	static void lean(Frame frame, PoseStack pose) {
 		pose.translate(0f, HIPS, 0f);
+		pose.rotateDegrees(Axis.ZP, -frame.roll());
 		pose.rotateDegrees(Axis.XP, -frame.lean());
 		pose.translate(0f, -HIPS, 0f);
 	}
@@ -38,7 +58,28 @@ public record SuitPose(Frame frame, float[] limbs) {
 		model.rightLeg.xRot = Mth.lerp(air, model.rightLeg.xRot, 0.1f) - frame.kick() * 1.15f;
 		model.leftLeg.xRot = Mth.lerp(air, model.leftLeg.xRot, 0.02f) - frame.kick() * 0.8f;
 		model.head.xRot = Math.max(-1.45f, model.head.xRot - frame.lean() * Mth.DEG_TO_RAD * 0.9f);
-		if (bent <= 0f) return;
+		if (bent > 0f) crouch(model, bent);
+		if (gesture == null) return;
+		model.head.xRot += 0.62f * gesture.slump;
+		model.head.zRot += 0.09f * gesture.slump;
+		model.rightLeg.xRot -= gesture.legs;
+		model.leftLeg.xRot += 0.7f * gesture.legs;
+		if (gesture.target == null) return;
+		aim(model.rightArm, gesture.right, gesture.recoilRight);
+		aim(model.leftArm, gesture.left, gesture.recoilLeft);
+	}
+
+	/** Straight at the target from the shoulder, wherever that is by now. */
+	private void aim(ModelPart arm, float far, float recoil) {
+		if (far <= 0f) return;
+		Vec3 way = gesture.target.subtract(arm.x / 16, arm.y / 16, arm.z / 16).normalize();
+		arm.xRot = Mth.lerp(far, arm.xRot, -(float) Math.acos(way.y) - 0.42f * recoil);
+		arm.yRot = Mth.rotLerpRad(far, arm.yRot, (float) Math.atan2(-way.x, -way.z));
+		arm.zRot = Mth.lerp(far, arm.zRot, 0f);
+		arm.z += 1.6f * recoil * far;
+	}
+
+	private static void crouch(HumanoidModel<?> model, float bent) {
 		// One foot in front, the other behind: the hips come down by as much as that takes.
 		float apart = 0.42f * bent, down = 12 * (1 - Mth.cos(apart));
 		model.rightLeg.xRot -= apart;

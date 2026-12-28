@@ -104,9 +104,14 @@ public final class BeamRenderer {
 
 	/** What comes out of a repulsor, for something that draws itself. */
 	public static void jet(PoseStack pose, SubmitNodeCollector out, Vec3 from, Vec3 to, float width) {
+		beam(pose, out, from, to, ThrusterFx.JET, width, 0.9f);
+	}
+
+	/** The same for something else that comes out of a body, and stays on it while that moves. @param strong 0 to 1 */
+	public static void beam(PoseStack pose, SubmitNodeCollector out, Vec3 from, Vec3 to, int rgb, float width, float strong) {
 		out.submitCustomGeometry(pose, GLOW, (p, vc) -> {
-			ribbon(p, vc, from, to, width * 2.6f, argb(ThrusterFx.JET, 0.45f));
-			ribbon(p, vc, from, to, width, argb(0xFFFFFF, 0.9f));
+			ribbon(p, vc, from, to, width * 2.6f, argb(rgb, 0.5f * strong));
+			ribbon(p, vc, from, to, width, argb(0xFFFFFF, strong));
 		});
 	}
 

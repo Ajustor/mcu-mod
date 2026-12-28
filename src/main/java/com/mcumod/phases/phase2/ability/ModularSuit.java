@@ -126,7 +126,7 @@ public final class ModularSuit {
 
 	/** Standing guard around. */
 	private static SuitSentry sentry(ServerPlayer player, SuitDefinition suit) {
-		return player.level().getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player) && s.suit() == suit && !s.isBusy()).stream().findFirst().orElse(null);
+		return player.level().getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player) && s.suit() == suit && !s.isBusy() && !s.isDark()).stream().findFirst().orElse(null);
 	}
 
 	/**

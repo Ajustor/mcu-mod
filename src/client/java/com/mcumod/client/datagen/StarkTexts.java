@@ -50,7 +50,25 @@ final class StarkTexts {
 		station("no_torso", "The parts of the %s do not answer: they need the charge of its torso, and it cannot be found", "Les morceaux de l'armure %s ne répondent pas : il leur faut la charge de son torse, qui est introuvable");
 		station("goes_back", "%s found no room to land and goes back to its station", "%s n'a pas trouvé où se poser et rentre à sa station");
 		station("waits", "%s has no free station to go to: it waits for one, or for your call", "%s n'a aucune station libre où aller : elle en attend une, ou votre appel");
+		alone("low", "%s has only %s %% of its charge left", "%s n'a plus que %s %% de sa charge");
+		alone("empty", "%s is out of power and waits for you at %s %s %s", "%s n'a plus de courant et vous attend en %s %s %s");
+		alone("dark", "%s is out of power: step into it, or crouch with an empty hand to take it along", "%s n'a plus de courant : entrez dedans, ou accroupissez-vous main vide pour la ramasser");
+		alone("no_way", "%s cannot get there: it stands guard as near as it could", "%s ne peut pas aller jusque-là : elle monte la garde au plus près");
+		alone("no_station", "%s has no free station to go to: it stands guard where it is", "%s n'a aucune station libre où aller : elle monte la garde sur place");
+		doing("guard", "on guard", "en garde");
+		doing("follow", "escorting", "escorte");
+		doing("move", "on its way", "en route");
+		doing("fight", "fights", "au combat");
+		doing("empty", "no power", "à plat");
 		station("on_stand", "An armour stand does not send the Mark 42: put it in a charging station", "Un porte-armure n'envoie pas la Mark 42 : mettez-la dans une station de charge");
+	}
+
+	private static void alone(String key, String en, String fr) {
+		add("message.mcu.suit_alone." + key, en, fr);
+	}
+
+	private static void doing(String key, String en, String fr) {
+		add("hud.mcu.suit_doing." + key, en, fr);
 	}
 
 	private static void station(String key, String en, String fr) {

@@ -252,16 +252,22 @@ public abstract class SuitAloft extends Entity {
 		Frame now = look(0f);
 		setPos(now.at());
 		if (dock() != null && level().getBlockEntity(dock()) instanceof SuitStationBlockEntity station) station.visit(this);
-		if (now.thrust() < 0.05f) return;
-		if (tickCount % 5 == 0) {
-			boolean whole = followed.whole();
-			level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, (whole ? 0.6f : 0.18f) * now.thrust(), whole ? 0.5f : 1.2f, false);
-		}
+		hiss(this, now, followed.whole());
+		burn(now, look(1f).at().subtract(now.at()), followed.whole());
+	}
+
+	/** @param whole a suit, not a part of one */
+	static void hiss(Entity who, Frame now, boolean whole) {
+		if (now.thrust() < 0.05f || who.tickCount % 5 != 0) return;
+		who.level().playLocalSound(now.at().x, now.at().y, now.at().z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, (whole ? 0.6f : 0.18f) * now.thrust(), whole ? 0.5f : 1.2f, false);
+	}
+
+	/** What its thrusters leave behind within a tick, for whoever looks. */
+	static void burn(Frame now, Vec3 moved, boolean whole) {
 		// Only behind something that moves: it would heap up under one that is about to lock.
-		Vec3 moved = look(1f).at().subtract(now.at());
-		if (moved.length() < 0.2) return;
+		if (now.thrust() < 0.05f || moved.length() < 0.2) return;
 		Vec3 back = Vec3.directionFromRotation(0f, now.yaw()).scale(-Math.sin(Math.toRadians(now.lean()))), under = back.add(0, -Math.cos(Math.toRadians(now.lean())), 0);
-		Vec3 at = followed.whole() ? now.at().add(0, 0.9, 0).add(under.scale(1)) : now.at().add(under.scale(0.25)), away = under.scale(0.2).add(moved.scale(0.3));
+		Vec3 at = whole ? now.at().add(0, 0.9, 0).add(under.scale(1)) : now.at().add(under.scale(0.25)), away = under.scale(0.2).add(moved.scale(0.3));
 		trail.leave(at, away);
 	}
 }

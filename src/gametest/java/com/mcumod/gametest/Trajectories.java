@@ -3,6 +3,7 @@ package com.mcumod.gametest;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
@@ -92,7 +93,13 @@ final class Trajectories {
 		for (BlockPos at : stations) if (mc.level.getBlockEntity(at) instanceof SuitStationBlockEntity station) for (SuitPart part : station.parts()) see(seen, part, "station", station.place(part), station.front().toYRot(), false);
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (e instanceof SuitSentry suit) {
-				for (SuitPart part : suit.parts()) see(seen, part, "standing", part.place(suit.position(), suit.yBodyRot, SuitSentry.TALL, 1), part == SuitPart.HELMET ? suit.yHeadRot : suit.yBodyRot, false);
+				Frame body = suit.look(0f);
+				boolean flies = suit.mode() != Mode.GROUND;
+				for (SuitPart part : suit.parts()) {
+					Frame alone = suit.mode() == Mode.APART ? suit.look(part, 0f) : null;
+					if (alone != null) see(seen, part, "flying", alone.at(), alone.yaw(), false);
+					else see(seen, part, flies ? "flying" : "standing", leaning(body, part.place(body.at(), body.yaw(), SuitSentry.TALL, 1)), part.turned(suit), false);
+				}
 			} else if (e instanceof Player player) {
 				for (SuitPart part : SuitPart.values()) {
 					ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece()));
@@ -138,6 +145,14 @@ final class Trajectories {
 			YAW.put(part, one.yaw);
 			WHO.put(part, one.hiding ? "hiding" : one.by);
 		}
+	}
+
+	/** A body turns around its hips. */
+	private static Vec3 leaning(Frame body, Vec3 at) {
+		Vec3 ahead = Vec3.directionFromRotation(0f, body.yaw()), right = new Vec3(-ahead.z, 0, ahead.x), hips = body.at().add(0, 0.9, 0), from = at.subtract(hips);
+		double lean = Math.toRadians(body.lean()), roll = Math.toRadians(body.roll()), up = from.y, forward = from.dot(ahead), aside = from.dot(right);
+		double high = up * Math.cos(lean) - forward * Math.sin(lean), far = forward * Math.cos(lean) + up * Math.sin(lean);
+		return hips.add(ahead.scale(far)).add(right.scale(aside * Math.cos(roll) + high * Math.sin(roll))).add(0, high * Math.cos(roll) - aside * Math.sin(roll), 0);
 	}
 
 	/** Degrees between the way it flies and the way that helmet looks. */

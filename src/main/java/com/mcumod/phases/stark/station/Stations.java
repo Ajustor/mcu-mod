@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -399,24 +400,27 @@ public final class Stations extends SavedData {
 
 	/** A suit that stands somewhere goes back to a station. @return whether there is one for it; if not it stays there */
 	public boolean sendBack(ServerLevel level, SuitSentry suit) {
-		BlockPos to = suit.isBusy() || suit.isRemoved() || suit.suit() == null || !suit.suit().isAutonomous() ? null : home(suit);
+		BlockPos to = suit.isBusy() || suit.isDeaf() || suit.suit() == null || !suit.suit().isAutonomous() ? null : home(suit);
 		if (to == null) return false;
 		SuitDefinition kind = suit.suit();
 		Vec3 from = suit.position();
 		float yaw = suit.yBodyRot;
+		Map<SuitPart, SuitMotion.Frame> where = new EnumMap<>(SuitPart.class);
+		for (SuitPart part : suit.parts()) where.put(part, suit.where(part)); // on their own already, maybe
 		List<ItemStack> pieces = suit.strip();
 		if (kind.travelsInPieces()) {
 			int wait = 0;
 			for (ItemStack stack : pieces) {
 				for (SuitPart part : SuitParts.of(stack)) {
-					sendBack(level, suit.owner(), kind, SuitParts.take(stack, part), part, part.place(from, yaw, SuitSentry.TALL, 1), part.turned(suit), SuitFlight.push(part, yaw), to, wait);
+					SuitMotion.Frame there = where.get(part);
+					sendBack(level, suit.owner(), kind, SuitParts.take(stack, part), part, there.at(), there.yaw(), SuitFlight.push(part, yaw), to, wait);
 					wait += BETWEEN;
 				}
 			}
 		} else {
 			Vec3 goal = Vec3.atBottomCenterOf(to);
 			Trip trip = Trip.send(suit.owner(), kind, to, pieces, from, TripSequence.send(false, TripSequence.way(from.distanceTo(goal))));
-			trip.picture = SuitFlight.leave(level, pieces, from, yaw, goal, null);
+			trip.picture = suit.mode().isInTheAir() ? SuitFlight.goOn(level, pieces, from, yaw, goal) : SuitFlight.leave(level, pieces, from, yaw, goal, null);
 			trips.add(trip);
 		}
 		setDirty();

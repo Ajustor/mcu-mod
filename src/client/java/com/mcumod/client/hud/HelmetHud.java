@@ -8,6 +8,7 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitTask.Doing;
 import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.story.Stories;
 import java.util.ArrayList;
@@ -220,11 +221,12 @@ public final class HelmetHud {
 		return line(g, font, x, y, name(player, suit), state(suit), Sheet.INK, colour(suit.state() / 100f));
 	}
 
-	/** Which one, and how far away. */
+	/** Which one, how far away, and what it does out there. */
 	private static Component name(LocalPlayer player, SuitReport.Entry suit) {
 		Component where = suit.place() == SuitReport.Place.CARRIED ? Component.empty()
 				: Component.translatable("hud.mcu.suit_away", (int) Math.sqrt(suit.at().distSqr(player.blockPosition())));
-		return Component.translatable("suit.mcu." + suit.suit()).append(" ").append(where);
+		MutableComponent name = Component.translatable("suit.mcu." + suit.suit()).append(" ").append(where);
+		return suit.doing() == Doing.NOTHING ? name : name.append(" · ").append(Component.translatable("hud.mcu.suit_doing." + suit.doing().name().toLowerCase(Locale.ROOT)));
 	}
 
 	/** What is left of its worst piece, then of its charge if it has one. */

@@ -25,7 +25,8 @@ import net.minecraft.world.item.ItemStack;
 /** The suits that open: in, out, and everything that can go wrong halfway. */
 final class WalkInScenes extends HeroScenes {
 
-	private static final List<SuitDefinition> SUITS = List.of(Phase2Suits.MARK_43, com.mcumod.phases.phase3.item.Phase3Suits.MARK_45, com.mcumod.phases.phase3.item.Phase3Suits.MARK_46, com.mcumod.phases.phase3.item.Phase3Suits.MARK_47);
+	private static final List<SuitDefinition> SUITS = List.of(Phase2Suits.MARK_43, com.mcumod.phases.phase3.item.Phase3Suits.MARK_45, com.mcumod.phases.phase3.item.Phase3Suits.MARK_46, com.mcumod.phases.phase3.item.Phase3Suits.MARK_47,
+			com.mcumod.phases.phase1.item.Phase1Suits.MARK_VIII, com.mcumod.phases.phase1.item.Phase1Suits.MARK_IX, com.mcumod.phases.phase1.item.Phase1Suits.MARK_X);
 	/** Fewest and most pieces seen at the end of any tick. */
 	private static volatile int least, most;
 	private static boolean counting;

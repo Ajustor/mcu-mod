@@ -32,9 +32,9 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.ORBITAL || equipMode == SuitEquipMode.NANOTECH;
 	}
 
-	/** Stands and goes on its own: it waits in a charging station and comes when called, wherever that is. */
+	/** Stands and goes on its own: it opens for its wearer, waits in a charging station and comes when called, wherever that is. */
 	public boolean isAutonomous() {
-		return equipMode == SuitEquipMode.WALK_IN || travelsInPieces();
+		return equipMode == SuitEquipMode.WALK_IN || equipMode == SuitEquipMode.POD || travelsInPieces();
 	}
 
 	/** Each of its {@link SuitPart parts} goes its own way: one can leave, come and stay without the others. */

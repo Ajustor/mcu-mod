@@ -425,7 +425,7 @@ final class StationScenes extends HeroScenes {
 	// ------------------------------------------------------------------------------------------------ the block
 
 	private void block() {
-		for (SuitDefinition suit : List.of(Phase3Suits.MARK_39, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase3Suits.MARK_45, Phase3Suits.MARK_46, Phase3Suits.MARK_47)) check(suit.id() + " goes on its own", suit.isAutonomous());
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase3Suits.MARK_39, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase3Suits.MARK_45, Phase3Suits.MARK_46, Phase3Suits.MARK_47)) check(suit.id() + " goes on its own", suit.isAutonomous());
 		for (SuitDefinition suit : List.of(Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50, Phase3Suits.MARK_85)) check(suit.id() + " does not", !suit.isAutonomous());
 		place(near);
 		check("two blocks, looking at the player", level(l -> l.getBlockState(near).is(StarkBlocks.STATION) && l.getBlockState(near).getValue(SuitStationBlock.FACING) == Direction.SOUTH
@@ -695,7 +695,8 @@ final class StationScenes extends HeroScenes {
 		check("it stands next to its owner (" + (suit == null ? "nowhere" : level(l -> suit.distanceTo(l.players().getFirst()))) + ")", suit != null && level(l -> suit.distanceTo(l.players().getFirst()) < 7));
 		check("the very same", intact(Phase2Suits.MARK_43, suit));
 		long left = level(l -> SuitCharge.get(suit.getItemBySlot(EquipmentSlot.CHEST)));
-		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 1190 && 100_000 - left <= 1240);
+		// Once it is there it stands guard, for one a tick.
+		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 1190 && 100_000 - left <= 1300);
 		whole("called", 1);
 
 		check("sent back to the station it knows", level(l -> Stations.of(l).home(suit).equals(near) && Stations.of(l).sendBack(l, suit)));

@@ -6,6 +6,7 @@ import com.mcumod.core.suit.SuitMotion.Kind;
 import com.mcumod.core.suit.SuitMotion.Plan;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
@@ -63,6 +64,11 @@ public class SuitFlight extends SuitAloft {
 	/** Takes off from there. @param dock the station it leaves, or null. @return null if nobody would see it */
 	public static SuitFlight leave(ServerLevel level, List<ItemStack> pieces, Vec3 from, float yaw, Vec3 towards, BlockPos dock) {
 		return show(level, pieces, Plan.rise(true, from, towards, yaw, Vec3.ZERO, dock == null ? 0 : SuitMotion.HOLDERS), dock);
+	}
+
+	/** The same for one that was in the air already. */
+	public static SuitFlight goOn(ServerLevel level, List<ItemStack> pieces, Vec3 from, float yaw, Vec3 towards) {
+		return show(level, pieces, Plan.rise(true, from, towards, yaw, Vec3.ZERO, -SuitMotion.CROUCH), null);
 	}
 
 	/** One part of a suit leaves for the sky. @param from its middle; push: what it does first; wait: ticks before it does */
@@ -209,7 +215,7 @@ public class SuitFlight extends SuitAloft {
 			stepping = sentry.walkAnimation.speed();
 			aside = Mth.wrapDegrees(sentry.yHeadRot - sentry.yBodyRot);
 			down = sentry.getXRot();
-			goOn(Frame.still(sentry.position(), sentry.yBodyRot), Vec3.ZERO);
+			goOn(sentry.mode() == Mode.GROUND ? Frame.still(sentry.position(), sentry.yBodyRot) : sentry.look(1f), sentry.position().subtract(sentry.xo, sentry.yo, sentry.zo));
 			return;
 		}
 	}
@@ -257,7 +263,7 @@ public class SuitFlight extends SuitAloft {
 		if (plan.kind() == Kind.DESCEND && passes(SuitMotion.APPROACH - 1)) touch(plan.to());
 		if (plan.kind() == Kind.RISE && plan.whole() && passes(plan.rest() + 4)) {
 			level().playLocalSound(getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.9f, 0.6f, false);
-			if (plan.rest() >= 0) dust(plan.from(), 16, 0.1);
+			if (plan.rest() >= 0) dust(level(), plan.from(), 16, 0.1);
 		}
 		if (plan.kind() == Kind.GLIDE && passes(plan.end())) {
 			Vec3 at = plan.to();
@@ -267,16 +273,16 @@ public class SuitFlight extends SuitAloft {
 
 	private void touch(Vec3 at) {
 		level().playLocalSound(at.x, at.y, at.z, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1f, 0.7f, false);
-		dust(at, 24, 0.14);
+		dust(level(), at, 24, 0.14);
 	}
 
 	/** A ring of it along the ground, and some of the ground itself. */
-	private void dust(Vec3 at, int grains, double speed) {
-		BlockState ground = level().getBlockState(BlockPos.containing(at.add(0, -0.2, 0)));
+	static void dust(Level level, Vec3 at, int grains, double speed) {
+		BlockState ground = level.getBlockState(BlockPos.containing(at.add(0, -0.2, 0)));
 		for (int i = 0; i < grains; i++) {
 			double angle = Math.PI * 2 * i / grains, x = Math.cos(angle), z = Math.sin(angle);
-			level().addParticle(i % 4 == 0 ? ParticleTypes.CLOUD : ParticleTypes.DUST_PLUME, at.x + x * 0.4, at.y + 0.06, at.z + z * 0.4, x * speed, 0.01, z * speed);
-			if (i % 2 == 0 && !ground.isAir()) level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), at.x + x * 0.5, at.y + 0.1, at.z + z * 0.5, x * 0.2, 0.15, z * 0.2);
+			level.addParticle(i % 4 == 0 ? ParticleTypes.CLOUD : ParticleTypes.DUST_PLUME, at.x + x * 0.4, at.y + 0.06, at.z + z * 0.4, x * speed, 0.01, z * speed);
+			if (i % 2 == 0 && !ground.isAir()) level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), at.x + x * 0.5, at.y + 0.1, at.z + z * 0.5, x * 0.2, 0.15, z * 0.2);
 		}
 	}
 

@@ -1117,8 +1117,8 @@ final class Phase2Scenes extends HeroScenes {
 			SuitSentry sentry = p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst();
 			p.interactOn(sentry, InteractionHand.MAIN_HAND, Vec3.ZERO);
 		});
-		ctx.waitTicks(60);
-		check("stepping into the sentry", wears(Phase2Suits.MARK_43) && count(Phase2Entities.SUIT_SENTRY) == 0);
+		// It may have to come down to earth first.
+		check("stepping into the sentry", until(160, () -> wears(Phase2Suits.MARK_43)) && count(Phase2Entities.SUIT_SENTRY) == 0);
 	}
 
 	private static java.util.Set<SuitPart> on(SuitPart... parts) {
@@ -1378,9 +1378,6 @@ final class Phase2Scenes extends HeroScenes {
 		underARoof();
 		intoTheNether();
 		gantry(Phase1Suits.MARK_IV);
-		gantry(Phase1Suits.MARK_VIII);
-		gantry(Phase1Suits.MARK_IX);
-		gantry(Phase1Suits.MARK_X);
 		gantry(Phase1Suits.MARK_VI);
 		newCartridges();
 		notOverAnotherSuit();

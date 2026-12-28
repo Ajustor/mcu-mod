@@ -12,7 +12,6 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
-import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
@@ -38,7 +37,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * One key for the suits that need no gantry: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a
- * sentry, the Hulkbuster stays open, Mark V and VII go back to their carrier, and so does the Hulkbuster when crouching), otherwise calls one: the carrier in hand, Mark 42 pieces from the
+ * sentry, the Hulkbuster stays open, Mark V and VII go back to their carrier, and so does the Hulkbuster when crouching; the Mark VII stays as a
+ * sentry when crouching, or without its bracelets), otherwise calls one: the carrier in hand, Mark 42 pieces from the
  * inventory, a station nearby or its own walk, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}), then whatever waits in a station of
  * its owner anywhere in the same dimension ({@link Stations}).
  */
@@ -89,7 +89,7 @@ public final class SuitCall extends PlayerAbility {
 
 	/** The suit being worn, if it is one that opens for its wearer. */
 	private static SuitDefinition walkIn(Player player) {
-		return player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.equipMode() == SuitEquipMode.WALK_IN ? worn.suit() : null;
+		return player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit().isAutonomous() && !worn.suit().travelsInPieces() ? worn.suit() : null;
 	}
 
 	/** One does not open a suit in mid-air. */
@@ -126,6 +126,7 @@ public final class SuitCall extends PlayerAbility {
 				if (!rest.isEmpty()) return SuitCarrierItem.toggle(player, rest); // the rest of it first
 			}
 			ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && !SuitCarrierItem.isLoaded(s));
+			if (suit == walkIn(player) && (carrier.isEmpty() || player.isShiftKeyDown())) break; // it can do without
 			if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 			player.sendOverlayMessage(Component.translatable("message.mcu.no_carrier"));
 			return false;
@@ -161,10 +162,7 @@ public final class SuitCall extends PlayerAbility {
 		}
 		SuitSentry sentry = standing(player, level, null);
 		if (sentry != null) {
-			if (sentry.isBusy()) return false;
-			if (sentry.isRemote()) sentry.flyBack(level, player);
-			else sentry.summon();
-			return true;
+			return come(player, sentry);
 		}
 		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		Stations.Reply reply = Stations.of(level).call(player, null);
@@ -194,15 +192,25 @@ public final class SuitCall extends PlayerAbility {
 			player.sendOverlayMessage(Component.translatable("message.mcu.suit_station.on_stand"));
 			return false;
 		}
+		return come(player, sentry);
+	}
+
+	/** On foot or through the air, in parts if it is one of those. */
+	private static boolean come(ServerPlayer player, SuitSentry sentry) {
 		if (sentry.isBusy()) return false;
-		sentry.summon();
+		if (sentry.isDark()) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.suit_alone.dark", sentry.getTypeName()));
+			return false;
+		}
+		if (sentry.isRemote()) sentry.flyBack(player.level(), player);
+		else sentry.come(player);
 		return true;
 	}
 
-	/** The nearest one of that suit, or of any if null, standing guard within call. Null if there is none. */
+	/** The nearest one of that suit, or of any if null, on its own within call: one without power only if there is no other. Null if there is none. */
 	private static SuitSentry standing(ServerPlayer player, ServerLevel level, SuitDefinition suit) {
 		return level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player) && !s.isHulkbuster()
-				&& (suit == null || s.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit)).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+				&& (suit == null || s.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit)).stream().min(Comparator.comparing(SuitSentry::isDark).thenComparingDouble(player::distanceToSqr)).orElse(null);
 	}
 
 	/**
@@ -211,13 +219,16 @@ public final class SuitCall extends PlayerAbility {
 	 * @param suit null for any of them
 	 */
 	public static Stations.Reply answers(ServerPlayer player, SuitDefinition suit) {
+		SuitSentry standing = suit != null && suit.travelsInPieces() ? null : standing(player, player.level(), suit);
 		boolean here = !SuitCarrierItem.find(player, s -> (suit == null || ((SuitCarrierItem) s.getItem()).suit() == suit) && SuitCarrierItem.isLoaded(s)).isEmpty()
-				|| (suit == null || !suit.travelsInPieces()) && standing(player, player.level(), suit) != null;
+				|| standing != null && !standing.isDark();
 		if (!here && suit == null && ModularSuit.around(player) instanceof SuitDefinition around) {
 			Stations.Reply reply = ModularSuit.call(player, around, SuitPart.ALL, false);
 			if (reply.comes()) return reply;
 		}
-		return here ? new Stations.Reply(Stations.Answer.HERE, suit == null ? "" : suit.id(), 0, 0) : Stations.of(player.level()).ask(player, suit);
+		if (here) return new Stations.Reply(Stations.Answer.HERE, suit == null ? "" : suit.id(), 0, 0);
+		Stations.Reply afar = Stations.of(player.level()).ask(player, suit);
+		return standing == null || afar.answer() != Stations.Answer.NONE ? afar : new Stations.Reply(Stations.Answer.NO_CHARGE, standing.suit().id(), 0, 1);
 	}
 
 	/** Its pieces are on an armour stand around, and nowhere better. */

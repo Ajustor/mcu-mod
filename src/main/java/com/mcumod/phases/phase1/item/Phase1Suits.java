@@ -23,8 +23,8 @@ import java.util.Set;
  *   <li>{@link #MARK_III} — red &amp; gold, the first complete suit.</li>
  *   <li>{@link #MARK_IV}, {@link #MARK_VI} — its successors of Iron Man 2, still worn through the gantry.</li>
  *   <li>{@link #MARK_V} — the suitcase: weaker, no flight and no missiles, but always at hand.</li>
- *   <li>{@link #MARK_VII} — The Avengers: called with bracelets, delivered by a pod wherever one stands.</li>
- *   <li>{@link #MARK_VIII}, {@link #MARK_IX}, {@link #MARK_X} — first of the Iron Legion, back at the gantry.</li>
+ *   <li>{@link #MARK_VII} — The Avengers: called with bracelets, delivered by a pod wherever one stands. Out of them it goes on its own.</li>
+ *   <li>{@link #MARK_VIII}, {@link #MARK_IX}, {@link #MARK_X} — first of the Iron Legion: they open for their wearer, and go on their own.</li>
  * </ol>
  */
 public final class Phase1Suits {
@@ -79,17 +79,17 @@ public final class Phase1Suits {
 	public static final SuitDefinition MARK_VII = full("mark7", SuitEquipMode.POD, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS));
-	public static final SuitDefinition MARK_VIII = full("mark8", SuitEquipMode.STATION_ONLY, Map.of(
+	public static final SuitDefinition MARK_VIII = full("mark8", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.FLARES,
 			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS,
 			ActionSlot.SLOT_8, SuitWeapons.SHOULDER_GUNS));
-	public static final SuitDefinition MARK_IX = full("mark9", SuitEquipMode.STATION_ONLY, Map.of(
+	public static final SuitDefinition MARK_IX = full("mark9", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.SIDE_THRUSTERS,
 			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS,
 			ActionSlot.SLOT_8, SuitWeapons.FLARES));
-	public static final SuitDefinition MARK_X = full("mark10", SuitEquipMode.STATION_ONLY, Map.of(
+	public static final SuitDefinition MARK_X = full("mark10", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.FLANK_REPULSORS,
 			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS,
