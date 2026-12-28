@@ -1,4 +1,4 @@
-"""Everything drawn for the first act of the story: HYDRA's soldiers and their guns, the Red Skull, S.H.I.E.L.D., Nick Fury, the transmitter.
+"""Everything drawn for the first act of the story: HYDRA's guns, S.H.I.E.L.D., Nick Fury, the transmitter. HYDRA's soldiers: hydra_bodies.py.
 
 Entity textures are 128 x 64: the body of a player on the left (one arm and one leg, mirrored), the parts of TrooperRenderer on the right.
 Usage: python tools/gen_hydra.py
@@ -105,80 +105,6 @@ def soldier(look):
     return px
 
 
-def helmet(colour, goggles):
-    """A steel helmet and a mask, slits of light for the eyes."""
-    def hat(face, i, j, x, y):
-        if face == "bottom":
-            return CLEAR
-        if face == "front" and j == 4 and i in (1, 2, 5, 6):
-            return rgba(goggles)
-        if face == "front" and j in (3, 5) and 1 <= i <= 6:
-            return rgba("#121316")
-        if j > 5 and face == "front":
-            return rgba("#2B2E33") if i % 2 else rgba("#1D1F23")
-        if j > 5:
-            return CLEAR
-        if face == "front" and i in (3, 4) and j == 1:
-            return rgba(RED)
-        return metal(colour, x, y, j)
-    return hat
-
-
-def harness(face, i, j):
-    """Straps over the chest, the red mark in the middle."""
-    if face == "front":
-        if (i, j) in ((3, 3), (4, 3), (3, 4), (4, 4)):
-            return RED
-        if i in (1, 6) and j < 9:
-            return "#3E434A"
-    return "#3E434A" if face == "back" and i in (1, 6) and j < 9 else None
-
-
-def armour(face, i, j):
-    if face in ("front", "back") and j < 8:
-        if face == "front" and abs(i - 3.5) + abs(j - 3.5) < 2.1:
-            return RED if abs(i - 3.5) + abs(j - 3.5) > 1.1 else GLOW
-        return "#666D76" if j % 4 != 3 else "#3C4148"
-    return None
-
-
-def tunic(face, i, j):
-    if face != "front":
-        return None
-    if i == 3 + (j < 2) and j < 9:
-        return "#C9CED4" if j % 2 else None
-    return RED if j < 2 and i in (2, 5) else "#D8B65A" if (i, j) in ((6, 3), (6, 4)) else None
-
-
-def skull(face, i, j):
-    """Red skin drawn over bone: sunken eyes, no nose, the teeth almost showing."""
-    red, dark, deep = "#B8232B", "#7E141B", "#2A070A"
-    if face == "front":
-        if j in (3, 4) and i in (1, 2, 5, 6):
-            return "#F3E6C8" if j == 4 and i in (2, 5) else deep
-        if j == 5 and i in (3, 4):
-            return deep
-        if j == 5 and i in (0, 7) or j == 6 and i in (1, 6):
-            return dark
-        if j == 7 and 2 <= i <= 5:
-            return "#D98A86" if i % 2 else dark
-        return "#C93A40" if j == 2 and 1 <= i <= 6 else red
-    if face in ("left", "right") and j in (5, 6) and 2 <= i <= 5:
-        return dark
-    return red
-
-
-def lapels(face, i, j):
-    if face == "front":
-        if (i, j) in ((3, 9), (4, 9)):
-            return "#C9CED4"
-        if i in (3, 4):
-            return "#3A3D44" if j % 3 else "#8B9098"
-        if (i, j) in ((1, 2), (6, 2)):
-            return RED
-    return None
-
-
 def fury(face, i, j):
     skin, beard = "#6B4530", "#2B2725"
     if face == "front":
@@ -207,10 +133,6 @@ def vest(face, i, j):
 
 def entities():
     looks = {
-        "hydra_rifleman": dict(skin="#C99B7C", eyes="#3B4A56", suit="#26292E", boots="#17181B", gloves="#1B1C20", chest=harness, badge=RED, hat=helmet("#3B4047", GLOW)),
-        "hydra_heavy": dict(skin="#B98C70", eyes="#3B4A56", suit="#2B2E33", boots="#3C4148", gloves="#3C4148", chest=armour, badge=RED, hat=helmet("#666D76", "#FF6A4A"), plate="#666D76"),
-        "hydra_officer": dict(skin="#D8AE8E", eyes="#6E8CA0", hair="#B99A5E", suit="#3A3F38", boots="#141416", gloves="#141416", chest=tunic, badge=RED, coat="#2C302B", cap="#2C302B"),
-        "red_skull": dict(skin="#B8232B", eyes="#F3E6C8", face=skull, suit="#17181C", boots="#0F1012", gloves="#101114", chest=lapels, coat="#141519", badge=RED),
         "shield_agent": dict(skin="#D2A283", eyes="#4A3524", hair="#3B2A20", suit="#1E2736", boots="#14161A", gloves="#14161A", chest=vest, badge="#DDE3EA"),
         "nick_fury": dict(skin="#6B4530", eyes="#2A1A10", face=fury, suit="#1A1A1D", boots="#101012", gloves="#17171A", chest=roll_neck, coat="#1A1A1D"),
     }
