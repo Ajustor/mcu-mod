@@ -104,13 +104,22 @@ class Sheet:
         write_png(path, self.SIZE, self.SIZE, lambda x, y: pixels.get((x, y), CLEAR))
 
 
-SHEET = Sheet()
+def quiet(colour):
+    """For the pictures in the inventory, where a unit is a pixel or two: one colour, lighter above and darker below."""
+    def px(x, y, w, h):
+        return shade(rgba(colour), 1.16 if y < 2 and h > 4 else 0.82 if y >= h - 2 and h > 4 else 1)
+    return px
+
+
+MATERIALS |= {"q_" + k: quiet(c) for k, c in {"steel": "#969EA9", "iron": "#5A626D", "dark": "#363C45", "copper": "#C8743C", "wire": "#8A4B26", "black": "#1B1E23", "pit": "#15181C",
+                                               "glow": "#FFA02E"}.items()}
+SHEET, ITEM_SHEET = Sheet(), Sheet()                # the blocks, and what is only seen in the inventory
 
 
 # ------------------------------------------------------------------------------------------------ shapes
 class Shape:
-    def __init__(self):
-        self.elements = []
+    def __init__(self, sheet=SHEET):
+        self.elements, self.sheet = [], sheet
 
     def box(self, low, high, material, but=(), angle=0.0, light=0, **faces):
         """but: the faces nobody sees; faces: those made of something else."""
@@ -121,7 +130,7 @@ class Shape:
             element["rotation"] = {"origin": [8, 8, 8], "axis": "z", "angle": round((angle + 180) % 360 - 180, 3)}
         if light:
             element |= {"light_emission": light, "shade_direction_override": "up"}
-        element["faces"] = {f: {"uv": SHEET.ask(faces.get(f, material), *size[f]), "texture": "#arc"} for f in SIDES if f not in but}
+        element["faces"] = {f: {"uv": self.sheet.ask(faces.get(f, material), *size[f]), "texture": "#arc"} for f in SIDES if f not in but}
         self.elements.append(element)
         return self
 
@@ -166,15 +175,17 @@ LATER = []
 
 
 def flush():
-    SHEET.pack()
-    SHEET.write(TEX / "block" / "arc_machines.png")
+    for sheet, file in ((SHEET, "arc_machines"), (ITEM_SHEET, "arc_machines_item")):
+        sheet.pack()
+        sheet.write(TEX / "block" / f"{file}.png")
     for name, shape, textures, display in LATER:
         for element in shape.elements:
             for face in element["faces"].values():
                 if isinstance(face["uv"], tuple):
-                    face["uv"] = SHEET.uv(face["uv"])
-        dump(ASSETS / "models" / "block" / f"{name}.json", {"parent": "minecraft:block/block", "textures": textures | {"arc": "mcu:block/arc_machines", "particle": "mcu:block/reactor_steel"},
-             "elements": shape.elements} | ({"display": {"gui": display}} if display else {}))
+                    face["uv"] = shape.sheet.uv(face["uv"])
+        dump(ASSETS / "models" / "block" / f"{name}.json", {"parent": "minecraft:block/block", "textures": textures | {"arc": "mcu:block/arc_machines" + "_item" * (shape.sheet is ITEM_SHEET), "particle": "mcu:block/reactor_steel"},
+             "elements": shape.elements} | ({"display": {"gui": display}} if display else {})
+             | ({"gui_light": "front"} if shape.sheet is ITEM_SHEET else {}))       # or the housing, and its rim, stay in the dark
 
 
 def pose(scale):
@@ -253,6 +264,54 @@ def generator(name, reactor, lit):
     write(name, s, reactor, lit, pose(0.66))
 
 
+def item_housing(s):
+    """The empty housing in broad strokes: the hole, the rim of light, the collar, the claws."""
+    s.ring(4, 0, 7.4, 11, 11.9, "q_iron", half=5.3, but=("down",)).ring(4, 0, 9.1, 11.02, 11.88, "q_iron", phase=45, half=1.8, but=("down",))
+    s.ring(8, 0, 6.4, 11.9, 12.05, "q_pit", but=("north", "down", "up"))
+    s.ring(4, 7, 8, 11.6, 14.8, "q_steel", half=5.5).ring(4, 7, 9.5, 11.62, 14.74, "q_steel", phase=45, half=1.75)
+    s.ring(8, 7, 8, 11.64, 14.68, "q_steel", phase=22.5, half=1.5, but=("east", "west"))
+    s.ring(16, 6, 7.1, 12, 14.9, "q_glow", but=("north", "east", "west"), light=12)
+    s.ring(4, 6.6, 9.5, 14.7, 15.7, "q_copper", phase=45, half=1.3, but=("north",))
+    s.ring(8, 0, 2, 12.05, 13, "q_copper", but=("north", "down", "east", "west"))
+
+
+def motor_item():
+    s = Shape(ITEM_SHEET)
+    s.ring(8, 0, 3.4, 1.3, 2.3, "q_copper", but=("south", "down", "east", "west"))
+    s.ring(8, 0, 5.2, 2.3, 4.6, "q_steel", but=("down", "east", "west"))
+    s.ring(8, 0, 4.4, 4.6, 11, "q_copper", but=("north", "south", "down", "east", "west"))
+    s.ring(4, 4, 5.8, 4.6, 11, "q_steel", phase=45, half=0.7, but=("north", "south", "down"))
+    item_housing(s)
+    write("arc_motor_item", s, display=MOTOR_POSE)
+
+
+def generator_item():
+    s = Shape(ITEM_SHEET)
+    s.box((0.2, 0, 0.2), (15.8, 3.3, 11), "q_iron", ("south",))
+    s.box((2.7, 3.3, 2.3), (13.3, 13, 11), "q_black", ("south", "up", "down"))
+    for y in (3.7, 6.9, 10.1):
+        s.box((2, y, 1.6), (14, y + 2.4, 10.8), "q_copper", ("south",))
+    for x in (1, 12.8):
+        s.box((x, 3.3, 0.7), (x + 2.2, 13, 2.9), "q_steel", ("up", "down"))
+    s.box((0.8, 12.9, 0.5), (15.2, 14, 11), "q_dark", ("south",))
+    for z in (1.1, 4.5, 7.9):                       # fins
+        s.box((1.4, 14, z), (4.6, 15.5, z + 1.7), "q_steel", ("down",)).box((11.4, 14, z), (14.6, 15.5, z + 1.7), "q_steel", ("down",))
+    s.box((5.1, 14, 3), (10.9, 15, 9), "q_copper", ("down",)).box((6.5, 14.2, 4.5), (9.5, 15.2, 7.5), "q_black", ("down",))
+    for x0, x1, side in ((0.4, 2, "east"), (14, 15.6, "west")):
+        s.box((x0, 4.6, 4.6), (x1, 11.4, 10.6), "q_copper", (side,)).box((x0 - 0.2, 6, 5.9), (x1 + 0.2, 10, 9.6), "q_black", (side,))
+    item_housing(s)
+    write("arc_generator_item", s, display=GENERATOR_POSE)
+
+
+def facing(turn, tilt, scale, right=0.0, up=0.0):
+    """In a slot: the housing towards the viewer, turned a little to the right so that a side shows."""
+    return {"rotation": [tilt, turn, 0], "translation": [right, up, 0], "scale": [scale] * 3}
+
+
+MOTOR_POSE = facing(42, 22, 0.81, -1.3, 1.25)
+GENERATOR_POSE = facing(35, 22, 0.71, 0.05, 0.05)
+
+
 def cable():
     """An arm to the north, what joins two arms in a straight line, and the joint of all the others with a collar for each arm."""
     def length(s, z0, z1, ends=("north", "south")):
@@ -290,13 +349,16 @@ def main():
         for lit in (False, True):
             model(f"arc_motor_{i}" + "_on" * lit, i, lit)
             generator(f"arc_generator_{i}" + "_on" * lit, i, lit)
+    motor_item()
+    generator_item()
     cable()
     flush()
     turns = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
     dump(ASSETS / "blockstates" / "arc_motor.json", {"variants": {
         f"facing={facing},lit={str(lit).lower()},reactor={i}": {"model": f"mcu:block/arc_motor_{i}" + ("_on" if lit and i else "")} | turn
         for facing, turn in turns.items() for i in range(5) for lit in (False, True)}})
-    dump(ASSETS / "items" / "arc_motor.json", {"model": {"type": "minecraft:model", "model": "mcu:block/arc_motor_1_on"}})
+    dump(ASSETS / "items" / "arc_motor.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
+         "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": "mcu:block/arc_motor_item"}}], "fallback": {"type": "minecraft:model", "model": "mcu:block/arc_motor_0"}}})
     only = {"fabric:load_conditions": [{"condition": "fabric:all_mods_loaded", "values": ["create"]}]}
     dump(DATA / "recipe" / "arc_motor.json", only | {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["ICI", "CBC", "ISI"],
          "key": {"I": "create:iron_sheet", "C": "create:copper_sheet", "B": "create:brass_casing", "S": "create:shaft"}, "result": {"id": "mcu:arc_motor", "count": 1}})

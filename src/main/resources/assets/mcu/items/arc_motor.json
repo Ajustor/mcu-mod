@@ -1,6 +1,19 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "mcu:block/arc_motor_1_on"
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": "gui",
+    "model": {
+     "type": "minecraft:model",
+     "model": "mcu:block/arc_motor_item"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "mcu:block/arc_motor_0"
+  }
  }
 }

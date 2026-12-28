@@ -209,7 +209,8 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));
-		items.itemModelOutput.accept(StarkBlocks.GENERATOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/arc_generator_1_on")));
+		items.itemModelOutput.accept(StarkBlocks.GENERATOR.asItem(), ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(McuMod.id("block/arc_generator_0")),
+				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(McuMod.id("block/arc_generator_item"))))); // tools/gen_arc_motor.py
 		items.itemModelOutput.accept(StarkBlocks.CABLE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/stark_cable_item")));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
