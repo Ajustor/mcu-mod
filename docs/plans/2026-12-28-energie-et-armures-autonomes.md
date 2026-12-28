@@ -59,6 +59,7 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 - `SuitDefinition.isAutonomous()` dit lesquelles. Les Mark VIII, IX et X passent de `STATION_ONLY` à `WALK_IN` : elles s'ouvrent, sans sceau ni portique. Celles déjà accrochées à un portique se reprennent à la main. La VII garde son pod et ses bracelets, et sait aussi s'ouvrir.
 - `SuitSentry` apprend à **voler** : elle décolle, contourne, se pose. Ses tirs partent des paumes.
 - Chaque armure garde son propriétaire, même portée par un autre.
+- **Armures en morceaux** (Mark 42 aujourd'hui, par une propriété de `SuitDefinition`) : chaque morceau se déplace seul, pour l'appel comme pour tout trajet (demandé par l'auteur). Elle quitte sa station et y revient morceau par morceau ; un casque ou un bras s'appelle seul, de n'importe où dans la dimension (tâche 4). En mode autonome, elle se sépare pour un long trajet, pour contourner un obstacle ou passer par une ouverture trop étroite pour elle entière, et se rassemble avant de se battre, de monter la garde ou de se refermer sur quelqu'un (tâche 5). Un morceau n'est jamais perdu ni en double.
 
 ## 6. Ordres
 | Ordre | Exemple | Effet |
