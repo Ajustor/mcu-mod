@@ -1,4 +1,5 @@
 // 26.3	-999999999-01-01T00:00:00	MCU/Model Definitions
+b751d621e9d38ef246b69ccb058e93f165e3818e assets/mcu/blockstates/arc_generator.json
 fc4dcc61c3585205a7f9d51971167c2ec1152f5d assets/mcu/blockstates/armor_gantry.json
 27f8be249137d27e9319f718ab99d288ecf7d54b assets/mcu/blockstates/asgard_gold.json
 2313cef96eca0e27526ff28272bbcaa507f7451e assets/mcu/blockstates/asgard_pillar.json
@@ -40,6 +41,7 @@ efbf829abcdc0737968854391a51d781f746eaae assets/mcu/blockstates/soul_altar.json
 d99d4ce23fe43de21693a68d64850864e8577e3f assets/mcu/blockstates/star_crucible.json
 70bf31e7ff6350a8ef84b281cf61267c2cb67cd2 assets/mcu/blockstates/star_crust.json
 bfa65dfc2c6a2469f57446865dc7b3f38b3ed8f6 assets/mcu/blockstates/star_heart.json
+f508762e62a762fd6c08687eff1d7184eb3edb08 assets/mcu/blockstates/stark_cable.json
 df42127a9a4f9d57c8f34780b7b3f5ab1f145e4a assets/mcu/blockstates/stark_workbench.json
 5c42c155197e6db53897f0bb0c30075853f2529a assets/mcu/blockstates/tesseract.json
 7a991207fdfe9acc75806b46afffdf1578a1bdde assets/mcu/blockstates/titanium_ore.json
@@ -67,6 +69,7 @@ d3ca39ea039e67575d44ce32ed4d867e08167cde assets/mcu/blockstates/wakandan_window.
 19907d6a9dc257b072bfb43ceaf3339a7b8e3afe assets/mcu/items/ant_man_chestplate.json
 384c60d44eac4bf94230eb2bb88313cc042334c3 assets/mcu/items/ant_man_helmet.json
 f2811327b72624beeaa758d3f464b3d692b561a5 assets/mcu/items/ant_man_leggings.json
+b478a3c81445006270eb2769055b38fdbcc92804 assets/mcu/items/arc_generator.json
 565b517faf604f1bcd19962db384b1bd13645e61 assets/mcu/items/arc_reactor.json
 2fc6205f85291ff52104640190ddfca4a3e8c099 assets/mcu/items/arc_reactor_mark2.json
 01a61bdd83b31ed5007e9faca04ba43489041bfc assets/mcu/items/arc_reactor_nanotech.json
@@ -268,6 +271,7 @@ b0625e5e657107a5ad736b70206fd0113a05077b assets/mcu/items/spider_jar.json
 565d88749c91a5ad0477f32835da1f0f4f88f825 assets/mcu/items/spider_man_chestplate.json
 4fb7a3eac765c97b516725ee01bf1dae74a0c399 assets/mcu/items/spider_man_helmet.json
 c89c027387682083aad9b99ce11f6a72568920b5 assets/mcu/items/spider_man_leggings.json
+82c18ae5813c154827348ddadd3fc9e01d2252ed assets/mcu/items/stark_cable.json
 b610887d69f37a90e1f63a7d7e1ce2e03ec74a89 assets/mcu/items/stark_workbench.json
 8b634068ff26ed16f7c03c27150a930ad1266aff assets/mcu/items/stolen_pages.json
 2d40c8208f2b22983e0df99cfc851265dd765a98 assets/mcu/items/stormbreaker.json

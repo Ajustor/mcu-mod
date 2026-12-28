@@ -90,6 +90,10 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+	// The current (FE) other mods understand, inside our jar.
+	implementation "teamreborn:energy:${project.energy_version}"
+	include "teamreborn:energy:${project.energy_version}"
+
 	// Only to compile against: portals need to know about it when the player has it (SodiumTerrain).
 	clientCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 	// Likewise: the Arc Motor is only there along with Create (compat/create).

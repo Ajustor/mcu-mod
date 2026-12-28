@@ -7,6 +7,7 @@ import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
+import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.wakanda.block.WakandaBlocks;
 import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.village.McuVillagers;
@@ -42,6 +43,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceKey.create(Registries.BLOCK, McuMod.id("arc_motor"))); // only with Create
 		for (Block block : SpaceBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
+		for (Block block : StarkBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.NEEDS_IRON_TOOL).add(key(SpaceBlocks.PALLADIUM_ORE));
 		builder(BlockTags.NEEDS_DIAMOND_TOOL).add(key(SpaceBlocks.VIBRANIUM_ORE));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(InvasionBlocks.PORTAL_DEVICE)).add(key(com.mcumod.phases.ultron.block.UltronBlocks.SHELL));

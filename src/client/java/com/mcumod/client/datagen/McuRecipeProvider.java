@@ -18,6 +18,7 @@ import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.InvasionItems;
+import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -109,6 +110,13 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('T', Items.PISTON).define('I', Items.IRON_INGOT)
 						.define('R', Items.REDSTONE_BLOCK).define('B', Items.IRON_BLOCK)
 						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "armor_gantry");
+
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.GENERATOR)
+						.pattern("ICI").pattern("CRC").pattern("III").define('I', Items.IRON_INGOT).define('C', Items.COPPER_INGOT).define('R', Items.REDSTONE_BLOCK)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "arc_generator");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.CABLE, 16)
+						.pattern("CCC").pattern("RRR").pattern("CCC").define('C', Items.COPPER_INGOT).define('R', Items.REDSTONE)
+						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "stark_cable");
 
 				// Prototype rig: leather straps, copper wiring, bare emitters
 				save(shaped(RecipeCategory.COMBAT, protoChest)

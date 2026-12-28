@@ -14,6 +14,7 @@ import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
+import com.mcumod.phases.stark.StarkBlocks;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -39,6 +40,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);
+		StarkBlocks.all().forEach(this::dropSelf);
 		McuVillagers.all().forEach(job -> dropSelf(job.block()));
 		for (Block ore : List.of(Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_PALLADIUM));
 		for (Block ore : List.of(Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_TITANIUM));

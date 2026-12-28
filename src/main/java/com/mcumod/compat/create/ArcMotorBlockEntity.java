@@ -1,22 +1,17 @@
 package com.mcumod.compat.create;
 
-import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.ReactorBay;
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerKineticScrollValueBehaviour;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,12 +24,8 @@ import net.minecraft.world.ticks.ContainerSingleItem;
 /** The single place is for palladium: hoppers and funnels fill it, nothing takes it out. */
 public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements ContainerSingleItem {
 
-	private static final int STOCK = 16;
-
+	private final ReactorBay bay = new ReactorBay();
 	private ServerScrollValueBehaviour wanted;
-	private ItemStack fuel = ItemStack.EMPTY;
-	/** Ticks left of the ingot being used. */
-	private int burning;
 	/** A redstone signal holds it. */
 	private boolean held;
 
@@ -88,18 +79,13 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 		boolean on = wants();
 		int lasts = on ? ArcMotor.of(ArcMotorBlock.reactor(getBlockState())).ingot() : 0;
 		if (lasts > 0) {
-			if (burning <= 0 && !fuel.isEmpty()) {
-				fuel.shrink(1);
-				burning = lasts;
-			}
-			on = burning > 0;
-			if (on) burning--;
+			on = bay.burn(lasts);
 			setChanged();
 		}
 		if (on == isRunning()) return;
 		level.setBlock(worldPosition, getBlockState().setValue(ArcMotorBlock.LIT, on), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 		updateGeneratedRotation();
-		level.playSound(null, worldPosition, on ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.35f, 1.7f);
+		ReactorBay.startSound(level, worldPosition, on);
 	}
 
 	/** A neighbour changed. */
@@ -116,24 +102,16 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 			tell(player);
 			return;
 		}
-		if (which > 0) player.getItemInHand(hand).consume(1, player);
-		if (before > 0 && !player.hasInfiniteMaterials()) player.getInventory().placeItemBackInInventory(new ItemStack(Phase1Items.reactors().get(before - 1)), Prediction.SERVER_ONLY);
+		ReactorBay.exchange(player, hand, before, which);
 		// It starts again by itself, at the speed and with the force of the new one.
 		level.setBlock(worldPosition, getBlockState().setValue(ArcMotorBlock.REACTOR, which).setValue(ArcMotorBlock.LIT, false), Block.UPDATE_ALL);
 		updateGeneratedRotation();
-		level.playSound(null, worldPosition, which > 0 ? SoundEvents.VAULT_INSERT_ITEM : SoundEvents.VAULT_EJECT_ITEM, SoundSource.BLOCKS, 0.8f, 1.2f);
+		ReactorBay.exchangeSound(level, worldPosition, which);
 		if (which > 0) tell(player);
 	}
 
 	void feed(ServerPlayer player, ItemStack stack) {
-		int room = STOCK - fuel.getCount();
-		if (room > 0) {
-			int put = Math.min(player.isShiftKeyDown() ? stack.getCount() : 1, room);
-			fuel = new ItemStack(Phase1Items.PALLADIUM_INGOT, fuel.getCount() + put);
-			stack.consume(put, player);
-			setChanged();
-			level.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM, SoundSource.BLOCKS, 0.6f, 1.6f);
-		}
+		if (bay.feed(level, worldPosition, player, stack)) setChanged();
 		tell(player);
 	}
 
@@ -141,42 +119,36 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 	void tell(ServerPlayer player) {
 		ArcMotor.Output output = ArcMotor.of(ArcMotorBlock.reactor(getBlockState()));
 		if (output == null) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.arc_motor.empty").withStyle(ChatFormatting.GRAY));
+			player.sendOverlayMessage(ReactorBay.emptyWords());
 			return;
 		}
 		MutableComponent words = Component.translatable("message.mcu.arc_motor.speed", Math.min(Math.abs(wanted.getValue()), output.speed()), output.speed());
-		if (output.ingot() > 0) {
-			int minutes = (burning + fuel.getCount() * output.ingot()) / 1200;
-			words.append(" · ").append(fuel.isEmpty() && burning <= 0 ? Component.translatable("message.mcu.arc_motor.hungry").withStyle(ChatFormatting.RED)
-					: Component.translatable("message.mcu.arc_motor.fuel", minutes, fuel.getCount()));
-		}
-		if (held) words.append(" · ").append(Component.translatable("message.mcu.arc_motor.held").withStyle(ChatFormatting.RED));
+		bay.tell(words, output.ingot(), held);
 		player.sendOverlayMessage(words);
 	}
 
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
-		int which = state.getValue(ArcMotorBlock.REACTOR);
-		if (which > 0) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Phase1Items.reactors().get(which - 1)));
+		ReactorBay.drop(level, pos, state);
 	}
 
 	// ------------------------------------------------------------------------------------------------ palladium
 
 	@Override
 	public ItemStack getTheItem() {
-		return fuel;
+		return bay.palladium();
 	}
 
 	@Override
 	public void setTheItem(ItemStack stack) {
-		fuel = stack;
+		bay.setPalladium(stack);
 		setChanged();
 	}
 
 	@Override
 	public int getMaxStackSize() {
-		return STOCK;
+		return ReactorBay.STOCK;
 	}
 
 	@Override
@@ -197,14 +169,12 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 	@Override
 	protected void write(ValueOutput out, boolean toClient) {
 		super.write(out, toClient);
-		if (!fuel.isEmpty()) out.store("Fuel", ItemStack.CODEC, fuel);
-		out.putInt("Burning", burning);
+		bay.write(out);
 	}
 
 	@Override
 	protected void read(ValueInput in, boolean fromServer) {
 		super.read(in, fromServer);
-		fuel = in.read("Fuel", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-		burning = in.getIntOr("Burning", 0);
+		bay.read(in);
 	}
 }

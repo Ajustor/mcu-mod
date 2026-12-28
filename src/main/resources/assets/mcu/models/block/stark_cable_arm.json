@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "frame": "mcu:block/arc_motor_dark",
+  "coil": "mcu:block/arc_motor_coil",
+  "particle": "mcu:block/arc_motor_coil"
+ },
+ "elements": [
+  {
+   "from": [
+    6.5,
+    6.5,
+    0
+   ],
+   "to": [
+    9.5,
+    9.5,
+    6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#coil"
+    },
+    "south": {
+     "texture": "#coil"
+    },
+    "east": {
+     "texture": "#coil"
+    },
+    "west": {
+     "texture": "#coil"
+    },
+    "up": {
+     "texture": "#coil"
+    },
+    "down": {
+     "texture": "#coil"
+    }
+   }
+  }
+ ]
+}

@@ -15,6 +15,7 @@ import com.mcumod.phases.phase1.Phase1Module;
 import com.mcumod.phases.phase2.Phase2Module;
 import com.mcumod.phases.phase3.Phase3Module;
 import com.mcumod.phases.invasion.InvasionModule;
+import com.mcumod.phases.stark.StarkModule;
 import com.mcumod.phases.story.StoryModule;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.outriders.OutriderModule;
@@ -54,6 +55,7 @@ public final class McuMod implements ModInitializer {
 		HelaModule.register();
 		OutriderModule.register();
 		ThanosModule.register();
+		StarkModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();

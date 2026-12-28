@@ -1,0 +1,85 @@
+package com.mcumod.phases.stark;
+
+import com.mcumod.core.progression.ArcReactor;
+import java.util.function.BooleanSupplier;
+
+/** Every number of the current Stark machines make and use, in FE. */
+public final class StarkPower {
+
+	/**
+	 * What a reactor gives in a generator.
+	 *
+	 * @param rate  each tick
+	 * @param ingot ticks an ingot of palladium lasts, 0 when it needs none
+	 */
+	public record Output(long rate, int ingot) {
+
+		/** What the generator holds, for those who come and take it. */
+		public long capacity() {
+			return rate * 4;
+		}
+
+		/**
+		 * A tick of work: all or nothing, so that palladium only goes as fast as the current is taken.
+		 *
+		 * @param burn uses palladium for a tick, false if there is none
+		 * @return what is added to {@code stored}
+		 */
+		public long make(long stored, BooleanSupplier burn) {
+			return stored + rate <= capacity() && burn.getAsBoolean() ? rate : 0;
+		}
+	}
+
+	/** Null without a reactor. */
+	public static Output of(ArcReactor reactor) {
+		return reactor == null ? null : switch (reactor) {
+			case PALLADIUM -> new Output(40, 20 * 60 * 10);
+			case REFINED -> new Output(120, 20 * 60 * 20);
+			case NEW_ELEMENT -> new Output(480, 0);
+			case NANOTECH -> new Output(1920, 0);
+		};
+	}
+
+	/** Each tick, for a whole network. */
+	public static final long CABLE_LIMIT = 2000;
+
+	public static final long GANTRY_CAPACITY = 20_000;
+	/** For each piece put on. */
+	public static final long GANTRY_PIECE = 2000;
+
+	public static final long COMPRESSOR_CAPACITY = 4000;
+	/** Each tick, while it fills a bottle. */
+	public static final long COMPRESSOR_RATE = 20;
+
+	/** Each tick, at most. */
+	public static final long ACCELERATOR_RATE = 200;
+	/** For one new element. */
+	public static final long ACCELERATOR_TOTAL = 200_000;
+
+	public static final long STATION_CAPACITY = 20_000;
+	/** Into the suit, each tick at most. */
+	public static final long STATION_RATE = 400;
+
+	/** What a suit holds. */
+	public static final long SUIT_CAPACITY = 200_000;
+	/** Regained each tick on the reactor of its owner. */
+	public static final long SUIT_REGAIN = 5;
+	/** Each tick, on its own: standing guard, flying, fighting. */
+	public static final long SUIT_GUARD = 1;
+	public static final long SUIT_FLIGHT = 20;
+	public static final long SUIT_FIGHT = 10;
+	/** For each shot it fires on its own. */
+	public static final long SUIT_SHOT = 200;
+	/** Around somebody it protects: each tick, then for each point of energy their weapons and flight cost. */
+	public static final long SUIT_WARD = 10;
+	public static final long SUIT_WARD_ENERGY = 50;
+	/** To come when called, then for each block of the way. */
+	public static final long SUIT_CALL = 1000;
+	public static final long SUIT_CALL_BLOCK = 10;
+	/** Parts of its charge at which whoever it protects is warned. */
+	public static final float SUIT_LOW = 0.2f;
+	public static final float SUIT_CRITICAL = 0.05f;
+
+	private StarkPower() {
+	}
+}

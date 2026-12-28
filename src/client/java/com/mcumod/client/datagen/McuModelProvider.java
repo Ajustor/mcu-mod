@@ -57,6 +57,12 @@ import com.mcumod.phases.ultron.UltronItems;
 import com.mcumod.phases.ultron.block.AssemblerBlock;
 import com.mcumod.phases.ultron.block.CoreBlock;
 import com.mcumod.phases.ultron.block.UltronBlocks;
+import com.mcumod.phases.stark.ArcGeneratorBlock;
+import com.mcumod.phases.stark.StarkBlocks;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -105,6 +111,7 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/drone_assembler_" + (on ? "on" : "off"))))));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.SHELL, BlockModelGenerators.plainVariant(McuMod.id("block/drone_shell"))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		wakanda(blocks);
+		stark(blocks);
 		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
@@ -124,6 +131,22 @@ public class McuModelProvider extends FabricModelProvider {
 				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput)),
 				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_STRAIGHT.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput)),
 				BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_OUTER.create(WakandaBlocks.STAIRS, clay, blocks.modelOutput))));
+	}
+
+	/** Written by tools/gen_arc_motor.py. */
+	private static void stark(BlockModelGenerators blocks) {
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.GENERATOR).with(PropertyDispatch.initial(ArcGeneratorBlock.REACTOR, ArcGeneratorBlock.LIT)
+				.generate((reactor, on) -> BlockModelGenerators.plainVariant(McuMod.id("block/arc_generator_" + reactor + (on && reactor > 0 ? "_on" : "")))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING_ALT)); // the housing of the model faces south
+		MultiVariant arm = BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_arm"));
+		blocks.blockStateOutput.accept(MultiPartGenerator.multiPart(StarkBlocks.CABLE)
+				.with(BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_core")))
+				.with(new ConditionBuilder().term(PipeBlock.NORTH, true), arm)
+				.with(new ConditionBuilder().term(PipeBlock.EAST, true), arm.with(BlockModelGenerators.Y_ROT_90))
+				.with(new ConditionBuilder().term(PipeBlock.SOUTH, true), arm.with(BlockModelGenerators.Y_ROT_180))
+				.with(new ConditionBuilder().term(PipeBlock.WEST, true), arm.with(BlockModelGenerators.Y_ROT_270))
+				.with(new ConditionBuilder().term(PipeBlock.UP, true), arm.with(BlockModelGenerators.X_ROT_270))
+				.with(new ConditionBuilder().term(PipeBlock.DOWN, true), arm.with(BlockModelGenerators.X_ROT_90)));
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {
@@ -155,6 +178,8 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));
+		items.itemModelOutput.accept(StarkBlocks.GENERATOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/arc_generator_1_on")));
+		items.itemModelOutput.accept(StarkBlocks.CABLE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/stark_cable_item")));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py

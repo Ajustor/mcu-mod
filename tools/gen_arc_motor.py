@@ -63,6 +63,31 @@ def model(name, reactor, lit):
         "elements": elements, "display": {"gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]}}})
 
 
+def box(low, high, texture, sides=SIDES):
+    return {"from": list(low), "to": list(high), "faces": {f: {"texture": f"#{texture}"} for f in sides}}
+
+
+def generator(name, reactor, lit):
+    """The Arc Generator, a placeholder: the reactor faces south."""
+    elements = [box((0, 0, 0), (16, 4, 16), "frame"), box((1, 4, 1), (15, 15, 13), "plate"), box((2, 4, 13), (14, 14, 14.4), "frame"), box((3, 15, 3), (13, 16, 11), "coil")]
+    if reactor:
+        elements += gen_reactors.elements(reactor - 1, lit, 0.74, 13.9, 0.48)
+    else:
+        elements.append({"from": [2.4, 2.4, 14.45], "to": [13.6, 13.6, 14.45], "faces": {"south": {"texture": "#socket", "uv": [0, 0, 16, 16]}}})
+    dump(ASSETS / "models" / "block" / f"{name}.json", {"parent": "minecraft:block/block", "textures": {
+        "plate": "mcu:block/arc_motor", "frame": "mcu:block/arc_motor_dark", "coil": "mcu:block/arc_motor_coil", "socket": "mcu:block/arc_motor_socket"}
+        | (gen_reactors.textures(reactor - 1, lit) if reactor else {}) | {"particle": "mcu:block/arc_motor"},
+        "elements": elements, "display": {"gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}}})
+
+
+def cable():
+    """A placeholder too: a middle, an arm to the north, and three pieces in a row for the item."""
+    middle, arm = box((6, 6, 6), (10, 10, 10), "frame"), box((6.5, 6.5, 0), (9.5, 9.5, 6), "coil")
+    for name, elements in (("core", [middle]), ("arm", [arm]), ("item", [middle, arm, box((6.5, 6.5, 10), (9.5, 9.5, 16), "coil")])):
+        dump(ASSETS / "models" / "block" / f"stark_cable_{name}.json", {"parent": "minecraft:block/block", "textures": {
+            "frame": "mcu:block/arc_motor_dark", "coil": "mcu:block/arc_motor_coil", "particle": "mcu:block/arc_motor_coil"}, "elements": elements})
+
+
 def main():
     for name, paint in (("arc_motor", steel), ("arc_motor_dark", dark), ("arc_motor_coil", coil),
                         ("arc_motor_glow", lambda x, y: shade(rgba("#20343A"), 0.9 + 0.2 * noise(x, y, 315))),
@@ -73,6 +98,11 @@ def main():
     for i in range(1, 5):
         model(f"arc_motor_{i}", i, False)
         model(f"arc_motor_{i}_on", i, True)
+    generator("arc_generator_0", 0, False)          # their block states come from McuModelProvider
+    for i in range(1, 5):
+        generator(f"arc_generator_{i}", i, False)
+        generator(f"arc_generator_{i}_on", i, True)
+    cable()
     turns = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
     dump(ASSETS / "blockstates" / "arc_motor.json", {"variants": {
         f"facing={facing},lit={str(lit).lower()},reactor={i}": {"model": f"mcu:block/arc_motor_{i}" + ("_on" if lit and i else "")} | turn

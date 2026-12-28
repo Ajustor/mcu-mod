@@ -2,6 +2,7 @@ package com.mcumod.compat.create;
 
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.ReactorBay;
 import com.zurrtum.create.AllShapes;
 import com.zurrtum.create.content.kinetics.base.DirectionalKineticBlock;
 import com.zurrtum.create.foundation.block.IBE;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ArcMotorBlock extends DirectionalKineticBlock implements IBE<ArcMotorBlockEntity> {
 
 	/** 0 for none, then the reactors in their order. */
-	public static final IntegerProperty REACTOR = IntegerProperty.create("reactor", 0, ArcReactor.values().length);
+	public static final IntegerProperty REACTOR = ReactorBay.REACTOR;
 	/** It is turning. */
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
@@ -49,8 +50,7 @@ public class ArcMotorBlock extends DirectionalKineticBlock implements IBE<ArcMot
 
 	/** Null when it is empty. */
 	public static ArcReactor reactor(BlockState state) {
-		int which = state.getBlock() instanceof ArcMotorBlock ? state.getValue(REACTOR) : 0;
-		return which == 0 ? null : ArcReactor.values()[which - 1];
+		return ReactorBay.reactor(state);
 	}
 
 	@Override
