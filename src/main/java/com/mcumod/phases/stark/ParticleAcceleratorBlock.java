@@ -1,7 +1,6 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.phases.phase1.item.Phase1Items;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -35,17 +34,6 @@ public class ParticleAcceleratorBlock extends BaseEntityBlock {
 	public ParticleAcceleratorBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(STAGE, 0));
-	}
-
-	/** The game leaves a block alone when one crouches with something in the hand: not this one. */
-	static void register() {
-		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-			if (hand != InteractionHand.MAIN_HAND || !player.isSecondaryUseActive() || player.isSpectator()) return InteractionResult.PASS;
-			BlockState state = level.getBlockState(hit.getBlockPos());
-			ItemStack held = player.getItemInHand(hand);
-			if (!state.is(StarkBlocks.ACCELERATOR)) return InteractionResult.PASS;
-			return held.isEmpty() ? state.useWithoutItem(level, player, hit) : isIngredient(held) ? state.useItemOn(held, level, player, hand, hit) : InteractionResult.PASS;
-		});
 	}
 
 	static boolean isIngredient(ItemStack stack) {

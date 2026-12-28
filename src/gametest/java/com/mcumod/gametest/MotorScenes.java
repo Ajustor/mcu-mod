@@ -239,9 +239,7 @@ final class MotorScenes extends HeroScenes {
 			p.setItemInHand(InteractionHand.MAIN_HAND, with);
 			p.setShiftKeyDown(crouching);
 			var hit = new BlockHitResult(Vec3.atCenterOf(motor).add(0.45, 0, 0), net.minecraft.core.Direction.EAST, motor, false);
-			// The same path as a click, less the crouching player's hands having the first word.
-			var state = p.level().getBlockState(motor);
-			if (with.isEmpty() || !state.useItemOn(with, p.level(), p, InteractionHand.MAIN_HAND, hit).consumesAction()) state.useWithoutItem(p.level(), p, hit);
+			p.gameMode.useItemOn(p, p.level(), with, InteractionHand.MAIN_HAND, hit); // what the server does with a click
 			p.setShiftKeyDown(false);
 		});
 		ctx.waitTicks(2);

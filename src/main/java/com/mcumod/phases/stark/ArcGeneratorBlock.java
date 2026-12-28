@@ -69,6 +69,11 @@ public class ArcGeneratorBlock extends BaseEntityBlock {
 		return level.isClientSide() ? null : createTickerHelper(type, StarkBlocks.GENERATOR_ENTITY, (l, pos, s, machine) -> machine.tick());
 	}
 
+	/** A reactor to put in, or the palladium one of them burns. */
+	public static boolean takes(ItemStack stack) {
+		return Phase1Items.reactors().contains(stack.getItem()) || stack.is(Phase1Items.PALLADIUM_INGOT);
+	}
+
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		boolean reactor = Phase1Items.reactors().contains(stack.getItem());

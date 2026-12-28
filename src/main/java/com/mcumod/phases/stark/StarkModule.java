@@ -19,7 +19,8 @@ public final class StarkModule {
 		ArcGeneratorBlockEntity.register();
 
 		StarkItems.bootstrap();
-		ParticleAcceleratorBlock.register();
+		CrouchClick.register(StarkBlocks.ACCELERATOR, ParticleAcceleratorBlock::isIngredient);
+		CrouchClick.register(StarkBlocks.GENERATOR, ArcGeneratorBlock::takes);
 		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
 		MachineBuffer.register(Phase1Blocks.ARMOR_GANTRY_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);

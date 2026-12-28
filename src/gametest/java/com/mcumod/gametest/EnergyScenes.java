@@ -137,6 +137,8 @@ final class EnergyScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		check("crouching with nothing in the hand: the reactor is back", state(generator).getValue(ArcGeneratorBlock.REACTOR) == 0 && rate(target) == 0
 				&& test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH))));
+		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 3), true);
+		check("crouching with palladium: all of it goes in, in one go", test(p -> p.getMainHandItem().isEmpty()));
 		use(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH), false);
 		BlockPos wet = generator.east(3).south();
 		set(wet, "water");
@@ -344,8 +346,7 @@ final class EnergyScenes extends HeroScenes {
 	private void use(ItemStack with, boolean crouching) {
 		hold(with, crouching, p -> {
 			var hit = new BlockHitResult(Vec3.atCenterOf(generator).add(0, 0, 0.45), Direction.SOUTH, generator, false);
-			BlockState state = p.level().getBlockState(generator);
-			if (with.isEmpty() || !state.useItemOn(with, p.level(), p, InteractionHand.MAIN_HAND, hit).consumesAction()) state.useWithoutItem(p.level(), p, hit);
+			p.gameMode.useItemOn(p, p.level(), with, InteractionHand.MAIN_HAND, hit); // what the server does with a click
 		});
 	}
 }

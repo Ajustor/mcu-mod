@@ -2,6 +2,8 @@ package com.mcumod.compat.create;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.phases.stark.ArcGeneratorBlock;
+import com.mcumod.phases.stark.CrouchClick;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
@@ -50,6 +52,7 @@ public final class ArcMotor {
 	}
 
 	public static void register() {
+		CrouchClick.register(BLOCK, ArcGeneratorBlock::takes);
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, McuMod.id("arc_motor"));
 		Item item = Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(BLOCK, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
