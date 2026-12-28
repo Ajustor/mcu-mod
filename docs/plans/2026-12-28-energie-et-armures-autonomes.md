@@ -168,3 +168,8 @@ Les armures qui volent seules traversent les plafonds. Accepté par l'auteur le 
 - Tests d'ordres : « attaque » du pilotage à distance (Mark 42) ne prend pas la place du nouvel ordre, et inversement.
 - À deux : protégé qui sort, armure qui le suit, station vue par l'autre.
 - Montrer les captures du moteur, du générateur, de la station et de l'accélérateur à l'auteur avant de publier.
+
+## Publier (décidé par l'auteur le 28 décembre 2026)
+- Tout s'enchaîne sans nouvelle validation : tâches, GIF refaits sur la version finale, fusion dans `master`, version 1.10.2.
+- L'auteur regarde le résultat avec les images jointes à la version, annoncées sur Discord : y joindre les GIF des animations, pas seulement des captures. Ce qui est à reprendre le sera ensuite.
+- La branche est poussée au fil des tâches acceptées.
