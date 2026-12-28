@@ -38,7 +38,7 @@ public final class SwarmPicture {
 			Vec3 at = one.frame.at().subtract(origin);
 			pose.pushPose();
 			pose.translate(at.x, at.y, at.z);
-			StandingSuit.submitPart(one.suit, one.part, one.frame, (float) SuitSentry.TALL, 1, 0, entities, pose, collector, camera);
+			StandingSuit.submitPart(one.suit, one.part, one.frame, (float) SuitSentry.TALL, 1, null, entities, pose, collector, camera);
 			pose.popPose();
 		}
 	}
