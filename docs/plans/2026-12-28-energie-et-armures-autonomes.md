@@ -122,7 +122,7 @@ Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (
 9. Pièces qui s'ouvrent pour s'enfiler, sans grossissement (après 4, avant 5 et 6, qui s'en servent).
 10. Valise de la Mark V : animation propre, comme dans le film (après 9). GIF en vue extérieure et à la première personne.
 
-## Arbre d'Iron Man : à revoir avec l'auteur avant de coder
+## Arbre d'Iron Man
 Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, valeurs, pièges, textes, endroits du code). Il a été écrit sans les armures autonomes ; à trancher :
 - **Renforts** : le document fait venir des copies sans butin, faute de mieux. Nos armures partent vraiment de leur station, avec leur batterie : envoyer la vraie, qui rentre ensuite se ranger. Les pièges 1 et 2 (copies) tombent alors ; les pièges 3 et 4 (Hulkbuster, armure postée) restent.
 - **Ce que tout le monde a, ce que donne la Légion** : les ordres à JARVIS (attaquer, protéger, rentrer) valent pour une armure à la fois et ne demandent aucune branche. La Légion apporte le nombre, l'escorte et la solidité.
@@ -132,7 +132,7 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - **Des niveaux en plus si l'arbre le demande** (décidé par l'auteur le 28 décembre 2026) : le niveau maximal peut monter, voie par voie, seulement là où c'est nécessaire. Dans le code, `HeroProgress.MAX_LEVEL` devient un maximum par voie, 30 par défaut (cinq usages, tous dans `HeroProgress`). La courbe ne change pas, et ne s'adoucit pas : plus le niveau est haut, plus il est normal que ce soit long (auteur). 17 400 points d'expérience au niveau 30, 23 800 au 35, 31 200 au 40. `Mastery` et la forme astrale restent bornées au niveau 20. Règle gardée : au maximum, un tronc et une branche se finissent, jamais les deux branches ; le test et la scène `branches` vérifient alors le maximum de chaque voie.
 - **Sauvegardes** : ne pas changer les identifiants des compétences déjà achetées ; rendre les points de celles qui disparaissent.
 
-### Proposition du 28 décembre 2026 (à valider par l'auteur, rien n'est codé)
+### Arbre validé par l'auteur le 28 décembre 2026
 - **Le tronc ne change pas** : 18 points, mêmes identifiants, rien à rembourser. Les ordres à JARVIS y sont gratuits, pour **une armure à la fois**.
 - **Maximum de la voie Iron Man : niveau 35** (23 800 points d'expérience), les autres voies restent à 30. Tronc 18 + branche 17 = 35.
 - Chaque branche gagne une cinquième compétence, au niveau 30, pour 5 points.
