@@ -930,6 +930,21 @@ class HeroScenes {
 		ctx.waitTicks(6);
 	}
 
+	/** From that place towards that one, without the hand, the crosshair and the panels: for a spectator, F1 pressed. */
+	void closeUp(String name, double x, double up, double z, double atX, double atUp, double atZ, int fov) {
+		double dx = atX - x, dy = atUp - up, dz = atZ - z;
+		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+		command("tp @a " + x + " " + (y + up - 1.62) + " " + z + " " + yaw + " " + pitch);
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.options.fov().set(fov);
+			mc.gui.toastManager().clear();
+			mc.gui.hud.getChat().clearMessages(false);
+		});
+		ctx.waitTicks(12);
+		shot(name);
+	}
+
 	void shot(String name) {
 		ctx.takeScreenshot(name);
 	}

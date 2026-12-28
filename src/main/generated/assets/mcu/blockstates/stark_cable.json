@@ -2,42 +2,82 @@
   "multipart": [
     {
       "apply": {
-        "model": "mcu:block/stark_cable_core"
-      }
-    },
-    {
-      "apply": {
-        "model": "mcu:block/stark_cable_arm"
+        "model": "mcu:block/stark_cable_straight"
       },
       "when": {
-        "north": "true"
+        "down": "false",
+        "east": "false",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "false"
       }
     },
     {
       "apply": {
-        "model": "mcu:block/stark_cable_arm",
+        "model": "mcu:block/stark_cable_straight",
         "y": 90
       },
       "when": {
-        "east": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "mcu:block/stark_cable_arm",
-        "y": 180
-      },
-      "when": {
-        "south": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "mcu:block/stark_cable_arm",
-        "y": 270
-      },
-      "when": {
+        "down": "false",
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "up": "false",
         "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_straight",
+        "x": 90
+      },
+      "when": {
+        "down": "true",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_collar",
+        "x": 90
+      },
+      "when": {
+        "OR": [
+          {
+            "down": "true",
+            "up": "false"
+          },
+          {
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "down": "true",
+            "west": "true"
+          },
+          {
+            "down": "true",
+            "east": "true"
+          }
+        ]
       }
     },
     {
@@ -51,11 +91,323 @@
     },
     {
       "apply": {
-        "model": "mcu:block/stark_cable_arm",
-        "x": 90
+        "model": "mcu:block/stark_cable_collar",
+        "x": 270
       },
       "when": {
-        "down": "true"
+        "OR": [
+          {
+            "down": "false",
+            "up": "true"
+          },
+          {
+            "north": "true",
+            "up": "true"
+          },
+          {
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "up": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "up": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_arm"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_collar"
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "true",
+            "south": "false"
+          },
+          {
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "north": "true",
+            "up": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "north": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_collar",
+        "y": 180
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_collar",
+        "y": 270
+      },
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "west": "true"
+          },
+          {
+            "down": "true",
+            "west": "true"
+          },
+          {
+            "up": "true",
+            "west": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_collar",
+        "y": 90
+      },
+      "when": {
+        "OR": [
+          {
+            "east": "true",
+            "west": "false"
+          },
+          {
+            "down": "true",
+            "east": "true"
+          },
+          {
+            "east": "true",
+            "up": "true"
+          },
+          {
+            "east": "true",
+            "north": "true"
+          },
+          {
+            "east": "true",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/stark_cable_core"
+      },
+      "when": {
+        "OR": [
+          {
+            "down": "false",
+            "east": "false",
+            "north": "false",
+            "south": "false",
+            "up": "false",
+            "west": "false"
+          },
+          {
+            "down": "true",
+            "up": "false"
+          },
+          {
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "down": "true",
+            "west": "true"
+          },
+          {
+            "down": "true",
+            "east": "true"
+          },
+          {
+            "down": "false",
+            "up": "true"
+          },
+          {
+            "north": "true",
+            "up": "true"
+          },
+          {
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "up": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "up": "true"
+          },
+          {
+            "north": "true",
+            "south": "false"
+          },
+          {
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "north": "true",
+            "up": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "north": "true"
+          },
+          {
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "west": "true"
+          },
+          {
+            "down": "true",
+            "west": "true"
+          },
+          {
+            "up": "true",
+            "west": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "east": "true",
+            "west": "false"
+          },
+          {
+            "down": "true",
+            "east": "true"
+          },
+          {
+            "east": "true",
+            "up": "true"
+          },
+          {
+            "east": "true",
+            "north": "true"
+          },
+          {
+            "east": "true",
+            "south": "true"
+          }
+        ]
       }
     }
   ]

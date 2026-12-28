@@ -80,6 +80,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.hela.HelaView.register();
 		com.mcumod.client.render.outriders.OutriderView.register();
 		com.mcumod.client.render.thanos.ThanosView.register();
+		com.mcumod.client.render.stark.ReactorAim.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
 		CastFxHandler.register();

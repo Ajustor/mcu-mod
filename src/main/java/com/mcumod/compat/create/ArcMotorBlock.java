@@ -3,9 +3,9 @@ package com.mcumod.compat.create;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.stark.ReactorBay;
-import com.zurrtum.create.AllShapes;
 import com.zurrtum.create.content.kinetics.base.DirectionalKineticBlock;
 import com.zurrtum.create.foundation.block.IBE;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Turns a shaft of Create with an arc reactor. The reactor goes in at the back, palladium after it for those that burn some. */
@@ -37,6 +38,9 @@ public class ArcMotorBlock extends DirectionalKineticBlock implements IBE<ArcMot
 	public static final IntegerProperty REACTOR = ReactorBay.REACTOR;
 	/** It is turning. */
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
+
+	/** Towards the north: as thick as the motor of Create, then the collar of the reactor. */
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateAll(Shapes.or(Block.box(3, 3, 2, 13, 13, 11), Block.box(0, 0, 11, 16, 16, 16)));
 
 	public ArcMotorBlock(Properties properties) {
 		super(properties);
@@ -72,7 +76,7 @@ public class ArcMotorBlock extends DirectionalKineticBlock implements IBE<ArcMot
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return AllShapes.MOTOR_BLOCK.get(state.getValue(FACING));
+		return SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override

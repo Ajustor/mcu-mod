@@ -161,13 +161,15 @@ def textures(index, on):
     return paths | {"light": f"mcu:block/reactor_light{end}", "heart": f"mcu:block/reactor_heart_{index}{end}", "particle": "mcu:block/reactor_steel"}
 
 
-def elements(index, on, scale=1.0, back=None, depth=1.0):
-    """For a model; back: where its back goes, if it is plugged into something (its own is at 6)."""
+def elements(index, on, scale=1.0, back=None, depth=1.0, plugged=False):
+    """For a model; back: where its back goes, if it is plugged into something (its own is at 6); plugged: without the plug behind it."""
     out = []
 
     def at(p):
         return [round(8 + (p[0] - 8) * scale, 4), round(8 + (p[1] - 8) * scale, 4), round(p[2] if back is None else back + (p[2] - 6) * depth, 4)]
     for low, high, texture, angle, glow, around in SHAPES[index]().parts:
+        if plugged and high[2] <= 6:
+            continue
         element = {"from": at(low), "to": at(high)}
         if angle % 360:
             element["rotation"] = {"origin": [*at((*around, 6))[:2], 8], "axis": "z", "angle": round((angle + 180) % 360 - 180, 3)}
@@ -179,6 +181,8 @@ def elements(index, on, scale=1.0, back=None, depth=1.0):
             element["faces"] = {f: {"texture": f"#{texture}", "uv": [0, 0, round(min(16, u * 2), 3), round(min(16, v * 2), 3)]} for f, (u, v) in size.items()}
         if glow and on:
             element["light_emission"] = 15
+            if plugged:                             # as bright on a side of a block as on its top
+                element["shade_direction_override"] = "up"
         out.append(element)
     return out
 

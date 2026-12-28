@@ -5,12 +5,15 @@ import com.mcumod.compat.create.ArcMotorBlock;
 import com.mcumod.compat.create.ArcMotorBlockEntity;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,6 +34,11 @@ final class MotorScenes extends HeroScenes {
 	void play() {
 		command("gamerule spawn_mobs false");
 		command("time set noon");
+		if ("looks".equals(System.getenv("MCU_PART"))) {
+			looks();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		String at = " " + (motor.getX()) + " " + motor.getY() + " " + motor.getZ();
 		command("setblock" + at + " mcu:arc_motor[facing=west]");
 		for (int i = 1; i <= 3; i++) command("setblock " + (motor.getX() - i) + " " + motor.getY() + " " + motor.getZ() + " create:shaft[axis=x]");
@@ -112,7 +120,89 @@ final class MotorScenes extends HeroScenes {
 				.map(ItemStack::getItem).collect(java.util.stream.Collectors.toSet())
 				.containsAll(java.util.Set.of(Phase1Items.ARC_REACTOR_MARK_2, Phase1Items.PALLADIUM_INGOT, net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(McuMod.id("arc_motor"))))));
 		check("it can be made", test(p -> p.level().getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, McuMod.id("arc_motor"))).isPresent()));
+		looks();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** What it looks like, from up close, and its shape on every side. */
+	private void looks() {
+		int z = -24;
+		command("fill 52 " + (y - 1) + " " + (z - 6) + " 82 " + (y - 1) + " " + (z + 6) + " smooth_stone");
+		command("fill 52 " + y + " " + (z - 6) + " 82 " + (y + 4) + " " + (z + 6) + " air");
+		command("gamemode spectator @a");
+		tap(InputConstants.KEY_F1, 2);
+		int[] reactors = {0, 1, 1, 2, 3, 4};
+		for (int i = 0; i < 6; i++) {
+			BlockPos at = new BlockPos(56 + 2 * i, y, z);
+			put(at, "mcu:arc_motor[facing=north,reactor=" + reactors[i] + "]");
+			put(at.north(), "create:shaft[axis=z]");
+			if (i > 1) server(p -> ((Container) p.level().getBlockEntity(at)).setItem(0, new ItemStack(Phase1Items.PALLADIUM_INGOT, 4)));
+		}
+		closeUp("m0_motors", 61.5, 2.6, z + 9, 61.5, 0.5, z, 38);
+		String[] names = {"empty", "stopped", "palladium", "refined", "new_element", "nanotech"};
+		for (int i = 0; i < 6; i++) closeUp("m1_" + i + "_" + names[i], 57.5 + 2 * i, 1.4, z + 2.9, 56.55 + 2 * i, 0.5, z + 0.6, 34);
+		for (int i = 0; i < 6; i++) {
+			BlockPos at = new BlockPos(56 + 2 * i, y, z);
+			boolean running = i > 1;
+			check("motor " + names[i], test(p -> p.level().getBlockState(at).getValue(ArcMotorBlock.LIT) == running));
+		}
+		closeUp("m2_shaft_side_empty", 58.2, 1.6, z - 1.8, 56.5, 0.5, z + 0.3, 34);
+		closeUp("m3_shaft_side_running", 64.2, 1.6, z - 1.8, 62.5, 0.5, z + 0.3, 34);
+		closeUp("m4_side_running", 64, 1.5, z + 0.5, 62.5, 0.5, z + 0.4, 44);
+
+		int x = 72;
+		for (Direction side : Direction.values()) {
+			BlockPos at = new BlockPos(x, y + 1, z);
+			put(at, "mcu:arc_motor[facing=" + side.getSerializedName() + ",reactor=3]");
+			check("its shape, towards " + side.getSerializedName(), test(p -> {
+				var box = p.level().getBlockState(at).getShape(p.level(), at).bounds();
+				boolean back = true;
+				for (Direction.Axis axis : Direction.Axis.values()) back &= axis == side.getAxis() || box.min(axis) == 0 && box.max(axis) == 1;
+				boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+				double shaft = positive ? 1 - box.max(side.getAxis()) : box.min(side.getAxis()), reactor = positive ? box.min(side.getAxis()) : 1 - box.max(side.getAxis());
+				return back && shaft == 0.125 && reactor == 0;
+			}));
+			x++;
+			x++;
+		}
+		closeUp("m5_every_way", 77.5, 3.8, z + 9, 77.5, 1.5, z + 0.5, 38);
+		tap(InputConstants.KEY_F1, 2);
+
+		command("gamemode creative @a");
+		BlockPos aimed = new BlockPos(58, y + 1, z + 3);
+		put(aimed, "mcu:arc_motor[facing=west]");
+		server(p -> {
+			p.getInventory().clearContent();
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.ARC_REACTOR));
+		});
+		ctx.waitTicks(100); // what this item unlocks is told, then goes away
+		closeUp("n0_aimed", 60.8, 1.8, z + 5, 58.8, 1.5, z + 3.5, 60);
+		check("a frame around the housing", ctx.computeOnClient(com.mcumod.client.render.stark.ReactorAim::aimed) == Direction.EAST);
+		closeUp("n1_aimed_from_the_shaft", 56.6, 1.9, z + 5.3, 58.2, 1.5, z + 3.5, 60);
+		check("from the other side too", ctx.computeOnClient(com.mcumod.client.render.stark.ReactorAim::aimed) == Direction.EAST);
+
+		command("gamemode survival @a");
+		server(p -> {
+			p.getInventory().clearContent();
+			int slot = 0;
+			for (String id : new String[]{"arc_motor", "arc_generator", "stark_cable"}) p.getInventory().setItem(slot++, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(McuMod.id(id))));
+		});
+		ctx.waitTicks(100);
+		int before = ctx.computeOnClient(mc -> mc.options.guiScale().get());
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(2);
+			mc.gui.toastManager().clear();
+			mc.gui.hud.getChat().clearMessages(false);
+		});
+		tap(InputConstants.KEY_E, 10);
+		shot("o0_items");
+		ctx.runOnClient(mc -> mc.options.guiScale().set(before));
+		tap(InputConstants.KEY_ESCAPE, 5);
+		ctx.runOnClient(mc -> mc.options.fov().set(70));
+	}
+
+	private void put(BlockPos at, String block) {
+		command("setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + block);
 	}
 
 	private float before;

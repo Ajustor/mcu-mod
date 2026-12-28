@@ -28,6 +28,7 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,8 +63,13 @@ import com.mcumod.phases.stark.StarkBlocks;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import net.minecraft.client.renderer.block.dispatch.multipart.CombinedCondition;
+import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Block states + item models. Flat sprites for materials; 3D models come from the generators in {@code tools/}.
@@ -138,15 +144,40 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.GENERATOR).with(PropertyDispatch.initial(ArcGeneratorBlock.REACTOR, ArcGeneratorBlock.LIT)
 				.generate((reactor, on) -> BlockModelGenerators.plainVariant(McuMod.id("block/arc_generator_" + reactor + (on && reactor > 0 ? "_on" : "")))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING_ALT)); // the housing of the model faces south
-		MultiVariant arm = BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_arm"));
-		blocks.blockStateOutput.accept(MultiPartGenerator.multiPart(StarkBlocks.CABLE)
-				.with(BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_core")))
-				.with(new ConditionBuilder().term(PipeBlock.NORTH, true), arm)
-				.with(new ConditionBuilder().term(PipeBlock.EAST, true), arm.with(BlockModelGenerators.Y_ROT_90))
-				.with(new ConditionBuilder().term(PipeBlock.SOUTH, true), arm.with(BlockModelGenerators.Y_ROT_180))
-				.with(new ConditionBuilder().term(PipeBlock.WEST, true), arm.with(BlockModelGenerators.Y_ROT_270))
-				.with(new ConditionBuilder().term(PipeBlock.UP, true), arm.with(BlockModelGenerators.X_ROT_270))
-				.with(new ConditionBuilder().term(PipeBlock.DOWN, true), arm.with(BlockModelGenerators.X_ROT_90)));
+		MultiVariant straight = BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_straight"));
+		// The joint is in all of them but the straight ones: a side without the one across, two sides of a corner, or nothing at all.
+		List<Condition> joints = new ArrayList<>(List.of(cable()));
+		MultiPartGenerator cable = MultiPartGenerator.multiPart(StarkBlocks.CABLE)
+				.with(cable(Direction.NORTH, Direction.SOUTH), straight)
+				.with(cable(Direction.EAST, Direction.WEST), straight.with(BlockModelGenerators.Y_ROT_90))
+				.with(cable(Direction.UP, Direction.DOWN), straight.with(BlockModelGenerators.X_ROT_90));
+		for (Direction side : Direction.values()) {
+			VariantMutator turn = switch (side) {
+				case NORTH -> BlockModelGenerators.NOP;
+				case EAST -> BlockModelGenerators.Y_ROT_90;
+				case SOUTH -> BlockModelGenerators.Y_ROT_180;
+				case WEST -> BlockModelGenerators.Y_ROT_270;
+				case UP -> BlockModelGenerators.X_ROT_270;
+				case DOWN -> BlockModelGenerators.X_ROT_90;
+			};
+			BooleanProperty to = PipeBlock.PROPERTY_BY_DIRECTION.get(side);
+			List<Condition> bent = new ArrayList<>(List.of(new ConditionBuilder().term(to, true).term(PipeBlock.PROPERTY_BY_DIRECTION.get(side.getOpposite()), false).build()));
+			for (Direction other : Direction.values()) {
+				if (other.getAxis() == side.getAxis()) continue;
+				bent.add(new ConditionBuilder().term(to, true).term(PipeBlock.PROPERTY_BY_DIRECTION.get(other), true).build());
+			}
+			cable.with(new ConditionBuilder().term(to, true), BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_arm")).with(turn))
+					.with(new CombinedCondition(CombinedCondition.Operation.OR, bent), BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_collar")).with(turn));
+			joints.addAll(bent);
+		}
+		blocks.blockStateOutput.accept(cable.with(new CombinedCondition(CombinedCondition.Operation.OR, joints), BlockModelGenerators.plainVariant(McuMod.id("block/stark_cable_core"))));
+	}
+
+	/** Joined on these sides and on no other. */
+	private static Condition cable(Direction... sides) {
+		ConditionBuilder all = new ConditionBuilder();
+		for (Direction side : Direction.values()) all.term(PipeBlock.PROPERTY_BY_DIRECTION.get(side), List.of(sides).contains(side));
+		return all.build();
 	}
 
 	private static void existing(BlockModelGenerators blocks, Block block) {

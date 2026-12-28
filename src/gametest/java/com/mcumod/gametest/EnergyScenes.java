@@ -7,6 +7,7 @@ import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkCableBlock;
 import com.mcumod.phases.stark.StarkPower;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +55,11 @@ final class EnergyScenes extends HeroScenes {
 		command("time set noon");
 		command("gamemode survival @a");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		if ("looks".equals(System.getenv("MCU_PART"))) {
+			looks();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		command("tp @a 62.5 " + y + " 0.5 180 22");
 		ctx.waitTicks(20);
 
@@ -152,7 +158,87 @@ final class EnergyScenes extends HeroScenes {
 		check("broken, it gives everything back", test(p -> Stream.concat(p.getInventory().getNonEquipmentItems().stream(),
 				p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).stream().map(ItemEntity::getItem)).map(ItemStack::getItem).collect(Collectors.toSet())
 				.containsAll(Set.of(Phase1Items.ARC_REACTOR_NANOTECH, Phase1Items.PALLADIUM_INGOT, StarkBlocks.GENERATOR.asItem()))));
+		looks();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** What they look like, from up close, away from the others. */
+	private void looks() {
+		int z = -24;
+		command("fill 52 " + (y - 1) + " " + (z - 6) + " 82 " + (y - 1) + " " + (z + 6) + " smooth_stone");
+		command("fill 52 " + y + " " + (z - 6) + " 82 " + (y + 4) + " " + (z + 6) + " air");
+		command("gamemode spectator @a");
+		tap(InputConstants.KEY_F1, 2);
+		// Empty, stopped, then the four of them running.
+		int[] reactors = {0, 1, 1, 2, 3, 4};
+		for (int i = 0; i < 6; i++) {
+			BlockPos at = new BlockPos(56 + 2 * i, y, z);
+			set(at, "mcu:arc_generator[facing=south,reactor=" + reactors[i] + "]");
+			if (i > 1) level(l -> {
+				((Container) l.getBlockEntity(at)).setItem(0, new ItemStack(Phase1Items.PALLADIUM_INGOT, 4));
+				return 0;
+			});
+		}
+		closeUp("g0_generators", 61.5, 2.6, z + 9, 61.5, 0.5, z, 38);
+		String[] names = {"empty", "stopped", "palladium", "refined", "new_element", "nanotech"};
+		for (int i = 0; i < 6; i++) closeUp("g1_" + i + "_" + names[i], 57.4 + 2 * i, 1.3, z + 3, 56.55 + 2 * i, 0.5, z + 0.6, 34);
+		for (int i = 0; i < 6; i++) check("generator " + names[i], state(new BlockPos(56 + 2 * i, y, z)).getValue(ArcGeneratorBlock.LIT) == i > 1);
+		closeUp("g2_behind", 63.6, 1.9, z - 2.2, 62.5, 0.5, z + 0.5, 34);
+		for (int i = 0; i < 6; i++) set(new BlockPos(56 + 2 * i, y, z), "air");
+
+		// On all its sides, cables: straight, bent, crossing, and an end.
+		BlockPos g = new BlockPos(60, y + 1, z);
+		set(g, "mcu:arc_generator[facing=south,reactor=3]");
+		for (int i = 1; i <= 3; i++) set(g.east(i), "mcu:stark_cable");
+		set(g.east(3).south(), "mcu:stark_cable");
+		set(g.east(3).south(2), "mcu:stark_cable");
+		for (int i = 1; i <= 2; i++) set(g.west(i), "mcu:stark_cable");
+		set(g.west(2).below(), "mcu:stark_cable");
+		set(g.above(), "mcu:stark_cable");
+		set(g.north(), "mcu:stark_cable");
+		set(g.below(), "mcu:stark_cable");
+		closeUp("h0_cables", 63.2, 3.4, z + 5.2, 60.9, 1.4, z + 0.6, 50);
+		closeUp("h1_sides", 62.6, 2.9, z + 3, 60.7, 1.6, z + 0.5, 34);
+		closeUp("h2_from_behind", 62.6, 3.2, z - 2.6, 60.6, 1.5, z + 0.5, 40);
+		BlockPos c = new BlockPos(70, y + 1, z);
+		for (int i = 0; i <= 7; i++) set(c.east(i), "mcu:stark_cable");
+		set(c.east(1).below(), "mcu:stark_cable");
+		for (Direction side : new Direction[]{Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH}) set(c.east(4).relative(side), "mcu:stark_cable");
+		set(c.east(7).south(), "mcu:stark_cable");
+		set(c.offset(2, 1, 2), "mcu:stark_cable");
+		closeUp("i0_cable", 75.5, 4, z + 6, 74.2, 1.3, z + 0.5, 44);
+		closeUp("i1_end_and_straight", 71.4, 2.4, z + 2.6, 71.2, 1.4, z + 0.5, 40);
+		closeUp("i2_crossing", 75.6, 2.8, z + 2.6, 74.5, 1.5, z + 0.5, 40);
+		closeUp("i3_bend", 79, 2.6, z + 2.8, 77.3, 1.5, z + 0.7, 40);
+		tap(InputConstants.KEY_F1, 2);
+
+		// Where the reactor goes, for who has one in the hand.
+		command("gamemode creative @a");
+		set(g.north(), "air");
+		set(g, "mcu:arc_generator[facing=south]");
+		server(p -> {
+			p.getInventory().clearContent();
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.PALLADIUM_INGOT));
+		});
+		closeUp("j0_other_item", 61.9, 1.62, z + 3, 60.5, 1.5, z + 0.9, 60);
+		check("no frame for anything else", aimed() == null);
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.ARC_REACTOR_MARK_2)));
+		ctx.waitTicks(100); // what this item unlocks is told, then goes away
+		closeUp("j1_aimed", 61.9, 1.62, z + 3, 60.5, 1.5, z + 0.9, 60);
+		check("a frame around the housing", aimed() == Direction.SOUTH);
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Phase1Items.ARC_REACTOR_NEW_ELEMENT));
+		});
+		ctx.waitTicks(100);
+		closeUp("j2_from_behind", 62.4, 1.62, z - 1.6, 60.7, 1.5, z + 0.4, 60);
+		check("the other hand and another side do too", aimed() == Direction.SOUTH);
+		server(p -> p.getInventory().clearContent());
+		ctx.runOnClient(mc -> mc.options.fov().set(70));
+	}
+
+	private Direction aimed() {
+		return ctx.computeOnClient(com.mcumod.client.render.stark.ReactorAim::aimed);
 	}
 
 	/** A line of cables running into a chunk that is not loaded, then is, then is not any more. */

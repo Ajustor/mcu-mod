@@ -1,5 +1,6 @@
 package com.mcumod.client.compat.create;
 
+import com.mcumod.client.render.stark.ReactorAim;
 import com.mcumod.compat.create.ArcMotor;
 import com.mcumod.compat.create.ArcMotorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +32,7 @@ public final class ArcMotorClient implements BlockEntityRenderer<ArcMotorBlockEn
 		BlockEntityRendererRegistry.register(ArcMotor.ENTITY, context -> new ArcMotorClient());
 		AllBlockEntityBehaviours.add(ArcMotor.ENTITY, GeneratingKineticTooltipBehaviour::new, KineticAudioBehaviour::new,
 				motor -> new KineticScrollValueBehaviour(Component.translatable("screen.mcu.arc_motor.speed"), motor, new MotorValueBox()));
+		ReactorAim.add(ArcMotor.BLOCK, state -> state.getValue(BlockStateProperties.FACING).getOpposite());
 	}
 
 	@Override
