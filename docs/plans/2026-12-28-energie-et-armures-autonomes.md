@@ -132,6 +132,14 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - **Des niveaux en plus si l'arbre le demande** (décidé par l'auteur le 28 décembre 2026) : le niveau maximal peut monter, voie par voie, seulement là où c'est nécessaire. Dans le code, `HeroProgress.MAX_LEVEL` devient un maximum par voie, 30 par défaut (cinq usages, tous dans `HeroProgress`). La courbe ne change pas, et ne s'adoucit pas : plus le niveau est haut, plus il est normal que ce soit long (auteur). 17 400 points d'expérience au niveau 30, 23 800 au 35, 31 200 au 40. `Mastery` et la forme astrale restent bornées au niveau 20. Règle gardée : au maximum, un tronc et une branche se finissent, jamais les deux branches ; le test et la scène `branches` vérifient alors le maximum de chaque voie.
 - **Sauvegardes** : ne pas changer les identifiants des compétences déjà achetées ; rendre les points de celles qui disparaissent.
 
+## Plus tard : un réacteur dans l'armure (demandé par l'auteur le 28 décembre 2026, « à terme »)
+Pas dans les tâches ci-dessus. Pistes à valider avec l'auteur avant de coder :
+- Le **plastron** (côté torse, comme la batterie) reçoit un réacteur Arc, que l'on pose et reprend ; il le garde partout, visible sur la poitrine à la couleur du réacteur. Sans lui, tout marche comme aujourd'hui.
+- Il **recharge la batterie en permanence**, même loin d'une station. Ordre de grandeur, à comparer aux dépenses (garde 1, combat 10, vol 20 FE/tic) : palladium 2, perfectionné 5, nouvel élément 12, nanotech 25. Le premier tient la garde, le troisième le combat, le dernier le vol. Le palladium en consomme, comme dans le générateur.
+- **Porté par son propriétaire**, le réacteur du joueur alimente toujours l'armure. À trancher : celui de l'armure s'ajoute-t-il au sien, ou seulement à la batterie ?
+- **Un protégé** tient alors bien plus longtemps dans l'armure, toujours sans réacteur à lui.
+- À réutiliser : `ReactorBay` (réacteur et palladium du générateur et du moteur), `SuitCharge`.
+
 ## Vérifier
 - Aucune armure perdue ni doublée : appel puis arrêt, station cassée pendant l'appel, protégé qui meurt ou se déconnecte.
 - Tests d'ordres : « attaque » du pilotage à distance (Mark 42) ne prend pas la place du nouvel ordre, et inversement.
