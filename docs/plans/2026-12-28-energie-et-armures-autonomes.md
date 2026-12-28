@@ -73,8 +73,20 @@ Aujourd'hui une pièce arrive 55 % trop grande et rétrécit sur le corps (`Suit
 - **Torse** : il s'ouvre en deux battants, arrive du côté ouvert, se plaque, les battants se ferment ; le réacteur s'allume à la fin.
 - **Bras, gants, jambes, bottes** : une coque s'ouvre sur sa charnière, le membre y entre, elle se referme ; les bottes par le dessous.
 - **Déroulé** : freinage, ouverture en approche, mise en place, fermeture plaque par plaque, déclic et étincelle au contact, lampes qui clignotent puis restent allumées. Retirer une pièce rejoue l'inverse.
-- **Où** : morceaux de la Mark 42 (joueur, personne protégée, station), pièces mises à la main ou par le pod, la valise et le portique (dont la coque, elle aussi, s'agrandit), et l'armure dans laquelle on entre. Les nanites gardent leur coulée. En première personne, le bras se ferme de la même façon.
+- **Où** : morceaux de la Mark 42 (joueur, personne protégée, station), pièces mises à la main ou par le pod, le portique (dont la coque, elle aussi, s'agrandit), et l'armure dans laquelle on entre. Les nanites gardent leur coulée. En première personne, le bras se ferme de la même façon.
 - **Comment** : la découpe de `SuitModelLoader.loadOpen` et `OpenSuitModel` sert déjà aux armures où l'on entre ; elle s'étend à toutes les armures Stark à plaques et à chaque morceau seul (gant et bras séparés). Une seule suite de temps, sans type Minecraft et testée, pour le vol et pour le corps : aucun saut quand l'un remplace l'autre.
+
+### La valise de la Mark V, comme à Monaco (demandé par l'auteur le 28 décembre 2026)
+Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`FlyingSuitPiece`), comme pour le pod. La Mark V a désormais **sa propre animation** : aucune pièce ne vole, la valise **devient** l'armure. Environ trois secondes. Déroulé proposé, de mémoire du film sauf le départ au sol (confirmé par une source) ; à faire valider ou corriger par l'auteur :
+1. **Pose** : la valise tombe à plat devant les pieds ; un pied l'ouvre, elle commence à se déplier au sol.
+2. **Prise** : le joueur se penche et passe les mains dans les gants, qui se ferment sur elles.
+3. **Levée** : il se redresse en tirant ; la valise monte contre la poitrine et devient le plastron, le réacteur s'allume.
+4. **Bras** : il les écarte ; les plaques courent des poignets aux épaules.
+5. **Dos et jambes** : elles passent derrière le torse, puis descendent de la taille aux bottes.
+6. **Casque** : il monte du col et se referme par-dessus la tête, la visière en dernier ; les yeux s'allument.
+- **Plaques** : à leur taille réelle, elles glissent et basculent les unes après les autres, avec des cliquetis qui s'accélèrent. Rangement : l'inverse, jusqu'à la valise en main.
+- **En jeu** : le joueur ne marche pas pendant la séquence, sa vue reste libre ; vue à la première personne (mains dans les gants, visière qui tombe) et vue par les autres joueurs. Les vraies pièces restent tenues par `SuitCarrier` jusqu'à leur mise en place : mort, déconnexion ou changement de dimension n'en perd ni n'en double aucune.
+- Le pod de la Mark VII et du Hulkbuster gardent leur façon de faire.
 
 ## 6. Ordres
 | Ordre | Exemple | Effet |
@@ -107,6 +119,7 @@ Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (
 7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
 8. Arbre d'Iron Man, Artilleur et Protocole Légion (après 6 ; la 1.10.1 est fusionnée) : d'abord le point de conception ci-dessous, validé par l'auteur, puis le code.
 9. Pièces qui s'ouvrent pour s'enfiler, sans grossissement (après 4, avant 5 et 6, qui s'en servent).
+10. Valise de la Mark V : animation propre, comme dans le film (après 9). GIF en vue extérieure et à la première personne.
 
 ## Arbre d'Iron Man : à revoir avec l'auteur avant de coder
 Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, valeurs, pièges, textes, endroits du code). Il a été écrit sans les armures autonomes ; à trancher :
