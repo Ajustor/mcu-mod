@@ -1,6 +1,6 @@
 # Énergie Stark et armures autonomes
 
-Plan écrit le 28 décembre 2026, d'après les choix de l'auteur. Branche `feat/energie-et-armures`, à part de la 1.10. Les nombres sont à régler en jeu et regroupés dans une seule classe, `StarkPower`.
+Plan écrit le 28 décembre 2026, d'après les choix de l'auteur. Branche `feat/energie-et-armures`, version 1.10.2. Les nombres sont à régler en jeu et regroupés dans une seule classe, `StarkPower`.
 
 ## Décidé avec l'auteur
 - Le nouvel élément se fait dans un **accélérateur** alimenté en courant, plus sur un établi.
@@ -75,8 +75,10 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 - **En sortant** : un protégé la renvoie toujours à sa station ; le propriétaire la laisse où elle est, en garde, jusqu'à ce qu'il demande de la ranger.
 - Mort, déconnexion ou changement de dimension du protégé : l'armure se détache et rentre à sa station ; elle n'est ni perdue ni gardée par lui.
 
-## Avec l'autre branche
-`claude/charming-mendel-w5nt5k` (1.10) touche aussi `McuTranslations`, `McuAttachments`, `McuNetworking` et `04-reprise.md`. On ne change pas la version ici, et `src/main/generated` se régénère après la fusion au lieu de se corriger à la main. Son « Protocole Légion » (1.10.1, pas encore codé) prévoit des armures qui suivent et des renforts : il doit **se poser sur** `SuitSentry` et la station d'ici, pas les refaire.
+## Avec les autres versions
+Ce travail est la **1.10.2**, posé sur la 1.10.0. La 1.10.1 (Thor, arts mystiques) avance à part : `src/main/generated` se régénère après la fusion au lieu de se corriger à la main.
+
+Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (Artilleur et Protocole Légion, [plan](2026-12-28-devenir-un-heros.md)) sortent de la 1.10.1 et se font **ici, une fois la 1.10.1 terminée**. Le Protocole Légion se pose sur `SuitSentry`, la batterie et les stations de ce plan : armures en garde qui suivent, renforts, deux armures à la fois. Le numéro de version des branches de Black Panther, Spider-Man et Ant-Man, prévues en 1.10.2, est à revoir.
 
 ## Tâches
 1. Bibliothèque, `StarkPower`, câbles, générateur (modèle provisoire). Tests : réseau, boucle, limite.
@@ -86,6 +88,7 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 5. Mark VII à X autonomes, vol, dépense (après 4).
 6. Ordres et protégés (après 5).
 7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
+8. Branches d'Iron Man, Artilleur et Protocole Légion (après 6, et une fois la 1.10.1 fusionnée).
 
 ## Vérifier
 - Aucune armure perdue ni doublée : appel puis arrêt, station cassée pendant l'appel, protégé qui meurt ou se déconnecte.
