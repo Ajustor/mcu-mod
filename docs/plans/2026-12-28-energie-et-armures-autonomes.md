@@ -142,6 +142,9 @@ Pas dans les tâches ci-dessus. Pistes à valider avec l'auteur avant de coder :
 - **Un protégé** tient alors bien plus longtemps dans l'armure, toujours sans réacteur à lui.
 - À réutiliser : `ReactorBay` (réacteur et palladium du générateur et du moteur), `SuitCharge`.
 
+## Plus tard : les plafonds
+Les armures qui volent seules traversent les plafonds. Accepté par l'auteur le 28 décembre 2026 pour cette version ; les bloquer ou non sera décidé plus tard.
+
 ## Vérifier
 - Aucune armure perdue ni doublée : appel puis arrêt, station cassée pendant l'appel, protégé qui meurt ou se déconnecte.
 - Tests d'ordres : « attaque » du pilotage à distance (Mark 42) ne prend pas la place du nouvel ordre, et inversement.
