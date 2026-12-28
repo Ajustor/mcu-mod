@@ -61,6 +61,12 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 - Chaque armure garde son propriétaire, même portée par un autre.
 - **Armures en morceaux** (Mark 42 aujourd'hui, par une propriété de `SuitDefinition`) : chaque morceau se déplace seul, pour l'appel comme pour tout trajet (demandé par l'auteur). Elle quitte sa station et y revient morceau par morceau ; un casque ou un bras s'appelle seul, de n'importe où dans la dimension (tâche 4). En mode autonome, elle se sépare pour un long trajet, pour contourner un obstacle ou passer par une ouverture trop étroite pour elle entière, et se rassemble avant de se battre ou de monter la garde (tâche 5). Un morceau n'est jamais perdu ni en double.
 
+### Animations (exigence de l'auteur : toute arrivée et tout vol est animé)
+- **Armure entière** : genoux fléchis puis poussée au départ ; corps penché dans le sens du vol ; freinage buste en arrière, bras ouverts, flammes aux paumes et aux semelles ; réception genoux pliés, poussière, puis elle se redresse.
+- **Morceaux** : départs décalés, trajectoire courbe, chacun s'oriente vers sa place, ralentit, puis s'enclenche avec un déclic et une étincelle, sur un joueur, une autre personne ou une station.
+- **En mode autonome** : vol stationnaire vivant, virages inclinés, bras tendu vers la cible pour tirer, visée de la tête, ouverture et fermeture sur la personne protégée, éjection, retour. À batterie vide, elle descend et s'éteint, elle ne se fige pas.
+- **Partout** : mouvements interpolés entre deux tics, départs et arrêts adoucis, aucun saut quand une entité en remplace une autre. Chaque mouvement se juge sur une bande d'images successives, montrée à l'auteur.
+
 ## 6. Ordres
 | Ordre | Exemple | Effet |
 |---|---|---|
