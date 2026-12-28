@@ -75,6 +75,7 @@ Aujourd'hui une pièce arrive 55 % trop grande et rétrécit sur le corps (`Suit
 - **Déroulé** : freinage, ouverture en approche, mise en place, fermeture plaque par plaque, déclic et étincelle au contact, lampes qui clignotent puis restent allumées. Retirer une pièce rejoue l'inverse.
 - **Où** : morceaux de la Mark 42 (joueur, personne protégée, station), pièces mises à la main ou par le pod, le portique (dont la coque, elle aussi, s'agrandit), et l'armure dans laquelle on entre. Les nanites gardent leur coulée. En première personne, le bras se ferme de la même façon.
 - **Comment** : la découpe de `SuitModelLoader.loadOpen` et `OpenSuitModel` sert déjà aux armures où l'on entre ; elle s'étend à toutes les armures Stark à plaques et à chaque morceau seul (gant et bras séparés). Une seule suite de temps, sans type Minecraft et testée, pour le vol et pour le corps : aucun saut quand l'un remplace l'autre.
+- **GIF des visières** (demandé par l'auteur) : gros plan de la visière qui se ferme et s'ouvre sur plusieurs armures aux casques différents, par exemple Mark III, V, VII, 42, 46 et Hulkbuster, avec les yeux qui s'allument.
 
 ### La valise de la Mark V, comme à Monaco (demandé par l'auteur le 28 décembre 2026)
 Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`FlyingSuitPiece`), comme pour le pod. La Mark V a désormais **sa propre animation** : aucune pièce ne vole, la valise **devient** l'armure. Environ trois secondes. Déroulé donné par l'auteur, d'après le film :
