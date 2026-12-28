@@ -5,6 +5,7 @@ import com.mcumod.client.anim.SuitLimbs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -92,6 +94,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+		if (!state.isInvisible) SuitArmorRenderer.renderLeaving(state, pose, collector, light, wearer());
 		SuitLimbs.Frame limbs = state.getData(McuRenderData.LIMBS);
 		if (limbs == null || state.isInvisible) return;
 		if (limbs.sail() > 0f) {
@@ -109,6 +112,12 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 			wing(side < 0 ? hindLeft : hind, side, 4f, 0.35f, limbs.beat() * 0.8f, limbs.wings(), pose, collector, light);
 		}
 		pose.popPose();
+	}
+
+	/** Any humanoid will do for what follows its limbs. */
+	@SuppressWarnings("unchecked")
+	private HumanoidModel<HumanoidRenderState> wearer() {
+		return (HumanoidModel<HumanoidRenderState>) (HumanoidModel<?>) getParentModel();
 	}
 
 	/** Flat on the back; open, it grows a little and stands away from it. */

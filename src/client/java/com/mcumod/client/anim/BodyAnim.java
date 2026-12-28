@@ -13,21 +13,29 @@ import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.SuitPlates;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.fx.HulkFx;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.WebLine;
+import com.mcumod.core.suit.PlateSequence;
+import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
+import com.mcumod.phases.phase2.entity.SuitAloft;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -54,10 +62,10 @@ public final class BodyAnim {
 
 	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, SIZE = 13;
 	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
-	/** Ticks a piece takes to close on the body. */
-	public static final int CLAMP = 9;
-	/** The same for a piece whose nanites run over it (the Iron Spider): no plate closes. */
+	/** Ticks the nanites of the Iron Spider take to run over a piece: no plate closes there, see {@link PlateSequence}. */
 	private static final int SPREAD = 28;
+	/** Ticks each part of a whole chestplate waits for the others before it shuts, in the order of the enum. */
+	private static final int[] LATER = {0, 0, 0, 3, 5, 6, 8, 0};
 	private static final int KEEP_OPEN = 12;
 	/** The body turns around this height. */
 	public static final double HIPS = 0.9;
@@ -83,7 +91,7 @@ public final class BodyAnim {
 	private long turned = Long.MIN_VALUE / 2;
 	/** Null until first seen, like the Hulk. */
 	private Boolean open;
-	private long moved = Long.MIN_VALUE / 2;
+	private double moved = Long.MIN_VALUE / 2;
 	/** When the Mark 50 as a whole began to spread, and to flow back. */
 	private long formed = Long.MIN_VALUE / 2;
 	private boolean folds;
@@ -96,28 +104,46 @@ public final class BodyAnim {
 	private float toolNow, toolBefore;
 	private long toolUsed = Long.MIN_VALUE / 2;
 	private Set<SuitPart> chest = Set.of();
-	private final long[] parted = new long[SuitPart.values().length];
-	private final long[] clamped = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
+	/** When each part is in its place, or was; and how long it waits there before it shuts. */
+	private final long[] placed = new long[SuitPart.values().length];
+	private final int[] later = new int[SuitPart.values().length];
+	/** What is worn, to go on drawing it once it is not; and those pieces. */
+	private final ItemStack[] had = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+	private final List<Off> off = new ArrayList<>();
+	/** When all the lamps of a suit that is being put on are on. */
+	private long completes = Long.MIN_VALUE / 2;
+	private boolean stepped;
 
 	private static final int NANO_ALL = (1 << SuitPart.values().length) - 1;
 
 	private BodyAnim() {
-		Arrays.fill(parted, Long.MIN_VALUE / 2);
+		Arrays.fill(placed, Long.MIN_VALUE / 2);
 		Arrays.fill(nanoOn, Long.MIN_VALUE / 2);
 		Arrays.fill(nanoOff, Long.MIN_VALUE / 2);
 	}
 
-	/** What the model needs for one frame. */
-	public record Frame(float[] pose, float[] clamp, float[] parts) {
+	/**
+	 * What the model needs for one frame.
+	 *
+	 * @param since ticks since each part of a suit is in its place, or less than 0 while it is on its way there
+	 */
+	public record Frame(float[] pose, float[] since) {
 
-		/** A part joins others that are already on. */
-		public boolean isClosingPartly() {
-			for (float part : parts) if (part < 1f) return clamp[SuitPiece.CHEST.ordinal()] >= 1f;
-			return false;
-		}
-
+		/** How far the nanites of the Iron Spider are over it. */
 		public float closed(SuitPart part) {
-			return Math.min(parts[part.ordinal()], clamp[SuitPiece.CHEST.ordinal()]);
+			return Mth.clamp(since[part.ordinal()] / SPREAD, 0f, 1f);
+		}
+	}
+
+	/** A piece somebody has just taken off, on one frame. */
+	public record Leaving(ItemStack stack, EquipmentSlot slot, SuitPlates plates) {
+	}
+
+	/** @param up how far its visor was lifted, for a helmet */
+	private record Off(ItemStack stack, SuitPiece piece, long since, float up) {
+
+		private float at(long time, float partial) {
+			return PlateSequence.leaving(piece, time - since + partial);
 		}
 	}
 
@@ -266,8 +292,10 @@ public final class BodyAnim {
 		hulk(level, player, time);
 		nano(level, player, time);
 		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
-		if (open != null && open != opened) moved = time;
+		if (open != null && open != opened) visor(opened, time);
 		open = opened;
+		double shutting = time - moved;
+		if (!open && shutting >= PlateSequence.CLICK && shutting < PlateSequence.CLICK + 1 && plated(player, SuitPiece.HELMET)) SuitUpFx.click(level, player, SuitPart.HELMET.place(player));
 		if (awaiting) awaited = time;
 
 		Gesture.Target target = new Gesture.Target();
@@ -389,11 +417,20 @@ public final class BodyAnim {
 		return HulkAbilities.bulk(anim.hulk, age);
 	}
 
-	/** 1 a closed helmet, 0 an open one, in between while it folds behind the neck. */
+	/** It changes its way, from wherever it is by then. */
+	private void visor(boolean opens, long time) {
+		float now = open == null ? 0f : PlateSequence.visor(open, (float) (time - moved)), back = 0f;
+		for (float t = 0f; t <= PlateSequence.OPEN; t += 0.25f) {
+			if (Math.abs(PlateSequence.visor(opens, t) - now) < Math.abs(PlateSequence.visor(opens, back) - now)) back = t;
+		}
+		moved = time - back;
+	}
+
+	/** 1 a closed helmet, 0 an open one, in between while it folds behind the neck: for those without plates. */
 	public static float helmet(Player player, float partial) {
 		BodyAnim anim = of(player);
 		if (anim.open == null) return player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) ? 0f : 1f;
-		float done = (float) Mth.smoothstep(Mth.clamp((player.level().getGameTime() - anim.moved + partial) / HELMET, 0f, 1f));
+		float done = (float) Mth.smoothstep(Mth.clamp((float) (player.level().getGameTime() - anim.moved + partial) / HELMET, 0f, 1f));
 		return anim.open ? 1f - done : done;
 	}
 
@@ -405,61 +442,138 @@ public final class BodyAnim {
 	/** Where they run to, by {@link SuitPiece}. */
 	private static final SuitPart[] NANITES = {SuitPart.BOOTS, SuitPart.LEGS, SuitPart.TORSO, SuitPart.HELMET};
 
-	/** Notices the pieces that were just put on. */
+	/** Notices the pieces that were just put on, or taken off. */
 	private void suit(ClientLevel level, Player player, long time) {
-		boolean first = worn == null;
+		boolean first = worn == null, stepping = SuitStep.isStepping(player), closed = false;
 		if (first) worn = new Item[]{Items.AIR, Items.AIR, Items.AIR, Items.AIR};
-		boolean closed = false;
 		ItemStack plate = player.getItemBySlot(EquipmentSlot.CHEST);
 		Set<SuitPart> parts = SuitParts.of(plate);
 		if (!first && plate.getItem() == worn[SuitPiece.CHEST.ordinal()] && !NanoSuit.wears(player, SuitPiece.CHEST)) {
 			for (SuitPart part : SuitPart.values()) {
 				if (parts.contains(part) == chest.contains(part)) continue;
 				if (parts.contains(part)) {
-					parted[part.ordinal()] = time;
+					place(player, part, time, false);
 					closed = true;
-					SuitUpFx.clamp(level, player, part.place(player));
 				} else {
 					SuitUpFx.release(level, player, part.place(player));
 				}
 			}
+			if (!parts.equals(chest)) had[SuitPiece.CHEST.ordinal()] = plate.copy();
 		}
 		chest = parts;
 		for (SuitPiece piece : SuitPiece.values()) {
 			int i = piece.ordinal();
-			Item item = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
+			ItemStack stack = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)), before = had[i];
+			Item item = stack.getItem();
 			if (item == worn[i]) continue;
 			Item old = worn[i];
+			boolean gone = comesOff(player, piece);
 			worn[i] = item;
-			if (first || SuitStep.isStepping(player)) continue; // the plates themselves were seen closing
+			had[i] = stack.copy();
+			if (first || stepping) continue; // the plates themselves were seen closing
 			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // see nano()
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
+			boolean handled = GantryFx.isHandled(level, player);
+			if (gone) off.add(new Off(before, piece, time, piece == SuitPiece.HELMET ? lifted(time) : 0f));
+			if (goesOver(old) && item instanceof MarkSuitPieceItem) continue;
 			if (item instanceof MarkSuitPieceItem put && spreads(put.suit())) {
 				closed = true;
-				clamped[i] = time;
+				for (SuitPart part : SuitPart.values()) if (part.piece() == piece) placed[part.ordinal()] = time;
 				CastFxHandler.sound(level, player, SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.6f, 1.8f);
 				continue;
 			}
 			if (item instanceof MarkSuitPieceItem put && put.suit().isPowered()) {
 				closed = true;
-				if (GantryFx.isHandled(level, player)) {
+				if (handled) {
 					SuitUpFx.release(level, player, piece);
-					continue;
+					if (put.equipMode().isPlated()) for (SuitPart part : SuitPart.values()) if (part.piece() == piece) lights(part, time);
+				} else if (put.equipMode().isPlated()) {
+					for (SuitPart part : SuitPart.values()) if (part.piece() == piece && (piece != SuitPiece.CHEST || parts.contains(part))) place(player, part, time + (off.stream().anyMatch(one -> one.piece == piece) ? PlateSequence.LEAVES : 0), parts.size() > 1);
+				} else {
+					SuitUpFx.clamp(level, player, piece);
 				}
-				clamped[i] = time;
-				SuitUpFx.clamp(level, player, piece);
-			} else if (old instanceof MarkSuitPieceItem off && off.suit().isPowered()) {
+			} else if (old instanceof MarkSuitPieceItem it && it.suit().isPowered()) {
 				SuitUpFx.release(level, player, piece);
 			}
 		}
 		for (int i = 0; i < 4; i++) {
-			if (worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) && time - clamped[i] < SPREAD) NanoFx.stream(level, player, NANITES[i]);
+			if (worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) && time - placed[NANITES[i].ordinal()] < SPREAD) NanoFx.stream(level, player, NANITES[i]);
 		}
-		if (!closed || SuitParts.isShare(plate) || !(worn[0] instanceof MarkSuitPieceItem one)) return;
-		for (Item item : worn) if (!(item instanceof MarkSuitPieceItem other) || other.suit() != one.suit()) return;
+		// Somebody has just stepped into it: the lamps come on once it has shut.
+		if (stepped && !stepping) for (SuitPart part : SuitPart.values()) if (plated(player, part.piece())) lights(part, time);
+		stepped = stepping;
+		off.removeIf(piece -> piece.at(time, 0f) <= -PlateSequence.COMES || !player.isAlive() || flies(player, piece));
+		shut(level, player, time);
+		if (closed && !SuitParts.isShare(plate) && isWhole()) {
+			completes = time;
+			for (SuitPart part : SuitPart.values()) if (plated(player, part.piece())) completes = Math.max(completes, placed[part.ordinal()] + later[part.ordinal()] + PlateSequence.shut(part.piece()) + 2);
+		}
+		if (time != completes || !isWhole()) return;
 		play(Gesture.READY, time);
 		awaited = Long.MIN_VALUE / 2;
 		SuitUpFx.complete(level, player);
+	}
+
+	/** Plates that somebody no longer has on, which this has not noticed yet. The Hulkbuster goes over another suit, which is there all along. */
+	private boolean comesOff(Player player, SuitPiece piece) {
+		if (worn == null || SuitStep.isStepping(player) || !player.isAlive()) return false;
+		Item on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
+		return on != worn[piece.ordinal()] && worn[piece.ordinal()] instanceof MarkSuitPieceItem old && old.equipMode().isPlated() && !goesOver(on)
+				&& !(on instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) && !(player.level() instanceof ClientLevel level && GantryFx.isHandled(level, player));
+	}
+
+	private float lifted(long time) {
+		return open == null ? 0f : PlateSequence.visor(open, (float) (time - moved));
+	}
+
+	private static boolean goesOver(Item item) {
+		return item instanceof MarkSuitPieceItem piece && piece.equipMode() == SuitEquipMode.ORBITAL;
+	}
+
+	/** Four pieces of the same suit. */
+	private boolean isWhole() {
+		if (!(worn[0] instanceof MarkSuitPieceItem one)) return false;
+		for (Item item : worn) if (!(item instanceof MarkSuitPieceItem other) || other.suit() != one.suit()) return false;
+		return true;
+	}
+
+	private static boolean plated(Player player, SuitPiece piece) {
+		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem on && on.equipMode().isPlated();
+	}
+
+	/** Its plates have been seen shutting already: only its lamps are left. */
+	private void lights(SuitPart part, long time) {
+		placed[part.ordinal()] = time - PlateSequence.shut(part.piece());
+		later[part.ordinal()] = 0;
+	}
+
+	/** It has come through the air, wide open by now; put on by hand, it still has to come round from behind. */
+	private void place(Player player, SuitPart part, long time, boolean whole) {
+		placed[part.ordinal()] = time + (came(player, part) ? 0 : PlateSequence.COMES);
+		later[part.ordinal()] = whole ? LATER[part.ordinal()] : 0;
+	}
+
+	private static boolean came(Player player, SuitPart part) {
+		return !player.level().getEntitiesOfClass(FlyingSuitPiece.class, player.getBoundingBox().inflate(3), piece -> piece.target() == player && piece.isWorn() && piece.parts().contains(part)).isEmpty();
+	}
+
+	/** It has left on its own: that is the one to be seen. */
+	private static boolean flies(Player player, Off piece) {
+		if (player.level().getGameTime() - piece.since >= 4) return false;
+		Set<SuitPart> parts = SuitParts.of(piece.stack);
+		return !player.level().getEntitiesOfClass(SuitAloft.class, player.getBoundingBox().inflate(64), one -> one.going(0f) < 6f && !Collections.disjoint(one.parts(), parts)
+				&& one.plan().from().distanceToSqr(player.position()) < Mth.square(3 + 3.5 * Math.max(0, one.going(0f)))).isEmpty();
+	}
+
+	/** Metal on metal, when a piece is in its place and each time one of its plates shuts. */
+	private void shut(ClientLevel level, Player player, long time) {
+		for (SuitPart part : SuitPart.values()) {
+			long on = time - placed[part.ordinal()], t = on - later[part.ordinal()];
+			if (on < 0 || t > PlateSequence.shut(part.piece()) || !plated(player, part.piece())) continue;
+			Vec3 at = Hulkbuster.place(part, player.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece())), player);
+			if (on == 0) SuitUpFx.clamp(level, player, at);
+			for (Plate plate : SuitPlates.of(part)) if (t >= plate.meets() && t - 1 < plate.meets()) SuitUpFx.click(level, player, at);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ rendering
@@ -480,21 +594,68 @@ public final class BodyAnim {
 		BodyAnim anim = of(player);
 		float[] pose = new float[SIZE];
 		for (int i = 0; i < SIZE; i++) pose[i] = Mth.lerp(partial, anim.before[i], anim.now[i]);
-		float[] clamp = new float[4];
+		float[] since = new float[SuitPart.values().length];
 		long time = player.level().getGameTime();
-		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / (anim.worn != null && anim.worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) ? SPREAD : CLAMP), 0f, 1f);
-		float[] parts = new float[anim.parted.length];
-		for (int i = 0; i < parts.length; i++) parts[i] = Mth.clamp((time - anim.parted[i] + partial) / CLAMP, 0f, 1f);
-		if (time - anim.awaited < KEEP_OPEN && anim.worn != null) {
-			// Has just come, and is only noticed at the end of this tick: as open already as it will be then.
-			for (SuitPiece piece : SuitPiece.values()) {
-				ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
-				if (on.isEmpty()) continue;
-				if (on.getItem() != anim.worn[piece.ordinal()]) clamp[piece.ordinal()] = 0f;
-				else if (piece == SuitPiece.CHEST) for (SuitPart part : SuitParts.of(on)) if (!anim.chest.contains(part)) parts[part.ordinal()] = 0f;
-			}
+		for (SuitPart part : SuitPart.values()) since[part.ordinal()] = anim.isNew(player, part) ? begins(player, part) : time - anim.placed[part.ordinal()] + partial;
+		return new Frame(pose, since);
+	}
+
+	/** Has just come, and is only noticed at the end of this tick: as open already as it will be then. */
+	private boolean isNew(Player player, SuitPart part) {
+		if (worn == null || SuitStep.isStepping(player)) return false;
+		ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece()));
+		if (!(on.getItem() instanceof MarkSuitPieceItem piece) || !piece.equipMode().isPlated() && !spreads(piece.suit())) return false;
+		return on.getItem() != worn[part.piece().ordinal()] || part.piece() == SuitPiece.CHEST && SuitParts.of(on).contains(part) && !chest.contains(part);
+	}
+
+	private static float begins(Player player, SuitPart part) {
+		if (player.level() instanceof ClientLevel level && GantryFx.isHandled(level, player)) return PlateSequence.shut(part.piece());
+		return came(player, part) ? 0f : -PlateSequence.COMES;
+	}
+
+	/** How the plates of what that player wears are open, whoever looks and whoever the suit belongs to; null when nothing of it moves. */
+	public static SuitPlates plates(Player player, float partial) {
+		BodyAnim anim = of(player);
+		Frame frame = frame(player, partial);
+		SuitPlates plates = null;
+		for (SuitPart part : SuitPart.values()) {
+			int i = part.ordinal();
+			if (frame.since[i] >= anim.later[i] + PlateSequence.done(part.piece()) || !plated(player, part.piece())) continue;
+			if (plates == null) plates = SuitPlates.shut(true);
+			plates.at(part, frame.since[i] < 0f ? frame.since[i] : Math.max(0f, frame.since[i] - anim.later[i]));
+			plates.coming()[i] = Math.min(0f, frame.since[i]);
 		}
-		return new Frame(pose, clamp, parts);
+		if (anim.open == null || !plated(player, SuitPiece.HELMET)) return plates;
+		float t = (float) (player.level().getGameTime() - anim.moved + partial), up = PlateSequence.visor(anim.open, t), eyes = PlateSequence.eyes(anim.open, t);
+		if (up <= 0f && eyes >= 1f) return plates;
+		if (plates == null) plates = SuitPlates.shut(true);
+		plates.visor(up, eyes);
+		return plates;
+	}
+
+	/** What that player has just taken off by hand. */
+	public static List<Leaving> leaving(Player player, float partial) {
+		BodyAnim anim = of(player);
+		List<Leaving> all = new ArrayList<>();
+		long time = player.level().getGameTime();
+		List<Off> off = new ArrayList<>(anim.off);
+		// Only noticed at the end of this tick: still there until then.
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (anim.comesOff(player, piece)) off.add(new Off(anim.had[piece.ordinal()], piece, time + 1, piece == SuitPiece.HELMET ? anim.lifted(time) : 0f));
+		}
+		for (Off piece : off) {
+			if (flies(player, piece)) continue;
+			float t = piece.at(time, partial);
+			SuitPlates plates = SuitPlates.shut(true);
+			for (SuitPart part : SuitPart.values()) {
+				if (part.piece() != piece.piece) continue;
+				plates.at(part, t);
+				plates.coming()[part.ordinal()] = Math.min(0f, t);
+			}
+			if (piece.up > 0f) plates.visor(piece.up, 0f);
+			all.add(new Leaving(piece.stack, ArmorGantryBlockEntity.slotOf(piece.piece), plates));
+		}
+		return all;
 	}
 
 	/** Limbs of somebody standing still, in radians: head x, y; right arm x, y, z; left arm x, y, z; legs apart. */
@@ -508,11 +669,6 @@ public final class BodyAnim {
 		}
 		out[8] = p[LEGS];
 		return out;
-	}
-
-	/** How far that piece has closed, 0 to 1. For one's own first person arm. */
-	public static float clamp(Player player, SuitPiece piece, float partial) {
-		return frame(player, partial).clamp[piece.ordinal()];
 	}
 
 	public static float leanOf(AvatarRenderState state) {

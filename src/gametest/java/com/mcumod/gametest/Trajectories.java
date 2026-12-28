@@ -7,6 +7,7 @@ import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.SuitAloft;
 import com.mcumod.phases.phase2.entity.SuitFlight;
@@ -103,14 +104,17 @@ final class Trajectories {
 			} else if (e instanceof Player player) {
 				for (SuitPart part : SuitPart.values()) {
 					ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece()));
-					if (on.getItem() instanceof MarkSuitPieceItem && SuitParts.of(on).contains(part)) see(seen, part, "worn", part.place(player), part == SuitPart.HELMET ? player.yHeadRot : player.yBodyRot, false);
+					if (on.getItem() instanceof MarkSuitPieceItem && SuitParts.of(on).contains(part)) see(seen, part, "worn", Hulkbuster.place(part, on, player), part == SuitPart.HELMET ? player.yHeadRot : player.yBodyRot, false);
+				}
+				for (BodyAnim.Leaving off : BodyAnim.leaving(player, 0f)) for (SuitPart part : SuitParts.of(off.stack())) {
+					if (off.slot() == ArmorGantryBlockEntity.slotOf(part.piece())) see(seen, part, "coming off", part.place(player), player.yBodyRot, off.plates().coming()[part.ordinal()] < 0f);
 				}
 			} else if (e instanceof SuitAloft aloft) {
 				if (aloft.isInStation() || aloft instanceof SuitFlight flight && flight.isReplaced()) continue;
-				if (aloft instanceof FlyingSuitPiece piece && (piece.isWorn() || piece.size(0f) < 0.05f)) continue;
+				if (aloft instanceof FlyingSuitPiece piece && (piece.isWorn() || piece.isStillOn())) continue;
 				Frame now = aloft.look(0f);
 				for (SuitPart part : aloft.parts()) {
-					see(seen, part, "flying", aloft.plan().whole() ? part.place(now.at(), now.yaw(), SuitSentry.TALL, 1) : now.at(), now.yaw() + (part == SuitPart.HELMET ? aside(aloft, now) : 0), aloft instanceof FlyingSuitPiece piece && piece.size(0f) < 0.95f);
+					see(seen, part, "flying", aloft.plan().whole() ? part.place(now.at(), now.yaw(), SuitSentry.TALL, 1) : now.at(), now.yaw() + (part == SuitPart.HELMET ? aside(aloft, now) : 0), aloft instanceof FlyingSuitPiece piece && piece.opening(0f) != null);
 				}
 			}
 		}

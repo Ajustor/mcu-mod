@@ -32,15 +32,23 @@ public final class McuRenderData {
 	/** The Cloak of Levitation on the back. */
 	public static final RenderStateDataKey<Boolean> MASK = RenderStateDataKey.create(() -> "mcu:mask");
 	public static final RenderStateDataKey<Boolean> CLOAK = RenderStateDataKey.create(() -> "mcu:cloak");
-	/** 1 closed, 0 open. */
+	/** 1 closed, 0 open, for a helmet that folds away: one with plates only lifts its mask, see {@link #PLATES}. */
 	public static final RenderStateDataKey<Float> HELMET = RenderStateDataKey.create(() -> "mcu:helmet");
 	/** Energy kept by the vibranium suit, 0 to 1: its veins glow that much. */
 	public static final RenderStateDataKey<Float> KINETIC = RenderStateDataKey.create(() -> "mcu:kinetic");
-	/** Gestures, leaning, and how far each piece of a suit has closed. */
+	/** Gestures, leaning, and since when each part of a suit is on. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Frame> BODY = RenderStateDataKey.create(() -> "mcu:body");
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");
 	/** How far a standing suit is open, 0 to 1. */
 	public static final RenderStateDataKey<Float> OPENING = RenderStateDataKey.create(() -> "mcu:opening");
+	/** How the plates of a suit are open, or null when none of them moves. */
+	public static final RenderStateDataKey<SuitPlates> PLATES = RenderStateDataKey.create(() -> "mcu:plates");
+	/** How much bigger than whoever wears it a piece of the Hulkbuster is, as long as they have not grown. */
+	public static final RenderStateDataKey<Float> FRAME = RenderStateDataKey.create(() -> "mcu:frame");
+	/** What was just taken off by hand. */
+	public static final RenderStateDataKey<java.util.List<com.mcumod.client.anim.BodyAnim.Leaving>> LEAVING = RenderStateDataKey.create(() -> "mcu:leaving");
+	/** What a piece comes through, or null. */
+	public static final RenderStateDataKey<Slit> SLIT = RenderStateDataKey.create(() -> "mcu:slit");
 	/** A suit with a piece missing: no frame inside to stand for a body. */
 	public static final RenderStateDataKey<Boolean> HOLLOW = RenderStateDataKey.create(() -> "mcu:hollow");
 	/** How an empty suit in the air holds itself. */

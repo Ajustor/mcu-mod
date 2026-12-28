@@ -97,7 +97,7 @@ public class SuitCarrier extends Entity {
 		ServerLevel there = (ServerLevel) target.level();
 		int wait = 5;
 		for (ItemStack piece : pieces) {
-			FlyingSuitPiece.launch(there, target, piece, target.position().add(0, 2.6, 0), new Vec3(0, 0.4, 0), wait, true);
+			FlyingSuitPiece.unpack(there, target, piece, new Vec3(0, 0.4, 0), wait);
 			wait += BETWEEN_PIECES;
 		}
 		pieces.clear();
@@ -226,8 +226,12 @@ public class SuitCarrier extends Entity {
 	/** Boots first, helmet last. */
 	private void release(ServerLevel level, Player target) {
 		ItemStack piece = pieces.removeFirst();
-		double height = isPod() ? 1.5 - pieces.size() * 0.3 : 0.3;
-		FlyingSuitPiece.launch(level, target, piece, position().add(0, height, 0), new Vec3(0, isPod() ? 0.4 : 1, 0), 0, true);
+		if (isPod()) { // out of one half, then out of the other
+			Vec3 aside = Vec3.directionFromRotation(0f, getYRot() + (pieces.size() % 2 == 0 ? 90 : -90));
+			FlyingSuitPiece.launch(level, target, piece, position().add(aside.scale(isVeronica() ? -0.72 : -0.5)).add(0, 1.5 - pieces.size() * 0.3, 0), aside.add(0, 0.2, 0), 0, true);
+		} else {
+			FlyingSuitPiece.launch(level, target, piece, position().add(0, 0.12, 0), new Vec3(0, 1.4, 0), 0, true);
+		}
 		level.playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 1.3f);
 	}
 

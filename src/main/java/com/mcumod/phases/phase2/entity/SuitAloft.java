@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitMotion.Kind;
@@ -25,9 +26,11 @@ import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -57,6 +60,9 @@ public abstract class SuitAloft extends Entity {
 	/** The station it leaves or goes to. */
 	private static final EntityDataAccessor<Optional<BlockPos>> DOCK = SynchedEntityData.defineId(SuitAloft.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
+	/** Ticks a part goes on turning with the body it leaves. */
+	private static final int LETS_GO = 10;
+
 	/** A flame that does not last, which only the client can make. */
 	public interface Trail {
 		void leave(Vec3 at, Vec3 speed);
@@ -71,12 +77,16 @@ public abstract class SuitAloft extends Entity {
 	/** The rest is for whoever looks: the plan being followed, since when, and how long it had been going when it came into view. */
 	private Plan followed = Plan.NONE;
 	private float since;
+	private boolean turned;
 	private int late;
 	/** When it was last drawn, or less than 0. */
 	private float drawn = -1;
 	/** What it goes on from, or null. */
 	private Frame seen, first;
 	private Vec3 speed = Vec3.ZERO, firstSpeed = Vec3.ZERO;
+	/** Whom that part comes off, or null: it stays on them until it goes. Looked for once, when all of it is known. */
+	private Player body;
+	private boolean sought, lost;
 
 	protected SuitAloft(EntityType<? extends SuitAloft> type, Level level) {
 		super(type, level);
@@ -170,8 +180,40 @@ public abstract class SuitAloft extends Entity {
 			Vec3 pace = was.at().subtract(look(at - 0.1f, 1f).at()).scale(10);
 			followed = plan();
 			since = at;
+			turned = true;
 			goOn(was, pace);
 		}
+	}
+
+	private Player undressed() {
+		if (sought || parts().isEmpty()) return body;
+		sought = true;
+		if (followed.whole() || followed.rest() <= 0 || isLeavingDock() && dock() != null) return null;
+		SuitPart part = parts().iterator().next();
+		return body = level().getNearestPlayer(followed.from().x, followed.from().y, followed.from().z, 3, one -> part.place((Player) one).distanceTo(followed.from()) < 0.45);
+	}
+
+	/** Null once it has let go. */
+	public Player body(float partial) {
+		return holder(going(partial));
+	}
+
+	private Player holder(float t) {
+		if (followed.rest() <= 0 || t >= followed.rest() + LETS_GO || undressed() == null) return null;
+		// Not all the way with somebody who is sent elsewhere at once: farther than the fastest suit flies.
+		lost |= body.position().distanceTo(followed.from()) > 3 + 3.5 * Math.max(0, t);
+		return lost ? null : body;
+	}
+
+	/** Somebody was in it, or a station had it: it opens, then goes. @return ticks since it was told to, less than 0 before that, or {@link Float#MAX_VALUE} if it was not in anything */
+	public float leaving(float partial) {
+		boolean docked = isLeavingDock() && dock() != null;
+		if (followed.whole() || followed.rest() <= 0 || !docked && undressed() == null) return Float.MAX_VALUE;
+		return going(partial) - Math.max(docked ? 4 : 0, followed.rest() - PlateSequence.LEAVES);
+	}
+
+	protected static Frame moved(Frame now, Vec3 by, float turn) {
+		return new Frame(now.at().add(by), now.yaw() + turn, now.lean(), now.roll(), now.air(), now.crouch(), now.kick(), now.open(), now.thrust());
 	}
 
 	/** It has just come into view: something else may have been there until now. */
@@ -189,6 +231,13 @@ public abstract class SuitAloft extends Entity {
 	/** @param time its age, between two ticks too */
 	private Frame look(float time, float partial) {
 		Frame now = path(followed, time - since, partial);
+		float held = holder(time - since) == null ? 0 : 1 - SuitMotion.ease(time - since, followed.rest(), followed.rest() + LETS_GO);
+		if (held > 0) { // as they move meanwhile
+			SuitPart part = parts().iterator().next();
+			float round = Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot), turned = part == SuitPart.HELMET ? Mth.rotLerp(partial, body.yHeadRotO, body.yHeadRot) : round;
+			Vec3 there = part.place(body.getPosition(partial), round, body.getBbHeight(), body.getScale());
+			now = moved(now, there.subtract(followed.from()).scale(held), Mth.wrapDegrees(turned - followed.yaw()) * held);
+		}
 		return seen == null ? now : SuitMotion.join(seen, speed, first, firstSpeed, now, time - since);
 	}
 
@@ -211,6 +260,11 @@ public abstract class SuitAloft extends Entity {
 	protected Vec3 lastPace() {
 		float at = drawn < 0 ? tickCount : drawn;
 		return look(at, 1f).at().subtract(look(at - 0.1f, 1f).at()).scale(10);
+	}
+
+	/** It follows another plan than the one it left with. */
+	protected boolean hasTurned() {
+		return turned;
 	}
 
 	/** Ticks since the plan began, for whoever looks. */
@@ -242,6 +296,11 @@ public abstract class SuitAloft extends Entity {
 		return SuitMotion.ease(t, there - 24, there - 10) * (1 - SuitMotion.ease(t, there + shut, there + shut + 7));
 	}
 
+	/** Too close to where it goes to blow flames at it. */
+	protected boolean isBraking() {
+		return false;
+	}
+
 	/** Something happens at that moment, and this is the tick it does. */
 	protected boolean passes(float moment) {
 		float t = going(0);
@@ -252,6 +311,7 @@ public abstract class SuitAloft extends Entity {
 		Frame now = look(0f);
 		setPos(now.at());
 		if (dock() != null && level().getBlockEntity(dock()) instanceof SuitStationBlockEntity station) station.visit(this);
+		if (isBraking()) return;
 		hiss(this, now, followed.whole());
 		burn(now, look(1f).at().subtract(now.at()), followed.whole());
 	}

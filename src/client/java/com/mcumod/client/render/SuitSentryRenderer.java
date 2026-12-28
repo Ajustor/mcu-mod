@@ -13,12 +13,10 @@ import com.mcumod.core.suit.SuitStance;
 import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.lang.reflect.Proxy;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -44,12 +42,7 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 		super(context, new Inside(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
 		jets = new SuitJets(context);
 		addLayer(new HumanoidArmorLayer<>(this,
-				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel<HumanoidRenderState>::new), context.getEquipmentRenderer()) {
-			@Override
-			public void submit(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, float yRot, float xRot) {
-				super.submit(pose, state instanceof State suit && !suit.lamps ? unlit(collector) : collector, light, state, yRot, xRot);
-			}
-		});
+				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel<HumanoidRenderState>::new), context.getEquipmentRenderer()));
 	}
 
 	public static void register() {
@@ -71,7 +64,6 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 		Frame held;
 		/** Each on its own way, or null. */
 		SwarmPicture parts;
-		boolean lamps = true;
 		float flicker;
 		/** What it has just fired at, from its feet, with which palm, and how much of that is left to be seen, 0 to 1. */
 		Vec3 hit;
@@ -106,11 +98,11 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 	public void extractRenderState(SuitSentry sentry, HumanoidRenderState drawn, float partial) {
 		super.extractRenderState(sentry, drawn, partial);
 		drawn.setData(McuRenderData.OPENING, sentry.openness(partial));
+		drawn.setData(McuRenderData.PLATES, sentry.isLit() ? null : SuitPlates.dark());
 		if (!(drawn instanceof State state)) return;
 		state.parts = null;
 		state.held = null;
 		state.hit = null;
-		state.lamps = sentry.isLit();
 		state.setData(McuRenderData.SUIT_POSE, null);
 		if (sentry.isBusy() || sentry.isHulkbuster()) return;
 		if (sentry.mode() == Mode.APART) {
@@ -161,14 +153,6 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 		Vec3 palm = jets.palm(state, state.held, state.right), way = state.hit.subtract(palm);
 		BeamRenderer.beam(pose, collector, palm, state.hit, REPULSOR, 0.14f, state.beam);
 		BeamRenderer.beam(pose, collector, palm, palm.add(way.normalize().scale(0.35)), REPULSOR, 0.34f, state.beam * state.beam);
-	}
-
-	/** The same pieces without their lamps: those are all that a suit draws over the rest, see {@link SuitArmorRenderer}. */
-	private static SubmitNodeCollector unlit(SubmitNodeCollector collector) {
-		ClassLoader loader = SubmitNodeCollector.class.getClassLoader();
-		Object nothing = Proxy.newProxyInstance(loader, new Class<?>[]{OrderedSubmitNodeCollector.class}, (proxy, method, with) -> null);
-		return (SubmitNodeCollector) Proxy.newProxyInstance(loader, new Class<?>[]{SubmitNodeCollector.class}, (proxy, method, with) ->
-				method.getReturnType() == OrderedSubmitNodeCollector.class && (int) with[0] > 0 ? nothing : method.invoke(collector, with));
 	}
 
 	@Override

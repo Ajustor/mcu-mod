@@ -243,7 +243,7 @@ public class SuitFlight extends SuitAloft {
 	}
 
 	private float settled(float partial) {
-		return 1 - SuitMotion.ease(going(partial), 0, 6);
+		return hasTurned() ? 0 : 1 - SuitMotion.ease(going(partial), 0, 6);
 	}
 
 	@Override

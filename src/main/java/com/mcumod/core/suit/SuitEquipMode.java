@@ -20,5 +20,10 @@ public enum SuitEquipMode {
 	/** Pieces fly in / assemble on the wearer (Mark 42). */
 	MODULAR_ASSEMBLY,
 	/** Kept in a housing on the chest, flows out of the arc reactor over the body (Mark 50, Mark 85). */
-	NANOTECH
+	NANOTECH;
+
+	/** Made of plates that open to let a body in: neither cloth nor a frame put on by hand, nor nanites that flow. */
+	public boolean isPlated() {
+		return this != MANUAL && this != NANOTECH;
+	}
 }

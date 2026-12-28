@@ -69,6 +69,16 @@ public enum SuitPart {
 		return side == 0 || !free ? ahead : new Vec3(-ahead.z, 0, ahead.x).scale(Math.signum(side));
 	}
 
+	/** The side of a body it comes from to close on it: its plates open on the other side, but for a boot, which opens at the heel. */
+	public Vec3 from(float yaw) {
+		return this == HELMET ? new Vec3(0, 1, 0) : Vec3.directionFromRotation(0f, yaw).scale(this == BOOTS ? 1 : -1);
+	}
+
+	/** Which way it goes round a body: those of the middle do not all go the same way. */
+	public boolean isLeft() {
+		return side < 0 || this == LEGS;
+	}
+
 	/** Some of them in one number, a bit each. */
 	public static int mask(Collection<SuitPart> parts) {
 		int mask = 0;

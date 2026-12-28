@@ -16,10 +16,12 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.SuitParts;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +59,22 @@ public final class Hulkbuster {
 	public static final double GROWTH = 0.65;
 
 	private Hulkbuster() {
+	}
+
+	/** How much bigger a piece is than the body it closes on. @param body null for one that is on nobody */
+	public static float size(ItemStack piece, Player body) {
+		return piece.getItem() instanceof MarkSuitPieceItem it && it.suit() == Phase2Suits.HULKBUSTER ? missing(body) : 1f;
+	}
+
+	/** How much that body still has to grow to be as big as its frame: it only does once it has all of it. */
+	public static float missing(Player body) {
+		return body != null && body.getAttribute(Attributes.SCALE).hasModifier(FRAME) ? 1f : (float) (1 + GROWTH);
+	}
+
+	/** Where that part of a piece is on somebody. */
+	public static Vec3 place(SuitPart part, ItemStack piece, Player player) {
+		float size = size(piece, player);
+		return part.place(player.position(), player.yBodyRot, player.getBbHeight() * size, player.getScale() * size);
 	}
 
 	/** Every piece of that suit is on. */

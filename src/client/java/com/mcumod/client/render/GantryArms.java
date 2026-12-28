@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.core.suit.GantrySequence;
+import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -24,8 +25,8 @@ public final class GantryArms {
 	/** Where each of these is held: height, and half the width there. */
 	private static final double[][] HEIGHT = {{0.2}, {0.55, 0.85}, {1.15, 1.1}, {1.7}}, HALF_WIDTH = {{0.34}, {0.34, 0.36}, {0.4, 0.62}, {0.36}};
 	private static final int BODY = 0xFFFFFFFF, JOINT = 0xFF5A606A, ACCENT = 0xFFFFB020;
-	/** Part of a slot spent going to the rack, and shutting one plate. */
-	private static final float FETCH = 0.35f, SHUT = 0.09f;
+	/** Part of a slot spent going to the rack, shutting one plate, and one half of the shell. */
+	private static final float FETCH = 0.35f, SHUT = 0.09f, DOOR = 0.15f;
 
 	/**
 	 * @param piece index of the piece being fitted, or -1
@@ -87,6 +88,12 @@ public final class GantryArms {
 	static float shut(int piece, int trip, float part, int plate, int plates) {
 		float arrived = tripLength(piece) * (trip + 1), left = Math.min(0.4f, 0.97f - SHUT - arrived);
 		return smooth((part - arrived - left * plate / plates) / SHUT);
+	}
+
+	/** 1 while the shell itself is open, 0 once shut: its two halves one after the other, with the plates they carry. */
+	static float door(int piece, int trip, float part, boolean last) {
+		float arrived = tripLength(piece) * (trip + 1), end = Math.min(arrived + 0.4f, 0.97f - SHUT) + SHUT;
+		return PlateSequence.slam((part - (last ? end - DOOR : arrived)) / DOOR);
 	}
 
 	/** Where a carrier holds a part, on its way from the rack to the body. */

@@ -2,8 +2,11 @@ package com.mcumod.client.render.station;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.render.GeometryUtil;
+import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.SuitPlates;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase2.entity.SuitFlight;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.SuitStationBlock;
@@ -26,6 +29,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The suit that stands in a charging station, and its lights. The rest is a block model: tools/gen_station.py has the same numbers. */
@@ -66,6 +70,11 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 		state.yaw = station.front().toYRot();
 		state.suit = station.isEmpty() ? null : StandingSuit.of(slot -> piece(station, slot), state.yaw, state.lightCoords);
 		state.open = station.holders(partialTick);
+		// A part that has just come goes on shutting there.
+		if (state.suit != null) for (SuitFlight one : station.getLevel().getEntitiesOfClass(SuitFlight.class, new AABB(station.getBlockPos()).inflate(2), one -> station.getBlockPos().equals(one.dock()) && one.isInStation() && !one.isOver())) {
+			SuitPlates plates = StandingSuit.plates(one, partialTick);
+			if (plates != null) state.suit.setData(McuRenderData.PLATES, plates.with(state.suit.getData(McuRenderData.PLATES)));
+		}
 		if (station.getLevel() instanceof ClientLevel level) {
 			for (int side = 0; side < 2; side++) {
 				MovingBlockRenderState holder = state.holders[side];

@@ -5,6 +5,7 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
@@ -176,7 +177,8 @@ public final class ModularSuit {
 		ItemStack taken = SuitParts.take(left, part);
 		player.setItemSlot(slot(part), left);
 		float yaw = part.turned(player);
-		Vec3 from = part.place(player), push = part.out(player.yBodyRot, true).scale(1.3).add(0, 0.4, 0);
+		Vec3 from = part.place(player), push = part.from(player.yBodyRot).scale(1.3).add(0, 0.4, 0);
+		wait += PlateSequence.LEAVES; // it opens first
 		if (station != null) stations.sendBack(player.level(), player.getUUID(), suit, taken, part, from, yaw, push, station, wait);
 		else if (FlyingSuitPiece.launch(player.level(), player, taken, from, yaw, push, wait, false, null) == null) player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 	}

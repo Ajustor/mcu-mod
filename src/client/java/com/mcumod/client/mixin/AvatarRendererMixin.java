@@ -5,6 +5,7 @@ import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.client.render.UltronBody;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.astral.AstralState;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
@@ -25,13 +26,13 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import com.mcumod.client.anim.BodyAnim;
-import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
+import java.util.List;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -87,6 +88,10 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.NANO_BOOST, entity instanceof Player player ? BodyAnim.thrusters(player, partialTick) : 0f);
 		if (state.getData(McuRenderData.NANO_TOOL) != null) state.rightHandItemState.clear(); // the hand has become the weapon
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
+		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
+		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
+		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
+		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set
 		if (profile.ironMan()) {
 			state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
 			ResourcePool pool = entity.getAttachedOrElse(McuAttachments.RESOURCES, null);
@@ -154,7 +159,6 @@ public abstract class AvatarRendererMixin {
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
 		if (mcu$hasHisArms(player)) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
-		SuitArmorRenderer.renderHand(player.getItemBySlot(EquipmentSlot.CHEST), pose, collector, light, arm, arm == model.rightArm,
-				BodyAnim.clamp(player, SuitPiece.CHEST, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
+		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 }

@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.entity;
 
 import net.minecraft.server.level.ServerPlayer;
+import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.core.suit.SuitPiece;
 import net.minecraft.util.Mth;
@@ -9,6 +10,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitMotion.Plan;
@@ -49,18 +51,22 @@ public class FlyingSuitPiece extends SuitAloft {
 	/** It is about to dress them. */
 	private static final EntityDataAccessor<Boolean> EQUIP =
 			SynchedEntityData.defineId(FlyingSuitPiece.class, EntityDataSerializers.BOOLEAN);
-	/** How it comes into view: out of the pack of its owner, whom it then goes around, or out of a case. */
+	/** How it comes into view: out of the pack of its owner, whom it then goes around, or out of what opens. */
 	private static final EntityDataAccessor<Integer> SOURCE =
 			SynchedEntityData.defineId(FlyingSuitPiece.class, EntityDataSerializers.INT);
 	private static final int IN_SIGHT = 0, PACK = 1, CASE = 2;
-	/** Ticks it takes to grow out of there, or to shrink into it; that it opens in to let the body in; that it is still there once it is on. */
-	private static final int GROW = 6, OPEN = 8, LINGER = 6;
+	/** Ticks after which it has come out of there for sure; that it is still there once it is on. */
+	private static final int THROUGH = 14, LINGER = 6;
+	/** How far behind that opening its middle is at first, out of sight: more than half of any part. */
+	private static final double HIDDEN = 0.5;
+	/** Where the back of its owner is, behind the middle of them; how far aside it passes them to reach their other side. */
+	private static final double BACK = 0.2, AROUND = 1.25;
 
 	private UUID owner;
 	/** How its owner is turned, without a jump when they go round; since that plan. */
 	private float facing;
 	private Plan chased;
-	private boolean worn;
+	private boolean worn, isOut;
 	/** Its owner has it now: ticks it still has to be there for whoever looks, or 0 before that. */
 	private int left;
 
@@ -71,13 +77,14 @@ public class FlyingSuitPiece extends SuitAloft {
 	/**
 	 * Out of something that opens, or from wherever it was hidden.
 	 *
-	 * @param push  what it does first, and how far
+	 * @param from  the opening
+	 * @param push  what it does first, and how far: that is also the side the opening is on, or above if it only goes up
 	 * @param wait  ticks before it does
 	 * @param equip true to put the piece on, false to store it in the inventory
 	 * @return whether it is in the world, and has the piece
 	 */
 	public static boolean launch(ServerLevel level, Player owner, ItemStack stack, Vec3 from, Vec3 push, int wait, boolean equip) {
-		return launch(level, owner, stack, from, owner.yBodyRot, push, wait, equip, CASE, null) != null;
+		return launch(level, owner, stack, from.subtract(side(push).scale(hidden(stack))), owner.yBodyRot, push, wait, equip, CASE, null) != null;
 	}
 
 	/** From a suit that stands there, or a body: it stays in its place until it leaves. @param dock the station it was in, or null. @return null if the world would not have it */
@@ -87,7 +94,8 @@ public class FlyingSuitPiece extends SuitAloft {
 
 	/** Out of their own inventory, round them and onto them. */
 	public static boolean unpack(ServerLevel level, Player owner, ItemStack stack, Vec3 push, int wait) {
-		return launch(level, owner, stack, pack(owner.yBodyRot, owner.getBbHeight()), owner.yBodyRot, push, wait, true, PACK, null) != null;
+		Vec3 back = Vec3.directionFromRotation(0f, owner.yBodyRot).scale(-1.2);
+		return launch(level, owner, stack, pack(owner.yBodyRot, owner.getBbHeight()), owner.yBodyRot, push.add(back), wait, true, PACK, null) != null;
 	}
 
 	private static FlyingSuitPiece launch(ServerLevel level, Player owner, ItemStack stack, Vec3 from, float yaw, Vec3 push, int wait, boolean equip, int source, BlockPos dock) {
@@ -161,18 +169,49 @@ public class FlyingSuitPiece extends SuitAloft {
 
 	// ------------------------------------------------------------------------------------------------ the way
 
+	/** In there, out of sight. */
 	private static Vec3 pack(float yaw, float tall) {
-		return Vec3.directionFromRotation(0f, yaw).scale(-0.25).add(0, tall * 0.62, 0);
+		return Vec3.directionFromRotation(0f, yaw).scale(HIDDEN - BACK).add(0, tall * 0.62, 0);
+	}
+
+	private static Vec3 side(Vec3 push) {
+		return push.horizontalDistance() < 0.1 ? new Vec3(0, 1, 0) : new Vec3(push.x, 0, push.z).normalize();
+	}
+
+	private static double hidden(ItemStack stack) {
+		double big = Hulkbuster.size(stack, null);
+		return HIDDEN * (big > 1 ? 1.6 * big : 1); // its arms are wide as well
+	}
+
+	/** Where it goes through on its way out of something, or into it: only what is on that side is to be seen. @param towards that side, one long */
+	public record Opening(Vec3 at, Vec3 towards) {
+	}
+
+	/** For whoever looks; null when all of it is in the open. */
+	public Opening opening(float partial) {
+		Plan plan = plan();
+		Player target = target();
+		if (!equips() && nearness(partial) > 0.8f && target != null) {
+			Vec3 back = Vec3.directionFromRotation(0f, Mth.rotLerp(partial, target.yBodyRotO, target.yBodyRot)).scale(-1), at = target.getPosition(partial).add(back.scale(BACK));
+			if (look(partial).at().subtract(at).multiply(1, 0, 1).cross(back).length() < HIDDEN) return new Opening(at, back);
+		}
+		int source = entityData.get(SOURCE);
+		if (source == IN_SIGHT || isOut || source == PACK && target == null) return null;
+		Vec3 towards = source == CASE ? side(plan.push()) : Vec3.directionFromRotation(0f, plan.yaw()).scale(-1);
+		Vec3 at = source == CASE ? plan.from().add(towards.scale(hidden(entityData.get(STACK)))) : target.getPosition(partial).add(towards.scale(BACK));
+		isOut = going(partial) > plan.rest() + THROUGH || look(partial).at().subtract(at).dot(towards) > hidden(entityData.get(STACK));
+		return isOut ? null : new Opening(at, towards);
 	}
 
 	private Vec3 goal(Player target, float partial) {
 		Vec3 feet = target.getPosition(partial);
 		float yaw = Mth.rotLerp(partial, target.yBodyRotO, target.yBodyRot);
-		return equips() ? part().place(feet, yaw, target.getBbHeight(), target.getScale()) : feet.add(pack(yaw, target.getBbHeight()));
+		float size = Hulkbuster.size(entityData.get(STACK), target);
+		return equips() ? part().place(feet, yaw, target.getBbHeight() * size, target.getScale() * size) : feet.add(pack(yaw, target.getBbHeight()));
 	}
 
 	private Vec3 out(float yaw) {
-		return equips() ? part().out(yaw, true) : Vec3.directionFromRotation(0f, yaw).scale(-1);
+		return equips() ? part().from(yaw) : Vec3.directionFromRotation(0f, yaw).scale(-1);
 	}
 
 	/** Null when they are not in sight. */
@@ -190,7 +229,25 @@ public class FlyingSuitPiece extends SuitAloft {
 			facing = plan.turned();
 		}
 		facing += Mth.wrapDegrees(Mth.rotLerp(partial, target.yBodyRotO, target.yBodyRot) - facing);
-		return plan.at(t, entityData.get(SOURCE) == PACK ? target.getPosition(partial).add(plan.from()) : plan.from(), goal(target, partial), facing, out(facing));
+		Vec3 start = entityData.get(SOURCE) == PACK ? target.getPosition(partial).add(plan.from()) : plan.from(), goal = goal(target, partial), side = out(facing);
+		Frame now = plan.at(t, start, goal, facing, side);
+		// It does not go through them to reach the side it is put on from: round them, by the side it comes from or its own.
+		// Between a body and its own pack the way is short: it is the side it leaves by that matters.
+		Vec3 way = start.subtract(goal).multiply(1, 0, 1);
+		boolean near = way.length() < 0.8;
+		if (near) way = plan.push().multiply(1, 0, 1);
+		double across = side.y > 0 ? 0 : -way.normalize().dot(side);
+		if (across <= 0) return now;
+		float done = SuitMotion.ease(t - plan.rest(), 0, plan.ticks() - SuitMotion.LOCK);
+		double beside = entityData.get(SOURCE) == PACK ? 0 : plan.from().subtract(plan.to()).dot(right(plan.turned()));
+		Vec3 aside = right(facing).scale(Math.abs(beside) > 0.4 ? Math.signum(beside) : part().isLeft() ? -1 : 1);
+		if (entityData.get(SOURCE) == PACK) now = moved(now, way.normalize().scale(0.8 * SuitMotion.ease(done, 0, 0.2f) * (1 - SuitMotion.ease(done, 0.3f, 0.6f))), 0); // all of it out of there first
+		return moved(now, aside.scale(AROUND * Math.min(1, 2 * across) * SuitMotion.ease(done, 0.05f, near ? 0.4f : 0.5f) * (1 - SuitMotion.ease(done, near ? 0.6f : 0.8f, near ? 0.85f : 1))), 0);
+	}
+
+	private static Vec3 right(float yaw) {
+		Vec3 ahead = Vec3.directionFromRotation(0f, yaw);
+		return new Vec3(-ahead.z, 0, ahead.x);
 	}
 
 	/** Its owner has that part on, or had it already: it is the one to be drawn. */
@@ -199,11 +256,15 @@ public class FlyingSuitPiece extends SuitAloft {
 		return worn;
 	}
 
-	/** Out of a pack and into one, it is not seen at its full size. */
-	public float size(float partial) {
-		float t = going(partial);
-		float size = entityData.get(SOURCE) == IN_SIGHT ? 1 : SuitMotion.ease(t, plan().rest(), plan().rest() + GROW);
-		return equips() ? size : size * (1 - SuitMotion.ease(t, plan().end() - GROW, plan().end()));
+	/** Whoever it comes off still has it on, as their slot may be told of a moment later: that is the one to be drawn. */
+	public boolean isStillOn() {
+		Player from = equips() || going(0) >= 4 ? null : body(0f);
+		return from != null && from.getItemBySlot(slot()).is(getItem().getItem()) && SuitParts.of(from.getItemBySlot(slot())).containsAll(parts());
+	}
+
+	/** Ticks since it is in its place on whoever it dresses: less than none on its way there, and it waits for them to have it on. That is the time of a PlateSequence. */
+	public float since(float partial) {
+		return equips() ? Math.min(0, going(partial) - plan().end()) : -plan().end();
 	}
 
 	/** How much of the way is behind it, 0 to 1. */
@@ -211,14 +272,20 @@ public class FlyingSuitPiece extends SuitAloft {
 		return SuitMotion.ease(going(partial), plan().rest(), plan().end() - SuitMotion.LOCK);
 	}
 
-	/** How far it has opened to let the body in, 0 to 1. */
-	public float open(float partial) {
-		return equips() ? SuitMotion.ease(going(partial), plan().end() - OPEN, plan().end()) : 0;
-	}
-
 	@Override
 	protected boolean isLeavingDock() {
 		return true;
+	}
+
+	@Override
+	protected boolean isBraking() {
+		return equips() && (since(0f) > PlateSequence.OPEN - PlateSequence.COMES || target() != null && distanceToSqr(target().getEyePosition()) < 9);
+	}
+
+	/** In the open, even if the rest of it is not. */
+	@Override
+	public Vec3 getLightProbePosition(float partial) {
+		return opening(partial) instanceof Opening opening ? opening.at.add(opening.towards.scale(0.3)) : super.getLightProbePosition(partial);
 	}
 
 	/** It was one of those pictures until now: goes on from where that was seen. */
@@ -243,7 +310,7 @@ public class FlyingSuitPiece extends SuitAloft {
 	public void tick() {
 		super.tick();
 		if (level().isClientSide()) {
-			if (!isWorn() && size(0f) > 0.05f) watch();
+			if (!isWorn()) watch();
 			return;
 		}
 		if (left > 0) {

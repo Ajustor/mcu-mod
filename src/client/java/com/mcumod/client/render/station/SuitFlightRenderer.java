@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 /** A suit on its way up or down, or one part of it, at the very instant of the frame. */
@@ -34,7 +36,7 @@ public class SuitFlightRenderer extends EntityRenderer<SuitFlight, SuitFlightRen
 		Frame frame;
 		/** Null for a whole suit. */
 		SuitPart part;
-		float flicker;
+		float flicker, tall;
 	}
 
 	@Override
@@ -61,7 +63,12 @@ public class SuitFlightRenderer extends EntityRenderer<SuitFlight, SuitFlightRen
 		state.flicker = 0.9f + 0.2f * (float) Math.sin(state.ageInTicks * 2.3f);
 		state.suit = StandingSuit.of(flight::piece, frame.yaw(), state.lightCoords);
 		state.suit.xRot = flight.down(partialTick);
-		if (state.part != null) return;
+		if (state.part != null) {
+			Player body = flight.body(partialTick);
+			state.tall = body == null ? (float) SuitSentry.TALL : Mth.lerp(frame.air(), StandingSuit.on(state.suit, body, state.part, frame, partialTick), (float) SuitSentry.TALL);
+			state.suit.setData(McuRenderData.PLATES, StandingSuit.plates(flight, partialTick));
+			return;
+		}
 		state.suit.ageInTicks = flight.breath(partialTick);
 		state.suit.walkAnimationPos = flight.stride();
 		state.suit.walkAnimationSpeed = flight.stepping(partialTick);
@@ -79,7 +86,7 @@ public class SuitFlightRenderer extends EntityRenderer<SuitFlight, SuitFlightRen
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		if (state.suit == null) return;
 		if (state.part != null) {
-			StandingSuit.submitPart(state.suit, state.part, state.frame, (float) SuitSentry.TALL, 1, 0, entities, pose, collector, camera);
+			StandingSuit.submitPart(state.suit, state.part, state.frame, state.tall, 1, null, entities, pose, collector, camera);
 		} else {
 			StandingSuit.submit(state.suit, entities, pose, collector, camera);
 			jets.submit(state.suit, state.frame, state.flicker, pose, collector);

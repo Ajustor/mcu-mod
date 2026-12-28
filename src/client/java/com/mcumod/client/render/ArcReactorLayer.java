@@ -3,6 +3,7 @@ package com.mcumod.client.render;
 import com.mcumod.McuMod;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
@@ -92,19 +93,34 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		SuitDefinition suit = chest.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
 		boolean huge = suit == Phase2Suits.HULKBUSTER;
 		float z = huge ? Z_HULKBUSTER : chest.isEmpty() ? Z_BARE : Z_ARMORED;
+		// While the doors of a breastplate are open, that of the chest shows; its own light comes on last.
+		SuitPlates plates = state.getData(McuRenderData.PLATES);
+		float lit = 1f;
+		if (plates != null && suit != null && suit.equipMode().isPlated()) for (SuitPart part : SuitParts.of(chest)) lit = Math.min(lit, plates.lamps()[part.ordinal()]);
 
 		poseStack.pushPose();
 		getParentModel().body.translateAndRotate(poseStack);
+		if (lit < 1f) {
+			plugged(poseStack, collector, packedLight, state, ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)], Z_BARE, argb);
+			argb = Math.round((argb >>> 24) * lit) << 24 | argb & 0xFFFFFF;
+		}
+		if (huge) {
+			poseStack.popPose();
+			poseStack.pushPose();
+			SuitArmorRenderer.grow(poseStack, chest, state);
+			getParentModel().body.translateAndRotate(poseStack);
+		}
+		int light = argb;
 		// The suits of Stark have a housing of their own shape, but for the Mark 50: the reactor is what it comes out of.
 		if (suit != null && suit.isPowered() && suit != Phase3Suits.MARK_50) {
 			boolean triangle = suit == Phase1Suits.MARK_VI, hexagon = suit == Phase3Suits.MARK_45, pentagon = suit == Phase3Suits.MARK_85;
 			float half = huge ? HALF * 1.6f : triangle ? HALF * 1.45f : hexagon ? HALF * 1.25f : pentagon ? HALF * 1.4f : HALF;
 			collector.submitCustomGeometry(poseStack, triangle ? TRIANGLE : hexagon ? HEXAGON : pentagon ? PENTAGON : RENDER_TYPE, (pose, vc) ->
-					GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, argb, LightCoordsUtil.FULL_BRIGHT));
+					GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, light, LightCoordsUtil.FULL_BRIGHT));
 		} else {
 			ArcReactor reactor = suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH
 					: ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
-			plugged(poseStack, collector, packedLight, state, reactor, z, argb);
+			plugged(poseStack, collector, packedLight, state, reactor, z, light);
 		}
 		poseStack.popPose();
 	}
