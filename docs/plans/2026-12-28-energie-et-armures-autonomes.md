@@ -117,7 +117,7 @@ Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (
 4. Charge, station, stations retenues, appel à distance (après 1).
 5. Mark VII à X autonomes, vol, dépense (après 9).
 6. Ordres et protégés (après 5).
-7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
+7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin). À ce moment, **tous les GIF sont refaits sur la version finale fusionnée** et montrés ensemble à l'auteur, sur une seule page (demandé le 28 décembre 2026).
 8. Arbre d'Iron Man, Artilleur et Protocole Légion (après 6 ; la 1.10.1 est fusionnée) : d'abord le point de conception ci-dessous, validé par l'auteur, puis le code.
 9. Pièces qui s'ouvrent pour s'enfiler, sans grossissement (après 4, avant 5 et 6, qui s'en servent).
 10. Valise de la Mark V : animation propre, comme dans le film (après 9). GIF en vue extérieure et à la première personne.
