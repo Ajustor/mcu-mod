@@ -96,7 +96,8 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - **Ce que tout le monde a, ce que donne la Légion** : les ordres à JARVIS (attaquer, protéger, rentrer) valent pour une armure à la fois et ne demandent aucune branche. La Légion apporte le nombre, l'escorte et la solidité.
 - **Combien d'armures** : le document s'arrête à deux. Voir si l'Iron Legion en mérite davantage, selon la batterie et le nombre de stations.
 - **Batterie** : dire si une compétence la ménage (vol, combat, garde), et laquelle elle remplace.
-- **Le tronc** : 18 points, plus 12 pour une branche, font exactement 30. Toute compétence ajoutée en remplace une autre. Le revoir en entier : appel d'armure, marteau-piqueur, efficacité.
+- **Le tronc** : 18 points, plus 12 pour une branche, font 30. À revoir en entier : appel d'armure, marteau-piqueur, efficacité.
+- **Des niveaux en plus si l'arbre le demande** (décidé par l'auteur le 28 décembre 2026) : le niveau maximal peut monter, voie par voie, seulement là où c'est nécessaire. Dans le code, `HeroProgress.MAX_LEVEL` devient un maximum par voie, 30 par défaut (cinq usages, tous dans `HeroProgress`). La courbe ne change pas : 17 400 points d'expérience au niveau 30, 23 800 au 35, 31 200 au 40. `Mastery` et la forme astrale restent bornées au niveau 20. Règle gardée : au maximum, un tronc et une branche se finissent, jamais les deux branches ; le test et la scène `branches` vérifient alors le maximum de chaque voie.
 - **Sauvegardes** : ne pas changer les identifiants des compétences déjà achetées ; rendre les points de celles qui disparaissent.
 
 ## Vérifier
