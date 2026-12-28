@@ -25,6 +25,7 @@ d33fd9e48cb7c40a837742053201d689bc248a54 data/mcu/advancement/recipes/combat/bla
 e75c9563be16b9339d7885aa072ff669a468926b data/mcu/advancement/recipes/combat/captain_america_chestplate.json
 30e3879d7e0e058440edf5df9855de47e021d1c8 data/mcu/advancement/recipes/combat/captain_america_helmet.json
 78477accb988041f182188c502d45ae93481695e data/mcu/advancement/recipes/combat/captain_america_leggings.json
+f9587fec2849b1dc5e473e35e0b00fd0de4cc78b data/mcu/advancement/recipes/combat/icer.json
 3059ae4bd200117499037d18d008d9e97d7be1b5 data/mcu/advancement/recipes/combat/iron_spider_boots.json
 fb6f6092e02ba49d04998de4757984c924d277fa data/mcu/advancement/recipes/combat/iron_spider_chestplate.json
 3ddc1e856761ea444bcae893a12bf7e0646edb9e data/mcu/advancement/recipes/combat/iron_spider_helmet.json
@@ -219,6 +220,7 @@ be40f612101c0661bf3dedc1eae3170c5e457bab data/mcu/recipe/fury_pager.json
 563d79b83b663c4fdec21c6b45d58e26cc303464 data/mcu/recipe/gold_titanium_ingot.json
 fce9739145a38b2f224e6d2345b85fc1909ecd90 data/mcu/recipe/grapple_gun.json
 35f4c6aefb6af8253e71f1b8334fcade39e0f1b4 data/mcu/recipe/heart_shaped_elixir.json
+53c5a233b5456c8534b35a14f25301a80fb4ae9a data/mcu/recipe/icer.json
 edcbad24d7a69bf0854a83e68a41de57dfca23f4 data/mcu/recipe/iron_spider_boots.json
 9b2851417d44e63e177d86e7512b1daff05a27b7 data/mcu/recipe/iron_spider_chestplate.json
 3a1ab3e65ad59940b94603694b5138d9c2805118 data/mcu/recipe/iron_spider_helmet.json
