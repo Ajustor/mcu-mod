@@ -65,7 +65,7 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 - **Armure entière** : genoux fléchis puis poussée au départ ; corps penché dans le sens du vol ; freinage buste en arrière, bras ouverts, flammes aux paumes et aux semelles ; réception genoux pliés, poussière, puis elle se redresse.
 - **Morceaux** : départs décalés, trajectoire courbe, chacun s'oriente vers sa place, ralentit, puis s'enclenche avec un déclic et une étincelle, sur un joueur, une autre personne ou une station.
 - **En mode autonome** : vol stationnaire vivant, virages inclinés, bras tendu vers la cible pour tirer, visée de la tête, ouverture et fermeture sur la personne protégée, éjection, retour. À batterie vide, elle descend et s'éteint, elle ne se fige pas.
-- **Partout** : mouvements interpolés entre deux tics, départs et arrêts adoucis, aucun saut quand une entité en remplace une autre. Chaque mouvement se juge sur une bande d'images successives, montrée à l'auteur.
+- **Partout** : mouvements interpolés entre deux tics, départs et arrêts adoucis, aucun saut quand une entité en remplace une autre. Chaque mouvement est montré à l'auteur en GIF, à vitesse réelle, une image par tic (`MCU_GIF=1`).
 
 ## 6. Ordres
 | Ordre | Exemple | Effet |
