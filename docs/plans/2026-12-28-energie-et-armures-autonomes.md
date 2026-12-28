@@ -108,7 +108,7 @@ Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`
 ## Avec les autres versions
 Ce travail est la **1.10.2**, posé sur la 1.10.0. La 1.10.1 (Thor, arts mystiques) avance à part : `src/main/generated` se régénère après la fusion au lieu de se corriger à la main.
 
-Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (Artilleur et Protocole Légion, [plan](2026-12-28-devenir-un-heros.md)) sortent de la 1.10.1 et se font **ici, une fois la 1.10.1 terminée**. Le Protocole Légion se pose sur `SuitSentry`, la batterie et les stations de ce plan : armures en garde qui suivent, renforts, deux armures à la fois. Le numéro de version des branches de Black Panther, Spider-Man et Ant-Man, prévues en 1.10.2, est à revoir.
+Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (Artilleur et Protocole Légion, [plan](2026-12-28-devenir-un-heros.md)) sortent de la 1.10.1 et se font **ici, une fois la 1.10.1 terminée**. Le Protocole Légion se pose sur `SuitSentry`, la batterie et les stations de ce plan : armures en garde qui suivent, renforts, deux armures à la fois. Le numéro de version des branches de Black Panther, Spider-Man et Ant-Man, prévues en 1.10.2, est à revoir : la 1.10.3 est prise par le réacteur dans l'armure, donc 1.10.4 au plus tôt.
 
 ## Tâches
 1. Bibliothèque, `StarkPower`, câbles, générateur (modèle provisoire). Tests : réseau, boucle, limite.
@@ -151,7 +151,7 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - Valeurs à régler en jeu.
 
 ## Plus tard : un réacteur dans l'armure (demandé par l'auteur le 28 décembre 2026, « à terme »)
-Pas dans la 1.10.2 : **version suivante** (décidé par l'auteur le 28 décembre 2026). Pistes à valider avec l'auteur avant de coder :
+**Version 1.10.3**, à enchaîner dès que la 1.10.2 est publiée (décidé par l'auteur le 28 décembre 2026). Pistes à valider avec l'auteur avant de coder :
 - Le **plastron** (côté torse, comme la batterie) reçoit un réacteur Arc, que l'on pose et reprend ; il le garde partout, visible sur la poitrine à la couleur du réacteur. Sans lui, tout marche comme aujourd'hui.
 - Il **recharge la batterie en permanence**, même loin d'une station. Ordre de grandeur, à comparer aux dépenses (garde 1, combat 10, vol 20 FE/tic) : palladium 2, perfectionné 5, nouvel élément 12, nanotech 25. Le premier tient la garde, le troisième le combat, le dernier le vol. Le palladium en consomme, comme dans le générateur.
 - **Le meilleur des deux compte** (décidé par l'auteur le 28 décembre 2026, à la place d'un remplacement total) : armure portée, on prend le meilleur réacteur entre celui du joueur et celui de l'armure, pour la batterie, les armes et le vol. Ils ne s'ajoutent jamais. Un réacteur est meilleur en tout que ceux d'avant (énergie, puissance, chaleur) ; les cellules ajoutées à celui du joueur (`ArcReactor.worth`) comptent dans la comparaison.
