@@ -75,6 +75,9 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	// Optional single scene (shield, mark3...); read through a provider so the configuration cache notices changes.
 	environment "MCU_SHOWCASE", providers.environmentVariable("MCU_SHOWCASE").getOrElse("")
 	environment "MCU_PART", providers.environmentVariable("MCU_PART").getOrElse("")
+	// MCU_GIF=1 draws the films of a scene, MCU_FILM only those: see Film.
+	environment "MCU_GIF", providers.environmentVariable("MCU_GIF").getOrElse("")
+	environment "MCU_FILM", providers.environmentVariable("MCU_FILM").getOrElse("")
 	// A folder with the listening models (fr/..., en/...), for what the jarvis scene checks with them.
 	environment "MCU_VOICE_MODELS", providers.environmentVariable("MCU_VOICE_MODELS").getOrElse("")
 	// MCU_GRAPHICS=vulkan (or opengl) forces the graphics backend.
