@@ -34,7 +34,8 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | **prochaine étape** (1.10), rien de codé |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | **prochaine étape** (1.10), plan à valider, rien de codé |
+| War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
 
