@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityRegistry;
@@ -19,7 +20,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
@@ -107,7 +107,7 @@ public final class SoldierTactics {
 		Vec3 spark = player.getEyePosition().add(player.getLookAngle().scale(0.9));
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, spark.x, spark.y - 0.2, spark.z, 30, 0.2, 0.3, 0.2, 0.5);
 		level.sendParticles(ParticleTypes.CRIT, spark.x, spark.y - 0.2, spark.z, 14, 0.2, 0.3, 0.2, 0.4);
-		level.playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 1.2f, 1.6f);
+		level.playSound(null, player.blockPosition(), McuSounds.PERFECT_PARRY, SoundSource.PLAYERS, 1.2f, 1f);
 		return true;
 	}
 

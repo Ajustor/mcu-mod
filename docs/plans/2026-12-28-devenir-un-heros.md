@@ -1,6 +1,6 @@
 # 1.10 : devenir un héros
 
-Plan écrit le 28 décembre 2026, après un tour d'horizon de la 1.9.0. **Validé par l'auteur le jour même**, propositions de la fin comprises. Fait : l'expérience, le système de branches, Hulk, Captain America, l'agent, le plafond des boss. Reste pour la 1.10.0 : les sons, fabriqués, à écouter puis à brancher.
+Plan écrit le 28 décembre 2026, après un tour d'horizon de la 1.9.0. **Validé par l'auteur le jour même**, propositions de la fin comprises. Fait : l'expérience, le système de branches, Hulk, Captain America, l'agent, le plafond des boss. Les sons, écoutés par l'auteur, sont branchés : la 1.10.0 est complète.
 
 ## Pourquoi
 - Le niveau 20 demande 7 600 points d'expérience. Les missions seules y mènent pendant l'acte 3, avant la Sokovie ; les actes 4 et 5 n'apportent plus rien.

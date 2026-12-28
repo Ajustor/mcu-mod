@@ -1,8 +1,9 @@
 """The sounds of the heroes, made here from sines and noise: nothing is taken from a film.
 
 Usage: python tools/gen_sounds.py [name...]   -> build/sounds/<name>[_n].ogg, mono, and build/sounds/all.mp3 to listen to them in order
-`install` as first word: into the resources instead.
+`install` as first word: into the resources instead, with sounds.json.
 """
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -320,6 +321,10 @@ def main():
             tape += [x, np.zeros(int(0.35 * RATE))]
             print(f"{name} {v + 1}/{variants}: {len(x) / RATE:.2f} s, peak {np.abs(x).max():.2f}")
         tape.append(np.zeros(int(0.8 * RATE)))
+    if out == INSTALLED:
+        table = {name: {"subtitle": f"subtitles.mcu.{name}", "sounds": [f"mcu:{name}{f'_{v + 1}' if variants > 1 else ''}" for v in range(variants)]}
+                 for name, (_, variants, _) in SOUNDS.items()}
+        (INSTALLED.parent / "sounds.json").write_text(json.dumps(table, indent=2) + "\n", encoding="utf-8")
     if out == LISTEN and not asked:
         save(out / "all.mp3", np.concatenate(tape), "-b:a", "160k")
 

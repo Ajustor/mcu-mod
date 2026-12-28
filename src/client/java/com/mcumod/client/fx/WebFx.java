@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.WebLine;
@@ -33,20 +34,21 @@ public final class WebFx {
 		CastFxHandler.add(SpiderAbilities.SHOT, (level, p) -> {
 			Vec3 end = shoot(level, p, SpiderAbilities.SHOT_RANGE);
 			splat(level, end);
-			CastFxHandler.sound(level, p, SoundEvents.FISHING_BOBBER_THROW, 0.8f, 1.7f);
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 1f);
 			CastFxHandler.sound(level, p, SoundEvents.COBWEB_PLACE, 0.9f, 1.4f);
 		});
 		CastFxHandler.add(SpiderAbilities.PULL, (level, p) -> {
 			splat(level, shoot(level, p, SpiderAbilities.PULL_RANGE));
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 1f);
 			CastFxHandler.sound(level, p, SoundEvents.FISHING_BOBBER_RETRIEVE, 0.9f, 0.8f);
 		});
 		CastFxHandler.add(SpiderAbilities.SWING, (level, p) -> {
-			CastFxHandler.sound(level, p, SoundEvents.FISHING_BOBBER_THROW, 0.8f, 1.4f);
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 0.9f);
 			CastFxHandler.sound(level, p, SoundEvents.LEAD_TIED, 0.8f, 1.3f);
 		});
 		CastFxHandler.add(SpiderAbilities.SENSE, (level, p) -> {
 			InfraredScan.start(p);
-			CastFxHandler.sound(level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.6f);
+			CastFxHandler.sound(level, p, McuSounds.SPIDER_SENSE, 1f, 1f);
 		});
 		HudElementRegistry.addLast(McuMod.id("spider_sense"), WebFx::hud);
 	}

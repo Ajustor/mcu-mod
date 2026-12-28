@@ -1,5 +1,6 @@
 package com.mcumod.core.entity;
 
+import net.minecraft.sounds.SoundEvent;
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
 import com.mcumod.core.combat.Combat;
 import java.util.HashSet;
@@ -93,6 +94,10 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	protected abstract void onStrike(ServerLevel level, LivingEntity target);
 
 	protected abstract void impactSound(boolean onEntity);
+
+	protected SoundEvent catchSound() {
+		return SoundEvents.TRIDENT_RETURN;
+	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -236,7 +241,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 			} else if (!player.getInventory().add(stack)) {
 				player.spawnAtLocation((ServerLevel) level(), stack);
 			}
-			player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0f, 1.2f);
+			player.level().playSound(null, player.blockPosition(), catchSound(), SoundSource.PLAYERS, 1.0f, catchSound() == SoundEvents.TRIDENT_RETURN ? 1.2f : 1f);
 		} else if (level() instanceof ServerLevel server) {
 			spawnAtLocation(server, stack);
 		}

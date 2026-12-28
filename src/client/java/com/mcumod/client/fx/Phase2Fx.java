@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.client.light.DynamicLights;
@@ -196,7 +197,7 @@ public final class Phase2Fx {
 		});
 
 		ChannelFx.add(MysticAbilities.MANDALA, (level, p, tick) -> {
-			if (tick == 1) CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.6f, 1.6f);
+			if (tick == 1) CastFxHandler.sound(level, p, McuSounds.MANDALA, 1f, 1f);
 		});
 		// The hand draws the circle: sparks fly off tangentially.
 		ChannelFx.add(MysticAbilities.PORTAL, (level, p, tick) -> circle(level, p, tick, false));

@@ -190,6 +190,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
+			if ("sounds".equals(System.getenv("MCU_SHOWCASE"))) {
+				new SoundScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("portraits".equals(System.getenv("MCU_SHOWCASE"))) {
 				new PortraitScenes(ctx, sp, ground).play();
 				return;

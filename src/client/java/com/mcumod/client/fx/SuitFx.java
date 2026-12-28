@@ -1,16 +1,19 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +57,10 @@ public final class SuitFx {
 			DynamicLights.flash(p.position().add(0, 1, 0), 13, 24);
 			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1f, 1.2f);
 		});
-		CastFxHandler.add(SuitWeapons.OPEN_HELMET, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.IRON_TRAPDOOR_OPEN, 0.7f, 1.7f));
+		CastFxHandler.add(SuitWeapons.OPEN_HELMET, (level, p) -> {
+			if (p.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem helmet && helmet.suit().isPowered()) CastFxHandler.sound(level, p, McuSounds.HELMET, 1f, 1f);
+			else CastFxHandler.sound(level, p, SoundEvents.IRON_TRAPDOOR_OPEN, 0.7f, 1.7f); // no motor in a costume
+		});
 		CastFxHandler.add(SuitWeapons.WRIST_LASERS, (level, p) -> lasers(level, p, 13, 0.1f, 12));
 		CastFxHandler.add(SuitWeapons.HAND_LASERS, (level, p) -> lasers(level, p, 7, 0.06f, 8));
 		CastFxHandler.add(SuitWeapons.SIDE_THRUSTERS, (level, p) -> {
@@ -71,7 +77,7 @@ public final class SuitFx {
 			}
 			CastFxHandler.ring(level, p, ParticleTypes.ELECTRIC_SPARK, 40, 0.7);
 			DynamicLights.flash(middle, 15, 7);
-			CastFxHandler.sound(level, p, SoundEvents.BREEZE_SHOOT, 1.1f, 1.1f);
+			CastFxHandler.sound(level, p, McuSounds.REPULSOR, 1.1f, 0.85f);
 		});
 		CastFxHandler.add(Phase2SuitWeapons.INFRARED, (level, p) -> {
 			InfraredScan.start(p);

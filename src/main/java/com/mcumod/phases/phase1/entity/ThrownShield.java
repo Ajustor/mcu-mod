@@ -1,9 +1,9 @@
 package com.mcumod.phases.phase1.entity;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.entity.ReturningWeapon;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -37,6 +37,6 @@ public class ThrownShield extends ReturningWeapon {
 
 	@Override
 	protected void impactSound(boolean onEntity) {
-		playSound(SoundEvents.SHIELD_BLOCK.value(), onEntity ? 1.0f : 0.8f, onEntity ? 0.7f : 1.3f);
+		playSound(McuSounds.SHIELD_BOUNCE, onEntity ? 1.2f : 1f, onEntity ? 0.9f : 1.1f);
 	}
 }

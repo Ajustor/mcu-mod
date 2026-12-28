@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.suit.SuitPart;
@@ -76,7 +77,7 @@ public final class NanoFx {
 			}
 			DynamicLights.flash(p.getEyePosition(), 12, 18);
 			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.7f, 2f);
-			CastFxHandler.sound(level, p, SoundEvents.BREEZE_SHOOT, 0.9f, 1.4f);
+			CastFxHandler.sound(level, p, McuSounds.REPULSOR, 0.9f, 1.1f);
 		});
 		CastFxHandler.add(NanoSuit.BOOST, (level, p) -> {
 			Vec3 back = p.getLookAngle().scale(-0.5), at = p.position().add(0, p.getBbHeight() * 0.6, 0).add(back);

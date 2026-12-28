@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.entity;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.entity.ReturningWeapon;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -7,6 +8,7 @@ import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -59,6 +61,11 @@ public class ThrownMjolnir extends ReturningWeapon {
 	@Override
 	protected void onStrike(ServerLevel level, LivingEntity target) {
 		if (getOwner() instanceof ServerPlayer owner) ThorAbilities.chain(owner, level, might(), target, might().arc(), e -> false);
+	}
+
+	@Override
+	protected SoundEvent catchSound() {
+		return McuSounds.HAMMER_CATCH;
 	}
 
 	@Override
