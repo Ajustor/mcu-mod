@@ -3,6 +3,7 @@ package com.mcumod.phases.phase1.ability;
 import com.mcumod.McuMod;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.ability.AgentTactics;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,7 @@ public final class HeroStats {
 		set(player, Attributes.KNOCKBACK_RESISTANCE, ASGARD, might > 0, 0.25 * might, Operation.ADD_VALUE);
 
 		ThorTactics.update(player);
+		AgentTactics.update(player);
 		size(player);
 		set(player, Attributes.MAX_HEALTH, HULK, hulk, 30, Operation.ADD_VALUE);
 		set(player, Attributes.ARMOR, HULK, hulk, 14, Operation.ADD_VALUE);

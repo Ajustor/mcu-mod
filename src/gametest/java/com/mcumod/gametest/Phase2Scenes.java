@@ -1044,6 +1044,9 @@ final class Phase2Scenes extends HeroScenes {
 		suits();
 		agent();
 		stones();
+		// One of each in a world, and these two were just held.
+		command("mcu stones release power");
+		command("mcu stones release reality");
 		ruin("sanctum", 220, Phase2Items.SLING_RING);
 		ruin("morag_vault", 260, Phase2Items.POWER_ORB);
 		ruin("dark_monolith", 300, Phase2Items.REALITY_STONE);

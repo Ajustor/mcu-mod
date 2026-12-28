@@ -93,10 +93,9 @@ public final class AgentTactics {
 		});
 	}
 
-	/** Batched. */
+	/** Batched, with the other changes to the body: the bar keeps its proportion. */
 	public static void update(ServerPlayer player) {
 		HeroStats.set(player, Attributes.MAX_HEALTH, FRAIL, HeroPowers.rank(player, BLACK_WIDOW) > 0, -4, Operation.ADD_VALUE);
-		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
 	}
 
 	// ------------------------------------------------------------------------------------------------ the mark

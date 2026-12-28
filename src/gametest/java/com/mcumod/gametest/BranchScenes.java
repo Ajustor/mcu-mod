@@ -431,6 +431,14 @@ class BranchScenes extends HeroScenes {
 		tap(InputConstants.KEY_J, 3);
 		check("a boss lives through it (" + zombies() + ")", zombies() > 50 && zombies() < 100);
 
+		// Her points given back, with a full bar
+		server(p -> {
+			p.setHealth(p.getMaxHealth());
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("agent"));
+		});
+		ctx.waitTicks(10);
+		check("the two hearts come back full", test(p -> p.getMaxHealth() == 20 && p.getHealth() == 20));
+
 		// The other way
 		become("agent", AgentTactics.TACTICIAN);
 		give(Phase2Items.ICER);

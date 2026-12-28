@@ -1,6 +1,5 @@
 package com.mcumod.phases.phase2;
 
-import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.ResourcePool;
@@ -116,7 +115,6 @@ public final class Phase2Module implements PhaseModule {
 			player.setAttached(McuAttachments.REMOTE_SUIT, false);
 		}
 		AgentAbilities.update(player, Phase1SuitRules.PERIOD);
-		AgentTactics.update(player);
 		StoneAbilities.update(player, Phase1SuitRules.PERIOD);
 		GauntletAbilities.update(player);
 		SynthMind.update(player);

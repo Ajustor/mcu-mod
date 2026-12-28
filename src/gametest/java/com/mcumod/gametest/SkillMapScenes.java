@@ -99,12 +99,12 @@ class SkillMapScenes extends HeroScenes {
 		click(s -> s.centre("eldritch_bolt"), InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
-	/** The mystic tree is higher than the smallest frame. */
+	/** The mystic tree is higher than the smallest frame, and wider since the skills of the book. */
 	private void shipped() {
 		small();
 		open("mystic");
 		SkillNode bolt = SkillTree.get("eldritch_bolt"), astral = SkillTree.get("astral_form");
-		check("opens on the start of the tree", sees(bolt) && !on(s -> s.view().slidesX()) && on(s -> s.view().slidesY()));
+		check("opens on the start of the tree", sees(bolt) && on(s -> s.view().slidesX()) && on(s -> s.view().slidesY()));
 		int before = y(bolt);
 		drag(at(bolt), new int[]{at(bolt)[0], at(bolt)[1] - 60}, InputConstants.MOUSE_BUTTON_LEFT);
 		check("dragging a skill does not move the map", y(bolt) == before);
@@ -168,8 +168,10 @@ class SkillMapScenes extends HeroScenes {
 			SkillTree.register(SkillNode.passive("test_above", "mystic", 0, -1, 1, 3, Passive.SPECIAL, 1f, "eldritch_bolt"));
 			SkillTree.register(SkillNode.ability(AbilityId.mcu("test_back"), "mystic", -2, 1, 1, 1, "mandala_shield"));
 			SkillTree.register(SkillNode.ability(AbilityId.mcu("test_far"), "mystic", 6, 0, 1, 1, "eldritch_whip"));
-			SkillTree.register(SkillNode.ability(AbilityId.mcu("test_page"), "mystic", 4, 3, 0, 10, "astral_form").taught(BOOK));
+			SkillTree.register(SkillNode.ability(AbilityId.mcu("test_page"), "mystic", 4, 2, 0, 10, "astral_form").taught(BOOK));
 		});
+		List<SkillNode> all = SkillTree.ofPath("mystic");
+		check("each skill has a place of its own", all.stream().map(n -> n.column() + "/" + n.row()).distinct().count() == all.size());
 		SkillNode far = SkillTree.get("test_far"), page = SkillTree.get("test_page"), back = SkillTree.get("test_back");
 		ctx.getInput().resizeWindow(1920, 1080);
 		scale(3);
