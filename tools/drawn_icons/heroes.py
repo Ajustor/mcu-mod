@@ -298,6 +298,131 @@ def draw():
     d.oval(17, 5.4, 4, 4.2, BLUE, round_=.9).oval(18.8, 7.4, 2.2, 1.6, "#F0B890", round_=.5, outline=0)
     d.shield(23, 15, 8.6)
 
+    d = new("perfect_parry")
+    d.rays(9, 10, 3, 13, 12, 3.4, "#FFFFFF", 12)
+    d.shield(20, 19, 10.6)
+    d.path([(1, 2), (9.4, 10), (4, 17)], 2, YELLOW, flat=True)
+
+    d = new("rally")
+    for r in (11, 15):
+        d.arc(16, 14, r, 205, 335, 1.8, YELLOW)
+    d.path([(16, 31), (16, 11)], 2.2, WOOD)
+    d.poly([(17, 6), (29, 9), (25, 13.4), (29, 18), (17, 17)], BLUE, round_=1.2)
+    d.star(21.4, 11.8, 3.2, "#FFFFFF")
+    for x, c in ((7, BLUE), (25, RED)):
+        d.oval(x, 22, 2.8, 2.8, c, round_=.7).path([(x, 27), (x, 32)], 6, c, round_=1)
+
+    d = new("rampart")
+    for y in (21, 26, 31):
+        for x in range(-2, 34, 9):
+            o = 4.5 if y == 26 else 0
+            d.poly([(x + o, y - 4.4), (x + o + 8.4, y - 4.4), (x + o + 8.4, y), (x + o, y)], STEEL, round_=.7, outline=.4)
+    d.shield(16, 13, 11)
+
+    d = new("hold_the_line")
+    d.poly([(2, 5), (30, 5), (30, 28), (2, 28)], "#2E7FD8", round_=1.4)
+    for x in (9, 16, 23):
+        d.path([(x, 6), (x, 27)], .9, "#8FD6FF", flat=True, outline=0)
+    for y in (12, 21):
+        d.path([(3, y), (29, y)], .9, "#8FD6FF", flat=True, outline=0)
+    d.star(16, 16.6, 8, "#FFFFFF")
+
+    d = new("rampart_vigour")
+    d.oval(10.6, 11.6, 7.4, 7.4, RED, outline=.7).oval(21.4, 11.6, 7.4, 7.4, RED, outline=.7).poly([(3.6, 14), (28.4, 14), (16, 29)], RED)
+    d.poly([(8, 9), (24, 9), (24, 17), (16, 23)], RED, round_=1.4, outline=0)
+    d.star(16, 14.6, 6.2, "#FFFFFF")
+
+    d = new("rally_courage")
+    d.rays(16, 16, 9, 16.6, 16, 3.6, YELLOW, 0)
+    d.oval(16, 16, 9, 9, BLUE).star(16, 16, 8, "#FFFFFF")
+
+    d = new("shield_master")
+    d.arc(16, 16, 14, 190, 260, 2.4, YELLOW).arc(16, 16, 14, 10, 80, 2.4, YELLOW)
+    d.arc(16, 16, 14, 280, 350, 2.4, "#FFFFFF").arc(16, 16, 14, 100, 170, 2.4, "#FFFFFF")
+    d.shield(16, 16, 10.4)
+
+    d = new("shield_recall")
+    d.arc(12, 17, 11, 80, 300, 2.8, YELLOW)
+    d.poly([(9.6, 32.4), (10.6, 23.4), (17.6, 28.6)], YELLOW, flat=True, outline=.4)
+    d.shield(21, 11, 9.6)
+
+    d = new("more_bounces").path([(2, 6), (8, 28), (14, 8), (20, 28), (25, 13)], 2.2, YELLOW, flat=True)
+    d.shield(25, 9, 6.8)
+
+    d = new("slam_volley")
+    for x, y in ((3, 6), (16, 2), (29, 6)):
+        d.path([(16, 22), (x, y)], 2, YELLOW, flat=True).oval(x, y + .6, 2.4, 2.4, RED, round_=.6)
+    d.shield(16, 19, 9.4)
+    d.path([(3, 31), (10, 28.6), (16, 29), (22, 28.6), (29, 31)], 2.2, "#FFFFFF", flat=True)
+
+    # ---- S.H.I.E.L.D.
+    grey, night, ice, amber = "#8E9BA8", "#2B323C", "#9FE8FF", "#FFD27A"
+
+    def spy(d, x, y, s, hair, coat=night):
+        """Head and shoulders."""
+        d.poly([(x - 9 * s, y + 13 * s), (x - 7 * s, y + 6 * s), (x + 7 * s, y + 6 * s), (x + 9 * s, y + 13 * s)], coat, round_=1.2)
+        d.oval(x, y, 6.4 * s, 7 * s, hair).oval(x, y + 1.6 * s, 4.2 * s, 5 * s, "#F0C09A", round_=.9, outline=.3)
+        for k in (-1, 1):
+            d.oval(x + k * 1.7 * s, y + 1.2 * s, .6 * s, .8 * s, "#20242C", flat=True, outline=0)
+
+    def gun(d, x, y, s, light):
+        d.poly([(x - 3 * s, y), (x + 2 * s, y), (x + s, y + 9 * s), (x - 5 * s, y + 9 * s)], night, round_=.9)
+        d.poly([(x - 5 * s, y - 4 * s), (x + 13 * s, y - 4 * s), (x + 13 * s, y + s), (x - 5 * s, y + s)], grey, round_=1)
+        d.path([(x - 2 * s, y - 1.5 * s), (x + 8 * s, y - 1.5 * s)], 1.7 * s, light, flat=True, outline=0)
+
+    d = new("smoke_screen")
+    for x, y, r in ((8, 21, 7), (24, 21, 7.4), (16, 13, 8.4), (12, 25, 6), (21, 26, 6)):
+        d.oval(x, y, r, r * .9, "#A8B0BA", round_=2.2, outline=.5)
+    d.path([(16, 24), (16, 28)], 5, night).path([(13.6, 22), (18.4, 22)], 1.8, amber, flat=True, outline=.3)
+
+    d = new("icer_shot")
+    gun(d, 9, 20, 1, ice)
+    d.rays(26, 9, 1.6, 6.6, 6, 1.8, "#FFFFFF", 30).rays(26, 9, 1, 4, 6, 1.4, ice, 0)
+
+    d = new("black_widow")
+    d.poly([(5, 5), (27, 5), (16, 16)], RED, round_=1.4).poly([(5, 27), (27, 27), (16, 16)], RED, round_=1.4)
+    d.oval(16, 16, 2.4, 2.4, RED, round_=.6, outline=.3)
+
+    d = new("execution")
+    d.arc(15, 17, 12.4, 200, 330, 1.8, grey)
+    d.path([(5, 28), (10, 23)], 4, night).path([(7, 20), (13, 26)], 2.6, grey, round_=.8)
+    d.poly([(10, 21), (27, 3), (29, 5), (12, 24)], "#F2F6FC", round_=.9)
+    d.oval(25, 24, 3.6, 3.6, RED, flat=True).oval(25, 24, 1.4, 1.4, "#FFFFFF", flat=True, outline=0)
+
+    d = new("widow_chain")
+    d.path([(3, 27), (9, 16), (13, 20), (19, 9)], 2.6, "#6FC4FF", flat=True).path([(13, 20), (21, 21), (28, 26)], 2.6, "#6FC4FF", flat=True)
+    d.path([(3, 27), (9, 16), (13, 20), (19, 9)], 1, "#FFFFFF", flat=True, outline=0)
+    for x, y in ((20, 7), (28.4, 26.4), (28, 15)):
+        d.rays(x, y, 1, 4.6, 8, 1.6, "#FFFFFF", 10)
+    d.path([(13, 20), (28, 15)], 1.8, "#6FC4FF", flat=True, outline=0)
+
+    d = new("back_to_shadow")
+    d.oval(16, 16, 14, 14, "#4C5868", round_=2.2)
+    spy(d, 16, 13, .92, "#A83A22", "#161A20")
+    d.arc(16, 16, 14, 20, 160, 3, "#C6CED8")
+
+    d = new("tactician")
+    d.arc(16, 16, 11.4, 0, 360, 2.4, amber)
+    for a, b in (((16, 0), (16, 9)), ((16, 23), (16, 32)), ((0, 16), (9, 16)), ((23, 16), (32, 16))):
+        d.path([a, b], 2.4, amber, flat=True, outline=.4)
+    d.oval(16, 16, 3.4, 3.4, RED, round_=.8)
+
+    d = new("turret")
+    for a in ((6, 31), (16, 31), (26, 31)):
+        d.path([(16, 19), a], 2.4, grey, round_=.7)
+    d.path([(13, 14), (29, 10)], 4, night).path([(26, 10.8), (29.4, 10)], 2, amber, flat=True, outline=0)
+    d.poly([(5, 9), (17, 7), (19, 18), (7, 20)], grey, round_=1.2).oval(11, 13.4, 2.4, 2.4, RED, flat=True, outline=.4)
+
+    d = new("long_mark")
+    d.arc(14, 18, 10, 0, 360, 2.2, amber).oval(14, 18, 3, 3, RED, round_=.8)
+    d.oval(24.6, 8, 6.4, 6.4, "#F4F6FA", round_=1).path([(24.6, 4.4), (24.6, 8), (27.6, 9.4)], 1.3, "#20242C", flat=True, outline=0)
+
+    d = new("shield_support")
+    for x, y, r in ((5, 27, 5), (27, 27, 5), (16, 29, 5)):
+        d.oval(x, y, r, r * .8, "#A8B0BA", round_=1.6, outline=.4)
+    spy(d, 16, 10, 1.05, "#4A3324", "#2E4A78")
+    d.oval(16, 22.4, 2, 2, "#FFFFFF", flat=True, outline=.3)
+
     # ---- Thor
     d = new("hammer_flight")
     for x, y, l, w in ((2, 17, 9, 2), (7, 23, 9, 2.6), (15, 29, 9, 2)):
@@ -507,6 +632,12 @@ def things():
     d.poly([(10, 9), (22, 9), (23, 16), (16, 23.6), (9, 16)], "#3A414C", round_=.8, outline=.5)
     d.poly([(11.6, 10.6), (20.4, 10.6), (21, 15.6), (16, 21), (11, 15.6)], "#5FD8FF", flat=True, outline=0)
     d.poly([(13.6, 12), (18.4, 12), (18.8, 15), (16, 18), (13.2, 15)], "#FFFFFF", flat=True, outline=0)
+    # The Icer: a pistol with a cold light in it.
+    d = new("icer")
+    d.poly([(6, 14), (13, 14), (11.4, 28), (3.4, 28)], "#2B323C", round_=1.2)
+    d.poly([(3, 7), (29, 7), (29, 14.4), (3, 14.4)], "#8E9BA8", round_=1.3)
+    d.path([(7.6, 10.8), (22, 10.8)], 2.8, "#9FE8FF", flat=True, outline=.4).path([(8.4, 10.4), (21, 10.4)], 1, "#FFFFFF", flat=True, outline=0)
+    d.path([(13.4, 16), (17.4, 19.4), (13, 20.4)], 1.6, "#5A6470", round_=.5, outline=.4)
     # The condenser: light between two caps of vibranium.
     d = new("energy_condenser")
     d.path([(10, 22), (22, 10)], 9, "#2FA8D8", round_=2)

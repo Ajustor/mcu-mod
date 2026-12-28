@@ -84,6 +84,7 @@ public final class Phase2Abilities {
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> holds(player, Phase2Items.SLING_RING) ? spell(player, slot) : null);
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> {
 			if (slot == ActionSlot.PRIMARY && holds(player, Phase2Items.WIDOW_BITE)) return AgentAbilities.BITE;
+			if (slot == ActionSlot.PRIMARY && holds(player, Phase2Items.ICER)) return Phase1Abilities.learnt(player, AgentTactics.ICER);
 			if (slot == ActionSlot.UTILITY && holds(player, Phase2Items.GRAPPLE_GUN)) return AgentAbilities.GRAPPLE;
 			return null;
 		});
@@ -95,7 +96,13 @@ public final class Phase2Abilities {
 		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, Phase2Abilities::spell);
 		provide(INNATE_PRIORITY - 2, AbilitySource.INNATE, (player, slot) -> {
 			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;
-			return slot == ActionSlot.SLOT_7 ? AgentAbilities.STEALTH : null;
+			return switch (slot) {
+				case SLOT_5 -> MysticAbilities.carries(player, Phase2Items.ICER) && !holds(player, Phase2Items.ICER) ? Phase1Abilities.learnt(player, AgentTactics.ICER) : null;
+				case SLOT_6 -> Phase1Abilities.learnt(player, AgentTactics.SMOKE);
+				case SLOT_7 -> AgentAbilities.STEALTH;
+				case SLOT_8 -> Phase1Abilities.learnt(player, AgentTactics.EXECUTION) != null ? AgentTactics.EXECUTION : Phase1Abilities.learnt(player, AgentTactics.TURRET);
+				default -> null;
+			};
 		});
 		// Below stealth, which had that key first: whoever has both puts one of them elsewhere.
 		provide(INNATE_PRIORITY - 3, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_7
@@ -159,5 +166,9 @@ public final class Phase2Abilities {
 		SkillTree.register(SkillNode.passive("field_training", agent, 1, 1, 2, 3, Passive.COST, 0.12f, "grapple"));
 		SkillTree.register(SkillNode.passive(AgentAbilities.AMBUSH, agent, 2, 0, 3, 3, Passive.SPECIAL, 1f, "stealth"));
 		SkillTree.register(SkillNode.passive("combat_training", agent, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, "field_training"));
+		SkillTree.register(SkillNode.ability(AgentTactics.SMOKE, agent, 0, 2, 2, 4, "grapple"));
+		SkillTree.register(SkillNode.ability(AgentTactics.ICER, agent, 1, 2, 2, 5, "field_training"));
+		SkillTree.branch(agent, AgentTactics.BLACK_WIDOW, 3, AgentTactics.EXECUTION, SkillNode.passive(AgentTactics.CHAIN, agent, 2, 3, 14, 3, Passive.SPECIAL, 1f, "execution"), AgentTactics.SHADOW);
+		SkillTree.branch(agent, AgentTactics.TACTICIAN, 4, AgentTactics.TURRET, SkillNode.passive(AgentTactics.LONG_MARK, agent, 2, 4, 14, 3, Passive.SPECIAL, 1f, "turret"), AgentTactics.SUPPORT);
 	}
 }

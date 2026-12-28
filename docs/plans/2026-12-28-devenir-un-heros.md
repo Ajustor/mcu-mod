@@ -1,6 +1,6 @@
 # 1.10 : devenir un héros
 
-Plan écrit le 28 décembre 2026, après un tour d'horizon de la 1.9.0. **Validé par l'auteur le jour même**, propositions de la fin comprises. Fait : l'expérience, le système de branches, Hulk, le plafond des boss. Reste pour la 1.10.0 : Captain America, l'agent, les sons.
+Plan écrit le 28 décembre 2026, après un tour d'horizon de la 1.9.0. **Validé par l'auteur le jour même**, propositions de la fin comprises. Fait : l'expérience, le système de branches, Hulk, Captain America, l'agent, le plafond des boss. Reste pour la 1.10.0 : les sons, fabriqués, à écouter puis à brancher.
 
 ## Pourquoi
 - Le niveau 20 demande 7 600 points d'expérience. Les missions seules y mènent pendant l'acte 3, avant la Sokovie ; les actes 4 et 5 n'apportent plus rien.
@@ -86,7 +86,7 @@ Ajouts : **Parade parfaite** (niv. 5, 2 pts : lever le bouclier juste avant le c
 
 | | Rempart | Ricochet |
 |---|---|---|
-| Voie choisie | en garde, prend la moitié des dégâts des alliés à moins de cinq blocs ; vitesse −10 % en garde | le bouclier lancé garde sa force à chaque rebond ; la garde coûte 50 % d'endurance de plus |
+| Voie choisie | en garde, prend la moitié des dégâts des alliés à moins de cinq blocs ; vitesse −10 % en garde | le bouclier lancé frappe 15 % plus fort après chaque rebond (il ne perdait déjà rien) ; la garde coûte 50 % d'endurance de plus |
 | Capacité | **Tenez la ligne** : mur d'énergie de cinq blocs devant soi, six secondes | **Bouclier rappelé** : le rappelle en vol, il frappe sur le retour |
 | Entraînement | un cœur de plus par rang | un rebond de plus par rang |
 | Aboutissement | Ralliement efface aussi les effets néfastes | l'impact au sol relance le bouclier sur trois ennemis |
@@ -96,10 +96,10 @@ Ajouts : **Fumigène** (niv. 4, 2 pts : nuage de cinq secondes, les monstres per
 
 | | Veuve noire | Tacticien |
 |---|---|---|
-| Voie choisie | furtivité deux fois moins coûteuse ; santé maximale −2 cœurs | marque la cible visée, tous les alliés lui font +10 % ; l'embuscade ne donne plus de bonus |
+| Voie choisie | furtivité deux fois moins coûteuse ; santé maximale −2 cœurs | marque la dernière cible touchée, six secondes, tous les alliés lui font +10 % ; l'embuscade ne donne plus de bonus |
 | Capacité | **Exécution** : bond dans le dos d'une cible sous 30 % de vie ; sans effet immédiat sur un boss | **Tourelle** : une seule à la fois, vingt secondes |
 | Entraînement | la morsure touche un ennemi de plus par rang | marque plus longue, 2 s par rang |
-| Aboutissement | vaincre depuis l'ombre ne révèle plus | **Appui du S.H.I.E.L.D.** : la fumée appelle un agent pour trente secondes |
+| Aboutissement | vaincre un ennemi rend de nouveau invisible (un coup mortel ne révélait déjà pas) | **Appui du S.H.I.E.L.D.** : la fumée appelle un agent pour trente secondes |
 
 Le Faucon trouvera sa place dans cette voie, côté Tacticien ou à part.
 

@@ -1,5 +1,7 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
@@ -193,6 +195,13 @@ public enum Gesture {
 		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID, Bifrost.CALL);
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
 		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
+		put(RAISE, SoldierTactics.RALLY);
+		put(BOTH, SoldierTactics.HOLD);
+		put(CALL, SoldierTactics.RECALL);
+		put(POINT, AgentTactics.ICER);
+		put(THROW, AgentTactics.SMOKE);
+		put(SLASH, AgentTactics.EXECUTION);
+		put(BOTH, AgentTactics.TURRET);
 		put(SMASH, ThorAbilities.DIVE);
 		put(CLAP, HulkAbilities.CLAP);
 		put(HURL, HulkAbilities.ROCK);

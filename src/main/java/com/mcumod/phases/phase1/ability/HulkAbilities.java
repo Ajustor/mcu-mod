@@ -1,7 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -401,19 +400,13 @@ public final class HulkAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(WAVE), e -> e.isAlive() && !e.isSpectator() && e.distanceTo(player) <= WAVE)) {
-				if (e == player || friend(player, e)) e.heal(8f);
+				if (e == player || Combat.isFriend(player, e)) e.heal(8f);
 				else if (Combat.canHit(player, e) && !peaceful(player, e)) {
 					Combat.burn(e, level, player.damageSources().playerAttack(player), damage(player, 8f) * (e instanceof Player ? PLAYERS : 1f));
 				}
 			}
 			return true;
 		}
-	}
-
-	/** Another player, unless of another team; or their own pet. */
-	private static boolean friend(ServerPlayer player, LivingEntity other) {
-		if (other instanceof Player) return player.isAlliedTo(other) || player.getTeam() == null || other.getTeam() == null;
-		return player.isAlliedTo(other) || other instanceof OwnableEntity pet && pet.getOwner() == player;
 	}
 
 	/** What spreads all around spares those who mean no harm: villagers, animals, golems. */

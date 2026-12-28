@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase1.ability;
 
+import net.minecraft.world.entity.player.Player;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -25,11 +27,15 @@ public final class ShieldGuard {
 	private ShieldGuard() {
 	}
 
+	public static boolean isUp(Player player) {
+		return player.isBlocking() && player.getItemBlockingWith().is(Phase1Items.VIBRANIUM_SHIELD);
+	}
+
 	public static void update(ServerPlayer player, int period) {
-		if (!player.isBlocking() || !player.getItemBlockingWith().is(Phase1Items.VIBRANIUM_SHIELD)) return;
+		if (!isUp(player)) return;
 		if (player.isCreative()) return;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		ResourcePool next = pool.add(ResourceType.STAMINA, -STAMINA_PER_TICK * period);
+		ResourcePool next = pool.add(ResourceType.STAMINA, -STAMINA_PER_TICK * (HeroPowers.rank(player, SoldierTactics.SHIELD_MASTER) > 0 ? 1.5f : 1f) * period);
 		player.setAttached(McuAttachments.RESOURCES, next);
 		if (next.get(ResourceType.STAMINA) <= 0f) {
 			ItemStack shield = player.getItemBlockingWith();

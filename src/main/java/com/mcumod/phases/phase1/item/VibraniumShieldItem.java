@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase1.item;
 
+import net.minecraft.server.level.ServerPlayer;
+import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.abilities.AbilityId;
@@ -36,6 +38,7 @@ public class VibraniumShieldItem extends ShieldItem implements ThrowableWeapon {
 				&& player.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.STAMINA) < ShieldGuard.MIN_TO_RAISE) {
 			return InteractionResult.FAIL;
 		}
+		if (player instanceof ServerPlayer server) SoldierTactics.raise(server);
 		return super.use(level, player, hand);
 	}
 }

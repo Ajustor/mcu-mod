@@ -1,5 +1,6 @@
 package com.mcumod.phases.story.entity;
 
+import java.util.UUID;
 import com.mcumod.phases.story.item.StoryItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,8 @@ public class ShieldAgent extends Trooper {
 
 	/** One who was brought back: goes home after that long. 0 for those who stay. */
 	private int leaves;
+	/** The player who called for help, or null: gone with them. */
+	private UUID caller;
 
 	public ShieldAgent(EntityType<? extends ShieldAgent> type, Level level) {
 		super(type, level);
@@ -70,6 +73,29 @@ public class ShieldAgent extends Trooper {
 		return agent;
 	}
 
+	/** Out of the smoke, next to whoever asked. One at a time. */
+	public static void called(ServerLevel level, ServerPlayer by, int ticks) {
+		for (ShieldAgent old : level.getEntities(StoryEntities.SHIELD_AGENT, a -> by.getUUID().equals(a.caller))) old.leave(level);
+		ShieldAgent agent = new ShieldAgent(StoryEntities.SHIELD_AGENT, level);
+		Vec3 aside = Vec3.directionFromRotation(0, by.getYRot() + 90).scale(1.5);
+		agent.snapTo(by.getX() + aside.x, by.getY(), by.getZ() + aside.z, by.getYRot(), 0);
+		if (!level.noCollision(agent)) agent.snapTo(by.getX(), by.getY(), by.getZ(), by.getYRot(), 0);
+		agent.caller = by.getUUID();
+		agent.leaves = ticks;
+		level.addFreshEntity(agent);
+	}
+
+	private void leave(ServerLevel level) {
+		level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.01);
+		discard();
+	}
+
+	/** Only passing through: never found again where the player was when the game stopped. */
+	@Override
+	public boolean shouldBeSaved() {
+		return caller == null && super.shouldBeSaved();
+	}
+
 	/** A word to those around. */
 	void thank() {
 		Component line = Component.translatable("message.mcu.freed_agent." + random.nextInt(LINES));
@@ -79,9 +105,15 @@ public class ShieldAgent extends Trooper {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
+		if (caller != null) {
+			if (!(level.getEntity(caller) instanceof ServerPlayer by)) {
+				leave(level);
+				return;
+			}
+			if (tickCount % 20 == 0) setHomeTo(by.blockPosition(), 8);
+		}
 		if (leaves == 0 || --leaves > 0) return;
-		level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.01);
-		discard();
+		leave(level);
 	}
 
 	@Override

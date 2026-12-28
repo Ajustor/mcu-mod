@@ -40,6 +40,7 @@ public final class SoldierAbilities {
 		registry.register(new ShieldThrow());
 		registry.register(new Charge());
 		registry.register(new Slam());
+		SoldierTactics.register(registry);
 	}
 
 	/** Main hand first, then off hand; {@code null} when the item is in neither. */
@@ -49,7 +50,7 @@ public final class SoldierAbilities {
 		return null;
 	}
 
-	private static AbilityCost stamina(float amount, int cooldown) {
+	static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
@@ -70,7 +71,7 @@ public final class SoldierAbilities {
 			ItemStack shield = player.getItemInHand(hand);
 			if (player.getCooldowns().isOnCooldown(shield)) return false;
 			ThrownShield thrown = new ThrownShield(level, player, shield.copy());
-			thrown.configure(HeroPowers.damage(player, PATH, 7f), HeroPowers.rank(player, RICOCHET));
+			SoldierTactics.arm(thrown, player, 0);
 			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.6f, 0.3f);
 			player.setItemInHand(hand, ItemStack.EMPTY);
 			level.addFreshEntity(thrown);
@@ -122,6 +123,7 @@ public final class SoldierAbilities {
 			Combat.shockwave(player, player.damageSources().playerAttack(player), player.position(), 5.5,
 					HeroPowers.damage(player, PATH, 9f), 1.1, e -> { });
 			level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY() + 0.2, player.getZ(), 6, 1.6, 0.1, 1.6, 0);
+			SoldierTactics.relaunch(player, level);
 			return true;
 		}
 	}

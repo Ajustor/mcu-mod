@@ -25,6 +25,17 @@ public final class SkillTree {
 		if (node.ability() != null) BY_ABILITY.put(node.ability().toString(), node);
 	}
 
+	/**
+	 * One of the two ways a tree parts in, on a row of its own: what changes the hero (level 8, 2 points), a new ability (12, 3),
+	 * a passive, and what crowns it all (20, 4). The branch has the name of its first skill.
+	 */
+	public static void branch(String path, String first, int row, AbilityId ability, SkillNode training, String last) {
+		register(new SkillNode(first, path, 0, row, 2, 8, 1, List.of(), null, SkillNode.Passive.SPECIAL, 1f).in(first));
+		register(SkillNode.ability(ability, path, 1, row, 3, 12, first).in(first));
+		register(training.in(first));
+		register(new SkillNode(last, path, 3, row, 4, 20, 1, List.of(training.id()), null, SkillNode.Passive.SPECIAL, 1f).in(first));
+	}
+
 	public static SkillNode get(String id) {
 		return NODES.get(id);
 	}

@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.light.DynamicLights;
@@ -51,6 +52,13 @@ public final class CastFxHandler {
 			ring(level, p, ParticleTypes.CLOUD, 40, 0.45);
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2f, 0.8f);
 		});
+		add(SoldierTactics.RALLY, (level, p) -> {
+			ring(level, p, ParticleTypes.END_ROD, 40, 0.5);
+			BeamRenderer.glow(p.position().add(0, 1.2, 0), 0xFFE08A, 2.2f, 10);
+			sound(level, p, SoundEvents.RAID_HORN.value(), 0.5f, 1.4f);
+		});
+		add(SoldierTactics.HOLD, (level, p) -> sound(level, p, SoundEvents.BEACON_ACTIVATE, 1f, 1.5f));
+		add(SoldierTactics.RECALL, (level, p) -> sound(level, p, SoundEvents.TRIDENT_RETURN, 1f, 0.7f));
 		add(ThorAbilities.THROW, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1f, 0.55f));
 		add(ThorAbilities.CALL, (level, p) -> sound(level, p, SoundEvents.TRIDENT_RETURN, 0.8f, 0.6f));
 		add(ThorAbilities.STRIKE, (level, p) -> {

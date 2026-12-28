@@ -34,7 +34,7 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | **en cours** (1.10.0) : niveau 30, expérience, branches, Hulk et plafond des boss faits (scène `branches`) ; restent Captain America, l'agent et les sons |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | **en cours** (1.10.0) : niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons fabriqués (`tools/gen_sounds.py`, sortie dans `build/sounds`) : à écouter par l'auteur, puis à brancher |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -70,6 +70,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
 - **Armures** : `tools/gen_suit_models.py` peint à 2 pixels par unité, `tools/suit_finish.py` double la résolution et ajoute biseaux et reflets. Un peintre marqué `@fine` dessine directement à 4 pixels par unité (masques, toiles, étoile). Les icônes d'armures en découlent.
 - **Icônes de capacités et objets** : planches dessinées par IA dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
+- **HYDRA** : fusilier, lourd, officier et Crâne Rouge ont un corps modelé comme les armures (`tools/hydra_bodies.py`, `suit_models/`, scène `portraits` avec `MCU_PART=hydra`). L'agent du S.H.I.E.L.D., Nick Fury, l'agent envoûté et le Loki de l'acte 2 gardent l'ancien corps en basse définition (`gen_hydra.py`, `gen_loki.py`).
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
 - **Publier** : l'auteur autorise d'avance commit, poussée, étiquette et release à la fin de chaque étape de la feuille de route, une fois ses tests passés. Toujours une vraie release (titre, notes en français, `.jar`, captures), jamais une étiquette seule. Installer le mod dans son modpack se demande à part.

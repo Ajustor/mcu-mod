@@ -54,6 +54,7 @@ public final class McuModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.RESTING_MJOLNIR, com.mcumod.client.render.RestingMjolnirRenderer::new);
+		EntityRendererRegistry.register(Phase1Entities.HOLD_THE_LINE, com.mcumod.client.render.HeroThingsRenderer.Wall::new);
 		EntityRendererRegistry.register(Phase1Entities.HULK_ROCK, context -> new com.mcumod.client.render.RubbleRenderer<>(context, 1.3f));
 		EntityRendererRegistry.register(Phase1Entities.HEAVY_MISSILE, context -> new ThrownItemRenderer<>(context, 0.9f, true));
 		EntityRendererRegistry.register(Phase1Entities.MICRO_MISSILE, context -> new ThrownItemRenderer<>(context, 0.5f, true));

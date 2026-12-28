@@ -23,6 +23,7 @@ public final class HeroStats {
 	private static final Identifier SYNTHETIC = McuMod.id("synthetic_body");
 	private static final Identifier HULK = McuMod.id("hulk");
 	private static final Identifier TEMPER = McuMod.id("hulk_temper");
+	private static final Identifier RAMPART = McuMod.id("rampart");
 	private static final Identifier ASGARD = McuMod.id("asgardian_might");
 
 	private HeroStats() {
@@ -36,6 +37,10 @@ public final class HeroStats {
 		set(player, Attributes.JUMP_STRENGTH, SOLDIER, soldier, 0.1, Operation.ADD_VALUE);
 		set(player, Attributes.SAFE_FALL_DISTANCE, SOLDIER, soldier, 6, Operation.ADD_VALUE);
 		set(player, Attributes.MAX_HEALTH, SOLDIER, soldier, 4, Operation.ADD_VALUE);
+
+		set(player, Attributes.MOVEMENT_SPEED, RAMPART, ShieldGuard.isUp(player) && HeroPowers.rank(player, SoldierTactics.RAMPART) > 0, -0.1, Operation.ADD_MULTIPLIED_TOTAL);
+		int vigour = HeroPowers.rank(player, SoldierTactics.VIGOUR);
+		set(player, Attributes.MAX_HEALTH, RAMPART, vigour > 0, 2 * vigour, Operation.ADD_VALUE);
 
 		int might = ThorAbilities.wields(player) ? HeroPowers.rank(player, "asgardian_might") : 0;
 		set(player, Attributes.MAX_HEALTH, ASGARD, might > 0, 4 * might, Operation.ADD_VALUE);
