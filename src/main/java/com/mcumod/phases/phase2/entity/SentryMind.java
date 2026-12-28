@@ -59,6 +59,8 @@ final class SentryMind {
 	private static final double LEG = 48, PARTS_LEG = 80;
 	/** From how far on, and for what detour, it comes apart. */
 	private static final double FAR = 20, DETOUR = 6;
+	/** The same in a fight: more than what it gathers at, or it would do nothing else while its target stays around there. */
+	private static final double FAR_FOE = 32;
 	/** Blocks looked at for one way. */
 	private static final int LOOK = 4000;
 	/** From how far it fires, how often, and how long it aims first. */
@@ -654,7 +656,7 @@ final class SentryMind {
 
 	/** @param whole the way there for all of it, or null when nobody has looked yet; straight: how long it would be with nothing in between */
 	private boolean splits(double far, Way whole, double straight) {
-		if (isLow() || suit.getTarget() != null && far < FAR) return false;
+		if (isLow() || suit.getTarget() != null && far < FAR_FOE) return false;
 		return far >= FAR || whole != null && (!whole.there() || whole.length(suit.position()) > straight + DETOUR);
 	}
 

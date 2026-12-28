@@ -605,15 +605,28 @@ final class AutonomousScenes extends HeroScenes {
 		whole("gathered to fight", Phase2Suits.MARK_42);
 
 		// It comes to its end in the middle of it all.
-		until(300, () -> settled(far));
-		level(l -> far.goTo(at(60.5, 0, -50.5)));
-		until(60, () -> is(far, Mode.APART));
+		clean();
+		SuitSentry lost = post(Phase2Suits.MARK_42, 150_000, at(60.5, 0, -10.5), 180);
+		watch();
+		level(l -> lost.goTo(at(60.5, 0, -50.5)));
+		until(60, () -> is(lost, Mode.APART));
 		ctx.waitTicks(24);
-		check("still in parts", is(far, Mode.APART));
-		server(p -> far.kill(p.level()));
+		check("still in parts", is(lost, Mode.APART));
+		server(p -> lost.kill(p.level()));
 		ctx.waitTicks(30);
-		check("destroyed halfway: all of it falls down there, once", level(l -> l.getEntities(EntityTypes.ITEM, e -> true).stream().mapToInt(e -> StationScenes.one(e.getItem())).sum()) == SUIT);
+		int down = level(l -> l.getEntities(EntityTypes.ITEM, e -> true).stream().mapToInt(e -> StationScenes.one(e.getItem())).sum());
+		check("destroyed halfway: all of it falls down there, once (" + down + " on the ground, " + level(StationScenes::carried) + " in all)", down == SUIT);
 		whole("destroyed halfway", Phase2Suits.MARK_42);
+		clean();
+
+		// Just out of reach, and as far as it takes to come apart: it has to get nearer, not to start again and again.
+		SuitSentry edge = post(Phase2Suits.MARK_42, 150_000, at(60.5, 0, -2.5), 180);
+		Mob still = husk(60.5, -22.3, 20);
+		level(l -> {
+			still.setNoAi(true);
+			return edge.attack(still);
+		});
+		check("one that stands at the edge of its reach is shot too", until(400, () -> !level(l -> still.isAlive())));
 		clean();
 	}
 
