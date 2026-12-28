@@ -11,7 +11,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:tesseract_cell", "count": 6}, {"item": "mcu:vibranium_ingot", "count": 2}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 500
+      "experience": 240
     },
     {
       "id": "tower",
@@ -21,7 +21,7 @@
         {"kind": "defeat", "target": "mcu:loki"}
       ],
       "rewards": [{"item": "mcu:loki_helmet"}, {"item": "mcu:loki_dagger", "count": 2}],
-      "experience": 1200
+      "experience": 320
     },
     {
       "id": "invasion",
@@ -33,7 +33,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:enchanted_golden_apple"}, {"item": "minecraft:netherite_ingot", "count": 2}],
-      "experience": 2000
+      "experience": 400
     }
   ]
 }

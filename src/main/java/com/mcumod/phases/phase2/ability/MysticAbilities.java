@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -294,7 +295,7 @@ public final class MysticAbilities {
 			PortalPlaces.used(player);
 			PortalPlaces.opened(player);
 			SlingPortal.open(player.getUUID(), entry, exit, smoke());
-			level.playSound(null, player.blockPosition(), smoke() ? SoundEvents.PORTAL_TRAVEL : SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, smoke() ? 0.35f : 1f, smoke() ? 1.6f : 0.7f);
+			level.playSound(null, player.blockPosition(), smoke() ? SoundEvents.PORTAL_TRAVEL : McuSounds.PORTAL, SoundSource.PLAYERS, smoke() ? 0.35f : 1f, smoke() ? 1.6f : 1f);
 			return false;
 		}
 

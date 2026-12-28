@@ -1,5 +1,6 @@
 package com.mcumod.core.entity;
 
+import net.minecraft.sounds.SoundEvent;
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
 import com.mcumod.core.combat.Combat;
 import java.util.HashSet;
@@ -45,6 +46,10 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	private int flightTicks;
 	private int bounces;
 	private float damage = 7f;
+	/** Added to its strength at each bounce, as a share of it. */
+	private float gain;
+	/** Called back with enough strength to hit on the way. */
+	private boolean cutting;
 
 	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, Level level) {
 		super(type, level);
@@ -58,6 +63,15 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	public void configure(float damage, int bounces) {
 		this.damage = damage;
 		this.bounces = bounces;
+	}
+
+	/** Bounces to spare, whatever its owner knows. */
+	public void atLeast(int bounces) {
+		this.bounces = Math.max(this.bounces, bounces);
+	}
+
+	public void gainAtEachBounce(float share) {
+		gain = share;
 	}
 
 	/** Whether it flies off a wall, rather than turning back there. */
@@ -80,6 +94,10 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	protected abstract void onStrike(ServerLevel level, LivingEntity target);
 
 	protected abstract void impactSound(boolean onEntity);
+
+	protected SoundEvent catchSound() {
+		return SoundEvents.TRIDENT_RETURN;
+	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -119,6 +137,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		Vec3 target = owner.getEyePosition().subtract(0, 0.5, 0);
 		Vec3 velocity = TrajectorySolver.homing(position(), target, RETURN_SPEED);
 		setDeltaMovement(velocity);
+		if (cutting && level() instanceof ServerLevel server) cut(server, owner, velocity);
 		setPos(position().add(velocity));
 		updateRotation();
 		if (!level().isClientSide() && TrajectorySolver.reached(position(), target, CATCH_RADIUS)) catchBy(owner);
@@ -153,6 +172,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		}
 		if (bounceToNextTarget()) return;
 		bounces--;
+		damage *= 1 + gain;
 		flightTicks = Math.max(0, flightTicks - 6);
 		Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
 		redirect(TrajectorySolver.reflect(getDeltaMovement(), normal));
@@ -166,6 +186,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 			if (alreadyHit.contains(next.getUUID()) || !(next instanceof net.minecraft.world.entity.monster.Enemy)
 					|| !next.hasLineOfSight(this)) continue;
 			bounces--;
+			damage *= 1 + gain;
 			flightTicks = 0;
 			Vec3 to = next.getBoundingBox().getCenter().subtract(position()).normalize();
 			redirect(to.scale(Math.max(1.2, getDeltaMovement().length())));
@@ -182,6 +203,25 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	/** Called back by its owner: from here, straight to their hand. */
 	public void comeBack() {
 		startReturn();
+	}
+
+	/** The same, but hitting whoever stands on the way, those it has already hit too. */
+	public void cutBack(float strength) {
+		if (isReturning()) return;
+		damage *= strength;
+		alreadyHit.clear();
+		cutting = true;
+		startReturn();
+	}
+
+	private void cut(ServerLevel server, Entity owner, Vec3 velocity) {
+		for (LivingEntity e : Combat.around(owner, getBoundingBox().expandTowards(velocity).inflate(0.5))) {
+			if (!alreadyHit.add(e.getUUID())) continue;
+			e.hurtServer(server, damageSources().thrown(this, owner), against(e, damage));
+			Combat.knock(e, velocity, 0.6, 0.2);
+			onStrike(server, e);
+			impactSound(true);
+		}
 	}
 
 	private void startReturn() {
@@ -201,7 +241,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 			} else if (!player.getInventory().add(stack)) {
 				player.spawnAtLocation((ServerLevel) level(), stack);
 			}
-			player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0f, 1.2f);
+			player.level().playSound(null, player.blockPosition(), catchSound(), SoundSource.PLAYERS, 1.0f, catchSound() == SoundEvents.TRIDENT_RETURN ? 1.2f : 1f);
 		} else if (level() instanceof ServerLevel server) {
 			spawnAtLocation(server, stack);
 		}

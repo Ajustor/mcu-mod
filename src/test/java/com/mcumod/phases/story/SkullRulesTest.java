@@ -32,11 +32,21 @@ class SkullRulesTest {
 	@Test
 	void takesOnlySoMuchEverySecond() {
 		SkullRules rules = new SkullRules();
-		assertEquals(26, rules.absorb(1000, 1, 100));
+		assertEquals(36, rules.absorb(1000, 1, 100));
 		assertEquals(0, rules.absorb(1000, 1, 100));
-		assertEquals(13, rules.absorb(1000, 1, 110), 0.01);
+		assertEquals(18, rules.absorb(1000, 1, 110), 0.01);
 		assertEquals(7, rules.absorb(7, 1, 200));
-		assertEquals(52, new SkullRules().absorb(1000, 2, 0));
+		assertEquals(72, new SkullRules().absorb(1000, 2, 0));
+	}
+
+	@Test
+	void strikingHarderThanThatIsWorthAThird() {
+		assertEquals(26, new SkullRules().absorb(26, 1, 0), 0.01, "up to there, all of it");
+		assertEquals(28, new SkullRules().absorb(32, 1, 0), 0.01);
+		SkullRules rules = new SkullRules();
+		float all = 0;
+		for (int tick = 0; tick < 200; tick++) all += rules.absorb(50, 1, tick);
+		assertTrue(all <= 36 * 11, "never more than 36 a second, and a second in advance: " + all);
 	}
 
 	@Test

@@ -1,5 +1,7 @@
 package com.mcumod.phases.story.entity;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
@@ -332,6 +334,10 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	@Override
 	public void die(DamageSource source) {
 		super.die(source);
+		if (isDeadOrDying() && level() instanceof ServerLevel here) {
+			String who = BuiltInRegistries.ENTITY_TYPE.getKey(getType()).toString();
+			for (ServerPlayer player : List.copyOf(here.players())) if (fighters.contains(player.getUUID())) HeroExperience.won(player, who, HeroExperience.BOSS);
+		}
 		if (!(level() instanceof ServerLevel level) || base() == null || !(level.getBlockEntity(base()) instanceof TransmitterBlockEntity radio)) return;
 		tell(level, "_3", Alert.NEWS, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 100);
 		radio.won(level.players().stream().filter(p -> fighters.contains(p.getUUID())).toList());

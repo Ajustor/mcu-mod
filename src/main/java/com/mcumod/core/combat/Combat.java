@@ -38,6 +38,18 @@ public final class Combat {
 		return !attacker.isAlliedTo(target);
 	}
 
+	/** Another player, unless of another team; or their own pet. Not the player themselves. */
+	public static boolean isFriend(Player player, Entity other) {
+		if (other == player) return false;
+		if (other instanceof Player) return player.isAlliedTo(other) || player.getTeam() == null || other.getTeam() == null;
+		return player.isAlliedTo(other) || other instanceof OwnableEntity pet && pet.getOwner() == player;
+	}
+
+	/** Too big to be stunned, blinded or finished off in one go. */
+	public static boolean isMassive(LivingEntity target) {
+		return !(target instanceof Player) && target.getMaxHealth() >= 150;
+	}
+
 	/** End of the line of sight: the first solid block, a dome of energy seen from outside, or {@code range}. */
 	public static Vec3 lookEnd(LivingEntity from, double range) {
 		Vec3 eye = from.getEyePosition();

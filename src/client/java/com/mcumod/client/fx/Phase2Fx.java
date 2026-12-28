@@ -1,5 +1,8 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -45,11 +48,24 @@ public final class Phase2Fx {
 		});
 		CastFxHandler.add(AgentAbilities.BITE, (level, p) -> {
 			List<LivingEntity> targets = Combat.inCone(p, 9, 25);
-			Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, 9) : middle(targets.getFirst());
-			zigzag(level, ChannelFx.hand(p, 0.6), end, 0x6FC4FF, 0.09f);
-			CastFxHandler.impact(level, end, 0x6FC4FF, 6);
+			Vec3 from = ChannelFx.hand(p, 0.6);
+			for (int i = 0; i <= HeroPowers.rank(p, AgentTactics.CHAIN) && i < Math.max(1, targets.size()); i++) {
+				Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, 9) : middle(targets.get(i));
+				zigzag(level, from, end, 0x6FC4FF, 0.09f);
+				CastFxHandler.impact(level, end, 0x6FC4FF, 6);
+				from = end;
+			}
 			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1f, 1.8f);
 		});
+		CastFxHandler.add(AgentTactics.SMOKE, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.FIRE_EXTINGUISH, 1f, 0.6f));
+		CastFxHandler.add(AgentTactics.ICER, (level, p) -> {
+			LivingEntity target = AgentTactics.aimed(p);
+			Vec3 end = target == null ? Combat.lookEnd(p, AgentTactics.ICER_RANGE) : middle(target);
+			BeamRenderer.add(ChannelFx.hand(p, 0.7), end, 0x9FE8FF, 0.06f, 4);
+			CastFxHandler.impact(level, end, 0x9FE8FF, 5);
+			CastFxHandler.sound(level, p, SoundEvents.SNOWBALL_THROW, 1f, 1.6f);
+		});
+		CastFxHandler.add(AgentTactics.TURRET, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 0.8f, 1.5f));
 		CastFxHandler.add(AgentAbilities.GRAPPLE, (level, p) -> {
 			BeamRenderer.add(ChannelFx.hand(p, 0.6), Combat.lookEnd(p, AgentAbilities.GRAPPLE_RANGE), 0x55606A, 0.05f, 12);
 			CastFxHandler.sound(level, p, SoundEvents.CROSSBOW_SHOOT, 1f, 0.8f);
@@ -181,7 +197,7 @@ public final class Phase2Fx {
 		});
 
 		ChannelFx.add(MysticAbilities.MANDALA, (level, p, tick) -> {
-			if (tick == 1) CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.6f, 1.6f);
+			if (tick == 1) CastFxHandler.sound(level, p, McuSounds.MANDALA, 1f, 1f);
 		});
 		// The hand draws the circle: sparks fly off tangentially.
 		ChannelFx.add(MysticAbilities.PORTAL, (level, p, tick) -> circle(level, p, tick, false));

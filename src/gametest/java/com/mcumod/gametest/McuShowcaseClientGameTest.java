@@ -190,6 +190,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 
+			if ("sounds".equals(System.getenv("MCU_SHOWCASE"))) {
+				new SoundScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("portraits".equals(System.getenv("MCU_SHOWCASE"))) {
 				new PortraitScenes(ctx, sp, ground).play();
 				return;
@@ -197,6 +201,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			if ("skills".equals(System.getenv("MCU_SHOWCASE"))) {
 				if ("map".equals(System.getenv("MCU_PART"))) new SkillMapScenes(ctx, sp, ground).play();
 				else new HeroScenes(ctx, sp, ground).skillScreen();
+				return;
+			}
+			if ("branches".equals(System.getenv("MCU_SHOWCASE"))) {
+				new BranchScenes(ctx, sp, ground).play();
 				return;
 			}
 			if ("assign".equals(System.getenv("MCU_SHOWCASE"))) {

@@ -8,7 +8,7 @@
         {"kind": "use", "target": "mcu:tchalla_calls", "place": "mcu:wakanda"}
       ],
       "rewards": [{"item": "minecraft:golden_carrot", "count": 16}],
-      "experience": 600
+      "experience": 200
     },
     {
       "id": "dome",
@@ -20,7 +20,7 @@
         {"kind": "defeat", "target": "#mcu:proxima"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 8}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 2500
+      "experience": 560
     },
     {
       "id": "titan",
@@ -29,7 +29,7 @@
         {"kind": "use", "target": "mcu:titan", "place": "0,0", "world": "mcu:titan"}
       ],
       "rewards": [{"item": "mcu:titanium_ingot", "count": 12}, {"item": "minecraft:golden_apple", "count": 4}],
-      "experience": 1000
+      "experience": 280
     },
     {
       "id": "thanos",
@@ -38,7 +38,7 @@
         {"kind": "use", "target": "mcu:thanos", "place": "0,0", "world": "mcu:titan"}
       ],
       "rewards": [{"item": "minecraft:netherite_ingot", "count": 4}, {"item": "minecraft:enchanted_golden_apple"}],
-      "experience": 4000
+      "experience": 860
     },
     {
       "id": "rest",
@@ -47,7 +47,7 @@
         {"kind": "talk", "target": "nick_fury", "place": "mcu:shield_outpost"}
       ],
       "rewards": [{"item": "mcu:vibranium_ingot", "count": 16}, {"item": "minecraft:diamond", "count": 16}],
-      "experience": 3000
+      "experience": 260
     }
   ]
 }

@@ -22,6 +22,13 @@ public final class Phase1Entities {
 	public static final EntityType<HeavyMissile> HEAVY_MISSILE =
 			projectile("heavy_missile", HeavyMissile::new, 0.35f, 0.35f);
 
+	public static final EntityType<HulkRock> HULK_ROCK =
+			projectile("hulk_rock", HulkRock::new, 1f, 1f);
+
+	public static final EntityType<HoldTheLine> HOLD_THE_LINE = Registry.register(BuiltInRegistries.ENTITY_TYPE, key("hold_the_line"),
+			EntityType.Builder.<HoldTheLine>of(HoldTheLine::new, MobCategory.MISC).sized(1f, 3f).fireImmune().noSave()
+					.clientTrackingRange(6).updateInterval(20).build(key("hold_the_line")));
+
 	public static final EntityType<RestingMjolnir> RESTING_MJOLNIR = Registry.register(BuiltInRegistries.ENTITY_TYPE, key("resting_mjolnir"),
 			EntityType.Builder.of(RestingMjolnir::new, MobCategory.MISC).sized(0.6f, 0.95f).fireImmune()
 					.clientTrackingRange(8).updateInterval(2).build(key("resting_mjolnir")));

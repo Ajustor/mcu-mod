@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -14,6 +15,7 @@ import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -97,6 +99,7 @@ public final class ThorAbilities {
 		bolt.setCause(player);
 		bolt.setVisualOnly(true);
 		level.addFreshEntity(bolt);
+		level.playSound(null, at.x, at.y, at.z, McuSounds.LIGHTNING, SoundSource.PLAYERS, 2f, 1f);
 	}
 
 	/** Lightning jumping from {@code from} to the nearest enemies: one per rank of Chain Lightning, more with Stormbreaker. */

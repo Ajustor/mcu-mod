@@ -232,6 +232,10 @@ final class McuTranslations {
 		add("screen.mcu.learn", "Learn (%s pt)", "Apprendre (%s pt)");
 		add("screen.mcu.improve", "Improve (%s pt)", "Améliorer (%s pt)");
 		add("screen.mcu.respec", "Reset", "Réinitialiser");
+		add("screen.mcu.respec_fight", "Not while fighting: wait ten seconds after the last blow", "Pas en plein combat : attendez dix secondes après le dernier coup");
+		add("screen.mcu.respec_tip", "Gives every point back, for free", "Rend tous les points, gratuitement");
+		add("screen.mcu.branch_closed", "You chose the other way: %s. Reset to change", "Vous avez choisi l'autre voie : %s. Réinitialisez pour changer");
+		add("screen.mcu.branch_choice", "Only one of the two ways: learning this closes %s", "Une seule des deux voies : l'apprendre ferme %s");
 		add("screen.mcu.cost", "Cost: %s point(s) — level %s", "Coût : %s point(s) — niveau %s");
 		add("screen.mcu.comes_at", "Comes by itself at level %s", "Vient d'elle-même au niveau %s");
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
@@ -313,6 +317,9 @@ final class McuTranslations {
 		add("entity.mcu.thrown_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.resting_mjolnir", "Mjolnir", "Mjolnir");
 		add("entity.mcu.micro_missile", "Micro-missile", "Micro-missile");
+		add("entity.mcu.hold_the_line", "Wall of Light", "Mur de lumière");
+		add("entity.mcu.shield_turret", "S.H.I.E.L.D. Turret", "Tourelle du S.H.I.E.L.D.");
+		add("entity.mcu.hulk_rock", "Rock", "Rocher");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
 		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");
 		add("message.mcu.lasers_spent", "Cartridges spent: go back to the gantry", "Cartouches vides : repassez au portique");
@@ -351,6 +358,16 @@ final class McuTranslations {
 		skill("soldier_endurance", "Endurance", "Endurance", "-10% stamina cost per rank", "-10 % de coût en endurance par rang");
 		skill("shield_slam", "Shield Slam", "Frappe au sol", "Shockwave around you", "Onde de choc autour de vous");
 		skill("soldier_strength", "Strength", "Force", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("perfect_parry", "Perfect Parry", "Parade parfaite", "Raise the shield just before a blow: shots fly back, attackers are stunned", "Levez le bouclier juste avant le coup : le tir repart, l'attaquant est étourdi");
+		skill("rally", "Rally", "Ralliement", "You and your friends nearby: Resistance and Speed for eight seconds", "Vous et vos alliés proches : résistance et vitesse pendant huit secondes");
+		skill("rampart", "Rampart", "Rempart", "On guard, you take half the damage of friends within five blocks. But you walk 10% slower on guard", "En garde, vous prenez la moitié des dégâts des alliés à moins de cinq blocs. Mais vous marchez 10 % moins vite en garde");
+		skill("hold_the_line", "Hold the Line", "Tenez la ligne", "A five-block wall of light for six seconds: your friends shoot through it, enemies do not", "Un mur de lumière de cinq blocs pendant six secondes : vos alliés tirent au travers, pas les ennemis");
+		skill("rampart_vigour", "Vigour", "Vigueur", "+1 heart per rank", "+1 cœur par rang");
+		skill("rally_courage", "Courage", "Courage", "Rally also removes harmful effects", "Ralliement efface aussi les effets néfastes");
+		skill("shield_master", "Shield Master", "Maître du bouclier", "The thrown shield hits 15% harder after each bounce. But guarding costs 50% more stamina", "Le bouclier lancé frappe 15 % plus fort après chaque rebond. Mais la garde coûte 50 % d'endurance en plus");
+		skill("shield_recall", "Recall", "Bouclier rappelé", "Calls the shield back in flight: it strikes everyone on its way", "Rappelle le bouclier en vol : il frappe tous ceux qu'il croise");
+		skill("more_bounces", "Angles", "Angles", "+1 bounce per rank", "+1 rebond par rang");
+		skill("slam_volley", "Volley", "Volée", "Shield Slam sends the shield at three enemies", "Frappe au sol relance le bouclier sur trois ennemis");
 
 		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir or Stormbreaker. With empty hands, calls it from wherever it is", "Lance Mjolnir ou Stormbreaker. Les mains vides, les appelle d'où qu'ils soient");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
@@ -366,6 +383,16 @@ final class McuTranslations {
 		skill("ground_smash", "Smash", "Écrasement", "Smashes the ground around you", "Fracasse le sol autour de vous");
 		skill("rage_control", "Rage Control", "Maîtrise de la rage", "-12% rage cost per rank", "-12 % de coût en rage par rang");
 		skill("hulk_might", "Hulk Might", "Puissance de Hulk", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("hulk_roar", "Roar", "Rugissement", "Throws enemies back; they strike less hard for five seconds", "Repousse les ennemis, qui frappent moins fort pendant cinq secondes");
+		skill("rock_throw", "Rock", "Rocher", "Tears a rock out of the ground and throws it. The ground is left as it was", "Arrache un rocher et le lance. Le sol reste intact");
+		skill("ravager", "Ravager", "Ravageur", "The higher the rage, the harder the blows: up to +30% damage. But away from a fight, rage falls twice as fast", "Plus la rage est haute, plus les coups portent : jusqu'à +30 % de dégâts. Mais hors combat, elle baisse deux fois plus vite");
+		skill("rampage", "Rampage", "Déchaînement", "Hold: five blows in a row, walking forward", "Maintenir : cinq coups d'affilée en avançant");
+		skill("endless_fury", "Endless Fury", "Fureur sans fin", "Each enemy beaten gives 5 rage per rank", "Chaque ennemi vaincu rend 5 de rage par rang");
+		skill("aftershock", "Aftershock", "Réplique", "Smash is followed by a second, wider wave", "Écrasement est suivi d'une seconde onde, plus large");
+		skill("professor", "Professor Hulk", "Professeur Hulk", "Rage no longer falls away from a fight: remain the Hulk as long as you like. But -20% damage", "La rage ne baisse plus hors combat : restez Hulk tant que vous voulez. Mais -20 % de dégâts");
+		skill("gamma_wave", "Gamma Wave", "Onde gamma", "Heals you, other players and your pets nearby, and burns enemies", "Vous soigne, ainsi que les joueurs et vos animaux proches, et brûle les ennemis");
+		skill("clear_mind", "Clear Mind", "Esprit clair", "Cooldowns 8% shorter per rank", "Recharges 8 % plus courtes par rang");
+		skill("self_control", "Self-Control", "Sang-froid", "Transform from 20 rage instead of 50", "Transformez-vous dès 20 de rage, au lieu de 50");
 
 		skill("tesseract_blink", "Tesseract Blink", "Saut du Tesseract", "Teleports you where you look", "Vous téléporte où vous regardez");
 	}
@@ -489,6 +516,7 @@ final class McuTranslations {
 		item("sling_ring", "Sling Ring", "Anneau de lancement");
 		item("eye_of_agamotto", "Eye of Agamotto", "Œil d'Agamotto");
 		item("shield_badge", "S.H.I.E.L.D. Badge", "Insigne du S.H.I.E.L.D.");
+		item("icer", "Icer", "Icer");
 		item("widow_bite", "Widow's Bite", "Morsure de la Veuve");
 		item("grapple_gun", "Grapple Gun", "Pistolet-grappin");
 		item("containment_orb", "Containment Orb", "Orbe de confinement");
@@ -800,6 +828,21 @@ final class McuTranslations {
 		add("message.mcu.ship_hull", "Hull: %s%%", "Coque : %s %%");
 		add("message.mcu.no_carrier", "You no longer have what this suit is stored in", "Vous n'avez plus de quoi ranger cette armure");
 		add("message.mcu.carrier_reactor", "It takes an arc reactor to power this suit", "Il faut un réacteur Arc pour alimenter cette armure");
+		add("subtitles.mcu.repulsor", "Repulsor fires", "Tir de répulseur");
+		add("subtitles.mcu.unibeam", "Unibeam roars", "Unibeam qui gronde");
+		add("subtitles.mcu.helmet", "Helmet locks", "Casque qui se verrouille");
+		add("subtitles.mcu.thrusters", "Thrusters burn", "Propulseurs allumés");
+		add("subtitles.mcu.shield_throw", "Shield thrown", "Bouclier lancé");
+		add("subtitles.mcu.shield_bounce", "Shield rings", "Bouclier qui résonne");
+		add("subtitles.mcu.perfect_parry", "Perfect parry", "Parade parfaite");
+		add("subtitles.mcu.hammer_throw", "Hammer thrown", "Marteau lancé");
+		add("subtitles.mcu.hammer_catch", "Hammer caught", "Marteau rattrapé");
+		add("subtitles.mcu.lightning", "Lightning cracks", "Foudre qui claque");
+		add("subtitles.mcu.portal", "Sling ring portal opens", "Portail qui s'ouvre");
+		add("subtitles.mcu.mandala", "Mandala chimes", "Mandala qui tinte");
+		add("subtitles.mcu.web_shot", "Web shoots", "Jet de toile");
+		add("subtitles.mcu.spider_sense", "Spider sense tingles", "Sens d'araignée en alerte");
+		add("subtitles.mcu.hulk_roar", "Hulk roars", "Hulk rugit");
 		add("message.mcu.carrier_layers", "Take off the suit you are wearing first", "Retirez d'abord l'armure que vous portez");
 		add("message.mcu.carrier_busy", "Take off your suit at the gantry first", "Retirez d'abord votre armure au portique");
 		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");
@@ -832,6 +875,16 @@ final class McuTranslations {
 		skill("ambush", "Ambush", "Embuscade", "+4 damage per rank when striking from stealth", "+4 dégâts par rang en frappant depuis la furtivité");
 		skill("field_training", "Field Training", "Entraînement de terrain", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
 		skill("combat_training", "Combat Training", "Entraînement au combat", "+15% damage per rank", "+15 % de dégâts par rang");
+		skill("smoke_screen", "Smoke Screen", "Fumigène", "Five seconds of smoke: monsters lose their target", "Cinq secondes de fumée : les monstres perdent leur cible");
+		skill("icer_shot", "Icer", "Icer", "A shot that slows down. Needs the Icer, worn or carried", "Un tir qui ralentit. Demande l'Icer, porté ou dans l'inventaire");
+		skill("black_widow", "Black Widow", "Veuve noire", "Stealth costs half as much. But two hearts fewer", "La furtivité coûte deux fois moins. Mais deux cœurs en moins");
+		skill("execution", "Execution", "Exécution", "Leaps behind an enemy below 30% health and finishes them. Bosses only take a heavy blow", "Bondit dans le dos d'un ennemi sous 30 % de vie et l'achève. Un boss ne prend qu'un coup violent");
+		skill("widow_chain", "Chain", "Enchaînement", "Widow's Bite hits one more enemy per rank", "La morsure touche un ennemi de plus par rang");
+		skill("back_to_shadow", "Back to the Shadows", "Retour dans l'ombre", "Beating an enemy makes you invisible again, for free", "Vaincre un ennemi vous rend de nouveau invisible, gratuitement");
+		skill("tactician", "Tactician", "Tacticien", "Whoever you hit is marked for six seconds: +10% damage from you and your friends. But Ambush gives nothing", "L'ennemi touché est marqué six secondes : +10 % de dégâts, de vous et de vos alliés. Mais Embuscade ne donne plus rien");
+		skill("turret", "Turret", "Tourelle", "Shoots at monsters for twenty seconds. One at a time", "Tire sur les monstres pendant vingt secondes. Une seule à la fois");
+		skill("long_mark", "Long Mark", "Marque durable", "The mark lasts two seconds longer per rank", "La marque dure deux secondes de plus par rang");
+		skill("shield_support", "S.H.I.E.L.D. Support", "Appui du S.H.I.E.L.D.", "Smoke Screen also calls an agent, for thirty seconds", "Fumigène appelle aussi un agent, pour trente secondes");
 
 		skill("power_blast", "Power Blast", "Onde de pouvoir", "Devastating wave, overloads your body", "Onde dévastatrice, surcharge votre corps");
 		skill("mind_storm", "Mind Storm", "Tempête mentale", "Every monster around obeys you for 30 s", "Tous les monstres alentour vous obéissent 30 s");

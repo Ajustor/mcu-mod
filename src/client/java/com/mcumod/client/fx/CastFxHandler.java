@@ -1,5 +1,7 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
+import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.light.DynamicLights;
@@ -46,17 +48,23 @@ public final class CastFxHandler {
 			ring(level, p, ParticleTypes.CAMPFIRE_COSY_SMOKE, 14, 0.12);
 		});
 		add(IronManAbilities.MISSILES, (level, p) -> sound(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2f, 0.7f));
-		add(SoldierAbilities.SHIELD_THROW, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1f, 0.8f));
+		add(SoldierAbilities.SHIELD_THROW, (level, p) -> sound(level, p, McuSounds.SHIELD_THROW, 1f, 1f));
 		add(SoldierAbilities.SLAM, (level, p) -> {
 			ring(level, p, ParticleTypes.CLOUD, 40, 0.45);
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2f, 0.8f);
 		});
-		add(ThorAbilities.THROW, (level, p) -> sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1f, 0.55f));
+		add(SoldierTactics.RALLY, (level, p) -> {
+			ring(level, p, ParticleTypes.END_ROD, 40, 0.5);
+			BeamRenderer.glow(p.position().add(0, 1.2, 0), 0xFFE08A, 2.2f, 10);
+			sound(level, p, SoundEvents.RAID_HORN.value(), 0.5f, 1.4f);
+		});
+		add(SoldierTactics.HOLD, (level, p) -> sound(level, p, SoundEvents.BEACON_ACTIVATE, 1f, 1.5f));
+		add(SoldierTactics.RECALL, (level, p) -> sound(level, p, SoundEvents.TRIDENT_RETURN, 1f, 0.7f));
+		add(ThorAbilities.THROW, (level, p) -> sound(level, p, McuSounds.HAMMER_THROW, 1f, 1f));
 		add(ThorAbilities.CALL, (level, p) -> sound(level, p, SoundEvents.TRIDENT_RETURN, 0.8f, 0.6f));
 		add(ThorAbilities.STRIKE, (level, p) -> {
 			DynamicLights.flash(Combat.lookEnd(p, 32), 15, 8);
 			for (int i = 0; i < 10; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.getRandomX(0.8), p.getEyeY() + 0.6, p.getRandomZ(0.8), 0, 0.3, 0);
-			sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 0.8f, 1.2f);
 		});
 		add(ThorAbilities.FLIGHT, (level, p) -> {
 			ring(level, p, ParticleTypes.ELECTRIC_SPARK, 24, 0.3);
@@ -72,7 +80,6 @@ public final class CastFxHandler {
 			BeamRenderer.glow(p.position().add(0, 0.4, 0), 0xBFD8FF, 2.4f, 8);
 			DynamicLights.flash(p.position().add(0, 1, 0), 15, 12);
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4f, 0.6f);
-			sound(level, p, SoundEvents.TRIDENT_THUNDER.value(), 1f, 0.8f);
 		});
 		add(HulkAbilities.CLAP, (level, p) -> {
 			Vec3 at = ChannelFx.hand(p, 1.2);
@@ -82,6 +89,26 @@ public final class CastFxHandler {
 		add(HulkAbilities.LEAP, (level, p) -> {
 			ring(level, p, ParticleTypes.CLOUD, 24, 0.3);
 			sound(level, p, SoundEvents.MACE_SMASH_GROUND, 1f, 0.7f);
+		});
+		add(HulkAbilities.ROCK, (level, p) -> {
+			ring(level, p, ParticleTypes.CLOUD, 16, 0.2);
+			sound(level, p, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.6f);
+		});
+		add(HulkAbilities.ROAR, (level, p) -> {
+			Vec3 mouth = p.getEyePosition().add(p.getLookAngle().scale(1.2));
+			level.addParticle(ParticleTypes.SONIC_BOOM, mouth.x, mouth.y, mouth.z, 0, 0, 0);
+			ring(level, p, ParticleTypes.CLOUD, 50, 0.7);
+			sound(level, p, McuSounds.HULK_ROAR, 1.8f, 1f);
+		});
+		add(HulkAbilities.GAMMA_WAVE, (level, p) -> {
+			ring(level, p, ParticleTypes.HAPPY_VILLAGER, 60, 0.6);
+			for (int i = 0; i < 16; i++) {
+				double a = i * Math.PI / 8;
+				BeamRenderer.add(p.position().add(0, 1, 0), p.position().add(Math.cos(a) * 7, 0.4, Math.sin(a) * 7), 0x7CFF4A, 0.1f, 8);
+			}
+			BeamRenderer.glow(p.position().add(0, 1.2, 0), 0x7CFF4A, 2.6f, 10);
+			DynamicLights.flash(p.position().add(0, 1, 0), 15, 12);
+			sound(level, p, SoundEvents.BEACON_POWER_SELECT, 1.2f, 0.7f);
 		});
 		add(HulkAbilities.SMASH, (level, p) -> {
 			ring(level, p, ParticleTypes.CAMPFIRE_COSY_SMOKE, 30, 0.35);
@@ -140,6 +167,6 @@ public final class CastFxHandler {
 		BeamRenderer.glow(palm, 0x5FE6FF, 0.35f, 5);
 		DynamicLights.flash(palm, 12, 4);
 		impact(level, end, 0x5FE6FF, 12);
-		sound(level, caster, SoundEvents.BREEZE_SHOOT, 0.8f, 1.6f);
+		sound(level, caster, McuSounds.REPULSOR, 1f, 1f);
 	}
 }

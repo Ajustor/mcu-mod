@@ -60,6 +60,9 @@ public final class Phase2Items {
 	public static final Item WIDOW_BITE = Phase1Items.register("widow_bite", Item::new, single(Rarity.UNCOMMON));
 	public static final Item GRAPPLE_GUN = Phase1Items.register("grapple_gun", Item::new, single(Rarity.UNCOMMON));
 
+	/** The pistol of the agents: it freezes rather than kills. */
+	public static final Item ICER = Phase1Items.register("icer", Item::new, single(Rarity.UNCOMMON));
+
 	/** Empty vessel: the only safe way to carry a stone. */
 	public static final Item CONTAINMENT_ORB = Phase1Items.register("containment_orb", Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
 	public static final Item POWER_STONE = Phase1Items.register("power_stone", Item::new, single(Rarity.EPIC).fireResistant());
@@ -110,7 +113,7 @@ public final class Phase2Items {
 
 	/** Everything with a flat icon, in creative tab order. */
 	public static List<Item> all() {
-		return List.of(MARK_7_BRACELETS, VERONICA_BEACON, SLING_RING, EYE_OF_AGAMOTTO, EYE_EMPTY, SHIELD_BADGE, WIDOW_BITE, GRAPPLE_GUN, CONTAINMENT_ORB,
+		return List.of(MARK_7_BRACELETS, VERONICA_BEACON, SLING_RING, EYE_OF_AGAMOTTO, EYE_EMPTY, SHIELD_BADGE, WIDOW_BITE, GRAPPLE_GUN, ICER, CONTAINMENT_ORB,
 				POWER_STONE, POWER_ORB, REALITY_STONE, AETHER_VESSEL,
 				SPACE_STONE, SPACE_VESSEL, TIME_STONE, MIND_STONE, SOUL_STONE, SOUL_VESSEL,
 				VIBRANIUM_BODY, ULTRON_BODY, NEURAL_LINK);

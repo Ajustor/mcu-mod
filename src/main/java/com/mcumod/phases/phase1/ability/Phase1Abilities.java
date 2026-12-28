@@ -16,6 +16,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.world.entity.player.Player;
@@ -48,6 +49,9 @@ public final class Phase1Abilities {
 			case SECONDARY -> HulkAbilities.SMASH;
 			case UTILITY -> HulkAbilities.LEAP;
 			case ULTIMATE -> HulkAbilities.TRANSFORM;
+			case SLOT_5 -> learnt(player, HulkAbilities.ROCK);
+			case SLOT_6 -> learnt(player, HulkAbilities.ROAR);
+			case SLOT_7 -> learnt(player, HulkAbilities.RAMPAGE) != null ? HulkAbilities.RAMPAGE : learnt(player, HulkAbilities.GAMMA_WAVE);
 			default -> null;
 		});
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player -> !ThorAbilities.wields(player) ? null : switch (slot) {
@@ -66,6 +70,8 @@ public final class Phase1Abilities {
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
 			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.THROW : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
+			case SLOT_5 -> learnt(player, SoldierTactics.RALLY);
+			case SLOT_6 -> learnt(player, SoldierTactics.HOLD) != null ? SoldierTactics.HOLD : learnt(player, SoldierTactics.RECALL);
 			case ULTIMATE -> HeroPowers.has(player, HulkAbilities.PATH) ? HulkAbilities.TRANSFORM : null;
 			default -> null;
 		});
@@ -76,6 +82,11 @@ public final class Phase1Abilities {
 		McuCore.INPUT_ROUTER.register(priority, (AbilityCaster caster, ActionSlot slot) -> caster.handle(Player.class)
 				.map(player -> rule.apply(slot).apply(player))
 				.map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	/** Only puts on a key what the player has bought. */
+	public static AbilityId learnt(Player player, AbilityId ability) {
+		return HeroPowers.rank(player, ability.path()) > 0 ? ability : null;
 	}
 
 	/** What the worn suit pieces put on this key. */
@@ -107,6 +118,10 @@ public final class Phase1Abilities {
 		add(SkillNode.passive("soldier_endurance", soldier, 1, 1, 3, 3, Passive.COST, 0.1f, "soldier_charge"));
 		add(SkillNode.ability(SoldierAbilities.SLAM, soldier, 2, 0, 2, 4, SoldierAbilities.RICOCHET));
 		add(SkillNode.passive("soldier_strength", soldier, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "soldier_endurance"));
+		add(new SkillNode(SoldierTactics.PARRY, soldier, 0, 2, 2, 5, 1, List.of("soldier_charge"), null, Passive.SPECIAL, 1f));
+		add(SkillNode.ability(SoldierTactics.RALLY, soldier, 1, 2, 2, 6, "soldier_endurance"));
+		SkillTree.branch(soldier, SoldierTactics.RAMPART, 3, SoldierTactics.HOLD, SkillNode.passive(SoldierTactics.VIGOUR, soldier, 2, 3, 14, 3, Passive.SPECIAL, 1f, "hold_the_line"), SoldierTactics.COURAGE);
+		SkillTree.branch(soldier, SoldierTactics.SHIELD_MASTER, 4, SoldierTactics.RECALL, SkillNode.passive(SoldierTactics.BOUNCES, soldier, 2, 4, 14, 3, Passive.SPECIAL, 1f, "shield_recall"), SoldierTactics.VOLLEY);
 
 		String thor = HeroPath.register(new HeroPath(ThorAbilities.PATH, 0xFFBFD8FF)).id();
 		add(SkillNode.ability(ThorAbilities.THROW, thor, 0, 0, 0, 1));
@@ -124,6 +139,10 @@ public final class Phase1Abilities {
 		add(SkillNode.ability(HulkAbilities.SMASH, hulk, 1, 1, 2, 4, "thunderclap"));
 		add(SkillNode.passive("rage_control", hulk, 2, 0, 3, 3, Passive.COST, 0.12f, "hulk_leap"));
 		add(SkillNode.passive("hulk_might", hulk, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "ground_smash"));
+		add(SkillNode.ability(HulkAbilities.ROAR, hulk, 0, 2, 2, 6, "thunderclap"));
+		add(SkillNode.ability(HulkAbilities.ROCK, hulk, 1, 2, 2, 5, "ground_smash"));
+		SkillTree.branch(hulk, HulkAbilities.RAVAGER, 3, HulkAbilities.RAMPAGE, SkillNode.passive(HulkAbilities.FURY, hulk, 2, 3, 14, 3, Passive.SPECIAL, 1f, "rampage"), HulkAbilities.AFTERSHOCK);
+		SkillTree.branch(hulk, HulkAbilities.PROFESSOR, 4, HulkAbilities.GAMMA_WAVE, SkillNode.passive(HulkAbilities.CLEAR_MIND, hulk, 2, 4, 14, 3, Passive.COOLDOWN, 0.08f, "gamma_wave"), HulkAbilities.SELF_CONTROL);
 	}
 
 	private static void add(SkillNode node) {

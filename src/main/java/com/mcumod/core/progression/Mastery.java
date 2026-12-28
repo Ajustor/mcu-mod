@@ -9,7 +9,8 @@ import java.util.Set;
 public final class Mastery {
 
 	private static final Set<String> PATHS = Set.of("mystic", "soldier", "thor", "hulk", "spider", "panther", "agent");
-	private static final int FROM = 10;
+	/** The levels it grows between. It was once the last level: those above change nothing to it. */
+	private static final int FROM = 10, FULL = 20;
 	private static final float COOLDOWN = 0.4f, CHARGE = 0.5f;
 	/** Never more than this, whatever adds up. */
 	private static final float MOST = 0.85f;
@@ -22,7 +23,7 @@ public final class Mastery {
 	}
 
 	private static float share(String path, int level) {
-		return covers(path) ? Math.clamp((level - FROM) / (float) (HeroProgress.MAX_LEVEL - FROM), 0f, 1f) : 0f;
+		return covers(path) ? Math.clamp((level - FROM) / (float) (FULL - FROM), 0f, 1f) : 0f;
 	}
 
 	/** Share of the cooldown practice takes off, 0 to 0.4. */

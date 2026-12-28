@@ -1,0 +1,103 @@
+{
+  "repulsor": {
+    "subtitle": "subtitles.mcu.repulsor",
+    "sounds": [
+      "mcu:repulsor_1",
+      "mcu:repulsor_2",
+      "mcu:repulsor_3"
+    ]
+  },
+  "unibeam": {
+    "subtitle": "subtitles.mcu.unibeam",
+    "sounds": [
+      "mcu:unibeam"
+    ]
+  },
+  "helmet": {
+    "subtitle": "subtitles.mcu.helmet",
+    "sounds": [
+      "mcu:helmet"
+    ]
+  },
+  "thrusters": {
+    "subtitle": "subtitles.mcu.thrusters",
+    "sounds": [
+      "mcu:thrusters"
+    ]
+  },
+  "shield_throw": {
+    "subtitle": "subtitles.mcu.shield_throw",
+    "sounds": [
+      "mcu:shield_throw_1",
+      "mcu:shield_throw_2"
+    ]
+  },
+  "shield_bounce": {
+    "subtitle": "subtitles.mcu.shield_bounce",
+    "sounds": [
+      "mcu:shield_bounce_1",
+      "mcu:shield_bounce_2",
+      "mcu:shield_bounce_3"
+    ]
+  },
+  "perfect_parry": {
+    "subtitle": "subtitles.mcu.perfect_parry",
+    "sounds": [
+      "mcu:perfect_parry"
+    ]
+  },
+  "hammer_throw": {
+    "subtitle": "subtitles.mcu.hammer_throw",
+    "sounds": [
+      "mcu:hammer_throw_1",
+      "mcu:hammer_throw_2"
+    ]
+  },
+  "hammer_catch": {
+    "subtitle": "subtitles.mcu.hammer_catch",
+    "sounds": [
+      "mcu:hammer_catch"
+    ]
+  },
+  "lightning": {
+    "subtitle": "subtitles.mcu.lightning",
+    "sounds": [
+      "mcu:lightning_1",
+      "mcu:lightning_2"
+    ]
+  },
+  "portal": {
+    "subtitle": "subtitles.mcu.portal",
+    "sounds": [
+      "mcu:portal"
+    ]
+  },
+  "mandala": {
+    "subtitle": "subtitles.mcu.mandala",
+    "sounds": [
+      "mcu:mandala_1",
+      "mcu:mandala_2"
+    ]
+  },
+  "web_shot": {
+    "subtitle": "subtitles.mcu.web_shot",
+    "sounds": [
+      "mcu:web_shot_1",
+      "mcu:web_shot_2",
+      "mcu:web_shot_3"
+    ]
+  },
+  "spider_sense": {
+    "subtitle": "subtitles.mcu.spider_sense",
+    "sounds": [
+      "mcu:spider_sense"
+    ]
+  },
+  "hulk_roar": {
+    "subtitle": "subtitles.mcu.hulk_roar",
+    "sounds": [
+      "mcu:hulk_roar_1",
+      "mcu:hulk_roar_2"
+    ]
+  }
+}

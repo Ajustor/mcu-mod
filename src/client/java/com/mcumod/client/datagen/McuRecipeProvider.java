@@ -256,6 +256,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("CTC").pattern("RPR").pattern("CTC").define('C', Items.COPPER_INGOT).define('T', Phase1Items.TITANIUM_INGOT)
 						.define('R', Items.REDSTONE).define('P', Phase1Items.PALLADIUM_INGOT)
 						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "widow_bite");
+				save(shaped(RecipeCategory.COMBAT, Phase2Items.ICER)
+						.pattern("TTT").pattern("LPI").pattern("L  ").define('T', Phase1Items.TITANIUM_INGOT).define('L', Items.LEATHER)
+						.define('P', Items.PRISMARINE_CRYSTALS).define('I', Items.BLUE_ICE)
+						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "icer");
 				save(shaped(RecipeCategory.TOOLS, Phase2Items.GRAPPLE_GUN)
 						.pattern("HSS").pattern("TPS").pattern(" T ").define('H', Items.TRIPWIRE_HOOK).define('S', Items.STRING)
 						.define('T', Phase1Items.TITANIUM_INGOT).define('P', Items.PISTON)

@@ -11,6 +11,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.KeyAssignment;
@@ -137,7 +138,9 @@ public final class McuNetworking {
 					after = KeyAssignment.put(McuCore.INPUT_ROUTER, new ServerPlayerCaster(player), before, slot, AbilityId.parse(payload.id()));
 				}
 			}
-			case SkillActionPayload.RESPEC -> after = before.respec(payload.id());
+			case SkillActionPayload.RESPEC -> {
+				if (!HeroExperience.isFighting(player)) after = before.respec(payload.id());
+			}
 			default -> {
 			}
 		}

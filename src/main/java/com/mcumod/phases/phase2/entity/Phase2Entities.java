@@ -29,6 +29,9 @@ public final class Phase2Entities {
 	public static final EntityType<Restraint> RESTRAINT = register("restraint",
 			EntityType.Builder.<Restraint>of(Restraint::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).fireImmune().noSave());
 
+	public static final EntityType<ShieldTurret> SHIELD_TURRET = register("shield_turret",
+			EntityType.Builder.<ShieldTurret>of(ShieldTurret::new, MobCategory.MISC).sized(0.6f, 0.9f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave());
+
 	private Phase2Entities() {
 	}
 

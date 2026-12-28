@@ -1,5 +1,6 @@
 package com.mcumod;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.compat.create.ArcMotor;
 import com.mcumod.core.McuConfig;
 import com.mcumod.core.attachment.McuAttachments;
@@ -37,6 +38,7 @@ public final class McuMod implements ModInitializer {
 	public void onInitialize() {
 		McuAttachments.bootstrap();
 		McuNetworking.register();
+		McuSounds.register();
 		HeroExperience.register();
 		FallGuard.register();
 		FrozenZones.register();

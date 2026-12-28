@@ -1,8 +1,15 @@
 package com.mcumod.phases.story;
 
+import java.util.Set;
+import com.mcumod.phases.outriders.Assaults;
+import com.mcumod.phases.ultron.Uprisings;
+import com.mcumod.phases.hela.Ragnaroks;
+import com.mcumod.phases.dormammu.TimeLoop;
+import com.mcumod.phases.dormammu.Breaches;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.invasion.entity.Flyer;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -60,6 +67,10 @@ public final class Stories {
 	private static final int SEARCH = 24, AGAIN = 800;
 
 	private static final Map<Registry<Act>, Story> TOLD = new WeakHashMap<>();
+	/** The game's own experience, for one of ours: those without powers are not paid less than the others. */
+	private static final int HUMAN = 4;
+	/** What is said to be used when a whole event was held to its end: worth something every time. */
+	private static final Set<String> EVENTS = Set.of("mcu:portal_device", Uprisings.HELD, Ragnaroks.HELD, Breaches.CLOSED, TimeLoop.BARGAIN, Assaults.HELD);
 	/** Where each player stood when what they look for was not found. */
 	private static final Map<UUID, BlockPos> IN_VAIN = new HashMap<>();
 
@@ -128,6 +139,7 @@ public final class Stories {
 	public static void used(ServerPlayer player, String what) {
 		did(player, Goal.deed(Goal.Kind.USE, what), 1);
 		moveOn(player);
+		if (EVENTS.contains(what)) HeroExperience.won(player, what, HeroExperience.EVENT);
 	}
 
 	/** @param at where exactly: from now on this is the one the journal points at */
@@ -272,9 +284,8 @@ public final class Stories {
 			}
 			int experience = entry.mission().experience();
 			if (experience <= 0) continue;
-			var paths = HeroPowers.profile(player).paths();
-			for (String path : paths) HeroPowers.addXp(player, path, experience);
-			if (paths.isEmpty()) player.giveExperiencePoints(experience);
+			if (HeroPowers.profile(player).paths().isEmpty()) player.giveExperiencePoints(experience * HUMAN);
+			else HeroExperience.share(player, experience);
 		}
 	}
 

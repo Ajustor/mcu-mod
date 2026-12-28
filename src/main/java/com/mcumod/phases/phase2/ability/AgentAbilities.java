@@ -47,11 +47,12 @@ public final class AgentAbilities {
 		registry.register(new Stealth());
 		registry.register(new Bite());
 		registry.register(new Grapple());
+		AgentTactics.register(registry);
 		// Being hit or striking breaks the cover; the first blow from the shadows hurts more.
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer player && isHidden(player)) reveal(player);
 			if (!(source.getEntity() instanceof ServerPlayer player) || !isHidden(player) || victim == player) return;
-			int rank = HeroPowers.rank(player, AMBUSH);
+			int rank = HeroPowers.rank(player, AgentTactics.TACTICIAN) > 0 ? 0 : HeroPowers.rank(player, AMBUSH);
 			reveal(player); // before the extra damage, or it would trigger itself
 			if (rank > 0 && victim.isAlive()) {
 				Combat.burn(victim, player.level(), player.damageSources().playerAttack(player), 4f * rank);
@@ -63,6 +64,11 @@ public final class AgentAbilities {
 		return player.getAttachedOrElse(McuAttachments.STEALTH, false);
 	}
 
+	static void hide(ServerPlayer player, ServerLevel level) {
+		player.setAttached(McuAttachments.STEALTH, true);
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), m -> m.getTarget() == player)) mob.setTarget(null);
+	}
+
 	public static void reveal(ServerPlayer player) {
 		player.setAttached(McuAttachments.STEALTH, false);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.4f, 1.8f);
@@ -72,13 +78,14 @@ public final class AgentAbilities {
 	public static void update(ServerPlayer player, int period) {
 		if (!isHidden(player) || Illusion.hides(player)) return;
 		float saving = 1f - Math.min(0.6f, HeroPowers.bonus(player, PATH, Passive.COST));
+		if (HeroPowers.rank(player, AgentTactics.BLACK_WIDOW) > 0) saving /= 2;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES)
 				.add(ResourceType.STAMINA, -STEALTH_PER_TICK * saving * period);
 		if (!player.isCreative()) player.setAttached(McuAttachments.RESOURCES, pool);
 		if (pool.get(ResourceType.STAMINA) <= 0f || !HeroPowers.has(player, PATH)) reveal(player);
 	}
 
-	private static AbilityCost stamina(float amount, int cooldown) {
+	static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
@@ -99,15 +106,12 @@ public final class AgentAbilities {
 				reveal(player);
 				return true;
 			}
-			player.setAttached(McuAttachments.STEALTH, true);
-			for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), m -> m.getTarget() == player)) {
-				mob.setTarget(null);
-			}
+			hide(player, level);
 			return true;
 		}
 	}
 
-	/** Widow's Bite: an electric discharge that stuns the closest enemy ahead. */
+	/** Widow's Bite: an electric discharge that stuns the closest enemy ahead, and a few more once that is learnt. */
 	private static final class Bite extends PlayerAbility {
 		Bite() {
 			super(BITE, PATH, stamina(20f, 30));
@@ -122,10 +126,11 @@ public final class AgentAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			List<LivingEntity> targets = Combat.inCone(player, 9, 25);
 			if (targets.isEmpty()) return false;
-			LivingEntity target = targets.getFirst();
-			target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 6, false, false));
-			target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 2, false, false));
-			target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 6f));
+			for (LivingEntity target : targets.subList(0, Math.min(targets.size(), 1 + HeroPowers.rank(player, AgentTactics.CHAIN)))) {
+				target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 6, false, false));
+				target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 2, false, false));
+				target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 6f));
+			}
 			return true;
 		}
 	}

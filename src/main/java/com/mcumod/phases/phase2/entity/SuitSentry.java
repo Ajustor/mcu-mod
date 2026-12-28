@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.entity;
 
+import com.mcumod.core.McuSounds;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -340,7 +341,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 			Vec3 p = from.lerp(to, d / length);
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
 		}
-		level.playSound(null, blockPosition(), SoundEvents.BREEZE_SHOOT, SoundSource.NEUTRAL, 0.7f, 1.6f);
+		level.playSound(null, blockPosition(), McuSounds.REPULSOR, SoundSource.NEUTRAL, 0.8f, 1f);
 		target.hurtServer(level, damageSources().mobAttack(this), 5f);
 	}
 

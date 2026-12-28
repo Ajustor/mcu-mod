@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:blue_ice",
+    "L": "minecraft:leather",
+    "P": "minecraft:prismarine_crystals",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TTT",
+    "LPI",
+    "L  "
+  ],
+  "result": {
+    "id": "mcu:icer"
+  }
+}

@@ -1,18 +1,20 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.FastFlight;
+import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +29,8 @@ public final class ThrusterFx {
 
 	/** Where the boots were a tick ago, for those who fly fast. */
 	private static final Map<Player, List<Vec3>> TRAILS = new WeakHashMap<>();
+
+	private static final Map<Player, HeldSound> LOOPS = new HashMap<>();
 
 	private ThrusterFx() {
 	}
@@ -60,10 +64,17 @@ public final class ThrusterFx {
 		}
 	}
 
+	private static void roar(Player player, float volume, float pitch) {
+		LOOPS.keySet().removeIf(Player::isRemoved);
+		HeldSound loop = LOOPS.get(player);
+		if (loop == null || !loop.isPlaying()) LOOPS.put(player, HeldSound.play(player, McuSounds.THRUSTERS, volume, pitch, true));
+		else loop.hold(volume, pitch);
+	}
+
 	/** What is left behind: flames and smoke. */
 	public static void tick(ClientLevel level, Player player, float lean, boolean fast) {
 		if (!burns(player)) return; // the cloak has no engine
-		if (player.tickCount % 9 == 0) CastFxHandler.sound(level, player, SoundEvents.FIRE_AMBIENT, fast ? 0.8f : 0.5f, fast ? 1.3f : 1.7f);
+		if (!ForeignWorlds.isActing()) roar(player, fast ? 1f : 0.6f, fast ? 1.25f : 1f);
 		if (fast) {
 			trail(player, lean);
 			return;

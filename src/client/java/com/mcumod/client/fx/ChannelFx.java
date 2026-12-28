@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.McuCore;
@@ -11,7 +12,9 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,6 +36,10 @@ public final class ChannelFx {
 
 	private static final Map<String, Effect> EFFECTS = new HashMap<>();
 
+	/** The recorded unibeam swells for that long before it bursts; a new take starts before it dies away. */
+	private static final int UNIBEAM_SWELL = 9, UNIBEAM_LASTS = 24;
+	private static final Map<Player, List<HeldSound>> BEAMS = new HashMap<>();
+
 	private ChannelFx() {
 	}
 
@@ -48,6 +55,7 @@ public final class ChannelFx {
 				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
+			BEAMS.keySet().removeIf(Player::isRemoved);
 			for (Player player : level.players()) {
 				ChannelState state = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
 				if (!state.isActive()) continue;
@@ -85,6 +93,7 @@ public final class ChannelFx {
 
 	private static void unibeam(ClientLevel level, Player player, int tick) {
 		Vec3 chest = player.position().add(0, player.getBbHeight() * 0.72, 0).add(player.getLookAngle().scale(0.35));
+		if (tick >= -UNIBEAM_SWELL) hum(player, Math.floorMod(tick + UNIBEAM_SWELL, UNIBEAM_LASTS) == 0);
 		if (tick <= 0) {
 			RandomSource random = level.getRandom();
 			for (int i = 0; i < 3; i++) {
@@ -92,14 +101,21 @@ public final class ChannelFx {
 				level.addParticle(ParticleTypes.ELECTRIC_SPARK, chest.x + off.x, chest.y + off.y, chest.z + off.z,
 						-off.x * 0.12, -off.y * 0.12, -off.z * 0.12);
 			}
-			if (tick % 8 == 0) sound(level, player, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.6f + tick * 0.01f);
+			if (tick < -UNIBEAM_SWELL && tick % 8 == 0) sound(level, player, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.6f + tick * 0.01f);
 			return;
 		}
 		Vec3 end = Combat.lookEnd(player, IronManAbilities.UNIBEAM_RANGE);
 		BeamRenderer.add(chest, end, 0x5FE6FF, 0.42f, 3);
 		level.addParticle(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 0, 0, 0);
 		if (tick % 5 == 1) CastFxHandler.impact(level, end, 0x5FE6FF, 6);
-		if (tick % 5 == 1) sound(level, player, SoundEvents.BEACON_POWER_SELECT, 0.9f, 1.9f);
+	}
+
+	/** The recorded beam, one take over the end of the other, all of them cut when the channel is. */
+	private static void hum(Player player, boolean again) {
+		List<HeldSound> takes = BEAMS.computeIfAbsent(player, p -> new ArrayList<>());
+		takes.removeIf(take -> !take.isPlaying());
+		if (again && !ForeignWorlds.isActing()) takes.add(HeldSound.play(player, McuSounds.UNIBEAM, 1.2f, 1f, false));
+		takes.forEach(take -> take.hold(1.2f, 1f));
 	}
 
 	private static void storm(ClientLevel level, Player player, int tick) {

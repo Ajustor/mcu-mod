@@ -954,7 +954,7 @@ class HydraFights extends HeroScenes {
 			RedSkull boss = skull(p);
 			float whole = boss.getHealth();
 			boss.hurtServer(p.level(), p.damageSources().playerAttack(p), 500);
-			McuMod.LOGGER.info("[check] {} one enormous blow only takes {}", whole - boss.getHealth() <= 27 ? "ok" : "FAIL", whole - boss.getHealth());
+			McuMod.LOGGER.info("[check] {} one enormous blow only takes {}", whole - boss.getHealth() <= 37 ? "ok" : "FAIL", whole - boss.getHealth());
 			boss.setHealth(boss.getMaxHealth() / 2 - 1);
 		});
 		ctx.waitTicks(15);

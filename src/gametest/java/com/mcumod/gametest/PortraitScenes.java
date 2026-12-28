@@ -1,5 +1,9 @@
 package com.mcumod.gametest;
 
+import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.story.entity.StoryEntities;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
@@ -46,6 +50,14 @@ class PortraitScenes extends HeroScenes {
 
 		if ("costumes".equals(System.getenv("MCU_PART"))) {
 			costumes();
+			return;
+		}
+		if ("hydra".equals(System.getenv("MCU_PART"))) {
+			for (var type : List.of(StoryEntities.HYDRA_RIFLEMAN, StoryEntities.HYDRA_HEAVY, StoryEntities.HYDRA_OFFICER, StoryEntities.RED_SKULL)) soldier(type);
+			return;
+		}
+		if ("story".equals(System.getenv("MCU_PART"))) {
+			for (var type : List.of(StoryEntities.SHIELD_AGENT, StoryEntities.ENTHRALLED_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI)) soldier(type);
 			return;
 		}
 		boolean heroes = "heroes".equals(System.getenv("MCU_PART")); // without the suits of Stark
@@ -123,6 +135,32 @@ class PortraitScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, size > 1f ? 2 : 9);
 		picture(name);
 		server(p -> p.level().getEntities(EntityTypes.MANNEQUIN, e -> true).forEach(e -> e.discard()));
+	}
+
+	/** One of HYDRA's, or of the others of the story, from three sides, then aiming. */
+	private void soldier(EntityType<? extends Trooper> type) {
+		String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+		for (int action : new int[]{Trooper.NONE, Trooper.AIM}) {
+			server(p -> {
+				reset(p);
+				float[] yaws = {0f, 40f, 180f};
+				for (int i = 0; i < yaws.length; i++) {
+					Trooper one = type.create(p.level(), EntitySpawnReason.EVENT);
+					one.finalizeSpawn(p.level(), p.level().getCurrentDifficultyAt(p.blockPosition()), EntitySpawnReason.EVENT, null);
+					one.setNoAi(true);
+					one.setPos(60.5 + (i - 1) * 1.45, y, 0.5 - 4.2);
+					one.setYRot(yaws[i]);
+					one.setYHeadRot(yaws[i]);
+					one.setYBodyRot(yaws[i]);
+					p.level().addFreshEntity(one);
+					one.act(action);
+				}
+			});
+			view(CameraType.FIRST_PERSON, 180, 9);
+			ctx.waitTicks(10);
+			picture(name + (action == Trooper.NONE ? "" : "_aiming"));
+			server(p -> p.level().getEntities(type, e -> true).forEach(e -> e.discard()));
+		}
 	}
 
 	private void picture(String name) {

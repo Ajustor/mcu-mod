@@ -74,6 +74,10 @@ public class EnergyShot extends ThrowableProjectile {
 		return this;
 	}
 
+	public boolean isVolley() {
+		return volley;
+	}
+
 	private boolean hurt(ServerLevel level, Entity target) {
 		if (volley && target instanceof LivingEntity living) living.damageCooldownTime = 0;
 		return target.hurtServer(level, damageSources().thrown(this, getOwner()), target instanceof Player ? damage * players : damage);

@@ -157,6 +157,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - Essai solo : `MCU_SHOWCASE=arsenal`, avec `MCU_PART=weapons|defences|flight|late` pour une seule partie.
 
 **Animations et lumières** (client seulement)
+- **Sons** : `McuSounds` les enregistre, `tools/gen_sounds.py install` écrit les `.ogg` et `sounds.json` (`SoundFilesTest` compare code, fichiers et sous-titres). Un son qui dure passe par `fx/HeldSound` : il suit le joueur, s'éteint quand on cesse de l'entretenir, et repart si le jeu l'a coupé. Le reste vient de `CastFxHandler` ou de `playSound`.
 - `anim/Gesture` : un geste par capacité, choisi par son identifiant. `anim/BodyAnim` y amène le corps en douceur, penche le joueur en vol et repère les pièces d'armure qui viennent d'être mises. Une nouvelle capacité = une ligne dans `Gesture`.
 - `HumanoidModelMixin` applique la pose au joueur et à ses pièces d'armure, qui recalculent chacune la leur.
 - Appel à distance : bras écartés tant qu'une pièce arrive, pièce qui s'aligne sur le corps (`FlyingSuitPieceRenderer`), se referme chauffée à blanc (`SuitArmorRenderer`), puis allumage (`SuitUpFx`).
@@ -225,6 +226,14 @@ donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. 
 Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>` (avec son équipement), `/mcu xp <voie> <quantité>`, `/mcu config starting_power <valeur>`.
 
 **Pouvoir de départ** (`StartingPower`, `McuConfig`, scène `start`) : ne concerne que les nouveaux joueurs (aucun temps de jeu, aucune voie). `config/mcu.json` dit comment (`choice`, `none`, `random` ou une voie), la règle de jeu `mcu:starting_power` si ce monde le fait. C'est la configuration du serveur qui compte. `StartScreen` se rouvre à la connexion suivante ou par `/mcu choose` tant que rien n'est choisi ; une seule réponse est acceptée. `StartingPower.kit` liste ce que chaque voie reçoit : une nouvelle voie doit y être ajoutée. Thor reçoit aussi la dignité nécessaire pour Mjolnir.
+
+**Expérience** (`HeroExperience`) : `HeroProgress.MAX_LEVEL` vaut 30 ; `Mastery` et la portée astrale restent bornées au niveau 20. `share` donne tout à la voie principale (dernier pouvoir utilisé, sinon la plus avancée) et la moitié aux autres : missions, puis `won` (boss rebattu 150, événement tenu 250, une fois par jour de jeu et par sorte, `McuAttachments.WINS`). `isFighting` : un coup donné ou reçu depuis moins de dix secondes, connu aussi du client (`FIGHTING`).
+
+**Branches** : `SkillNode.in("ravager")`. `HeroProgress.branch` se déduit des compétences achetées, rien de plus n'est sauvegardé ; `canBuy` refuse l'autre branche. Une branche occupe une ligne de la carte (`SkillTree.branch`) et porte le nom de sa première compétence.
+
+**Captain America** (`SoldierTactics`) : parade parfaite dans `ALLOW_DAMAGE`, si la garde est levée depuis 8 ticks au plus et ne l'avait pas été dans les 15 précédents. Rempart : `LivingEntityMixin` → `shared`, la moitié du coup va à celui qui garde, contre son bouclier. `HoldTheLine` : entité jamais sauvegardée, arrête tirs ennemis et coups qui la traversent. Maître du bouclier : +15 % de force à chaque rebond (`ReturningWeapon.gainAtEachBounce`), rappel `cutBack`.
+
+**Agent** (`AgentTactics`) : la marque du Tacticien suit la dernière cible touchée, une seule par joueur (`marked`, +10 %) ; la tourelle (`ShieldTurret`) vise la cible marquée d'abord et ne déplace pas la marque. Exécution : achève sous 30 % de vie, sauf ce qui a 150 PV ou plus (`Combat.isMassive`). Renfort : `ShieldAgent.called`, jamais sauvegardé, part avec son joueur.
 
 ## 8. Phase 2 (v2.0)
 
@@ -482,9 +491,9 @@ Module `phases/story`, scènes `story` (une mission de bout en bout, puis relect
 **Bases** (`Post`, `TransmitterBlock`, `Garrison`) : chaque base a un émetteur incassable, qui dit de quelle base il s'agit et qui la garde. La garnison naît quand un joueur **qui n'y est jamais venu** approche (et trois jours après, sauf émetteur coupé) : le second joueur d'un serveur ne trouve donc ni base ni coffre vides. Coupé, plus de renforts. Les positions de `Post` et les dessins des features vont ensemble.
 - `hydra_bases` : avant-poste, laboratoire et forteresse partagent un seul ensemble de structures, donc jamais l'un sur l'autre. `apart_from` (`RuinStructure`) écarte aussi des autres ruines et structures du jeu. ±15 blocs au plus autour du milieu.
 
-**Soldats** (`Trooper` → `HydraAgent`, `ShieldAgent`, `NickFury`, `RedSkull` ; `TrooperRenderer`, `tools/gen_hydra.py`) : l'action en cours est synchronisée, chaque coup s'annonce par une pose. Alliés entre eux (`considersEntityAsAlly`) sauf sous contrôle mental. `EnergyBolt` : se pare au bouclier, n'abîme aucun bloc.
+**Soldats** (`Trooper` → `HydraAgent`, `ShieldAgent`, `NickFury`, `RedSkull` ; `TrooperRenderer`, `tools/hydra_bodies.py` pour HYDRA et Crâne Rouge, `tools/gen_hydra.py` pour le S.H.I.E.L.D. et les armes) : l'action en cours est synchronisée, chaque coup s'annonce par une pose. Alliés entre eux (`considersEntityAsAlly`) sauf sous contrôle mental. `EnergyBolt` : se pare au bouclier, n'abîme aucun bloc.
 
-**Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
+**Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur ; au-delà, un tiers du coup compte, jusqu'à 36. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
 
 **Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements ; le premier est l'invasion (§8 quater).
 
@@ -607,7 +616,7 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 ## 9. Scènes de test en jeu
 
 `MCU_SHOWCASE=<scène> ./gradlew runClientGameTest` joue les capacités par leurs touches et écrit `[check] ok/FAIL` dans le journal :
-`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `outriders` (acte 5, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
+`heroes` (Phase 1), `mystic`, `spells`, `skills` (`MCU_PART=map` : la carte des compétences), `sounds` (avec `ALSOFT_DRIVERS=null`, une carte son muette ; `Silence` note dans toute scène les sons du mod qui auraient été joués), `branches` (expérience, choix d'une branche, puis `MCU_PART` : `hulk`, `soldier` ou `agent`) et `gear2` (Phase 2), `carriers` et `stations` (Mark IV à X, valise, pod, station), `parts` (Mark 42 en parties), `legion` (Mark VIII à X), `hulkbuster`, `portal`, `distant`, `places` et `nether` (portails), `worldgen`, `lineup`, `mark3`, `shield`, `stones`, `synth`, `astral`, `vormir` et `gauntlet` (pierres, Vision, Vormir, Gant), `ship` (Benatar), `space` (passage Terre et espace, monde plat), `planets` (`MCU_PART`), `story` et `hydra` (histoire, soldats et Crâne Rouge, `MCU_PART`), `loki` (acte 2, `MCU_PART`), `invasion` (`MCU_PART`), `ultron` (acte 3, `MCU_PART`), `wakanda` (`MCU_PART`), `hela` et `dormammu` (acte 4, `MCU_PART`), `outriders` (acte 5, `MCU_PART`), `titan` (à pied, pesanteur, épave), `vacuum` (hors du vaisseau, astéroïdes, oxygène) et `voyage` (le même dans un vrai monde).
 `MCU_GRAPHICS=vulkan` en plus joue la scène avec Vulkan au lieu du choix par défaut du jeu.
 `MCU_EXTRA_MODS=<chemins de .jar séparés par ;>` joue la scène avec d'autres mods. La scène `pack` vérifie alors l'essentiel : un portail vraiment dessiné, une plante qui pousse dans le miroir.
 

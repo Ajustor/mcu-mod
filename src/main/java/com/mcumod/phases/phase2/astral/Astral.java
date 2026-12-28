@@ -56,6 +56,8 @@ public final class Astral {
 	/** Level the skill is learnt at, reach there, and what each level adds. */
 	public static final int LEVEL = 8;
 	private static final int REACH = 100, REACH_PER_LEVEL = 10;
+	/** Level from which one goes no further. */
+	private static final int FURTHEST = 20;
 	/** Per tick. More than what comes back by itself: about a minute, more with practice. */
 	private static final float DRAIN = 1.25f;
 	private static final int PATIENCE = 200, LURE = 16;
@@ -124,7 +126,7 @@ public final class Astral {
 		body.getAttribute(Attributes.MAX_HEALTH).setBaseValue(player.getMaxHealth());
 		body.setHealth(player.getHealth());
 		body.setPermanentlyInvulnerable(player.hasInfiniteMaterials());
-		int reach = REACH + REACH_PER_LEVEL * Math.max(0, HeroPowers.progress(player).level(MysticAbilities.PATH) - LEVEL);
+		int reach = REACH + REACH_PER_LEVEL * Math.max(0, Math.min(FURTHEST, HeroPowers.progress(player).level(MysticAbilities.PATH)) - LEVEL);
 		player.setAttached(McuAttachments.ASTRAL, new AstralState(body.getUUID(), GlobalPos.of(level.dimension(), player.blockPosition()),
 				player.gameMode().getId(), body.getHealth(), reach));
 		OUT.add(player.getUUID());

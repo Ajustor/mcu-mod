@@ -61,6 +61,14 @@ public final class McuAttachments {
 					.copyOnDeath()
 					.syncWith(McuCodecs.HERO_PROGRESS_STREAM, AttachmentSyncPredicate.targetOnly()));
 
+	/** Until when the player counts as fighting. For their own skill screen; never saved. */
+	public static final AttachmentType<Long> FIGHTING = AttachmentRegistry.create(McuMod.id("fighting"),
+			b -> b.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
+
+	/** Bosses and events won, and when they last counted (see HeroExperience.won). Saved, server-only. */
+	public static final AttachmentType<java.util.Map<String, Long>> WINS = AttachmentRegistry.create(McuMod.id("wins"),
+			b -> b.persistent(com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.LONG)).copyOnDeath());
+
 	/** Held ability in progress, for every client to draw. Never saved. */
 	public static final AttachmentType<ChannelState> CHANNEL = AttachmentRegistry.create(McuMod.id("channel"),
 			b -> b

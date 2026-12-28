@@ -13,8 +13,10 @@ public final class SkullRules {
 	public static final double MARK = 2.4;
 	/** What he can lose in one second to one player: enough for anybody, and a snap of the fingers is still a fight. */
 	private static final float PER_SECOND = 26;
+	/** Beyond that, only a share of the blow counts, and no more than this much every second. */
+	private static final float MORE_PER_SECOND = 10, SHARE = 1 / 3f;
 
-	private float room = PER_SECOND;
+	private float room = PER_SECOND, more = MORE_PER_SECOND;
 	private long last = Long.MIN_VALUE;
 
 	/** Every player more makes him tougher, by a little less than one player's worth. */
@@ -33,12 +35,15 @@ public final class SkullRules {
 
 	/** How much of a blow he takes. What he can take comes back within a second. */
 	public float absorb(float damage, int players, long tick) {
-		float most = PER_SECOND * Math.max(1, players);
-		room = last == Long.MIN_VALUE ? most : Math.min(most, room + most * Math.max(0, tick - last) / 20f);
+		float most = PER_SECOND * Math.max(1, players), beyond = MORE_PER_SECOND * Math.max(1, players);
+		float back = last == Long.MIN_VALUE ? 1 : Math.min(1, Math.max(0, tick - last) / 20f);
+		room = last == Long.MIN_VALUE ? most : Math.min(most, room + most * back);
+		more = last == Long.MIN_VALUE ? beyond : Math.min(beyond, more + beyond * back);
 		last = tick;
-		float taken = Math.min(damage, room);
+		float taken = Math.min(damage, room), extra = Math.min((damage - taken) * SHARE, more);
 		room -= taken;
-		return taken;
+		more -= extra;
+		return taken + extra;
 	}
 
 	/** Which attack comes next: never the same twice, and none that cannot reach. */

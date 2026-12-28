@@ -110,7 +110,7 @@ public final class StartingPower {
 			case HulkAbilities.PATH -> List.of(); // it is in the blood
 			case MysticAbilities.PATH -> with(Costumes.MYSTIC_ROBES, new ItemStack(Phase2Items.SLING_RING));
 			case AgentAbilities.PATH -> with(Costumes.SHIELD_SUIT, new ItemStack(Phase2Items.SHIELD_BADGE),
-					new ItemStack(Phase2Items.WIDOW_BITE), new ItemStack(Phase2Items.GRAPPLE_GUN));
+					new ItemStack(Phase2Items.WIDOW_BITE), new ItemStack(Phase2Items.GRAPPLE_GUN), new ItemStack(Phase2Items.ICER));
 			case PantherAbilities.PATH -> with(Phase3Suits.BLACK_PANTHER);
 			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
 			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);

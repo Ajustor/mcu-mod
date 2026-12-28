@@ -1,5 +1,7 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
@@ -47,6 +49,13 @@ public enum Gesture {
 	THROW(12, (a, p) -> p.right(a < 4 ? -2.9f : -0.9f, a < 4 ? 0.3f : -0.3f, 0f).lean(a < 4 ? -6f : 10f)),
 	SMASH(14, (a, p) -> p.right(a < 4 ? -2.9f : -0.7f, -0.2f, 0f).left(a < 4 ? -2.9f : -0.7f, 0.2f, 0f).lean(a < 4 ? -8f : 18f)),
 	CLAP(12, (a, p) -> p.right(-1.5f, a < 4 ? 1.1f : -0.35f, 0f).left(-1.5f, a < 4 ? -1.1f : 0.35f, 0f)),
+	/** Something too big for one hand, from over the head. */
+	HURL(14, (a, p) -> p.right(a < 5 ? -3.0f : -1.2f, -0.15f, 0f).left(a < 5 ? -3.0f : -1.2f, 0.15f, 0f).legs(0.16f).lean(a < 5 ? -14f : 16f)),
+	/** Fists down and apart, head thrown back. */
+	ROARING(24, (a, p) -> p.right(-0.75f + 0.09f * (float) Math.sin(a * 2.6f), 0f, 1.15f).left(-0.75f - 0.09f * (float) Math.sin(a * 2.6f), 0f, -1.15f).legs(0.22f).lean(-16f)),
+	/** One fist after the other, for as long as it is held. */
+	PUNCHES(1, (a, p) -> ((int) (a / 5)) % 2 == 0 ? p.right(-1.6f, -0.25f, 0f).left(-0.6f, 0.4f, 0f).legs(0.18f).lean(14f)
+			: p.left(-1.6f, 0.25f, 0f).right(-0.6f, -0.4f, 0f).legs(0.18f).lean(14f)),
 	/** Becoming the Hulk: bent double and shaking, a jolt at each surge, then upright, fists out, roaring. */
 	TRANSFORM(HulkAbilities.GROW + 20, (a, p) -> {
 		float shake = 0.09f * (float) Math.sin(a * 2.6f);
@@ -186,8 +195,19 @@ public enum Gesture {
 		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID, Bifrost.CALL);
 		put(THROW, SoldierAbilities.SHIELD_THROW, ThorAbilities.THROW, SuitWeapons.GRENADES);
 		put(SMASH, SoldierAbilities.SLAM, HulkAbilities.SMASH);
+		put(RAISE, SoldierTactics.RALLY);
+		put(BOTH, SoldierTactics.HOLD);
+		put(CALL, SoldierTactics.RECALL);
+		put(POINT, AgentTactics.ICER);
+		put(THROW, AgentTactics.SMOKE);
+		put(SLASH, AgentTactics.EXECUTION);
+		put(BOTH, AgentTactics.TURRET);
 		put(SMASH, ThorAbilities.DIVE);
 		put(CLAP, HulkAbilities.CLAP);
+		put(HURL, HulkAbilities.ROCK);
+		put(ROARING, HulkAbilities.ROAR);
+		put(PUNCHES, HulkAbilities.RAMPAGE);
+		put(RELEASE, HulkAbilities.GAMMA_WAVE);
 		put(LEAP, HulkAbilities.LEAP, IronManAbilities.ROCKET_JUMP);
 		put(CIRCLE, MysticAbilities.PORTAL);
 		put(POINT, SynthAbilities.ULTRON_BEAM);

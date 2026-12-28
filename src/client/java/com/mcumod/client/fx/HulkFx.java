@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.core.McuSounds;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
@@ -50,7 +51,7 @@ public final class HulkFx {
 			}
 		}
 		if (age == HulkAbilities.GROW) {
-			CastFxHandler.sound(level, player, SoundEvents.RAVAGER_ROAR, 1.6f, 0.7f);
+			CastFxHandler.sound(level, player, McuSounds.HULK_ROAR, 1.6f, 0.95f);
 			CastFxHandler.ring(level, player, ParticleTypes.CLOUD, 40, 0.5);
 			CastFxHandler.ring(level, player, ParticleTypes.CAMPFIRE_COSY_SMOKE, 14, 0.12);
 			DynamicLights.flash(player.position().add(0, 1.6, 0), 13, 8);

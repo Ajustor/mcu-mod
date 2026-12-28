@@ -1,0 +1,50 @@
+package com.mcumod.core;
+
+import com.mcumod.McuMod;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+
+/** The sounds of the heroes, made by {@code tools/gen_sounds.py}, which also writes {@code sounds.json}. */
+public final class McuSounds {
+
+	private static final List<SoundEvent> ALL = new ArrayList<>();
+
+	public static final SoundEvent REPULSOR = add("repulsor");
+	public static final SoundEvent UNIBEAM = add("unibeam");
+	public static final SoundEvent HELMET = add("helmet");
+	/** Goes round without a seam. */
+	public static final SoundEvent THRUSTERS = add("thrusters");
+	public static final SoundEvent SHIELD_THROW = add("shield_throw");
+	public static final SoundEvent SHIELD_BOUNCE = add("shield_bounce");
+	public static final SoundEvent PERFECT_PARRY = add("perfect_parry");
+	public static final SoundEvent HAMMER_THROW = add("hammer_throw");
+	public static final SoundEvent HAMMER_CATCH = add("hammer_catch");
+	public static final SoundEvent LIGHTNING = add("lightning");
+	public static final SoundEvent PORTAL = add("portal");
+	public static final SoundEvent MANDALA = add("mandala");
+	public static final SoundEvent WEB_SHOT = add("web_shot");
+	public static final SoundEvent SPIDER_SENSE = add("spider_sense");
+	public static final SoundEvent HULK_ROAR = add("hulk_roar");
+
+	private McuSounds() {
+	}
+
+	public static List<SoundEvent> all() {
+		return List.copyOf(ALL);
+	}
+
+	/** Loads the class: the registries close once the mods are ready. */
+	public static void register() {
+	}
+
+	private static SoundEvent add(String name) {
+		Identifier id = McuMod.id(name);
+		SoundEvent sound = Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+		ALL.add(sound);
+		return sound;
+	}
+}
