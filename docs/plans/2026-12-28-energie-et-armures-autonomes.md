@@ -88,7 +88,16 @@ Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (
 5. Mark VII à X autonomes, vol, dépense (après 4).
 6. Ordres et protégés (après 5).
 7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
-8. Branches d'Iron Man, Artilleur et Protocole Légion (après 6, et une fois la 1.10.1 fusionnée).
+8. Arbre d'Iron Man, Artilleur et Protocole Légion (après 6 ; la 1.10.1 est fusionnée) : d'abord le point de conception ci-dessous, validé par l'auteur, puis le code.
+
+## Arbre d'Iron Man : à revoir avec l'auteur avant de coder
+Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, valeurs, pièges, textes, endroits du code). Il a été écrit sans les armures autonomes ; à trancher :
+- **Renforts** : le document fait venir des copies sans butin, faute de mieux. Nos armures partent vraiment de leur station, avec leur batterie : envoyer la vraie, qui rentre ensuite se ranger. Les pièges 1 et 2 (copies) tombent alors ; les pièges 3 et 4 (Hulkbuster, armure postée) restent.
+- **Ce que tout le monde a, ce que donne la Légion** : les ordres à JARVIS (attaquer, protéger, rentrer) valent pour une armure à la fois et ne demandent aucune branche. La Légion apporte le nombre, l'escorte et la solidité.
+- **Combien d'armures** : le document s'arrête à deux. Voir si l'Iron Legion en mérite davantage, selon la batterie et le nombre de stations.
+- **Batterie** : dire si une compétence la ménage (vol, combat, garde), et laquelle elle remplace.
+- **Le tronc** : 18 points, plus 12 pour une branche, font exactement 30. Toute compétence ajoutée en remplace une autre. Le revoir en entier : appel d'armure, marteau-piqueur, efficacité.
+- **Sauvegardes** : ne pas changer les identifiants des compétences déjà achetées ; rendre les points de celles qui disparaissent.
 
 ## Vérifier
 - Aucune armure perdue ni doublée : appel puis arrêt, station cassée pendant l'appel, protégé qui meurt ou se déconnecte.
