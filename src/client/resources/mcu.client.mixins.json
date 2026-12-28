@@ -21,6 +21,7 @@
 		"LevelExtractorMixin",
 		"ClientChunkCacheMixin",
 		"RenderTypeInvoker",
+		"SpecialModelRenderersAccessor",
 		"RenderPipelinesInvoker",
 		"LevelExtractorAccessor",
 		"SpectatorGuiMixin",

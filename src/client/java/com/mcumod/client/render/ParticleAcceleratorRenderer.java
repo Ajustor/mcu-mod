@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.phases.stark.Acceleration;
 import com.mcumod.phases.stark.ParticleAcceleratorBlockEntity;
 import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.stark.StarkItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -20,9 +21,11 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -35,13 +38,12 @@ public class ParticleAcceleratorRenderer implements BlockEntityRenderer<Particle
 	public static class State extends BlockEntityRenderState {
 		/** One for each place; the element is the last. */
 		final ItemStackRenderState[] items = Stream.generate(ItemStackRenderState::new).limit(ParticleAcceleratorBlockEntity.ELEMENT + 1).toArray(ItemStackRenderState[]::new);
+		final ItemStackRenderState holder = new ItemStackRenderState();
 		boolean working;
 		float part, angle, flash, time;
 	}
 
 	private static final RenderType BEAM = RenderTypes.eyes(McuMod.id("textures/entity/beam.png")), GLOW = RenderTypes.eyes(McuMod.id("textures/entity/glow.png"));
-	/** The face of the element once more, over its model: the light of the world does not dim it. */
-	private static final RenderType FACE = RenderTypes.eyes(McuMod.id("textures/block/new_element_face.png"));
 	private static final int CYAN = 0x4FD9FF, WHITE = 0xFFFFFF;
 	/** The gutter of the ring: how high, and how far its corners are from the middle. Pieces of beam in a whole lap. */
 	private static final double HIGH = 12.75 / 16, CORNER = 5.9 / 16 / Math.cos(Math.PI / 8);
@@ -49,8 +51,13 @@ public class ParticleAcceleratorRenderer implements BlockEntityRenderer<Particle
 	/** The end of the nozzle, and what it aims at. */
 	private static final Vec3 NOZZLE = turned(3.1 / 16, -Math.PI / 2 - Math.PI / 8).add(0, 12.6 / 16, 0);
 	private static final double FLOATS = 14.8 / 16;
+	/** The element once made, in its holder: its middle, how much smaller than an item, and how far its middle is over that of its model. */
+	private static final Vec3 HELD = new Vec3(0, 16.4 / 16, 0);
+	private static final float SMALL = 0.36f, UP = 1.8f / 16;
 
 	private final ItemModelResolver models;
+	/** Only a model: tools/gen_accelerator.py. Made in a world: items have no components yet when renderers are. */
+	private ItemStack holder;
 
 	public ParticleAcceleratorRenderer(BlockEntityRendererProvider.Context context) {
 		models = context.itemModelResolver();
@@ -69,6 +76,11 @@ public class ParticleAcceleratorRenderer implements BlockEntityRenderer<Particle
 	public void extractRenderState(ParticleAcceleratorBlockEntity machine, State state, float partial, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(machine, state, partial, camera, crumbling);
 		for (int i = 0; i < state.items.length; i++) models.updateForTopItem(state.items[i], machine.getItem(i), ItemDisplayContext.NONE, machine.getLevel(), null, 0);
+		if (holder == null) {
+			holder = new ItemStack(StarkItems.NEW_ELEMENT);
+			holder.set(DataComponents.ITEM_MODEL, McuMod.id("accelerator_holder"));
+		}
+		models.updateForTopItem(state.holder, holder, ItemDisplayContext.NONE, machine.getLevel(), null, 0);
 		state.working = machine.isWorking();
 		state.part = machine.shown(partial);
 		state.angle = machine.angle(partial);
@@ -87,11 +99,11 @@ public class ParticleAcceleratorRenderer implements BlockEntityRenderer<Particle
 		if (state.flash > 0) {
 			float size = 0.35f + 1.1f * (1 - state.flash);
 			out.submitCustomGeometry(pose, GLOW, (p, vc) -> {
-				glow(p, vc, middle(state), eye, size, argb(CYAN, state.flash));
-				glow(p, vc, middle(state), eye, size * 0.45f, argb(WHITE, state.flash));
+				glow(p, vc, HELD, eye, size, argb(CYAN, state.flash));
+				glow(p, vc, HELD, eye, size * 0.45f, argb(WHITE, state.flash));
 			});
 		} else if (!state.items[ParticleAcceleratorBlockEntity.ELEMENT].isEmpty()) {
-			out.submitCustomGeometry(pose, GLOW, (p, vc) -> glow(p, vc, middle(state).subtract(eye.subtract(middle(state)).normalize().scale(0.2)), eye, 0.42f, argb(CYAN, 0.35f + 0.08f * Mth.sin(state.time * 0.1f))));
+			out.submitCustomGeometry(pose, GLOW, (p, vc) -> glow(p, vc, HELD.subtract(eye.subtract(HELD).normalize().scale(0.2)), eye, 0.42f, argb(CYAN, 0.35f + 0.08f * Mth.sin(state.time * 0.1f))));
 		}
 		pose.popPose();
 	}
@@ -123,16 +135,14 @@ public class ParticleAcceleratorRenderer implements BlockEntityRenderer<Particle
 	private static void element(State state, PoseStack pose, SubmitNodeCollector out) {
 		ItemStackRenderState element = state.items[ParticleAcceleratorBlockEntity.ELEMENT];
 		if (element.isEmpty()) return;
-		Vec3 at = middle(state);
-		float size = 0.4f * (1 - state.flash);
+		float size = SMALL * (1 - state.flash);
 		pose.pushPose();
-		pose.translate(at.x, at.y + 0.03, at.z);
-		pose.rotateDegrees(Axis.YP, state.time * 2.3f);
+		pose.translate(HELD.x, HELD.y, HELD.z);
+		pose.rotateDegrees(Axis.YP, -45); // seen from all four sides
 		pose.scale(size, size, size);
+		pose.translate(0, -UP, 0);
+		state.holder.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		element.submit(pose, out, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
-		out.submitCustomGeometry(pose, FACE, (p, vc) -> {
-			for (int side = -1; side <= 1; side += 2) GeometryUtil.quadXY(p, vc, -5.95f / 16, 5.9f / 16, 5.95f / 16, -6f / 16, side * 2.1f / 16, argb(WHITE, 0.95f), LightCoordsUtil.FULL_BRIGHT);
-		});
 		pose.popPose();
 	}
 

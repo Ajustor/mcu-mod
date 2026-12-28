@@ -33,27 +33,27 @@ def tread(x, y):                                    # the deck around the crucib
     return shade(c, 1.35) if (x + y) % 4 == 0 and (x - y) % 8 < 4 else c
 
 
-def face(x, y):
-    """The new element as the heart of its reactor shows it, cut like a crystal: white inside, cyan along the edges."""
-    colour = gen_reactors.heart(2, True)(x, y)
-    if colour == CLEAR:
+# The new element: half of its halo; from the middle to the sides of the triangle; how wide they are; how far up its middle is.
+HALO, SIDE, BAR, UP = 9, 3.6, 1.3, 1.8
+
+
+def halo(x, y):
+    """The light around the new element, a hollow triangle, point down: over its model, and brighter still in the accelerator."""
+    dx, dy = (x - 15.5) * HALO / 16, (y - 15.5) * HALO / 16 + UP
+    near = max(-dy, *(dy * 0.5 + side * dx * 0.866 for side in (1, -1)))
+    off = max(0.0, abs(near - SIDE + BAR / 2) - BAR / 2, math.hypot(dx, dy) - 2 * SIDE)
+    glow = max(0.0, 1 - off / 2.3) ** 2
+    if glow < 0.02:
         return CLEAR
-    dx, dy = x - 15.5, y - 11.2                     # from the middle of the triangle
-    sides = (-dy, dx * 0.873 + dy * 0.489, -dx * 0.873 + dy * 0.489)
-    first, second = sorted(sides, reverse=True)[:2]
-    if first < 3:
-        return rgba("#FFFFFF")
-    if first - second < 1.1:                        # a ridge towards each corner
-        return rgba("#FFFFFF") if first < 6 else rgba("#C9F9FF")
-    return shade(rgba("#F4FEFF") if first < 4.6 else rgba("#C4F7FF") if first < 6.4 else colour, (1.0, 0.93, 0.86)[sides.index(first)])
+    r, g, b = (round(low + (high - low) * glow) for low, high in ((0x2F, 0xF4), (0xB8, 0xFE), (0xF4, 0xFF)))
+    return r, g, b, round(215 * glow)
 
 
-def side(x, y):
-    return shade(rgba("#7FEBFF"), (1.12 if y < 2 else 0.86 if y > 7 else 1.0) * (0.96 + 0.08 * noise(x, y, 424)))
+def core(x, y):
+    return shade(rgba("#F6FEFF"), 0.98 + 0.03 * noise(x, y, 424))
 
 
 OWN = {"panel": panel, "tread": tread}
-ELEMENT = {"face": face, "side": side}
 
 
 # ------------------------------------------------------------------------------------------------ shapes
@@ -95,15 +95,24 @@ def accelerator():
 
 
 def new_element():
-    """A prism of light, point down, in a thin frame of steel."""
-    s, r, at = Shape(), 3.5, (8, 9.75)
-    s.ring(3, r - 0.4, r, 6, 10, "side", half=r * 1.68, glow=True, around=at)
-    for z in (10.05, 5.95):
-        s.picture(5.95, z, "face", dy=-0.05)
-    for low, high in ((9.5, 10.6), (5.4, 6.5)):     # front and back, held together at the corners
-        s.ring(3, r - 0.1, r + 0.5, low, high, "silver", half=r * 1.74, around=at)
-    s.ring(3, 2 * r - 1.1, 2 * r + 0.75, 5.1, 10.9, "steel", phase=60, half=0.95, around=at)
-    s.ring(3, 2 * r + 0.55, 2 * r + 0.95, 6.6, 9.4, "gold", phase=60, half=0.45, around=at)
+    """As it leaves the accelerator in the film: a hollow triangle of light, point down. The clamps that hold it there are the machine's."""
+    s, at, cut = Shape(), (8, 8 + UP), BAR * 0.6    # cut: what each side leaves of the corner
+    s.ring(3, SIDE - BAR, SIDE, 8 - BAR / 2, 8 + BAR / 2, "core", half=SIDE * math.sqrt(3) - cut, glow=True, around=at)
+    s.ring(3, 2 * SIDE - 2 * BAR, 2 * SIDE - cut * 0.866, 8.03 - BAR / 2, 7.97 + BAR / 2, "core", phase=60, half=cut * 0.5, glow=True, around=at)
+    return s.picture(HALO, 8, "halo")                # in the middle: in front, it would hide the light the game adds (NewElementGlow)
+
+
+def holder():
+    """What holds the new element up over the crucible: three grooved clamps in a dark ring, on a foot. Same scale as the element."""
+    s, at = Shape(), (8, 8 + UP)
+    s.ring(20, 8.0, 9.3, 7.1, 8.9, "dark", around=at).ring(20, 9.3, 9.8, 6.9, 9.1, "silver", around=at)
+    s.ring(3, 8.2, 9.0, 6.8, 9.2, "silver", half=0.4, around=at)    # a screw over each clamp
+    s.ring(3, 9.2, 10.1, 6.7, 9.3, "steel", phase=60, half=1, around=at)
+    for angle in (0, 120, 240):
+        s.block(7.5, at[1] + SIDE + 0.6, 7.7, 8.5, at[1] + 8.1, 8.3, "dark", angle, around=at)
+        for x in (6.95, 8.5):
+            s.block(x, at[1] + SIDE - 0.1, 7.45, x + 0.55, at[1] + 8.1, 8.55, "steel", angle, around=at)
+    s.block(7.1, at[1] + 9.7, 7.1, 8.9, at[1] + 12.6, 8.9, "copper", 180, around=at)
     return s
 
 
@@ -153,10 +162,12 @@ def main():
         used = metals | {name: f"mcu:block/accelerator_{name}" for name in OWN} | {"light": f"mcu:block/reactor_light{end}", "glare": f"mcu:block/accelerator_glare{end}", "particle": "mcu:block/reactor_steel"}
         dump(ASSETS / "models" / "block" / f"particle_accelerator{end}.json", {"parent": "minecraft:block/block", "textures": used, "elements": elements(accelerator(), on, True),
              "display": {"gui": gen_reactors.pose([30, 225, 0], [0, 0, 0], 0.72)}})
-    write_png(TEX / "block" / "new_element_face.png", 32, 32, face)
-    write_png(TEX / "block" / "new_element_side.png", 16, 16, side)
+    write_png(TEX / "block" / "new_element_halo.png", 32, 32, halo)
+    write_png(TEX / "block" / "new_element_core.png", 16, 16, core)
     dump(ASSETS / "models" / "item" / "new_element.json", {"gui_light": "front", "display": DISPLAY, "elements": elements(new_element(), True, False),
-         "textures": metals | {"face": "mcu:block/new_element_face", "side": "mcu:block/new_element_side", "particle": "mcu:block/new_element_side"}})
+         "textures": metals | {"halo": "mcu:block/new_element_halo", "core": "mcu:block/new_element_core", "particle": "mcu:block/new_element_core"}})
+    dump(ASSETS / "models" / "item" / "accelerator_holder.json", {"elements": elements(holder(), False, False), "textures": metals | {"particle": "mcu:block/reactor_steel"}})
+    dump(ASSETS / "items" / "accelerator_holder.json", {"model": {"type": "minecraft:model", "model": "mcu:item/accelerator_holder"}})
 
 
 def preview(path, size=520):
@@ -166,13 +177,18 @@ def preview(path, size=520):
     def turned(shape, spin):
         shape.parts = [(low, high, texture, angle + spin, glow, around) for low, high, texture, angle, glow, around in shape.parts]
         return shape
+
+    def held():
+        shape = holder()
+        shape.parts += new_element().parts
+        return shape
     before = gen_reactors.METALS, gen_reactors.SHAPES
     machine = METALS | OWN | {"glare": glare(True)}
-    gem = METALS | {"face": lambda x, y: face(x * 2, y * 2), "side": side}
+    gem = METALS | {"halo": lambda x, y: CLEAR, "core": core}      # its halo only shows in the game
     sheet = Image.new("RGB", (size * 3, size * 2))
     for i, (metals, shape, spin, yaw, pitch, across) in enumerate((
             (machine, accelerator, 22, 0, -62, 21), (machine, accelerator, 30, 0, -35, 21), (machine, accelerator, 0, 0, -80, 21),
-            (gem, new_element, 0, 0, 0, 19), (gem, new_element, 0, -24, 12, 19), (gem, new_element, 0, -70, 12, 19))):
+            (gem, new_element, 0, 0, 0, 19), (gem, new_element, 0, -24, 12, 19), (gem, held, 0, -24, 12, 24))):
         gen_reactors.METALS, gen_reactors.SHAPES = metals, (lambda: turned(shape(), spin),)
         sheet.paste(Image.fromarray(gen_reactors.draw(0, yaw, pitch, True, size, across)[0]), (i % 3 * size, i // 3 * size))
     gen_reactors.METALS, gen_reactors.SHAPES = before

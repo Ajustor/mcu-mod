@@ -1,6 +1,18 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mcu:item/new_element"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "mcu:item/new_element"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "mcu:item/new_element",
+        "model": {
+          "type": "mcu:new_element_glow"
+        }
+      }
+    ]
   }
 }

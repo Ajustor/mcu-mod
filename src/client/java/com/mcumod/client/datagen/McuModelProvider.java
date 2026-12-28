@@ -222,7 +222,8 @@ public class McuModelProvider extends FabricModelProvider {
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(McuMod.id("block/arc_generator_item"))))); // tools/gen_arc_motor.py
 		items.itemModelOutput.accept(StarkBlocks.CABLE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/stark_cable_item")));
 		items.itemModelOutput.accept(StarkBlocks.ACCELERATOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/particle_accelerator_on"))); // tools/gen_accelerator.py
-		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.plainModel(McuMod.id("item/new_element")));
+		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.composite(ItemModelUtils.plainModel(McuMod.id("item/new_element")),
+				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py
