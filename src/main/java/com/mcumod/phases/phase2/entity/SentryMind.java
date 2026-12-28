@@ -16,6 +16,9 @@ import com.mcumod.core.suit.SuitTask.Kind;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.SuitOrders;
+import com.mcumod.phases.stark.ward.Ward;
+import com.mcumod.phases.stark.ward.Wards;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -65,6 +68,8 @@ final class SentryMind {
 	private static final double LEASH = 32;
 	/** Ticks without a trace of its target before it gives up. */
 	private static final int LOST = 1200;
+	/** Ticks somebody it was sent to may be gone; that it tries to close on them; that a blow against them is worth an answer. */
+	private static final int GONE = 200, TRIES = 600, FRESH = 100;
 
 	private final SuitSentry suit;
 	private SuitTask task;
@@ -96,6 +101,8 @@ final class SentryMind {
 	/** Whoever wants to step in as soon as it stands. */
 	private UUID guest;
 	private int patience;
+	/** Without whoever it was sent to, then trying to close on them. */
+	private int gone, tries;
 
 	SentryMind(SuitSentry suit) {
 		this.suit = suit;
@@ -114,7 +121,7 @@ final class SentryMind {
 		haven = null;
 		guest = null;
 		moving = false;
-		failed = rest = pause = unseen = 0;
+		failed = rest = pause = unseen = gone = tries = 0;
 		planned = -100;
 		reached = null;
 	}
@@ -128,6 +135,11 @@ final class SentryMind {
 		aimed = 0;
 		guest = null;
 		suit.aimAt(null);
+	}
+
+	/** It has done what it was asked for, or cannot: one that was called upon goes home, another stands guard. */
+	private void end() {
+		become(task().isOrdered() ? SuitTask.home() : SuitTask.guard(suit.position()));
 	}
 
 	void welcome(ServerPlayer player) {
@@ -199,6 +211,7 @@ final class SentryMind {
 		}
 		spend();
 		if (suit.isDark()) return;
+		if (task.isOrdered() && suit.tickCount % 100 == 1 && SuitOrders.isOutdated(level, suit)) become(SuitTask.home());
 		clock++;
 		if (reload > 0) reload--;
 		switch (suit.mode()) {
@@ -224,6 +237,7 @@ final class SentryMind {
 			turn(Mode.FLYING); // it neither drowns nor falls
 			mode = Mode.FLYING;
 		}
+		watchOver(level);
 		LivingEntity target = target(level);
 		if (guest != null) {
 			open(level);
@@ -272,13 +286,15 @@ final class SentryMind {
 			}
 			case FOLLOW -> {
 				LivingEntity whom = whom(level);
-				if (whom == null) wait(level);
-				else follow(level, whom);
+				if (whom != null) follow(level, whom);
+				else if (task.isOrdered() && ++gone > GONE) end();
+				else wait(level);
 			}
+			case WEAR -> closeOn(level);
 			// Out of sight for good, or not loaded yet.
 			case ATTACK -> {
 				wait(level);
-				if (++unseen > LOST) become(SuitTask.guard(suit.position()));
+				if (++unseen > (task.isOrdered() ? GONE : LOST)) end();
 			}
 			case HOME -> {
 				if (suit.mode() == Mode.TAKE_OFF || Stations.of(level).sendBack(level, suit)) return;
@@ -293,6 +309,34 @@ final class SentryMind {
 		if (failed < 3) return;
 		tell("no_way");
 		become(SuitTask.guard(suit.position()));
+	}
+
+	/** Up to them, then its plates open: they are in it before they know. If that cannot be, it stays next to them. */
+	private void closeOn(ServerLevel level) {
+		if (!(whom(level) instanceof ServerPlayer player)) {
+			wait(level);
+			if (++gone > GONE) end();
+			return;
+		}
+		gone = 0;
+		if (Wards.refuses(player) || ++tries > TRIES || failed >= 3) {
+			tell("as_drone", player.getDisplayName());
+			become(SuitTask.follow(player.getUUID(), 4).ordered(task.order()));
+		} else if (suit.comesApart()) {
+			if (suit.distanceTo(player) < 48) suit.lendTo(level, player, task.order());
+			else go(level, beside(player, 6), 3, false);
+		} else if (suit.mode() == Mode.GROUND && suit.distanceTo(player) < 2.4 && suit.onGround() && player.onGround() && suit.getSensing().hasLineOfSight(player)) {
+			suit.welcome(player);
+		} else {
+			go(level, beside(player, 1.7), 0.6, true);
+		}
+	}
+
+	/** Whoever hurts the one it protects, monster or not, has to do with it. */
+	private void watchOver(ServerLevel level) {
+		if (task.kind() != Kind.FOLLOW || !task.isOrdered() || !(whom(level) instanceof LivingEntity whom)) return;
+		LivingEntity by = whom.getLastHurtByMob();
+		if (by != null && by != suit.getTarget() && whom.tickCount - whom.getLastHurtByMobTimestamp() < FRESH && by.distanceTo(whom) < LEASH && mayFight(by)) suit.setTarget(by);
 	}
 
 	private LivingEntity whom(ServerLevel level) {
@@ -714,7 +758,7 @@ final class SentryMind {
 			if (foe == null || foe.isRemoved() && foe.getRemovalReason() != null && !foe.getRemovalReason().shouldDestroy()) {
 				foe = level.getEntity(task.whom().orElse(suit.getUUID())) instanceof LivingEntity who && who != suit ? who : null;
 			}
-			if (foe != null && (!foe.isAlive() || !mayFight(foe))) become(SuitTask.guard(suit.position()));
+			if (foe != null && (!foe.isAlive() || !mayFight(foe))) end();
 			suit.setTarget(foe);
 			return foe;
 		}
@@ -727,10 +771,12 @@ final class SentryMind {
 		return null;
 	}
 
-	/** Never its owner, and nobody they may not hurt. */
+	/** Never its owner nor whoever it protects, and nobody they may not hurt. */
 	boolean mayFight(LivingEntity target) {
 		ServerPlayer master = suit.master();
 		if (target == suit || target.getUUID().equals(suit.owner()) || target instanceof Player && master == null) return false;
+		if (task().kind() != Kind.ATTACK && task().whom().filter(target.getUUID()::equals).isPresent()) return false;
+		if (Wards.of(target) instanceof Ward ward && ward.owner().equals(suit.owner()) || task().kind() == Kind.FOLLOW && target instanceof Player && suit.isSpent()) return false;
 		return Combat.canHit(master == null ? suit : master, target);
 	}
 
@@ -740,7 +786,8 @@ final class SentryMind {
 		boolean sees = suit.mode() != Mode.APART && suit.getSensing().hasLineOfSight(target);
 		unseen = sees ? 0 : unseen + 1;
 		if (unseen > LOST) {
-			become(SuitTask.guard(suit.position()));
+			if (task().kind() != Kind.FOLLOW || !task.isOrdered()) end();
+			unseen = 0;
 			suit.setTarget(null);
 			return;
 		}
@@ -826,6 +873,6 @@ final class SentryMind {
 		if (Math.abs(Mth.wrapDegrees(SuitPilot.heading(target.position().subtract(suit.position())) - suit.yBodyRot)) > 70) return;
 		reload = RELOAD;
 		if (suit.fire(level, target)) owed += StarkPower.SUIT_SHOT;
-		else become(SuitTask.guard(suit.position()));
+		else if (task().kind() != Kind.FOLLOW || !task.isOrdered()) end();
 	}
 }

@@ -6,6 +6,7 @@ import com.mcumod.core.portal.Destinations;
 import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.stark.ward.Ward;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import com.mcumod.core.abilities.CooldownTracker;
@@ -163,6 +164,9 @@ public final class McuAttachments {
 	/** What a suitcase suit, a pod suit or the Hulkbuster was put on over, by piece. It takes no room in the inventory. Saved, server-only. */
 	public static final AttachmentType<GearContents> UNDER_SUIT = AttachmentRegistry.create(McuMod.id("under_suit"),
 			b -> b.persistent(GearContents.CODEC).copyOnDeath());
+
+	/** Whose suit closed on them, and what they wore before. Saved, server-only: the pieces themselves say it to everybody, see {@code Lent}. */
+	public static final AttachmentType<Ward> WARD = AttachmentRegistry.create(McuMod.id("ward"), b -> b.persistent(Ward.CODEC));
 
 	/** How much the vibranium suit is charged, 0 to 10. Synced to everyone, who must see it glow. Never saved. */
 	public static final AttachmentType<Integer> KINETIC_GLOW = AttachmentRegistry.create(McuMod.id("kinetic_glow"),

@@ -456,6 +456,30 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most);
 				}
 			}
+			case "guard" -> {
+				// guard put|<signal>: Tony's station, with a Mark 46; then as for the station, what Steve wears of it, its charge, and whether he gained anything
+				ServerPlayer steve = server.getPlayerList().getPlayerByName("Steve");
+				if (words[1].equals("put")) {
+					act(server, "station put");
+					var station = (com.mcumod.phases.stark.station.SuitStationBlockEntity) home.getBlockEntity(STATION);
+					for (com.mcumod.core.suit.SuitPart part : com.mcumod.core.suit.SuitPart.values()) while (!station.release(part).isEmpty()) ;
+					List<ItemStack> pieces = new ArrayList<>();
+					for (SuitPiece piece : SuitPiece.values()) pieces.add(StationScenes.marked(home, com.mcumod.phases.phase3.item.Phase3Suits.MARK_46, piece, 180_000));
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					station.accept(tony.getUUID(), pieces);
+					com.mcumod.phases.phase2.gear.Gear.set(tony, com.mcumod.phases.phase2.gear.GearSlot.FACE, new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.SMART_GLASSES, SuitPiece.HELMET)));
+					kit(steve, "none");
+					steve.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+				} else {
+					int[] now = station(home);
+					int worn = 0;
+					if (steve != null) for (SuitPiece piece : SuitPiece.values()) worn += StationScenes.one(steve.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)));
+					boolean gained = steve != null && (HeroPowers.has(steve, "iron_man") || HeroPowers.progress(steve).xp("iron_man") > 0);
+					boolean own = steve != null && steve.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
+					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most + " " + worn + " "
+							+ (steve == null ? 0 : com.mcumod.phases.stark.SuitCharge.get(com.mcumod.phases.stark.ward.Lent.battery(steve))) + " " + (gained ? 1 : 0) + " " + (own ? 1 : 0));
+				}
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

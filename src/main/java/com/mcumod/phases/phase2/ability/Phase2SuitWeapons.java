@@ -18,6 +18,7 @@ import com.mcumod.phases.phase1.entity.HeavyMissile;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -114,7 +115,7 @@ public final class Phase2SuitWeapons {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return HeroPowers.has(player, IronManAbilities.PATH)
+			return HeroPowers.has(player, IronManAbilities.PATH) && !Lent.wears(player)
 					&& (Hulkbuster.wearsAll(player, Phase2Suits.MARK_42) || player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false));
 		}
 

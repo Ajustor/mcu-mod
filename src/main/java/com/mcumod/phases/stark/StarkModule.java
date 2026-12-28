@@ -6,6 +6,7 @@ import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
+import com.mcumod.phases.stark.ward.Wards;
 
 /** The machines of Tony Stark and the current they run on, in FE like those of other mods. */
 public final class StarkModule {
@@ -27,5 +28,6 @@ public final class StarkModule {
 		SuitCharge.register();
 		SuitStationBlockEntity.register();
 		Stations.register();
+		Wards.register();
 	}
 }

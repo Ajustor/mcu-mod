@@ -18,6 +18,7 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -194,7 +195,7 @@ public final class ModularSuit {
 	/** One part was picked on the panel: the server trusts nothing but the wish. */
 	public static void toggle(ServerPlayer player, int index) {
 		if (index < 0 || index >= SuitPart.values().length || !player.isAlive() || player.isSpectator()) return;
-		if (!HeroPowers.has(player, IronManAbilities.PATH) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return;
+		if (!HeroPowers.has(player, IronManAbilities.PATH) || HeroPowers.rank(player, SuitCall.ID.path()) == 0 || Lent.wears(player)) return;
 		SuitPart part = SuitPart.values()[index];
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		if (!pool.canAfford(ResourceType.ARC_ENERGY, COST / ArcReactor.worth(player))) {

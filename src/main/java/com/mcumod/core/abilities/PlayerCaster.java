@@ -1,5 +1,6 @@
 package com.mcumod.core.abilities;
 
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
@@ -7,7 +8,9 @@ import com.mcumod.core.progression.Mastery;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.stark.StarkPower;
 import java.util.Optional;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -15,6 +18,37 @@ import net.minecraft.world.entity.player.Player;
  * {@link ServerPlayerCaster} adds the writes.
  */
 public class PlayerCaster implements AbilityCaster {
+
+	/** A suit that closed on somebody it does not belong to: its battery stands in for their own energy, and nothing they do in it is theirs to keep. */
+	public interface Lent {
+
+		boolean is(Player player);
+
+		/** What is left in it, 0 to 1. */
+		float ratio(Player player);
+
+		/** @param share of all it can hold */
+		void spend(ServerPlayer player, float share);
+	}
+
+	public static Lent lent = new Lent() {
+		@Override
+		public boolean is(Player player) {
+			return false;
+		}
+
+		@Override
+		public float ratio(Player player) {
+			return 0;
+		}
+
+		@Override
+		public void spend(ServerPlayer player, float share) {
+		}
+	};
+
+	/** Points of energy a full suit holds, for as many of the first reactor. */
+	private static final float LENT_WORTH = StarkPower.SUIT_CAPACITY / (float) StarkPower.SUIT_WARD_ENERGY / ResourceType.ARC_ENERGY.max();
 
 	private final Player player;
 
@@ -29,7 +63,18 @@ public class PlayerCaster implements AbilityCaster {
 
 	@Override
 	public ResourcePool resources() {
-		return player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		return resources(player);
+	}
+
+	/** What that player can spend: their own, or the battery of the suit they were lent. */
+	public static ResourcePool resources(Player player) {
+		ResourcePool own = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		return lent.is(player) ? own.setEnabled(ResourceType.ARC_ENERGY, true).with(ResourceType.ARC_ENERGY, lent.ratio(player) * ResourceType.ARC_ENERGY.max()) : own;
+	}
+
+	/** How many points of the first reactor one of theirs is worth. */
+	public static float worth(Player player) {
+		return lent.is(player) ? LENT_WORTH : ArcReactor.worth(player);
 	}
 
 	@Override
@@ -60,7 +105,7 @@ public class PlayerCaster implements AbilityCaster {
 	@Override
 	public boolean isUnlocked(AbilityId ability) {
 		SkillNode node = SkillTree.forAbility(ability);
-		return node == null || HeroPowers.rank(player, node.id()) > 0;
+		return node == null || HeroPowers.rank(player, node.id()) > 0 || HeroProfile.IRON_MAN.equals(node.path()) && node.branch() == null && lent.is(player); // whatever that suit can do, not what its owner chose to become
 	}
 
 	@Override
@@ -70,10 +115,10 @@ public class PlayerCaster implements AbilityCaster {
 		float saving = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COST));
 		float cooling = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.HEAT));
 		float haste = Mastery.haste(Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COOLDOWN)), path, level(path));
-		ArcReactor reactor = ArcReactor.of(player);
-		float output = cost.resource() == ResourceType.ARC_ENERGY ? ArcReactor.worth(player) : 1f;
+		float cooled = lent.is(player) ? 0 : ArcReactor.of(player).cooling;
+		float output = cost.resource() == ResourceType.ARC_ENERGY ? worth(player) : 1f;
 		float expense = ability instanceof PlayerAbility own ? own.expense(player) : 1f;
-		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) * expense / output, cost.heat() * (1f - cooling) * (1f - reactor.cooling),
+		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) * expense / output, cost.heat() * (1f - cooling) * (1f - cooled),
 				Math.round(cost.cooldownTicks() * (1f - haste)));
 	}
 
@@ -90,6 +135,7 @@ public class PlayerCaster implements AbilityCaster {
 	/** Kept but ignored while the player no longer has the hero path: the key follows the equipment again meanwhile. */
 	@Override
 	public Optional<AbilityId> assigned(ActionSlot slot) {
+		if (lent.is(player)) return Optional.empty(); // the keys of that suit, not their own
 		String id = HeroPowers.progress(player).assigned(slot);
 		return id.isEmpty() ? Optional.empty() : Optional.of(AbilityId.parse(id)).filter(this::owned);
 	}

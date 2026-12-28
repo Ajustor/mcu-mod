@@ -11,14 +11,22 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *
  * @param order {@link Order#id()}
  * @param suit  the suit named, {@code mark7}, or empty
+ * @param who   the player who was named, {@link Understanding#ME}, or empty for whoever is looked at
+ * @param seen  entity id of whoever is looked at, or -1
  */
-public record OrderPayload(String order, String suit) implements CustomPacketPayload {
+public record OrderPayload(String order, String suit, String who, int seen) implements CustomPacketPayload {
 
 	public static final Type<OrderPayload> TYPE = new Type<>(McuMod.id("assistant_order"));
 	public static final StreamCodec<ByteBuf, OrderPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(32), OrderPayload::order,
 			ByteBufCodecs.stringUtf8(16), OrderPayload::suit,
+			ByteBufCodecs.stringUtf8(32), OrderPayload::who,
+			ByteBufCodecs.VAR_INT, OrderPayload::seen,
 			OrderPayload::new);
+
+	public OrderPayload(String order, String suit) {
+		this(order, suit, "", -1);
+	}
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

@@ -14,6 +14,8 @@ import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Lent;
+import com.mcumod.phases.stark.ward.Wards;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -80,6 +82,9 @@ public record SuitReport(List<Entry> suits) {
 		ServerLevel level = player.level();
 		for (SuitSentry sentry : level.getEntities(Phase2Entities.SUIT_SENTRY, s -> s.belongsTo(player))) {
 			add(found, worn(sentry), Place.STANDING, sentry.blockPosition(), sentry.doing());
+		}
+		for (ServerPlayer ward : Wards.of(level.getServer(), player.getUUID())) { // somebody is in it: it goes wherever they go
+			if (ward.level() == level) add(found, worn(ward).stream().filter(Lent::is).toList(), Place.STANDING, ward.blockPosition(), Doing.FOLLOW);
 		}
 		for (KnownStation station : Stations.of(level).of(player.getUUID())) {
 			if (!station.isEmpty()) found.add(new Entry(station.suit(), Place.STATION, station.pos(), station.pieces(), station.state(), station.battery() ? StarkPower.percent(station.charge(), StarkPower.SUIT_CAPACITY) : Entry.NO_BATTERY, Doing.NOTHING));

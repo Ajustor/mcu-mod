@@ -3,6 +3,9 @@ package com.mcumod.assistant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +17,20 @@ import java.util.Set;
  */
 public final class Understanding {
 
-	/** An order, and the suit it is about ({@code mark7}), empty if none was named. */
-	public record Request(Order order, String suit) {
+	/**
+	 * An order, and what it is about.
+	 *
+	 * @param suit {@code mark7}, empty if none was named
+	 * @param who  the player who was named, {@link #ME}, or empty for whoever is looked at
+	 */
+	public record Request(Order order, String suit, String who) {
+		public Request(Order order, String suit) {
+			this(order, suit, "");
+		}
 	}
+
+	/** Whoever speaks: no player is called that. */
+	public static final String ME = "@me";
 
 	private static final int EXACT = 10, ALIKE = 6;
 	/** What the microphone writes for a word it does not know. */
@@ -36,6 +50,10 @@ public final class Understanding {
 			Map.entry("twelve", 12), Map.entry("twenty", 20), Map.entry("thirty", 30), Map.entry("forty", 40), Map.entry("fifty", 50), Map.entry("sixty", 60), Map.entry("seventy", 70), Map.entry("eighty", 80), Map.entry("ninety", 90),
 			Map.entry("won", 1), Map.entry("to", 2), Map.entry("too", 2), Map.entry("tree", 3), Map.entry("for", 4), Map.entry("sex", 6), Map.entry("ate", 8), Map.entry("fourty", 40));
 	private static final Map<String, Integer> ROMAN = Map.of("i", 1, "ii", 2, "iii", 3, "iv", 4, "v", 5, "vi", 6, "vii", 7, "viii", 8, "ix", 9, "x", 10);
+	private static final Set<String> SUITS = Set.of("armure", "suit", "armor", "armour");
+	private static final Set<String> MYSELF = Set.of("moi", "me", "myself");
+	/** Said of somebody one looks at. */
+	private static final Set<String> SEEN = Set.of("le", "la", "les", "lui", "ce", "cet", "cette", "ma", "mon", "cible", "ennemi", "adversaire", "him", "her", "it", "them", "this", "that", "the", "target", "enemy", "foe", "opponent");
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
 	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
@@ -82,11 +100,55 @@ public final class Understanding {
 
 	// ------------------------------------------------------------------------------------------------ what is wanted
 
-	/** What is asked in a sentence without the name; null if it makes no sense. */
+	/** The same, out of the microphone, which knows no player by name. */
 	public static Request read(String sentence, boolean french) {
+		return read(sentence, french, null);
+	}
+
+	/**
+	 * What is asked in a sentence without the name; null if it makes no sense.
+	 *
+	 * @param players those who may be named, or null when nobody can be
+	 */
+	public static Request read(String sentence, boolean french, Collection<String> players) {
 		List<String> words = words(sentence);
 		words.removeIf(NOISE::equals);
 		if (words.isEmpty()) return new Request(Order.HELLO, "");
+		// A name may be any word, or a number: only believed when what is left is about somebody.
+		if (players != null) for (String name : players.stream().sorted(Comparator.comparingInt(String::length).reversed()).toList()) {
+			List<String> called = words(name);
+			int at = called.isEmpty() ? -1 : Collections.lastIndexOfSubList(words, called);
+			if (at < 0 || MARK.contains(called.getLast()) && number(words, at + called.size(), french, true) > 0 || at > 0 && MARK.contains(words.get(at - 1)) && number(words, at, french, true) > 0) continue; // that is a suit
+			List<String> rest = new ArrayList<>(words);
+			rest.subList(at, at + called.size()).clear();
+			Request request = understand(rest, french, true);
+			if (request != null && request.order.isAboutSomebody()) return new Request(request.order, request.suit, name);
+		}
+		Request request = understand(words, french, false);
+		if (request == null || !request.order.isAboutSomebody()) return request;
+		if (request.order != Order.ATTACK && words.stream().anyMatch(MYSELF::contains)) return new Request(request.order, request.suit, ME);
+		return players == null ? request : new Request(request.order, request.suit, stranger(words, french));
+	}
+
+	/** Nobody is pointed at, and there is a word that has nothing to do there: somebody was named who is not playing. Empty if not. */
+	private static String stranger(List<String> words, boolean french) {
+		Set<String> known = new HashSet<>();
+		vocabulary(french).forEach(word -> known.addAll(words(word)));
+		String unknown = "";
+		for (int i = 0; i < words.size(); i++) {
+			String word = words.get(i), next = i + 1 < words.size() ? words.get(i + 1) : "";
+			boolean suit = MARK.contains(next) || SUITS.contains(next) || number(words, i + 1, french, false) > 0;
+			if (SEEN.contains(word) && !suit) return "";
+			if (unknown.isEmpty() && word.length() > 2 && !known.contains(word) && !MARK.contains(word) && !SUITS.contains(word) && !NAMED_SUITS.containsKey(word)
+					&& !word.matches("(mark)?\\d+") && !(i > 0 && MARK.contains(words.get(i - 1))) && !(french ? FRENCH : ENGLISH).containsKey(word)) unknown = word;
+		}
+		return unknown;
+	}
+
+	/** @param named somebody was, whose name is not in there any more */
+	private static Request understand(List<String> said, boolean french, boolean named) {
+		List<String> words = new ArrayList<>(said);
+		if (words.isEmpty()) return null;
 		String suit = suit(words, french);
 		if (suit != null) words.add("mark");
 		boolean refused = words.stream().anyMatch(NO::contains);
@@ -101,6 +163,8 @@ public final class Understanding {
 				best = order;
 			}
 		}
+		// Only the Mark 42 is steered from afar, and it is told nobody's name.
+		if (best == Order.REMOTE && (named || suit != null && !suit.equals("mark42")) && Order.isBlow(words)) best = Order.ATTACK;
 		return best == null ? null : new Request(best, suit == null ? "" : suit);
 	}
 

@@ -7,6 +7,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.stark.ward.Lent;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
@@ -107,6 +108,6 @@ public final class SuitCharge {
 
 	/** The reactor of its owner fills it slowly, while they wear it. */
 	public static void regain(Player wearer) {
-		if (HeroPowers.has(wearer, IronManAbilities.PATH)) add(wearer.getItemBySlot(EquipmentSlot.CHEST), StarkPower.SUIT_REGAIN * PERIOD);
+		if (HeroPowers.has(wearer, IronManAbilities.PATH) && !Lent.wears(wearer)) add(wearer.getItemBySlot(EquipmentSlot.CHEST), StarkPower.SUIT_REGAIN * PERIOD);
 	}
 }

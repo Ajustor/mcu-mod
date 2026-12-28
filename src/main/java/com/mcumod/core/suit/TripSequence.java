@@ -73,7 +73,7 @@ public final class TripSequence {
 	private static final int RETRY = 20, LOOK = 10;
 
 	/** Its pieces fly to their owner one by one, and need no room to land. */
-	private final boolean inPieces;
+	private boolean inPieces;
 	private Phase phase;
 	private int ticks;
 	/** Ticks to spend out of sight. */
@@ -146,6 +146,16 @@ public final class TripSequence {
 	public void recall(int way) {
 		missing = late = 0;
 		go(Phase.COMING, way);
+	}
+
+	/** All of them at once, after all: they need the room of a whole suit. */
+	public void together() {
+		inPieces = false;
+	}
+
+	/** Nobody waits for it any more. */
+	public void turnBack() {
+		go(Phase.RETURNING, 0);
 	}
 
 	/** What it was told to do could not be done, and it still has its pieces. */

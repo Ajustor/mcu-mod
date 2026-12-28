@@ -16,6 +16,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.stark.ward.Wards;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -91,6 +92,7 @@ public class SuitCarrierItem extends Item {
 	/** Puts the suit on or stores it. False, with a word to the player, when neither can be done. */
 	public static boolean toggle(ServerPlayer player, ItemStack carrier) {
 		if (!(carrier.getItem() instanceof SuitCarrierItem item) || player.getCooldowns().isOnCooldown(carrier)) return false;
+		if (Wards.of(player) != null) return refuse(player, "message.mcu.suit_ward.lent"); // in it, or about to be
 		// Nanites take a moment to flow back: NanoSuit stores them at the end.
 		if (item.suit.equipMode() == SuitEquipMode.NANOTECH && !isLoaded(carrier) && NanoSuit.fold(player, item.suit)) return true;
 		return item.move(player, carrier);

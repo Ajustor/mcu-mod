@@ -1,5 +1,6 @@
 package com.mcumod.phases.story;
 
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.Set;
 import com.mcumod.phases.outriders.Assaults;
 import com.mcumod.phases.ultron.Uprisings;
@@ -217,7 +218,7 @@ public final class Stories {
 		int carried = 0;
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
 			ItemStack stack = player.getInventory().getItem(i);
-			if (!stack.isEmpty() && matches(stack, goal.target())) carried += stack.getCount();
+			if (!stack.isEmpty() && !Lent.is(stack) && matches(stack, goal.target())) carried += stack.getCount();
 		}
 		int had = carried;
 		update(player, progress -> progress.atLeast(goal.deed(), had));

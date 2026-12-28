@@ -88,6 +88,76 @@ class UnderstandingTest {
 	}
 
 	@Test
+	void sendsASuitAfterSomebody() {
+		french(Order.ATTACK, "", "attaque ma cible", "affronte ma cible", "envoie une armure attaquer ma cible", "élimine-le", "neutralise la cible", "envoie une armure combattre cet ennemi");
+		french(Order.ATTACK, "mark43", "envoie la Mark 43 affronter ma cible", "la mark quarante-trois attaque", "que la mark 43 attaque la cible", "envoie la mark 43 contre ma cible");
+		french(Order.ATTACK, "mark42", "envoie la mark 42 affronter ma cible");
+		english(Order.ATTACK, "", "attack my target", "send a suit after my target", "destroy him", "kill my target");
+		english(Order.ATTACK, "mark43", "send the mark 43 after my target", "send the mark forty-three to attack my target", "mark 43 attack that target");
+	}
+
+	/** Whoever steers a Mark 42 says the same words: they stay theirs, and only theirs. */
+	@Test
+	void doesNotStealFromTheOneThatIsSteered() {
+		french(Order.REMOTE, "", "attaque", "attaque la cible", "tire", "frappe", "l'armure attaque", "va là-bas", "avance là-bas");
+		french(Order.REMOTE, "mark42", "la mark 42 attaque", "la mark 42 avance");
+		english(Order.REMOTE, "", "attack", "attack that target", "fire", "shoot", "the suit attack", "go over there");
+		english(Order.REMOTE, "mark42", "mark 42 attack", "mark 42 shoot");
+	}
+
+	@Test
+	void protectsSomebody() {
+		french(Order.PROTECT, "", "protège-le", "protège cette personne", "défends-le", "couvre-le", "escorte-le", "veille sur lui", "envoie une armure le protéger");
+		french(Order.PROTECT, "mark7", "envoie la Mark 7 le protéger", "que la mark sept le protège");
+		english(Order.PROTECT, "", "protect him", "guard her", "cover him", "keep them safe", "watch over him", "send a suit to protect him");
+		english(Order.PROTECT, "mark7", "send the mark 7 to protect him", "mark seven guard him");
+	}
+
+	@Test
+	void closesOnSomebody() {
+		french(Order.WEAR, "mark46", "mets-le dans la Mark 46", "enferme-le dans la Mark 46", "enfile-lui la mark 46", "donne-lui la mark 46");
+		french(Order.WEAR, "", "mets-le dans une armure", "habille-le", "enferme-le", "referme-toi sur lui");
+		english(Order.WEAR, "mark46", "put him in the mark 46", "lock her inside the mark 46", "give him the mark 46");
+		english(Order.WEAR, "", "suit him up", "put him in a suit", "close around him");
+	}
+
+	@Test
+	void sendsASuitHome() {
+		french(Order.STATION, "mark43", "renvoie la Mark 43 à sa station", "la mark 43 rentre à la base", "ramène la mark 43 à la maison", "mark 43 rentre");
+		french(Order.STATION, "", "rentre à la station", "renvoie l'armure à sa station", "retourne à la base", "arrête de le protéger", "libère-le");
+		english(Order.STATION, "mark43", "send the mark 43 back to its station", "return the mark 43 to its station", "mark 43 go home");
+		english(Order.STATION, "", "go home", "send the suit back to its station", "return to your station", "stop protecting him", "release him");
+		// Without its station it is the one that is worn, as before.
+		french(Order.SEND_SUIT, "mark43", "renvoie la mark 43");
+		english(Order.SEND_SUIT, "mark43", "send the mark 43 home");
+	}
+
+	@Test
+	void hearsWhoIsNamed() {
+		List<String> here = List.of("Steve", "Alex_42", "Mark", "Le_Roi", "hulk");
+		String[][] french = {{"protège Steve", "PROTECT", "", "Steve"}, {"envoie la Mark 7 protéger Steve", "PROTECT", "mark7", "Steve"}, {"enferme Steve dans la Mark 46", "WEAR", "mark46", "Steve"},
+				{"mets alex_42 dans la mark 46", "WEAR", "mark46", "Alex_42"}, {"envoie la mark 7 protéger Mark", "PROTECT", "mark7", "Mark"}, {"protège hulk", "PROTECT", "", "hulk"}, {"protège Le_Roi", "PROTECT", "", "Le_Roi"},
+				{"attaque Steve", "ATTACK", "", "Steve"}, {"envoie la mark 43 affronter Steve", "ATTACK", "mark43", "Steve"},
+				{"protège-moi", "PROTECT", "", Understanding.ME}, {"envoie la mark 7 me protéger", "PROTECT", "mark7", Understanding.ME},
+				{"protège Steve avec la Mark 7", "PROTECT", "mark7", "Steve"}, {"enferme Steve dans une armure", "WEAR", "", "Steve"}, {"mets-le dans la Mark 46", "WEAR", "mark46", ""}, {"renvoie la Mark 7 à sa station", "STATION", "mark7", ""},
+				{"protège Bob", "PROTECT", "", "bob"}, {"mets Bob dans la mark 46", "WEAR", "mark46", "bob"}, {"protège-le", "PROTECT", "", ""}, {"protège le villageois", "PROTECT", "", ""}, {"attaque ma cible", "ATTACK", "", ""},
+				{"mets-le dans la mark 46", "WEAR", "mark46", ""}, {"appelle la mark 7", "CALL_SUIT", "mark7", ""}, {"envoie la hulkbuster", "CALL_SUIT", "mark44", ""}, {"mets-moi dans la mark 46", "CALL_SUIT", "mark46", ""}};
+		for (String[] it : french) assertEquals(new Understanding.Request(Order.valueOf(it[1]), it[2], it[3]), Understanding.read(it[0], true, here), it[0]);
+		String[][] english = {{"protect Steve", "PROTECT", "", "Steve"}, {"send the mark 7 to protect Alex_42", "PROTECT", "mark7", "Alex_42"}, {"put Steve in the mark 46", "WEAR", "mark46", "Steve"}, {"attack Steve", "ATTACK", "", "Steve"},
+				{"protect me", "PROTECT", "", Understanding.ME}, {"protect Bob", "PROTECT", "", "bob"}, {"put Bob in the mark 46", "WEAR", "mark46", "bob"}, {"put him in the mark 46", "WEAR", "mark46", ""}, {"protect the villager", "PROTECT", "", ""},
+				{"call the mark 7", "CALL_SUIT", "mark7", ""}, {"put me in the mark 46", "CALL_SUIT", "mark46", ""}};
+		for (String[] it : english) assertEquals(new Understanding.Request(Order.valueOf(it[1]), it[2], it[3]), Understanding.read(it[0], false, here), it[0]);
+	}
+
+	/** One example each, the two languages next to each other: none may be taken for another. */
+	@Test
+	void everyOrderKeepsItsOwnWords() {
+		for (Order order : Order.values()) for (boolean inFrench : new boolean[]{true, false}) {
+			for (List<String> players : List.of(List.<String>of(), List.of("Steve", "Mark"))) assertEquals(order, Understanding.read(order.example(inFrench), inFrench, players).order(), order.example(inFrench));
+		}
+	}
+
+	@Test
 	void helmetAndTheRest() {
 		french(Order.OPEN_HELMET, "", "ouvre le casque", "relève la visière", "ouvre mon masque");
 		french(Order.CLOSE_HELMET, "", "ferme le casque", "baisse la visière");
@@ -113,8 +183,8 @@ class UnderstandingTest {
 
 	@Test
 	void doesNothingWhenItMakesNoSenseOrIsForbidden() {
-		for (String sentence : List.of("j'ai mangé du fromage hier", "il pleut", "[unk]x blabla", "ne décolle pas", "n'ouvre pas le casque", "ne renvoie jamais mon armure")) assertNull(Understanding.read(sentence, true), sentence);
-		for (String sentence : List.of("the weather was lovely yesterday", "do not take off", "don't open the helmet", "never attack")) assertNull(Understanding.read(sentence, false), sentence);
+		for (String sentence : List.of("j'ai mangé du fromage hier", "il pleut", "[unk]x blabla", "ne décolle pas", "n'ouvre pas le casque", "ne renvoie jamais mon armure", "ne le protège pas")) assertNull(Understanding.read(sentence, true), sentence);
+		for (String sentence : List.of("the weather was lovely yesterday", "do not take off", "don't open the helmet", "never attack", "do not protect him")) assertNull(Understanding.read(sentence, false), sentence);
 	}
 
 	@Test

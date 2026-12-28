@@ -14,6 +14,7 @@ import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
 import com.mcumod.client.hud.AlertBanner;
 import com.mcumod.core.assist.Assistants;
+import com.mcumod.core.assist.Scan;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.Arrays;
@@ -125,7 +126,8 @@ public final class AssistantClient {
 
 	private static void answer(LocalPlayer player, String sentence) {
 		boolean french = ModLanguage.french();
-		Understanding.Request request = Understanding.read(sentence, french);
+		// The microphone knows no player by name: whatever it makes of one is only looked for among those who play.
+		Understanding.Request request = Understanding.read(sentence, french, player.connection.getOnlinePlayers().stream().map(p -> p.getProfile().name()).toList());
 		if (request != null) {
 			ask(player, request);
 			return;
@@ -156,10 +158,15 @@ public final class AssistantClient {
 				say(Line.SILENT.with());
 			}
 			default -> {
-				if (ClientPlayNetworking.canSend(OrderPayload.TYPE)) ClientPlayNetworking.send(new OrderPayload(request.order().id(), request.suit()));
+				if (ClientPlayNetworking.canSend(OrderPayload.TYPE)) ClientPlayNetworking.send(new OrderPayload(request.order().id(), request.suit(), request.who(), seen(player)));
 				else player.sendOverlayMessage(Component.translatable("message.mcu.assistant_no_answer"));
 			}
 		}
+	}
+
+	/** Whoever is looked at, or -1: the server sees for itself whether that can be. */
+	private static int seen(LocalPlayer player) {
+		return Scan.of(player) instanceof Scan scan ? scan.seen().getId() : -1;
 	}
 
 	/** A few at a time, others the next time. */

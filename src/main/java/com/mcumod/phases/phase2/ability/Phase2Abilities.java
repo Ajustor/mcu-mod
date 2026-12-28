@@ -23,6 +23,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.world.entity.player.Player;
@@ -77,6 +78,8 @@ public final class Phase2Abilities {
 			if (slot == ActionSlot.ULTIMATE && holds(player, Phase2Items.EYE_OF_AGAMOTTO)) return MysticAbilities.TIME_STOP;
 			return null;
 		});
+		// Whatever else they hold: whoever a suit closed on can always leave it.
+		provide(HELD_PRIORITY + 20, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_5 && Lent.wears(player) ? SuitCall.ID : null);
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
 		// Both come from Veronica, on one key: a module for its wearer, a cage for the others.
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6 && player.isShiftKeyDown()

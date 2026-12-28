@@ -3,6 +3,7 @@ package com.mcumod.assistant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * What an assistant can be asked. To add one: a line here, how it is said and one example for each language; what it does in
@@ -17,8 +18,8 @@ public enum Order {
 	SEND_SUIT(say("retire|enlève|renvoie|range|ôte armure|mark", "renvoie|range", "enlève|retire ça|tout", "sortir armure|mark"),
 			say("send|take|put suit|mark|armor back|away|off|home", "remove|store suit|mark|armor", "dismiss|undress"),
 			"renvoie mon armure", "send my suit away"),
-	CALL_SUIT(say("mark|armure", "appelle|envoie|amène|apporte|enfile|mets|prépare|donne|déploie|équipe|viens armure|mark", "habille", "équipe moi"),
-			say("mark|suit|armor", "call|send|bring|get|give|deploy|ready|need|wear suit|mark|armor", "suit up", "dress"),
+	CALL_SUIT(say("mark|armure", "appelle|envoie|amène|apporte|enfile|mets|prépare|donne|déploie|équipe|viens armure|mark", "habille", "équipe moi", "mets|enferme moi dans armure|mark"),
+			say("mark|suit|armor", "call|send|bring|get|give|deploy|ready|need|wear suit|mark|armor", "suit up", "dress", "put me in|into|inside suit|mark|armor"),
 			"appelle la mark sept", "call the mark seven"),
 	ENERGY(say("énergie|batterie|réacteur|puissance|charge", "reste énergie|batterie|puissance|charge"),
 			say("energy|battery|reactor|power|charge", "energy|battery|reactor|power|charge left|remaining"),
@@ -45,7 +46,32 @@ public enum Order {
 	/** Likewise. */
 	HELP(say("aide|aider|ordres|commandes", "que|quoi peux|sais faire|dire", "que tu peux|sais faire|dire", "que peux|sais"), say("help|commands|orders", "what can you|do|say"), "aide moi", "what can you do"),
 	/** Likewise: only the name, or a greeting. */
-	HELLO(say("bonjour|bonsoir|salut", "es là", "tu là"), say("hello|hi|hey|morning|evening", "you there"), "bonjour", "hello");
+	HELLO(say("bonjour|bonsoir|salut", "es là", "tu là"), say("hello|hi|hey|morning|evening", "you there"), "bonjour", "hello"),
+	/** A suit that is out goes back to its station, whatever it does. */
+	STATION(say("renvoie|range|ramène|remets armure|mark station|base|maison", "renvoie|renvoyer|range|ranger|ramène|remets|rentre|rentrer|retourne|retourner station|base|maison", "va à|la|ta|sa station|base|maison",
+			"armure|mark rentre|rentrer|retourne|retourner", "armure|mark rentre|rentrer|retourne|retourner|va station|base|maison", "arrête|cesse protéger|protège|défendre|escorter|attaquer|attaque|combattre", "libère|libérer|relâche"),
+			say("send|take|bring|put|return suit|mark|armor station|base|dock", "send|take|bring|put|return suit|mark|armor back|home station|base|dock", "go|return|head|get|send|put back|home|station|base|dock",
+			"suit|mark|armor go|return|head|get back|home|station|base|dock", "stop|cease protecting|guarding|defending|attacking|fighting", "release|free"),
+			"renvoie la mark sept à sa station", "send the mark seven back to its station"),
+	/** A suit goes after whoever is looked at, or named. The one that is steered from afar has its own order, {@link #REMOTE}. */
+	ATTACK(say("attaque|attaquer|affronte|affronter|combats|combattre|tue|tuer|élimine|éliminer|neutralise|neutraliser|détruis|détruire|vise ma|mon|cet cible|ennemi|adversaire",
+			"envoie|lance|envoyer armure|mark attaquer|attaque|affronter|affronte|combattre|combats|tuer|éliminer|neutraliser|détruire|contre", "envoie|lance attaquer|affronter|combattre|tuer|éliminer|neutraliser|détruire|contre",
+			"armure|mark affronte|affronter|combats|combattre|tue|tuer|élimine|éliminer|neutralise|neutraliser|détruis|détruire", "affronte|combats|tue|élimine|neutralise|détruis cible|ennemi|le|la|les", "attaque|tire|frappe avec armure|mark"),
+			say("attack|fight|engage|kill|destroy|eliminate|strike my target|enemy|foe|opponent", "send suit|mark|armor attack|fight|engage|kill|destroy|eliminate|after|against", "send attack|fight|engage|kill|destroy|eliminate|after|against",
+			"suit|mark|armor fight|engage|kill|destroy|eliminate", "fight|engage|kill|destroy|eliminate target|enemy|it|him|her|them", "attack|shoot|fire|strike with suit|mark|armor"),
+			"attaque ma cible", "attack my target"),
+	/** A suit follows somebody, and fires at whoever attacks them. */
+	PROTECT(say("protège|protéger|défends|défendre|escorte|escorter", "envoie|envoyer|lance armure|mark protéger|protège|défendre|escorter|couvrir", "envoie|lance protéger|défendre|escorter|couvrir",
+			"armure|mark protège|protéger|défends|défendre|escorte|escorter|couvre", "couvre|couvrir le|la|les|moi", "veille|veiller sur"),
+			say("protect|defend|guard|escort|shield", "send suit|mark|armor protect|defend|guard|escort|cover", "send protect|defend|guard|escort|cover", "suit|mark|armor protect|defend|guard|escort|cover",
+			"cover|watch me|him|her|them", "watch|look over|after", "keep safe"), "protège le", "protect him"),
+	/** A suit closes on somebody. */
+	WEAR(say("mets|mettre|enferme|enfermer|place|glisse|installe|protège|protéger dans armure|mark", "enfile|mets|passe|donne lui armure|mark", "habille|équipe le|lui", "habille|équipe le|lui avec|de|dans armure|mark", "enferme|enfermer", "referme|refermer sur|autour"),
+			say("put|place|lock|seal|wrap|encase|protect in|into|inside suit|mark|armor", "give|lend him|her|them suit|mark|armor", "suit him|her|them up", "close|wrap around|on|over", "encase"),
+			"mets le dans la mark sept", "put him in the mark seven");
+
+	/** The words of {@link #REMOTE} that are also said of any other suit. */
+	private static final Set<String> BLOWS = Set.of("attaque", "attaquer", "tire", "tirer", "frappe", "frapper", "attack", "shoot", "fire", "strike");
 
 	/** One way to say it: groups of words worth the same. */
 	record Way(List<List<String>> groups) {
@@ -76,6 +102,16 @@ public enum Order {
 	/** Nothing the server has to decide. */
 	public boolean isLocal() {
 		return this == STOP_LISTENING || this == HELP || this == HELLO;
+	}
+
+	/** About somebody: whoever is named, or looked at. */
+	public boolean isAboutSomebody() {
+		return this == ATTACK || this == PROTECT || this == WEAR;
+	}
+
+	/** It is a fight that is asked for. @param words as {@link Understanding#words} leaves them */
+	static boolean isBlow(List<String> words) {
+		return words.stream().anyMatch(BLOWS::contains);
 	}
 
 	public String id() {

@@ -3,6 +3,7 @@ package com.mcumod.phases.stark.station;
 import com.mcumod.assistant.Suits;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitTask;
 import com.mcumod.core.suit.TripSequence;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.entity.SuitFlight;
@@ -13,12 +14,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,7 +37,10 @@ final class Trip implements TripSequence.Sight {
 			BlockPos.CODEC.fieldOf("station").forGetter(t -> t.station),
 			ItemStack.CODEC.listOf().fieldOf("pieces").forGetter(t -> t.pieces),
 			Codec.INT.xmap(n -> TripSequence.Phase.values()[Math.clamp(n, 0, TripSequence.Phase.values().length - 1)], TripSequence.Phase::ordinal).fieldOf("phase").forGetter(t -> t.sequence.phase()),
-			Codec.INT.optionalFieldOf("left", 0).forGetter(t -> t.sequence.left())).apply(i, Trip::new));
+			Codec.INT.optionalFieldOf("left", 0).forGetter(t -> t.sequence.left()),
+			SuitTask.CODEC.optionalFieldOf("errand").forGetter(t -> Optional.ofNullable(t.errand)),
+			UUIDUtil.CODEC.optionalFieldOf("towards").forGetter(t -> Optional.ofNullable(t.towards)),
+			Codec.BOOL.optionalFieldOf("whole", false).forGetter(t -> t.whole)).apply(i, Trip::new));
 
 	final UUID owner;
 	final String suit;
@@ -54,16 +60,27 @@ final class Trip implements TripSequence.Sight {
 	float facing;
 	/** Where it was when it was sent back, or null. */
 	Vec3 from;
+	/** What the suit was asked to do once it is there, or null: it only comes. */
+	SuitTask errand;
+	/** Whoever it goes to, or null for its owner. */
+	UUID towards;
+	/** One of those that come apart, but all of it together. */
+	boolean whole;
+	/** Its parts on their way down, when it is seen in as many. Never saved. */
+	final List<SuitFlight> swarm = new ArrayList<>();
 	/** Only while it ticks. */
 	private Stations stations;
 	private ServerLevel level;
 
-	private Trip(UUID owner, String suit, BlockPos station, List<ItemStack> pieces, TripSequence.Phase phase, int left) {
+	private Trip(UUID owner, String suit, BlockPos station, List<ItemStack> pieces, TripSequence.Phase phase, int left, Optional<SuitTask> errand, Optional<UUID> towards, boolean whole) {
 		this.owner = owner;
 		this.suit = suit;
 		this.kind = Suits.byId(suit);
 		this.station = station;
 		this.pieces = new ArrayList<>(pieces);
+		this.errand = errand.orElse(null);
+		this.towards = towards.orElse(null);
+		this.whole = whole;
 		this.sequence = TripSequence.restore(phase, isApart(), left);
 	}
 
@@ -94,6 +111,28 @@ final class Trip implements TripSequence.Sight {
 		return new Trip(owner, kind, from, List.of(part), TripSequence.come(true, way));
 	}
 
+	/** One that has just left the ground, with something to do. @param back where it goes if that cannot be */
+	static Trip dispatch(UUID owner, SuitDefinition kind, BlockPos back, List<ItemStack> pieces, Vec3 from, int way) {
+		Trip trip = new Trip(owner, kind, back, pieces, TripSequence.come(false, way));
+		trip.from = from;
+		return trip;
+	}
+
+	/** All of its parts together: only where it is seen are there as many. */
+	Trip asOne() {
+		whole = true;
+		wanted = Set.of();
+		sequence.together();
+		return this;
+	}
+
+	/** What it is sent for, and to whom. */
+	Trip on(SuitTask errand, UUID towards) {
+		this.errand = errand;
+		this.towards = towards;
+		return this;
+	}
+
 	static Trip send(UUID owner, SuitDefinition kind, BlockPos to, List<ItemStack> pieces, Vec3 from, TripSequence sequence) {
 		Trip trip = new Trip(owner, kind, to, pieces, sequence);
 		trip.from = from;
@@ -102,7 +141,7 @@ final class Trip implements TripSequence.Sight {
 
 	/** It is one part, on its own. */
 	boolean isApart() {
-		return kind != null && kind.travelsInPieces();
+		return kind != null && kind.travelsInPieces() && !whole;
 	}
 
 	/** What it has, or asks for. */
@@ -126,6 +165,19 @@ final class Trip implements TripSequence.Sight {
 		return level.getPlayerByUUID(owner) instanceof ServerPlayer player && player.isAlive() ? player : null;
 	}
 
+	/** Whoever it goes to; null when they are not there to be reached. */
+	LivingEntity goesTo(ServerLevel level) {
+		if (towards == null) return master(level);
+		return level.getEntity(towards) instanceof LivingEntity one && one.isAlive() && !one.isSpectator() ? one : null;
+	}
+
+	/** Nothing to do there any more: back to a station. */
+	void turnBack() {
+		errand = null;
+		towards = null;
+		sequence.turnBack();
+	}
+
 	TripSequence.Step tick(Stations stations, ServerLevel level) {
 		this.stations = stations;
 		this.level = level;
@@ -140,13 +192,15 @@ final class Trip implements TripSequence.Sight {
 	/** Goes up again if it was coming down. Whoever looks sees it go. */
 	void climb(Vec3 towards) {
 		if (picture != null && !picture.isOver()) picture.climb(towards);
+		for (SuitFlight part : swarm) if (!part.isOver()) part.climb(towards);
+		swarm.clear();
 	}
 
 	// ------------------------------------------------------------------------------------------------ what it sees
 
 	@Override
 	public boolean isOwnerThere() {
-		return master(level) != null;
+		return goesTo(level) != null;
 	}
 
 	@Override
@@ -170,7 +224,7 @@ final class Trip implements TripSequence.Sight {
 
 	@Override
 	public boolean findRoom() {
-		room = SuitSentry.roomNextTo(master(level), stations.kept(this));
+		room = SuitSentry.roomNextTo(goesTo(level), stations.kept(this));
 		return room != null;
 	}
 

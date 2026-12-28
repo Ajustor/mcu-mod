@@ -14,8 +14,9 @@ import net.minecraft.world.phys.Vec3;
  * @param place    where it stands guard, or goes
  * @param whom     whom it follows, joins or fights
  * @param distance how far from them it stays
+ * @param order    when it was asked for out loud, in game time, or 0: such a suit goes home by itself once it is done
  */
-public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance) {
+public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance, long order) {
 
 	public enum Kind implements StringRepresentable {
 		/** Stays there, and fights what comes near. The one it always comes back to. */
@@ -29,7 +30,9 @@ public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distan
 		/** Fights somebody until they are dead, wherever they go, then stands guard there. */
 		ATTACK("attack"),
 		/** Goes back to its station. */
-		HOME("home");
+		HOME("home"),
+		/** Goes up to somebody, and closes on them. */
+		WEAR("wear");
 
 		private final String id;
 
@@ -58,7 +61,21 @@ public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distan
 			StringRepresentable.fromEnum(Kind::values).fieldOf("kind").forGetter(SuitTask::kind),
 			Vec3.CODEC.optionalFieldOf("place", Vec3.ZERO).forGetter(SuitTask::place),
 			UUIDUtil.CODEC.optionalFieldOf("whom").forGetter(SuitTask::whom),
-			Codec.DOUBLE.optionalFieldOf("distance", 0.0).forGetter(SuitTask::distance)).apply(i, SuitTask::new));
+			Codec.DOUBLE.optionalFieldOf("distance", 0.0).forGetter(SuitTask::distance),
+			Codec.LONG.optionalFieldOf("order", 0L).forGetter(SuitTask::order)).apply(i, SuitTask::new));
+
+	private SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance) {
+		this(kind, place, whom, distance, 0);
+	}
+
+	/** The same as an order given out loud at that time: once it is over, the suit goes home by itself. */
+	public SuitTask ordered(long time) {
+		return new SuitTask(kind, place, whom, distance, Math.max(1, time));
+	}
+
+	public boolean isOrdered() {
+		return order > 0;
+	}
 
 	public static SuitTask guard(Vec3 place) {
 		return new SuitTask(Kind.GUARD, place, Optional.empty(), 0);
@@ -82,5 +99,9 @@ public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distan
 
 	public static SuitTask home() {
 		return new SuitTask(Kind.HOME, Vec3.ZERO, Optional.empty(), 0);
+	}
+
+	public static SuitTask wear(UUID whom) {
+		return new SuitTask(Kind.WEAR, Vec3.ZERO, Optional.of(whom), 0);
 	}
 }

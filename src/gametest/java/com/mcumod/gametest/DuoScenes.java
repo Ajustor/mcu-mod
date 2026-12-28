@@ -102,6 +102,7 @@ final class DuoScenes {
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
+		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -3382,6 +3383,197 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** Tony sends a suit that closes on Steve, who uses it, leaves it, and cannot keep it. */
+	private void guard() {
+		quiet();
+		round("guard", null, null);
+		if (host) {
+			server("guard put");
+			place(TONY, "minecraft:overworld", "66.5 -60 5.5 130 5");
+			place(STEVE, "minecraft:overworld", "61.5 -60 1.5 180 0");
+			server("summon minecraft:husk 61.5 -60 -12.5 {NoAI:1b,PersistenceRequired:1b}");
+		}
+		check("the station and its suit are there for both", until(80, () -> parked() == 4));
+		pause(20);
+		meet("put");
+
+		if (host) {
+			String said = ask("put steve in the mark 46");
+			check("told so: " + said, said != null && said.contains("close"));
+			check("Steve is seen in it", until(300, this::steveIn));
+			signal("he_is_in", "");
+			shot("g_steve_in_it");
+		} else {
+			check("it closes on Steve", until(300, () -> lentTo() == 4));
+			pause(10);
+			shot("g_inside");
+			await("he_is_in");
+		}
+		meet("in");
+		if (!host) {
+			int[] before = lent("before");
+			tap(InputConstants.KEY_R);
+			pause(20);
+			int[] after = lent("after");
+			check("it fires on its own battery, " + (before[6] - after[6]) + " FE", after[6] < before[6] - 2000);
+			check("he may fly", until(20, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly)));
+			tap(InputConstants.KEY_V);
+			keep(InputConstants.KEY_SPACE, 40);
+			release(InputConstants.KEY_SPACE);
+			pause(30); // still going up for a while
+			check("in the air, " + (int) (me().y + 60) + " blocks up", me().y > -56 && agrees(STEVE));
+			signal("steve_flies", "");
+			shot("g_flies");
+			await("tony_saw_him_fly");
+			// By hand, out of the armour slots, then to the ground.
+			ctx.runOnClient(mc -> {
+				for (int slot = 5; slot <= 8; slot++) {
+					mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot, 1, net.minecraft.world.inventory.ContainerInput.THROW, mc.player);
+					mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+				}
+			});
+			pause(20);
+			check("he cannot take it off by hand: " + java.util.Arrays.toString(after = lent("kept")), after[5] == 8 && lentTo() == 4);
+			String said = ask("send the mark 46 back to its station");
+			check("nor send it anywhere: " + said, lent("still")[5] == 8);
+			tap(InputConstants.KEY_B);
+			check("out of it", until(40, () -> lentTo() == 0));
+			shot("g_out");
+			signal("steve_left_it", "");
+		} else {
+			await("steve_flies");
+			check("Steve is seen up there", until(40, () -> where(Level.OVERWORLD, STEVE) instanceof Vec3 at && at.y > -56));
+			shot("g_steve_flies");
+			signal("tony_saw_him_fly", "");
+			await("steve_left_it");
+			check("the suit is seen next to him", until(40, () -> suits() == 1));
+			check("Steve is not in it any more", until(20, () -> !steveIn()));
+			shot("g_it_goes");
+			check("then it is home", until(400, () -> parked() == 4 && suits() == 0));
+			shot("g_home");
+		}
+		meet("left");
+		if (!host) check("down again without a scratch, " + bar()[0], until(700, () -> ctx.computeOnClient(mc -> mc.player.onGround())) && bar()[0] == bar()[1]);
+		int[] now = lent("end1" + (host ? "t" : "s"));
+		check("in its station, nothing on Steve but his own: " + java.util.Arrays.toString(now), now[0] == 8 && now[2] == 0 && now[5] == 0 && now[7] == 0 && now[8] == 1);
+
+		// Gone from the game with it on.
+		meet("again");
+		if (host) {
+			ask("put steve in the mark 46");
+			check("again", until(300, this::steveIn));
+			signal("quit", "");
+			await("steve_quit");
+			check("Steve gone, it goes home alone", until(500, () -> parked() == 4));
+			signal("it_is_home", "");
+		} else {
+			await("quit");
+			until(100, () -> lentTo() == 4);
+			leave();
+			signal("steve_quit", "");
+			await("it_is_home");
+			connect();
+			check("back without it", lentTo() == 0);
+			now = lent("back");
+			check("and in his own armour: " + java.util.Arrays.toString(now), now[0] == 8 && now[5] == 0 && now[8] == 1);
+		}
+		meet("back");
+
+		// Dead in it.
+		if (host) {
+			server("gamerule immediate_respawn true");
+			ask("put steve in the mark 46");
+			check("once more", until(300, this::steveIn));
+			server("kill Steve");
+			check("dead, it goes home", until(500, () -> parked() == 4));
+		}
+		meet("dead");
+		now = lent("end2" + (host ? "t" : "s"));
+		check("never two, never none, at any tick: " + java.util.Arrays.toString(now), now[0] == 8 && now[1] == 0 && now[2] == 0 && now[3] == 8 && now[4] == 8 && now[7] == 0);
+
+		// Against a player: only on an order, two shots, and never at its own master.
+		if (!host) until(100, () -> ctx.computeOnClient(mc -> mc.player.isAlive()));
+		if (host) {
+			server("gamerule pvp true");
+			place(TONY, "minecraft:overworld", "66.5 -60 5.5 130 5");
+			place(STEVE, "minecraft:overworld", "61.5 -60 1.5 180 0");
+			server("heal");
+			server("effect give Steve minecraft:resistance 60 3 true");
+			pause(30);
+			String said = ask("protect steve");
+			check("it is to escort him: " + said, said != null && said.contains("watch over"));
+			check("it is there", until(300, () -> suits() == 1));
+			pause(60);
+			server("damage Steve 1 minecraft:player_attack by Tony");
+			pause(100);
+			check("struck by its master, it does not strike back: " + bar()[0], bar()[0] == bar()[1] && suits() == 1);
+		}
+		meet("escorted");
+		if (host) {
+			server("heal");
+			server("effect give Steve minecraft:resistance 60 3 true");
+			pause(10);
+			signal("sent_after_steve", "");
+			ask("attack steve");
+			check("then it goes home by itself", until(700, () -> parked() == 4));
+		} else {
+			await("sent_after_steve");
+			int hits = 0;
+			float life = bar()[0];
+			for (int i = 0; i < 300; i++) {
+				tick();
+				float left = bar()[0];
+				if (left < life - 0.01f) hits++;
+				life = left;
+			}
+			check("two shots at him at most: " + hits, hits == 1 || hits == 2);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** What the assistant answers to that. */
+	private String ask(String sentence) {
+		ctx.runOnClient(mc -> {
+			com.mcumod.client.assistant.AssistantHud.clear();
+			com.mcumod.client.assistant.AssistantHud.last();
+			mc.getConnection().sendCommand("jarvis " + sentence);
+		});
+		String[] said = {null};
+		until(60, () -> (said[0] = ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last())) != null);
+		McuMod.LOGGER.info("[jarvis] \"{}\" -> {}", sentence, said[0]);
+		return said[0];
+	}
+
+	/** Pieces of somebody else's suit on this player. */
+	private int lentTo() {
+		return ctx.computeOnClient(mc -> mc.player == null ? 0 : worn(mc.player));
+	}
+
+	private static int worn(Player player) {
+		int n = 0;
+		for (com.mcumod.core.suit.SuitPiece piece : com.mcumod.core.suit.SuitPiece.values())
+			if (player.getItemBySlot(com.mcumod.phases.phase1.block.ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem) n++;
+		return n;
+	}
+
+	private boolean steveIn() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p -> p.getGameProfile().name().equals(STEVE) && worn(p) == 4));
+	}
+
+	private int suits() {
+		return beyond(Level.OVERWORLD, com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY);
+	}
+
+	/** As for the suit in its station; then what Steve wears of it, its charge, what he gained, and his own armour. */
+	private int[] lent(String name) {
+		pause(20);
+		String report = "guard_" + name + "_" + reports++;
+		server("guard " + report);
+		await(report);
+		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
 	}
 
 	/** Pieces in the station, as this player sees them. */

@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -81,20 +83,21 @@ public final class HoverFlight {
 		}
 		ice(player, period);
 
-		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		ServerPlayerCaster caster = new ServerPlayerCaster(player);
+		ResourcePool pool = caster.resources();
 		boolean suit = canFly(player, pool);
 		Source other = suit ? null : otherSource(player, pool);
 		if (abilities.flying && other != null) {
 			pool = pool.add(other.resource(), -other.perTick() * period);
-			player.setAttached(McuAttachments.RESOURCES, pool);
+			caster.setResources(pool);
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
 			if (Artillery.isFiring(player)) cooling = 0f; // all of it comes at the end
-			ArcReactor reactor = ArcReactor.of(player);
-			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / ArcReactor.worth(player))
-					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - reactor.cooling) * period);
-			player.setAttached(McuAttachments.RESOURCES, drained);
+			float cooled = PlayerCaster.lent.is(player) ? 0 : ArcReactor.of(player).cooling;
+			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / PlayerCaster.worth(player))
+					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - cooled) * period);
+			caster.setResources(drained);
 			pool = drained;
 		}
 
@@ -129,8 +132,7 @@ public final class HoverFlight {
 	}
 
 	public static boolean canFly(ServerPlayer player, ResourcePool pool) {
-		return player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()
-				&& IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+		return IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
 				&& !ICED.contains(player.getUUID())
 				&& pool.get(ResourceType.ARC_ENERGY) > 0f
 				&& !pool.isSaturated(ResourceType.OVERHEAT);

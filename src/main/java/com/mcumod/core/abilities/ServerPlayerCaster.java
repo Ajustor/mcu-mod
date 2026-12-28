@@ -22,6 +22,11 @@ public final class ServerPlayerCaster extends PlayerCaster {
 
 	@Override
 	public void setResources(ResourcePool pool) {
+		if (lent.is(player)) { // the suit pays, their own energy stays as it is
+			lent.spend(player, resources().ratio(ResourceType.ARC_ENERGY) - pool.ratio(ResourceType.ARC_ENERGY));
+			ResourcePool own = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+			pool = pool.with(ResourceType.ARC_ENERGY, own.get(ResourceType.ARC_ENERGY)).setEnabled(ResourceType.ARC_ENERGY, own.isEnabled(ResourceType.ARC_ENERGY));
+		}
 		player.setAttached(McuAttachments.RESOURCES, pool);
 	}
 

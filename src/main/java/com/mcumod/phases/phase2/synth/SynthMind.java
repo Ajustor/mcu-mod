@@ -7,6 +7,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.stark.ward.Lent;
 import com.mojang.serialization.DynamicOps;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -99,6 +100,7 @@ public final class SynthMind {
 		if (player.isPassenger() || !player.onGround()) return "message.mcu.synth_stand";
 		if (MirrorDimension.isMirror(player.level())) return "message.mcu.not_here";
 		if (!player.getAttachedOrElse(McuAttachments.UNDER_SUIT, GearContents.EMPTY).equals(GearContents.EMPTY)) return "message.mcu.synth_suit";
+		if (Lent.wears(player)) return "message.mcu.suit_ward.lent";
 		return null;
 	}
 

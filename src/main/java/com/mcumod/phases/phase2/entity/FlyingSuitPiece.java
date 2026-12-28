@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase2.entity;
 
+import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Lent;
+import com.mcumod.phases.stark.ward.Wards;
 import net.minecraft.server.level.ServerPlayer;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.UnderSuit;
@@ -63,6 +66,8 @@ public class FlyingSuitPiece extends SuitAloft {
 	private static final double BACK = 0.2, AROUND = 1.25;
 
 	private UUID owner;
+	/** Somebody else it is to dress, or null. It stays its owner's, and is marked as such, see {@link Lent}. */
+	private UUID ward;
 	/** How its owner is turned, without a jump when they go round; since that plan. */
 	private float facing;
 	private Plan chased;
@@ -92,6 +97,11 @@ public class FlyingSuitPiece extends SuitAloft {
 		return launch(level, owner, stack, from, yaw, push, wait, equip, IN_SIGHT, dock);
 	}
 
+	/** The same to somebody it does not belong to, on whom it closes. @param push what it does first */
+	public static boolean lend(ServerLevel level, UUID owner, ServerPlayer ward, ItemStack stack, Vec3 from, float yaw, Vec3 push, int wait, BlockPos dock) {
+		return launch(level, owner, ward, stack, from, yaw, push, wait, true, IN_SIGHT, dock) != null;
+	}
+
 	/** Out of their own inventory, round them and onto them. */
 	public static boolean unpack(ServerLevel level, Player owner, ItemStack stack, Vec3 push, int wait) {
 		Vec3 back = Vec3.directionFromRotation(0f, owner.yBodyRot).scale(-1.2);
@@ -99,8 +109,13 @@ public class FlyingSuitPiece extends SuitAloft {
 	}
 
 	private static FlyingSuitPiece launch(ServerLevel level, Player owner, ItemStack stack, Vec3 from, float yaw, Vec3 push, int wait, boolean equip, int source, BlockPos dock) {
+		return launch(level, owner.getUUID(), owner, stack, from, yaw, push, wait, equip, source, dock);
+	}
+
+	private static FlyingSuitPiece launch(ServerLevel level, UUID whose, Player owner, ItemStack stack, Vec3 from, float yaw, Vec3 push, int wait, boolean equip, int source, BlockPos dock) {
 		FlyingSuitPiece piece = new FlyingSuitPiece(Phase2Entities.FLYING_SUIT_PIECE, level);
-		piece.owner = owner.getUUID();
+		piece.owner = whose;
+		if (!whose.equals(owner.getUUID())) piece.ward = owner.getUUID();
 		piece.entityData.set(STACK, stack.copy());
 		piece.entityData.set(TARGET, owner.getId());
 		piece.entityData.set(EQUIP, equip);
@@ -118,12 +133,28 @@ public class FlyingSuitPiece extends SuitAloft {
 
 	/** Its owner went to another dimension: it is there at once, for the land it was crossing may stop with them gone. */
 	void follow(Player target) {
-		if (belongsTo(target)) arrive((ServerLevel) target.level(), target);
+		if (belongsTo(target) && !isLent()) arrive((ServerLevel) target.level(), target);
 	}
 
 	/** Will put itself on this player. */
 	public boolean isComingTo(Player player) {
-		return left == 0 && equips() && belongsTo(player);
+		return left == 0 && equips() && player.getUUID().equals(isLent() ? ward : owner);
+	}
+
+	/** It flies to somebody it does not belong to. */
+	public boolean isLent() {
+		return ward != null;
+	}
+
+	/** They are not to have it any more: off to its station, from where it is. */
+	public void turnHome(ServerLevel level) {
+		if (left > 0 || isRemoved()) return;
+		ItemStack stack = getItem().copy();
+		Frame now = now();
+		if (stack.getItem() instanceof MarkSuitPieceItem item) for (SuitPart part : SuitParts.of(stack)) {
+			Stations.of(level).returns(level, owner, item.suit(), SuitParts.take(stack, part), part, now.at(), now.yaw(), pace().scale(5), 0);
+		}
+		discard();
 	}
 
 	public boolean belongsTo(Player player) {
@@ -318,9 +349,13 @@ public class FlyingSuitPiece extends SuitAloft {
 			return;
 		}
 		ServerLevel level = (ServerLevel) level();
-		Player target = owner == null ? null : level.getPlayerInAnyDimension(owner);
+		Player target = owner == null ? null : level.getPlayerInAnyDimension(isLent() ? ward : owner);
 		if (getItem().isEmpty()) {
 			discard();
+			return;
+		}
+		if (isLent() && !(target instanceof ServerPlayer player && player.level() == level && Wards.expects(player, owner, getItem()))) {
+			turnHome(level);
 			return;
 		}
 		if (target == null) { // disconnected: stays here until its owner is back
@@ -351,7 +386,10 @@ public class FlyingSuitPiece extends SuitAloft {
 
 	private void arrive(ServerLevel level, Player target) {
 		ItemStack stack = getItem();
-		if (equips()) {
+		if (isLent()) {
+			Wards.putOn((ServerPlayer) target, stack.copy());
+			stack = ItemStack.EMPTY;
+		} else if (equips()) {
 			ItemStack before = target.getItemBySlot(slot());
 			SuitPiece piece = stack.getItem() instanceof MarkSuitPieceItem item ? item.piece() : SuitPiece.CHEST;
 			ItemStack joined = SuitParts.join(before, stack);
@@ -384,6 +422,7 @@ public class FlyingSuitPiece extends SuitAloft {
 	protected void readAdditionalSaveData(ValueInput input) {
 		entityData.set(STACK, input.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+		ward = input.read("ward", UUIDUtil.CODEC).orElse(null);
 		entityData.set(EQUIP, input.getIntOr("equip", 0) == 1);
 	}
 
@@ -391,6 +430,7 @@ public class FlyingSuitPiece extends SuitAloft {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		if (!getItem().isEmpty()) output.store("item", ItemStack.CODEC, getItem());
 		output.storeNullable("owner", UUIDUtil.CODEC, owner);
+		output.storeNullable("ward", UUIDUtil.CODEC, ward);
 		output.putInt("equip", equips() ? 1 : 0);
 	}
 }

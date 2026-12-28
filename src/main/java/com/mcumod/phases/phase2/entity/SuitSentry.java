@@ -9,6 +9,7 @@ import com.mcumod.core.suit.SuitSwarm;
 import com.mcumod.core.suit.SuitTask;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Wards;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import io.netty.buffer.ByteBuf;
@@ -175,9 +176,9 @@ public class SuitSentry extends PathfinderMob {
 		level.addFreshEntity(sentry);
 	}
 
-	private static SuitSentry create(ServerLevel level, Player owner, List<ItemStack> pieces, Vec3 at, float yaw) {
+	private static SuitSentry create(ServerLevel level, UUID owner, List<ItemStack> pieces, Vec3 at, float yaw) {
 		SuitSentry sentry = new SuitSentry(Phase2Entities.SUIT_SENTRY, level);
-		sentry.owner = owner.getUUID();
+		sentry.owner = owner;
 		sentry.snapTo(at, yaw, 0f);
 		sentry.setYHeadRot(yaw);
 		sentry.setYBodyRot(yaw);
@@ -192,10 +193,30 @@ public class SuitSentry extends PathfinderMob {
 
 	/** A suit that has just landed, and comes up to its owner. @return whether it is in the world, and has the pieces */
 	public static boolean stand(ServerLevel level, Player owner, List<ItemStack> pieces, Vec3 at, float yaw) {
+		return stand(level, owner.getUUID(), pieces, at, yaw, SuitTask.come(owner.getUUID()));
+	}
+
+	/** The same with something to do. */
+	public static boolean stand(ServerLevel level, UUID owner, List<ItemStack> pieces, Vec3 at, float yaw, SuitTask task) {
 		SuitSentry sentry = create(level, owner, pieces, at, yaw);
 		if (!level.addFreshEntity(sentry)) return false;
-		sentry.come(owner);
+		sentry.told(task);
 		return true;
+	}
+
+	/**
+	 * It has just come off somebody it was lent to.
+	 *
+	 * @param wearer whoever steps out of it, or null when they are not there any more
+	 * @param then   what it does once it is shut
+	 * @param aloft  there is no ground under it: it stays up while they get out, and flies afterwards
+	 */
+	public static void vacate(ServerLevel level, UUID owner, List<ItemStack> pieces, Vec3 at, float yaw, ServerPlayer wearer, SuitTask then, boolean aloft) {
+		SuitSentry sentry = create(level, owner, pieces, at, yaw);
+		sentry.setNoGravity(aloft);
+		sentry.mind.become(then);
+		sentry.begin(wearer == null ? Phase.SHUT : Phase.LEAVE, wearer);
+		level.addFreshEntity(sentry);
 	}
 
 	/** The suit of a station opens for its owner. @return whether it has the pieces */
@@ -204,7 +225,7 @@ public class SuitSentry extends PathfinderMob {
 			player.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
 			return false;
 		}
-		SuitSentry sentry = create(level, player, pieces, station.stand(), station.front().toYRot());
+		SuitSentry sentry = create(level, player.getUUID(), pieces, station.stand(), station.front().toYRot());
 		sentry.dock = station.getBlockPos();
 		sentry.begin(Phase.ENTER, player);
 		return level.addFreshEntity(sentry);
@@ -220,7 +241,7 @@ public class SuitSentry extends PathfinderMob {
 		}
 		Vec3 at = station.stand();
 		float yaw = station.front().toYRot();
-		SuitSentry sentry = create(level, wearer, pieces, at, yaw);
+		SuitSentry sentry = create(level, wearer.getUUID(), pieces, at, yaw);
 		sentry.dock = station.getBlockPos();
 		sentry.begin(Phase.LEAVE, wearer);
 		if (!level.addFreshEntity(sentry)) return;
@@ -230,8 +251,8 @@ public class SuitSentry extends PathfinderMob {
 	}
 
 	/** Where a suit can come down next to that player, in sight of the sky if possible. Null if there is no such place. */
-	public static Vec3 roomNextTo(ServerPlayer player, Collection<Vec3> taken) {
-		ServerLevel level = player.level();
+	public static Vec3 roomNextTo(LivingEntity player, Collection<Vec3> taken) {
+		ServerLevel level = (ServerLevel) player.level();
 		Vec3 covered = null;
 		for (double far : new double[]{3, 4.5, 6, 2}) {
 			for (int turn = 0; turn < 12; turn++) {
@@ -386,6 +407,10 @@ public class SuitSentry extends PathfinderMob {
 		getNavigation().stop();
 		mind.still();
 		setMode(Mode.GROUND);
+		if (phase == Phase.IDLE && isNoGravity()) { // whoever was in it got out in mid-air
+			setNoGravity(false);
+			setMode(Mode.FLYING);
+		}
 	}
 
 	@Override
@@ -437,6 +462,18 @@ public class SuitSentry extends PathfinderMob {
 	private void dress(ServerLevel level, ServerPlayer player) {
 		if (isRemoved() || isBolted(player)) return;
 		if (isHulkbuster() && !canBoard(player)) return;
+		if (belongsTo(player)) putOn(player);
+		else if (!Wards.closes(this, player)) return;
+		if (isSuit(player.getItemBySlot(EquipmentSlot.CHEST), Phase2Suits.HULKBUSTER)) Hulkbuster.update(player);
+		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
+		if (dock != null && level.getBlockEntity(dock) instanceof SuitStationBlockEntity station) station.keep(player);
+		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.35, 0.7, 0.35, 0.03);
+		discard();
+	}
+
+	/** On its owner, over whatever they wear if it is one of those that go over it. */
+	private void putOn(ServerPlayer player) {
 		mind.settle();
 		boolean over = UnderSuit.goesOver(getItemBySlot(EquipmentSlot.CHEST));
 		for (SuitPiece piece : SuitPiece.values()) {
@@ -449,12 +486,6 @@ public class SuitSentry extends PathfinderMob {
 			if (over && !before.isEmpty() && UnderSuit.keep(player, piece, before)) continue;
 			if (!before.isEmpty() && !player.getInventory().add(before)) player.drop(before, true, Prediction.SERVER_ONLY);
 		}
-		if (isSuit(player.getItemBySlot(EquipmentSlot.CHEST), Phase2Suits.HULKBUSTER)) Hulkbuster.update(player);
-		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
-		if (dock != null && level.getBlockEntity(dock) instanceof SuitStationBlockEntity station) station.keep(player);
-		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.35, 0.7, 0.35, 0.03);
-		discard();
 	}
 
 	/** It closes over a complete Mark 43, and nothing else. */
@@ -601,6 +632,31 @@ public class SuitSentry extends PathfinderMob {
 		return level() instanceof ServerLevel level && Stations.of(level).home(this) != null && told(SuitTask.home());
 	}
 
+	/** Something it was asked for out loud, by whoever may ask: see {@link com.mcumod.phases.stark.ward.SuitOrders}. */
+	public boolean obey(SuitTask task) {
+		return told(task);
+	}
+
+	/** Every part flies off it onto somebody it does not belong to. @return whether it is gone */
+	public boolean lendTo(ServerLevel level, ServerPlayer player, long order) {
+		SuitDefinition suit = suit();
+		if (owner == null || suit == null || !Wards.expect(player, owner, suit, order)) return false;
+		mind.settle();
+		int wait = 0;
+		for (SuitPart part : Wards.inOrder(parts())) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(part.piece());
+			ItemStack left = getItemBySlot(slot).copy(), taken = SuitParts.take(left, part);
+			setItemSlot(slot, left);
+			Frame from = where(part);
+			if (!FlyingSuitPiece.lend(level, owner, player, taken, from.at(), from.yaw(), SuitFlight.push(part, yBodyRot), wait, null)) {
+				Stations.of(level).returns(level, owner, suit, taken, part, from.at(), from.yaw(), SuitFlight.push(part, yBodyRot), wait);
+			}
+			wait += 3;
+		}
+		discard();
+		return true;
+	}
+
 	/** Fight this one, or go and stand there. */
 	public void order(LivingEntity enemy, Vec3 place) {
 		if (enemy == null ? goTo(place) : attack(enemy)) level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5f, 1.9f);
@@ -613,7 +669,7 @@ public class SuitSentry extends PathfinderMob {
 
 	/** Called while it could not open: it does as soon as it can. */
 	void welcome(ServerPlayer player) {
-		if (isBolted(player) || distanceTo(player) >= REACH) mind.still();
+		if (!belongsTo(player) && Wards.refuses(player) || isBolted(player) || distanceTo(player) >= REACH) mind.still();
 		else begin(Phase.ENTER, player);
 	}
 
@@ -663,6 +719,11 @@ public class SuitSentry extends PathfinderMob {
 
 	void aimAt(LivingEntity target) {
 		entityData.set(AIM, target == null ? -1 : target.getId());
+	}
+
+	/** No more at players until it is told again. */
+	boolean isSpent() {
+		return shots >= SHOTS_AT_PLAYERS;
 	}
 
 	/** @return false when it has done enough to them */
@@ -874,6 +935,10 @@ public class SuitSentry extends PathfinderMob {
 		input.read("task", SuitTask.CODEC).ifPresent(mind::become);
 		setMode(Mode.values()[Math.clamp(input.getIntOr("mode", 0), 0, Mode.values().length - 1)]);
 		shots = input.getIntOr("shots", 0);
+		if (isNoGravity()) {
+			setNoGravity(false);
+			setMode(Mode.FLYING);
+		}
 		entityData.set(DARK, mode() == Mode.GROUND && SuitCharge.get(getItemBySlot(EquipmentSlot.CHEST)) == 0);
 	}
 }

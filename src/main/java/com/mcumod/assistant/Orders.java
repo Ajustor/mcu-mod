@@ -12,6 +12,7 @@ import com.mcumod.core.assist.Scan;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.core.suit.SuitTask;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
@@ -19,12 +20,14 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Vacuum;
+import com.mcumod.phases.stark.ward.SuitOrders;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -35,6 +38,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -58,10 +62,11 @@ public final class Orders {
 		Order order = Order.byId(payload.order());
 		if (order == null || order.isLocal() || !Assistants.available(player)) return;
 		boolean busy = Astral.is(player) || Benatar.carries(player) && !QUESTIONS.contains(order);
-		ServerPlayNetworking.send(player, new ReplyPayload(busy ? List.of(Line.REFUSED.with()) : carryOut(player, order, payload.suit())));
+		ServerPlayNetworking.send(player, new ReplyPayload(busy ? List.of(Line.REFUSED.with()) : carryOut(player, order, payload)));
 	}
 
-	private static List<Line.Said> carryOut(ServerPlayer player, Order order, String suit) {
+	private static List<Line.Said> carryOut(ServerPlayer player, Order order, OrderPayload asked) {
+		String suit = asked.suit();
 		return switch (order) {
 			case CALL_SUIT -> List.of(call(player, suit));
 			case SEND_SUIT -> List.of(send(player, suit));
@@ -76,6 +81,8 @@ public final class Orders {
 			case REMOTE -> List.of(remote(player));
 			case OPEN_HELMET -> List.of(helmet(player, true));
 			case CLOSE_HELMET -> List.of(helmet(player, false));
+			case STATION -> home(player, suit);
+			case ATTACK, PROTECT, WEAR -> about(player, order, asked);
 			case STOP_LISTENING, HELP, HELLO -> List.of();
 		};
 	}
@@ -128,6 +135,65 @@ public final class Orders {
 		if (worn.isStationOnly()) return Line.SUIT_STATION.with(Suits.name(worn.id()));
 		if (worn.equipMode() == SuitEquipMode.MANUAL) return Line.CANNOT.with();
 		return after(SuitCall.ask(player, null, true), Line.SUIT_LEAVING.with(Suits.name(worn.id())));
+	}
+
+	// ------------------------------------------------------------------------------------------------ suits on their own
+
+	/** Whoever was named, or is looked at: the client only says who, whether that can be is seen here. Null for nobody. */
+	private static LivingEntity whom(ServerPlayer player, OrderPayload asked, boolean hostile) {
+		if (asked.who().equals(Understanding.ME)) return player;
+		if (!asked.who().isEmpty()) {
+			ServerPlayer named = player.level().getServer().getPlayerList().getPlayerByName(asked.who());
+			return named != null && named.level() == player.level() && named.isAlive() && !named.isSpectator() && !(hostile && isHidden(player, named)) ? named : null;
+		}
+		// Their own suits hover right there: whoever is behind them is meant.
+		if (player.level().getEntity(asked.seen()) instanceof SuitSentry suit && suit.belongsTo(player)) return Scan.past(player, e -> e instanceof SuitSentry own && own.belongsTo(player)) instanceof Scan scan && player.hasLineOfSight(scan.seen()) ? scan.seen() : null;
+		return player.level().getEntity(asked.seen()) instanceof LivingEntity seen && seen != player && seen.isAlive() && !seen.isSpectator() && !isHidden(player, seen)
+				&& seen.distanceTo(player) <= Scan.RANGE && player.hasLineOfSight(seen) ? seen : null;
+	}
+
+	private static boolean isHidden(ServerPlayer player, LivingEntity one) {
+		return one.isInvisibleTo(player) || one.getAttachedOrElse(McuAttachments.STEALTH, false);
+	}
+
+	private static List<Line.Said> about(ServerPlayer player, Order order, OrderPayload asked) {
+		SuitDefinition wanted = asked.suit().isEmpty() ? null : Suits.byId(asked.suit());
+		if (wanted == null && !asked.suit().isEmpty()) return List.of(Line.SUIT_UNKNOWN.with(Suits.name(asked.suit())));
+		LivingEntity whom = whom(player, asked, order == Order.ATTACK);
+		// Not whether they hide or are far away: only that they are not there to be found.
+		if (whom == null) return List.of(asked.who().isEmpty() ? Line.ORDER_NOBODY.with() : Line.ORDER_ABSENT.with(asked.who()));
+		if (whom == player && order == Order.WEAR) return List.of(call(player, asked.suit()));
+		SuitOrders.Reply reply = SuitOrders.give(player.level(), player.getUUID(), player.position(), wanted, order == Order.ATTACK ? SuitTask.Kind.ATTACK : order == Order.WEAR ? SuitTask.Kind.WEAR : SuitTask.Kind.FOLLOW, whom);
+		if (!reply.isDone()) return List.of(whyNot(reply, whom, asked.suit()));
+		Component suit = Suits.name(reply.suit().id());
+		Line line = reply.answer() == SuitOrders.Answer.AS_DRONE ? Line.ORDER_DRONE : order == Order.ATTACK ? Line.ORDER_ATTACK : order == Order.WEAR ? Line.ORDER_WEAR : Line.ORDER_PROTECT;
+		Line.Said done = line.with(suit, whom.getDisplayName());
+		return reply.before() == null ? List.of(done) : List.of(done, Line.ORDER_BEFORE.with(Suits.name(reply.before().id())));
+	}
+
+	private static Line.Said whyNot(SuitOrders.Reply reply, LivingEntity whom, String asked) {
+		Component suit = Suits.name(reply.suit() == null ? asked : reply.suit().id());
+		return switch (reply.answer()) {
+			case DONE, AS_DRONE -> Line.ORDER_HOME.with(suit);
+			case ALREADY -> Line.ALREADY.with();
+			case NONE -> reply.suit() == null ? Line.ORDER_NO_SUIT.with() : Line.SUIT_NONE.with(suit);
+			case NO_CHARGE -> Line.ORDER_WEAK.with(suit, reply.percent() + " %");
+			case INCOMPLETE -> Line.ORDER_PARTIAL.with(suit);
+			case NOT_THAT_ONE -> Line.ORDER_ALONE.with(suit);
+			case ON_YOU -> Line.SUIT_FIRST.with(suit);
+			case ON_SOMEBODY -> Line.ORDER_WORN.with(suit, reply.who().getDisplayName());
+			case BUSY -> Line.ORDER_BUSY.with(suit);
+			case NOT_THEM -> Line.ORDER_NOT_THEM.with(whom.getDisplayName());
+			case NO_STATION -> Line.ORDER_NO_STATION.with(suit);
+		};
+	}
+
+	private static List<Line.Said> home(ServerPlayer player, String id) {
+		SuitDefinition wanted = id.isEmpty() ? null : Suits.byId(id);
+		if (wanted == null && !id.isEmpty()) return List.of(Line.SUIT_UNKNOWN.with(Suits.name(id)));
+		SuitOrders.Reply reply = SuitOrders.home(player.level(), player.getUUID(), player.position(), wanted);
+		if (reply.answer() == SuitOrders.Answer.ON_YOU) return List.of(send(player, reply.suit().id())); // the one they are in
+		return List.of(whyNot(reply, player, id));
 	}
 
 	private static Line.Said remote(ServerPlayer player) {

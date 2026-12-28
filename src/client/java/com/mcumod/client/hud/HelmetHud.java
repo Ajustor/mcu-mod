@@ -2,6 +2,7 @@ package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.Sheet;
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.attachment.HeroProfile;
@@ -10,6 +11,7 @@ import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitTask.Doing;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.story.Stories;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -120,7 +122,7 @@ public final class HelmetHud {
 		last = at;
 		speed = moved > 10 ? 0 : Mth.lerp(0.25, speed, moved * 20); // a teleport is not a speed
 		if (ride != player && moved < 1e-4) speed = 0;
-		CHARGE[ticks++ % TREND] = player.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY);
+		CHARGE[ticks++ % TREND] = PlayerCaster.resources(player).get(ResourceType.ARC_ENERGY);
 
 		THREATS.addAll(player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RADAR), e -> threatens(player, e)));
 		THREATS.sort(Comparator.comparingDouble(player::distanceToSqr));
@@ -165,7 +167,7 @@ public final class HelmetHud {
 		Font font = mc.font;
 		List<SuitReport.Entry> suits = player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits();
 		int shown = Math.min(3, suits.size());
-		boolean reactor = HeroPowers.has(player, HeroProfile.IRON_MAN);
+		boolean reactor = HeroPowers.has(player, HeroProfile.IRON_MAN) || Lent.wears(player);
 		int height = 6 + LINE * (3 + (reactor ? 1 : 0)) + LINE * (1 + shown);
 		int x = 5, y = 5;
 		width = WIDTH;
@@ -182,7 +184,7 @@ public final class HelmetHud {
 		row = line(g, font, x, row, Component.literal(clock(player)), Component.translatable("hud.mcu.speed", String.format(Locale.ROOT, "%.0f", speed)), Sheet.INK, Sheet.INK);
 		row = line(g, font, x, row, biome(player), weather(player), DIM, DIM);
 		if (reactor) {
-			float charge = player.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(ResourceType.ARC_ENERGY);
+			float charge = PlayerCaster.resources(player).ratio(ResourceType.ARC_ENERGY);
 			int left = autonomy();
 			Component state = Component.literal(Math.round(charge * 100) + " %" + (left < 0 ? "" : String.format(Locale.ROOT, " · %d:%02d", Math.min(left, 5999) / 60, Math.min(left, 5999) % 60)));
 			row = line(g, font, x, row, Component.translatable("hud.mcu.reactor"), state, BLUE, charge < 0.15f ? RED : Sheet.WHITE);

@@ -23,6 +23,7 @@ import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -70,14 +71,14 @@ public final class HeroHud {
 	}
 
 	private static boolean ironMan(LocalPlayer player) {
-		return player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan();
+		return player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan() || Lent.wears(player);
 	}
 
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null || player.isSpectator()) return;
-		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		ResourcePool pool = PlayerCaster.resources(player);
 		int x = g.guiWidth() / 2 - 91 - WIDTH - 8;
 		int y = g.guiHeight() - 14;
 		if (!player.getOffhandItem().isEmpty()) x -= 29; // the off hand slot sits left of the hotbar

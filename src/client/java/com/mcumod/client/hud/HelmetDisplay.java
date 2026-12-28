@@ -2,6 +2,7 @@ package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.Sheet;
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.abilities.ResourcePool;
@@ -11,6 +12,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Camera;
@@ -78,7 +80,7 @@ final class HelmetDisplay {
 		boolean air = player.getAbilities().flying || player.isFallFlying() || player.getVehicle() != null && !player.getVehicle().onGround();
 		if (air) horizon();
 		instruments(speed, air);
-		if (HeroPowers.has(player, HeroProfile.IRON_MAN)) reactor(autonomy);
+		if (HeroPowers.has(player, HeroProfile.IRON_MAN) || Lent.wears(player)) reactor(autonomy);
 		armour();
 		threats(threats, seen, target);
 		if (target != null) target(target, locked);
@@ -139,7 +141,7 @@ final class HelmetDisplay {
 	// ------------------------------------------------------------------------------------------------ gauges
 
 	private void reactor(int autonomy) {
-		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		ResourcePool pool = PlayerCaster.resources(player);
 		float charge = pool.ratio(ResourceType.ARC_ENERGY), heat = pool.isEnabled(ResourceType.OVERHEAT) ? pool.ratio(ResourceType.OVERHEAT) : 0;
 		int colour = charge < 0.15f ? RED : BLUE;
 		gauge(-1, radius + 6, 5, charge, colour);

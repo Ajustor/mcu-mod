@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase1.ability;
 
 import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.item.ItemStack;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
@@ -45,7 +46,7 @@ public final class IronManAbilities {
 
 	/** Reactor installed and a worn piece of a suit offering this ability. */
 	public static boolean suitOffers(Player player, AbilityId ability) {
-		if (!HeroPowers.has(player, PATH)) return false;
+		if (!HeroPowers.has(player, PATH) && !Lent.wears(player)) return false;
 		for (SuitPiece piece : SuitPiece.values()) {
 			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
 			for (ActionSlot slot : ActionSlot.values()) {

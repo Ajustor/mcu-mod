@@ -1,5 +1,6 @@
 package com.mcumod.core.progression;
 
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import java.util.HashMap;
@@ -103,7 +104,7 @@ public final class HeroPowers {
 	}
 
 	public static void addXp(ServerPlayer player, String path, int amount) {
-		if (path == null || amount <= 0 || !has(player, path)) return;
+		if (path == null || amount <= 0 || !has(player, path) || HeroProfile.IRON_MAN.equals(path) && PlayerCaster.lent.is(player)) return;
 		HeroProgress before = progress(player);
 		HeroProgress after = before.addXp(path, amount);
 		if (after.xp(path) == before.xp(path)) return;

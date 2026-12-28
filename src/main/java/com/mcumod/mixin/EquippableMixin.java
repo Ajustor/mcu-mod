@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +18,6 @@ public abstract class EquippableMixin {
 	@Inject(method = "swapWithEquipmentSlot", at = @At("HEAD"), cancellable = true)
 	private void mcu$suitIsBolted(ItemStack stack, Player player, CallbackInfoReturnable<InteractionResult> cir) {
 		ItemStack worn = player.getItemBySlot(((Equippable) (Object) this).slot());
-		if (!player.isCreative() && MarkSuitPieceItem.isStationOnly(worn)) cir.setReturnValue(InteractionResult.FAIL);
+		if (Lent.is(worn) || !player.isCreative() && MarkSuitPieceItem.isStationOnly(worn)) cir.setReturnValue(InteractionResult.FAIL);
 	}
 }

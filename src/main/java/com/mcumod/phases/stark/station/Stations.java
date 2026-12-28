@@ -6,6 +6,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitTask;
 import com.mcumod.core.suit.TripSequence;
 import com.mcumod.core.suit.TripSequence.Phase;
 import com.mcumod.phases.phase1.item.SuitParts;
@@ -16,6 +17,8 @@ import com.mcumod.phases.phase2.entity.SuitFlight;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.ward.SuitOrders;
+import com.mcumod.phases.stark.ward.Wards;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -30,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongPredicate;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -41,6 +45,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -287,14 +292,15 @@ public final class Stations extends SavedData {
 	private Reply answer(ServerPlayer player, SuitDefinition wanted, boolean go) {
 		if (wanted != null && wanted.travelsInPieces()) return ModularSuit.call(player, wanted, SuitPart.ALL, go);
 		List<Trip> away = trips.stream().filter(t -> t.owner.equals(player.getUUID()) && t.kind != null && (wanted == null || t.kind == wanted)).toList();
-		for (Trip trip : away) if (trip.sequence.phase().isComing()) return new Reply(Answer.ON_ITS_WAY, trip.suit, 0, 0);
+		for (Trip trip : away) if (trip.sequence.phase().isComing() && (trip.errand == null || trip.isApart())) return new Reply(Answer.ON_ITS_WAY, trip.suit, 0, 0);
 		for (Trip trip : away) {
 			if (trip.isApart()) {
 				Reply reply = ModularSuit.call(player, trip.kind, SuitPart.ALL, go);
 				if (reply.comes()) return reply;
 				continue;
 			}
-			if (go) recall(trip, player);
+			if (go && trip.sequence.phase().hasPieces()) recall(trip, player);
+			else if (go) trip.on(null, null);
 			return new Reply(Answer.COMING, trip.suit, SuitCharge.percent(trip.chest()), 0);
 		}
 		Reply best = Reply.NONE;
@@ -317,12 +323,13 @@ public final class Stations extends SavedData {
 		return StarkPower.percent(charge, StarkPower.SUIT_CAPACITY);
 	}
 
-	private static double blocks(ServerPlayer player, BlockPos station) {
+	private static double blocks(LivingEntity player, BlockPos station) {
 		return player.position().distanceTo(Vec3.atBottomCenterOf(station));
 	}
 
 	/** It was going back, or waiting: turns round, at once if it can be seen from there. */
-	private void recall(Trip trip, ServerPlayer player) {
+	private void recall(Trip trip, LivingEntity player) {
+		trip.on(null, null);
 		boolean seen = trip.isSeenFrom(player.position());
 		if (!seen) trip.climb(player.position());
 		trip.sequence.recall(seen ? 0 : TripSequence.way(0));
@@ -354,7 +361,7 @@ public final class Stations extends SavedData {
 		PartsPlan<BlockPos> plan = PartsPlan.of(left, sources, purse == null ? 0 : purse.charge);
 		if (go) {
 			for (PartsPlan.Order<BlockPos> order : plan.orders()) {
-				if (purse.far == null && at(level, order.place()) instanceof SuitStationBlockEntity station && blocks(player, order.place()) < ModularSuit.RANGE) release(level, player, station, suit, order.parts());
+				if (purse.far == null && at(level, order.place()) instanceof SuitStationBlockEntity station && blocks(player, order.place()) < ModularSuit.RANGE) release(level, player.getUUID(), player, station, suit, order.parts(), null);
 				else trips.add(Trip.call(player.getUUID(), suit, order.place(), order.parts(), purse.far));
 			}
 		}
@@ -366,19 +373,24 @@ public final class Stations extends SavedData {
 	/**
 	 * Parts leave the block one after the other, all in this tick, once they are paid for: straight to an owner who is close by, or each on a
 	 * trip of its own.
+	 *
+	 * @param player whoever they go to: their owner, unless there is an errand
 	 */
-	private boolean release(ServerLevel level, ServerPlayer player, SuitStationBlockEntity station, SuitDefinition suit, Set<SuitPart> wanted) {
+	private boolean release(ServerLevel level, UUID owner, ServerPlayer player, SuitStationBlockEntity station, SuitDefinition suit, Set<SuitPart> wanted, SuitTask errand) {
 		Set<SuitPart> there = station.parts();
 		there.retainAll(wanted);
 		double blocks = blocks(player, station.getBlockPos());
-		if (station.suit() != suit || there.isEmpty() || !(purse(level, player.getUUID(), suit) instanceof Purse purse) || !purse.pays.test(StarkPower.call(blocks, there.size()))) return false;
+		if (station.suit() != suit || there.isEmpty() || !(purse(level, owner, suit) instanceof Purse purse) || !purse.pays.test(StarkPower.call(blocks, there.size()))) return false;
+		if (errand != null && !Wards.expect(player, owner, suit, errand.order())) return false;
 		float yaw = station.front().toYRot();
 		int wait = SuitMotion.HOLDERS;
-		for (SuitPart part : there) {
+		for (SuitPart part : errand == null ? there : Wards.inOrder(there)) {
 			ItemStack piece = station.release(part);
 			Vec3 from = station.place(part), push = SuitFlight.push(part, yaw);
-			if (blocks >= ModularSuit.RANGE || FlyingSuitPiece.launch(level, player, piece, from, yaw, push, wait, !ModularSuit.isTaken(player, suit, part), station.getBlockPos()) == null) {
-				Trip trip = Trip.come(player.getUUID(), suit, station.getBlockPos(), piece, TripSequence.way(blocks) + wait);
+			boolean straight = blocks < ModularSuit.RANGE && (errand != null ? FlyingSuitPiece.lend(level, owner, player, piece, from, yaw, push, wait, station.getBlockPos())
+					: FlyingSuitPiece.launch(level, player, piece, from, yaw, push, wait, !ModularSuit.isTaken(player, suit, part), station.getBlockPos()) != null);
+			if (!straight) {
+				Trip trip = Trip.come(owner, suit, station.getBlockPos(), piece, TripSequence.way(blocks) + wait).on(errand, errand == null ? null : player.getUUID());
 				trip.picture = SuitFlight.leave(level, piece, from, yaw, push, player.position(), station.getBlockPos(), wait);
 				trips.add(trip);
 			}
@@ -396,7 +408,116 @@ public final class Stations extends SavedData {
 		return mask;
 	}
 
+	// ------------------------------------------------------------------------------------------------ errands
+
+	/** A suit that is up there, on its way back or to do something. @param task null when it only comes or goes */
+	public record Away(SuitDefinition suit, SuitTask task, UUID towards, long charge) {
+	}
+
+	/** The whole suits of a player that are on their way somewhere. */
+	public List<Away> away(UUID owner) {
+		return trips.stream().filter(t -> t.owner.equals(owner) && t.kind != null && !t.isApart()).map(t -> new Away(t.kind, t.errand, t.towards, t.pieces.isEmpty() ? known.containsKey(t.station) ? known.get(t.station).charge() : 0 : SuitCharge.get(t.chest()))).toList();
+	}
+
+	/** Somebody waits for a part that is up there. */
+	public boolean isAwaited(UUID ward) {
+		return trips.stream().anyMatch(t -> ward.equals(t.towards) && t.sequence.phase().isComing());
+	}
+
+	/** Leaves its station for whoever it is sent to, or for its owner if null. The one that closes on somebody goes in parts if it can. */
+	public void sendOut(SuitDefinition suit, KnownStation from, SuitTask errand, UUID towards) {
+		boolean apart = suit.travelsInPieces() && errand.kind() == SuitTask.Kind.WEAR;
+		Trip trip = (apart ? Trip.call(from.owner(), suit, from.pos(), SuitPart.ALL, null) : Trip.call(from.owner(), suit, from.pos())).on(errand, towards);
+		if (!apart && suit.travelsInPieces()) trip.asOne();
+		trips.add(trip);
+	}
+
+	/** One that was up there goes there instead. @return whether there was one */
+	public boolean redirect(ServerLevel level, UUID owner, SuitDefinition suit, SuitTask errand, UUID towards) {
+		for (Trip trip : trips) {
+			if (!trip.owner.equals(owner) || trip.kind != suit || trip.isApart()) continue;
+			if (trip.sequence.phase().isComing()) {
+				if (trip.sequence.phase() == Phase.LANDING) {
+					trip.climb(Vec3.atCenterOf(trip.station));
+					trip.sequence.recall(0);
+				}
+				trip.on(errand, towards);
+			} else {
+				LivingEntity to = trip.on(errand, towards).goesTo(level);
+				if (to != null) recall(trip, to);
+				trip.on(errand, towards);
+			}
+			setDirty();
+			return true;
+		}
+		return false;
+	}
+
+	/** What is on its way for that one, or for the errand of that suit if there is one, goes back. */
+	public void turnBack(UUID ward) {
+		turnBack(t -> ward.equals(t.towards) && t.errand != null && t.errand.kind() == SuitTask.Kind.WEAR);
+	}
+
+	public boolean turnBack(UUID owner, SuitDefinition suit) {
+		return turnBack(t -> t.owner.equals(owner) && t.kind == suit && t.errand != null);
+	}
+
+	private boolean turnBack(Predicate<Trip> which) {
+		boolean some = false;
+		for (Trip trip : List.copyOf(trips)) {
+			if (!which.test(trip) || !trip.sequence.phase().isComing()) continue;
+			some = true;
+			if (!trip.sequence.phase().hasPieces()) {
+				trips.remove(trip);
+				continue;
+			}
+			trip.climb(Vec3.atCenterOf(trip.station));
+			trip.turnBack();
+		}
+		if (some) setDirty();
+		return some;
+	}
+
+	/** One that stands too far from there to go on its own feet takes to the sky. @return false when it cannot pay for that, and stays */
+	public boolean dispatch(ServerLevel level, SuitSentry suit, SuitTask errand, LivingEntity to) {
+		if (suit.isBusy() || suit.isDeaf() || suit.suit() == null) return false;
+		ItemStack chest = suit.getItemBySlot(EquipmentSlot.CHEST);
+		double blocks = suit.position().distanceTo(to.position());
+		if (!SuitCharge.canCall(chest, blocks)) return false;
+		SuitDefinition kind = suit.suit();
+		Vec3 from = suit.position();
+		BlockPos home = home(suit);
+		boolean flies = suit.mode().isInTheAir();
+		List<ItemStack> pieces = suit.strip();
+		for (ItemStack piece : pieces) SuitCharge.spend(piece, StarkPower.call(blocks));
+		Trip trip = Trip.dispatch(suit.owner(), kind, home == null ? suit.blockPosition() : home, pieces, from, TripSequence.way(blocks)).on(errand, to.getUUID());
+		if (kind.travelsInPieces()) trip.asOne();
+		trip.picture = flies ? SuitFlight.goOn(level, pieces, from, suit.yBodyRot, to.position()) : SuitFlight.leave(level, pieces, from, suit.yBodyRot, to.position(), null);
+		trips.add(trip);
+		setDirty();
+		suit.discard();
+		return true;
+	}
+
 	// ------------------------------------------------------------------------------------------------ sending back
+
+	/** One part goes back to whichever station will have it, or waits up there for one that does. */
+	public void returns(ServerLevel level, UUID owner, SuitDefinition kind, ItemStack piece, SuitPart part, Vec3 from, float yaw, Vec3 push, int wait) {
+		BlockPos to = home(owner, kind, Set.of(part), SuitCharge.home(piece), level, BlockPos.containing(from), null);
+		if (to != null) {
+			sendBack(level, owner, kind, piece, part, from, yaw, push, to, wait);
+			return;
+		}
+		Trip trip = Trip.send(owner, kind, BlockPos.containing(from), List.of(piece), from, TripSequence.send(true, wait));
+		trip.picture = SuitFlight.leave(level, piece, from, yaw, push, from.add(0, 1, 0), null, wait);
+		trips.add(trip);
+		setDirty();
+	}
+
+	/** Where these pieces would go back to, see {@link #home(SuitSentry)}. */
+	public BlockPos home(UUID owner, SuitDefinition suit, Set<SuitPart> parts, ItemStack chest, ServerLevel level, BlockPos from) {
+		return home(owner, suit, parts, SuitCharge.home(chest), level, from, null);
+	}
 
 	/** A suit that stands somewhere goes back to a station. @return whether there is one for it; if not it stays there */
 	public boolean sendBack(ServerLevel level, SuitSentry suit) {
@@ -460,7 +581,7 @@ public final class Stations extends SavedData {
 					if (trip.master(level) instanceof ServerPlayer master) master.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
 				}
 				case DESCEND -> descend(level, trip);
-				case CLIMB -> trip.climb(trip.master(level) instanceof ServerPlayer master ? master.position() : Vec3.atCenterOf(trip.station));
+				case CLIMB -> trip.climb(trip.goesTo(level) instanceof LivingEntity master ? master.position() : Vec3.atCenterOf(trip.station));
 				case LAND -> land(level, trip);
 				case PARK -> park(level, trip);
 				case NONE -> {
@@ -483,23 +604,41 @@ public final class Stations extends SavedData {
 	/** The pieces leave the block, all of them or none, and are in the trip before this tick is over. */
 	private void take(ServerLevel level, Trip trip) {
 		ServerPlayer master = trip.master(level);
+		LivingEntity to = trip.goesTo(level);
 		SuitStationBlockEntity station = at(level, trip.station);
-		boolean theirs = station != null && master != null && station.belongsTo(master);
+		boolean theirs = station != null && to != null && station.owner().equals(trip.owner);
+		if (trip.isApart() && trip.errand != null && to instanceof ServerPlayer ward && Wards.refuses(ward)) { // since it was asked for: it protects them from outside
+			trip.on(SuitTask.follow(trip.towards, SuitOrders.BESIDE).ordered(trip.errand.order()), trip.towards).asOne();
+			if (master != null) master.sendOverlayMessage(Component.translatable("message.mcu.suit_alone.as_drone", Component.translatable("suit.mcu." + trip.suit), ward.getDisplayName()));
+		}
 		if (trip.isApart()) trips.remove(trip); // from here on each part has its own
-		if (trip.isApart() && theirs && release(level, master, station, trip.kind, trip.parts())) return;
-		List<ItemStack> pieces = trip.isApart() || !theirs ? List.of() : station.release(trip.suit, StarkPower.call(blocks(master, trip.station)));
+		if (trip.isApart() && theirs && to instanceof ServerPlayer player && release(level, trip.owner, player, station, trip.kind, trip.parts(), trip.errand)) return;
+		List<ItemStack> pieces = trip.isApart() || !theirs ? List.of() : station.release(trip.suit, StarkPower.call(blocks(to, trip.station)));
 		if (pieces.isEmpty()) { // it is not what was thought: another one may do
 			trips.remove(trip);
 			if (station != null) remember(station);
 			if (master == null) return;
+			if (trip.errand != null) {
+				master.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
+				return;
+			}
 			Reply other = trip.isApart() ? ModularSuit.call(master, trip.kind, trip.parts(), true) : call(master, trip.kind);
 			if (!other.comes() || other.answer == Answer.PARTLY) master.sendOverlayMessage(other.message());
 			return;
 		}
 		trip.pieces.addAll(pieces);
-		trip.sequence.took(SuitMotion.HOLDERS + TripSequence.way(blocks(master, trip.station)));
+		trip.sequence.took(SuitMotion.HOLDERS + TripSequence.way(blocks(to, trip.station)));
 		setDirty();
-		trip.picture = SuitFlight.leave(level, pieces, station.stand(), station.front().toYRot(), master.position(), trip.station);
+		if (!trip.kind.travelsInPieces()) {
+			trip.picture = SuitFlight.leave(level, pieces, station.stand(), station.front().toYRot(), to.position(), trip.station);
+			return;
+		}
+		float yaw = station.front().toYRot();
+		int wait = SuitMotion.HOLDERS;
+		for (ItemStack stack : pieces) for (SuitPart part : SuitParts.of(stack)) { // seen in as many parts as it has
+			SuitFlight.leave(level, SuitParts.take(stack.copy(), part), station.place(part), yaw, SuitFlight.push(part, yaw), to.position(), trip.station, wait);
+			wait += BETWEEN;
+		}
 	}
 
 	/** Starts being seen again, or turns to that place from where it can still be seen. */
@@ -507,7 +646,7 @@ public final class Stations extends SavedData {
 		Vec3 from = trip.from == null ? Vec3.atBottomCenterOf(trip.station) : trip.from, goal = trip.room;
 		BlockPos dock = null;
 		if (trip.sequence.phase() == Phase.LANDING) {
-			trip.facing = facing(goal, trip.master(level).position());
+			trip.facing = facing(goal, trip.goesTo(level).position());
 			from = Vec3.atBottomCenterOf(trip.station);
 		} else if (at(level, trip.station) instanceof SuitStationBlockEntity station) {
 			trip.facing = station.front().toYRot();
@@ -516,10 +655,15 @@ public final class Stations extends SavedData {
 		} else {
 			return;
 		}
-		if (trip.isApart()) {
+		if (trip.whole && (trip.picture == null || !trip.picture.turnTo(goal, trip.facing, dock))) {
+			for (ItemStack stack : trip.pieces) for (SuitPart part : SuitParts.of(stack)) {
+				SuitFlight one = SuitFlight.arrive(level, SuitParts.take(stack.copy(), part), part, from.add(part.out(trip.facing, true).scale(4)), goal, trip.facing, dock);
+				if (one != null) trip.swarm.add(one);
+			}
+		} else if (trip.isApart()) {
 			SuitPart part = trip.parts().iterator().next();
 			if (trip.picture == null || !trip.picture.turnTo(part, goal, trip.facing, dock)) trip.picture = SuitFlight.arrive(level, trip.pieces.getFirst(), part, from, goal, trip.facing, dock);
-		} else if (trip.picture == null || !trip.picture.turnTo(goal, trip.facing, dock)) trip.picture = SuitFlight.arrive(level, trip.pieces, from, goal, trip.facing, dock);
+		} else if (!trip.whole && (trip.picture == null || !trip.picture.turnTo(goal, trip.facing, dock))) trip.picture = SuitFlight.arrive(level, trip.pieces, from, goal, trip.facing, dock);
 	}
 
 	private static float facing(Vec3 from, Vec3 to) {
@@ -528,11 +672,18 @@ public final class Stations extends SavedData {
 
 	/** Out of the trip and into the world, next to its owner. What is seen of it goes once the real thing is there. */
 	private void land(ServerLevel level, Trip trip) {
-		ServerPlayer master = trip.master(level);
-		if (trip.isApart() ? fly(level, trip, master) : SuitSentry.stand(level, master, trip.pieces, trip.room, trip.facing)) {
+		LivingEntity to = trip.goesTo(level);
+		if (trip.isApart() && trip.errand != null && !(to instanceof ServerPlayer ward && Wards.expects(ward, trip.owner, trip.pieces.getFirst()))) {
+			trip.turnBack();
+			setDirty();
+			return;
+		}
+		SuitTask task = trip.errand != null ? trip.errand : SuitTask.come(trip.owner);
+		if (trip.isApart() ? fly(level, trip, (ServerPlayer) to) : SuitSentry.stand(level, trip.owner, trip.pieces, trip.room, trip.facing, task)) {
 			trip.pieces.clear();
 			trips.remove(trip);
-			if (trip.picture != null && (!trip.isApart() || trip.isSeenFrom(master.position()))) trip.picture.discard();
+			if (trip.picture != null && (!trip.isApart() || trip.isSeenFrom(to.position()))) trip.picture.discard();
+			trip.swarm.forEach(SuitFlight::discard);
 		} else { // the world would not have it: later, then
 			trip.sequence.missed();
 		}
@@ -545,12 +696,17 @@ public final class Stations extends SavedData {
 		boolean equip = !ModularSuit.isTaken(master, trip.kind, part);
 		if (trip.isSeenFrom(master.position())) {
 			SuitMotion.Frame now = trip.picture.now();
-			return FlyingSuitPiece.launch(level, master, trip.pieces.getFirst(), now.at(), now.yaw(), trip.picture.pace().scale(5), 0, equip, null) != null;
+			return fly(level, trip, master, now.at(), now.yaw(), trip.picture.pace().scale(5), equip);
 		}
 		Vec3 way = Vec3.atBottomCenterOf(trip.station).subtract(master.position()).multiply(1, 0, 1);
 		way = way.length() < 1 ? Vec3.directionFromRotation(0f, master.yBodyRot) : way.normalize();
 		Vec3 from = master.position().add(way.scale(20)).add(new Vec3(-way.z, 0, way.x).scale((part.ordinal() - 3.5) * 1.5)).add(0, 34, 0);
-		return FlyingSuitPiece.launch(level, master, trip.pieces.getFirst(), from, facing(from, master.position()), way.scale(-4), 0, equip, null) != null;
+		return fly(level, trip, master, from, facing(from, master.position()), way.scale(-4), equip);
+	}
+
+	private static boolean fly(ServerLevel level, Trip trip, ServerPlayer to, Vec3 from, float yaw, Vec3 push, boolean equip) {
+		if (trip.errand != null) return FlyingSuitPiece.lend(level, trip.owner, to, trip.pieces.getFirst(), from, yaw, push, 0, null);
+		return FlyingSuitPiece.launch(level, to, trip.pieces.getFirst(), from, yaw, push, 0, equip, null) != null;
 	}
 
 	private void park(ServerLevel level, Trip trip) {
@@ -558,6 +714,7 @@ public final class Stations extends SavedData {
 			trip.pieces.clear();
 			trips.remove(trip);
 			if (trip.picture != null) trip.picture.finish();
+			trip.swarm.forEach(SuitFlight::finish);
 			setDirty();
 		} else {
 			trip.climb(Vec3.atCenterOf(trip.station));

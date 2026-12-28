@@ -12,6 +12,7 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -260,6 +261,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	boolean hang(ServerPlayer player, ItemStack stack) {
 		if (!lets(player)) return false;
 		MarkSuitPieceItem item = (MarkSuitPieceItem) stack.getItem();
+		if (Lent.is(stack)) return false;
 		if (!item.suit().isAutonomous()) return refuse(player, words("not_that_one"));
 		if (suit() != null && suit() != item.suit() || isEmpty() && !isFree()) return refuse(player, words("taken"));
 		int slot = item.piece().ordinal();
@@ -317,7 +319,8 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	private static boolean wearsOne(Player player) {
-		return SuitCharge.isIn(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)));
+		ItemStack chest = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST));
+		return SuitCharge.isIn(chest) && !Lent.is(chest);
 	}
 
 	/** The other way round: it opens on the platform, and stays there once its wearer is out. */

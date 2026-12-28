@@ -1,5 +1,6 @@
 package com.mcumod.assistant;
 
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
@@ -9,6 +10,7 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.phase3.space.Vacuum;
+import com.mcumod.phases.stark.ward.Lent;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,8 +51,8 @@ public final class Suits {
 
 	/** Between 0 and 1; negative without a reactor. */
 	public static float energy(Player player) {
-		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) return -1;
-		return player.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(ResourceType.ARC_ENERGY);
+		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan() && !Lent.wears(player)) return -1;
+		return PlayerCaster.resources(player).ratio(ResourceType.ARC_ENERGY);
 	}
 
 	/** What is left of each piece of the suit, between 0 and 1. */

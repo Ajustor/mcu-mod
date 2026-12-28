@@ -27,6 +27,8 @@ import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Lent;
+import com.mcumod.phases.stark.ward.Wards;
 import java.util.Comparator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -72,7 +74,13 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean canUse(Player player) {
-		return HeroPowers.has(player, IronManAbilities.PATH);
+		return HeroPowers.has(player, IronManAbilities.PATH) || Lent.wears(player);
+	}
+
+	/** Leaving a suit one was lent costs nothing: one always can. */
+	@Override
+	protected float expense(Player player) {
+		return Lent.wears(player) ? 0 : super.expense(player);
 	}
 
 	private static boolean isPiece(ItemStack stack, SuitDefinition suit, SuitPiece piece) {
@@ -101,6 +109,7 @@ public final class SuitCall extends PlayerAbility {
 
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+		if (Lent.wears(player)) return Wards.leave(player);
 		if (SuitCarrier.isPlaying(player)) return false; // the suitcase is busy with that body
 		boolean off = wish != null && wish.off;
 		SuitDefinition apart = ModularSuit.of(player);

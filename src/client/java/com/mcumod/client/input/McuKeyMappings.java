@@ -10,6 +10,7 @@ import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.entity.player.Player;
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.SkillScreen;
@@ -82,7 +83,7 @@ public final class McuKeyMappings {
 
 	/** The suit call, crouching, with a Mark 42 or 50 around: one picks the parts instead. */
 	private static boolean opensParts(Player player, ActionSlot slot) {
-		if (!player.isShiftKeyDown() || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
+		if (!player.isShiftKeyDown() || Lent.wears(player) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
 		PlayerCaster caster = new PlayerCaster(player);
 		return McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).filter(SuitCall.ID::equals).isPresent()
 				&& SuitPartsScreen.of(player) != null;
