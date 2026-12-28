@@ -20,6 +20,15 @@ class SuitChoiceTest {
 	}
 
 	@Test
+	void theStrongestLeaveFirst() {
+		List<Candidate<String>> all = List.of(new Candidate<>("low", 5, 100), new Candidate<>("far", 400, 900), new Candidate<>("full", 30, 1000), new Candidate<>("near", 10, 900));
+		assertEquals(List.of("full", "near"), SuitChoice.strongest(all, 2));
+		assertEquals(List.of("full", "near", "far", "low"), SuitChoice.strongest(all, 8));
+		assertEquals(List.of(), SuitChoice.strongest(all, 0));
+		assertEquals(List.of(), SuitChoice.strongest(all, -1), "more are out already than may be");
+	}
+
+	@Test
 	void aNewOrderMakesRoom() {
 		assertEquals(0, SuitChoice.tooMany(0, 1));
 		assertEquals(1, SuitChoice.tooMany(1, 1));

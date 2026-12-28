@@ -82,6 +82,7 @@ final class Trip implements TripSequence.Sight {
 		this.towards = towards.orElse(null);
 		this.whole = whole;
 		this.sequence = TripSequence.restore(phase, isApart(), left);
+		if (this.errand != null && this.errand.isCalled()) turnBack(); // nobody is left who called it
 	}
 
 	private Trip(UUID owner, SuitDefinition kind, BlockPos station, List<ItemStack> pieces, TripSequence sequence) {
@@ -224,7 +225,7 @@ final class Trip implements TripSequence.Sight {
 
 	@Override
 	public boolean findRoom() {
-		room = SuitSentry.roomNextTo(goesTo(level), stations.kept(this));
+		room = errand != null && errand.isCalled() ? SuitSentry.roomAround(goesTo(level), stations.kept(this)) : SuitSentry.roomNextTo(goesTo(level), stations.kept(this));
 		return room != null;
 	}
 

@@ -29,6 +29,7 @@ import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.stark.ward.Legion;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -214,6 +215,8 @@ public enum Gesture {
 		put(TARGETING, Artillery.BARRAGE);
 		put(VOLLEY, Artillery.VOLLEY);
 		put(WEAPONS_FREE, Artillery.SALVO);
+		put(CALL, Legion.REINFORCEMENTS);
+		put(RAISE, Legion.IRON_LEGION);
 		put(VENTING, Artillery.VENT);
 		put(WIDE, SuitWeapons.FLANK_REPULSORS, MysticAbilities.NOVA, MysticAbilities.MIRROR, StoneAbilities.REALITY_WARP, Phase2SuitWeapons.SPARE_MODULE);
 		put(RAISE, ThorAbilities.STRIKE, ThorAbilities.STORM, ThorAbilities.FLIGHT, Bifrost.ID, Bifrost.CALL);

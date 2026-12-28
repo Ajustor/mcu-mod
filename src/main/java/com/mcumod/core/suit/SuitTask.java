@@ -15,8 +15,10 @@ import net.minecraft.world.phys.Vec3;
  * @param whom     whom it follows, joins or fights
  * @param distance how far from them it stays
  * @param order    when it was asked for out loud, in game time, or 0: such a suit goes home by itself once it is done
+ * @param until    when a suit that was called with others goes home, in game time, or 0
+ * @param loose    it stands guard only because it has nothing better to do: nobody posted it there
  */
-public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance, long order) {
+public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance, long order, long until, boolean loose) {
 
 	public enum Kind implements StringRepresentable {
 		/** Stays there, and fights what comes near. The one it always comes back to. */
@@ -62,23 +64,44 @@ public record SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distan
 			Vec3.CODEC.optionalFieldOf("place", Vec3.ZERO).forGetter(SuitTask::place),
 			UUIDUtil.CODEC.optionalFieldOf("whom").forGetter(SuitTask::whom),
 			Codec.DOUBLE.optionalFieldOf("distance", 0.0).forGetter(SuitTask::distance),
-			Codec.LONG.optionalFieldOf("order", 0L).forGetter(SuitTask::order)).apply(i, SuitTask::new));
+			Codec.LONG.optionalFieldOf("order", 0L).forGetter(SuitTask::order),
+			Codec.LONG.optionalFieldOf("until", 0L).forGetter(SuitTask::until),
+			Codec.BOOL.optionalFieldOf("loose", false).forGetter(SuitTask::loose)).apply(i, SuitTask::new));
 
 	private SuitTask(Kind kind, Vec3 place, Optional<UUID> whom, double distance) {
-		this(kind, place, whom, distance, 0);
+		this(kind, place, whom, distance, 0, 0, false);
 	}
 
 	/** The same as an order given out loud at that time: once it is over, the suit goes home by itself. */
 	public SuitTask ordered(long time) {
-		return new SuitTask(kind, place, whom, distance, Math.max(1, time));
+		return new SuitTask(kind, place, whom, distance, Math.max(1, time), 0, false);
+	}
+
+	/** The same for a suit that came with others, until that time: nobody gave it an order of its own. */
+	public SuitTask called(long until) {
+		return new SuitTask(kind, place, whom, distance, 0, Math.max(1, until), false);
 	}
 
 	public boolean isOrdered() {
 		return order > 0;
 	}
 
+	public boolean isCalled() {
+		return until > 0;
+	}
+
+	/** It was asked for, one way or the other: once that is over it does not stay there. */
+	public boolean goesHome() {
+		return isOrdered() || isCalled();
+	}
+
 	public static SuitTask guard(Vec3 place) {
 		return new SuitTask(Kind.GUARD, place, Optional.empty(), 0);
+	}
+
+	/** On guard there too, but only until somebody has a use for it. */
+	public static SuitTask idle(Vec3 place) {
+		return new SuitTask(Kind.GUARD, place, Optional.empty(), 0, 0, 0, true);
 	}
 
 	public static SuitTask follow(UUID whom, double distance) {

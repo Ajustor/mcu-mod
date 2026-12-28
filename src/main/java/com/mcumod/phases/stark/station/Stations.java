@@ -68,6 +68,8 @@ public final class Stations extends SavedData {
 	private static final SavedDataType<Stations> TYPE = new SavedDataType<>(McuMod.id("suit_stations"), () -> new Stations(List.of(), List.of()), CODEC, null);
 	/** Only to look at that land: nothing happens there meanwhile. */
 	private static final TicketType TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, McuMod.id("suit_station"), new TicketType(60, TicketType.FLAG_LOADING));
+	/** Around a suit that is about to leave while its owner is there no more: that land goes on until it has. */
+	private static final TicketType HOLD = Registry.register(BuiltInRegistries.TICKET_TYPE, McuMod.id("suit_leaves"), new TicketType(200, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
 	/** Ticks between two parts that leave the same place; between two looks at what the panels are to show. */
 	private static final int BETWEEN = 4, LOOK = 5;
 
@@ -185,6 +187,11 @@ public final class Stations extends SavedData {
 	static boolean load(ServerLevel level, BlockPos pos) {
 		level.getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(pos), 1);
 		return isLoaded(level, pos);
+	}
+
+	/** What stands there goes on for ten seconds, whoever leaves. */
+	public static void hold(ServerLevel level, BlockPos pos) {
+		level.getChunkSource().addTicketWithRadius(HOLD, ChunkPos.containing(pos), 3); // what flies there may cross into the next chunk
 	}
 
 	/** As far as is known, these parts of a suit of that player can go there: nothing else is there or on its way, but the rest of a suit that comes apart. */
@@ -424,11 +431,45 @@ public final class Stations extends SavedData {
 		return trips.stream().anyMatch(t -> ward.equals(t.towards) && t.sequence.phase().isComing());
 	}
 
-	/** Leaves its station for whoever it is sent to, or for its owner if null. The one that closes on somebody goes in parts if it can. */
+	/** The suit in that station is about to leave it, whole. */
+	public boolean isAsked(BlockPos station) {
+		return trips.stream().anyMatch(t -> t.sequence.phase() == Phase.FETCH && !t.isApart() && t.station.equals(station));
+	}
+
+	/** How many suits that player called are on their way to them. */
+	public int called(UUID owner) {
+		return (int) trips.stream().filter(t -> isCalled(t, owner)).count();
+	}
+
+	private static boolean isCalled(Trip trip, UUID owner) {
+		return trip.owner.equals(owner) && trip.errand != null && trip.errand.isCalled() && trip.sequence.phase().isComing();
+	}
+
+	/** Those stay until then. */
+	public void prolong(UUID owner, long until) {
+		for (Trip trip : trips) if (isCalled(trip, owner)) trip.errand = trip.errand.called(until);
+		setDirty();
+	}
+
+	/** Those go back. */
+	public void dismiss(UUID owner) {
+		turnBack(t -> isCalled(t, owner));
+	}
+
 	public void sendOut(SuitDefinition suit, KnownStation from, SuitTask errand, UUID towards) {
+		sendOut(suit, from, errand, towards, 0);
+	}
+
+	/**
+	 * Leaves its station for whoever it is sent to, or for its owner if null. The one that closes on somebody goes in parts if it can.
+	 *
+	 * @param wait ticks before it does
+	 */
+	public void sendOut(SuitDefinition suit, KnownStation from, SuitTask errand, UUID towards, int wait) {
 		boolean apart = suit.travelsInPieces() && errand.kind() == SuitTask.Kind.WEAR;
 		Trip trip = (apart ? Trip.call(from.owner(), suit, from.pos(), SuitPart.ALL, null) : Trip.call(from.owner(), suit, from.pos())).on(errand, towards);
 		if (!apart && suit.travelsInPieces()) trip.asOne();
+		trip.sequence.after(wait);
 		trips.add(trip);
 	}
 
@@ -680,6 +721,7 @@ public final class Stations extends SavedData {
 		}
 		SuitTask task = trip.errand != null ? trip.errand : SuitTask.come(trip.owner);
 		if (trip.isApart() ? fly(level, trip, (ServerPlayer) to) : SuitSentry.stand(level, trip.owner, trip.pieces, trip.room, trip.facing, task)) {
+			if (task.isCalled()) hold(level, BlockPos.containing(trip.room)); // its owner may be gone already: it has to notice
 			trip.pieces.clear();
 			trips.remove(trip);
 			if (trip.picture != null && (!trip.isApart() || trip.isSeenFrom(to.position()))) trip.picture.discard();

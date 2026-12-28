@@ -103,6 +103,7 @@ final class DuoScenes {
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
+		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -3532,6 +3533,114 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The suits of Tony come next to Steve: friend, then foe; and Tony leaves the game with eight of them out. */
+	private void legion() {
+		quiet();
+		round("legion", null, null);
+		if (host) {
+			server("legion put");
+			server("gamerule natural_health_regeneration false");
+			server("gamerule pvp true");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
+			place(STEVE, "minecraft:overworld", "62.5 -60 -5.5 180 5");
+			for (int i = 0; i < 3; i++) server("summon minecraft:husk " + (57.5 + 3 * i) + " -60 -13.5 {NoAI:1b,PersistenceRequired:1b}");
+		}
+		pause(40);
+		meet("put");
+
+		// Steve is in the middle of it.
+		if (host) tap(InputConstants.KEY_J);
+		check("four suits are seen", until(300, () -> suits() == 4));
+		pause(20);
+		shot("l_four");
+		check("the husks die", until(400, () -> beyond(Level.OVERWORLD, EntityTypes.HUSK) == 0));
+		check("nothing for Steve: " + bar()[0], bar()[0] == bar()[1]);
+		meet("fought");
+
+		// Of one team, a blow is not answered.
+		if (host) {
+			for (String order : new String[]{"team add ours", "team join ours Tony", "team join ours Steve"}) server(order);
+			pause(5);
+			float life = health();
+			server("damage Tony 1 minecraft:player_attack by Steve");
+			check("he is struck by a friend", until(40, () -> health() < life));
+		}
+		pause(80);
+		if (!host) check("an ally is spared: " + bar()[0], bar()[0] == bar()[1]);
+		meet("spared");
+		if (host) {
+			server("team remove ours");
+			pause(110); // that blow is forgotten
+		}
+		meet("no_team");
+
+		// Then it is: by one of them, twice, at half strength.
+		if (host) {
+			server("damage Tony 1 minecraft:player_attack by Steve");
+			signal("struck", "");
+			pause(200);
+		} else {
+			await("struck");
+			int hits = 0;
+			float life = bar()[0], worst = 0;
+			for (int i = 0; i < 200; i++) {
+				tick();
+				float left = bar()[0];
+				if (left < life - 0.01f) {
+					hits++;
+					worst = Math.max(worst, life - left);
+				}
+				life = left;
+			}
+			check("whoever strikes their owner is shot at, twice at most (" + hits + "), " + worst + " each", hits >= 1 && hits <= 2 && worst <= 3.51f);
+		}
+		meet("answered");
+
+		if (host) {
+			server("heal");
+			pause(5);
+			ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+			pause(3);
+			tap(InputConstants.KEY_Z);
+			release(InputConstants.KEY_LSHIFT);
+		}
+		check("eight suits are seen", until(400, () -> suits() == 8));
+		pause(30);
+		shot("l_eight");
+		meet("eight");
+
+		// Tony is gone: the server goes on without him.
+		if (host) {
+			leave();
+			signal("tony_quit", "");
+			await("all_home");
+			connect();
+			pause(40);
+			check("back, nobody is out", suits() == 0);
+		} else {
+			await("tony_quit");
+			check("Tony gone, all of them leave", until(700, () -> suits() == 0));
+			shot("l_gone");
+			until(400, () -> legionNow()[3] == 8);
+			int[] now = legionNow();
+			check("all in their stations: " + java.util.Arrays.toString(now), now[3] == 8);
+			signal("all_home", "");
+		}
+		meet("back");
+		int[] now = legionNow();
+		check("never two, never none, at any tick: " + java.util.Arrays.toString(now), now[0] == 64 && now[1] == 64 && now[2] == 64);
+		meet("end");
+		if (!host) leave();
+	}
+
+	private int[] legionNow() {
+		pause(20);
+		String report = "legion_" + (host ? "t" : "s") + reports++;
+		server("legion " + report);
+		await(report);
+		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
 	}
 
 	/** What the assistant answers to that. */

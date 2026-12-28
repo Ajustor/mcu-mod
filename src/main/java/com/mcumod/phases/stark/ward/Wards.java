@@ -394,7 +394,7 @@ public final class Wards {
 		boolean isEmpty = SuitCharge.get(chest) == 0;
 		BlockPos home = isEmpty ? null : Stations.of(at.level).home(ward.owner(), suit, parts(pieces), chest, at.level, BlockPos.containing(at.at));
 		if (home != null && suit.travelsInPieces()) partsLeave(at, ward.owner(), suit, pieces, home, beside ? player : null);
-		else SuitSentry.vacate(at.level, ward.owner(), pieces, at.at, at.yaw, beside ? player : null, home == null ? SuitTask.guard(at.at) : SuitTask.home(), aloft);
+		else SuitSentry.vacate(at.level, ward.owner(), pieces, at.at, at.yaw, beside ? player : null, home == null ? SuitTask.idle(at.at) : SuitTask.home(), aloft);
 		if (beside) player.sendOverlayMessage(words(why == Why.EMPTY ? "empty" : "leaves", name(suit)));
 		if (at.level.getServer().getPlayerList().getPlayer(ward.owner()) instanceof ServerPlayer owner && !isEmpty) {
 			owner.sendOverlayMessage(words(home == null ? "stays" : "comes_back", name(suit), player.getDisplayName(), (int) at.at.x, (int) at.at.y, (int) at.at.z));

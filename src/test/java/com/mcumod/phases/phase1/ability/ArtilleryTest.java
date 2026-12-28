@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.stark.ward.Legion;
 import org.junit.jupiter.api.Test;
 
 class ArtilleryTest {
@@ -52,6 +53,23 @@ class ArtilleryTest {
 		assertEquals(17, way);
 		assertEquals(35, HeroProgress.maxLevel(IronManAbilities.PATH));
 		assertEquals(HeroProgress.maxLevel(IronManAbilities.PATH), trunk + 2 + way);
+		int other = iron.stream().filter(n -> Legion.PROTOCOL.equals(n.branch())).mapToInt(n -> n.cost() * n.maxRank()).sum();
+		assertEquals(way, other, "both ways take as many");
+		oneWayClosesTheOther();
+	}
+
+	/** Not a test of its own: the tree is there for good once it has been made. */
+	private static void oneWayClosesTheOther() {
+		HeroProgress new35 = HeroProgress.NEW.addXp(IronManAbilities.PATH, 1_000_000);
+		HeroProgress legion = new35.buy(SkillTree.get(Legion.PROTOCOL));
+		assertEquals(Legion.PROTOCOL, legion.branch(IronManAbilities.PATH));
+		assertEquals(0, legion.buy(SkillTree.get(Artillery.GUNNER)).rank(Artillery.GUNNER));
+		HeroProgress gunner = new35.buy(SkillTree.get(Artillery.GUNNER));
+		assertEquals(0, gunner.buy(SkillTree.get(Legion.PROTOCOL)).rank(Legion.PROTOCOL));
+		for (int pass = 0; pass < 4; pass++) for (var node : SkillTree.ofPath(IronManAbilities.PATH)) if (!Artillery.GUNNER.equals(node.branch())) legion = legion.buy(node);
+		for (String id : new String[]{Legion.PROTOCOL, Legion.REINFORCEMENTS.path(), Legion.TWINS, Legion.IRON_LEGION.path()}) assertEquals(1, legion.rank(id), id);
+		assertEquals(3, legion.rank(Legion.PLATING));
+		assertEquals(2, legion.points(IronManAbilities.PATH), "for the jackhammer");
 	}
 
 	private static int untilCold(boolean gunner, int training) {

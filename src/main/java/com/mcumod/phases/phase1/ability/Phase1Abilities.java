@@ -17,6 +17,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.ward.Legion;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -72,10 +73,17 @@ public final class Phase1Abilities {
 		// What a gunner has whatever the suit: crouching, where that suit has something else on the key, or a Mark 42 away is called back by it.
 		provide(SUIT_PRIORITY + 1, AbilitySource.SUIT, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
 			case ULTIMATE -> gunner(player, Artillery.SALVO);
-			case SLOT_8 -> suitGrant(player, slot).isPresent() || player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) ? gunner(player, Artillery.BARRAGE) : null;
+			case SLOT_8 -> isTaken(player, slot) ? gunner(player, Artillery.BARRAGE) : null;
 			default -> null;
 		});
 		provide(INNATE_PRIORITY - 1, AbilitySource.SUIT, slot -> player -> slot == ActionSlot.SLOT_8 ? gunner(player, Artillery.BARRAGE) : null);
+		// The same two keys for whoever leads their suits: they need not wear one.
+		provide(SUIT_PRIORITY + 1, AbilitySource.INNATE, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
+			case ULTIMATE -> learnt(player, Legion.IRON_LEGION);
+			case SLOT_8 -> isTaken(player, slot) ? learnt(player, Legion.REINFORCEMENTS) : null;
+			default -> null;
+		});
+		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, slot -> player -> slot == ActionSlot.SLOT_8 ? learnt(player, Legion.REINFORCEMENTS) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
 			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.THROW : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
@@ -91,6 +99,11 @@ public final class Phase1Abilities {
 		McuCore.INPUT_ROUTER.register(priority, (AbilityCaster caster, ActionSlot slot) -> caster.handle(Player.class)
 				.map(player -> rule.apply(slot).apply(player))
 				.map(id -> new AbilityProvider.Grant(id, source, 1)));
+	}
+
+	/** The worn suit, or a Mark 42 that is away, has something else on the key. */
+	private static boolean isTaken(Player player, ActionSlot slot) {
+		return suitGrant(player, slot).isPresent() || player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false);
 	}
 
 	/** Only puts on a key what the player has bought. */
@@ -128,6 +141,8 @@ public final class Phase1Abilities {
 		add(SkillNode.passive("combat_systems", iron, 3, 1, 6, 3, Passive.COOLDOWN, 0.1f, "arc_efficiency"));
 		SkillTree.branch(iron, Artillery.GUNNER, 3, Artillery.BARRAGE, SkillNode.passive(Artillery.COOLING, iron, 2, 3, 14, 3, Passive.SPECIAL, 1f, "barrage"), Artillery.PIERCING);
 		SkillTree.summit(Artillery.SALVO, Artillery.PIERCING);
+		SkillTree.branch(iron, Legion.PROTOCOL, 4, Legion.REINFORCEMENTS, SkillNode.passive(Legion.PLATING, iron, 2, 4, 14, 3, Passive.SPECIAL, 1f, "suit_reinforcements"), Legion.TWINS);
+		SkillTree.summit(Legion.IRON_LEGION, Legion.TWINS);
 
 		String soldier = HeroPath.register(new HeroPath(SoldierAbilities.PATH, 0xFF5B86C9)).id();
 		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1));

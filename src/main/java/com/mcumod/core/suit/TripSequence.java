@@ -78,6 +78,8 @@ public final class TripSequence {
 	private int ticks;
 	/** Ticks to spend out of sight. */
 	private int way;
+	/** Ticks it stays in its station once that is loaded: several of them do not leave together. */
+	private int rest;
 	/** It is seen all the way: the station is close by. */
 	private boolean across;
 	/** Ticks without its owner, then without room next to them. */
@@ -92,6 +94,12 @@ public final class TripSequence {
 	/** To an owner who calls. */
 	public static TripSequence call(boolean inPieces) {
 		return new TripSequence(Phase.FETCH, inPieces, 0);
+	}
+
+	/** The same, but not at once. */
+	public TripSequence after(int ticks) {
+		rest = ticks;
+		return this;
 	}
 
 	/** To its owner, with its pieces: a part that has just left its station. */
@@ -166,7 +174,7 @@ public final class TripSequence {
 	public Step tick(Sight sight) {
 		ticks++;
 		return switch (phase) {
-			case FETCH -> !sight.isOwnerThere() || ticks > LOADING ? Step.GIVE_UP : sight.isStationLoaded() ? Step.TAKE : Step.NONE;
+			case FETCH -> !sight.isOwnerThere() || ticks > LOADING ? Step.GIVE_UP : sight.isStationLoaded() && ticks > rest ? Step.TAKE : Step.NONE;
 			case COMING -> coming(sight);
 			case LANDING -> landing(sight);
 			case RETURNING -> returning(sight);

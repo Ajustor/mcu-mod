@@ -23,6 +23,11 @@ public final class SuitChoice {
 		return all.stream().filter(c -> c.blocks <= nearest + NEAR).max(Comparator.comparingLong((Candidate<T> c) -> c.charge).thenComparing(Comparator.comparingDouble((Candidate<T> c) -> c.blocks).reversed())).map(Candidate::suit);
 	}
 
+	/** Those with the most charge, the nearer one first when two have as much. */
+	public static <T> List<T> strongest(List<Candidate<T>> all, int most) {
+		return all.stream().sorted(Comparator.comparingLong((Candidate<T> c) -> -c.charge).thenComparingDouble(Candidate::blocks)).limit(Math.max(0, most)).map(Candidate::suit).toList();
+	}
+
 	/** Of those that are busy with an order, given at these times: how many of the oldest have to stop for a new one. */
 	public static int tooMany(int busy, int limit) {
 		return Math.max(0, busy + 1 - limit);

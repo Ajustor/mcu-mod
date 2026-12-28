@@ -480,6 +480,19 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							+ (steve == null ? 0 : com.mcumod.phases.stark.SuitCharge.get(com.mcumod.phases.stark.ward.Lent.battery(steve))) + " " + (gained ? 1 : 0) + " " + (own ? 1 : 0));
 				}
 			}
+			case "legion" -> {
+				// legion put|<signal>: Tony goes the way of the legion, with eight suits in their stations; then LegionScenes.report
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					kit(server.getPlayerList().getPlayerByName("Steve"), "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					LegionScenes.lay(tony, -60);
+					heal(tony);
+				} else {
+					DuoScenes.signal(words[1], LegionScenes.report(home));
+				}
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

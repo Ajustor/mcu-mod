@@ -357,6 +357,11 @@ final class McuTranslations {
 		skill("fast_cooling", "Fast Cooling", "Refroidissement rapide", "Cools 8% faster per rank", "Refroidit 8 % plus vite par rang");
 		skill("piercing_unibeam", "Piercing Unibeam", "Unibeam perforant", "The unibeam goes through everything, walls too, breaking nothing", "L'unibeam traverse tout, murs compris, sans rien casser");
 		skill("full_salvo", "Weapons Free", "Feu à volonté", "For six seconds every weapon of the suit fires by itself, without heating. Then it overheats", "Pendant six secondes, toutes les armes de l'armure tirent seules, sans chauffer. Puis elle surchauffe");
+		skill("legion_protocol", "Legion Protocol", "Protocole Légion", "Two suits under orders at once. Suits on guard near you escort you, and all of them hit harder. But your own damage drops by 10%", "Deux armures aux ordres à la fois. Celles en garde près de vous vous escortent, et toutes frappent plus fort. Mais vos propres dégâts baissent de 10 %");
+		skill("suit_reinforcements", "Reinforcements", "Renforts", "Your most charged suits leave their stations, fight with you for 30 seconds, then go back", "Vos armures les plus chargées quittent leur station, se battent avec vous 30 secondes, puis y retournent");
+		skill("guard_plating", "Guard Plating", "Blindage de garde", "Your suits take 15% less damage and spend 10% less charge per rank", "Vos armures subissent 15 % de dégâts et dépensent 10 % de charge en moins par rang");
+		skill("twin_suits", "Squadron", "Escadrille", "Four suits instead of two, for orders and for Reinforcements", "Quatre armures au lieu de deux, pour les ordres et pour les Renforts");
+		skill("iron_legion", "Iron Legion", "Iron Legion", "Every charged suit leaves its station, eight at most, and fights with you for 45 seconds", "Toutes les armures chargées quittent leur station, huit au plus, et se battent avec vous 45 secondes");
 		skill("combat_systems", "Combat Systems", "Systèmes de combat", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
 
 		skill("shield_throw_basic", "Shield Throw", "Lancer de bouclier", "Throws the shield; it comes back", "Lance le bouclier, qui revient");

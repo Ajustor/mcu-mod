@@ -2,6 +2,7 @@ package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.McuSounds;
+import com.mcumod.core.combat.Combat;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitStance;
 import com.mcumod.core.suit.SuitStance.Mode;
@@ -9,6 +10,7 @@ import com.mcumod.core.suit.SuitSwarm;
 import com.mcumod.core.suit.SuitTask;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Legion;
 import com.mcumod.phases.stark.ward.Wards;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -128,6 +130,8 @@ public class SuitSentry extends PathfinderMob {
 	/** Its height, in blocks. */
 	public static final double TALL = 1.95;
 	private static final double REACH = 5;
+	/** Blocks between two that land together. */
+	private static final double SPREAD = 2.4;
 	private static final double HULKBUSTER_HEALTH = 200;
 
 	/** Ticks since the plates started to move. Counted on both sides, never saved: a suit is loaded closed, the Hulkbuster open. */
@@ -264,6 +268,20 @@ public class SuitSentry extends PathfinderMob {
 			}
 		}
 		return covered;
+	}
+
+	/** The same for one of several that come together: all around that player, with room to move between them, other suits that stand there included. */
+	public static Vec3 roomAround(LivingEntity player, Collection<Vec3> taken) {
+		ServerLevel level = (ServerLevel) player.level();
+		List<Vec3> all = new ArrayList<>(taken);
+		for (SuitSentry other : level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(12))) all.add(other.position());
+		for (double far : new double[]{5, 7.5, 10}) {
+			for (int turn = 0; turn < 12; turn++) { // one on each side, then between those
+				Vec3 at = ground(level, player.position().add(Vec3.directionFromRotation(0f, player.getYRot() + 45 + 90 * turn + 30 * (turn / 4)).scale(far)), null);
+				if (at != null && level.canSeeSky(BlockPos.containing(at)) && all.stream().noneMatch(other -> other.distanceToSqr(at) < SPREAD * SPREAD)) return at;
+			}
+		}
+		return roomNextTo(player, all);
 	}
 
 	/** Free ground above or below, the nearest first; far below too, under somebody who flies. @param but whoever may be in the way, or null */
@@ -568,7 +586,7 @@ public class SuitSentry extends PathfinderMob {
 	protected void registerGoals() {
 		goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8f));
 		goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-		targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (target, level) -> target instanceof Enemy && task().kind().isWatchful() && mind.mayFight(target)));
+		targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (target, level) -> target instanceof Enemy && task().kind().isWatchful() && !task().isCalled() && mind.mayFight(target)));
 	}
 
 	// ------------------------------------------------------------------------------------------------ told what to do
@@ -637,6 +655,21 @@ public class SuitSentry extends PathfinderMob {
 		return told(task);
 	}
 
+	/** One of those that were called goes on with what it does, then goes home at that time. */
+	public void prolong(long until) {
+		mind.prolong(until);
+	}
+
+	/** That one is its target, and it has seen them lately. */
+	public boolean isAfter(LivingEntity foe) {
+		return getTarget() == foe && mind.isOnTrack();
+	}
+
+	/** Those it may fight, now and as things are. */
+	public boolean mayFight(LivingEntity foe) {
+		return !isDeaf() && !isBusy() && mind.mayFight(foe);
+	}
+
 	/** Every part flies off it onto somebody it does not belong to. @return whether it is gone */
 	public boolean lendTo(ServerLevel level, ServerPlayer player, long order) {
 		SuitDefinition suit = suit();
@@ -663,7 +696,7 @@ public class SuitSentry extends PathfinderMob {
 	}
 
 	/** Whoever it belongs to, wherever they are; null when they are not playing. */
-	ServerPlayer master() {
+	public ServerPlayer master() {
 		return owner == null || !(level() instanceof ServerLevel level) ? null : level.getServer().getPlayerList().getPlayer(owner);
 	}
 
@@ -675,7 +708,7 @@ public class SuitSentry extends PathfinderMob {
 
 	// ------------------------------------------------------------------------------------------------ in the air and in a fight
 
-	private static final int SHOTS_AT_PLAYERS = 2;
+	public static final int SHOTS_AT_PLAYERS = 2;
 	/** Fired at a player since the last order. */
 	private int shots;
 
@@ -721,6 +754,11 @@ public class SuitSentry extends PathfinderMob {
 		entityData.set(AIM, target == null ? -1 : target.getId());
 	}
 
+	/** How many it has fired at players since it was last told something. */
+	public int shotsAtPlayers() {
+		return shots;
+	}
+
 	/** No more at players until it is told again. */
 	boolean isSpent() {
 		return shots >= SHOTS_AT_PLAYERS;
@@ -734,8 +772,15 @@ public class SuitSentry extends PathfinderMob {
 		}
 		entityData.set(SHOTS, entityData.get(SHOTS) + 1);
 		level.playSound(null, blockPosition(), McuSounds.REPULSOR, SoundSource.NEUTRAL, 0.8f, 1f);
-		target.hurtServer(level, damageSources().mobAttack(this), 5f);
+		float damage = Legion.shot(master(), target);
+		if (target instanceof Player || damage <= Legion.SHOT) target.hurtServer(level, damageSources().mobAttack(this), damage);
+		else Combat.burn(target, level, damageSources().mobAttack(this), damage); // several of them on the same one: every shot counts
 		return true;
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return super.hurtServer(level, source, isHulkbuster() ? amount : amount * Legion.suffered(master()));
 	}
 
 	@Override
@@ -932,7 +977,7 @@ public class SuitSentry extends PathfinderMob {
 			entityData.set(PHASE, Phase.OPEN.ordinal());
 			return;
 		}
-		input.read("task", SuitTask.CODEC).ifPresent(mind::become);
+		input.read("task", SuitTask.CODEC).ifPresent(task -> mind.become(task.isCalled() ? SuitTask.home() : task)); // nobody is left who called it
 		setMode(Mode.values()[Math.clamp(input.getIntOr("mode", 0), 0, Mode.values().length - 1)]);
 		shots = input.getIntOr("shots", 0);
 		if (isNoGravity()) {

@@ -16,6 +16,7 @@ import com.mcumod.core.suit.SuitTask.Kind;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Legion;
 import com.mcumod.phases.stark.ward.SuitOrders;
 import com.mcumod.phases.stark.ward.Ward;
 import com.mcumod.phases.stark.ward.Wards;
@@ -76,7 +77,7 @@ final class SentryMind {
 	private final SuitSentry suit;
 	private SuitTask task;
 	/** Spent, but still to be taken out of the battery: each time it is, all who see the suit are told. */
-	private long owed;
+	private double owed;
 
 	/** Points still to go through. */
 	private final List<Vec3> way = new ArrayList<>();
@@ -103,6 +104,8 @@ final class SentryMind {
 	/** Whoever wants to step in as soon as it stands. */
 	private UUID guest;
 	private int patience;
+	/** Whom it goes along with, at this moment. */
+	private LivingEntity with;
 	/** Without whoever it was sent to, then trying to close on them. */
 	private int gone, tries;
 
@@ -141,7 +144,16 @@ final class SentryMind {
 
 	/** It has done what it was asked for, or cannot: one that was called upon goes home, another stands guard. */
 	private void end() {
-		become(task().isOrdered() ? SuitTask.home() : SuitTask.guard(suit.position()));
+		become(task().goesHome() ? SuitTask.home() : SuitTask.idle(suit.position()));
+	}
+
+	/** Only when it goes home changes. */
+	void prolong(long until) {
+		if (task().isCalled()) task = task.called(until);
+	}
+
+	boolean isOnTrack() {
+		return unseen < 60;
 	}
 
 	void welcome(ServerPlayer player) {
@@ -153,7 +165,7 @@ final class SentryMind {
 	SuitTask.Doing doing() {
 		if (suit.isDark()) return SuitTask.Doing.EMPTY;
 		if (suit.getTarget() != null) return SuitTask.Doing.FIGHT;
-		if (task().kind() == Kind.FOLLOW) return SuitTask.Doing.FOLLOW;
+		if (task().kind() == Kind.FOLLOW || with != null) return SuitTask.Doing.FOLLOW;
 		return task().kind() != Kind.GUARD || suit.mode() != Mode.GROUND || !suit.getNavigation().isDone() ? SuitTask.Doing.MOVE : SuitTask.Doing.GUARD;
 	}
 
@@ -164,7 +176,7 @@ final class SentryMind {
 	}
 
 	private long charge() {
-		return Math.max(0, SuitCharge.get(chest()) - owed);
+		return Math.max(0, SuitCharge.get(chest()) - (long) owed);
 	}
 
 	/** Not enough to be in the air for long. */
@@ -173,15 +185,15 @@ final class SentryMind {
 	}
 
 	private void spend() {
-		owed += suit.getTarget() != null ? StarkPower.SUIT_FIGHT : suit.mode() == Mode.GROUND ? StarkPower.SUIT_GUARD : StarkPower.SUIT_FLIGHT;
+		owed += (suit.getTarget() != null ? StarkPower.SUIT_FIGHT : suit.mode() == Mode.GROUND ? StarkPower.SUIT_GUARD : StarkPower.SUIT_FLIGHT) * Legion.thrift(suit.master());
 		if (charge() == 0 || suit.tickCount % SuitCharge.PERIOD == 0) settle();
 	}
 
 	/** Out of the battery with what it has spent: before anybody else has the pieces too. */
 	void settle() {
 		float before = SuitCharge.ratio(chest());
-		SuitCharge.take(chest(), owed);
-		owed = 0;
+		SuitCharge.take(chest(), (long) owed);
+		owed -= (long) owed;
 		float now = SuitCharge.ratio(chest());
 		if (now > 0) for (float mark : new float[]{StarkPower.SUIT_CRITICAL, StarkPower.SUIT_LOW}) {
 			if (before <= mark || now > mark) continue;
@@ -214,6 +226,9 @@ final class SentryMind {
 		spend();
 		if (suit.isDark()) return;
 		if (task.isOrdered() && suit.tickCount % 100 == 1 && SuitOrders.isOutdated(level, suit)) become(SuitTask.home());
+		if (task.isCalled() && level.getGameTime() >= task.until()) become(SuitTask.home());
+		with = with(level);
+		if (with != null || suit.mode().isInTheAir()) Legion.enlist(suit, with);
 		clock++;
 		if (reload > 0) reload--;
 		switch (suit.mode()) {
@@ -273,8 +288,13 @@ final class SentryMind {
 	private void obey(ServerLevel level) {
 		switch (task.kind()) {
 			case GUARD -> {
+				if (with != null) {
+					task = SuitTask.idle(suit.position()); // wherever they leave it, that is where it stays
+					follow(level, with, SuitOrders.BESIDE);
+					return;
+				}
 				if (go(level, task.place(), 1.5, true) || failed < 3) return;
-				become(SuitTask.guard(suit.position()));
+				become(task.loose() ? SuitTask.idle(suit.position()) : SuitTask.guard(suit.position()));
 			}
 			case GO -> {
 				if (go(level, task.place(), 1.5, true)) become(SuitTask.guard(suit.position()));
@@ -283,13 +303,13 @@ final class SentryMind {
 			case COME -> {
 				LivingEntity whom = whom(level);
 				if (whom == null) wait(level);
-				else if (suit.mode() == Mode.GROUND && suit.distanceTo(whom) < 2.4 || go(level, beside(whom, 1.8), 1.2, true)) become(SuitTask.guard(suit.position()));
+				else if (suit.mode() == Mode.GROUND && suit.distanceTo(whom) < 2.4 || go(level, beside(whom, 1.8), 1.2, true)) become(SuitTask.idle(suit.position()));
 				else giveUp();
 			}
 			case FOLLOW -> {
 				LivingEntity whom = whom(level);
-				if (whom != null) follow(level, whom);
-				else if (task.isOrdered() && ++gone > GONE) end();
+				if (whom != null) follow(level, whom, task.distance());
+				else if (task.goesHome() && ++gone > GONE) end();
 				else wait(level);
 			}
 			case WEAR -> closeOn(level);
@@ -301,7 +321,7 @@ final class SentryMind {
 			case HOME -> {
 				if (suit.mode() == Mode.TAKE_OFF || Stations.of(level).sendBack(level, suit)) return;
 				tell("no_station");
-				become(SuitTask.guard(suit.position()));
+				become(SuitTask.idle(suit.position()));
 			}
 		}
 	}
@@ -310,7 +330,7 @@ final class SentryMind {
 	private void giveUp() {
 		if (failed < 3) return;
 		tell("no_way");
-		become(SuitTask.guard(suit.position()));
+		become(task.kind() == Kind.COME ? SuitTask.idle(suit.position()) : SuitTask.guard(suit.position()));
 	}
 
 	/** Up to them, then its plates open: they are in it before they know. If that cannot be, it stays next to them. */
@@ -341,15 +361,21 @@ final class SentryMind {
 		if (by != null && by != suit.getTarget() && whom.tickCount - whom.getLastHurtByMobTimestamp() < FRESH && by.distanceTo(whom) < LEASH && mayFight(by)) suit.setTarget(by);
 	}
 
+	/** Whoever it was told to follow, or its owner when they lead their suits and it has nothing better to do; null otherwise. */
+	private LivingEntity with(ServerLevel level) {
+		if (task.kind() == Kind.FOLLOW) return whom(level);
+		return task.kind() == Kind.GUARD && task.loose() && Legion.leads(suit.master(), suit, with != null) ? suit.master() : null;
+	}
+
 	private LivingEntity whom(ServerLevel level) {
 		return task.whom().isPresent() && level.getEntity(task.whom().get()) instanceof LivingEntity who && who.isAlive() && !who.isSpectator() ? who : null;
 	}
 
-	private void follow(ServerLevel level, LivingEntity whom) {
+	private void follow(ServerLevel level, LivingEntity whom, double near) {
 		double far = suit.distanceTo(whom);
 		// Not somebody who jumps or goes down some stairs.
 		boolean up = !whom.onGround() && !whom.isInWater() && level.noCollision(whom.getBoundingBox().expandTowards(0, -2.5, 0));
-		if (far > task.distance() + 3) moving = true;
+		if (far > near + 3) moving = true;
 		if (failed >= 3) { // no way to them for now
 			failed = 0;
 			pause = suit.tickCount + 200;
@@ -357,7 +383,7 @@ final class SentryMind {
 		if (suit.tickCount < pause) {
 			wait(level);
 		} else if (moving) {
-			Vec3 beside = beside(whom, task.distance());
+			Vec3 side = Legion.side(suit, whom), beside = side == null ? beside(whom, near) : whom.position().add(side.scale(near));
 			if (go(level, up ? beside.add(0, 0.6, 0) : beside, 1.2, !up)) moving = false;
 		} else if (!up) {
 			wait(level);
@@ -512,7 +538,7 @@ final class SentryMind {
 		double far = away.horizontalDistance();
 		if (far > STROLL || Math.abs(away.y) > CLIMB || !suit.onGround()) return false;
 		Path path = suit.getNavigation().createPath(BlockPos.containing(to.add(0, 0.1, 0)), 0);
-		return path != null && path.canReach() && path.getNodeCount() <= far * 1.6 + 4 && suit.getNavigation().moveTo(path, task.kind() == Kind.GUARD ? 1.0 : 1.4);
+		return path != null && path.canReach() && path.getNodeCount() <= far * 1.6 + 4 && suit.getNavigation().moveTo(path, task.kind() == Kind.GUARD && with == null ? 1.0 : 1.4);
 	}
 
 	/** Blocks left of the way. */
@@ -524,7 +550,7 @@ final class SentryMind {
 		Vec3 at = suit.position(), speed = suit.getDeltaMovement(), moved = at.subtract(suit.xo, suit.yo, suit.zo);
 		held = speed.length() > 0.08 && moved.length() < speed.length() * 0.25 ? held + 1 : 0;
 		SuitPilot.pass(at, speed, way);
-		speed = SuitPilot.steer(at, speed, way, top);
+		speed = SuitPilot.steer(at, speed, way, top).add(Legion.apart(suit));
 		suit.setDeltaMovement(speed);
 		float wanted = look != null ? SuitPilot.heading(look.subtract(at)) : speed.horizontalDistance() > 0.12 ? SuitPilot.heading(speed) : suit.getYRot();
 		suit.setYRot(SuitPilot.turn(suit.getYRot(), wanted, 0.2f, 9));
@@ -766,8 +792,7 @@ final class SentryMind {
 		}
 		LivingEntity target = suit.getTarget();
 		if (target == null) return null;
-		LivingEntity whom = task.kind() == Kind.FOLLOW ? whom(level) : null;
-		Vec3 post = whom != null ? whom.position() : task.place();
+		Vec3 post = with != null ? with.position() : task.place();
 		if (task.kind().isWatchful() && target.isAlive() && mayFight(target) && target.position().distanceTo(post) < LEASH) return target;
 		suit.setTarget(null);
 		return null;
@@ -788,7 +813,7 @@ final class SentryMind {
 		boolean sees = suit.mode() != Mode.APART && suit.getSensing().hasLineOfSight(target);
 		unseen = sees ? 0 : unseen + 1;
 		if (unseen > LOST) {
-			if (task().kind() != Kind.FOLLOW || !task.isOrdered()) end();
+			if (task().kind() != Kind.FOLLOW || !task.goesHome()) end();
 			unseen = 0;
 			suit.setTarget(null);
 			return;
@@ -874,7 +899,7 @@ final class SentryMind {
 		if (aimed < AIM || reload > 0 || charge() < StarkPower.SUIT_SHOT || suit.mode() == Mode.APART) return;
 		if (Math.abs(Mth.wrapDegrees(SuitPilot.heading(target.position().subtract(suit.position())) - suit.yBodyRot)) > 70) return;
 		reload = RELOAD;
-		if (suit.fire(level, target)) owed += StarkPower.SUIT_SHOT;
-		else if (task().kind() != Kind.FOLLOW || !task.isOrdered()) end();
+		if (suit.fire(level, target)) owed += StarkPower.SUIT_SHOT * Legion.thrift(suit.master());
+		else if (task().kind() != Kind.FOLLOW || !task.goesHome()) end();
 	}
 }

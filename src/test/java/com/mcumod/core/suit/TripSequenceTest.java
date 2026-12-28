@@ -128,6 +128,20 @@ class TripSequenceTest {
 		assertEquals(Set.of(Place.WORLD), world.pieces);
 	}
 
+	/** Several that are called at once: each stays in its station until its turn, and a restart meanwhile leaves it there. */
+	@Test
+	void oneThatWaitsForItsTurnIsStillInItsStation() {
+		World world = new World(TripSequence.call(false).after(14), Place.STATION);
+		world.run(14);
+		assertEquals(Set.of(Place.STATION), world.pieces);
+		assertEquals(Phase.FETCH, world.trip.phase());
+		assertEquals(Step.TAKE, world.tick());
+		world = new World(TripSequence.call(false).after(14), Place.STATION);
+		world.run(10);
+		world.restart();
+		assertEquals(Set.of(Place.STATION), world.pieces);
+	}
+
 	@Test
 	void nothingMovesUntilTheLandIsLoaded() {
 		World world = called();

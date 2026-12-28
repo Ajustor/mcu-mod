@@ -63,6 +63,11 @@ final class StarkTexts {
 		ward("lent", "Not while you are in somebody else's suit", "Pas tant que vous êtes dans l'armure de quelqu'un d'autre");
 		ward("comes_back", "%s has left %s and goes back to its station", "%s a quitté %s et rentre à sa station");
 		ward("stays", "%s has left %s and has no free station: it stands guard at %s %s %s", "%s a quitté %s et n'a pas de station libre : elle monte la garde en %s %s %s");
+		legion("none", "None of your suits is in a station in this world", "Aucune de vos armures n'est dans une station de ce monde");
+		legion("incomplete", "The suits in your stations are not complete", "Les armures de vos stations ne sont pas complètes");
+		legion("no_charge", "None of the suits in your stations has enough charge to come", "Aucune armure de vos stations n'a assez de charge pour venir");
+		legion("all_out", "As many suits as you can call are with you already", "Vous avez déjà autant d'armures que vous pouvez en appeler");
+		legion("coming", "Suits on their way: %s", "Armures en route : %s");
 		doing("guard", "on guard", "en garde");
 		doing("follow", "escorting", "escorte");
 		doing("move", "on its way", "en route");
@@ -77,6 +82,10 @@ final class StarkTexts {
 
 	private static void ward(String key, String en, String fr) {
 		add("message.mcu.suit_ward." + key, en, fr);
+	}
+
+	private static void legion(String key, String en, String fr) {
+		add("message.mcu.legion." + key, en, fr);
 	}
 
 	private static void doing(String key, String en, String fr) {

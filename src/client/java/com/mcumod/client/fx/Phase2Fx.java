@@ -16,6 +16,7 @@ import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.core.portal.Tilt;
+import com.mcumod.phases.stark.ward.Legion;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import com.mcumod.phases.phase2.ability.SuitCall;
@@ -145,6 +146,11 @@ public final class Phase2Fx {
 			CastFxHandler.sound(level, p, SoundEvents.IRON_GOLEM_HURT, 0.5f, 0.6f);
 		});
 		CastFxHandler.add(SuitCall.ID, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.7f));
+		CastFxHandler.add(Legion.REINFORCEMENTS, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.9f, 1.4f));
+		CastFxHandler.add(Legion.IRON_LEGION, (level, p) -> {
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 1f, 1.1f);
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_ACTIVATE, 0.8f, 1.5f);
+		});
 	}
 
 	private static void mystic() {

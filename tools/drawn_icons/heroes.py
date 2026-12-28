@@ -768,6 +768,38 @@ def branches_of_the_reactor(new):
     d.oval(16, 20, 4, 4, arc)
     d.oval(16, 20, 1.9, 1.9, WHITE, outline=0, flat=True)
 
+    def mask(x, y, s, col=red):
+        """The face of a suit: its helmet, the plate over it, two lit eyes."""
+        d.poly([(x + s * u, y + s * v) for u, v in ((-6, -5), (-3, -8), (3, -8), (6, -5), (6, 3), (3, 8), (-3, 8), (-6, 3))], col, round_=1)
+        d.poly([(x + s * u, y + s * v) for u, v in ((-4, -4), (4, -4), (4.2, 2), (2.2, 6.4), (-2.2, 6.4), (-4.2, 2))], gold, round_=.7, outline=.4)
+        for m in (-1, 1):
+            d.poly([(x + s * m * 1, y - s * .2), (x + s * m * 3.4, y - s * 1), (x + s * m * 3.4, y + s * .6), (x + s * m * 1, y + s * 1)], WHITE, flat=True, outline=0)
+
+    def flame(x, y, s):
+        d.poly([(x - 2.6 * s, y), (x + 2.6 * s, y), (x, y + 8 * s)], arc, round_=.7)
+        d.poly([(x - 1.2 * s, y), (x + 1.2 * s, y), (x, y + 4.4 * s)], WHITE, flat=True, outline=0)
+    d = new("legion_protocol")
+    mask(8, 13, .92, "#8E9BA8")
+    mask(24, 13, .92, "#8E9BA8")
+    mask(16, 18, 1.44)
+    d = new("suit_reinforcements")
+    for x in (9, 23):
+        mask(x, 13, 1.22)
+        flame(x, 23.4, .92)
+    d = new("guard_plating")
+    d.poly([(16, 2), (28, 6), (27, 17), (16, 30), (5, 17), (4, 6)], red, round_=2)
+    d.poly([(16, 6), (24.4, 8.8), (23.6, 16), (16, 25.4), (8.4, 16), (7.6, 8.8)], gold, round_=1.2, outline=.5)
+    d.poly([(18.6, 7.6), (11, 17), (15.4, 17), (13.4, 24), (21, 14.4), (16.6, 14.4)], arc, round_=.6)
+    d = new("twin_suits")
+    for x, y in ((9, 8.4), (23, 8.4), (9, 23.4), (23, 23.4)):
+        mask(x, y, .88)
+    d = new("iron_legion")
+    d.rays(16, 16, 9, 15.4, 8, 3, arc)
+    for i in range(8):
+        a = math.radians(45 * i + 22.5)
+        d.oval(16 + 11.4 * math.cos(a), 16 + 11.4 * math.sin(a), 2.8, 2.8, red)
+    mask(16, 16, 1.16)
+
 
 def things():
     """Items drawn here too, on the magenta that is cut out."""

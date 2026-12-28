@@ -17,6 +17,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.MicroMissile;
+import com.mcumod.phases.stark.ward.Legion;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,6 +66,7 @@ public final class IronManAbilities {
 		registry.register(new Unibeam());
 		SuitWeapons.register(registry);
 		Artillery.register(registry);
+		Legion.register(registry);
 	}
 
 	private static AbilityCost arc(float energy, float heat, int cooldown) {

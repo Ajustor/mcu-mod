@@ -34,7 +34,7 @@ public final class SuitOrders {
 	public static final double BESIDE = 4;
 	/** Further than that from where it is wanted, it goes through the sky; what it has to have left once it is there. */
 	private static final double FAR = 96;
-	private static final long SPARE = (long) (StarkPower.SUIT_CRITICAL * StarkPower.SUIT_CAPACITY);
+	static final long SPARE = (long) (StarkPower.SUIT_CRITICAL * StarkPower.SUIT_CAPACITY);
 
 	public enum Answer {
 		DONE,
@@ -80,9 +80,9 @@ public final class SuitOrders {
 	private SuitOrders() {
 	}
 
-	/** How many suits of a player can be busy with an order at the same time. */
-	public static int limit(UUID owner) {
-		return 1;
+	/** How many suits of a player can be busy with an order at the same time. Those that were called together do not count. @param owner null when they are not playing */
+	public static int limit(ServerPlayer owner) {
+		return owner == null ? 1 : Legion.several(owner, 1);
 	}
 
 	// ------------------------------------------------------------------------------------------------ where they are
@@ -107,7 +107,7 @@ public final class SuitOrders {
 		}
 		Stations stations = Stations.of(level);
 		for (KnownStation station : stations.of(owner)) {
-			if (!station.isEmpty() && Suits.byId(station.suit()) instanceof SuitDefinition suit) all.add(new One(suit, station.charge(), Vec3.atBottomCenterOf(station.pos()).distanceTo(near), null, null, station, null, null));
+			if (!station.isEmpty() && !stations.isAsked(station.pos()) && Suits.byId(station.suit()) instanceof SuitDefinition suit) all.add(new One(suit, station.charge(), Vec3.atBottomCenterOf(station.pos()).distanceTo(near), null, null, station, null, null));
 		}
 		for (Stations.Away away : stations.away(owner)) all.add(new One(away.suit(), away.charge(), 0, away.task(), null, null, away, null));
 		for (ServerPlayer ward : Wards.of(level.getServer(), owner)) {
@@ -122,7 +122,8 @@ public final class SuitOrders {
 
 	/** For a suit that comes into a loaded world with an order: newer ones have taken its place meanwhile. */
 	public static boolean isOutdated(ServerLevel level, SuitSentry suit) {
-		return suit.task().isOrdered() && busy(all(level, suit.owner(), suit.position())).stream().filter(o -> o.sentry != suit && o.since() > suit.task().order()).count() >= limit(suit.owner());
+		ServerPlayer master = level.getServer().getPlayerList().getPlayer(suit.owner());
+		return master != null && suit.task().isOrdered() && busy(all(level, suit.owner(), suit.position())).stream().filter(o -> o.sentry != suit && o.since() > suit.task().order()).count() >= limit(master);
 	}
 
 	// ------------------------------------------------------------------------------------------------ asking
@@ -143,7 +144,7 @@ public final class SuitOrders {
 		List<One> all = all(level, owner, near), busy = busy(all);
 		One one;
 		if (wanted == null) {
-			one = !busy.isEmpty() && busy.size() >= limit(owner) ? busy.getLast() : null;
+			one = !busy.isEmpty() && busy.size() >= limit(master) ? busy.getLast() : null;
 			if (one == null) {
 				Reply why = null;
 				List<SuitChoice.Candidate<One>> fit = new ArrayList<>();
@@ -152,7 +153,8 @@ public final class SuitOrders {
 					if (not == null) fit.add(new SuitChoice.Candidate<>(each, each.blocks, each.charge));
 					else if (why == null || not.answer.ordinal() < why.answer.ordinal()) why = not;
 				}
-				one = SuitChoice.best(fit).orElse(null);
+				// None but those that are busy: the last one of them does something else, as when there can only be one.
+				one = SuitChoice.best(fit).orElseGet(() -> busy.reversed().stream().filter(o -> o.ward == null).findFirst().orElse(null));
 				if (one == null) return why != null ? why : Reply.of(Answer.NONE, null);
 			}
 		} else {
@@ -169,7 +171,7 @@ public final class SuitOrders {
 		// Somebody who is in one is not left without it for an order about somebody else.
 		List<One> others = new ArrayList<>(busy);
 		others.remove(one);
-		int stop = SuitChoice.tooMany(others.size(), limit(owner));
+		int stop = SuitChoice.tooMany(others.size(), limit(master));
 		List<One> stopping = others.stream().filter(o -> o.ward == null).limit(stop).toList();
 		if (stopping.size() < stop) {
 			One worn = others.stream().filter(o -> o.ward != null).findFirst().orElseThrow();
@@ -224,7 +226,7 @@ public final class SuitOrders {
 	/** It leaves what it was doing and goes home, or stands guard when there is none for it. */
 	private static void stop(ServerLevel level, UUID owner, One one) {
 		if (one.away != null) Stations.of(level).turnBack(owner, one.suit);
-		else if (one.sentry != null && !one.sentry.goHome()) one.sentry.guard();
+		else if (one.sentry != null && !one.sentry.goHome()) one.sentry.obey(SuitTask.idle(one.sentry.position()));
 	}
 
 	/** Back to its station, whatever it does and whoever is in it. @param wanted null for the one that is busy, or else the nearest that is out */
