@@ -67,6 +67,15 @@ Une seule famille de modèles, dans `tools/gen_arc_motor.py`.
 - **En mode autonome** : vol stationnaire vivant, virages inclinés, bras tendu vers la cible pour tirer, visée de la tête, ouverture et fermeture sur la personne protégée, éjection, retour. À batterie vide, elle descend et s'éteint, elle ne se fige pas.
 - **Partout** : mouvements interpolés entre deux tics, départs et arrêts adoucis, aucun saut quand une entité en remplace une autre. Chaque mouvement est montré à l'auteur en GIF, à vitesse réelle, une image par tic (`MCU_GIF=1`).
 
+### Enfiler une pièce (demandé par l'auteur le 28 décembre 2026)
+Aujourd'hui une pièce arrive 55 % trop grande et rétrécit sur le corps (`SuitArmorRenderer.piece`, reprise par `StandingSuit.submitPart`), et un morceau en vol grandit au départ (`FlyingSuitPiece.size`). Les deux disparaissent : **une pièce garde toujours sa taille réelle**, elle **s'ouvre** pour laisser entrer le corps, puis se referme.
+- **Casque** : la visière se lève et l'arrière s'écarte ; il descend sur la tête, l'arrière se referme, la visière tombe en dernier.
+- **Torse** : il s'ouvre en deux battants, arrive du côté ouvert, se plaque, les battants se ferment ; le réacteur s'allume à la fin.
+- **Bras, gants, jambes, bottes** : une coque s'ouvre sur sa charnière, le membre y entre, elle se referme ; les bottes par le dessous.
+- **Déroulé** : freinage, ouverture en approche, mise en place, fermeture plaque par plaque, déclic et étincelle au contact, lampes qui clignotent puis restent allumées. Retirer une pièce rejoue l'inverse.
+- **Où** : morceaux de la Mark 42 (joueur, personne protégée, station), pièces mises à la main ou par le pod, la valise et le portique (dont la coque, elle aussi, s'agrandit), et l'armure dans laquelle on entre. Les nanites gardent leur coulée. En première personne, le bras se ferme de la même façon.
+- **Comment** : la découpe de `SuitModelLoader.loadOpen` et `OpenSuitModel` sert déjà aux armures où l'on entre ; elle s'étend à toutes les armures Stark à plaques et à chaque morceau seul (gant et bras séparés). Une seule suite de temps, sans type Minecraft et testée, pour le vol et pour le corps : aucun saut quand l'un remplace l'autre.
+
 ## 6. Ordres
 | Ordre | Exemple | Effet |
 |---|---|---|
@@ -93,10 +102,11 @@ Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (
 2. Modèles du moteur, du générateur et du câble (après 1).
 3. Portique et compresseur alimentés, accélérateur, nouvel élément (après 1).
 4. Charge, station, stations retenues, appel à distance (après 1).
-5. Mark VII à X autonomes, vol, dépense (après 4).
+5. Mark VII à X autonomes, vol, dépense (après 9).
 6. Ordres et protégés (après 5).
 7. Scènes `energy`, `station`, `guard`, duo `guard`, scènes du portique rejouées avec du courant, README et documents (à la fin).
 8. Arbre d'Iron Man, Artilleur et Protocole Légion (après 6 ; la 1.10.1 est fusionnée) : d'abord le point de conception ci-dessous, validé par l'auteur, puis le code.
+9. Pièces qui s'ouvrent pour s'enfiler, sans grossissement (après 4, avant 5 et 6, qui s'en servent).
 
 ## Arbre d'Iron Man : à revoir avec l'auteur avant de coder
 Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, valeurs, pièges, textes, endroits du code). Il a été écrit sans les armures autonomes ; à trancher :
