@@ -1267,16 +1267,20 @@ final class Phase2Scenes extends HeroScenes {
 
 		server(p -> {
 			p.getInventory().clearContent();
-			var stand = new net.minecraft.world.entity.decoration.ArmorStand(p.level(), 63.5, y, 3.5);
-			stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, markPiece(p, SuitPiece.CHEST));
-			p.level().addFreshEntity(stand);
+			var at = new net.minecraft.core.BlockPos(63, y, 3);
+			var state = com.mcumod.phases.stark.StarkBlocks.STATION.defaultBlockState();
+			p.level().setBlockAndUpdate(at, state);
+			state.getBlock().setPlacedBy(p.level(), at, state, p, ItemStack.EMPTY);
+			var station = (com.mcumod.phases.stark.station.SuitStationBlockEntity) p.level().getBlockEntity(at);
+			station.accept(p.getUUID(), java.util.List.of(markPiece(p, SuitPiece.CHEST)));
 		});
 		view(CameraType.THIRD_PERSON_BACK, 325, 10);
 		pick(5, 40);
-		shot("56_from_a_stand");
-		check("a gauntlet leaves the armour stand, which keeps the rest", wearsExactly(on(SuitPart.RIGHT_GLOVE)) && test(p -> p.level().getEntitiesOfClass(
-				net.minecraft.world.entity.decoration.ArmorStand.class, p.getBoundingBox().inflate(10)).stream()
-				.anyMatch(s -> SuitParts.of(s.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).size() == 4)));
+		shot("56_from_a_station");
+		check("a gauntlet leaves the station, which keeps the rest", wearsExactly(on(SuitPart.RIGHT_GLOVE)) && test(p -> SuitParts.of(((com.mcumod.phases.stark.station.SuitStationBlockEntity) p.level()
+				.getBlockEntity(new net.minecraft.core.BlockPos(63, y, 3))).chest()).size() == 4));
+		server(p -> p.level().removeBlock(new net.minecraft.core.BlockPos(63, y, 3), false));
+		command("kill @e[type=minecraft:item]");
 		server(p -> {
 			reset(p);
 			HeroPowers.grantPath(p, "iron_man");

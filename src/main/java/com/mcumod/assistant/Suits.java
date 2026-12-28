@@ -26,7 +26,7 @@ public final class Suits {
 	}
 
 	/** Null if there is no such suit. */
-	static SuitDefinition byId(String id) {
+	public static SuitDefinition byId(String id) {
 		for (Item item : BuiltInRegistries.ITEM) if (item instanceof MarkSuitPieceItem piece && piece.suit().isPowered() && piece.suit().id().equals(id)) return piece.suit();
 		return null;
 	}

@@ -122,6 +122,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("CGC").pattern("RVR").pattern("IBI").define('C', Items.COPPER_BLOCK.weathering().unaffected()).define('G', Phase1Items.GOLD_TITANIUM_INGOT).define('R', Items.REDSTONE)
 						.define('V', Phase1Items.VIBRANIUM_INGOT).define('I', Items.IRON_INGOT).define('B', Items.IRON_BLOCK)
 						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR_MARK_2)), "particle_accelerator");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.STATION)
+						.pattern("EIE").pattern("CRC").pattern("BWB").define('E', Phase1Items.REPULSOR_EMITTER).define('I', Phase1Items.TITANIUM_INGOT)
+						.define('C', Items.COPPER_INGOT).define('R', Items.REDSTONE_BLOCK).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "suit_station");
 
 				// Prototype rig: leather straps, copper wiring, bare emitters
 				save(shaped(RecipeCategory.COMBAT, protoChest)

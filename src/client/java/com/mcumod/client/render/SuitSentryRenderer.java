@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.render.station.SuitPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import net.minecraft.client.model.HumanoidModel;
@@ -33,7 +34,7 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 		@Override
 		public void setupAnim(HumanoidRenderState state) {
 			super.setupAnim(state);
-			root().visible = state.getDataOrDefault(McuRenderData.OPENING, 0f) <= 0f;
+			root().visible = state.getDataOrDefault(McuRenderData.OPENING, 0f) <= 0f && !state.getDataOrDefault(McuRenderData.HOLLOW, false);
 		}
 	}
 
@@ -41,6 +42,13 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 	public void extractRenderState(SuitSentry sentry, HumanoidRenderState state, float partial) {
 		super.extractRenderState(sentry, state, partial);
 		state.setData(McuRenderData.OPENING, sentry.openness(partial));
+	}
+
+	@Override
+	protected void setupRotations(HumanoidRenderState state, PoseStack pose, float bodyRot, float scale) {
+		super.setupRotations(state, pose, bodyRot, scale);
+		SuitPose held = state.getData(McuRenderData.SUIT_POSE);
+		if (held != null) held.lean(pose);
 	}
 
 	/** As players are: the suit is the same size with nobody in it. */

@@ -26,6 +26,7 @@ f3f14c039bbb419b3a782c7724d708fb794ef2c9 data/mcu/loot_table/blocks/rainbow_brid
 90dca4d48404712030bb5d0619c86e1eb5fa586e data/mcu/loot_table/blocks/shuri_bench.json
 5e96be560c33d6cd72b6a1e7778e48e2e3ec018b data/mcu/loot_table/blocks/stark_cable.json
 7417d2dd920a242abb5c78d25d96818062bd2443 data/mcu/loot_table/blocks/stark_workbench.json
+c13263b068d9e073063ea32a2d3d1a5c3e1cb3e9 data/mcu/loot_table/blocks/suit_station.json
 6bf78184aeb4adaf7618de46d2ce33eb61307ab7 data/mcu/loot_table/blocks/tesseract.json
 c6af80b396f9caa85af17997e9ce5632b94622a6 data/mcu/loot_table/blocks/titanium_ore.json
 711b76506f2d693134f659535be1c9353142b163 data/mcu/loot_table/blocks/uru_ore.json

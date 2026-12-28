@@ -102,6 +102,14 @@ public final class BeamRenderer {
 		return ((int) (255 * Math.clamp(alpha, 0f, 1f)) << 24) | rgb;
 	}
 
+	/** What comes out of a repulsor, for something that draws itself. */
+	public static void jet(PoseStack pose, SubmitNodeCollector out, Vec3 from, Vec3 to, float width) {
+		out.submitCustomGeometry(pose, GLOW, (p, vc) -> {
+			ribbon(p, vc, from, to, width * 2.6f, argb(ThrusterFx.JET, 0.45f));
+			ribbon(p, vc, from, to, width, argb(0xFFFFFF, 0.9f));
+		});
+	}
+
 	/** Two crossed quads along the segment: readable from any angle, including down the barrel. */
 	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, float width, int argb) {
 		Vec3 dir = b.subtract(a).normalize();

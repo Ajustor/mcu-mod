@@ -32,6 +32,16 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.ORBITAL || equipMode == SuitEquipMode.NANOTECH;
 	}
 
+	/** Stands and goes on its own: it waits in a charging station and comes when called, wherever that is. */
+	public boolean isAutonomous() {
+		return equipMode == SuitEquipMode.WALK_IN || travelsInPieces();
+	}
+
+	/** Each of its {@link SuitPart parts} goes its own way: one can leave, come and stay without the others. */
+	public boolean travelsInPieces() {
+		return equipMode == SuitEquipMode.MODULAR_ASSEMBLY;
+	}
+
 	/** A suit of Iron Man, run by the reactor; the others are clothes. */
 	public boolean isPowered() {
 		return !abilities.isEmpty();

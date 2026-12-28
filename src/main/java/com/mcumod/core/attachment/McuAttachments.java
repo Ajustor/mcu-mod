@@ -176,6 +176,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> NANO_FOLDING = AttachmentRegistry.create(McuMod.id("nano_folding"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** For the panel of whoever owns a suit that comes apart: its parts in stations, then those on their way, see {@code Stations}. Never saved. */
+	public static final AttachmentType<Integer> PARTS_AFAR = AttachmentRegistry.create(McuMod.id("parts_afar"),
+			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
+
 	/** Until when, in game time, the blade of light of the Mark 85 is lit. Synced to everyone, who must see it. Never saved. */
 	public static final AttachmentType<Long> ENERGY_BLADE = AttachmentRegistry.create(McuMod.id("energy_blade"),
 			b -> b.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));

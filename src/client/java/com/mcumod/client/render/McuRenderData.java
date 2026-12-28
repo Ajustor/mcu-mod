@@ -41,6 +41,10 @@ public final class McuRenderData {
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");
 	/** How far a standing suit is open, 0 to 1. */
 	public static final RenderStateDataKey<Float> OPENING = RenderStateDataKey.create(() -> "mcu:opening");
+	/** A suit with a piece missing: no frame inside to stand for a body. */
+	public static final RenderStateDataKey<Boolean> HOLLOW = RenderStateDataKey.create(() -> "mcu:hollow");
+	/** How an empty suit in the air holds itself. */
+	public static final RenderStateDataKey<com.mcumod.client.render.station.SuitPose> SUIT_POSE = RenderStateDataKey.create(() -> "mcu:suit_pose");
 	/** How far the Mark 50 is over each {@code SuitPart}, 0 to 1. */
 	public static final RenderStateDataKey<float[]> NANO = RenderStateDataKey.create(() -> "mcu:nano");
 	/** What its right arm has become, and how far. */

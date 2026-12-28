@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,half=left_holder": {
+      "model": "mcu:block/suit_station_left_holder",
+      "y": 90
+    },
+    "facing=east,half=lower": {
+      "model": "mcu:block/suit_station",
+      "y": 90
+    },
+    "facing=east,half=right_holder": {
+      "model": "mcu:block/suit_station_right_holder",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "mcu:block/suit_station_upper",
+      "y": 90
+    },
+    "facing=north,half=left_holder": {
+      "model": "mcu:block/suit_station_left_holder"
+    },
+    "facing=north,half=lower": {
+      "model": "mcu:block/suit_station"
+    },
+    "facing=north,half=right_holder": {
+      "model": "mcu:block/suit_station_right_holder"
+    },
+    "facing=north,half=upper": {
+      "model": "mcu:block/suit_station_upper"
+    },
+    "facing=south,half=left_holder": {
+      "model": "mcu:block/suit_station_left_holder",
+      "y": 180
+    },
+    "facing=south,half=lower": {
+      "model": "mcu:block/suit_station",
+      "y": 180
+    },
+    "facing=south,half=right_holder": {
+      "model": "mcu:block/suit_station_right_holder",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "mcu:block/suit_station_upper",
+      "y": 180
+    },
+    "facing=west,half=left_holder": {
+      "model": "mcu:block/suit_station_left_holder",
+      "y": 270
+    },
+    "facing=west,half=lower": {
+      "model": "mcu:block/suit_station",
+      "y": 270
+    },
+    "facing=west,half=right_holder": {
+      "model": "mcu:block/suit_station_right_holder",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "mcu:block/suit_station_upper",
+      "y": 270
+    }
+  }
+}

@@ -62,6 +62,7 @@ import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.ParticleAcceleratorBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkItems;
+import com.mcumod.phases.stark.station.SuitStationBlock;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
@@ -121,6 +122,7 @@ public class McuModelProvider extends FabricModelProvider {
 		wakanda(blocks);
 		stark(blocks);
 		accelerator(blocks);
+		station(blocks);
 		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
@@ -189,6 +191,13 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(stage -> BlockModelGenerators.plainVariant(McuMod.id("block/particle_accelerator" + (stage == 0 ? "" : "_on"))))));
 	}
 
+	/** Written by tools/gen_station.py: all of it is in the lower half, but the two holders that move. */
+	private static void station(BlockModelGenerators blocks) {
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.STATION).with(PropertyDispatch.initial(SuitStationBlock.HALF)
+				.generate(half -> BlockModelGenerators.plainVariant(McuMod.id("block/suit_station" + (half == SuitStationBlock.Half.LOWER ? "" : "_" + half.getSerializedName())))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+	}
+
 	private static void existing(BlockModelGenerators blocks, Block block) {
 		blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block,
 				BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block))));
@@ -224,6 +233,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(StarkBlocks.ACCELERATOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/particle_accelerator_on"))); // tools/gen_accelerator.py
 		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.composite(ItemModelUtils.plainModel(McuMod.id("item/new_element")),
 				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
+		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py

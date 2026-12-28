@@ -67,6 +67,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			InvasionScenes.play(ctx);
 			return;
 		}
+		if ("station".equals(System.getenv("MCU_SHOWCASE"))) {
+			StationScenes.play(ctx);
+			return;
+		}
 		if ("wakanda".equals(System.getenv("MCU_SHOWCASE"))) {
 			WakandaScenes.play(ctx);
 			return;

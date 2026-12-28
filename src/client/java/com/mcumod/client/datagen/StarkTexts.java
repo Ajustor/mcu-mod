@@ -30,5 +30,30 @@ final class StarkTexts {
 		add("message.mcu.accelerator.rate", "%s FE/t", "%s FE/tic");
 		add("message.mcu.accelerator.held", "Held by a redstone signal", "Arrêté par un signal de redstone");
 		add("message.mcu.accelerator.ready", "The new element is ready: take it with an empty hand", "Le nouvel élément est prêt : prenez-le à main vide");
+		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
+		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit",
+				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure");
+		add("tooltip.mcu.suit_charge", "Charge: %s %%", "Charge : %s %%");
+		station("theirs", "This station belongs to %s", "Cette station est à %s");
+		station("not_that_one", "This suit does not go on its own: it has no place here", "Cette armure n'est pas autonome : elle n'a pas sa place ici");
+		station("taken", "Another suit is already here", "Une autre armure est déjà ici");
+		station("has_it", "This piece is already here", "Cette pièce y est déjà");
+		station("incomplete", "A piece of the suit is missing", "Il manque une pièce de l'armure");
+		station("no_room", "There is no room to stand there", "Il n'y a pas la place de s'y tenir debout");
+		station("empty", "No suit here · %s of %s FE stored", "Aucune armure ici · %s FE sur %s en réserve");
+		station("closer", "Come closer to leave the suit here", "Approchez-vous pour laisser l'armure ici");
+		station("coming", "%s leaves its station", "%s quitte sa station");
+		station("on_its_way", "%s is already on its way", "%s est déjà en route");
+		station("no_charge", "%s has only %s %% of its charge left: coming from there takes %s %%", "%s n'a plus que %s %% de sa charge : venir de là en demande %s %%");
+		station("not_whole", "%s cannot come: a piece of it is missing in its station", "%s ne peut pas venir : il lui manque une pièce dans sa station");
+		station("partly", "Some parts of the %s stay behind: its torso has %s %% left and they would take %s %%", "Des morceaux de l'armure %s restent là-bas : son torse n'a plus que %s %% et il en faudrait %s %%");
+		station("no_torso", "The parts of the %s do not answer: they need the charge of its torso, and it cannot be found", "Les morceaux de l'armure %s ne répondent pas : il leur faut la charge de son torse, qui est introuvable");
+		station("goes_back", "%s found no room to land and goes back to its station", "%s n'a pas trouvé où se poser et rentre à sa station");
+		station("waits", "%s has no free station to go to: it waits for one, or for your call", "%s n'a aucune station libre où aller : elle en attend une, ou votre appel");
+		station("on_stand", "An armour stand does not send the Mark 42: put it in a charging station", "Un porte-armure n'envoie pas la Mark 42 : mettez-la dans une station de charge");
+	}
+
+	private static void station(String key, String en, String fr) {
+		add("message.mcu.suit_station." + key, en, fr);
 	}
 }

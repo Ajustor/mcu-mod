@@ -8,10 +8,12 @@ import com.mcumod.client.fx.Phase2Fx;
 import com.mcumod.client.fx.SuitFx;
 import com.mcumod.client.hud.HeroHud;
 import com.mcumod.client.light.DynamicLights;
-import com.mcumod.client.render.FlyingSuitPieceRenderer;
+import com.mcumod.client.render.station.FlyingSuitPieceRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
 import com.mcumod.client.render.SuitCarrierRenderer;
 import com.mcumod.client.render.SuitSentryRenderer;
+import com.mcumod.client.render.station.SuitFlightRenderer;
+import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.gui.DestinationScreen;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -26,9 +28,9 @@ import com.mcumod.core.network.ZonesPayload;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
-import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.entity.SuitAloft;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -51,11 +53,13 @@ final class Phase2Client {
 		EntityRendererRegistry.register(Phase2Entities.SLING_PORTAL, SlingPortalRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.RETURN_PORTAL, com.mcumod.client.render.portal.ReturnPortalRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
+		SuitAloft.trail = ThrusterFx::trail;
 		com.mcumod.client.render.SynthezoidRenderer.register();
 		EntityRendererRegistry.register(Phase2Entities.SUIT_CARRIER, SuitCarrierRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.RESTRAINT, com.mcumod.client.render.RestraintRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.SHIELD_TURRET, com.mcumod.client.render.HeroThingsRenderer.Turret::new);
 		EntityRendererRegistry.register(Phase2Entities.SUIT_SENTRY, SuitSentryRenderer::new);
+		EntityRendererRegistry.register(Phase2Entities.SUIT_FLIGHT, SuitFlightRenderer::new);
 		SuitArmorRenderer.registerLining();
 		com.mcumod.client.anim.SuitStep.register();
 		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
@@ -65,7 +69,7 @@ final class Phase2Client {
 		HeroHud.gauge(new HeroHud.Gauge(StoneAbilities.OVERLOAD, 0xFFB45CFF, 0xFFB45CFF, 0f, (p, pool) ->
 				pool.ratio(StoneAbilities.OVERLOAD) > 0f));
 
-		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof FlyingSuitPiece ? 7 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen()) ? 11 : 0);
+		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen()) ? 11 : 0);
 
 		ClientPlayNetworking.registerGlobalReceiver(GhostsPayload.TYPE, (payload, context) -> Ghosts.set(payload.ids()));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> Ghosts.set(java.util.List.of()));

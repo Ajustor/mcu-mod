@@ -101,6 +101,7 @@ final class DuoScenes {
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
+		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -3327,6 +3328,87 @@ final class DuoScenes {
 
 	private float[] bar() {
 		return ctx.computeOnClient(mc -> new float[]{mc.player.getHealth(), mc.player.getMaxHealth()});
+	}
+
+	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */
+	private void station() {
+		quiet();
+		round("station", null, null);
+		if (host) {
+			server("station put");
+			place(TONY, "minecraft:overworld", "80.5 -60 -3.5 90 0");
+			place(STEVE, "minecraft:overworld", "61.6 -60 -0.9 152 12");
+		}
+		check("the station and its suit are there for both", until(80, () -> parked() == 4));
+		pause(20);
+		if (!host) {
+			shot("s_station_of_another");
+			ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			pause(20);
+			check("it does not open for another: " + told(), told().contains(TONY) && parked() == 4);
+			shot("s_refused");
+		}
+		meet("called");
+		if (host) {
+			tap(InputConstants.KEY_B);
+			check("it leaves", suit("left")[1] == 8);
+			signal("on_its_way", "");
+			leave();
+			await("back_home");
+			connect();
+			int[] now = suit("again");
+			check("its owner gone, it went back to its station: " + java.util.Arrays.toString(now), now[0] == 8 && now[1] == 0 && now[2] == 0);
+			server("heal");
+			pause(10);
+			tap(InputConstants.KEY_B);
+			check("it leaves again", suit("left_again")[1] == 8);
+			leave();
+			connect();
+			check("its owner back at once: it comes, or is back", until(20, () -> suit("settled")[1] == 0));
+			now = suit("end");
+			McuMod.LOGGER.info("[check] in the station, on its way, standing, least, most: {}", java.util.Arrays.toString(now));
+			check("never two, never none, at any tick", now[0] + now[2] == 8 && now[3] == 8 && now[4] == 8);
+		} else {
+			await("on_its_way");
+			check("the station is empty", until(60, () -> parked() == 0));
+			check("nobody to come to: it is back", until(600, () -> parked() == 4));
+			pause(5);
+			shot("s_back_without_owner");
+			signal("back_home", "");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Pieces in the station, as this player sees them. */
+	private int parked() {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			if (mc.level != null && mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, -4)) instanceof com.mcumod.phases.stark.station.SuitStationBlockEntity station)
+				for (com.mcumod.core.suit.SuitPiece piece : com.mcumod.core.suit.SuitPiece.values()) if (!station.piece(piece).isEmpty()) n++;
+			return n;
+		});
+	}
+
+	/** What the server has of it, a second from now: see its order. More often would be spam. */
+	private int[] suit(String name) {
+		pause(20);
+		String report = name + "_" + reports++;
+		server("station " + report);
+		await(report);
+		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	private String told() {
+		return ctx.computeOnClient(mc -> {
+			try {
+				var field = net.minecraft.client.gui.Hud.class.getDeclaredField("overlayMessageString");
+				field.setAccessible(true);
+				return field.get(mc.gui.hud) instanceof net.minecraft.network.chat.Component text ? text.getString() : "";
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
 	}
 
 	/** Leaving wounded in a suit, and coming back just as wounded. */

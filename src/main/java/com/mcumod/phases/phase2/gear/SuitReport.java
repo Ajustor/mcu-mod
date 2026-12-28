@@ -8,6 +8,10 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
+import com.mcumod.phases.stark.StarkPower;
+import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.station.KnownStation;
+import com.mcumod.phases.stark.station.Stations;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,14 +25,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
- * Where a player's other suits are and how they fare, for whoever has something before their eyes to read it on. Only
- * what is within reach of a call, or carried: nothing is loaded for it.
+ * Where a player's other suits are and how they fare, for whoever has something before their eyes to read it on: what
+ * is within reach of a call, or carried, and their stations however far. Nothing is loaded for it.
  */
 public record SuitReport(List<Entry> suits) {
 
@@ -36,16 +39,22 @@ public record SuitReport(List<Entry> suits) {
 	private static final int PERIOD = 40, RANGE = 48, MOST = 6;
 
 	public enum Place {
-		CARRIED, STANDING, GANTRY, STAND
+		CARRIED, STANDING, GANTRY, STATION
 	}
 
-	/** @param state 0 to 100, of the piece that is worst off */
-	public record Entry(String suit, Place place, BlockPos at, int pieces, int state) {
+	/**
+	 * @param state  0 to 100, of the piece that is worst off
+	 * @param charge 0 to 100, or {@link #NO_BATTERY}
+	 */
+	public record Entry(String suit, Place place, BlockPos at, int pieces, int state, int charge) {
+
+		/** It has none, or that part of it is elsewhere. */
+		public static final int NO_BATTERY = -1;
 
 		static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
 				ByteBufCodecs.STRING_UTF8, Entry::suit,
 				ByteBufCodecs.VAR_INT.map(i -> Place.values()[Math.clamp(i, 0, Place.values().length - 1)], Place::ordinal), Entry::place,
-				BlockPos.STREAM_CODEC, Entry::at, ByteBufCodecs.VAR_INT, Entry::pieces, ByteBufCodecs.VAR_INT, Entry::state, Entry::new);
+				BlockPos.STREAM_CODEC, Entry::at, ByteBufCodecs.VAR_INT, Entry::pieces, ByteBufCodecs.VAR_INT, Entry::state, ByteBufCodecs.VAR_INT, Entry::charge, Entry::new);
 	}
 
 	public static final StreamCodec<ByteBuf, SuitReport> STREAM_CODEC = Entry.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).map(SuitReport::new, SuitReport::suits);
@@ -68,7 +77,9 @@ public record SuitReport(List<Entry> suits) {
 		for (SuitSentry sentry : level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player))) {
 			add(found, worn(sentry), Place.STANDING, sentry.blockPosition());
 		}
-		for (ArmorStand stand : level.getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(RANGE))) add(found, worn(stand), Place.STAND, stand.blockPosition());
+		for (KnownStation station : Stations.of(level).of(player.getUUID())) {
+			if (!station.isEmpty()) found.add(new Entry(station.suit(), Place.STATION, station.pos(), station.pieces(), station.state(), station.battery() ? StarkPower.percent(station.charge(), StarkPower.SUIT_CAPACITY) : Entry.NO_BATTERY));
+		}
 		for (int x = here.getX() - RANGE >> 4; x <= here.getX() + RANGE >> 4; x++) {
 			for (int z = here.getZ() - RANGE >> 4; z <= here.getZ() + RANGE >> 4; z++) {
 				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
@@ -95,7 +106,8 @@ public record SuitReport(List<Entry> suits) {
 		for (ItemStack stack : stacks) {
 			if (stack.getItem() instanceof MarkSuitPieceItem piece && piece.suit().isPowered()) suits.computeIfAbsent(piece.suit(), s -> new ArrayList<>()).add(stack);
 		}
-		suits.forEach((suit, pieces) -> found.add(new Entry(suit.id(), place, at, pieces.size(), pieces.stream().mapToInt(SuitReport::state).min().orElse(100))));
+		suits.forEach((suit, pieces) -> found.add(new Entry(suit.id(), place, at, pieces.size(), pieces.stream().mapToInt(SuitReport::state).min().orElse(100),
+				pieces.stream().filter(SuitCharge::isIn).mapToInt(SuitCharge::percent).max().orElse(Entry.NO_BATTERY))));
 	}
 
 	/** What is left of that piece, 0 to 100. */

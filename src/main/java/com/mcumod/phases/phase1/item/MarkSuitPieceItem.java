@@ -6,6 +6,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaItems;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
+import com.mcumod.phases.stark.SuitCharge;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,7 @@ public class MarkSuitPieceItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
 		int woven = VibraniumWeave.of(stack);
 		if (woven > 0) lines.accept(Component.translatable("tooltip.mcu.vibranium_weave", woven, VibraniumWeave.MOST).withStyle(ChatFormatting.LIGHT_PURPLE));
+		if (SuitCharge.isIn(stack)) lines.accept(Component.translatable("tooltip.mcu.suit_charge", SuitCharge.percent(stack)).withStyle(ChatFormatting.AQUA));
 		if (stack.is(HelaItems.headdress())) lines.accept(Component.translatable("tooltip.mcu.hela_helmet").withStyle(ChatFormatting.GRAY));
 		if (Oxygen.room(stack) == 0) return;
 		lines.accept(Component.translatable("tooltip.mcu.oxygen_tanks", Oxygen.tanks(stack).size(), Oxygen.room(stack), Oxygen.percent(stack)).withStyle(ChatFormatting.AQUA));

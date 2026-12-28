@@ -19,6 +19,7 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.space.Benatar;
@@ -88,13 +89,37 @@ public final class Orders {
 		if (wanted != null) {
 			if (Hulkbuster.wearsAll(player, wanted)) return Line.ALREADY.with();
 			if (wanted.isStationOnly() || wanted.equipMode() == SuitEquipMode.MANUAL) return Line.SUIT_STATION.with(Suits.name(id));
-			if (!SuitCall.answers(player, wanted)) return Line.SUIT_NONE.with(Suits.name(id));
+		}
+		Stations.Reply reply = SuitCall.answers(player, wanted);
+		Component other = Suits.name(reply.suit());
+		switch (reply.answer()) {
+			case ON_ITS_WAY -> {
+				return Line.SUIT_COMING.with(other);
+			}
+			case NO_CHARGE -> {
+				return Line.SUIT_CHARGE.with(other, reply.percent() + " %");
+			}
+			case INCOMPLETE -> {
+				return Line.SUIT_PARTIAL.with(other);
+			}
+			case NONE -> {
+				if (wanted != null) return none(player, wanted, id);
+			}
+			case NO_TORSO -> {
+				return Line.SUIT_PARTIAL.with(other);
+			}
+			case HERE, COMING, PARTLY, TAKEN -> {
+			}
 		}
 		// The key takes one off before it puts another on; only the Hulkbuster closes over the Mark 43.
 		if (worn != null && worn != wanted && !(wanted == Phase2Suits.HULKBUSTER && worn == Phase2Suits.MARK_43)) return Line.SUIT_FIRST.with(Suits.name(worn.id()));
 		CastResult result = SuitCall.ask(player, wanted, false);
-		if (result == CastResult.EXECUTION_FAILED && wanted == null && worn == null) return Line.SUIT_NONE.with(Suits.name(id));
-		return after(result, Line.SUIT_COMING.with(Suits.name(id)));
+		if (result == CastResult.EXECUTION_FAILED && wanted == null && worn == null) return none(player, null, id);
+		return after(result, Line.SUIT_COMING.with(id.isEmpty() ? other : Suits.name(id)));
+	}
+
+	private static Line.Said none(ServerPlayer player, SuitDefinition wanted, String id) {
+		return SuitCall.isOnStand(player, wanted) ? Line.SUIT_STAND.with(Suits.name(Phase2Suits.MARK_42.id())) : Line.SUIT_NONE.with(Suits.name(id));
 	}
 
 	private static Line.Said send(ServerPlayer player, String id) {

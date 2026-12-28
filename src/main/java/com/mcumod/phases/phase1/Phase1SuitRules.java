@@ -20,6 +20,7 @@ import com.mcumod.phases.phase1.ability.ShieldGuard;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.stark.SuitCharge;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Prediction;
@@ -67,6 +68,7 @@ public final class Phase1SuitRules {
 			HeroHealth.update(player, () -> HeroStats.update(player));
 			SuitTraits.update(player);
 			SuitReport.update(player);
+			if (server.getTickCount() % SuitCharge.PERIOD == 0) SuitCharge.regain(player);
 		}
 	}
 

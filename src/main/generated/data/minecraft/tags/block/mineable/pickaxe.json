@@ -32,6 +32,7 @@
     "mcu:arc_generator",
     "mcu:stark_cable",
     "mcu:particle_accelerator",
+    "mcu:suit_station",
     "mcu:portal_device",
     "mcu:drone_shell",
     "mcu:wakandan_clay",

@@ -485,6 +485,15 @@ public final class BodyAnim {
 		for (int i = 0; i < 4; i++) clamp[i] = Mth.clamp((time - anim.clamped[i] + partial) / (anim.worn != null && anim.worn[i] instanceof MarkSuitPieceItem on && spreads(on.suit()) ? SPREAD : CLAMP), 0f, 1f);
 		float[] parts = new float[anim.parted.length];
 		for (int i = 0; i < parts.length; i++) parts[i] = Mth.clamp((time - anim.parted[i] + partial) / CLAMP, 0f, 1f);
+		if (time - anim.awaited < KEEP_OPEN && anim.worn != null) {
+			// Has just come, and is only noticed at the end of this tick: as open already as it will be then.
+			for (SuitPiece piece : SuitPiece.values()) {
+				ItemStack on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+				if (on.isEmpty()) continue;
+				if (on.getItem() != anim.worn[piece.ordinal()]) clamp[piece.ordinal()] = 0f;
+				else if (piece == SuitPiece.CHEST) for (SuitPart part : SuitParts.of(on)) if (!anim.chest.contains(part)) parts[part.ordinal()] = 0f;
+			}
+		}
 		return new Frame(pose, clamp, parts);
 	}
 

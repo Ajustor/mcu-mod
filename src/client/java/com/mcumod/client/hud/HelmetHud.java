@@ -21,8 +21,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,6 +43,8 @@ import net.minecraft.world.phys.Vec3;
 public final class HelmetHud {
 
 	private static final int WIDTH = 124, LINE = 10, RADAR = 24, SIGHT = 32, LIGHTS = 12, LOCKS = 5;
+	/** That of the glasses' plate: more when a suit has much to say. */
+	private static int width = WIDTH;
 	private static final int BLUE = 0xFF5FE6FF, AMBER = 0xFFFFB347, RED = 0xFFFF5A4A, DIM = 0xFF9FB0BF, BACK = 0xD0111B26;
 	private static final String[] WINDS = {"s", "sw", "w", "nw", "n", "ne", "e", "se"};
 	/** Ticks over which the use of the reactor is measured. */
@@ -165,10 +167,12 @@ public final class HelmetHud {
 		boolean reactor = HeroPowers.has(player, HeroProfile.IRON_MAN);
 		int height = 6 + LINE * (3 + (reactor ? 1 : 0)) + LINE * (1 + shown);
 		int x = 5, y = 5;
-		for (HudSpace.Area map : MinimapBridge.covered()) if (map.left() < x + WIDTH && map.top() < y + height) y = Math.max(y, map.bottom() + 4);
-		covered = new HudSpace.Area(x, y, x + WIDTH, y + height);
-		Sheet.plate(g, x, y, WIDTH, height, BACK, 5, 0);
-		Sheet.frame(g, x, y, WIDTH, height, 0x9033495C, 5, 0);
+		width = WIDTH;
+		for (int i = 0; i < shown; i++) width = Math.max(width, 16 + font.width(name(player, suits.get(i))) + font.width(state(suits.get(i))));
+		for (HudSpace.Area map : MinimapBridge.covered()) if (map.left() < x + width && map.top() < y + height) y = Math.max(y, map.bottom() + 4);
+		covered = new HudSpace.Area(x, y, x + width, y + height);
+		Sheet.plate(g, x, y, width, height, BACK, 5, 0);
+		Sheet.frame(g, x, y, width, height, 0x9033495C, 5, 0);
 
 		int row = y + 5;
 		int yaw = Math.floorMod(Math.round(player.getYRot()), 360);
@@ -190,10 +194,10 @@ public final class HelmetHud {
 	}
 
 	private static int line(GuiGraphicsExtractor g, Font font, int x, int y, Component left, Component right, int one, int two) {
-		int w = font.width(right), room = WIDTH - 12 - w - (w == 0 ? 0 : 4);
+		int w = font.width(right), room = width - 12 - w - (w == 0 ? 0 : 4);
 		if (font.width(left) > room) left = Component.literal(font.plainSubstrByWidth(left.getString(), room - font.width("…")) + "…");
 		g.text(font, left, x + 6, y, one);
-		g.text(font, right, x + WIDTH - 6 - w, y, two);
+		g.text(font, right, x + width - 6 - w, y, two);
 		return y + LINE;
 	}
 
@@ -212,12 +216,22 @@ public final class HelmetHud {
 		return Component.translatable("hud.mcu.weather." + (player.level().isThundering() ? "storm" : player.level().isRaining() ? "rain" : "clear"));
 	}
 
-	/** Where it is, and what is left of its worst piece. */
 	private static int suit(GuiGraphicsExtractor g, Font font, LocalPlayer player, SuitReport.Entry suit, int x, int y) {
-		BlockPos at = suit.at();
+		return line(g, font, x, y, name(player, suit), state(suit), Sheet.INK, colour(suit.state() / 100f));
+	}
+
+	/** Which one, and how far away. */
+	private static Component name(LocalPlayer player, SuitReport.Entry suit) {
 		Component where = suit.place() == SuitReport.Place.CARRIED ? Component.empty()
-				: Component.translatable("hud.mcu.suit_away", (int) Math.sqrt(at.distSqr(player.blockPosition())));
-		return line(g, font, x, y, Component.translatable("suit.mcu." + suit.suit()).append(" ").append(where), Component.literal(suit.state() + " %"), Sheet.INK, colour(suit.state() / 100f));
+				: Component.translatable("hud.mcu.suit_away", (int) Math.sqrt(suit.at().distSqr(player.blockPosition())));
+		return Component.translatable("suit.mcu." + suit.suit()).append(" ").append(where);
+	}
+
+	/** What is left of its worst piece, then of its charge if it has one. */
+	private static Component state(SuitReport.Entry suit) {
+		MutableComponent state = Component.literal(suit.state() + " %");
+		if (suit.charge() != SuitReport.Entry.NO_BATTERY) state.append(Component.literal(" ⚡" + suit.charge() + " %").withColor(colour(suit.charge() / 100f) & 0xFFFFFF));
+		return state;
 	}
 
 	/** Blue when whole, then amber, then red. */

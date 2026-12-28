@@ -1,6 +1,7 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.core.suit.SuitPart;
 import java.util.function.BooleanSupplier;
 
 /** Every number of the current Stark machines make and use, in FE. */
@@ -89,6 +90,31 @@ public final class StarkPower {
 	/** Parts of its charge at which whoever it protects is warned. */
 	public static final float SUIT_LOW = 0.2f;
 	public static final float SUIT_CRITICAL = 0.05f;
+
+	/** What coming from that far takes out of a suit. */
+	public static long call(double blocks) {
+		return SUIT_CALL + SUIT_CALL_BLOCK * (long) Math.ceil(blocks);
+	}
+
+	/** What some of its parts cost when they come on their own: their share of it. */
+	public static long call(double blocks, int parts) {
+		return Math.ceilDiv(call(blocks) * parts, SuitPart.values().length);
+	}
+
+	/** Out of a hundred. Only a full one says 100, and only an empty one 0. */
+	public static int percent(long charge, long capacity) {
+		return charge <= 0 ? 0 : charge >= capacity ? 100 : (int) Math.clamp(charge * 100 / capacity, 1, 99);
+	}
+
+	/** The first whole percentage that is enough for a cost: always more than what is shown of a charge that is not. */
+	public static int needed(long cost, long capacity) {
+		return (int) (Math.max(cost * 100 / capacity, 1) + 1);
+	}
+
+	/** What a comparator reads next to a station: 0 without a suit, 1 for an empty one, 15 for a full one. */
+	public static int signal(boolean suit, long charge, long capacity) {
+		return suit ? 1 + (int) (14 * Math.clamp(charge, 0, capacity) / capacity) : 0;
+	}
 
 	private StarkPower() {
 	}

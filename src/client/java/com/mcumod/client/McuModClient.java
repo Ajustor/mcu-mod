@@ -10,6 +10,7 @@ import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.ArcReactorLayer;
 import com.mcumod.client.render.ArmorGantryRenderer;
+import com.mcumod.client.render.station.SuitStationRenderer;
 import com.mcumod.client.render.CloakLayer;
 import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
@@ -22,6 +23,7 @@ import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.stark.StarkBlocks;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
@@ -51,6 +53,7 @@ public final class McuModClient implements ClientModInitializer {
 			}
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
+		BlockEntityRendererRegistry.register(StarkBlocks.STATION_ENTITY, SuitStationRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.RESTING_MJOLNIR, com.mcumod.client.render.RestingMjolnirRenderer::new);

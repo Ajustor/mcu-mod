@@ -1,6 +1,11 @@
 package com.mcumod.core.suit;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -17,6 +22,9 @@ public enum SuitPart {
 	RIGHT_GLOVE(SuitPiece.CHEST, 0.48, 0.38),
 	LEFT_GLOVE(SuitPiece.CHEST, 0.48, -0.38),
 	HELMET(SuitPiece.HELMET, 0.9, 0);
+
+	/** A whole suit. */
+	public static final Set<SuitPart> ALL = Collections.unmodifiableSet(EnumSet.allOf(SuitPart.class));
 
 	private final SuitPiece piece;
 	private final double height;
@@ -40,8 +48,39 @@ public enum SuitPart {
 
 	/** Where it sits on that body. */
 	public Vec3 place(Player player) {
-		Vec3 ahead = Vec3.directionFromRotation(0f, player.yBodyRot);
-		return player.position().add(new Vec3(-ahead.z, 0, ahead.x).scale(side * player.getScale())).add(0, player.getBbHeight() * height, 0);
+		return place(player.position(), player.yBodyRot, player.getBbHeight(), player.getScale());
+	}
+
+	/** Where it sits on a body that stands there. */
+	public Vec3 place(Vec3 feet, float yaw, double tall, double scale) {
+		Vec3 ahead = Vec3.directionFromRotation(0f, yaw);
+		return feet.add(new Vec3(-ahead.z, 0, ahead.x).scale(side * scale)).add(0, tall * height, 0);
+	}
+
+	/** The way it is turned on that body: a helmet looks where the head does. */
+	public float turned(LivingEntity body) {
+		return this == HELMET ? body.yHeadRot : body.yBodyRot;
+	}
+
+	/** The side it is put on from: its own, or the front when there is something around the body. */
+	public Vec3 out(float yaw, boolean free) {
+		if (this == HELMET) return new Vec3(0, 1, 0);
+		Vec3 ahead = Vec3.directionFromRotation(0f, yaw);
+		return side == 0 || !free ? ahead : new Vec3(-ahead.z, 0, ahead.x).scale(Math.signum(side));
+	}
+
+	/** Some of them in one number, a bit each. */
+	public static int mask(Collection<SuitPart> parts) {
+		int mask = 0;
+		for (SuitPart part : parts) mask |= 1 << part.ordinal();
+		return mask;
+	}
+
+	/** The other way round. */
+	public static Set<SuitPart> of(int mask) {
+		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
+		for (SuitPart part : values()) if ((mask >> part.ordinal() & 1) != 0) parts.add(part);
+		return parts;
 	}
 
 	public String id() {

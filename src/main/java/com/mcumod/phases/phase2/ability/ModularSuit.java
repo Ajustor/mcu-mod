@@ -13,49 +13,88 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
-import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.station.SuitStationBlockEntity;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** The Mark 42: every part flies to its owner, or off them, on its own. The questions can be asked on both sides. */
+/** The suits that come apart, the Mark 42: every part flies to its owner, or off them, on its own. The questions can be asked on both sides. */
 public final class ModularSuit {
 
-	private static final SuitDefinition SUIT = Phase2Suits.MARK_42;
-	static final double RANGE = 48;
+	/** Up to here a part goes straight to its owner or back, in full view. */
+	public static final double RANGE = 48;
 	private static final float COST = 8f;
 
 	private ModularSuit() {
 	}
 
+	/** The suits that come apart. */
+	private static List<SuitDefinition> all() {
+		return BuiltInRegistries.ITEM.stream().filter(item -> item instanceof MarkSuitPieceItem piece && piece.suit().travelsInPieces()).map(item -> ((MarkSuitPieceItem) item).suit()).distinct().toList();
+	}
+
+	private static boolean isPart(ItemStack stack, SuitPart part) {
+		return stack.getItem() instanceof MarkSuitPieceItem item && item.suit().travelsInPieces() && SuitParts.of(stack).contains(part);
+	}
+
+	/** The one a player has something of on, or null. */
+	public static SuitDefinition of(Player player) {
+		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+			if (player.getItemBySlot(slot).getItem() instanceof MarkSuitPieceItem worn && worn.suit().travelsInPieces()) return worn.suit();
+		}
+		return null;
+	}
+
+	/** The one with a part on that player or around, or null. */
+	static SuitDefinition around(ServerPlayer player) {
+		for (SuitDefinition suit : all()) {
+			if (player.getInventory().contains(stack -> stack.getItem() instanceof MarkSuitPieceItem item && item.suit() == suit) || sentry(player, suit) != null
+					|| SuitStationBlockEntity.around(player, RANGE).stream().anyMatch(station -> station.suit() == suit)) return suit;
+		}
+		return null;
+	}
+
 	public static Set<SuitPart> worn(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
-		for (SuitPart part : SuitPart.values()) if (SuitParts.holds(player.getItemBySlot(slot(part)), SUIT, part)) parts.add(part);
+		for (SuitPart part : SuitPart.values()) if (isPart(player.getItemBySlot(slot(part)), part)) parts.add(part);
 		return parts;
 	}
 
-	/** On their way to that player. */
+	/** On their way to that player, from however far. */
 	public static Set<SuitPart> coming(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
 		for (FlyingSuitPiece flying : player.level().getEntitiesOfClass(FlyingSuitPiece.class, player.getBoundingBox().inflate(RANGE * 2),
 				f -> f.wearerId() == player.getId())) {
-			for (SuitPart part : SuitParts.of(flying.getItem())) if (SuitParts.holds(flying.getItem(), SUIT, part)) parts.add(part);
+			for (SuitPart part : SuitParts.of(flying.getItem())) if (isPart(flying.getItem(), part)) parts.add(part);
 		}
+		parts.addAll(SuitPart.of(player.getAttachedOrElse(McuAttachments.PARTS_AFAR, 0) >> SuitPart.values().length));
 		return parts;
 	}
 
-	/** Parts that would answer: in the inventory or on an armour stand around, for a slot no other suit holds. */
+	/** Parts that would answer: in the inventory or in a station, for a slot no other suit holds. */
 	public static Set<SuitPart> near(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
+		List<SuitStationBlockEntity> stations = SuitStationBlockEntity.around(player, RANGE);
+		Set<SuitPart> afar = SuitPart.of(player.getAttachedOrElse(McuAttachments.PARTS_AFAR, 0));
 		for (SuitPart part : SuitPart.values()) {
-			if (!isTaken(player, part) && (!stored(player, part).isEmpty() || stand(player, part) != null)) parts.add(part);
+			if (!isTaken(player, null, part) && (afar.contains(part) || player.getInventory().getNonEquipmentItems().stream().anyMatch(stack -> isPart(stack, part))
+					|| stations.stream().anyMatch(station -> isPart(station.piece(part.piece()), part)))) parts.add(part);
 		}
 		return parts;
 	}
@@ -64,62 +103,90 @@ public final class ModularSuit {
 		return ArmorGantryBlockEntity.slotOf(part.piece());
 	}
 
-	/** Another suit is there: bolted on, or waiting to go back whole to its case, its pod or its post. */
-	private static boolean isTaken(Player player, SuitPart part) {
-		return player.getItemBySlot(slot(part)).getItem() instanceof MarkSuitPieceItem worn && worn.suit() != SUIT && worn.equipMode() != SuitEquipMode.MANUAL;
+	/** Another suit is there: bolted on, or waiting to go back whole to its case, its pod or its post. @param suit null for any that comes apart */
+	public static boolean isTaken(Player player, SuitDefinition suit, SuitPart part) {
+		return player.getItemBySlot(slot(part)).getItem() instanceof MarkSuitPieceItem worn && (suit == null ? !worn.suit().travelsInPieces() : worn.suit() != suit) && worn.equipMode() != SuitEquipMode.MANUAL;
 	}
 
-	private static ItemStack stored(Player player, SuitPart part) {
-		return player.getInventory().getNonEquipmentItems().stream().filter(s -> SuitParts.holds(s, SUIT, part)).findFirst().orElse(ItemStack.EMPTY);
+	private static ItemStack stored(Player player, SuitDefinition suit, SuitPart part) {
+		return player.getInventory().getNonEquipmentItems().stream().filter(s -> SuitParts.holds(s, suit, part)).findFirst().orElse(ItemStack.EMPTY);
 	}
 
-	private static ArmorStand stand(Player player, SuitPart part) {
-		return player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(RANGE),
-				s -> SuitParts.holds(s.getItemBySlot(slot(part)), SUIT, part)).stream().findFirst().orElse(null);
+	/** The stack that has that part, worn or in the inventory; empty without any. */
+	public static ItemStack carried(Player player, SuitDefinition suit, SuitPart part) {
+		ItemStack worn = player.getItemBySlot(slot(part));
+		return SuitParts.holds(worn, suit, part) ? worn : stored(player, suit, part);
 	}
 
-	/** Everything that is not on yet. */
-	static boolean callAll(ServerPlayer player) {
-		Set<SuitPart> have = worn(player);
-		have.addAll(coming(player));
-		int delay = 0;
-		boolean any = false;
-		for (SuitPart part : SuitPart.values()) {
-			if (have.contains(part) || !call(player, part, delay)) continue;
-			delay += 4;
-			any = true;
-		}
-		return any;
+	/** On an armour stand, which holds a suit but does not send it: it takes a station. */
+	static boolean isOnStand(Player player) {
+		return !player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(RANGE),
+				s -> Stream.of(SuitPart.values()).anyMatch(part -> isPart(s.getItemBySlot(slot(part)), part))).isEmpty();
 	}
 
-	private static boolean call(ServerPlayer player, SuitPart part, int delay) {
-		if (isTaken(player, part)) return false;
+	/** Standing guard around. */
+	private static SuitSentry sentry(ServerPlayer player, SuitDefinition suit) {
+		return player.level().getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(RANGE), s -> s.belongsTo(player) && s.suit() == suit && !s.isBusy()).stream().findFirst().orElse(null);
+	}
+
+	/**
+	 * Calls parts from wherever they are: out of the inventory, off the suit that stands guard, back from the air, and out of any station.
+	 *
+	 * @param parts of which those that are on, or on their way, are left alone
+	 * @param go    false to only know
+	 */
+	public static Stations.Reply call(ServerPlayer player, SuitDefinition suit, Set<SuitPart> parts, boolean go) {
 		ServerLevel level = player.level();
-		ItemStack stack = stored(player, part);
-		if (!stack.isEmpty()) {
-			Vec3 from = player.position().add(scatter(level).scale(5)).add(0, 1.5, 0);
-			FlyingSuitPiece.launch(level, player, SuitParts.take(stack, part), from, Vec3.ZERO, delay, true);
-			return true;
+		Set<SuitPart> left = EnumSet.noneOf(SuitPart.class);
+		left.addAll(parts);
+		left.removeIf(part -> SuitParts.holds(player.getItemBySlot(slot(part)), suit, part));
+		boolean coming = left.removeIf(part -> !level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, f -> f.isComingTo(player) && SuitParts.holds(f.getItem(), suit, part)).isEmpty());
+		boolean taken = left.removeIf(part -> isTaken(player, suit, part)), here = false;
+		int wait = 0;
+		for (SuitPart part : List.copyOf(left)) {
+			ItemStack stack = stored(player, suit, part);
+			if (stack.isEmpty()) continue;
+			left.remove(part);
+			here = true;
+			if (!go) continue;
+			ItemStack taking = SuitParts.take(stack, part);
+			Vec3 push = part.out(player.yBodyRot, true).add(Vec3.directionFromRotation(0f, player.yBodyRot + 180)).scale(1.6).add(0, 0.5, 0);
+			if (!FlyingSuitPiece.unpack(level, player, taking, push, wait)) player.getInventory().placeItemBackInInventory(taking, Prediction.SERVER_ONLY);
+			wait += 3;
 		}
-		ArmorStand stand = stand(player, part);
-		if (stand == null) return false;
-		ItemStack left = stand.getItemBySlot(slot(part)).copy();
-		ItemStack taken = SuitParts.take(left, part);
-		stand.setItemSlot(slot(part), left);
-		FlyingSuitPiece.launch(level, player, taken, stand.position().add(0, 0.2 + part.piece().ordinal() * 0.45, 0), new Vec3(0, 0.3, 0), delay + 5, true);
-		return true;
+		SuitSentry sentry = sentry(player, suit);
+		if (sentry != null && !Collections.disjoint(sentry.parts(), left)) {
+			left.removeAll(sentry.parts());
+			here = true;
+			if (go) sentry.flyBack(level, player);
+		}
+		Stations.Reply afar = Stations.of(level).gather(player, suit, left, go);
+		if (afar.answer() != Stations.Answer.NONE && !here) return afar;
+		Stations.Answer answer = here ? afar.comes() || left.isEmpty() || afar.answer() == Stations.Answer.NONE || afar.answer() == Stations.Answer.ON_ITS_WAY ? Stations.Answer.HERE : Stations.Answer.PARTLY
+				: coming ? Stations.Answer.ON_ITS_WAY : taken ? Stations.Answer.TAKEN : Stations.Answer.NONE;
+		return new Stations.Reply(answer, suit.id(), afar.percent(), afar.needed());
 	}
 
-	/** Off it goes, into the inventory. */
-	private static void sendOff(ServerPlayer player, SuitPart part) {
+	/** Off it goes: to the station that has the rest of the suit or that it comes from, or else into the inventory. */
+	private static void sendOff(ServerPlayer player, SuitPart part, int wait) {
+		SuitDefinition suit = ((MarkSuitPieceItem) player.getItemBySlot(slot(part)).getItem()).suit();
+		Stations stations = Stations.of(player.level());
+		BlockPos station = stations.backTo(player, suit, part);
 		ItemStack left = player.getItemBySlot(slot(part)).copy();
 		ItemStack taken = SuitParts.take(left, part);
 		player.setItemSlot(slot(part), left);
-		FlyingSuitPiece.launch(player.level(), player, taken, part.place(player), scatter(player.level()).scale(0.5), 14, false);
+		float yaw = part.turned(player);
+		Vec3 from = part.place(player), push = part.out(player.yBodyRot, true).scale(1.3).add(0, 0.4, 0);
+		if (station != null) stations.sendBack(player.level(), player.getUUID(), suit, taken, part, from, yaw, push, station, wait);
+		else if (FlyingSuitPiece.launch(player.level(), player, taken, from, yaw, push, wait, false, null) == null) player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 	}
 
 	static void sendAllOff(ServerPlayer player) {
-		for (SuitPart part : worn(player)) sendOff(player, part);
+		int wait = 1;
+		for (SuitPart part : worn(player)) {
+			sendOff(player, part, wait);
+			wait += 3;
+		}
 	}
 
 	/** One part was picked on the panel: the server trusts nothing but the wish. */
@@ -133,18 +200,27 @@ public final class ModularSuit {
 			return;
 		}
 		if (worn(player).contains(part)) {
-			sendOff(player, part);
-		} else if (coming(player).contains(part)) {
-			return;
-		} else if (!call(player, part, 0)) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.no_part", SuitParts.name(part)));
-			return;
+			sendOff(player, part, 1);
+		} else {
+			Stations.Reply reply = one(player, part);
+			if (reply == null || !reply.comes()) {
+				if (reply == null) player.sendOverlayMessage(Component.translatable("message.mcu.no_part", SuitParts.name(part)));
+				else if (reply.answer() != Stations.Answer.ON_ITS_WAY) player.sendOverlayMessage(reply.message());
+				return;
+			}
 		}
 		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, -COST / ArcReactor.worth(player)));
 	}
 
-	private static Vec3 scatter(ServerLevel level) {
-		double angle = level.getRandom().nextDouble() * Math.PI * 2;
-		return new Vec3(Math.cos(angle), 0.5, Math.sin(angle));
+	/** Calls that part of whichever suit has one, the one that is on first. @return null if none has */
+	private static Stations.Reply one(ServerPlayer player, SuitPart part) {
+		Stations.Reply best = null;
+		List<SuitDefinition> suits = of(player) instanceof SuitDefinition on ? List.of(on) : all();
+		for (SuitDefinition suit : suits) {
+			Stations.Reply reply = call(player, suit, Set.of(part), true);
+			if (reply.comes()) return reply;
+			if (reply.answer() != Stations.Answer.NONE && reply.answer() != Stations.Answer.TAKEN) best = reply;
+		}
+		return best;
 	}
 }

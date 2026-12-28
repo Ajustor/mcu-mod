@@ -27,6 +27,7 @@ import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.stark.station.Stations;
 import java.util.Comparator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -38,7 +39,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * One key for the suits that need no gantry: takes off the one being worn (Mark 42 flies apart, Mark 43 stays as a
  * sentry, the Hulkbuster stays open, Mark V and VII go back to their carrier, and so does the Hulkbuster when crouching), otherwise calls one: the carrier in hand, Mark 42 pieces from the
- * inventory, armour stands or its own walk, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}).
+ * inventory, a station nearby or its own walk, the Mark 43 sentry, any other carrier ({@link SuitCarrierItem}), then whatever waits in a station of
+ * its owner anywhere in the same dimension ({@link Stations}).
  */
 public final class SuitCall extends PlayerAbility {
 
@@ -100,7 +102,8 @@ public final class SuitCall extends PlayerAbility {
 	@Override
 	protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 		boolean off = wish != null && wish.off;
-		if (off && wears(player, Phase2Suits.MARK_42)) {
+		SuitDefinition apart = ModularSuit.of(player);
+		if (off && apart != null) {
 			if (!ModularSuit.coming(player).isEmpty()) return false;
 			ModularSuit.sendAllOff(player);
 			return true;
@@ -127,9 +130,11 @@ public final class SuitCall extends PlayerAbility {
 			player.sendOverlayMessage(Component.translatable("message.mcu.no_carrier"));
 			return false;
 		}
-		if (wears(player, Phase2Suits.MARK_42)) {
-			if (ModularSuit.callAll(player)) return true; // the rest of it first
-			if (!ModularSuit.coming(player).isEmpty()) return false;
+		if (apart != null) {
+			Stations.Reply rest = ModularSuit.call(player, apart, SuitPart.ALL, true);
+			if (rest.comes()) return tell(player, rest); // the rest of it first
+			if (rest.answer() == Stations.Answer.ON_ITS_WAY || !ModularSuit.coming(player).isEmpty()) return false;
+			if (rest.answer() == Stations.Answer.NO_CHARGE || rest.answer() == Stations.Answer.NO_TORSO) tell(player, rest); // why what is on goes, and nothing comes
 			ModularSuit.sendAllOff(player);
 			return true;
 		}
@@ -149,9 +154,12 @@ public final class SuitCall extends PlayerAbility {
 		if (off) return false;
 		ItemStack carrier = SuitCarrierItem.find(player, s -> SuitCarrierItem.isLoaded(s) && !s.is(Phase2Items.VERONICA_BEACON));
 		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
-		if (ModularSuit.callAll(player)) return true;
-		SuitSentry sentry = level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player) && !s.isHulkbuster())
-				.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+		SuitDefinition around = ModularSuit.around(player);
+		if (around != null) {
+			Stations.Reply reply = ModularSuit.call(player, around, SuitPart.ALL, true);
+			if (reply.comes()) return tell(player, reply);
+		}
+		SuitSentry sentry = standing(player, level, null);
 		if (sentry != null) {
 			if (sentry.isBusy()) return false;
 			if (sentry.isRemote()) sentry.flyBack(level, player);
@@ -159,39 +167,61 @@ public final class SuitCall extends PlayerAbility {
 			return true;
 		}
 		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
+		Stations.Reply reply = Stations.of(level).call(player, null);
+		if (reply.answer() != Stations.Answer.NONE) return tell(player, reply);
 		// Just made: it takes in the pieces one has with them.
 		ItemStack empty = SuitCarrierItem.find(player, s -> !SuitCarrierItem.isLoaded(s) && player.getInventory().contains(
 				piece -> piece.getItem() instanceof MarkSuitPieceItem item && item.suit() == ((SuitCarrierItem) s.getItem()).suit()));
 		if (!empty.isEmpty()) return SuitCarrierItem.toggle(player, empty);
-		player.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
+		player.sendOverlayMessage(Component.translatable(ModularSuit.isOnStand(player) ? "message.mcu.suit_station.on_stand" : "message.mcu.no_suit"));
 		return false;
+	}
+
+	/** @return whether it comes */
+	private static boolean tell(ServerPlayer player, Stations.Reply reply) {
+		if (reply.answer() != Stations.Answer.HERE) player.sendOverlayMessage(reply.message());
+		return reply.comes();
 	}
 
 	/** That suit and no other, wherever it answers from. */
 	private static boolean named(ServerPlayer player, ServerLevel level, SuitDefinition suit) {
 		ItemStack carrier = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s));
 		if (!carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
-		if (suit == Phase2Suits.MARK_42 && ModularSuit.callAll(player)) return true;
-		SuitSentry sentry = standing(player, level, suit);
+		SuitSentry sentry = suit.travelsInPieces() ? null : standing(player, level, suit);
 		if (sentry == null) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.no_suit"));
+			Stations.Reply reply = Stations.of(level).call(player, suit);
+			if (reply.answer() != Stations.Answer.NONE || !suit.travelsInPieces() || !ModularSuit.isOnStand(player)) return tell(player, reply);
+			player.sendOverlayMessage(Component.translatable("message.mcu.suit_station.on_stand"));
 			return false;
 		}
 		if (sentry.isBusy()) return false;
-		if (sentry.isRemote()) sentry.flyBack(level, player);
-		else sentry.summon();
+		sentry.summon();
 		return true;
 	}
 
-	/** The nearest one of that suit standing guard within call, or null. */
+	/** The nearest one of that suit, or of any if null, standing guard within call. Null if there is none. */
 	private static SuitSentry standing(ServerPlayer player, ServerLevel level, SuitDefinition suit) {
 		return level.getEntitiesOfClass(SuitSentry.class, player.getBoundingBox().inflate(ModularSuit.RANGE), s -> s.belongsTo(player) && !s.isHulkbuster()
-				&& s.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+				&& (suit == null || s.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit() == suit)).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 	}
 
-	/** Whether that suit would answer from where it is: its carrier on oneself, its pieces, or itself on guard. */
-	public static boolean answers(ServerPlayer player, SuitDefinition suit) {
-		return !SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s)).isEmpty()
-				|| suit == Phase2Suits.MARK_42 && !ModularSuit.near(player).isEmpty() || standing(player, player.level(), suit) != null;
+	/**
+	 * Whether that suit would answer from where it is, and if not why: its carrier on oneself, its pieces, itself on guard, or a station.
+	 *
+	 * @param suit null for any of them
+	 */
+	public static Stations.Reply answers(ServerPlayer player, SuitDefinition suit) {
+		boolean here = !SuitCarrierItem.find(player, s -> (suit == null || ((SuitCarrierItem) s.getItem()).suit() == suit) && SuitCarrierItem.isLoaded(s)).isEmpty()
+				|| (suit == null || !suit.travelsInPieces()) && standing(player, player.level(), suit) != null;
+		if (!here && suit == null && ModularSuit.around(player) instanceof SuitDefinition around) {
+			Stations.Reply reply = ModularSuit.call(player, around, SuitPart.ALL, false);
+			if (reply.comes()) return reply;
+		}
+		return here ? new Stations.Reply(Stations.Answer.HERE, suit == null ? "" : suit.id(), 0, 0) : Stations.of(player.level()).ask(player, suit);
+	}
+
+	/** Its pieces are on an armour stand around, and nowhere better. */
+	public static boolean isOnStand(ServerPlayer player, SuitDefinition suit) {
+		return (suit == null || suit.travelsInPieces()) && ModularSuit.isOnStand(player);
 	}
 }

@@ -39,6 +39,9 @@ public final class DuoServer implements DedicatedServerModInitializer {
 
 	static final String AND = " && ";
 	private static final UUID OWNER = new UUID(0, 42);
+	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
+	private static final BlockPos STATION = new BlockPos(60, -60, -4);
+	private static int least = 8, most = 8;
 
 	@Override
 	public void onInitializeServer() {
@@ -156,6 +159,12 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}
 		heal(p);
+	}
+
+	private static int[] station(ServerLevel home) {
+		int in = 0;
+		if (home.getBlockEntity(STATION) instanceof com.mcumod.phases.stark.station.SuitStationBlockEntity station) for (SuitPiece piece : SuitPiece.values()) in += StationScenes.one(station.piece(piece));
+		return new int[]{in, com.mcumod.phases.stark.station.Stations.of(home).inTransit().mapToInt(StationScenes::one).sum(), StationScenes.carried(home)};
 	}
 
 	private static void act(MinecraftServer server, String what) {
@@ -423,6 +432,29 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				boolean there = home.getBlockState(at).is(com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR);
 				String friends = home.getBlockEntity(at) == null ? "" : home.getBlockEntity(at).saveCustomOnly(home.registryAccess()).toString();
 				DuoScenes.signal(w[0], there + " " + (dome != null && dome.up(home.getGameTime())) + " " + (dome == null ? 0 : (int) dome.radius()) + " " + friends.contains("Steve"));
+			}
+			case "station" -> {
+				// station put|<signal>: Tony's, with a Mark 43; then what is in it, on its way, standing somewhere, and the fewest and the most parts since
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					HeroScenes.maxOut(tony, "iron_man");
+					var state = com.mcumod.phases.stark.StarkBlocks.STATION.defaultBlockState();
+					home.setBlockAndUpdate(STATION, state);
+					state.getBlock().setPlacedBy(home, STATION, state, tony, ItemStack.EMPTY);
+					List<ItemStack> pieces = new ArrayList<>();
+					for (SuitPiece piece : SuitPiece.values()) pieces.add(StationScenes.marked(home, Phase2Suits.MARK_43, piece, 100_000));
+					((com.mcumod.phases.stark.station.SuitStationBlockEntity) home.getBlockEntity(STATION)).accept(tony.getUUID(), pieces);
+					net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+						int[] now = station(home);
+						least = Math.min(least, now[0] + now[1] + now[2]);
+						most = Math.max(most, now[0] + now[1] + now[2]);
+					});
+				} else {
+					int[] now = station(home);
+					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most);
+				}
 			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();

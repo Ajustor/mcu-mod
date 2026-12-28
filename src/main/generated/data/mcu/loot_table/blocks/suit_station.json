@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "mcu:suit_station",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "mcu:suit_station"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
+import com.mcumod.phases.phase2.entity.SuitAloft;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** Boots, and the palms of the older suits, burning for as long as a suit is in the air. */
 public final class ThrusterFx {
 
-	private static final int JET = 0x7FDFFF;
+	static final int JET = 0x7FDFFF;
 	/** Above this, the light would not reach the ground: no need to redraw anything for it. */
 	private static final int GROUND = 6;
 
@@ -71,6 +73,12 @@ public final class ThrusterFx {
 		else loop.hold(volume, pitch);
 	}
 
+	/** Behind a suit that flies on its own: gone before it hangs in the air. */
+	public static void trail(Vec3 at, Vec3 speed) {
+		Particle flame = Minecraft.getInstance().particleEngine.createParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+		if (flame != null) flame.setLifetime(5 + (int) (Math.random() * 4));
+	}
+
 	/** What is left behind: flames and smoke. */
 	public static void tick(ClientLevel level, Player player, float lean, boolean fast) {
 		if (!burns(player)) return; // the cloak has no engine
@@ -114,6 +122,7 @@ public final class ThrusterFx {
 
 	/** For the ground below. */
 	public static int light(Entity e) {
+		if (e instanceof SuitAloft suit) return suit.look(1f).thrust() > 0.1f ? suit.plan().whole() ? 11 : 7 : 0;
 		if (!(e instanceof Player player) || !burns(player)) return 0;
 		var pos = player.blockPosition().mutable();
 		for (int i = 0; i < GROUND; i++) if (!player.level().getBlockState(pos.move(0, -1, 0)).isAir()) return 11;

@@ -21,13 +21,19 @@ public final class Phase2Entities {
 	public static final EntityType<SuitCarrier> SUIT_CARRIER = register("suit_carrier",
 			EntityType.Builder.of(SuitCarrier::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).fireImmune());
 	public static final EntityType<SuitSentry> SUIT_SENTRY = register("suit_sentry",
-			EntityType.Builder.of(SuitSentry::new, MobCategory.MISC).sized(0.7f, 1.95f).eyeHeight(1.7f).clientTrackingRange(8).fireImmune());
+			EntityType.Builder.of(SuitSentry::new, MobCategory.MISC).sized(0.7f, (float) SuitSentry.TALL).eyeHeight(1.7f).clientTrackingRange(8).fireImmune());
 
 	public static final EntityType<Synthezoid> SYNTHEZOID = register("synthezoid",
 			EntityType.Builder.of(Synthezoid::new, MobCategory.MISC).sized(0.6f, 1.9f).eyeHeight(1.65f).clientTrackingRange(8).updateInterval(2).fireImmune());
 
 	public static final EntityType<Restraint> RESTRAINT = register("restraint",
 			EntityType.Builder.<Restraint>of(Restraint::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).fireImmune().noSave());
+	public static final EntityType<SuitFlight> SUIT_FLIGHT = register("suit_flight",
+			EntityType.Builder.<SuitFlight>of(SuitFlight::new, MobCategory.MISC).sized(0.7f, (float) SuitSentry.TALL).clientTrackingRange(8).updateInterval(1).fireImmune().noSave());
+
+	static {
+		SuitAloft.register();
+	}
 
 	public static final EntityType<ShieldTurret> SHIELD_TURRET = register("shield_turret",
 			EntityType.Builder.<ShieldTurret>of(ShieldTurret::new, MobCategory.MISC).sized(0.6f, 0.9f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave());

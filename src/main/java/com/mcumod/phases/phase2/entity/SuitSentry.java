@@ -12,18 +12,27 @@ import com.mcumod.core.suit.WalkInSequence.Phase;
 import com.mcumod.core.suit.WalkInSequence;
 import net.minecraft.util.Prediction;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.UnderSuit;
+import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +58,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Mark 43 in sentry mode, or Mark 42 under remote control: the empty suit guards the place and shoots monsters. Its owner steps in by using it.
@@ -61,6 +72,8 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
 	/** Who is stepping in or out, by entity id. */
 	private static final EntityDataAccessor<Integer> RIDER = SynchedEntityData.defineId(SuitSentry.class, EntityDataSerializers.INT);
+	/** Its height, in blocks. */
+	public static final double TALL = 1.95;
 	private static final double REACH = 5;
 	private static final double HULKBUSTER_HEALTH = 200;
 
@@ -71,6 +84,8 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	private UUID owner;
 	private boolean summoned;
+	/** The station it stands in, and goes back into as soon as nobody is stepping in or out. Null for one on its own. */
+	private BlockPos dock;
 
 	public SuitSentry(EntityType<? extends SuitSentry> type, Level level) {
 		super(type, level);
@@ -108,20 +123,128 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		level.addFreshEntity(sentry);
 	}
 
+	private static SuitSentry create(ServerLevel level, Player owner, List<ItemStack> pieces, Vec3 at, float yaw) {
+		SuitSentry sentry = new SuitSentry(Phase2Entities.SUIT_SENTRY, level);
+		sentry.owner = owner.getUUID();
+		sentry.snapTo(at, yaw, 0f);
+		sentry.setYHeadRot(yaw);
+		sentry.setYBodyRot(yaw);
+		for (ItemStack stack : pieces) {
+			if (!(stack.getItem() instanceof MarkSuitPieceItem item)) continue;
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(item.piece());
+			sentry.setItemSlot(slot, stack.copy());
+			sentry.setGuaranteedDrop(slot);
+		}
+		return sentry;
+	}
+
+	/** A suit that has just landed, and walks up to its owner. @return whether it is in the world, and has the pieces */
+	public static boolean stand(ServerLevel level, Player owner, List<ItemStack> pieces, Vec3 at, float yaw) {
+		SuitSentry sentry = create(level, owner, pieces, at, yaw);
+		if (!level.addFreshEntity(sentry)) return false;
+		sentry.summon();
+		return true;
+	}
+
+	/** The suit of a station opens for its owner. @return whether it has the pieces */
+	public static boolean openFor(ServerLevel level, ServerPlayer player, SuitStationBlockEntity station, List<ItemStack> pieces) {
+		if (isBolted(player)) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
+			return false;
+		}
+		SuitSentry sentry = create(level, player, pieces, station.stand(), station.front().toYRot());
+		sentry.dock = station.getBlockPos();
+		sentry.begin(Phase.ENTER, player);
+		return level.addFreshEntity(sentry);
+	}
+
+	/** The wearer steps out in front of a station, and the suit stays in it. Only that suit: what else they wear stays on them. */
+	public static void stepOutInto(ServerLevel level, ServerPlayer wearer, SuitStationBlockEntity station) {
+		List<ItemStack> pieces = new ArrayList<>();
+		SuitDefinition suit = ((MarkSuitPieceItem) wearer.getItemBySlot(EquipmentSlot.CHEST).getItem()).suit();
+		for (SuitPiece piece : SuitPiece.values()) {
+			ItemStack worn = wearer.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+			if (worn.getItem() instanceof MarkSuitPieceItem item && item.suit() == suit) pieces.add(worn);
+		}
+		Vec3 at = station.stand();
+		float yaw = station.front().toYRot();
+		SuitSentry sentry = create(level, wearer, pieces, at, yaw);
+		sentry.dock = station.getBlockPos();
+		sentry.begin(Phase.LEAVE, wearer);
+		if (!level.addFreshEntity(sentry)) return;
+		for (ItemStack piece : pieces) wearer.setItemSlot(ArmorGantryBlockEntity.slotOf(((MarkSuitPieceItem) piece.getItem()).piece()), ItemStack.EMPTY);
+		wearer.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0f, true);
+	}
+
+	/** Where a suit can come down next to that player, in sight of the sky if possible. Null if there is no such place. */
+	public static Vec3 roomNextTo(ServerPlayer player, Collection<Vec3> taken) {
+		ServerLevel level = player.level();
+		Vec3 covered = null;
+		for (double far : new double[]{3, 4.5, 6, 2}) {
+			for (int turn = 0; turn < 12; turn++) {
+				Vec3 beside = player.position().add(Vec3.directionFromRotation(0f, player.getYRot() + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)).scale(far));
+				Vec3 at = ground(level, beside);
+				if (at == null || taken.stream().anyMatch(other -> other.distanceToSqr(at) < 1.5)) continue;
+				if (level.canSeeSky(BlockPos.containing(at))) return at;
+				if (covered == null) covered = at;
+			}
+		}
+		return covered;
+	}
+
+	/** Free ground above or below, the nearest first; far below too, under somebody who flies. */
+	private static Vec3 ground(ServerLevel level, Vec3 at) {
+		for (int i = 0; i <= 48; i++) {
+			for (int side = i == 0 || i > 4 ? 1 : 0; side < 2; side++) {
+				BlockPos below = BlockPos.containing(at.x, at.y - 1 + (side == 0 ? i : -i), at.z);
+				VoxelShape floor = level.getBlockState(below).getCollisionShape(level, below);
+				if (floor.isEmpty()) continue;
+				Vec3 top = new Vec3(at.x, below.getY() + floor.max(Direction.Axis.Y), at.z);
+				if (isRoom(level, top)) return top;
+			}
+		}
+		return null;
+	}
+
+	/** Solid under the feet, dry, and nobody there. */
+	public static boolean isRoom(ServerLevel level, Vec3 at) {
+		AABB body = Phase2Entities.SUIT_SENTRY.getDimensions().makeBoundingBox(at.add(0, 0.01, 0));
+		return level.noCollision(body) && !level.noCollision(body.move(0, -0.1, 0)) && !level.containsAnyLiquid(body) && !level.getBlockState(BlockPos.containing(at)).is(StarkBlocks.STATION)
+				&& level.getEntitiesOfClass(LivingEntity.class, body, LivingEntity::isAlive).isEmpty();
+	}
+
 	/** The Hulkbuster this player left standing somewhere around, or null. */
 	public static SuitSentry hulkbusterOf(ServerPlayer player) {
 		return player.level().getEntities(Phase2Entities.SUIT_SENTRY, s -> !s.isRemoved() && s.isHulkbuster() && s.belongsTo(player)).stream().findFirst().orElse(null);
 	}
 
+	/** The one that stands there, or null. */
+	public SuitDefinition suit() {
+		for (SuitPiece piece : SuitPiece.values()) if (getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem item) return item.suit();
+		return null;
+	}
+
+	/** What there is of it. */
+	public Set<SuitPart> parts() {
+		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
+		for (SuitPiece piece : SuitPiece.values()) parts.addAll(SuitParts.of(getItemBySlot(ArmorGantryBlockEntity.slotOf(piece))));
+		return parts;
+	}
+
 	/** Its pieces, to be stored; it is gone. */
 	public List<ItemStack> takeApart() {
+		discard();
+		return strip();
+	}
+
+	/** Its pieces. Nothing is left in it: whoever takes them makes it disappear. */
+	public List<ItemStack> strip() {
 		List<ItemStack> pieces = new ArrayList<>();
 		for (SuitPiece piece : SuitPiece.values()) {
 			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
 			if (!getItemBySlot(slot).isEmpty()) pieces.add(getItemBySlot(slot).copy());
 			setItemSlot(slot, ItemStack.EMPTY);
 		}
-		discard();
 		return pieces;
 	}
 
@@ -163,7 +286,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 
 	private void begin(Phase phase, Player rider) {
 		facing = getYRot();
-		if (phase.isEntering()) {
+		if (phase.isEntering() && dock == null) {
 			Vec3 to = rider.position().subtract(position());
 			if (to.horizontalDistanceSqr() > 0.01) facing = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
 		}
@@ -178,10 +301,22 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!isBusy()) return;
+		if (!isBusy()) {
+			if (dock != null && level() instanceof ServerLevel level) park(level);
+			return;
+		}
 		clock++;
 		if (level() instanceof ServerLevel level) sequence(level);
 		yBodyRot = yHeadRot = getYRot();
+	}
+
+	/** Back into its station, or on guard if that is not there any more. Within this tick the pieces are in one or the other. */
+	private void park(ServerLevel level) {
+		SuitStationBlockEntity station = level.getBlockEntity(dock) instanceof SuitStationBlockEntity there ? there : null;
+		List<ItemStack> pieces = new ArrayList<>();
+		for (SuitPiece piece : SuitPiece.values()) pieces.add(getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).copy());
+		if (isRemoved() || station == null || !station.accept(owner, pieces)) dock = null;
+		else takeApart();
 	}
 
 	private void sequence(ServerLevel level) {
@@ -222,6 +357,7 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		}
 		if (over) Hulkbuster.update(player);
 		if (player.distanceToSqr(this) > 0.01) player.teleportTo(getX(), getY(), getZ());
+		if (dock != null && level.getBlockEntity(dock) instanceof SuitStationBlockEntity station) station.keep(player);
 		level.playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.6f, 1.6f);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.35, 0.7, 0.35, 0.03);
 		discard();
@@ -259,6 +395,15 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		return player.getUUID().equals(owner);
 	}
 
+	public UUID owner() {
+		return owner;
+	}
+
+	/** The station it stands in, or null. */
+	public BlockPos dock() {
+		return dock;
+	}
+
 	/** A Mark 42, steered from afar by {@code remote_suit}. */
 	public boolean isRemote() {
 		return isSuit(Phase2Suits.MARK_42);
@@ -282,14 +427,17 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 		level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5f, 1.9f);
 	}
 
-	/** Comes apart: every piece flies back onto its owner. */
+	/** Comes apart: every part flies back onto its owner. */
 	public void flyBack(ServerLevel level, Player player) {
-		int delay = 0;
-		for (SuitPiece piece : SuitPiece.values()) {
-			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(piece);
-			if (getItemBySlot(slot).isEmpty()) continue;
-			FlyingSuitPiece.launch(level, player, getItemBySlot(slot), position().add(0, 0.4 + piece.ordinal() * 0.4, 0), new Vec3(0, 0.3, 0), delay += 6, true);
-			setItemSlot(slot, ItemStack.EMPTY);
+		int wait = 0;
+		for (SuitPart part : SuitPart.values()) {
+			EquipmentSlot slot = ArmorGantryBlockEntity.slotOf(part.piece());
+			ItemStack left = getItemBySlot(slot).copy();
+			if (!SuitParts.of(left).contains(part)) continue;
+			ItemStack taken = SuitParts.take(left, part);
+			setItemSlot(slot, left);
+			if (FlyingSuitPiece.launch(level, player, taken, part.place(position(), yBodyRot, TALL, 1), part.turned(this), SuitFlight.push(part, yBodyRot), wait, true, null) == null) spawnAtLocation(level, taken);
+			wait += 3;
 		}
 		discard();
 	}
@@ -361,12 +509,14 @@ public class SuitSentry extends PathfinderMob implements RangedAttackMob {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.storeNullable("owner", UUIDUtil.CODEC, owner);
+		output.storeNullable("dock", BlockPos.CODEC, dock);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+		dock = input.read("dock", BlockPos.CODEC).orElse(null);
 		if (isHulkbuster()) entityData.set(PHASE, Phase.OPEN.ordinal());
 	}
 }
