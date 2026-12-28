@@ -132,8 +132,26 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - **Des niveaux en plus si l'arbre le demande** (décidé par l'auteur le 28 décembre 2026) : le niveau maximal peut monter, voie par voie, seulement là où c'est nécessaire. Dans le code, `HeroProgress.MAX_LEVEL` devient un maximum par voie, 30 par défaut (cinq usages, tous dans `HeroProgress`). La courbe ne change pas, et ne s'adoucit pas : plus le niveau est haut, plus il est normal que ce soit long (auteur). 17 400 points d'expérience au niveau 30, 23 800 au 35, 31 200 au 40. `Mastery` et la forme astrale restent bornées au niveau 20. Règle gardée : au maximum, un tronc et une branche se finissent, jamais les deux branches ; le test et la scène `branches` vérifient alors le maximum de chaque voie.
 - **Sauvegardes** : ne pas changer les identifiants des compétences déjà achetées ; rendre les points de celles qui disparaissent.
 
+### Proposition du 28 décembre 2026 (à valider par l'auteur, rien n'est codé)
+- **Le tronc ne change pas** : 18 points, mêmes identifiants, rien à rembourser. Les ordres à JARVIS y sont gratuits, pour **une armure à la fois**.
+- **Maximum de la voie Iron Man : niveau 35** (23 800 points d'expérience), les autres voies restent à 30. Tronc 18 + branche 17 = 35.
+- Chaque branche gagne une cinquième compétence, au niveau 30, pour 5 points.
+
+| Niveau, coût | Artilleur | Protocole Légion |
+|---|---|---|
+| 8, 2 pts | **Artilleur** : +20 % de dégâts au-dessus de 60 % de chaleur ; elle redescend alors moins vite | **Protocole Légion** : deux armures sous vos ordres à la fois ; en garde, elles vous escortent et tirent plus fort (7 au lieu de 5) ; vos propres dégâts −10 % |
+| 12, 3 pts | **Barrage** : maintenir verrouille jusqu'à six cibles, relâcher tire douze micro-missiles | **Renforts** : une touche, les deux armures les plus chargées quittent leur station, combattent 30 s, puis rentrent se ranger |
+| 14 à 16, 3 × 1 pt | **Refroidissement rapide** : +8 % par rang | **Blindage de garde** : par rang, 15 % de dégâts en moins et 10 % de batterie économisée |
+| 20, 4 pts | **Unibeam perforant** : traverse les murs sans les casser | **Escadrille** : quatre armures au lieu de deux, pour les ordres comme pour Renforts |
+| 30, 5 pts | **Feu à volonté** : 6 s, toutes les armes tirent ensemble sans chauffer, puis surchauffe complète. Recharge 2 min | **Iron Legion** : toutes les armures chargées des stations arrivent, huit au plus, 45 s ; chacune prend une cible ou couvre un allié menacé. Recharge 5 min |
+
+- Ce sont les **vraies** armures, avec leur batterie : une armure vide ne part pas, une armure détruite l'est vraiment. Aucune copie.
+- Hulkbuster, armure portée et armure postée exprès ne sont jamais appelées.
+- Règles du document de départ gardées : aucun bloc abîmé, alliés épargnés, moitié moins de dégâts contre un joueur.
+- Valeurs à régler en jeu.
+
 ## Plus tard : un réacteur dans l'armure (demandé par l'auteur le 28 décembre 2026, « à terme »)
-Pas dans les tâches ci-dessus. Pistes à valider avec l'auteur avant de coder :
+Pas dans la 1.10.2 : **version suivante** (décidé par l'auteur le 28 décembre 2026). Pistes à valider avec l'auteur avant de coder :
 - Le **plastron** (côté torse, comme la batterie) reçoit un réacteur Arc, que l'on pose et reprend ; il le garde partout, visible sur la poitrine à la couleur du réacteur. Sans lui, tout marche comme aujourd'hui.
 - Il **recharge la batterie en permanence**, même loin d'une station. Ordre de grandeur, à comparer aux dépenses (garde 1, combat 10, vol 20 FE/tic) : palladium 2, perfectionné 5, nouvel élément 12, nanotech 25. Le premier tient la garde, le troisième le combat, le dernier le vol. Le palladium en consomme, comme dans le générateur.
 - **Le meilleur des deux compte** (décidé par l'auteur le 28 décembre 2026, à la place d'un remplacement total) : armure portée, on prend le meilleur réacteur entre celui du joueur et celui de l'armure, pour la batterie, les armes et le vol. Ils ne s'ajoutent jamais. Un réacteur est meilleur en tout que ceux d'avant (énergie, puissance, chaleur) ; les cellules ajoutées à celui du joueur (`ArcReactor.worth`) comptent dans la comparaison.
