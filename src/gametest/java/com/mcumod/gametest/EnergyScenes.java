@@ -81,6 +81,8 @@ final class EnergyScenes extends HeroScenes {
 		check("nothing without palladium", rate(target) == 0);
 		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 5), false);
 		check("one ingot in", test(p -> p.getMainHandItem().getCount() == 4));
+		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 4), true);
+		check("crouching with palladium: all of it goes in, in one go", test(p -> p.getMainHandItem().isEmpty()));
 		ctx.waitTicks(10);
 		double rate = rate(target);
 		check("the machine receives " + rate + " FE/t", rate == 40 && state(generator).getValue(ArcGeneratorBlock.LIT));
@@ -137,8 +139,6 @@ final class EnergyScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		check("crouching with nothing in the hand: the reactor is back", state(generator).getValue(ArcGeneratorBlock.REACTOR) == 0 && rate(target) == 0
 				&& test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH))));
-		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 3), true);
-		check("crouching with palladium: all of it goes in, in one go", test(p -> p.getMainHandItem().isEmpty()));
 		use(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH), false);
 		BlockPos wet = generator.east(3).south();
 		set(wet, "water");
