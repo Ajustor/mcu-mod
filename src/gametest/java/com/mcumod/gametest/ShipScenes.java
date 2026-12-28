@@ -797,6 +797,7 @@ final class ShipScenes extends HeroScenes {
 		server(p -> {
 			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.FACE, masked(6000));
 			p.level().setBlockAndUpdate(spot, com.mcumod.phases.phase3.space.SpaceBlocks.COMPRESSOR.defaultBlockState());
+			TestPower.fill(p.level(), spot);
 			p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(spot));
 			p.getInventory().setItem(0, com.mcumod.phases.phase3.space.Oxygen.bottle(0));
 			p.getInventory().setItem(1, new ItemStack(net.minecraft.world.item.Items.PACKED_ICE, 2));
@@ -815,7 +816,10 @@ final class ShipScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		check("with ice it runs (" + running(spot) + ")", running(spot).equals("1 true"));
 		shot("e1_running");
-		ctx.waitTicks(610);
+		for (int i = 0; i < 5; i++) { // a bottle takes three times what it holds
+			server(p -> TestPower.fill(p.level(), spot));
+			ctx.waitTicks(122);
+		}
 		check("and stops once full (" + running(spot) + ")", running(spot).equals("1 false"));
 		hold(5);
 		ctx.waitTicks(4);

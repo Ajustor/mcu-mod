@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "D": "minecraft:diamond",
+    "E": "mcu:new_element",
     "G": "mcu:gold_titanium_ingot",
     "R": "mcu:arc_reactor_mark2",
     "V": "mcu:vibranium_ingot"
   },
   "pattern": [
-    "DVD",
+    " E ",
     "GRG",
-    "DVD"
+    " V "
   ],
   "result": {
     "id": "mcu:arc_reactor_new_element"

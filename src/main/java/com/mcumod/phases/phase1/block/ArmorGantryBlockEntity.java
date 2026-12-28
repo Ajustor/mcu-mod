@@ -8,12 +8,16 @@ import com.mcumod.core.suit.GantrySequence;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.StarkPower;
+import com.mcumod.phases.stark.power.MachineBuffer;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -44,13 +48,15 @@ import net.minecraft.world.phys.Vec3;
  * Operator hurt, gone, disconnected or too far → sequence aborted, every piece is either on the rack or on the
  * player. Block broken → rack contents dropped. Never copied, never deleted.
  */
-public class ArmorGantryBlockEntity extends BlockEntity {
+public class ArmorGantryBlockEntity extends BlockEntity implements MachineBuffer.Owner {
 
 	/** Max distance (blocks) from the platform centre before the sequence aborts. */
 	private static final double MAX_OPERATOR_DISTANCE = 1.2;
 
 	private final NonNullList<ItemStack> rack = NonNullList.withSize(SuitPiece.values().length, ItemStack.EMPTY);
 	private final GantrySequence sequence = new GantrySequence();
+	/** Only putting a suit on uses it: nobody is ever kept in one for want of current. */
+	private final MachineBuffer power = new MachineBuffer(StarkPower.GANTRY_CAPACITY, this::setChanged);
 	private UUID operator;
 	/** Client: the sequence being shown, which outlives the real one until the arms are folded. */
 	private GantrySequence.Phase shown = GantrySequence.Phase.IDLE;
@@ -61,6 +67,11 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 	}
 
 	// ---------------------------------------------------------------- queries (both sides)
+
+	@Override
+	public MachineBuffer power() {
+		return power;
+	}
 
 	public GantrySequence sequence() {
 		return sequence;
@@ -114,9 +125,13 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 
 		// Partial states (e.g. after an interrupted sequence) are resumable in both directions: transfer() skips
 		// pieces that are already where they should be. Assembly wins when both are possible (finish the suit).
+		// Without the current to finish it, whatever is worn already comes off instead.
+		boolean dress = !rackIsEmpty() && targetSlotsFree(player), undress = wornMarkPieces(player) > 0 && rackSlotsFreeFor(player);
+		long lacks = dress ? StarkPower.gantryLacks((int) rack.stream().filter(piece -> !piece.isEmpty()).count(), power.amount) : 0;
+		if (lacks > 0) player.sendOverlayMessage(lacking(lacks, undress));
 		GantrySequence.Phase phase;
-		if (!rackIsEmpty() && targetSlotsFree(player)) phase = GantrySequence.Phase.ASSEMBLING;
-		else if (wornMarkPieces(player) > 0 && rackSlotsFreeFor(player)) phase = GantrySequence.Phase.DISASSEMBLING;
+		if (dress && lacks == 0) phase = GantrySequence.Phase.ASSEMBLING;
+		else if (undress) phase = GantrySequence.Phase.DISASSEMBLING;
 		else return false;
 
 		operator = player.getUUID();
@@ -124,6 +139,10 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.6f);
 		changed();
 		return true;
+	}
+
+	private static Component lacking(long much, boolean undress) {
+		return Component.translatable(undress ? "message.mcu.gantry_undresses" : "message.mcu.gantry_lacks", much).withStyle(ChatFormatting.RED);
 	}
 
 	/** Wears something the reactor powers. */
@@ -204,6 +223,11 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		if (sequence.phase() == GantrySequence.Phase.ASSEMBLING) {
 			ItemStack piece0 = rack.get(i);
 			if (piece0.isEmpty() || !player.getItemBySlot(slot).isEmpty()) return;
+			if (!power.use(StarkPower.GANTRY_PIECE)) { // it had enough when it started: somebody meddled with it
+				player.sendOverlayMessage(lacking(StarkPower.gantryLacks(1, power.amount), false));
+				abort();
+				return;
+			}
 			// Seal first, then move: the suit rule never sees an unsealed Mark piece.
 			player.setAttached(McuAttachments.SUIT_LOCK, lock.seal(i));
 			rack.set(i, ItemStack.EMPTY);
@@ -295,6 +319,7 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		GantrySequence.Phase phase = GantrySequence.Phase.valueOf(input.getStringOr("phase", "IDLE"));
 		sequence.restore(phase, input.getIntOr("ticks", 0));
 		operator = input.read("operator", UUIDUtil.CODEC).orElse(null);
+		power.read(input);
 	}
 
 	@Override
@@ -304,6 +329,7 @@ public class ArmorGantryBlockEntity extends BlockEntity {
 		output.putString("phase", sequence.phase().name());
 		output.putInt("ticks", sequence.ticks());
 		output.storeNullable("operator", UUIDUtil.CODEC, operator);
+		power.write(output);
 	}
 
 	@Override

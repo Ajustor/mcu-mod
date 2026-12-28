@@ -1,5 +1,5 @@
 {
-  "parent": "mcu:arc_reactor_mark2",
+  "parent": "mcu:new_element",
   "criteria": {
     "done": {
       "conditions": {

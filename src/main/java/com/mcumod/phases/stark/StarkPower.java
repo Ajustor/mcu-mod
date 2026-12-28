@@ -47,9 +47,19 @@ public final class StarkPower {
 	/** For each piece put on. */
 	public static final long GANTRY_PIECE = 2000;
 
+	/** What a gantry still lacks to put those pieces on, 0 if it has enough. */
+	public static long gantryLacks(int pieces, long stored) {
+		return Math.max(0, pieces * GANTRY_PIECE - stored);
+	}
+
 	public static final long COMPRESSOR_CAPACITY = 4000;
 	/** Each tick, while it fills a bottle. */
 	public static final long COMPRESSOR_RATE = 20;
+
+	/** Stopped, it waits for half a second of work, or it would start and stop all the time on a trickle. */
+	public static boolean compressorRuns(boolean running, long stored) {
+		return stored >= (running ? COMPRESSOR_RATE : COMPRESSOR_RATE * 10);
+	}
 
 	/** Each tick, at most. */
 	public static final long ACCELERATOR_RATE = 200;

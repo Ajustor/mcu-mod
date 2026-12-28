@@ -1,0 +1,32 @@
+{
+  "parent": "mcu:arc_reactor_mark2",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:new_element"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.new_element.description"
+    },
+    "icon": {
+      "id": "mcu:new_element"
+    },
+    "title": {
+      "translate": "advancements.mcu.new_element.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

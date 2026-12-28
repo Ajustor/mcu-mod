@@ -28,6 +28,7 @@ import com.mcumod.phases.dormammu.DormammuItems;
 import com.mcumod.phases.dormammu.entity.DormammuEntities;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.story.item.Illusion;
+import com.mcumod.phases.stark.StarkItems;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -72,7 +73,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 
 		AdvancementHolder reactor = task("arc_reactor", root, Phase1Items.ARC_REACTOR);
 		AdvancementHolder refined = task("arc_reactor_mark2", reactor, Phase1Items.ARC_REACTOR_MARK_2);
-		AdvancementHolder element = add("arc_reactor_new_element", refined, Phase1Items.ARC_REACTOR_NEW_ELEMENT, AdvancementType.GOAL, has(Phase1Items.ARC_REACTOR_NEW_ELEMENT));
+		AdvancementHolder element = add("arc_reactor_new_element", task("new_element", refined, StarkItems.NEW_ELEMENT), Phase1Items.ARC_REACTOR_NEW_ELEMENT, AdvancementType.GOAL, has(Phase1Items.ARC_REACTOR_NEW_ELEMENT));
 		add("arc_reactor_nanotech", element, Phase1Items.ARC_REACTOR_NANOTECH, AdvancementType.CHALLENGE, has(Phase1Items.ARC_REACTOR_NANOTECH));
 		task("mark1", reactor, Phase1Items.piece(Phase1Suits.MARK_I, SuitPiece.CHEST));
 		AdvancementHolder rig = task("prototype_rig", reactor, Phase1Items.piece(Phase1Suits.PROTOTYPE_RIG, SuitPiece.CHEST));

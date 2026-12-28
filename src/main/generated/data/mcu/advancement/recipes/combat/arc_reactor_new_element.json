@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_arc_reactor": {
+    "has_new_element": {
       "conditions": {
         "items": [
           {
-            "items": "mcu:arc_reactor_mark2"
+            "items": "mcu:new_element"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_arc_reactor"
+      "has_new_element"
     ]
   ],
   "rewards": {

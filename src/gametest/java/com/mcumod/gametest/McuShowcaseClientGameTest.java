@@ -286,6 +286,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new EnergyScenes(ctx, sp, ground).play();
 				return;
 			}
+			if ("accelerator".equals(System.getenv("MCU_SHOWCASE"))) {
+				new AcceleratorScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("ship".equals(System.getenv("MCU_SHOWCASE"))) {
 				new ShipScenes(ctx, sp, ground).play();
 				return;
@@ -575,6 +579,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				for (SuitPiece piece : SuitPiece.values()) {
 					be.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
 				}
+				TestPower.fill(server.overworld(), gantry);
 			}
 		});
 		settle(ctx, sp);
@@ -630,6 +635,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
 		settle(ctx, sp);
 		sp.getServer().runOnServer(server -> {
+			TestPower.fill(server.overworld(), gantry);
 			if (server.overworld().getBlockEntity(gantry) instanceof ArmorGantryBlockEntity be) be.tryStart(server.getPlayerList().getPlayers().getFirst());
 		});
 		for (int t = 0; t < ticks; t += 10) {

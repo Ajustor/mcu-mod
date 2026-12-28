@@ -19,6 +19,7 @@ import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.stark.StarkItems;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -91,10 +92,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('T', Phase1Items.TITANIUM_INGOT).define('P', Phase1Items.PALLADIUM_INGOT).define('R', Phase1Items.ARC_REACTOR)
 						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "arc_reactor_mark2");
 				save(shaped(RecipeCategory.COMBAT, Phase1Items.ARC_REACTOR_NEW_ELEMENT)
-						.pattern("DVD").pattern("GRG").pattern("DVD")
-						.define('D', Items.DIAMOND).define('V', Phase1Items.VIBRANIUM_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT)
+						.pattern(" E ").pattern("GRG").pattern(" V ")
+						.define('E', StarkItems.NEW_ELEMENT).define('V', Phase1Items.VIBRANIUM_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT)
 						.define('R', Phase1Items.ARC_REACTOR_MARK_2)
-						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR_MARK_2)), "arc_reactor_new_element");
+						.unlockedBy("has_new_element", has(StarkItems.NEW_ELEMENT)), "arc_reactor_new_element");
 				save(shaped(RecipeCategory.COMBAT, Phase1Items.ARC_REACTOR_NANOTECH)
 						.pattern("VNV").pattern("GRG").pattern("VNV")
 						.define('N', Items.NETHERITE_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('G', Phase1Items.GOLD_TITANIUM_INGOT)
@@ -117,6 +118,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.CABLE, 16)
 						.pattern("CCC").pattern("RRR").pattern("CCC").define('C', Items.COPPER_INGOT).define('R', Items.REDSTONE)
 						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "stark_cable");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.ACCELERATOR)
+						.pattern("CGC").pattern("RVR").pattern("IBI").define('C', Items.COPPER_BLOCK.weathering().unaffected()).define('G', Phase1Items.GOLD_TITANIUM_INGOT).define('R', Items.REDSTONE)
+						.define('V', Phase1Items.VIBRANIUM_INGOT).define('I', Items.IRON_INGOT).define('B', Items.IRON_BLOCK)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR_MARK_2)), "particle_accelerator");
 
 				// Prototype rig: leather straps, copper wiring, bare emitters
 				save(shaped(RecipeCategory.COMBAT, protoChest)

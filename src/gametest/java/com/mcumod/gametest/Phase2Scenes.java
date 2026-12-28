@@ -1775,6 +1775,7 @@ final class Phase2Scenes extends HeroScenes {
 		check(suit.id() + ": the station takes it", test(p -> {
 			if (!(p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station)) return false;
 			for (SuitPiece piece : SuitPiece.values()) station.hang(new ItemStack(Phase1Items.piece(suit, piece)));
+			TestPower.fill(p.level(), at);
 			return station.tryStart(p);
 		}));
 		waitFor(suit);
@@ -1790,6 +1791,7 @@ final class Phase2Scenes extends HeroScenes {
 		check("the station takes the suit off", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
 		for (int i = 0; i < 260 && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()); i++) ctx.waitTicks(1);
 		ctx.waitTicks(130); // the chest leaves first, the arms still have the rest to take apart
+		server(p -> TestPower.fill(p.level(), at));
 		check("and puts it back on", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
 		waitFor(Phase1Suits.MARK_VI);
 		ctx.waitTicks(40);

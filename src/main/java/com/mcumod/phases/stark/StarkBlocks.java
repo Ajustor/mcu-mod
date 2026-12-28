@@ -1,6 +1,7 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.item.ItemHints;
 import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
-/** What makes current and carries it. Ids are frozen. */
+/** What makes current, carries it and runs on it. Ids are frozen. */
 public final class StarkBlocks {
 
 	public static final Block GENERATOR = block("arc_generator", ArcGeneratorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
@@ -30,18 +31,29 @@ public final class StarkBlocks {
 	public static final BlockEntityType<ArcGeneratorBlockEntity> GENERATOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			McuMod.id("arc_generator"), FabricBlockEntityTypeBuilder.create(ArcGeneratorBlockEntity::new, GENERATOR).build());
 
+	public static final Block ACCELERATOR = block("particle_accelerator", ParticleAcceleratorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(ParticleAcceleratorBlock::light), "particle_accelerator");
+	public static final BlockEntityType<ParticleAcceleratorBlockEntity> ACCELERATOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("particle_accelerator"), FabricBlockEntityTypeBuilder.create(ParticleAcceleratorBlockEntity::new, ACCELERATOR).build());
+
 	private StarkBlocks() {
 	}
 
 	public static List<Block> all() {
-		return List.of(GENERATOR, CABLE);
+		return List.of(GENERATOR, CABLE, ACCELERATOR);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+		return block(name, factory, properties, null);
+	}
+
+	/** @param hint see {@link ItemHints}, null for none */
+	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties, String hint) {
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, McuMod.id(name));
 		Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
 		ResourceKey<Item> item = ResourceKey.create(Registries.ITEM, McuMod.id(name));
-		Registry.register(BuiltInRegistries.ITEM, item, new BlockItem(block, new Item.Properties().setId(item).useBlockDescriptionPrefix()));
+		Item.Properties ofItem = new Item.Properties().setId(item).useBlockDescriptionPrefix();
+		Registry.register(BuiltInRegistries.ITEM, item, new BlockItem(block, hint == null ? ofItem : ItemHints.hint(ofItem, hint)));
 		return block;
 	}
 

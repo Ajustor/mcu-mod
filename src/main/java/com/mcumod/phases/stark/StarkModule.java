@@ -1,6 +1,9 @@
 package com.mcumod.phases.stark;
 
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.stark.power.CableNetworks;
+import com.mcumod.phases.stark.power.MachineBuffer;
 
 /** The machines of Tony Stark and the current they run on, in FE like those of other mods. */
 public final class StarkModule {
@@ -12,5 +15,11 @@ public final class StarkModule {
 		StarkBlocks.bootstrap();
 		CableNetworks.register();
 		ArcGeneratorBlockEntity.register();
+
+		StarkItems.bootstrap();
+		ParticleAcceleratorBlock.register();
+		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
+		MachineBuffer.register(Phase1Blocks.ARMOR_GANTRY_ENTITY);
+		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);
 	}
 }

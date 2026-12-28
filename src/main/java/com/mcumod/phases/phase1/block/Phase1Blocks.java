@@ -34,7 +34,7 @@ public final class Phase1Blocks {
 					.noOcclusion()
 					.lightLevel(s -> 4)));
 
-	public static final BlockItem ARMOR_GANTRY_ITEM = registerBlockItem(ARMOR_GANTRY);
+	public static final BlockItem ARMOR_GANTRY_ITEM = registerBlockItem(ARMOR_GANTRY, com.mcumod.core.item.ItemHints.hint(new Item.Properties(), "armor_gantry"));
 
 	public static final BlockEntityType<ArmorGantryBlockEntity> ARMOR_GANTRY_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("armor_gantry"),

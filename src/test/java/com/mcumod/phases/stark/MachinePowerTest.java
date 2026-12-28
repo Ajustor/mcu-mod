@@ -1,0 +1,42 @@
+package com.mcumod.phases.stark;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class MachinePowerTest {
+
+	@Test
+	void aGantrySaysWhatItLacks() {
+		assertEquals(4 * StarkPower.GANTRY_PIECE, StarkPower.gantryLacks(4, 0));
+		assertEquals(1, StarkPower.gantryLacks(4, 4 * StarkPower.GANTRY_PIECE - 1));
+		assertEquals(0, StarkPower.gantryLacks(4, 4 * StarkPower.GANTRY_PIECE));
+		assertEquals(0, StarkPower.gantryLacks(2, StarkPower.GANTRY_CAPACITY));
+		assertEquals(0, StarkPower.gantryLacks(0, 0));
+	}
+
+	@Test
+	void aFullGantryDressesTwice() {
+		assertTrue(StarkPower.GANTRY_CAPACITY >= 2 * 4 * StarkPower.GANTRY_PIECE);
+	}
+
+	@Test
+	void aCompressorDoesNotFlickerOnATrickle() {
+		assertFalse(StarkPower.compressorRuns(false, StarkPower.COMPRESSOR_RATE));
+		assertTrue(StarkPower.compressorRuns(true, StarkPower.COMPRESSOR_RATE));
+		assertFalse(StarkPower.compressorRuns(true, StarkPower.COMPRESSOR_RATE - 1));
+		boolean running = false;
+		int changes = 0;
+		long stored = 0;
+		for (int i = 0; i < 400; i++) {
+			stored += StarkPower.COMPRESSOR_RATE / 2;
+			boolean now = StarkPower.compressorRuns(running, stored);
+			if (now) stored -= StarkPower.COMPRESSOR_RATE;
+			if (now != running) changes++;
+			running = now;
+		}
+		assertTrue(changes <= 400 / 10, changes + " changes");
+	}
+}

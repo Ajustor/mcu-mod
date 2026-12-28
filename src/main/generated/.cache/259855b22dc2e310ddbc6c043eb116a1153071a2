@@ -20,6 +20,7 @@ caeb2f6e0acc313fed039768aee7ea8414e6eb38 data/mcu/loot_table/blocks/dwarven_stee
 cace95a63432503a3b5e542f8ac89c5b79007326 data/mcu/loot_table/blocks/mystic_lectern.json
 ff61313b3888bf21e5bdba1a20585bc63b36ac25 data/mcu/loot_table/blocks/oxygen_compressor.json
 d1de3c67f9a40a9d269d4ba6448bc36b4dada1c1 data/mcu/loot_table/blocks/palladium_ore.json
+bc8ca42cf038944a8c35e03c4832a58f77d5bee7 data/mcu/loot_table/blocks/particle_accelerator.json
 f3f14c039bbb419b3a782c7724d708fb794ef2c9 data/mcu/loot_table/blocks/rainbow_bridge.json
 5a112ebc0eae991d526b6c6bc29903dd7cef4dec data/mcu/loot_table/blocks/regeneration_cradle.json
 90dca4d48404712030bb5d0619c86e1eb5fa586e data/mcu/loot_table/blocks/shuri_bench.json

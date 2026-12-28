@@ -5,6 +5,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.component.DataComponentType;
 import com.mojang.serialization.Codec;
 import com.mcumod.McuMod;
+import com.mcumod.core.item.ItemHints;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import java.util.ArrayList;
@@ -202,7 +203,10 @@ public final class Phase1Items {
 	}
 
 	private static Item reactor(ArcReactor reactor, Rarity rarity) {
-		return register(reactor.id, p -> new ArcReactorItem(p, reactor), new Item.Properties().stacksTo(1).rarity(rarity));
+		Item.Properties properties = new Item.Properties().stacksTo(1).rarity(rarity);
+		// The next one starts in a machine, not on a crafting table: nobody would guess.
+		if (reactor == ArcReactor.REFINED) ItemHints.hint(properties, "arc_reactor_mark2");
+		return register(reactor.id, p -> new ArcReactorItem(p, reactor), properties);
 	}
 
 	public static Item reactor(ArcReactor reactor) {
