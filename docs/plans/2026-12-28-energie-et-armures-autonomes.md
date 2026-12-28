@@ -77,15 +77,15 @@ Aujourd'hui une pièce arrive 55 % trop grande et rétrécit sur le corps (`Suit
 - **Comment** : la découpe de `SuitModelLoader.loadOpen` et `OpenSuitModel` sert déjà aux armures où l'on entre ; elle s'étend à toutes les armures Stark à plaques et à chaque morceau seul (gant et bras séparés). Une seule suite de temps, sans type Minecraft et testée, pour le vol et pour le corps : aucun saut quand l'un remplace l'autre.
 
 ### La valise de la Mark V, comme à Monaco (demandé par l'auteur le 28 décembre 2026)
-Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`FlyingSuitPiece`), comme pour le pod. La Mark V a désormais **sa propre animation** : aucune pièce ne vole, la valise **devient** l'armure. Environ trois secondes. Déroulé proposé, de mémoire du film sauf le départ au sol (confirmé par une source) ; à faire valider ou corriger par l'auteur :
-1. **Pose** : la valise tombe à plat devant les pieds ; un pied l'ouvre, elle commence à se déplier au sol.
-2. **Prise** : le joueur se penche et passe les mains dans les gants, qui se ferment sur elles.
-3. **Levée** : il se redresse en tirant ; la valise monte contre la poitrine et devient le plastron, le réacteur s'allume.
-4. **Bras** : il les écarte ; les plaques courent des poignets aux épaules.
-5. **Dos et jambes** : elles passent derrière le torse, puis descendent de la taille aux bottes.
-6. **Casque** : il monte du col et se referme par-dessus la tête, la visière en dernier ; les yeux s'allument.
+Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`FlyingSuitPiece`), comme pour le pod. La Mark V a désormais **sa propre animation** : aucune pièce ne vole, la valise **devient** l'armure. Environ trois secondes. Déroulé donné par l'auteur, d'après le film :
+1. **Le pied** : la valise est au sol, il l'enclenche du pied ; une partie s'accroche à ce pied.
+2. **Levée** : il soulève la valise et la **plaque sur son torse** ; elle devient le plastron, le réacteur s'allume.
+3. **Bras écartés**, puis tout se déplie en même temps depuis **deux départs** :
+   - **le pied** pour la partie basse : la botte, la jambe, puis le bassin et l'autre jambe jusqu'à sa botte (la façon de gagner l'autre jambe est notre choix) ;
+   - **le torse** pour la partie haute : épaules et dos, bras, gants.
+4. **Casque** en dernier : il se déplie depuis le col, la visière tombe, les yeux s'allument.
 - **Plaques** : à leur taille réelle, elles glissent et basculent les unes après les autres, avec des cliquetis qui s'accélèrent. Rangement : l'inverse, jusqu'à la valise en main.
-- **En jeu** : le joueur ne marche pas pendant la séquence, sa vue reste libre ; vue à la première personne (mains dans les gants, visière qui tombe) et vue par les autres joueurs. Les vraies pièces restent tenues par `SuitCarrier` jusqu'à leur mise en place : mort, déconnexion ou changement de dimension n'en perd ni n'en double aucune.
+- **En jeu** : le joueur ne marche pas pendant la séquence, sa vue reste libre ; vue à la première personne (valise levée contre soi, plaques qui gagnent les bras, visière qui tombe) et vue par les autres joueurs. Les vraies pièces restent tenues par `SuitCarrier` jusqu'à leur mise en place : mort, déconnexion ou changement de dimension n'en perd ni n'en double aucune.
 - Le pod de la Mark VII et du Hulkbuster gardent leur façon de faire.
 
 ## 6. Ordres
