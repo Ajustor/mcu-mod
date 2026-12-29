@@ -67,7 +67,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	void play() {
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		if (part.isEmpty() || part.equals("hulk")) {
 			experience();
 			screen();

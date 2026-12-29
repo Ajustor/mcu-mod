@@ -1,6 +1,8 @@
 # The scenes of the test game: tools/work/remote.sh plays them on GitHub, tools/work/series.sh here.
 # scene[:part]  seconds it may take there  checks it makes at least  how it ends  groups  mods it needs
 # How it ends: "finished", it prints that line last; "-", it has no such line; "enough", stopped once it made its checks (the world takes too long to be saved).
+# "alone" is no group: beyond twenty scenes several of them share one start of the game, and that one never does, for the reason given after it.
+# Neither do two players, scenes with other mods, and those stopped by "enough".
 # "all" is everything but the group "local": those stay on this computer, for the reason given after each.
 # story, heroes, mystic and space are groups first: "story:" is that scene alone.
 
@@ -96,7 +98,7 @@ branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
-skills:map                  300   28  finished  heroes   -
+skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
 controls:flight             420   22  finished  heroes   -
@@ -118,7 +120,7 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   25  finished  heroes   -
-start                       300   34  -         heroes   -
+start                       300   34  -         heroes,alone -  # what a game says that nobody has set up yet
 skills                      300    6  -         heroes   -
 assign                      300   15  finished  heroes   -
 storm                       300   12  -         heroes   -

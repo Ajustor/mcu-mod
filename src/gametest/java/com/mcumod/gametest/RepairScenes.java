@@ -58,7 +58,7 @@ final class RepairScenes extends HeroScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		int ground, failures;
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {

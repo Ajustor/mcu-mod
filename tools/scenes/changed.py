@@ -56,10 +56,9 @@ def classes(known):
     """Each class of scenes, and the scenes it plays: as the class that starts them all says."""
     source = (ROOT / TESTS / f'{START}.java').read_text(encoding='utf-8')
     source = source[source.index('void runTest('):source.index('private void suitsLineup(')]
-    marks = [(m.start(), re.findall(r'"(\w+)"', m.group())) for m in re.finditer(r'"\w+"\.equals\(System\.getenv\("MCU_SHOWCASE"\)\)|Set\.of\([^)]*\)\.contains\(System\.getenv\(\)\.getOrDefault\("MCU_SHOWCASE"', source)]
+    marks = [(m.start(), re.findall(r'"(\w+)"', m.group())) for m in re.finditer(r'"\w+"\.equals\(Played\.scene\(\)\)|Set\.of\([^)]*\)\.contains\(String\.valueOf\(Played\.scene\(\)', source)]
     plays = {}
     for (at, names), (end, _) in zip(marks, marks[1:] + [(len(source), None)]):
-        names = [n for n in names if n != 'MCU_SHOWCASE']
         for made in set(re.findall(r'\b(\w+(?:Scenes|Fights))\b', source[at:end])):
             plays.setdefault(made, set()).update(s['name'] for s in known.values() if not s['local'] and s['name'].split(':')[0] in names)
     # A class that only another one starts.

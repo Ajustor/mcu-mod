@@ -45,7 +45,7 @@ final class SynthScenes extends HeroScenes {
 		needs(SyntheticBody.VISION, "vision");
 		needs(SyntheticBody.ULTRON, "ultron");
 		disguise();
-		if (!"needs".equals(System.getenv("MCU_PART"))) {
+		if (!"needs".equals(Played.part())) {
 			birth();
 			ally();
 			upload();

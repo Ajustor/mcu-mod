@@ -54,7 +54,7 @@ final class EnergyScenes extends HeroScenes {
 		command("time set noon");
 		command("gamemode survival @a");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-		if ("looks".equals(System.getenv("MCU_PART"))) {
+		if ("looks".equals(Played.part())) {
 			looks();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;

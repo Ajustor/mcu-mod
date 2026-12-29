@@ -57,7 +57,7 @@ final class UltronFights extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "look" -> twice(ctx, UltronFights::new, UltronFights::portraits, null);
 			case "kinds" -> twice(ctx, UltronFights::new, UltronFights::kinds, null);
 			case "walk" -> twice(ctx, UltronFights::new, UltronFights::ways, null);

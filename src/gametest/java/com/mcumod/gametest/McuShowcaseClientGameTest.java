@@ -45,175 +45,179 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;
 		}
-		if ("start".equals(System.getenv("MCU_SHOWCASE"))) {
+		Played.all(ctx, () -> play(ctx));
+	}
+
+	private void play(ClientGameTestContext ctx) {
+		if ("start".equals(Played.scene())) {
 			StartScenes.play(ctx);
 			return;
 		}
 		// MCU_PART=<seed> plays a world again.
 		// Wrecks apart: the ruins leave hundreds of region files to write, and on a hard disk each new place waits for them.
-		boolean wrecks = "wrecks".equals(System.getenv("MCU_SHOWCASE"));
-		if (wrecks || "ruins".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(System.getenv("MCU_PART")))).create()) {
+		boolean wrecks = "wrecks".equals(Played.scene());
+		if (wrecks || "ruins".equals(Played.scene())) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(Played.part()))).create()) {
 				if (wrecks) ShipScenes.found(ctx, sp);
 				else HeroScenes.ruins(sp);
 			}
 			return;
 		}
-		if ("voyage".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(System.getenv("MCU_PART")))).create()) {
+		if ("voyage".equals(Played.scene())) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(Played.part()))).create()) {
 				new ShipScenes(ctx, sp, 150).space();
 			}
 			return;
 		}
-		if ("story".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("story".equals(Played.scene())) {
 			HydraFights.story(ctx);
 			return;
 		}
-		if ("invasion".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("invasion".equals(Played.scene())) {
 			InvasionScenes.play(ctx);
 			return;
 		}
-		if ("suitup".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("suitup".equals(Played.scene())) {
 			SuitUpScenes.play(ctx);
 			return;
 		}
-		if ("carriers".equals(System.getenv("MCU_SHOWCASE")) && java.util.Set.of("case", "save").contains(System.getenv().getOrDefault("MCU_PART", ""))) {
+		if ("carriers".equals(Played.scene()) && java.util.Set.of("case", "save").contains(Played.part(""))) {
 			CaseScenes.play(ctx);
 			return;
 		}
-		if ("station".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("station".equals(Played.scene())) {
 			StationScenes.play(ctx);
 			return;
 		}
-		if ("autonomous".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("autonomous".equals(Played.scene())) {
 			AutonomousScenes.play(ctx);
 			return;
 		}
-		if ("suitreactor".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("suitreactor".equals(Played.scene())) {
 			ReactorSuitScenes.play(ctx);
 			return;
 		}
-		if ("guard".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("guard".equals(Played.scene())) {
 			GuardScenes.play(ctx);
 			return;
 		}
-		if ("wakanda".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("wakanda".equals(Played.scene())) {
 			WakandaScenes.play(ctx);
 			return;
 		}
-		if ("basedome".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("basedome".equals(Played.scene())) {
 			DomeScenes.play(ctx);
 			return;
 		}
-		if ("circuits".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("circuits".equals(Played.scene())) {
 			CircuitScenes.play(ctx);
 			return;
 		}
-		if ("repair".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("repair".equals(Played.scene())) {
 			RepairScenes.play(ctx);
 			return;
 		}
-		if ("jarvisbase".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("jarvisbase".equals(Played.scene())) {
 			JarvisBaseScenes.play(ctx);
 			return;
 		}
-		if ("basevoice".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("basevoice".equals(Played.scene())) {
 			BaseVoiceScenes.play(ctx);
 			return;
 		}
-		if ("serverscreen".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("serverscreen".equals(Played.scene())) {
 			ServerScreenScenes.play(ctx);
 			return;
 		}
-		if ("playernames".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("playernames".equals(Played.scene())) {
 			PlayerNamesScenes.play(ctx);
 			return;
 		}
-		if ("basecreate".equals(System.getenv("MCU_SHOWCASE"))) { // along with Create, and without it
+		if ("basecreate".equals(Played.scene())) { // along with Create, and without it
 			BaseCreateScenes.play(ctx);
 			return;
 		}
-		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("controls".equals(Played.scene())) {
 			ControlScenes.play(ctx);
 			return;
 		}
-		if ("rebound".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("rebound".equals(Played.scene())) {
 			ReboundScenes.play(ctx);
 			return;
 		}
-		if ("nanites".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("nanites".equals(Played.scene())) {
 			NaniteScenes.play(ctx);
 			return;
 		}
-		if ("firstperson".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("firstperson".equals(Played.scene())) {
 			FirstPersonScenes.play(ctx);
 			return;
 		}
-		if ("hammerspin".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("hammerspin".equals(Played.scene())) {
 			HammerSpinScenes.play(ctx);
 			return;
 		}
-		if ("thorflight".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("thorflight".equals(Played.scene())) {
 			ThorFlightScenes.play(ctx);
 			return;
 		}
-		if ("unique".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("unique".equals(Played.scene())) {
 			UniqueStoneScenes.play(ctx);
 			return;
 		}
-		if ("dormammu".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("dormammu".equals(Played.scene())) {
 			DormammuFights.play(ctx);
 			return;
 		}
-		if ("ultron".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("ultron".equals(Played.scene())) {
 			UltronFights.play(ctx);
 			return;
 		}
-		if ("hela".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("hela".equals(Played.scene())) {
 			HelaFights.play(ctx);
 			return;
 		}
-		if ("outriders".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("outriders".equals(Played.scene())) {
 			OutriderScenes.play(ctx);
 			return;
 		}
-		if ("thanos".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("thanos".equals(Played.scene())) {
 			ThanosScenes.play(ctx);
 			return;
 		}
-		if ("mark85".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("mark85".equals(Played.scene())) {
 			Mark85Scenes.play(ctx);
 			return;
 		}
-		if ("loki".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("loki".equals(Played.scene())) {
 			LokiFights.loki(ctx);
 			return;
 		}
-		if ("hydra".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("hydra".equals(Played.scene())) {
 			HydraFights.hydra(ctx);
 			return;
 		}
-		if ("worldgen".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("worldgen".equals(Played.scene())) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				HeroScenes.worldgen(ctx, sp);
 			}
 			return;
 		}
-		if ("landscapes".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("landscapes".equals(Played.scene())) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				new LandscapeScenes(ctx, sp).play();
 			}
 			return;
 		}
-		if ("gear".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("gear".equals(Played.scene())) {
 			GearScenes.run(ctx);
 			return;
 		}
-		if ("hammer".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("hammer".equals(Played.scene())) {
 			HeroScenes.hammerCalls(ctx);
 			return;
 		}
-		if ("asgard".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("asgard".equals(Played.scene())) {
 			int ground;
 			int failures;
 			net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
@@ -225,7 +229,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				failures = scenes.failures;
 				save = sp.getWorldSave();
 			}
-			if ("views".equals(System.getenv("MCU_PART"))) return;
+			if ("views".equals(Played.part())) return;
 			try (TestSingleplayerContext sp = save.open()) {
 				AsgardScenes scenes = new AsgardScenes(ctx, sp, ground);
 				scenes.failures = failures;
@@ -233,15 +237,15 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
-		if ("branches".equals(System.getenv("MCU_SHOWCASE")) && "iron_left".equals(System.getenv("MCU_PART"))) {
+		if ("branches".equals(Played.scene()) && "iron_left".equals(Played.part())) {
 			BranchScenes.left(ctx);
 			return;
 		}
-		if ("branches".equals(System.getenv("MCU_SHOWCASE")) && System.getenv().getOrDefault("MCU_PART", "").contains("legion")) {
-			LegionScenes.play(ctx, System.getenv("MCU_PART"));
+		if ("branches".equals(Played.scene()) && Played.part("").contains("legion")) {
+			LegionScenes.play(ctx, Played.part());
 			return;
 		}
-		if ("mystic".equals(System.getenv("MCU_SHOWCASE"))) {
+		if ("mystic".equals(Played.scene())) {
 			int ground;
 			int failures;
 			net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
@@ -270,236 +274,236 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			sp.getServer().runCommand("weather clear");
 
 			// MCU_SHOWCASE=shield plays only that scene: quick loop while working on one model.
-			if ("shield".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("shield".equals(Played.scene())) {
 				shield(ctx, sp, ground);
 				return;
 			}
 
-			if ("heroes".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("heroes".equals(Played.scene())) {
 				new HeroScenes(ctx, sp, ground).run();
 				return;
 			}
 
-			if ("sounds".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("sounds".equals(Played.scene())) {
 				new SoundScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("portraits".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("portraits".equals(Played.scene())) {
 				new PortraitScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("skills".equals(System.getenv("MCU_SHOWCASE"))) {
-				if ("map".equals(System.getenv("MCU_PART"))) new SkillMapScenes(ctx, sp, ground).play();
+			if ("skills".equals(Played.scene())) {
+				if ("map".equals(Played.part())) new SkillMapScenes(ctx, sp, ground).play();
 				else new HeroScenes(ctx, sp, ground).skillScreen();
 				return;
 			}
-			if ("branches".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("branches".equals(Played.scene())) {
 				new BranchScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("assign".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("assign".equals(Played.scene())) {
 				new HeroScenes(ctx, sp, ground).assign();
 				return;
 			}
-			if ("spells".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("spells".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).spells();
 				return;
 			}
-			if ("distant".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("distant".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).distantView();
 				return;
 			}
-			if ("nether".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("nether".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).netherView();
 				return;
 			}
-			if ("places".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("places".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).places();
 				return;
 			}
-			if ("gantry".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("gantry".equals(Played.scene())) {
 				gantryArms(ctx, sp, ground);
 				return;
 			}
-			if ("flat".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("flat".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).flatPortals();
 				return;
 			}
-			if ("portal".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("portal".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).liveView();
 				return;
 			}
-			if ("spider".equals(System.getenv("MCU_SHOWCASE"))) {
-				switch (System.getenv().getOrDefault("MCU_PART", "")) {
+			if ("spider".equals(Played.scene())) {
+				switch (Played.part("")) {
 					case "gadgets" -> new NewSuitScenes(ctx, sp, ground).gadgets();
 					case "iron" -> new NewSuitScenes(ctx, sp, ground).iron();
 					default -> new Phase3Scenes(ctx, sp, ground).spider();
 				}
 				return;
-			}			if ("ant".equals(System.getenv("MCU_SHOWCASE"))) {
-				if ("wasp".equals(System.getenv("MCU_PART"))) new NewSuitScenes(ctx, sp, ground).wasp();
+			}			if ("ant".equals(Played.scene())) {
+				if ("wasp".equals(Played.part())) new NewSuitScenes(ctx, sp, ground).wasp();
 				else new Phase3Scenes(ctx, sp, ground).ant();
 				return;
-			}			if ("villagers".equals(System.getenv("MCU_SHOWCASE"))) {
+			}			if ("villagers".equals(Played.scene())) {
 				new Phase3Scenes(ctx, sp, ground).villagers();
 				return;
 			}
-			if ("mark45".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("mark45".equals(Played.scene())) {
 				new NewSuitScenes(ctx, sp, ground).mark45();
 				return;
 			}
-			if (java.util.Set.of("walkin", "marks").contains(System.getenv().getOrDefault("MCU_SHOWCASE", ""))) {
-				new WalkInScenes(ctx, sp, ground).run("marks".equals(System.getenv("MCU_SHOWCASE")));
+			if (java.util.Set.of("walkin", "marks").contains(String.valueOf(Played.scene()))) {
+				new WalkInScenes(ctx, sp, ground).run("marks".equals(Played.scene()));
 				return;
 			}
-			if ("jarvis".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("jarvis".equals(Played.scene())) {
 				new JarvisScenes(ctx, sp, ground).run();
 				return;
 			}
-			if ("voices".equals(System.getenv("MCU_SHOWCASE"))) { // also with Simple Voice Chat
+			if ("voices".equals(Played.scene())) { // also with Simple Voice Chat
 				new VoiceScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("nano".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("nano".equals(Played.scene())) {
 				new NanoScenes(ctx, sp, ground).run();
 				return;
 			}
-			if ("stones".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("stones".equals(Played.scene())) {
 				new StoneScenes(ctx, sp, ground).stones();
 				return;
 			}
-			if ("reactors".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("reactors".equals(Played.scene())) {
 				new ReactorScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("motor".equals(System.getenv("MCU_SHOWCASE"))) { // only along with Create
+			if ("motor".equals(Played.scene())) { // only along with Create
 				new MotorScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("energy".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("energy".equals(Played.scene())) {
 				new EnergyScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("accelerator".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("accelerator".equals(Played.scene())) {
 				new AcceleratorScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("ship".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("ship".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("planets".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("planets".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).planets();
 				return;
 			}
-			if ("titan".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("titan".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).titan();
 				return;
 			}
-			if ("vacuum".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("vacuum".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).vacuum();
 				return;
 			}
-			if ("space".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("space".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).space();
 				return;
 			}
-			if ("vormir".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("vormir".equals(Played.scene())) {
 				new VormirScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("gauntlet".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("gauntlet".equals(Played.scene())) {
 				new GauntletScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("helmet".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("helmet".equals(Played.scene())) {
 				new HelmetScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("astral".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("astral".equals(Played.scene())) {
 				new AstralScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("synth".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("synth".equals(Played.scene())) {
 				new SynthScenes(ctx, sp, ground).play();
 				return;
 			}
-			if ("conflicts".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("conflicts".equals(Played.scene())) {
 				new ConflictScenes(ctx, sp).play();
 				return;
 			}
-			if ("nidavellir".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("nidavellir".equals(Played.scene())) {
 				new AsgardScenes(ctx, sp, ground).nidavellir();
 				return;
 			}
-			if ("bifrost".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("bifrost".equals(Played.scene())) {
 				new AsgardScenes(ctx, sp, ground).bifrost();
 				return;
 			}
-			if ("storm".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("storm".equals(Played.scene())) {
 				new AsgardScenes(ctx, sp, ground).stormbreaker();
 				return;
 			}
-			if ("pack".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("pack".equals(Played.scene())) {
 				new Phase3Scenes(ctx, sp, ground).pack();
 				return;
 			}
-			if ("ravine".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("ravine".equals(Played.scene())) {
 				new Phase3Scenes(ctx, sp, ground).ravine();
 				return;
-			}			if ("ant".equals(System.getenv("MCU_SHOWCASE"))) {
+			}			if ("ant".equals(Played.scene())) {
 				new Phase3Scenes(ctx, sp, ground).ant();
 				return;
 			}
-			if ("panther".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("panther".equals(Played.scene())) {
 				new Phase3Scenes(ctx, sp, ground).panther();
 				return;
 			}
-			if ("gear2".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("gear2".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).gear();
 				return;
 			}
-			if ("parts".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("parts".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).parts();
 				return;
 			}
-			if ("lineup".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("lineup".equals(Played.scene())) {
 				suitsLineup(ctx, sp, ground);
 				suitTurnaround(ctx, sp, ground, Phase1Suits.MARK_I);
 				gantrySequence(ctx, sp, ground);
 				return;
 			}
 
-			if ("legion".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("legion".equals(Played.scene())) {
 				for (SuitDefinition suit : java.util.List.of(Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X)) {
 					suitTurnaround(ctx, sp, ground, suit);
 				}
 				return;
 			}
 
-			if ("arsenal".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("arsenal".equals(Played.scene())) {
 				new ArsenalScenes(ctx, sp, ground).play();
 				return;
 			}
 
-			if ("hulkbuster".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("hulkbuster".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).hulkbuster();
 				return;
 			}
 
-			if ("stations".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("stations".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).stations();
 				return;
 			}
 
-			if ("carriers".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("carriers".equals(Played.scene())) {
 				for (SuitDefinition suit : java.util.List.of(Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII)) {
 					suitTurnaround(ctx, sp, ground, suit);
 				}
 				new Phase2Scenes(ctx, sp, ground).carriers();
 				return;
 			}
-			if ("mark3".equals(System.getenv("MCU_SHOWCASE"))) {
+			if ("mark3".equals(Played.scene())) {
 				suitTurnaround(ctx, sp, ground, Phase1Suits.MARK_III);
 				return;
 			}

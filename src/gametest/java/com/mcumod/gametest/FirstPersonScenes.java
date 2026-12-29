@@ -87,7 +87,7 @@ final class FirstPersonScenes extends HeroScenes {
 
 	/** {@code MCU_PART}: hands, body, nano, others, settings, early, middle, late, or films with MCU_GIF=1. All but the films without it. */
 	static void play(ClientGameTestContext ctx) {
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			int ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));

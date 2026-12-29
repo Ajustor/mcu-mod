@@ -106,7 +106,7 @@ final class StationScenes extends HeroScenes {
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
 			StationScenes scenes = new StationScenes(ctx, sp, ground);
 			scenes.stage();
-			String part = System.getenv().getOrDefault("MCU_PART", "");
+			String part = Played.part("");
 			if (part.isEmpty() || part.equals("block")) scenes.block();
 			if (part.isEmpty() || part.equals("calls")) scenes.calls();
 			if (part.isEmpty() || part.equals("trouble")) scenes.trouble();

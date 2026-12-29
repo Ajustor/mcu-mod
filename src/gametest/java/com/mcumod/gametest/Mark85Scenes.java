@@ -52,7 +52,7 @@ final class Mark85Scenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		if ("look".equals(System.getenv("MCU_PART"))) twice(ctx, Mark85Scenes::new, Mark85Scenes::look, null);
+		if ("look".equals(Played.part())) twice(ctx, Mark85Scenes::new, Mark85Scenes::look, null);
 		else twice(ctx, Mark85Scenes::new, Mark85Scenes::all, Mark85Scenes::openedAgain);
 	}
 

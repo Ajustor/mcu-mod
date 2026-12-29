@@ -263,7 +263,7 @@ final class AsgardScenes extends HeroScenes {
 
 	/** The first world of the road: reached for the first time, looked at, fallen from, left without Stormbreaker. */
 	void asgard() {
-		if ("views".equals(System.getenv("MCU_PART"))) {
+		if ("views".equals(Played.part())) {
 			views();
 			return;
 		}
@@ -487,7 +487,7 @@ final class AsgardScenes extends HeroScenes {
 		there(3, 126.5, 116, -60, 0, "65g_eitri");
 		there(-45, 127, 110, 60, 0, "65h_deck");
 		there(0.5, 128, 60, 0, 0, "65i_from_the_star");
-		if ("views".equals(System.getenv("MCU_PART"))) return;
+		if ("views".equals(Played.part())) return;
 		command("gamemode survival @a");
 		command("effect give @a minecraft:instant_health 1 5 true");
 		command("execute in mcu:nidavellir run tp @a 0.5 124 118.5 180 20");

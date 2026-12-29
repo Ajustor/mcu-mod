@@ -85,11 +85,11 @@ class HydraFights extends HeroScenes {
 	}
 
 	static void story(ClientGameTestContext ctx) {
-		if ("world".equals(System.getenv("MCU_PART"))) {
+		if ("world".equals(Played.part())) {
 			world(ctx);
 			return;
 		}
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "rest" -> twice(ctx, HydraFights::rest, HydraFights::restAgain);
 			case "early" -> twice(ctx, HydraFights::early, null);
 			case "walk" -> twice(ctx, HydraFights::walks, null);
@@ -98,7 +98,7 @@ class HydraFights extends HeroScenes {
 	}
 
 	static void hydra(ClientGameTestContext ctx) {
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		if (part.equals("helmet")) {
 			twice(ctx, HydraFights::helmet, null);
 			return;
