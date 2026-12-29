@@ -141,6 +141,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ReboundScenes.play(ctx);
 			return;
 		}
+		if ("nanites".equals(System.getenv("MCU_SHOWCASE"))) {
+			NaniteScenes.play(ctx);
+			return;
+		}
 		if ("firstperson".equals(System.getenv("MCU_SHOWCASE"))) {
 			FirstPersonScenes.play(ctx);
 			return;

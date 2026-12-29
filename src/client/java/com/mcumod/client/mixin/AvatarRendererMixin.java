@@ -2,6 +2,7 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.NanoHoles;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.client.render.UltronBody;
 import com.mcumod.core.progression.HeroPowers;
@@ -95,11 +96,15 @@ public abstract class AvatarRendererMixin {
 		float pulled = BodyAnim.pullOf(state, HumanoidArm.RIGHT) + BodyAnim.pullOf(state, HumanoidArm.LEFT);
 		if (pulled > 0f) state.capeLean = Math.max(0f, state.capeLean - 2f * Math.max(0f, BodyAnim.leanOf(state)) * pulled); // half of it, and the body lies already
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);
+		state.setData(McuRenderData.NANO_COVER, entity instanceof Player player ? com.mcumod.client.anim.MatterView.covers(player, partialTick) : null);
+		state.setData(McuRenderData.NANO_STIRS, state.getData(McuRenderData.NANO_COVER) == null ? null : com.mcumod.client.anim.MatterView.stirs((Player) entity, partialTick));
+		state.setData(McuRenderData.REACTOR_TAPS, entity instanceof Player player ? BodyAnim.taps(player, partialTick) : -1f);
 		state.setData(McuRenderData.NANO_TOOL, entity instanceof Player player ? BodyAnim.tool(player, partialTick) : null);
 		state.setData(McuRenderData.LIMBS, entity instanceof Player player && !astral && !player.isSpectator() ? com.mcumod.client.anim.SuitLimbs.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO_BOOST, entity instanceof Player player ? BodyAnim.thrusters(player, partialTick) : 0f);
 		if (state.getData(McuRenderData.NANO_TOOL) != null) state.rightHandItemState.clear(); // the hand has become the weapon
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
+		if (entity instanceof Player player) NanoHoles.bare(player, state);
 		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
@@ -157,6 +162,12 @@ public abstract class AvatarRendererMixin {
 		if (player != null && mcu$hasHisArms(player)) return UltronBody.NO_SKIN;
 		if (player != null && SyntheticBody.is(player) && Disguise.of(player) == null) return SynthezoidRenderer.skin(SyntheticBody.of(player));
 		return player != null && mcu$isGreen(player) ? McuRenderData.HULK_SKIN : skin;
+	}
+
+	/** First person: nothing of the skin in front of what is seen in the holes of a gauntlet. */
+	@ModifyVariable(method = "renderHand", at = @At("HEAD"), argsOnly = true)
+	private boolean mcu$bareArm(boolean sleeve, PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, ModelPart arm, boolean same) {
+		return sleeve && (Minecraft.getInstance().player == null || !NanoHoles.onArm(Minecraft.getInstance().player, arm == ((AvatarRenderer<?>) (Object) this).getModel().rightArm));
 	}
 
 	/** Those of Ultron, unless something covers them. */

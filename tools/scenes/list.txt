@@ -47,6 +47,8 @@ suitup:checks               300   19  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
 nano:rest                   300   27  finished  iron     -
+nanites:rules               600    -  finished  iron     -
+nanites:look                600    -  finished  iron     -
 mark45                      300    8  finished  iron     -
 mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
@@ -219,6 +221,7 @@ duo:suitup                  480   28  -         duo      -
 duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
 duo:nano                    420   35  -         duo      -
+duo:nanites                 540    -  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
 duo:bifrost                 480   16  -         duo      -
@@ -289,6 +292,8 @@ guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films
+nanites:sheet                 -    -  -         local    -  # pictures to look at
+nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films

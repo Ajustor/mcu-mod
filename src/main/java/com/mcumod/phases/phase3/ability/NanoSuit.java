@@ -131,6 +131,7 @@ public final class NanoSuit {
 		registry.register(new Boost());
 		registry.register(new Switch());
 		registry.register(new Repair());
+		NanoMatter.register();
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer player) || !guards(player, source, amount));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : List.copyOf(FOLDING.keySet())) folding(player);
@@ -302,11 +303,12 @@ public final class NanoSuit {
 			cover(player, item.piece());
 		}
 		spend(player, parts * PART_NANITES);
+		if (ReactorTaps.call(player, parts)) return; // heard as they come out, after the taps
 		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.9f);
 	}
 
 	/** Negative: they come back. */
-	private static void spend(ServerPlayer player, float nanites) {
+	static void spend(ServerPlayer player, float nanites) {
 		player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).add(NANITES, -nanites));
 	}
 
