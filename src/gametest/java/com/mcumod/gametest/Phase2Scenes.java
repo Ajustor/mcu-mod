@@ -1350,6 +1350,9 @@ final class Phase2Scenes extends HeroScenes {
 		check("the cage holds it (" + z + " to " + foe().getZ() + ")", count(Phase2Entities.RESTRAINT) == 1 && Math.abs(foe().getZ() - z) < 1.1);
 		float before = foe().getHealth();
 		refill();
+		// It took a step or two before the cage came down: it is aimed at where it stands.
+		command("execute as @a at @s anchored eyes facing entity @e[tag=foe,limit=1] eyes run tp @s ~ ~ ~ ~ ~");
+		ctx.waitTicks(4);
 		tap(InputConstants.KEY_R, 6);
 		check("one shoots between the bars", foe().getHealth() < before);
 		ctx.waitTicks(60);
@@ -1684,9 +1687,10 @@ final class Phase2Scenes extends HeroScenes {
 		waitFor(Phase2Suits.HULKBUSTER);
 		String before = "worn " + wears(Phase2Suits.HULKBUSTER) + ", underneath " + under() + ", carriers " + count(Phase2Entities.SUIT_CARRIER);
 		command("kill @a");
-		ctx.waitTicks(20);
+		ctx.waitTicks(10); // twenty after a death the game takes the player away, and what they kept loaded with them: nothing on the ground is found any more
 		int over = dropped(Phase2Suits.HULKBUSTER), below = dropped(Phase2Suits.MARK_43);
 		check("dying drops both suits (" + over + " and " + below + "; before: " + before + "; on the ground: " + onGround() + ")", over == 4 && below == 4);
+		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(30);
 		check("human again after death", test(p -> p.getBbHeight() < 1.9f));
