@@ -67,6 +67,7 @@ final class Phase2Client {
 		SuitArmorRenderer.registerLining();
 		com.mcumod.client.anim.SuitStep.register();
 		com.mcumod.client.anim.CaseStep.register();
+		com.mcumod.client.anim.PodStep.register();
 		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
 
 		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) ->
@@ -74,7 +75,7 @@ final class Phase2Client {
 		HeroHud.gauge(new HeroHud.Gauge(StoneAbilities.OVERLOAD, 0xFFB45CFF, 0xFFB45CFF, 0f, (p, pool) ->
 				pool.ratio(StoneAbilities.OVERLOAD) > 0f));
 
-		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen()) ? 11 : 0);
+		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen() || carrier.isPod()) ? 11 : 0);
 
 		ClientPlayNetworking.registerGlobalReceiver(GhostsPayload.TYPE, (payload, context) -> Ghosts.set(payload.ids()));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> Ghosts.set(java.util.List.of()));

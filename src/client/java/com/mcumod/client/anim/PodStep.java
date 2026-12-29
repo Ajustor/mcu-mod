@@ -1,0 +1,243 @@
+package com.mcumod.client.anim;
+
+import com.mcumod.client.anim.PodPose.Base;
+import com.mcumod.client.anim.PodPose.Frame;
+import com.mcumod.client.fx.CastFxHandler;
+import com.mcumod.client.fx.SuitUpFx;
+import com.mcumod.client.fx.ThrusterFx;
+import com.mcumod.client.render.portal.ForeignWorlds;
+import com.mcumod.core.McuSounds;
+import com.mcumod.core.suit.PlateSequence;
+import com.mcumod.core.suit.PlateSequence.Plate;
+import com.mcumod.core.suit.PodHeading;
+import com.mcumod.core.suit.PodSequence;
+import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The pod of the Mark VII around whoever called it, on the clock of its {@link SuitCarrier}: how it follows them, when it goes on its own, how
+ * far they lie in the air, and what is heard. Nothing of theirs is taken over: they look around and move as they like.
+ */
+public final class PodStep {
+
+	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere. */
+	private static final int GRACE = 5;
+	/** Ticks it takes to lie flat, or to be on one's feet again; what a pod on its own keeps of its speed each tick. */
+	private static final float TIPS = 8f, KEEPS = 0.88f;
+
+	private static final List<PodStep> ALL = new ArrayList<>();
+
+	private final SuitCarrier carrier;
+	private UUID wearer;
+	/** When it was lost sight of, or less than 0. */
+	private long gone = -1;
+	/** Its clock on the last tick. */
+	private float was = -1f;
+	private float prone, before;
+	private PodHeading heading;
+	private Alone alone;
+
+	/** A pod that has let go of its owner: it goes on as they went, less and less. */
+	private static final class Alone {
+		private final float yaw, lean, scale;
+		private Vec3 at, before, speed;
+
+		Alone(Vec3 at, Vec3 speed, float yaw, float lean, float scale) {
+			this.at = before = at;
+			this.speed = speed;
+			this.yaw = yaw;
+			this.lean = lean;
+			this.scale = scale;
+		}
+
+		/** @param owner null when it is on its own from the start: they brake as their suit wakes up, and it is above them */
+		void tick(Player owner) {
+			before = at;
+			speed = speed.scale(KEEPS);
+			if (owner != null) speed = new Vec3(speed.x, Math.max(speed.y, Math.min(0, owner.getY() - owner.yo)), speed.z);
+			at = at.add(speed);
+		}
+
+		Base base(float partial) {
+			return new Base(before.lerp(at, partial), yaw, lean, scale);
+		}
+	}
+
+	private PodStep(SuitCarrier carrier) {
+		this.carrier = carrier;
+	}
+
+	public static void register() {
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof SuitCarrier carrier) ALL.add(new PodStep(carrier));
+		});
+		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+			if (ForeignWorlds.isActing()) return;
+			ALL.removeIf(step -> step.isOver(level.getGameTime()));
+			for (Player player : level.players()) if (of(player) instanceof PodStep step) step.tick(level, player);
+			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+	}
+
+	private boolean isOver(long time) {
+		if (carrier.isAlive() && !carrier.isRemoved()) return !carrier.isPod();
+		if (gone < 0) gone = time;
+		return Math.abs(time - gone) > GRACE;
+	}
+
+	/** The one that began last. */
+	private static PodStep of(Player player) {
+		PodStep last = null;
+		for (PodStep step : ALL) if (step.isOn(player) && (last == null || (last.gone < 0 == step.gone < 0 ? step.ticks(player, 0f) < last.ticks(player, 0f) : step.gone < 0))) last = step;
+		return last;
+	}
+
+	private boolean isOn(Player player) {
+		if (!carrier.isPod()) return false;
+		if (!carrier.isRemoved() && carrier.level() == player.level()) {
+			if (carrier.podWearerId() != player.getId()) return false;
+			wearer = player.getUUID();
+			gone = -1;
+		} else {
+			if (!player.getUUID().equals(wearer)) return false;
+			if (gone < 0) gone = player.level().getGameTime();
+			if (Math.abs(player.level().getGameTime() - gone) > GRACE) return false;
+		}
+		return player.isAlive() && !player.isSpectator() && ticks(player, 0f) * carrier.pace() < PodSequence.GONE;
+	}
+
+	private float ticks(Player player, float partial) {
+		return carrier.played(partial) + (gone < 0 || player == null ? 0f : Math.min(GRACE, player.level().getGameTime() - gone));
+	}
+
+	private float at(Player player, float partial) {
+		return PodSequence.at(ticks(player, partial) * carrier.pace(), carrier.isStoring());
+	}
+
+	/** The suit is shutting on that player, or coming off them. */
+	public static boolean isPlaying(Player player) {
+		PodStep step = of(player);
+		return step != null && (step.carrier.isStoring() || step.at(player, 0f) < PodSequence.LENGTH + 2f * GRACE * step.carrier.pace()); // what it has put on is said a moment later
+	}
+
+	/** Something of it may be in sight while they are not. */
+	public static boolean isAround(Entity entity) {
+		return !ALL.isEmpty() && entity instanceof Player player && of(player) != null;
+	}
+
+	/** Null when there is nothing of the kind around them. */
+	public static Frame frame(Player player, float partial) {
+		PodStep step = of(player);
+		return step == null ? null : step.frame(player, step.at(player, partial), partial);
+	}
+
+	/** Of a pod that takes away a suit nobody is in; null for the others. */
+	public static Frame alone(SuitCarrier carrier, float partial) {
+		if (!carrier.isAlone()) return null;
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.frame(null, step.at(null, partial), partial);
+		return null;
+	}
+
+	private Frame frame(Player player, float t, float partial) {
+		float turn = heading == null || player == null || carrier.isStoring() ? 0f : -heading.behind(Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot), partial) * Mth.DEG_TO_RAD;
+		return new Frame(t, carrier.isStoring(), carrier.pieces(), carrier.enchanted(), drawn(player, t), carrier.reactor(), Mth.smoothstep(Mth.lerp(partial, before, prone)), turn, alone == null ? null : alone.base(partial), player == null || !BodyAnim.flies(player));
+	}
+
+	/** Until it is worn: the game may say so a moment later. */
+	private Set<SuitPiece> drawn(Player player, float t) {
+		Set<SuitPiece> all = carrier.pieces();
+		if (carrier.isStoring() || t <= PodSequence.LENGTH) return all;
+		if (player == null || t > PodSequence.LENGTH + 2f * GRACE * carrier.pace()) return EnumSet.noneOf(SuitPiece.class);
+		all.removeIf(piece -> wears(player, piece));
+		return all;
+	}
+
+	private static boolean wears(Player player, SuitPiece piece) {
+		return player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem() instanceof MarkSuitPieceItem suit && suit.suit() == Phase1Suits.MARK_VII;
+	}
+
+	/** The breastplate to show on one's own arms: that of a suit being stored is off already for the game. */
+	public static ItemStack sleeves(Player player, ItemStack chest, float partial) {
+		Frame frame = frame(player, partial);
+		return frame != null && frame.storing() && frame.t() > PodSequence.LENGTH && frame.pieces().contains(SuitPiece.CHEST) ? new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, SuitPiece.CHEST)) : chest;
+	}
+
+	// ------------------------------------------------------------------------------------------------ every tick
+
+	private void tick(ClientLevel level, Player player) {
+		boolean storing = carrier.isStoring();
+		float t = at(player, 0f), goal = carrier.isFalling() ? 1f : 0f;
+		if (was < 0f) {
+			boolean late = ticks(player, 0f) > 3f;
+			was = late ? t : PodSequence.at(0f, storing);
+			if (late) prone = goal;
+			if (player != null) heading = new PodHeading(player.yBodyRot);
+		}
+		before = prone;
+		prone = Mth.approach(prone, goal, Math.max(1f, carrier.pace()) / TIPS);
+		if (heading != null) heading.tick(player.yBodyRot, t);
+		if (alone != null) alone.tick(player);
+		else if (storing ? t <= PodSequence.DOORS : t >= PodSequence.LEAVES) {
+			alone = player == null ? new Alone(carrier.position(), Vec3.ZERO, carrier.getYRot(), 0f, 1f)
+					: new Alone(player.position(), player.position().subtract(player.xo, player.yo, player.zo), player.yBodyRot, PodPose.lean(BodyAnim.lean(player, 1f), Mth.smoothstep(prone)), player.getScale());
+		}
+		Entity at = player == null ? carrier : player;
+		if (t > 0f && t < PodSequence.GONE && was != t) ThrusterFx.roar(carrier, 0.5f + 0.5f * PodSequence.jets(t), 0.8f);
+		hear(level, player, at, Math.min(was, t), Math.max(was, t));
+		was = t;
+	}
+
+	private static boolean passes(float moment, float from, float to) {
+		return from < moment && moment <= to;
+	}
+
+	/** The same moments both ways. */
+	private void hear(ClientLevel level, Player player, Entity at, float from, float to) {
+		if (from == to) return;
+		if (passes(PodSequence.DOORS, from, to)) CastFxHandler.sound(level, at, SoundEvents.PISTON_EXTEND, 0.7f, 1.4f);
+		if (passes(PodSequence.OUT, from, to)) CastFxHandler.sound(level, at, SoundEvents.ARMOR_EQUIP_CHAIN.value(), 1f, 1.1f);
+		if (passes(PodSequence.UNFOLD, from, to)) CastFxHandler.sound(level, at, SoundEvents.IRON_TRAPDOOR_OPEN, 0.7f, 1.5f);
+		if (passes(PodSequence.SHUTS, from, to)) CastFxHandler.sound(level, at, SoundEvents.PISTON_CONTRACT, 0.7f, 1.4f);
+		if (passes(PodSequence.BACK, from, to)) {
+			CastFxHandler.sound(level, at, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1f, 1.1f);
+			if (player != null && !carrier.isStoring()) SuitUpFx.clamp(level, player, SuitPart.TORSO.place(player));
+		}
+		if (player != null) for (Plate plate : Plate.values()) {
+			if (plate != Plate.VISOR && carrier.pieces().contains(plate.piece()) && passes(PodSequence.shuts(plate) + PlateSequence.CLICK, from, to)) SuitUpFx.click(level, player, part(plate.piece()).place(player));
+		}
+		if (!carrier.pieces().contains(SuitPiece.HELMET)) return;
+		if (passes(PodSequence.MASK, from, to)) CastFxHandler.sound(level, at, McuSounds.HELMET, 1f, 1f);
+		if (passes(PodSequence.LOCK, from, to)) CastFxHandler.sound(level, at, SoundEvents.IRON_DOOR_CLOSE, 0.5f, 1.7f);
+		if (passes(PodSequence.EYES, from, to) && player != null && !carrier.isStoring() && carrier.pieces().size() == SuitPiece.values().length) SuitUpFx.complete(level, player);
+	}
+
+	private static SuitPart part(SuitPiece piece) {
+		return switch (piece) {
+			case HELMET -> SuitPart.HELMET;
+			case CHEST -> SuitPart.TORSO;
+			case LEGS -> SuitPart.LEGS;
+			case BOOTS -> SuitPart.BOOTS;
+		};
+	}
+}

@@ -53,15 +53,15 @@ final class PodPlates {
 		return SuitModelLoader.loadShip(MODEL, group).bakeRoot();
 	}
 
-	/** @param limb where each limb of its owner is, in pixels */
-	void draw(float t, PodRig.Load load, Function<Limb, Matrix4f> limb, Out out) {
+	/** @param worn what of the suit is drawn too once it is shut: the game does not have it on them yet, or no more @param limb where each limb of its owner is, in pixels */
+	void draw(float t, PodRig.Load load, Set<SuitPiece> worn, Function<Limb, Matrix4f> limb, Out out) {
 		Set<SuitPiece> pieces = load.pieces();
-		if (t > PodSequence.DOORS && t <= PodSequence.LENGTH) {
+		if (t > PodSequence.DOORS) {
 			float[] open = PodSequence.open(t), belt = open.clone();
 			// What is around the hips shuts with the torso, which is over it.
 			belt[Plate.RIGHT_LEG.ordinal()] = open[Plate.RIGHT_DOOR.ordinal()];
 			belt[Plate.LEFT_LEG.ordinal()] = open[Plate.LEFT_DOOR.ordinal()];
-			for (SuitPiece piece : pieces) {
+			for (SuitPiece piece : t > PodSequence.LENGTH ? worn : pieces) {
 				OpenSuitModel model = suit.get(piece);
 				if (piece == SuitPiece.LEGS) {
 					suit(Skin.SUIT, piece, model, belt, load, EnumSet.of(Group.TORSO), t, limb, out);
@@ -74,14 +74,17 @@ final class PodPlates {
 			if (PodRig.isRailSeen(t, load)) draw(rail, PodRig.rail(t, limb, load), out);
 		}
 		if (PodRig.isOpen(t)) for (Holder holder : Holder.values()) {
-			PodRig.Arm arm = PodRig.arm(holder, t, limb, load);
-			draw(bone, arm.bone(), out);
-			draw(fore, arm.fore(), out);
-			draw(joint, arm.shoulder(), out);
-			draw(joint, arm.elbow(), out);
-			draw(claw, arm.claw(), out);
+			arm(PodRig.arm(holder, t, limb, load), out);
 		}
 		if (t < PodSequence.GONE) for (Shell shell : Shell.values()) draw(shells.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
+	}
+
+	void arm(PodRig.Arm arm, Out out) {
+		draw(bone, arm.bone(), out);
+		draw(fore, arm.fore(), out);
+		draw(joint, arm.shoulder(), out);
+		draw(joint, arm.elbow(), out);
+		draw(claw, arm.claw(), out);
 	}
 
 	private static void draw(ModelPart part, Matrix4f at, Out out) {

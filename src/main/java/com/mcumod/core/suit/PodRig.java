@@ -231,6 +231,18 @@ public final class PodRig {
 		return upper ? new Vector3f(0f, 4.43f, 3.37f) : new Vector3f(0.04f, 5.03f, 3.23f);
 	}
 
+	/**
+	 * The arm that brings a sleeve before the eyes of its owner: it has it by its outer side, wherever that is.
+	 *
+	 * @param s     -1 for the right one
+	 * @param from  where it comes from
+	 * @param back  how far it has let go, 0 to 1
+	 */
+	public static Arm reach(float s, Vector3f from, Matrix4f sleeve, float back) {
+		Vector3f grip = sleeve.transformPosition(new Vector3f(s * 4.2f, 7f, 0f)).lerp(from, 0.95f * back);
+		return bent(from, grip, new Vector3f(s, -0.5f, 0f), new Matrix4f(sleeve).rotateY(s * (float) Math.PI / 2f).getNormalizedRotation(new Quaternionf()));
+	}
+
 	private static Arm bent(Vector3f from, Vector3f to, Vector3f pole, Quaternionf held) {
 		Vector3f line = to.sub(from, new Vector3f());
 		float far = Math.max(line.length(), 0.01f), reach = Math.min(far, 2f * BONE - 0.02f);

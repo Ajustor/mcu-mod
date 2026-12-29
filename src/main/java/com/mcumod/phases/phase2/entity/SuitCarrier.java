@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.PodFall;
 import com.mcumod.core.suit.PodSequence;
@@ -12,6 +13,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.stark.SuitReactor;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -59,13 +61,14 @@ public class SuitCarrier extends Entity {
 	private static final EntityDataAccessor<Boolean> STORING = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Integer> WEARER = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> CLOCK = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
-	/** What there is of the suit (a bit each), what of it is enchanted (four more), then the arm that had the case, if any (two more). */
+	/** What there is of the suit (a bit each), what of it is enchanted (four more), then the arm that had the case, if any (two more), and its reactor, if any. */
 	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
 
 	/** Of the pod of the Mark VII: ticks of its sequence in one tick, the same all along; whether its owner is falling, face down. */
 	private static final EntityDataAccessor<Float> PACE = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Boolean> FALLING = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.BOOLEAN);
 
+	private static final int REACTOR = 10;
 	private static final int CASE = 0, POD = 1, VERONICA = 2;
 	private static final int OPENING = 8, BETWEEN_PIECES = 6, CLOSING = 24, LEAVING = 50;
 	private static final int MAX_FLIGHT = 120;
@@ -227,7 +230,10 @@ public class SuitCarrier extends Entity {
 
 	private static int look(List<ItemStack> suit) {
 		int look = 0;
-		for (ItemStack piece : suit) look |= (piece.hasFoil() ? 17 : 1) << pieceOf(piece).ordinal();
+		for (ItemStack piece : suit) {
+			look |= (piece.hasFoil() ? 17 : 1) << pieceOf(piece).ordinal();
+			if (SuitReactor.get(piece) instanceof ArcReactor reactor) look |= reactor.ordinal() + 1 << REACTOR;
+		}
 		return look;
 	}
 
@@ -379,11 +385,17 @@ public class SuitCarrier extends Entity {
 
 	/** The arm that had the case, or null: it comes from their back then, and goes there. */
 	public HumanoidArm arm() {
-		return switch (entityData.get(LOOK) >> 8) {
+		return switch (entityData.get(LOOK) >> 8 & 3) {
 			case 1 -> HumanoidArm.RIGHT;
 			case 2 -> HumanoidArm.LEFT;
 			default -> null;
 		};
+	}
+
+	/** That of the suit itself, or null. */
+	public ArcReactor reactor() {
+		int reactor = entityData.get(LOOK) >> REACTOR;
+		return reactor == 0 ? null : ArcReactor.at(reactor - 1);
 	}
 
 	/** Ticks since it began, for whoever looks. */

@@ -31,7 +31,7 @@ class PodPlatesTest {
 
 	private List<Face> faces(float t, Set<SuitPiece> pieces) {
 		List<Face> faces = new ArrayList<>();
-		plates.draw(t, PodPictures.load(pieces), limb -> PodPictures.limb(limb, t), (skin, piece, part, at) -> faces.addAll(PodPictures.faces(skin, part, at)));
+		plates.draw(t, PodPictures.load(pieces), Set.of(), limb -> PodPictures.limb(limb, t), (skin, piece, part, at) -> faces.addAll(PodPictures.faces(skin, part, at)));
 		return faces;
 	}
 

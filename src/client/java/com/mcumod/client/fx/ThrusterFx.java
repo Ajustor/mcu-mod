@@ -3,6 +3,7 @@ package com.mcumod.client.fx;
 import com.mcumod.core.McuSounds;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.FastFlight;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.core.suit.SuitStance.Mode;
@@ -97,6 +98,8 @@ public final class ThrusterFx {
 		}
 		TRAILS.remove(player);
 		Vec3 moved = player.position().subtract(player.xo, player.yo, player.zo);
+		// Whoever stops a fall with them would go through all of it with their own eyes.
+		if (moved.y < -0.4 && PodStep.isAround(player) && player == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
 		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
 			Vec3 v = up.scale(-0.22).add(moved.scale(0.4));
 			level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, v.x, v.y, v.z);

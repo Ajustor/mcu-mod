@@ -56,10 +56,8 @@ final class PodPictures {
 
 	private static List<Face> faces(PodPlates plates, float t) {
 		List<Face> faces = new ArrayList<>();
-		if (t > PodSequence.LENGTH) { // the armour is worn like any other by then
-			faces(plates, PodSequence.LENGTH).stream().filter(face -> face.skin() != PodPlates.Skin.POD).forEach(faces::add);
-		}
-		plates.draw(t, load(pieces()), limb -> limb(limb, t), (skin, piece, part, at) -> faces.addAll(faces(skin, part, at)));
+		// The armour is worn like any other by the end, which looks the same.
+		plates.draw(t, load(pieces()), pieces(), limb -> limb(limb, t), (skin, piece, part, at) -> faces.addAll(faces(skin, part, at)));
 		return faces;
 	}
 
