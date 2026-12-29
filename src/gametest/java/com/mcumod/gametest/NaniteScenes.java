@@ -537,6 +537,7 @@ final class NaniteScenes extends HeroScenes {
 				doing(Need.RIGHT_ARM, () -> shot("na_" + how + "_own_armed"));
 				doing(Need.FLIGHT, () -> shot("na_" + how + "_own_flight"));
 			}
+			whole(name() + " at rest", this::motionless);
 		}
 		// Over something: what is as thick as they are stays hidden, as it always was.
 		suit = Phase3Suits.MARK_50;
