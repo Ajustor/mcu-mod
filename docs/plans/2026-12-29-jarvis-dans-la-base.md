@@ -49,3 +49,19 @@ Règle de l'auteur : **tout ce qui doit logiquement avoir des circuits en a dans
 - Ordre : la 1.10.4 (commandes et vol de Thor) d'abord, puis ce plan.
 - **1.10.5** : sections 1 à 3, et la réparation. **1.10.6** : la chaîne de production, avec ses animations. Les branches de Black Panther, Spider-Man et Ant-Man viennent après.
 - Les personnes autorisées commandent la base et demandent son état ; elles n'appellent ni n'envoient les armures du propriétaire.
+
+## 7. Chantiers en parallèle (1.10.5)
+Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
+
+| Chantier | Dépend de |
+|---|---|
+| A. Circuits : objets, icônes, recettes | rien |
+| B. Le cœur : serveur, réseau, courant, droits, relais, capteurs ; les règles, sans écran ni voix | rien |
+| C. Voix filtrée en armure (Simple Voice Chat) | rien |
+| D. Réparation en station | rien |
+| E. Modèles et textures des quatre blocs, montrés à l'auteur | rien |
+| F. Parler dans la base : ordres, noms, routines, alertes | B |
+| G. Écran du serveur | B |
+| H. Create : tr/min, charge, lien de redstone | B |
+
+B fixe d'abord ses interfaces (ce qu'est un appareil, un nom, un ordre, un droit), pour que F, G et H partent sans attendre qu'il soit fini.
