@@ -30,7 +30,7 @@ def scenes():
         if name in known:
             sys.exit(f'{name} is twice in the list')
         known[name] = {'name': name, 'id': name.replace(':', '_'), 'groups': groups.split(','), 'local': 'local' in groups.split(','), 'mods': [] if extra == '-' else extra.split(','),
-                       'limit': 0 if limit == '-' else int(limit), 'checks': 0 if checks == '-' else int(checks), 'finished': end == 'finished',
+                       'limit': 0 if limit == '-' else int(limit), 'checks': 0 if checks == '-' else int(checks), 'finished': end == 'finished', 'enough': end == 'enough',
                        'why': line.partition('#')[2].strip()}
     return known
 
@@ -54,19 +54,23 @@ def plan(words):
     return [{'name': s['name'], 'id': s['id'], 'minutes': s['limit'] // 60 + (12 if s['name'].startswith('duo:') else 6)} for s in sorted(chosen.values(), key=lambda s: -s['limit'])]
 
 
+def made(log):
+    """Its checks. Silence says that it is muted at every start: a proof of nothing."""
+    return [(verdict, what) for verdict, what in re.findall(r'\[check\] (ok|FAIL) ?(.*)', log) if (verdict, what[:13]) != ('ok', 'muted, volume')]
+
+
 def judge(scene, log, code, seconds):
-    said = re.findall(r'\[check\] (ok|FAIL) ?(.*)', log)
-    # Silence says it at every start: a proof of nothing.
-    good = [what for verdict, what in said if verdict == 'ok' and not what.startswith('muted, volume')]
+    said = made(log)
+    good = [what for verdict, what in said if verdict == 'ok']
     bad = [what.strip() for verdict, what in said if verdict == 'FAIL']
     wrong = [f'FAIL {what}' for what in bad]
     if code == 124:
-        wrong.append(f'not over after {scene["limit"]} s; last seen: {(good + bad or ["no check"])[-1].strip() if said else "no check"}')
+        wrong.append(f'not over after {scene["limit"]} s; last seen: {said[-1][1].strip() if said else "no check"}')
     elif code == 125:
         wrong.append(f'no game after {START} s: ' + (re.findall(r'^Caused by: .*|^\S*Exception: .*', log, re.M) or ['see the log'])[0])
     elif code:
-        cause = re.findall(r'^.*?((?:Caused by: |java\.lang\.AssertionError|Exception in ).*)$', log, re.M)
-        wrong.append(f'the game or its start went wrong (exit code {code}): {(cause or ["see the log"])[0].strip()}')
+        cause = [c for c in re.findall(r'^.*?((?:Caused by: |java\.lang\.AssertionError).*)$', log, re.M) if 'flite' not in c]  # that is the narrator of the game
+        wrong.append(f'the game or its start went wrong (exit code {code}): {(cause or ["see the log"])[-1].strip()}')
     if not good:
         wrong.append('not a single check')
     elif len(good) + len(bad) < scene['checks']:
@@ -77,18 +81,25 @@ def judge(scene, log, code, seconds):
     return {'name': scene['name'], 'ok': len(good), 'failures': len(bad), 'seconds': seconds, 'finished': finished, 'wrong': [w[:300] for w in wrong]}
 
 
-def run(command, limit, env, log):
-    """Its exit code, 124 when it took too long, 125 when there is still no game after a while; nothing it started is left behind."""
+def run(command, limit, env, log, enough=0):
+    """Its exit code, 124 when it took too long, 125 when there is still no game after a while; nothing it started is left behind.
+    enough: over as soon as that many checks were made."""
     with open(log, 'w', encoding='utf-8') as out:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            for start in range(limit):
+            for past in range(limit):
                 try:
                     return process.wait(1)
                 except subprocess.TimeoutExpired:
-                    # Silence speaks as soon as the game is there. Without a window it would wait for ever, with a message nobody can close.
-                    if start == START and 'Loading Minecraft' in (said := log.read_text(encoding='utf-8', errors='replace')) and '[check]' not in said:
-                        return 125
+                    pass
+                if past % 10 or not enough and past != START:
+                    continue
+                said = log.read_text(encoding='utf-8', errors='replace')
+                # Silence speaks as soon as the game is there. Without a window it would wait for ever, with a message nobody can close.
+                if past == START and 'Loading Minecraft' in said and '[check]' not in said:
+                    return 125
+                if enough and len(made(said)) >= enough:
+                    return 0
             return 124
         finally:
             try:
@@ -115,14 +126,16 @@ def play(name, folder):
     shutil.rmtree(RUN, ignore_errors=True)
     log, start = folder / 'game.log', time.time()
     if showcase == 'duo':
-        code = run(screen + ['bash', 'tools/duo/run.sh', '0.075', part], scene['limit'] + 400, dict(env, DUO_LIMIT=str(scene['limit'])), log)
-        # What each of the three said, whole.
+        code = run(['bash', 'tools/duo/run.sh', '0.075', part], scene['limit'] + 400, dict(env, DUO_LIMIT=str(scene['limit']), DUO_SCREENS='1'), log)
+        # It also ends badly for a check that failed; what the two games said when they closed is what counts here.
+        closed = re.search(r'^exit codes: tony (\d+), steve (\d+)', log.read_text(encoding='utf-8', errors='replace'), re.M)
+        code = max(map(int, closed.groups())) if closed else code or 1
         said = ''.join((DUO / f'{who}.log').read_text(encoding='utf-8', errors='replace') for who in ('tony', 'steve') if (DUO / f'{who}.log').exists())
         for who in ('tony', 'steve', 'server'):
             if (DUO / f'{who}.log').exists():
                 shutil.copy(DUO / f'{who}.log', folder)
     else:
-        code = run(screen + ['bash', './gradlew', 'runClientGameTest', '--console=plain'], scene['limit'], env, log)
+        code = run(screen + ['bash', './gradlew', 'runClientGameTest', '--console=plain'], scene['limit'], env, log, scene['checks'] if scene['enough'] else 0)
         said = log.read_text(encoding='utf-8', errors='replace')
     verdict = judge(scene, said, code, round(time.time() - start))
     (folder / 'verdict.json').write_text(json.dumps(verdict), encoding='utf-8')

@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  GRADLE_OPTS: -Dorg.gradle.welcome=never
+  PACKAGES: xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxi6 libxrandr2 libxss1 libxkbcommon0
 
 jobs:
   build:
@@ -53,10 +53,14 @@ jobs:
         run: |
           bash ./gradlew gametestClasses configureClientLaunch downloadAssets --console=plain
           bash ./gradlew --stop
-      - name: Pack what was built
+      # Fetched once: twenty machines asking at the same time were made to wait for minutes.
+      - name: A screen that nobody sees, and a processor that draws
         run: |
-          tar czf built.tgz --exclude=.gradle/configuration-cache .gradle build
-          du -sh ~/.gradle/caches ~/.gradle/caches/* built.tgz
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends --download-only $PACKAGES > /dev/null
+          mkdir debs; cp /var/cache/apt/archives/*.deb debs
+      - name: Pack what was built
+        run: tar czf built.tgz --exclude=.gradle/configuration-cache .gradle build debs
       - uses: actions/upload-artifact@v7
         with:
           name: built
@@ -93,12 +97,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: built
-      - name: A screen that nobody sees, and a processor that draws
+      - name: Unpack
         run: |
           tar xzf built.tgz; chmod +x gradlew
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxi6 libxrandr2 libxss1 libxkbcommon0 > /dev/null
-          nproc; free -m
+          sudo dpkg -i debs/*.deb > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends $PACKAGES > /dev/null; }
       - name: Play
         env:
           SCENE: ${{ matrix.scene.name }}

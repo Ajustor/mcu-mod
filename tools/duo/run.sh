@@ -56,8 +56,10 @@ trap 'touch "$R/stop"; kill $RELAY 2>/dev/null' EXIT
 for _ in $(seq 90); do grep -q "Done (" "$R/server.log" && break; sleep 1; done
 grep -q "Done (" "$R/server.log" || { echo "the server did not start"; tail -20 "$R/server.log"; exit 1; }
 
-MCU_DUO_ADDRESS=127.0.0.1:25599 timeout ${DUO_LIMIT:-200} ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
-MCU_DUO_ADDRESS=127.0.0.1:25598 timeout ${DUO_LIMIT:-200} ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
+# DUO_SCREENS=1, where there is no screen (GitHub): one for each, since a window without the focus does not hear the mouse.
+screen() { if [ -n "$DUO_SCREENS" ]; then xvfb-run -n "$1" -s "-screen 0 1920x1080x24" "${@:2}"; else "${@:2}"; fi; }
+MCU_DUO_ADDRESS=127.0.0.1:25599 screen 101 timeout ${DUO_LIMIT:-200} ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
+MCU_DUO_ADDRESS=127.0.0.1:25598 screen 102 timeout ${DUO_LIMIT:-200} ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
 wait $TONY; T=$?
 wait $STEVE; U=$?
 touch "$R/stop"; wait $SERVER
