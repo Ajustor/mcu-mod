@@ -30,14 +30,18 @@ Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond
 ## 5. Circuits électroniques (1.10.5)
 Trois niveaux, chacun fabriqué à partir du précédent. Demandé par l'auteur : ils améliorent les recettes, et **les armures en ont besoin pour être assemblées**.
 
-| Circuit | Fabriqué avec | Sert à |
-|---|---|---|
-| Simple | cuivre, redstone, quartz | station d'enfilage, station de charge, compresseur, enceinte, relais, capteur, lunettes connectées ; prototype, Mark II à V |
-| Avancé | deux simples, or, comparateur | accélérateur, serveur JARVIS ; Mark VI à X, 39, 42, 43, Hulkbuster |
-| Stark | deux avancés, diamant, vibranium | Mark 45, 46, 47, 50 et 85, boîtiers de nanites |
+Règle de l'auteur : **tout ce qui doit logiquement avoir des circuits en a dans sa recette**, dans tout le mod.
 
+| Circuit | Fabriqué avec | Machines | Armures | Équipement |
+|---|---|---|---|---|
+| Simple | cuivre, redstone, quartz | générateur et moteur Arc, station d'enfilage, station de charge, compresseur, enceinte, relais, capteur, établi Stark | prototype, Mark II à V et valise, combinaison et masque spatiaux | émetteur de répulseur, lunettes connectées, bipeur de Fury, lance-toiles, dard de la Veuve, pistolet ICER, réacteur perfectionné |
+| Avancé | deux simples, or, comparateur | accélérateur, serveur JARVIS, berceau de régénération, établi de Shuri | Mark VI à X, 39, 42, 43, Hulkbuster, Spider-Man, Ant-Man, la Guêpe, Black Panther | bracelets de la Mark VII, balise Veronica, améliorations du réacteur, réacteur au nouvel élément |
+| Stark | deux avancés, diamant, vibranium | machine du portail, dôme personnel | Mark 45, 46, 47, 50 et 85, Iron Spider | boîtiers de nanites, lien neuronal, corps d'Ultron, réacteur nanotechnologique |
+
+- Pas de circuit dans ce qui est magique, forgé ou simple : armes et tenue d'Asgard, arts mystiques, bouclier, sérums, costume de Captain America, câbles, bouteilles d'oxygène.
+- Pas non plus dans la Mark I ni le premier réacteur, faits de ferraille dans une grotte.
+- À relire recette par recette au moment de coder : aucune boucle, rien d'impossible à fabriquer, l'histoire toujours faisable.
 - Un circuit par pièce d'armure. Il **remplace** un ingrédient (comparateur, quartz, diamant, redstone) plutôt que de s'ajouter, pour que les armures ne coûtent pas beaucoup plus.
-- La Mark I n'en demande pas : elle est faite de ferraille, dans une grotte. Générateur et câbles non plus : on commence par eux.
 - Rien ne change pour ce qui est déjà fabriqué. La chaîne de production (1.10.6) les prendra dans les coffres, et la réparation n'en demande pas.
 - Les trois icônes se distinguent d'un coup d'œil ; à montrer à l'auteur avant de les garder.
 
