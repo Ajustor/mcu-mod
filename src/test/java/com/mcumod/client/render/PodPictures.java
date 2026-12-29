@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.core.suit.CaseRig.Limb;
+import com.mcumod.core.suit.PodRig;
 import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,9 +9,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -39,9 +43,20 @@ final class PodPictures {
 		};
 	}
 
-	static List<Face> faces(PodPlates plates, float t) {
+	/** Of somebody whose body does not turn: up is up there, or behind them if they fall, which no picture shows. */
+	static PodRig.Load load(Set<SuitPiece> pieces) {
+		return new PodRig.Load(pieces, new Vector3f(0f, -1f, 0f), 0f);
+	}
+
+	/** What the pod has in it, all of the suit unless the environment names less: MCU_POD_PIECES=HELMET,LEGS. */
+	private static Set<SuitPiece> pieces() {
+		String some = System.getenv("MCU_POD_PIECES");
+		return some == null || some.isEmpty() ? EnumSet.allOf(SuitPiece.class) : Arrays.stream(some.split(",")).map(SuitPiece::valueOf).collect(Collectors.toCollection(() -> EnumSet.noneOf(SuitPiece.class)));
+	}
+
+	private static List<Face> faces(PodPlates plates, float t) {
 		List<Face> faces = new ArrayList<>();
-		plates.draw(t, EnumSet.allOf(SuitPiece.class), limb -> limb(limb, t), (skin, piece, part, at) -> faces.addAll(faces(skin, part, at)));
+		plates.draw(t, load(pieces()), limb -> limb(limb, t), (skin, piece, part, at) -> faces.addAll(faces(skin, part, at)));
 		return faces;
 	}
 

@@ -53,8 +53,9 @@ final class PodPlates {
 		return SuitModelLoader.loadShip(MODEL, group).bakeRoot();
 	}
 
-	/** @param pieces what there is of the suit @param limb where each limb of its owner is, in pixels */
-	void draw(float t, Set<SuitPiece> pieces, Function<Limb, Matrix4f> limb, Out out) {
+	/** @param limb where each limb of its owner is, in pixels */
+	void draw(float t, PodRig.Load load, Function<Limb, Matrix4f> limb, Out out) {
+		Set<SuitPiece> pieces = load.pieces();
 		if (PodRig.isSuitSeen(t)) {
 			float[] open = PodSequence.open(t), belt = open.clone();
 			// What is around the hips shuts with the torso, which is over it.
@@ -63,17 +64,17 @@ final class PodPlates {
 			for (SuitPiece piece : pieces) {
 				OpenSuitModel model = suit.get(piece);
 				if (piece == SuitPiece.LEGS) {
-					suit(Skin.SUIT, piece, model, belt, pieces, EnumSet.of(Group.TORSO), t, limb, out);
-					suit(Skin.SUIT, piece, model, open, pieces, EnumSet.complementOf(EnumSet.of(Group.TORSO)), t, limb, out);
+					suit(Skin.SUIT, piece, model, belt, load, EnumSet.of(Group.TORSO), t, limb, out);
+					suit(Skin.SUIT, piece, model, open, load, EnumSet.complementOf(EnumSet.of(Group.TORSO)), t, limb, out);
 				} else {
-					suit(Skin.SUIT, piece, model, open, pieces, EnumSet.allOf(Group.class), t, limb, out);
+					suit(Skin.SUIT, piece, model, open, load, EnumSet.allOf(Group.class), t, limb, out);
 				}
-				if (t < PodSequence.LENGTH) suit(Skin.LINING, piece, lining, open, pieces, EnumSet.allOf(Group.class), t, limb, out);
+				if (t < PodSequence.LENGTH) suit(Skin.LINING, piece, lining, open, load, EnumSet.allOf(Group.class), t, limb, out);
 			}
-			if (PodRig.isRailSeen(t)) draw(rail, PodRig.rail(t, limb), out);
+			if (PodRig.isRailSeen(t, load)) draw(rail, PodRig.rail(t, limb, load), out);
 			for (Holder holder : Holder.values()) {
-				if (!PodRig.isSeen(holder, t)) continue;
-				PodRig.Arm arm = PodRig.arm(holder, t, limb);
+				if (!PodRig.isSeen(holder, t, load)) continue;
+				PodRig.Arm arm = PodRig.arm(holder, t, limb, load);
 				draw(bone, arm.bone(), out);
 				draw(fore, arm.fore(), out);
 				draw(joint, arm.shoulder(), out);
@@ -81,7 +82,7 @@ final class PodPlates {
 				draw(claw, arm.claw(), out);
 			}
 		}
-		for (Shell shell : Shell.values()) if (PodRig.isSeen(shell, t)) draw(hull.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY)), out);
+		for (Shell shell : Shell.values()) if (PodRig.isSeen(shell, t, load)) draw(hull.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
 	}
 
 	private static void draw(ModelPart part, Matrix4f at, Out out) {
@@ -89,17 +90,17 @@ final class PodPlates {
 	}
 
 	/** The groups that piece has, each as open as it is then. */
-	private static void suit(Skin skin, SuitPiece piece, OpenSuitModel model, float[] open, Set<SuitPiece> pieces, Set<Group> some, float t, Function<Limb, Matrix4f> limb, Out out) {
+	private static void suit(Skin skin, SuitPiece piece, OpenSuitModel model, float[] open, PodRig.Load load, Set<Group> some, float t, Function<Limb, Matrix4f> limb, Out out) {
 		Set<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
 		for (SuitPart part : SuitPart.values()) if (part.piece() == piece) parts.add(part);
 		model.resetPose();
-		model.pose(parts, open, 0f, true, !pieces.contains(SuitPiece.BOOTS));
+		model.pose(parts, open, 0f, true, !load.pieces().contains(SuitPiece.BOOTS));
 		for (Group group : some) {
 			ModelPart part = model.root().getChild(group.limb.name().toLowerCase(Locale.ROOT));
 			if (!part.visible) continue;
 			if (part.hasChild(OpenSuitModel.UPPER)) part = part.getChild(group.end ? OpenSuitModel.LOWER : OpenSuitModel.UPPER);
 			PoseStack pose = new PoseStack();
-			pose.mulPose(blocks(PodRig.place(group, t, limb)));
+			pose.mulPose(blocks(PodRig.place(group, t, limb, load)));
 			OpenSuitModel.eachGroup(part, pose, (hung, visor) -> {
 				for (int i = 0; i < 64; i++) if (hung.hasChild("box" + i)) out.draw(skin, piece, hung.getChild("box" + i), new Matrix4f(pose.last().pose()));
 			});

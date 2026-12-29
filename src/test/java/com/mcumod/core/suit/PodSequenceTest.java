@@ -9,6 +9,7 @@ import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.PodRig.Arm;
 import com.mcumod.core.suit.PodRig.Group;
 import com.mcumod.core.suit.PodRig.Holder;
+import com.mcumod.core.suit.PodRig.Load;
 import com.mcumod.core.suit.PodRig.Shell;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,13 +40,13 @@ class PodSequenceTest {
 	/** Everything there is at that moment, each by its name. */
 	private static List<Matrix4f> all(float t, Function<Limb, Matrix4f> body) {
 		List<Matrix4f> all = new ArrayList<>();
-		for (Group group : Group.values()) all.add(PodRig.place(group, t, body));
-		for (Shell shell : Shell.values()) all.add(PodRig.place(shell, t, body.apply(Limb.BODY)));
+		for (Group group : Group.values()) all.add(PodRig.place(group, t, body, Load.WHOLE));
+		for (Shell shell : Shell.values()) all.add(PodRig.place(shell, t, body.apply(Limb.BODY), Load.WHOLE));
 		for (Holder holder : Holder.values()) {
-			Arm arm = PodRig.arm(holder, t, body);
+			Arm arm = PodRig.arm(holder, t, body, Load.WHOLE);
 			all.addAll(List.of(arm.bone(), arm.fore(), arm.shoulder(), arm.elbow(), arm.claw()));
 		}
-		all.add(PodRig.rail(t, body));
+		all.add(PodRig.rail(t, body, Load.WHOLE));
 		return all;
 	}
 
@@ -119,12 +120,12 @@ class PodSequenceTest {
 	@Test
 	void theLastFrameIsTheSuitOnTheBody() {
 		for (float t : new float[]{PodSequence.MASK, PodSequence.LENGTH}) for (Group group : Group.values()) {
-			assertTrue(PodRig.place(group, t, body(t)).equals(body(t).apply(group.limb), 1e-4f), group + " is on its limb");
+			assertTrue(PodRig.place(group, t, body(t), Load.WHOLE).equals(body(t).apply(group.limb), 1e-4f), group + " is on its limb");
 		}
 		for (float open : PodSequence.open(PodSequence.LENGTH)) assertEquals(0f, open);
-		for (Shell shell : Shell.values()) assertTrue(PodRig.isSeen(shell, 0f) && !PodRig.isSeen(shell, PodSequence.HELMET), "nothing is left of the hull");
-		for (Holder holder : Holder.values()) assertFalse(PodRig.isSeen(holder, PodSequence.MASK + 1f), "nor of the arms");
-		assertFalse(PodRig.isRailSeen(PodSequence.MASK));
+		for (Shell shell : Shell.values()) assertTrue(PodRig.isSeen(shell, 0f, Load.WHOLE) && !PodRig.isSeen(shell, PodSequence.HELMET, Load.WHOLE), "nothing is left of the hull");
+		for (Holder holder : Holder.values()) assertFalse(PodRig.isSeen(holder, PodSequence.LOCK, Load.WHOLE), "nor of the arms");
+		assertFalse(PodRig.isRailSeen(PodSequence.MASK, Load.WHOLE));
 		assertEquals(0f, PodSequence.held(0f), 1e-4f);
 		assertEquals(0f, PodSequence.held(PodSequence.LENGTH), 1e-4f, "they have their limbs back");
 	}
@@ -143,16 +144,16 @@ class PodSequenceTest {
 	@Test
 	void theArmsHoldWhatTheyBring() {
 		for (float t = PodSequence.UNFOLD + 2f; t <= PodSequence.LENGTH; t += 0.25f) for (Holder holder : Holder.values()) {
-			if (!PodRig.isSeen(holder, t)) continue;
-			Arm arm = PodRig.arm(holder, t, body(t));
+			if (!PodRig.isSeen(holder, t, Load.WHOLE)) continue;
+			Arm arm = PodRig.arm(holder, t, body(t), Load.WHOLE);
 			Vector3f end = new Vector3f(0f, PodRig.BONE, 0f), elbow = arm.elbow().getTranslation(new Vector3f()), claw = arm.claw().getTranslation(new Vector3f());
 			assertTrue(arm.bone().transformPosition(end, new Vector3f()).distance(elbow) < 0.02f, holder + " bends at its elbow at " + t);
 			assertTrue(arm.fore().transformPosition(end, new Vector3f()).distance(claw) < 0.05f, holder + " reaches what it holds at " + t);
-			if (t < PodRig.lets(holder)) assertTrue(PodRig.place(holder.holds, t, body(t)).invert().transformPosition(claw).distance(0f, 5f, 3.3f) < 1.2f, holder + " has it in its claw at " + t);
+			if (t < PodRig.lets(holder)) assertTrue(PodRig.place(holder.holds, t, body(t), Load.WHOLE).invert().transformPosition(claw).distance(0f, 5f, 3.3f) < 1.2f, holder + " has it in its claw at " + t);
 		}
-		for (Holder holder : Holder.values()) assertTrue(PodRig.lets(holder) + 5f <= PodSequence.MASK + 1f);
+		for (Holder holder : Holder.values()) assertTrue(PodRig.lets(holder) + 5f <= PodSequence.LOCK);
 		for (Group group : Group.values()) if (group.end) for (float t = PodSequence.PRESS; t <= PodSequence.LENGTH; t += 0.25f) {
-			assertTrue(PodRig.place(group, t, body(t)).equals(PodRig.place(Group.values()[group.ordinal() - 2], t, body(t)), 1e-3f), group + " is one with its limb once it is out");
+			assertTrue(PodRig.place(group, t, body(t), Load.WHOLE).equals(PodRig.place(Group.values()[group.ordinal() - 2], t, body(t), Load.WHOLE), 1e-3f), group + " is one with its limb once it is out");
 		}
 	}
 

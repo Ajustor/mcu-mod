@@ -29,7 +29,7 @@ class PodPlatesTest {
 
 	private List<Face> faces(float t, Set<SuitPiece> pieces) {
 		List<Face> faces = new ArrayList<>();
-		plates.draw(t, pieces, limb -> PodPictures.limb(limb, t), (skin, piece, part, at) -> faces.addAll(PodPictures.faces(skin, part, at)));
+		plates.draw(t, PodPictures.load(pieces), limb -> PodPictures.limb(limb, t), (skin, piece, part, at) -> faces.addAll(PodPictures.faces(skin, part, at)));
 		return faces;
 	}
 
@@ -102,15 +102,30 @@ class PodPlatesTest {
 	}
 
 	private List<Face> pod(float t) {
-		return faces(t, EnumSet.noneOf(SuitPiece.class));
+		return faces(t, EnumSet.allOf(SuitPiece.class)).stream().filter(face -> face.skin() == Skin.POD).toList();
 	}
 
 	/** On somebody who stands, whose feet are 24 pixels below their neck: nothing goes through the ground. */
 	@Test
 	void itStaysAboveTheGround() {
-		for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, EnumSet.allOf(SuitPiece.class))) for (float[] v : face.at()) {
-			assertTrue(v[1] < 24.6f, face.skin() + " at " + t + ": " + v[1]);
+		for (Set<SuitPiece> pieces : List.of(EnumSet.allOf(SuitPiece.class), EnumSet.of(SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS))) {
+			for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, pieces)) for (float[] v : face.at()) {
+				assertTrue(v[1] < 24.6f, face.skin() + " at " + t + ": " + v[1]);
+			}
 		}
+	}
+
+	/** Without a breastplate there is no back to go into: nothing of the pod is ever in the body, it takes its arms back and goes, far. */
+	@Test
+	void withoutABreastplateTheHullStaysBehindThenGoes() {
+		Set<SuitPiece> pieces = EnumSet.of(SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS);
+		for (float t = PodSequence.BACK; t < PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, pieces)) {
+			if (face.skin() != Skin.POD) continue;
+			for (float[] v : face.at()) assertTrue(!isInside(corner(v).add(0f, 0f, 0.3f)), "in the body at " + t + ": " + corner(v));
+		}
+		List<Face> last = faces(PodSequence.LENGTH - 0.05f, pieces).stream().filter(face -> face.skin() == Skin.POD).toList();
+		assertTrue(!last.isEmpty() && last.stream().allMatch(face -> face.at()[0][1] < -250f), "the whole of it is some fifteen blocks up as it is last seen");
+		assertTrue(faces(PodSequence.LENGTH, pieces).stream().allMatch(face -> face.skin() == Skin.SUIT));
 	}
 
 	/**
@@ -163,12 +178,12 @@ class PodPlatesTest {
 		return new float[]{low, high};
 	}
 
-	/** Not a check: what tools/preview_pod.py draws, every other tick and the moments of its sheet. */
+	/** Not a check: what tools/preview_pod.py draws, every tick and the moments of its sheet. */
 	@Test
 	@EnabledIfEnvironmentVariable(named = "MCU_POD_PICTURES", matches = "1")
 	void pictures() throws IOException {
-		float[] all = new float[PodSequence.LENGTH / 2 + 3];
-		for (int i = 0; i < all.length - 2; i++) all[i] = 2f * i;
+		float[] all = new float[PodSequence.LENGTH + 3];
+		for (int i = 0; i < all.length - 2; i++) all[i] = i;
 		all[all.length - 2] = 21.5f;
 		all[all.length - 1] = 26.5f;
 		PodPictures.write(Path.of("build", "mark7"), all);

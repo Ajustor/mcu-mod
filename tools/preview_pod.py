@@ -3,9 +3,12 @@
 First, the faces:  MCU_POD_PICTURES=1 ./gradlew test --tests '*PodPlatesTest'   -> build/mark7/frames.json
 Usage: python tools/preview_pod.py                 -> build/mark7/sheet.png, and each picture by itself
        python tools/preview_pod.py --strip 0 60 2  -> build/mark7/strip.png, moments that frames.json has, small
+       python tools/preview_pod.py --film [chute|sol] [tick...]  -> build/mark7/mark7-chute.gif and mark7-sol.gif, at the pace of the game;
+                                                    with ticks, a sheet of those instead (all from 0 to 60 have to be in frames.json)
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 import unicodedata
 from pathlib import Path
 
@@ -20,6 +23,15 @@ UNLIT = (33, 80, 89)           # the light of the chest, which the game draws by
 SKY, GROUND = (126, 142, 164), (104, 112, 108)
 LIGHT = np.array([-0.35, -0.85, -0.4]) / np.linalg.norm([-0.35, -0.85, -0.4])
 # moment, prone, yaw, pitch, pixels per unit, middle of the picture in the space of the body, title
+FILM, STILL, FINER = (480, 540), 20, 2          # its size, ticks on the shut suit at the end, pixels drawn for one
+EYES, THRUST, UNFOLD, PRESS, BACK = 53.0, 54.0, 16.0, 27.0, 31.0                       # see PodSequence
+# tick, yaw, pitch, pixels per unit, middle of the picture in the space of the body; the camera glides from one to the next
+SHOTS = {
+    "chute": (True, [(0, 118, -16, 1.75, (0, -20, 98)), (7, 120, -12, 2.5, (0, -8, 60)), (15, 128, 4, 5.4, (0, 5, 16)), (26, 138, 26, 7.2, (0, 6, 10)),
+                     (35, 128, 28, 8.2, (0, 7, 3)), (43, 88, 6, 8.6, (0, 4, 1)), (50, 46, -30, 9.2, (0, 5, 0)), (58, 32, -48, 9.8, (0, 6, 0)), (62, 28, -51, 10.2, (0, 6, 0))]),
+    "sol": (False, [(0, 98, 6, 1.35, (0, -26, 108)), (7, 108, 8, 2.3, (0, -12, 58)), (15, 132, 12, 6.0, (0, 6, 14)), (27, 146, 14, 8.0, (0, 7, 7)),
+                    (34, 128, 13, 8.6, (0, 6, 3)), (47, 48, 9, 9.6, (0, 5, 0)), (56, 24, 5, 11.0, (0, 5, 0)), (62, 18, 4, 11.6, (0, 5, 0))]),
+}
 SHEET = [
     (10.0, True, 118, 14, 7, (0, 5, 18), "1. le pod plonge"),
     (16.0, False, 142, 14, 11.5, (0, 7, 9), "2. plié, dans le dos"),
@@ -42,9 +54,9 @@ def turn_y(a):
     return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
 
 
-def textures():
+def textures(lit=True):
     all_ = [np.asarray(Image.open(path).convert("RGBA")).astype(float) for path in SKINS]
-    for art in all_:
+    for art in all_ if lit else ():
         art[(np.abs(art[..., :3] - UNLIT).max(-1) < 6)] = (190, 240, 255, 255)
     return all_
 
@@ -79,11 +91,12 @@ def body(limbs):
     return faces
 
 
-def draw(frame, arts, view, middle, scale, size, wearer=True, only=None):
-    """Nearest wins, as in the game. Returns the picture, the depth, and how close the two nearest different colours are."""
+def draw(frame, arts, view, middle, scale, size, wearer=True, only=None, back=None, eye=0):
+    """Nearest wins, as in the game. Returns the picture, the depth, and how close the two nearest different colours are.
+    eye: how far the middle of the picture is from who looks, 0 for no perspective."""
     w, h = size
     img = np.empty((h, w, 3))
-    img[:] = np.linspace(SKY, GROUND, h)[:, None]
+    img[:] = np.linspace(SKY, GROUND, h)[:, None] if back is None else back
     depth, close = np.full((h, w), 1e9), np.full((h, w), 1e9)
     faces = body(frame["limbs"]) if wearer else []
     for skin, normal, flat in frame["faces"]:
@@ -93,7 +106,10 @@ def draw(frame, arts, view, middle, scale, size, wearer=True, only=None):
     for skin, normal, at, uv in faces:
         p = (view @ (at - middle).T).T
         n = view @ normal
-        x, y, z = p[:, 0] * scale + w / 2, p[:, 1] * scale + h / 2, p[:, 2]
+        if eye and p[:, 2].min() < 10 - eye:
+            continue
+        near = eye / (eye + p[:, 2]) if eye else 1
+        x, y, z = p[:, 0] * scale * near + w / 2, p[:, 1] * scale * near + h / 2, p[:, 2]
         light = 0.62 + 0.38 * abs(float(n @ LIGHT)) + (0.12 if n @ LIGHT > 0 else 0)
         for i in range(1, len(at) - 1):
             k = [0, i, i + 1]
@@ -149,8 +165,172 @@ def titled(img, title):
     return out
 
 
+# ------------------------------------------------------------------------------------------------ the films
+
+def ease(t, a, b):
+    k = min(max((t - a) / (b - a), 0), 1)
+    return k * k * (3 - 2 * k)
+
+
+def flicker(t):
+    """As the lamps of the suit come on, see PodSequence."""
+    return 0 if t < 0 or 1 <= t < 1.8 or 2.8 <= t < 3.4 else 0.55 if t < 1 else 0.8 if t < 2.8 else 1
+
+
+def shot(keys, t):
+    """The camera at that tick: straight from one place to the next, then smoothed over a third of a second on each side."""
+    around = np.linspace(-9, 9, 37)
+    weight = np.exp(-(around / 3.6) ** 2)
+    table = np.array([(yaw, pitch, np.log(scale), *middle) for _, yaw, pitch, scale, middle in keys], float)
+    yaw, pitch, scale, *middle = (np.interp(t + around, [key[0] for key in keys], column) @ weight / weight.sum() for column in table.T)
+    return yaw, pitch, np.exp(scale), np.array(middle)
+
+
+def noise(x, z, seed):
+    """0 to 1, the same for the same block."""
+    n = np.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453
+    return n - np.floor(n)
+
+
+def fallen(t):
+    """How far they have fallen, in pixels: faster and faster, until the thrusters catch them."""
+    end = THRUST + 1
+    if t <= end:
+        return 16 * (0.75 * t + 0.0085 * t * t)
+    speed, over = 16 * (0.75 + 0.017 * end), min(t - end, 14)
+    return fallen(end) + speed * (over - over * over / 28)
+
+
+def scenery(look, eye, scale, size, at, t, prone):
+    """The sky, the clouds they come from and the land below, for each pixel. @param at where the camera is"""
+    w, h = size
+    gx, gy = np.meshgrid((np.arange(w) + 0.5 - w / 2) / scale, (np.arange(h) + 0.5 - h / 2) / scale)
+    ray = np.stack([gx, gy, np.full_like(gx, eye)], -1) @ look
+    ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
+    up = np.clip(-ray[..., 1], 0, 1)[..., None] ** 0.6
+    haze = np.array([184, 204, 222.])
+    img = haze + (np.array([84, 132, 190.]) - haze) * up
+    down = np.where(np.abs(ray[..., 1]) < 1e-4, 1e-4, ray[..., 1])
+
+    def plane(y):
+        far = (y - at[1]) / down
+        return far, (at[0] + ray[..., 0] * far) / 16, (at[2] + ray[..., 2] * far) / 16
+
+    if prone:
+        far, x, z = plane(-16 * 13 - fallen(t))
+        cloud = (far > 0) & (noise(x // 9, z // 9, 1) * 0.6 + noise(x // 4, z // 4, 2) * 0.4 > 0.52)
+        img[cloud] += ((np.array([246, 249, 252.]) - img) * (0.85 * np.exp(-np.clip(far, 0, 1e6) / 2600))[..., None])[cloud]
+        far, x, z = plane(16 * 116 - fallen(t))
+        wood, water = noise(x // 7, z // 7, 3) * 0.55 + noise(x // 3, z // 3, 4) * 0.45 > 0.56, noise((x + 5) // 18, (z + 3) // 18, 5) > 0.8
+        land = np.where(wood[..., None], (62, 96, 58), (112, 146, 82.))
+        land = np.where(water[..., None], (78, 122, 170.), land)
+        fade = 4200
+    else:
+        far, x, z = plane(24)
+        land = np.array([104, 138, 78.]) * (0.9 + 0.16 * np.floor(noise(x // 1, z // 1, 6) * 4) / 4)[..., None]
+        land = land * (1 - 0.4 * np.exp(-((x * 16) ** 2 + (z * 16) ** 2) / 130))[..., None]
+        fade = 1500
+    ground = (far > 0) & (ray[..., 1] > 1e-4)
+    img[ground] = (haze + (land - haze) * np.exp(-np.clip(far, 0, 1e6) / fade)[..., None])[ground]
+    return img
+
+
+def blob(img, depth, x, y, z, radius, light):
+    """Light around a point, unless something is in front of it."""
+    h, w = depth.shape
+    x0, x1, y0, y1 = max(0, int(x - 2 * radius)), min(w, int(x + 2 * radius) + 1), max(0, int(y - 2 * radius)), min(h, int(y + 2 * radius) + 1)
+    if x0 >= x1 or y0 >= y1:
+        return
+    gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+    glow = np.exp(-2.2 * ((gx - x) ** 2 + (gy - y) ** 2) / radius ** 2) * (depth[y0:y1, x0:x1] > z - 1.5)
+    img[y0:y1, x0:x1] += (255 - img[y0:y1, x0:x1]) * np.clip(glow[..., None] * light, 0, 1)
+
+
+def film_picture(what):
+    """One picture of a film, and which pixels are not the scenery."""
+    name, tick, frame = what
+    prone, keys = SHOTS[name]
+    yaw, pitch, scale, middle = shot(keys, tick)
+    size, scale, eye, t = (FILM[0] * FINER, FILM[1] * FINER), scale * FINER, 210, min(tick, 60)
+    look, lie = camera(False, yaw, pitch), camera(prone, 0, 0)
+    view = look @ lie
+    arts = textures(tick >= EYES and flicker(tick - EYES) > 0.5)
+    back = scenery(look, eye, scale, size, lie @ middle + look.T @ np.array([0, 0, -eye]), tick, prone)
+    img, depth, _ = draw(frame, arts, view, middle, scale, size, back=back, eye=eye)
+    img = img.astype(float)
+
+    def seen(p):
+        p = view @ (np.asarray(p, float) - middle)
+        near = eye / max(eye + p[2], 10)
+        return p[0] * scale * near + size[0] / 2, p[1] * scale * near + size[1] / 2, p[2], scale * near
+
+    def flame(p, way, long, wide, light):
+        """A white core and its halo, thinner and thinner."""
+        long *= 0.9 + 0.2 * noise(min(tick, 68), p[0] // 1, 9)
+        for k in np.linspace(0, 1, 14):
+            x, y, z, one = seen(np.asarray(p) + np.asarray(way) * (0.4 + long * k))
+            blob(img, depth, x, y, z, wide * 2.4 * (1 - 0.6 * k) * one, np.array([0.14, 0.42, 0.62]) * light * (1 - k))
+            blob(img, depth, x, y, z, wide * (1 - 0.7 * k) * one, np.array([0.7, 0.9, 1.0]) * light * (1 - 0.8 * k))
+
+    glow = np.asarray(Image.open(ENTITY / "mark7_pod_emissive.png").convert("RGBA"))[..., 3] > 0
+    push = 1 - ease(t, PRESS, BACK)
+    for skin, normal, flat in frame["faces"] if push > 0 else []:
+        at = np.array(flat).reshape(-1, 5)
+        (u0, v0), (u1, v1) = np.round(at[:, 3:].min(0) * glow.shape[::-1]).astype(int), np.round(at[:, 3:].max(0) * glow.shape[::-1]).astype(int)
+        if skin == 2 and u1 > u0 and v1 > v0 and glow[v0:v1, u0:u1].mean() > 0.3:
+            flame(at[:, :3].mean(0), normal, 5 + 17 * (1 - ease(t, 8, UNFOLD + 2)), 1.3, push * 0.9)
+    light = flicker(t - THRUST)
+    for limb, x, y in (("right_arm", -1, 10.4), ("left_arm", 1, 10.4), ("right_leg", 0, 12.2), ("left_leg", 0, 12.2)) if light else ():
+        m = np.array(frame["limbs"][limb]).reshape(4, 4).T
+        flame(m[:3, :3] @ np.array([x, y, 0]) + m[:3, 3], m[:3, 1], 9 if prone else 3, 1.3, light * 0.85)
+    if prone:                                                                         # the air that goes by, slower as the thrusters catch them
+        rush = 1 - ease(tick, THRUST + 1, THRUST + 13)
+        for i in range(46):
+            a, far = noise(i, 0, 11) * 2 * np.pi, 45 + 95 * noise(i, 1, 12)
+            y = 170 - (340 * noise(i, 2, 13) + 1.6 * fallen(tick)) % 340
+            for k in np.linspace(0, 1, 120):
+                px, py, z, _ = seen(lie.T @ np.array([np.cos(a) * far, y + 34 * rush * k, np.sin(a) * far]))
+                px, py = int(px), int(py)
+                if 0 <= px < size[0] - 3 and 0 <= py < size[1] and depth[py, px] > z:
+                    img[py, px:px + 3] += (255 - img[py, px:px + 3]) * 0.6 * rush * np.sin(np.pi * k)
+    return np.asarray(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize(FILM, Image.BOX)), depth[::FINER, ::FINER] < 1e9
+
+
+def few(pixels, count):
+    return Image.fromarray(pixels[None]).quantize(count, Image.Quantize.MEDIANCUT).getpalette()[:3 * count]
+
+
+def reduced(picture, mask, theirs):
+    """As a GIF has it: the same colours for them all along, however small they are, then its own for what is around."""
+    some = Image.new("P", (1, 1))
+    some.putpalette(theirs + few(picture[~mask], 110))
+    return Image.fromarray(picture).quantize(palette=some, dither=Image.Dither.NONE)
+
+
+def film(frames, args):
+    names, ticks = [a for a in args if a in SHOTS] or list(SHOTS), [float(a) for a in args if a not in SHOTS]
+    with ProcessPoolExecutor(4) as pool:
+        for name in names:
+            times = ticks or [float(t) for t in range(60 + STILL)]
+            pictures, shown = zip(*pool.map(film_picture, [(name, t, frames[min(t, 60.0)]) for t in times]))
+            if ticks:
+                cells = [np.asarray(titled(picture, f"{t:g}")) for t, picture in zip(times, pictures)]
+                cells += [np.zeros_like(cells[0])] * (-len(cells) % 6)
+                out = OUT / f"film-{name}.png"
+                Image.fromarray(np.concatenate([np.concatenate(cells[i:i + 6], 1) for i in range(0, len(cells), 6)])).resize((1800, 1800 * FILM[1] * (len(cells) // 6) // (6 * FILM[0]))).save(out)
+            else:
+                out = OUT / f"mark7-{name}.gif"
+                theirs = few(np.concatenate([picture[mask][::5] for picture, mask in zip(pictures, shown)]), 116)
+                images = [reduced(picture, mask, theirs) for picture, mask in zip(pictures, shown)]
+                images[0].save(out, save_all=True, append_images=images[1:], duration=50, loop=0)
+            print(out, out.stat().st_size // 1024, "KB")
+
+
 def main():
     frames = {float(t): frame for t, frame in json.loads((OUT / "frames.json").read_text(encoding="utf-8")).items()}
+    if "--film" in sys.argv:
+        film(frames, sys.argv[sys.argv.index("--film") + 1:])
+        return
     arts = textures()
     if "--strip" in sys.argv:
         first, last, step = (float(v) for v in sys.argv[sys.argv.index("--strip") + 1:][:3])
