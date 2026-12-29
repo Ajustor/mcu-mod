@@ -9,6 +9,7 @@ import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.compat.voicechat.HelmetVoicesClient;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.gui.jarvis.PlayerNamesScreen;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -122,7 +123,7 @@ public class AssistantScreen extends Screen {
 		}));
 		addRenderableWidget(new Percent(x, row(5), wide, accent, settings.volume, null, value -> settings.volume = value));
 
-		listening = addRenderableWidget(new Sheet.Press(x, row(LISTENING), wide, TALL, Component.empty(), 0, b -> {
+		listening = addRenderableWidget(new Sheet.Press(x, row(LISTENING), most, TALL, Component.empty(), 0, b -> {
 			if (model().installed() == null) {
 				model().fetch();
 				settings.listening = true; // that is what it was fetched for
@@ -131,6 +132,7 @@ public class AssistantScreen extends Screen {
 			}
 			settings.save();
 		}));
+		addRenderableWidget(new Sheet.Press(side, row(LISTENING), SMALL, TALL, Component.translatable("settings.mcu.players"), 0, b -> minecraft.setScreenAndShow(new PlayerNamesScreen(this))));
 		microphones = Listener.microphones();
 		addRenderableWidget(new Sheet.Press(x, row(MICROPHONE), most, TALL, microphones.isEmpty() ? Component.translatable("settings.mcu.microphone_none")
 				: settings.microphone.isEmpty() ? Component.translatable("settings.mcu.microphone_default") : Component.literal(settings.microphone), 0, b -> {

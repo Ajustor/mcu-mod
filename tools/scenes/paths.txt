@@ -51,7 +51,7 @@ src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
 src/client/java/com/mcumod/client/anim/Spider*              spider spider:* duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
 src/client/java/com/mcumod/client/anim/*                    wide suits
-src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr basevoice serverscreen duo:basevoice
+src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr playernames basevoice serverscreen duo:basevoice
 src/client/java/com/mcumod/client/compat/create/*           motor basecreate basecreate:*
 src/client/java/com/mcumod/client/compat/voicechat/*        voices
 src/client/java/com/mcumod/client/compat/modmenu/*          start
@@ -106,7 +106,7 @@ src/main/resources/data/*trad*                              villagers asgard wak
 src/main/resources/data/*                                   wide
 
 src/main/java/com/mcumod/mixin/*                            all
-src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet:fr repair basevoice duo:basevoice
+src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet:fr repair playernames basevoice duo:basevoice
 src/main/java/com/mcumod/compat/create/*                    motor stark
 src/main/java/com/mcumod/compat/voicechat/*                 voices
 src/main/java/com/mcumod/village/*                          villagers asgard wakanda:people

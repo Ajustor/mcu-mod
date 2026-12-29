@@ -2583,6 +2583,7 @@ final class DuoScenes {
 		if (host) check("the relay is on", base("jarvis", "tell")[1].equals("15"));
 		shot(host ? "voice_tony" : "voice_steve");
 		meet("done");
+		named();
 
 		if (host) check("Tony changes his mind", wish(Act.DISMISS, 0, "Steve") == Answer.DONE);
 		meet("dismissed");
@@ -2595,6 +2596,89 @@ final class DuoScenes {
 		if (host) check("the relay is as it was", base("jarvis", "tell")[1].equals("15"));
 		meet("over");
 		if (!host) leave(); // Tony does right after
+	}
+
+	/** Tony talks about Steve, as the microphone writes it: a suit of his goes where he says, and nowhere as long as nobody can tell who was meant. */
+	private void named() {
+		var steve = ctx.computeOnClient(mc -> mc.getConnection().getOnlinePlayers().stream().map(info -> info.getProfile()).filter(one -> one.name().equals("Steve")).findFirst().orElseThrow());
+		var others = com.mcumod.client.assistant.PlayerNames.others;
+		if (host) {
+			server("gamerule pvp true");
+			server("station put");
+			check("a suit of Tony is at home", until(100, () -> parked() == 4));
+			String said = hear("jarvis protect [unk]");
+			check("nobody knows who that is: " + said, said != null && said.contains("I do not know who that is"));
+			said = hear("jarvis attack bob");
+			check("nor who this is: " + said, said != null && said.contains("I do not know who that is"));
+			check("no suit goes after whoever is there", suit("unknown")[0] == 8);
+
+			ctx.runOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others = () -> List.of(new com.mcumod.client.assistant.PlayerNames.Online(steve.id(), "Steve"),
+					new com.mcumod.client.assistant.PlayerNames.Online(new java.util.UUID(1, 1), "Stevie")));
+			said = hear("jarvis attack steve");
+			check("two names alike: " + said, said != null && said.contains("Whom do you mean, sir: Steve, Stevie?"));
+			check("and no suit goes meanwhile", suit("doubt")[0] == 8);
+			said = hear("the second one");
+			check("the other one is not there: " + said, said != null && said.contains("Stevie is nowhere to be found"));
+			check("so that none goes", suit("other")[0] == 8);
+			ctx.runOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others = others);
+		}
+		meet("nobody");
+		check(host ? "Steve is as he was" : "nothing comes at Steve", bar()[0] == bar()[1] && suits() == 0);
+		meet("untouched");
+
+		if (host) {
+			String said = hear("jarvis attack steve");
+			check("Steve attacked by his name: " + said, said != null && said.contains("Steve") && said.contains("Mark 43"));
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve.id(), "Steve", "Captain", 0));
+			check("the suit has left", until(200, () -> parked() == 0));
+			said = hear("jarvis protect captain");
+			check("then protected by his nickname: " + said, said != null && said.contains("Steve") && said.contains("Mark 43"));
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve.id(), "Steve", "", 0));
+		}
+		meet("sent");
+		check(host ? "the suit is seen next to Steve" : "a suit comes to Steve", until(700, () -> suits() == 1));
+		shot(host ? "voice_named_tony" : "voice_named_steve");
+		meet("escort");
+		if (host) {
+			String said = hear("jarvis send the mark 43 back to its station");
+			check("and home: " + said, said != null && said.contains("going home"));
+			check("it is there", until(700, () -> parked() == 4));
+		}
+		meet("at_home");
+		disguised(steve.id());
+	}
+
+	/** Steve looks like Banner, who does not play here: nothing that Tony can say or read tells that it is him. */
+	private void disguised(java.util.UUID steve) {
+		if (host) {
+			server("disguise Steve Banner");
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve, "Steve", "Captain", 0));
+			check("Tony can name Banner, and nobody else", until(100, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others.get().stream().map(one -> one.name()).toList()).equals(List.of("Banner"))));
+			for (String sentence : List.of("jarvis protect steve", "jarvis attack steve", "jarvis protect captain", "jarvis attack captain")) {
+				String said = hear(sentence);
+				check("\"" + sentence + "\" means nobody: " + said, said != null && said.contains("I do not know who that is"));
+			}
+			for (String sentence : List.of("protect Steve", "attack Steve", "put Steve in the mark 43")) {
+				String said = ask(sentence);
+				check("\"" + sentence + "\", in writing, finds nobody: " + said, said != null && said.toLowerCase(java.util.Locale.ROOT).contains("steve is nowhere to be found") && !said.contains("Banner"));
+			}
+			check("no suit shows who it is", suit("disguised")[0] == 8);
+			ctx.runOnClient(mc -> mc.setScreenAndShow(new com.mcumod.client.gui.jarvis.PlayerNamesScreen(null)));
+			pause(10);
+			shot("voice_disguised_names");
+			ctx.runOnClient(mc -> mc.setScreenAndShow(null));
+			String said = hear("jarvis protect banner");
+			check("whoever is seen as Banner is Banner: " + said, said != null && said.contains("Mark 43") && said.contains("Banner") && !said.contains("Steve"));
+			check("a suit leaves", until(200, () -> parked() == 0));
+			said = hear("jarvis send the mark 43 back to its station");
+			check("and comes home: " + said, said != null && said.contains("going home") && until(700, () -> parked() == 4));
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve, "Steve", "", 0));
+		}
+		meet("fooled");
+		if (!host) ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
+		if (host) check("Steve again", until(100, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others.get().stream().map(one -> one.name()).toList()).equals(List.of("Steve"))));
+		meet("himself");
+		if (host) server("disguise Steve none");
 	}
 
 	/** Neither game has anything left to say from before. */
@@ -4239,10 +4323,19 @@ final class DuoScenes {
 
 	/** What the assistant answers to that. */
 	private String ask(String sentence) {
+		return answer(sentence, mc -> mc.getConnection().sendCommand("jarvis " + sentence));
+	}
+
+	/** The same, out of the microphone. */
+	private String hear(String sentence) {
+		return answer(sentence, mc -> com.mcumod.client.assistant.AssistantClient.heard(sentence));
+	}
+
+	private String answer(String sentence, java.util.function.Consumer<net.minecraft.client.Minecraft> say) {
 		ctx.runOnClient(mc -> {
 			com.mcumod.client.assistant.AssistantHud.clear();
 			com.mcumod.client.assistant.AssistantHud.last();
-			mc.getConnection().sendCommand("jarvis " + sentence);
+			say.accept(mc);
 		});
 		String[] said = {null};
 		until(60, () -> (said[0] = ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last())) != null);

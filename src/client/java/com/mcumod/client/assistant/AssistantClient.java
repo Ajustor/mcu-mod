@@ -8,6 +8,7 @@ import com.mcumod.assistant.Line;
 import com.mcumod.assistant.Order;
 import com.mcumod.assistant.OrderPayload;
 import com.mcumod.assistant.ReplyPayload;
+import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.Suits;
 import com.mcumod.assistant.Understanding;
 import com.mcumod.client.assistant.voice.Listener;
@@ -59,6 +60,9 @@ public final class AssistantClient {
 	private static int ticks, attentive, examples;
 	/** Whoever is attentive is in the server of a base, and not in what the player wears. */
 	private static boolean there;
+	/** An order about one of several players, until the next sentence tells which; null for none. */
+	private static Understanding.Meant doubt;
+	private static int patience;
 
 	private AssistantClient() {
 	}
@@ -95,6 +99,7 @@ public final class AssistantClient {
 		OXYGEN.reset();
 		ARMOR.values().forEach(Alarm::reset);
 		attentive = 0;
+		doubt = null;
 		BaseTalking.reset();
 		AssistantHud.clear();
 		Speaker.silence();
@@ -104,9 +109,13 @@ public final class AssistantClient {
 		LocalPlayer player = mc.player;
 		boolean here = player != null && mc.level != null && Assistants.available(player);
 		BaseTalking.tick();
+		PlayerNames.tick();
 		Listener.tick(here);
 		Speaker.tick(mc);
-		if (attentive > 0 && !Speaker.busy()) attentive--;
+		if (!Speaker.busy()) {
+			if (attentive > 0) attentive--;
+			if (doubt != null && --patience <= 0) doubt = null;
+		}
 		if (here && Assistants.shows(player) && !mc.isPaused() && ++ticks % 10 == 0) watch(player);
 	}
 
@@ -122,7 +131,7 @@ public final class AssistantClient {
 				return;
 			}
 			Assistant base = BaseTalking.who();
-			answer(player, sentence, List.of(ClientSettings.get().name()), base == null ? List.of() : List.of(ClientSettings.get().name(base)));
+			answer(player, sentence, List.of(ClientSettings.get().name()), base == null ? List.of() : List.of(ClientSettings.get().name(base)), false);
 		});
 		return 1;
 	}
@@ -131,37 +140,65 @@ public final class AssistantClient {
 	public static void heard(String sentence) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || !Assistants.available(player)) return;
-		if (Understanding.addressed(sentence, both(Listener.names(), Listener.baseNames())) != null) {
-			answer(player, sentence, Listener.names(), Listener.baseNames());
+		Assistant near = BaseTalking.who();
+		List<String> own = called(Listener.names(), ClientSettings.get().assistant), base = near == null ? Listener.baseNames() : called(Listener.baseNames(), near);
+		if (Understanding.addressed(sentence, both(own, base)) != null) {
+			answer(player, sentence, own, base, true);
 		} else if (attentive > 0) {
 			boolean meant = there && JarvisBase.hearing() != null || !Assistants.shows(player);
-			if (BaseTalking.takes(sentence, meant, true)) attentive = 0;
-			else if (Understanding.read(sentence, ModLanguage.french()) instanceof Understanding.Request request && request.order() != Order.HELLO) ask(player, request, meant);
+			if (tells(player, sentence, true)) return;
+			List<Someone> players = PlayerNames.spoken();
+			Understanding.Meant wanted = Understanding.read(sentence, ModLanguage.french(), players, true);
+			if (BaseTalking.takes(sentence, meant, true)) settled();
+			else if (wanted != null && wanted.request().order() != Order.HELLO) ask(player, wanted, meant);
 		}
+	}
+
+	/** @param heard what the microphone makes of the name of that one: nothing as long as it was never open */
+	private static List<String> called(List<String> heard, Assistant who) {
+		return heard.isEmpty() ? List.of(ClientSettings.get().name(who)) : heard;
 	}
 
 	/** The base that has just asked something listens to what follows. */
 	static void attend() {
 		attentive = ATTENTION;
 		there = true;
+		doubt = null;
+	}
+
+	/** Something was asked that is not about what was in doubt. */
+	private static void settled() {
+		attentive = 0;
+		doubt = null;
+	}
+
+	/** Whether that tells which player was meant: the order is given, then. */
+	private static boolean tells(LocalPlayer player, String sentence, boolean heard) {
+		if (doubt == null || !(Understanding.choose(sentence, ModLanguage.french(), doubt.which(), heard) instanceof Someone one)) return false;
+		Understanding.Request request = doubt.request();
+		settled();
+		order(player, new Understanding.Request(request.order(), request.suit(), one.name()));
+		return true;
 	}
 
 	private static List<String> both(List<String> own, List<String> base) {
 		return Stream.concat(own.stream(), base.stream()).distinct().toList();
 	}
 
-	/** @param own what the assistant they wear is called; base: the one of the base that hears them */
-	private static void answer(LocalPlayer player, String whole, List<String> own, List<String> base) {
+	/** @param own what the assistant they wear is called; base: the one of the base that hears them; heard: by the microphone, which may be mistaken */
+	private static void answer(LocalPlayer player, String whole, List<String> own, List<String> base, boolean heard) {
 		boolean french = ModLanguage.french(), meant = BaseTalking.isMeant(player, whole, own, base);
-		if (BaseTalking.takes(BaseUnderstanding.without(whole, both(own, base)), meant, false)) {
-			attentive = 0;
+		String bare = BaseUnderstanding.without(whole, both(own, base)), rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
+		if (tells(player, rest == null ? whole : bare, heard)) return;
+		List<Someone> players = heard ? PlayerNames.spoken() : PlayerNames.written();
+		// What the microphone could not tell counts there too: it may have been a name.
+		Understanding.Meant wanted = Understanding.read(heard ? bare : sentence, french, players, heard);
+		if (BaseTalking.takes(bare, meant, wanted != null && wanted.isAbout(players))) {
+			settled();
 			return;
 		}
-		String rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
-		// The microphone knows no player by name: whatever it makes of one is only looked for among those who play.
-		Understanding.Request request = Understanding.read(sentence, french, player.connection.getOnlinePlayers().stream().map(p -> p.getProfile().name()).toList());
-		if (request != null) {
-			ask(player, request, meant);
+		if (wanted != null) {
+			ask(player, wanted, meant);
 			return;
 		}
 		if (conversation != null) {
@@ -177,8 +214,22 @@ public final class AssistantClient {
 	}
 
 	/** @param meant for the base that hears them, whose assistant then answers what needs no server */
-	private static void ask(LocalPlayer player, Understanding.Request request, boolean meant) {
-		attentive = 0;
+	private static void ask(LocalPlayer player, Understanding.Meant wanted, boolean meant) {
+		settled();
+		Understanding.Request request = wanted.request();
+		if (!wanted.which().isEmpty()) {
+			BaseTalking.forget();
+			doubt = wanted;
+			patience = BaseTalking.PATIENCE;
+			attentive = ATTENTION;
+			there = meant;
+			say(List.of(Line.WHO_WHICH.with(wanted.which().stream().map(one -> one.nickname().isEmpty() ? one.name() : one.nickname()).collect(Collectors.joining(", ")))), meant);
+			return;
+		}
+		if (request.who().equals(Understanding.SOMEBODY)) {
+			say(List.of(Line.WHO.with()), meant);
+			return;
+		}
 		switch (request.order()) {
 			case HELLO -> {
 				attentive = ATTENTION;
@@ -191,11 +242,14 @@ public final class AssistantClient {
 				ClientSettings.get().save();
 				say(List.of(Line.SILENT.with()), meant);
 			}
-			default -> {
-				if (ClientPlayNetworking.canSend(OrderPayload.TYPE)) ClientPlayNetworking.send(new OrderPayload(request.order().id(), request.suit(), request.who(), seen(player)));
-				else player.sendOverlayMessage(Component.translatable("message.mcu.assistant_no_answer"));
-			}
+			default -> order(player, request);
 		}
+	}
+
+	private static void order(LocalPlayer player, Understanding.Request request) {
+		String who = request.who().substring(0, Math.min(request.who().length(), OrderPayload.MAX_WHO)); // any word that was typed
+		if (ClientPlayNetworking.canSend(OrderPayload.TYPE)) ClientPlayNetworking.send(new OrderPayload(request.order().id(), request.suit(), who, seen(player)));
+		else player.sendOverlayMessage(Component.translatable("message.mcu.assistant_no_answer"));
 	}
 
 	/** Whoever is looked at, or -1: the server sees for itself whether that can be. */

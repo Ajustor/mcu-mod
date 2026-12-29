@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
-/** The name of a relay, a sensor or a routine as it is said: "Porte 2" is "porte deux". No Minecraft here. */
+/** The name of a relay, a sensor, a routine or a player as it is said: "Porte 2" is "porte deux". No Minecraft here. */
 public final class SpokenName {
 
 	private SpokenName() {
@@ -30,6 +30,11 @@ public final class SpokenName {
 			} else all.add(word);
 		}
 		return all;
+	}
+
+	/** The name of a player, which has no spaces, cut where a capital begins another word: "DarkWolf" is "Dark Wolf". */
+	public static String apart(String name) {
+		return name.replaceAll("(?<=\\p{Ll})(?=\\p{Lu})|(?<=\\p{Lu})(?=\\p{Lu}\\p{Ll})", " ");
 	}
 
 	/** An assistant takes that name for something else, whatever is done to it. */

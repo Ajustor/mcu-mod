@@ -72,6 +72,7 @@ firstperson:settings        420  192  finished  iron     -
 firstperson:early           900  205  finished  iron     -
 firstperson:middle          900  243  finished  iron     -
 firstperson:late            900  224  finished  iron     -
+playernames                 300  115  finished  iron     -
 
 energy                      300   36  finished  stark    -
 accelerator                 420   54  finished  stark    -
@@ -242,7 +243,7 @@ duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
-duo:basevoice               600   34  -         duo      -
+duo:basevoice               540   60  -         duo      -
 
 shield                        -    -  -         local    -  # pictures only, to be looked at
 lineup                        -    -  -         local    -  # pictures only, to be looked at

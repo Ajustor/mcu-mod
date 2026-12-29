@@ -3,6 +3,7 @@ package com.mcumod.client.assistant.voice;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.mcumod.assistant.Someone;
 import com.mcumod.client.assistant.voice.NameCheck.State;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -50,5 +51,16 @@ class NameCheckTest {
 		assertEquals(State.UNHEARD, NameCheck.of("Porte 30", true, words).state());
 		assertEquals(State.UNHEARD, NameCheck.of("", true, words).state());
 		assertEquals("porte du hangar", NameCheck.of("Porte du hangare", true, words).instead());
+	}
+
+	@Test
+	void tellsWhichPlayersCanBeNamed() throws IOException {
+		Dictionary words = knowing("dark", "wolf", "tony", "quarante", "deux", "gérard", "lui", "mark", "sept", "casque", "patron", "le");
+		for (Someone one : List.of(new Someone("Dark_Wolf", ""), new Someone("DarkWolf", ""), new Someone("Tony42", ""), new Someone("xX_z0rg_Xx", "Gérard"), new Someone("zglub", "Le patron"), new Someone("Casque", "")))
+			assertEquals(State.HEARD, NameCheck.of(one, true, words).state(), one.toString());
+		assertEquals(State.UNHEARD, NameCheck.of(new Someone("Zglub", ""), true, words).state());
+		assertEquals("wolf", NameCheck.of(new Someone("Zglub", "Wolff"), true, words).instead());
+		// In the dictionary, but an order would not be about them.
+		for (Someone one : List.of(new Someone("Mark_7", ""), new Someone("Steve", "Lui"))) assertEquals(State.TAKEN, NameCheck.of(one, true, words).state(), one.toString());
 	}
 }
