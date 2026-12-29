@@ -79,16 +79,16 @@ branches:mystic             360   19  finished  heroes   -
 skills:map                  300   28  finished  heroes   -
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
-controls:flight             420    1  finished  heroes   -
-controls:shield             420    1  finished  heroes   -
-controls:hammer             420    1  finished  heroes   -
-controls:keys               420    1  finished  heroes   -
-hammerspin:rules            720    1  finished  heroes   -
-hammerspin:throws           900    1  finished  heroes   -
-hammerspin:look             900    1  finished  heroes   -
-thorflight:rules           1200    1  finished  heroes   -
-thorflight:look             900    1  finished  heroes   -
-thorflight:both            1200    1  finished  heroes   -
+controls:flight             420   22  finished  heroes   -
+controls:shield             420   17  finished  heroes   -
+controls:hammer             420    9  finished  heroes   -
+controls:keys               420    6  finished  heroes   -
+hammerspin:rules            720   42  finished  heroes   -
+hammerspin:throws           900   36  finished  heroes   -
+hammerspin:look             900    5  finished  heroes   -
+thorflight:rules           1200   45  finished  heroes   -
+thorflight:look             900   17  finished  heroes   -
+thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
@@ -127,7 +127,7 @@ hydra:helmet                300    4  finished  story    -
 hydra:kinds                 300   18  finished  story    -
 hydra:boss                  360   24  finished  story    -
 loki                        660   64  finished  story    -
-loki:boss                   480   34  finished  story    -
+loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
@@ -160,7 +160,7 @@ outriders:event            1140   50  finished  story    -
 outriders:lieutenants       780   25  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
-outriders:crowd             360    2  finished  story    -
+outriders:crowd             420    2  finished  story    -
 thanos                      300    8  finished  story    -
 thanos:call                 300   14  finished  story    -
 thanos:fight                420   14  finished  story    -
@@ -183,8 +183,8 @@ planets:titan               300   11  finished  space    -
 titan                       540   25  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
-space                       300   16  -         space    -
-voyage                      300   16  -         space    -
+space                       300   17  -         space    -
+voyage                      300   17  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
@@ -193,9 +193,9 @@ pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  960   45  -         duo      -
+duo:heroes                  960   75  -         duo      -
 duo:arsenal                 660   28  -         duo      -
-duo:motion                  720   76  -         duo      -
+duo:motion                  720  100  -         duo      -
 duo:suitup                  480   28  -         duo      -
 duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
@@ -206,15 +206,15 @@ duo:bifrost                 480   16  -         duo      -
 duo:asgard                  360   17  -         duo      -
 duo:snap                    600   14  -         duo      -
 duo:ship                    420   20  -         duo      -
-duo:space                   360   34  -         duo      -
+duo:space                   480   34  -         duo      -
 duo:void                    420   20  -         duo      -
 duo:story                   480   35  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
-duo:station                 360   18  -         duo      -
+duo:station                 480   18  -         duo      -
 duo:guard                   540   37  -         duo      -
-duo:invasion                600   40  -         duo      -
+duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:loki                    780   43  -         duo      -
 duo:ultron                  660   35  -         duo      -
