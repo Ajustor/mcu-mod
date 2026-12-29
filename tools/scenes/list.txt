@@ -185,7 +185,7 @@ titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
-voyage                      300   17  -         space    -
+voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
