@@ -1,11 +1,11 @@
 """The suit-up platform at work, drawn without starting the game from its own models and from where the rig puts them.
 
-First:  MCU_PLATFORM_PICTURES=1 ./gradlew test --tests '*PlatformRigTest'   -> build/platform/frames.json
+First:  MCU_PLATFORM_PICTURES=1 ./gradlew test --tests '*Platform*Test'   -> build/platform/frames.json, mark1.json and mark3.json
 Usage: python tools/preview_platform.py              -> build/platform/sheet.png, rough.png and each picture by itself
        python tools/preview_platform.py --film       -> build/platform/film.gif, at the pace of the game
        python tools/preview_platform.py --at 60 40 20 7   -> build/platform/at.png: a beat, then yaw, pitch and distance
 
-Only the machine and somebody on it: PlatformPlates draws the suits in the game, and PlatformPlatesTest checks them face by face.
+The suits are the very faces that PlatformPlates draws in the game.
 """
 import json
 import math
@@ -31,9 +31,9 @@ WAY = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 
 INK = (38, 44, 44)
 # beat, yaw (0 from the entrance), pitch, distance, height looked at, title, somebody on it
 SHEET = [(0, 0, 66, 5.6, 0.0, "1. au repos, d'en haut", False), (0, 28, 20, 4.6, 0.25, "2. au repos, à hauteur de joueur", False),
-         (17, 24, 22, 5.0, 0.75, "3. réveil", True), (41, 20, 15, 4.2, 0.8, "4. au poste des jambes", True),
-         (62, 22, 13, 4.2, 1.0, "5. au poste du torse", True), (84, 14, 13, 4.2, 1.0, "6. au poste des bras", True),
-         (124, 20, 11, 4.0, 1.15, "7. au poste du casque", True), (160, 24, 10, 4.0, 0.95, "8. repliée", True)]
+         (17, 24, 22, 5.0, 0.75, "3. réveil", True), (41, 20, 15, 4.2, 0.8, "4. bottes et jambes", True),
+         (62, 22, 13, 4.2, 1.0, "5. torse", True), (84, 14, 13, 4.2, 1.0, "6. bras", True),
+         (124, 20, 11, 4.0, 1.15, "7. casque", True), (160, 24, 10, 4.0, 0.95, "8. terminé", True)]
 
 
 # ------------------------------------------------------------------------------------------------ what is drawn
@@ -59,6 +59,25 @@ class Things:
                               np.array([(u1, v1), (u2, v1), (u2, v2), (u1, v2)]), "light_emission" in one))
         self.models[name] = faces
         return faces
+
+
+class Suit:
+    """Its boxes, and where each of them is at each half beat."""
+
+    def __init__(self, name, things):
+        data = json.loads((OUT / f"{name}.json").read_text())
+        self.beats, self.parts = data["beats"], []
+        entity = ASSETS / "textures" / "entity"
+        art = Image.open(entity / "suit" / f"{name}.png").convert("RGBA")
+        lights = Image.open(entity / "suit" / f"{name}_emissive.png").convert("RGBA").resize(art.size, Image.NEAREST)
+        things.arts[f"suit_{name}"] = np.asarray(Image.alpha_composite(art, lights)).astype(float)
+        things.arts["suit_lining"] = np.asarray(Image.open(entity / "suit_lining.png").convert("RGBA")).astype(float)
+        for part in data["parts"]:
+            skin = "suit_lining" if part["lining"] else f"suit_{name}"
+            self.parts.append([(np.array(at)[:, :3], np.array(normal), skin, np.array(at)[:, 3:], False) for normal, *at in part["faces"]])
+
+    def at(self, beat):
+        return [face for i, *m in self.beats[int(round(beat * 2))] for face in moved(self.parts[i], matrix(m))]
 
 
 def matrix(flat):
@@ -90,13 +109,14 @@ def body(arms):
     return out
 
 
-def scene(data, things, beat, wearer, rough_=False):
+def scene(data, things, suit, beat, wearer, rough_=False):
     frame, faces = data["beats"][int(round(beat * 2))], []
     for name, m in data["floor"] + frame["models"]:
         own = f"rough_{name}"                                       # as PlatformParts chooses them
         faces += moved(things.model(own if rough_ and (ASSETS / "models" / "block" / "platform" / f"{own}.json").exists() else name), matrix(m))
     if wearer:
         faces += body(frame["arms"])
+    faces += suit.at(beat)
     return faces, frame
 
 
@@ -142,8 +162,11 @@ def draw(faces, things, view, size, zoom=1.7, plain=False):
     img, depth = room(eye, axes, size, scale, plain)
     close = np.full((h, w), 1e9)
     for at, normal, skin, uv, lit in sorted(faces, key=is_glass):
+        cut = isinstance(skin, str) and skin.startswith("suit_")     # seen from both sides, and with holes
         if normal @ (at[0] - eye) >= 0:
-            continue
+            if not cut:
+                continue
+            normal = -normal
         p = (at - eye) @ axes.T
         if p[:, 2].min() < 0.05:
             continue
@@ -173,6 +196,8 @@ def draw(faces, things, view, size, zoom=1.7, plain=False):
                 u, v = ((a * ai[0] * t[0, n] + b * ai[1] * t[1, n] + c * ai[2] * t[2, n]) * d for n in (0, 1))
                 texel = pic[np.clip((v * pic.shape[0]).astype(int), 0, pic.shape[0] - 1), np.clip((u * pic.shape[1]).astype(int), 0, pic.shape[1] - 1)]
                 colour = texel[..., :3]
+                if cut:
+                    hit = hit & (texel[..., 3] > 25)
             here, there, near = img[y0:y1, x0:x1], depth[y0:y1, x0:x1], close[y0:y1, x0:x1]
             wins = hit & (d < there)
             if glass:
@@ -227,8 +252,9 @@ DATA = {}
 def picture(what):
     beat, view, size, wearer, tick, *rough_ = what
     if not DATA:
-        DATA.update(frames=json.loads((OUT / "frames.json").read_text()), things=Things())
-    faces, frame = scene(DATA["frames"], DATA["things"], beat, wearer, bool(rough_))
+        things = Things()
+        DATA.update(frames=json.loads((OUT / "frames.json").read_text()), things=things, fine=Suit("mark3", things), rude=Suit("mark1", things))
+    faces, frame = scene(DATA["frames"], DATA["things"], DATA["rude" if rough_ else "fine"], beat, wearer, bool(rough_))
     img, depth, close, seen = draw(faces, DATA["things"], view, (size[0] * FINER, size[1] * FINER), plain=size == FILM)
     if wearer:
         sparks(img, depth, seen, frame, tick, 22 if rough_ else 9)
@@ -296,7 +322,7 @@ def main():
         Image.fromarray(np.concatenate([np.concatenate(cells[i:i + 4], 1) for i in (0, 4)])).save(OUT / "sheet.png")
         times = (30, 62, 94, 188)
         jobs = [(round(rough(t) * 2) / 2, (24, 13, 4.4, 0.95), (480, 420), True, t, True) for t in times]
-        Image.fromarray(np.concatenate([np.asarray(titled(img, f"manière rude, {t} tics")) for (img, _), t in zip(pool.map(picture, jobs), times)], 1)).save(OUT / "rough.png")
+        Image.fromarray(np.concatenate([np.asarray(titled(img, f"Mark I, {t} tics")) for (img, _), t in zip(pool.map(picture, jobs), times)], 1)).save(OUT / "rough.png")
 
 
 if __name__ == "__main__":

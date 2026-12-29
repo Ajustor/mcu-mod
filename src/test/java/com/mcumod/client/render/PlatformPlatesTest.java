@@ -6,15 +6,22 @@ import com.mcumod.core.suit.PlatformRig;
 import com.mcumod.core.suit.PlatformRig.Load;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** What the platform really draws of the suits it is for, face by face. */
 class PlatformPlatesTest {
@@ -77,6 +84,45 @@ class PlatformPlatesTest {
 		if (s < -0.01f || s > 1.01f || r < -0.01f || r > 1.01f) return false;
 		for (int k = 3; k < 5; k++) if (Math.abs(closed.at[0][k] + s * (closed.at[1][k] - closed.at[0][k]) + r * (closed.at[3][k] - closed.at[0][k]) - v[k]) > 0.002f) return false;
 		return true;
+	}
+
+	/** What tools/preview_platform.py draws of the suits: each box once, then where it is at each half beat. */
+	@Test
+	@EnabledIfEnvironmentVariable(named = "MCU_PLATFORM_PICTURES", matches = "1")
+	void pictures() throws IOException {
+		Path folder = Path.of("build", "platform");
+		Files.createDirectories(folder);
+		for (String id : new String[]{"mark1", "mark3"}) {
+			PlatformPlates plates = new PlatformPlates(id);
+			Map<ModelPart, Integer> boxes = new IdentityHashMap<>();
+			StringBuilder parts = new StringBuilder(), beats = new StringBuilder();
+			for (int i = 0; i <= 2 * PlatformRig.ASLEEP; i++) {
+				beats.append(i > 0 ? ",\n[" : "[");
+				boolean[] more = {false};
+				for (Load load : Load.values()) plates.draw(load, i / 2f, ALL, (piece, inside, part, at) -> {
+					if (!boxes.containsKey(part)) {
+						parts.append(boxes.isEmpty() ? "" : ",\n").append("{\"lining\": ").append(inside).append(", \"faces\": ").append(written(faces(part, new Matrix4f()))).append('}');
+						boxes.put(part, boxes.size());
+					}
+					beats.append(more[0] ? ", [" : "[").append(boxes.get(part));
+					for (int row = 0; row < 3; row++) for (int column = 0; column < 4; column++) beats.append(String.format(Locale.ROOT, ", %.5f", at.get(column, row)));
+					beats.append(']');
+					more[0] = true;
+				});
+				beats.append(']');
+			}
+			Files.writeString(folder.resolve(id + ".json"), "{\"parts\": [" + parts + "],\n\"beats\": [" + beats + "]}\n");
+		}
+	}
+
+	private static String written(List<Face> faces) {
+		StringBuilder out = new StringBuilder("[");
+		for (Face face : faces) {
+			out.append(out.length() > 1 ? ", [" : "[").append(String.format(Locale.ROOT, "[%.4f, %.4f, %.4f]", face.normal.x, face.normal.y, face.normal.z));
+			for (float[] v : face.at) out.append(String.format(Locale.ROOT, ", [%.5f, %.5f, %.5f, %.6f, %.6f]", v[0], v[1], v[2], v[3], v[4]));
+			out.append(']');
+		}
+		return out.append(']').toString();
 	}
 
 	@Test
