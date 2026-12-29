@@ -170,6 +170,12 @@ class HydraFights extends HeroScenes {
 		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen);
 	}
 
+	/** The journal says so, as soon as the server has had the time to tell. */
+	private boolean told(String goal) {
+		for (int i = 0; i < 3 && !goal().equals(goal); i++) ctx.waitTick();
+		return goal().equals(goal);
+	}
+
 	String goal() {
 		return ctx.computeOnClient(mc -> {
 			StoryHud.Next next = StoryHud.next(mc.player);
@@ -490,7 +496,7 @@ class HydraFights extends HeroScenes {
 		put(BASE + 0.5, high, 24.5);
 		command("gamemode survival @a");
 		check("the base is guarded", within(100, p -> all(p.level(), StoryEntities.HYDRA_RIFLEMAN).size() == 3 && all(p.level(), StoryEntities.HYDRA_OFFICER).size() == 1 && all(p.level(), StoryEntities.HYDRA_HEAVY).size() == 1));
-		check("and found (" + goal() + ")", within(40, p -> Stories.progress(p).deed("reach:mcu:hydra_base") == 1) && goal().equals("scepter#1"));
+		check("and found (" + goal() + ")", within(40, p -> Stories.progress(p).deed("reach:mcu:hydra_base") == 1) && told("scepter#1"));
 		check("its men fall", slay(StoryEntities.HYDRA_OFFICER, 60) && slay(StoryEntities.HYDRA_HEAVY, 60) && slay(StoryEntities.HYDRA_RIFLEMAN, 90));
 		// The chest, opened and emptied of the scepter by hand.
 		BlockPos chest = new BlockPos(BASE, high, 0).offset(Post.HYDRA_BASE.caches.getFirst().at());

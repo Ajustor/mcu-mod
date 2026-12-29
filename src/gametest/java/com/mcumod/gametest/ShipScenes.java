@@ -113,7 +113,10 @@ final class ShipScenes extends HeroScenes {
 				if (last != null) {
 					Vec3 step = now.subtract(last);
 					// Frames do not last the same: what counts is a step far beyond the ones around it, and beyond one tick of flight.
-					double off = step.length() - (crossed ? lastStep == null ? 5 : Math.max(lastStep.length() * 2 + 0.5, 2.3) : 5);
+					double most = crossed && lastStep != null ? Math.max(lastStep.length() * 2 + 0.5, 2.3) : 5;
+					// A frame that lasted several ticks shows as many of them at once.
+					if (clock - time > 60_000_000L && mc.player.getVehicle() != null) most = Math.max(most, mc.player.getVehicle().getDeltaMovement().length() * Math.ceil((clock - time) / 5e7) * 1.2);
+					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
 						worst = String.format(java.util.Locale.ROOT, "%s after %s%s", step, lastStep, crossed ? " at the crossing" : "");
@@ -224,6 +227,7 @@ final class ShipScenes extends HeroScenes {
 		}
 		check("in space", inSpace());
 		ctx.waitTicks(2); // nobody is seated before the first image
+		for (int t = 0; t < 20 && Watch.crossings == 0; t++) ctx.waitTick(); // which takes longer where the processor draws
 		double after = speed();
 		shot("b2_space_0");
 		check("as fast as before (" + before + ", " + after + ")", after > before * 0.9);
@@ -255,7 +259,11 @@ final class ShipScenes extends HeroScenes {
 		double[] down = {690, 640, 580, 520, 430, 400, 370, 330, 260};
 		double was = 0, landReady = -1, lowest = -1;
 		Vec3 arrived = null;
-		for (int t = 0; t < 1500 && (inSpace() || mine().y > 200); t++) {
+		for (int t = 0; t < 1500 && (inSpace() || Watch.crossings == 0 || mine().y > 200); t++) {
+			if (!inSpace() && Watch.crossings == 0) { // nobody is seated before the first image
+				ctx.waitTicks(1);
+				continue;
+			}
 			Vec3 v = mine();
 			boolean out = inSpace();
 			if (out) {

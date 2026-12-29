@@ -431,13 +431,10 @@ final class InvasionScenes extends HeroScenes {
 
 		command("gamemode creative @a");
 		before();
-		hold("mcu:loki_scepter_empty");
-		use();
-		check("not without its stone", state().stage() != Stage.CLOSING);
-		hold("mcu:loki_scepter");
+		hold("mcu:loki_scepter_empty"); // there is only one stone in a world: it may be elsewhere
 		shot("i11_before_the_machine");
 		use();
-		check("the scepter shuts it", state() != null && state().stage() == Stage.CLOSING);
+		check("the scepter shuts it, even without its stone", state() != null && state().stage() == Stage.CLOSING);
 		ctx.waitTicks(3);
 		fly(26, roof.getY() + 4, 44, new Vec3(0.5, SkyHole.planeAbove(roof.getY()) - 20, 0.5));
 		shot("i12_closing");
