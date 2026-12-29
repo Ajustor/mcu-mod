@@ -50,7 +50,7 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-Les branches de Black Panther, Spider-Man et Ant-Man (1.10.5 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
+**La 1.10.5** : JARVIS dans la base, circuits, nanites. Tout est décidé et consigné, rien n'est codé : commencer par « Reprendre ici » du [plan](plans/2026-12-29-jarvis-dans-la-base.md). Puis la 1.10.6 (chaîne de production des armures), puis les branches de Black Panther, Spider-Man et Ant-Man. À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
