@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,7 +79,7 @@ class HeroScenes {
 		shot("10a_gauntlet_first_person");
 
 		float hp = health();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		shot("10b_repulsor_beam");
 		ctx.waitTicks(3);
 		check("repulsor hurts", health() < hp);
@@ -88,7 +89,7 @@ class HeroScenes {
 		target(-10);
 		ctx.waitTicks(10);
 		hp = health();
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		shot("10c_missiles");
 		ctx.waitTicks(50);
 		check("missiles hurt", health() < hp);
@@ -99,7 +100,7 @@ class HeroScenes {
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 2);
 		hp = health();
-		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(12);
 		shot("10d_unibeam_charge");
 		check("unibeam waits for its charge", health() == hp);
@@ -107,7 +108,7 @@ class HeroScenes {
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT)); // from behind, the body hides the beam
 		ctx.waitTicks(4);
 		shot("10e_unibeam_fire_night_light");
-		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(5);
 		check("unibeam hurts at every pulse (" + (hp - health()) + ")", health() < hp - 12);
 		check("channel ends on release", !channelling());
@@ -122,10 +123,10 @@ class HeroScenes {
 		target(-4);
 		view(CameraType.THIRD_PERSON_BACK, 180, 4);
 		hp = health();
-		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.getInput().holdKey(Keys.SLOT_8);
 		ctx.waitTicks(16);
-		shot("10f_flamethrower_assigned_to_J");
-		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		shot("10f_flamethrower_assigned_to_slot_8");
+		ctx.getInput().releaseKey(Keys.SLOT_8);
 		ctx.waitTicks(5);
 		check("flamethrower on an assigned key hurts at every pulse (" + (hp - health()) + ")", health() < hp - 7);
 	}
@@ -143,8 +144,8 @@ class HeroScenes {
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("soldier")));
 		tabs("11d_skills_soldier", "soldier");
 		check("keys of a lost path are ignored", test(p -> new com.mcumod.core.abilities.PlayerCaster(p).assigned(ActionSlot.SLOT_8).isEmpty()));
-		tap(InputConstants.KEY_K, 3);
-		check("K opens the skill screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
+		tap(Keys.SKILLS, 3);
+		check("the key of the skills opens their screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
 		ctx.setScreen(() -> null);
 	}
 
@@ -160,29 +161,29 @@ class HeroScenes {
 		});
 		target(-6);
 		view(CameraType.FIRST_PERSON, 180, 2);
-		tap(InputConstants.KEY_K, 4);
-		check("K opens the screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
+		tap(Keys.SKILLS, 4);
+		check("the key of the skills opens the screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
 		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
 		shot("50a_picked");
 		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
 		shot("50b_on_N");
-		check("two clicks put it on N", on(ActionSlot.SLOT_6, "repulsor_shot"));
+		check("two clicks put it on slot 6", on(ActionSlot.SLOT_6, "repulsor_shot"));
 		hover(s -> s.centre("repulsor_shot"));
-		tap(InputConstants.KEY_J, 4);
-		check("hovering and pressing J moves it there", on(ActionSlot.SLOT_8, "repulsor_shot") && !on(ActionSlot.SLOT_6, "repulsor_shot"));
+		tap(Keys.SLOT_8, 4);
+		check("hovering and pressing slot 8 moves it there", on(ActionSlot.SLOT_8, "repulsor_shot") && !on(ActionSlot.SLOT_6, "repulsor_shot"));
 		shot("50c_on_J");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(5);
 		float hp = health();
-		tap(InputConstants.KEY_J, 6);
-		check("J fires", health() < hp);
-		check("and R does no longer", now(ActionSlot.PRIMARY).isEmpty());
+		tap(Keys.SLOT_8, 6);
+		check("slot 8 fires", health() < hp);
+		check("and primary does no longer", now(ActionSlot.PRIMARY).isEmpty());
 		ctx.runOnClient(mc -> {
 			for (var key : mc.options.keyMappings) {
 				if (key.getName().startsWith("key.mcu.")) continue;
 				for (ActionSlot slot : ActionSlot.values()) {
-					if (key.same(com.mcumod.client.input.McuKeyMappings.key(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
+					if (key.same(Keys.of(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
 				}
 				if (key.same(com.mcumod.client.input.McuKeyMappings.gearKey())) McuMod.LOGGER.info("[check] note: gear shares its key with {}", key.getName());
 			}
@@ -218,7 +219,7 @@ class HeroScenes {
 		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 		shot("50f_told_why");
 		server(p -> dress(p, Phase1Suits.MARK_I));
 		ctx.waitTicks(5);
@@ -330,7 +331,7 @@ class HeroScenes {
 		for (int x = -2; x <= 2; x += 2) golem(60.5 + x, -4 + Math.abs(x) * 0.3);
 		view(CameraType.THIRD_PERSON_BACK, 180, 10);
 		float total = health();
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		shot("12a_shield_slam");
 		check("shield slam hurts", health() < total);
 
@@ -338,10 +339,10 @@ class HeroScenes {
 		golem(60.5, -8);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		double z = playerZ();
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(10);
 		shot("12b_charge");
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		check("charge moves forward", playerZ() < z - 2);
 	}
 
@@ -397,7 +398,7 @@ class HeroScenes {
 		shot("13a_mjolnir_third_person");
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
 		float hp = health();
-		tap(InputConstants.KEY_R, 4);
+		tap(Keys.PRIMARY, 4);
 		shot("13b_lightning");
 		ctx.waitTicks(6);
 		check("lightning hurts", health() < hp);
@@ -417,10 +418,10 @@ class HeroScenes {
 		ctx.waitTicks(2);
 		hp = ravagerHealth();
 		float golems = health();
-		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(45);
 		shot("13d_storm");
-		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(5);
 		check("storm hurts monsters", ravagerHealth() < hp);
 		check("storm spares neutral mobs", health() == golems);
@@ -429,7 +430,7 @@ class HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, -40);
 		double before = playerY();
 		float own = ownHealth();
-		tap(InputConstants.KEY_V, 8);
+		tap(Keys.UTILITY, 8);
 		shot("13e_hammer_flight");
 		check("hammer flight lifts", playerY() > before + 2);
 		ctx.waitTicks(60);
@@ -479,7 +480,7 @@ class HeroScenes {
 		ctx.waitTicks(25);
 		shot("40a_standing_far_away");
 		float stamina = stamina();
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.SECONDARY, 4);
 		shot("40b_flying_to_the_hand");
 		ctx.waitTicks(25);
 		shot("40c_in_hand");
@@ -488,7 +489,7 @@ class HeroScenes {
 
 		refill();
 		throwHeld(4);
-		tap(InputConstants.KEY_G, 14);
+		tap(Keys.SECONDARY, 14);
 		check("called in mid-flight, it turns back at once", holds(Phase1Items.MJOLNIR));
 
 		// Someone else's
@@ -497,14 +498,14 @@ class HeroScenes {
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).forEach(e ->
 				e.getItem().set(Phase1Items.HAMMER_OWNER, new java.util.UUID(1, 2))));
 		ctx.waitTicks(40);
-		tap(InputConstants.KEY_G, 40);
+		tap(Keys.SECONDARY, 40);
 		check("another's hammer does not come", resting() == 1 && !holds(Phase1Items.MJOLNIR));
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).forEach(e ->
 				e.getItem().set(Phase1Items.HAMMER_OWNER, s.getPlayerList().getPlayers().getFirst().getUUID())));
 		ctx.waitTicks(30);
 
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(0)));
-		tap(InputConstants.KEY_G, 40);
+		tap(Keys.SECONDARY, 40);
 		check("nor to the unworthy", resting() == 1 && !holds(Phase1Items.MJOLNIR));
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
 
@@ -537,7 +538,7 @@ class HeroScenes {
 	}
 
 	private void called(String from) {
-		tap(InputConstants.KEY_G, 0);
+		tap(Keys.SECONDARY, 0);
 		check("it comes from " + from, until(250, () -> holds(Phase1Items.MJOLNIR)));
 		ctx.waitTicks(15);
 		check("only one of them", test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1) && resting() == 0);
@@ -564,11 +565,11 @@ class HeroScenes {
 		});
 		ctx.waitTicks(30);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
-		tap(InputConstants.KEY_Z, 5);
+		tap(Keys.ULTIMATE, 5);
 		check("no transformation without rage", !transformed());
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(HulkAbilities.RAGE, 100f)));
 		ctx.waitTicks(45);
-		tap(InputConstants.KEY_Z, 12);
+		tap(Keys.ULTIMATE, 12);
 		check("transformation", transformed());
 		check("he grows little by little", test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f));
 		ctx.waitTicks(30);
@@ -580,16 +581,16 @@ class HeroScenes {
 		golem(60.5, -4);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		float hp = health();
-		tap(InputConstants.KEY_R, 4);
+		tap(Keys.PRIMARY, 4);
 		shot("14c_thunderclap");
 		check("thunderclap hurts", health() < hp);
 		target(-3);
 		hp = health();
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		shot("14d_smash");
 		check("smash hurts", health() < hp);
 		double before = playerY();
-		tap(InputConstants.KEY_V, 10);
+		tap(Keys.UTILITY, 10);
 		shot("14e_leap");
 		check("leap", playerY() > before + 3);
 		ctx.waitTicks(60);
@@ -617,7 +618,7 @@ class HeroScenes {
 			else check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
 			if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
 			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);
-			tap(InputConstants.KEY_U, 12);
+			tap(Keys.HELMET, 12);
 			check(suit.id() + (helmet ? " opens its helmet, still worn" : " has no helmet to open"),
 					test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) == helmet && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty() != helmet));
 			if (helmet) {
@@ -643,7 +644,7 @@ class HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 5);
 		shot("15b_tesseract_first_person");
 		double z = playerZ();
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		check("tesseract blink", playerZ() < z - 5);
 		command("time set noon");
 	}
@@ -921,6 +922,14 @@ class HeroScenes {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getZ());
 	}
 
+	void tap(KeyMapping key, int waitAfter) {
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(key);
+		ctx.waitTicks(waitAfter);
+	}
+
+	/** For what no player can put elsewhere: Escape, and the digits of a panel. */
 	void tap(int key, int waitAfter) {
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(1);
@@ -930,7 +939,7 @@ class HeroScenes {
 
 	/** The key the player has for that: a scene presses what a key does, never a letter, for players put their keys elsewhere. */
 	static net.minecraft.client.KeyMapping key(com.mcumod.core.abilities.ActionSlot slot) {
-		return com.mcumod.client.input.McuKeyMappings.key(slot);
+		return Keys.of(slot);
 	}
 
 	void press(net.minecraft.client.KeyMapping key, int waitAfter) {
@@ -1041,7 +1050,7 @@ class HeroScenes {
 
 	/** To take off or to land. Each press must last a tick, or the game never sees the key down. */
 	void jumpTwice() {
-		for (int i = 0; i < 2; i++) tap(InputConstants.KEY_SPACE, 1);
+		for (int i = 0; i < 2; i++) tap(Keys.JUMP, 1);
 	}
 
 	void view(CameraType camera, float yaw, float pitch) {

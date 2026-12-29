@@ -114,9 +114,9 @@ final class LokiFights extends HydraFights {
 		put(0.5, high, 40.5);
 		actOneDone();
 		check("whoever finished the first act has the second (" + goal() + ")", goal().equals("pegasus#0"));
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		shot("a01_journal");
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 		pegasus();
 		theTower();
 		invasion();
@@ -319,9 +319,9 @@ final class LokiFights extends HydraFights {
 			ctx.waitTicks(4);
 			check(first ? "it has one spare machine" : "and no more than one", test(p -> p.level().getBlockState(tower(Post.DEVICE)).is(InvasionBlocks.PORTAL_DEVICE)) == first && !invaded());
 		}
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		shot("a13_journal_all_done");
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 	}
 
 	private void actAgain() {
@@ -713,7 +713,7 @@ final class LokiFights extends HydraFights {
 		command("summon minecraft:husk 60.5 " + y + " -7.5");
 		check("a husk is after the player", within(60, p -> p.level().getEntities(EntityTypes.HUSK, e -> true).stream().anyMatch(h -> h.getTarget() == p)));
 		int daggers = carried(StoryItems.LOKI_DAGGER);
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 		check("a double stands there", test(p -> shadows(p).size() == 1));
 		check("and one is hidden", test(p -> p.getAttachedOrElse(McuAttachments.STEALTH, false)));
 		check("the husk goes for the double", within(30, p -> p.level().getEntities(EntityTypes.HUSK, e -> true).stream().allMatch(h -> h.getTarget() instanceof Mannequin)));
@@ -772,7 +772,7 @@ final class LokiFights extends HydraFights {
 		});
 		ctx.waitTicks(410); // its rest
 		server(this::fill);
-		tap(InputConstants.KEY_N, 3);
+		tap(Keys.SLOT_6, 3);
 		check("a last double", test(p -> shadows(p).size() == 1));
 	}
 

@@ -54,6 +54,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -387,7 +388,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		ctx.waitTicks(4);
 	}
 
-	private void press(int key) {
+	private void press(KeyMapping key) {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
@@ -459,7 +460,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		click(slot, InputConstants.MOUSE_BUTTON_RIGHT);
 	}
 
-	private void open(int key) {
+	private void open(KeyMapping key) {
 		tap(key, 5);
 	}
 
@@ -505,7 +506,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		put(13, chest(Phase3Suits.MARK_50, null, 0));
 		put(14, chest(Phase2Suits.HULKBUSTER, null, 0));
 		count(ArcReactor.REFINED, ArcReactor.NEW_ELEMENT);
-		open(InputConstants.KEY_E);
+		open(Keys.INVENTORY);
 		check("the inventory of the game", ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen));
 		left(11);
 		check("in hand", cursor(ArcReactor.REFINED));
@@ -546,7 +547,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		count(ArcReactor.NEW_ELEMENT);
 		put(8, item(ArcReactor.NANOTECH));
 		count(ArcReactor.NEW_ELEMENT, ArcReactor.NANOTECH);
-		open(InputConstants.KEY_E);
+		open(Keys.INVENTORY);
 		left(8);
 		right(CHEST);
 		check("worn, bolted on, and no room anywhere: they change places", worn() == ArcReactor.NANOTECH && cursor(ArcReactor.NEW_ELEMENT));
@@ -564,7 +565,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		wear(Phase1Suits.MARK_VII, null, 0);
 		put(11, item(ArcReactor.REFINED));
 		count(ArcReactor.REFINED);
-		open(InputConstants.KEY_I);
+		open(Keys.GEAR);
 		boolean there = ctx.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().slots.stream().anyMatch(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == CHEST));
 		left(11);
 		if (there) right(CHEST);
@@ -610,7 +611,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		put(11, item(ArcReactor.REFINED));
 		server(p -> p.setItemSlot(EquipmentSlot.CHEST, chest(Phase2Suits.MARK_43, ArcReactor.PALLADIUM, 1000)));
 		ctx.waitTicks(3);
-		open(InputConstants.KEY_E);
+		open(Keys.INVENTORY);
 		ctx.runOnClient(mc -> {
 			try {
 				var select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
@@ -755,9 +756,9 @@ final class ReactorSuitScenes extends HeroScenes {
 		iron(ArcReactor.REFINED);
 		station(near, me(), Phase2Suits.MARK_42, ArcReactor.NEW_ELEMENT, 150_000);
 		count(ArcReactor.REFINED, ArcReactor.NEW_ELEMENT);
-		press(InputConstants.KEY_B);
+		press(Keys.SLOT_5);
 		check("called: it is on, with its reactor", until(300, () -> wears(Phase2Suits.MARK_42)) && worn() == ArcReactor.NEW_ELEMENT);
-		press(InputConstants.KEY_B);
+		press(Keys.SLOT_5);
 		check("and back in its station", until(300, () -> level(l -> ((SuitStationBlockEntity) l.getBlockEntity(near)).isWhole())) && inside(near) == ArcReactor.NEW_ELEMENT);
 		whole("a Mark 42 there and back");
 		// Without any of one's own: all of it leaves at once, and closes the path behind it.
@@ -766,7 +767,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		server(p -> Stations.of(p.level()).call(p, Phase2Suits.MARK_42));
 		check("on somebody who has none in the chest", until(300, () -> wears(Phase2Suits.MARK_42)) && opened(true));
 		turns = 0;
-		press(InputConstants.KEY_B);
+		press(Keys.SLOT_5);
 		check("sent off, it takes the path with it", until(300, () -> level(l -> ((SuitStationBlockEntity) l.getBlockEntity(near)).isWhole())) && opened(false) && inside(near) == ArcReactor.NEW_ELEMENT);
 		check("once, and for good (" + turns + ")", turns == 1);
 		whole("without one in the chest");
@@ -776,7 +777,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		iron(ArcReactor.REFINED);
 		station(near, me(), Phase2Suits.MARK_43, ArcReactor.NANOTECH, 150_000);
 		count(ArcReactor.REFINED, ArcReactor.NANOTECH);
-		press(InputConstants.KEY_B);
+		press(Keys.SLOT_5);
 		check("it comes and stands there", until(300, this::stands) && inside(left(Phase2Suits.MARK_43)) == ArcReactor.NANOTECH);
 		level(l -> Stations.of(l).sendBack(l, left(Phase2Suits.MARK_43)));
 		check("sent home", until(300, () -> inside(near) == ArcReactor.NANOTECH));
@@ -791,7 +792,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		use();
 		check("one gets into it all the same, and has the path", until(100, () -> wears(Phase2Suits.MARK_43)) && opened(true) && suit.isRemoved());
 		ctx.waitTicks(20);
-		press(InputConstants.KEY_B);
+		press(Keys.SLOT_5);
 		check("and out of it", until(100, this::stands) && until(60, () -> opened(false)) && inside(left(Phase2Suits.MARK_43)) == ArcReactor.NANOTECH);
 		whole("in and out of a suit, without one in the chest");
 
@@ -821,7 +822,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		count(ArcReactor.NEW_ELEMENT);
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_8, com.mcumod.phases.phase2.ability.Phase2SuitWeapons.REMOTE.toString())));
 		silence();
-		press(InputConstants.KEY_J);
+		press(Keys.SLOT_8);
 		check("steered from outside without one in the chest: " + overlay(), overlay().contains("from outside") && wears(Phase2Suits.MARK_42) && !stands() && opened(true));
 		whole("not steered from outside");
 		clean();
@@ -1122,7 +1123,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		});
 		ctx.waitTicks(2);
 		float hp = health();
-		tap(InputConstants.KEY_R, 6);
+		tap(Keys.PRIMARY, 6);
 		return new float[]{hp - health(), cost()};
 	}
 
@@ -1186,7 +1187,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
 		float hp = health();
-		tap(InputConstants.KEY_R, 6);
+		tap(Keys.PRIMARY, 6);
 		return health() < hp;
 	}
 
@@ -1207,7 +1208,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		int xp = xp();
 		String skill = com.mcumod.core.progression.SkillTree.ofPath(HeroProfile.IRON_MAN).stream().filter(node -> !node.isInnate() && test(p -> HeroPowers.rank(p, node.id()) > 0)).findFirst().orElseThrow().id();
 		int rank = player(p -> HeroPowers.rank(p, skill));
-		open(InputConstants.KEY_I);
+		open(Keys.GEAR);
 		turns = 0;
 		left(1000 + GearSlot.REACTOR.ordinal());
 		check("one's own comes out, in a suit that has its own", cursor(ArcReactor.REFINED) && player(ArcReactor::inChest) == null && test(p -> !HeroPowers.profile(p).ironMan()));
@@ -1218,7 +1219,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		server(p -> HeroPowers.addXp(p, HeroProfile.IRON_MAN, 0));
 		whole("one's own taken out");
 
-		open(InputConstants.KEY_E);
+		open(Keys.INVENTORY);
 		turns = 0;
 		left(CHEST);
 		check("the chestplate off, it closes at once", opened(false) && turns == 1);
@@ -1226,7 +1227,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		check("nothing of it is lost (" + skill + ", " + rank + ")", xp() == xp && test(p -> HeroPowers.rank(p, skill) == 0 && HeroPowers.progress(p).rank(skill) == rank));
 		close();
 		check("no weapon any more", !fires());
-		open(InputConstants.KEY_E);
+		open(Keys.INVENTORY);
 		left(21);
 		left(CHEST);
 		check("on again, it opens again", opened(true) && turns == 2);
@@ -1247,7 +1248,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		whole("used in hand");
 		server(p -> SuitReactor.set(p.getItemBySlot(EquipmentSlot.CHEST), null));
 		count(ArcReactor.REFINED);
-		open(InputConstants.KEY_I);
+		open(Keys.GEAR);
 		left(1000 + GearSlot.REACTOR.ordinal());
 		check("a suit without one still keeps one's own where it is", cursor(null) && player(ArcReactor::inChest) == ArcReactor.REFINED);
 		close();
@@ -1278,14 +1279,14 @@ final class ReactorSuitScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		check("in the air", test(p -> p.getAbilities().mayfly && p.getAbilities().flying && p.getY() > y + 4));
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(10);
 		check("and its beam under way", test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) != null && p.getAttached(McuAttachments.CHANNEL).isActive()));
 		server(p -> p.getInventory().setItem(22, SuitReactor.takeOut(p.getItemBySlot(EquipmentSlot.CHEST))));
 		ctx.waitTicks(3);
 		check("its reactor out in the air: the path is closed", opened(false));
 		check("no more beam", test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) == null || !p.getAttached(McuAttachments.CHANNEL).isActive()));
-		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		check("no more flight, for either side", until(40, () -> test(p -> !p.getAbilities().mayfly && !p.getAbilities().flying) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying)));
 		check("down on the ground, alive", until(100, () -> test(p -> p.onGround() && p.isAlive())));
 		check("no gauge left", ctx.computeOnClient(mc -> !PlayerCaster.resources(mc.player).isEnabled(ResourceType.ARC_ENERGY)) || !test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN)));
@@ -1339,7 +1340,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			float damage = player(p -> HeroPowers.damage(p, HeroProfile.IRON_MAN, 10f));
 			check("its weapons are as strong as its reactor (" + damage + ")", Math.abs(damage - 10f * (1f + (reactor == null ? 0 : reactor.power))) < 0.01f);
 			if (reactor != null) {
-				open(InputConstants.KEY_E);
+				open(Keys.INVENTORY);
 				silence();
 				right(CHEST);
 				check("it does not come out: " + overlay(), overlay().contains("lent") && worn() == reactor && cursor(null));
@@ -1413,7 +1414,7 @@ final class ReactorSuitScenes extends HeroScenes {
 
 	/** From the side of the chest, close. */
 	private void look() {
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		for (String when : new String[]{"noon", "midnight"}) {
 			command("time set " + when);
 			clean();
@@ -1480,7 +1481,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		near("h_gantry", 67.8, 2.9, 8.2, 66.5, 2.3, 4.5, 45);
 		near("h_gantry_back", 65.2, 2.9, 0.8, 66.5, 2.3, 4.5, 45);
 		clean();
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		McuMod.LOGGER.info("[check] pictures taken");
 	}
 
@@ -1507,7 +1508,7 @@ final class ReactorSuitScenes extends HeroScenes {
 
 	/** Somebody seen from outside puts one in their suit: a bright one that did without, then one that was out of power. */
 	private void films() {
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		sp.getServer().runOnServer(Doll::join);
 		command("time set 12400");
 		for (boolean dark : new boolean[]{false, true}) {
@@ -1544,6 +1545,6 @@ final class ReactorSuitScenes extends HeroScenes {
 			FixedCamera.leave(ctx);
 		}
 		command("time set noon");
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 	}
 }

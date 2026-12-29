@@ -283,7 +283,7 @@ final class AcceleratorScenes extends HeroScenes {
 		ctx.waitTicks(12);
 		picture("c1_held");
 		ctx.runOnClient(mc -> mc.options.fov().set(70));
-		tap(InputConstants.KEY_E, 10);
+		tap(Keys.INVENTORY, 10);
 		for (int i = 0; i < 3; i++) { // what is said of the element, the accelerator and the refined reactor
 			ctx.getInput().setCursorPos(282 + 36 * i, 374);
 			ctx.waitTicks(3);
@@ -488,9 +488,9 @@ final class AcceleratorScenes extends HeroScenes {
 
 	/** Larger than the others, without anything written over it. */
 	private void picture(String name) {
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		ctx.takeScreenshot(TestScreenshotOptions.of(name).withSize(1280, 720));
-		tap(InputConstants.KEY_F1, 1);
+		tap(Keys.HIDE_HUD, 1);
 	}
 
 	private <T> T level(Function<ServerLevel, T> what) {

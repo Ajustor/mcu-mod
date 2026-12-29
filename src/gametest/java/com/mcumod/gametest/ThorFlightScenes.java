@@ -16,7 +16,6 @@ import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.item.Phase3Items;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.util.HashSet;
 import java.util.List;
@@ -123,7 +122,7 @@ final class ThorFlightScenes extends HeroScenes {
 		check("ten take-offs, all of them kept (" + stuck + ")", stuck == 10);
 		refill();
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_V, 3);
+		tap(Keys.UTILITY, 3);
 		jumpTwice();
 		ctx.waitTicks(12);
 		check("in the middle of a dash as well", flying());
@@ -170,8 +169,8 @@ final class ThorFlightScenes extends HeroScenes {
 
 	/** Every way of losing it up there: down slowly, unhurt, and nothing left of it afterwards. */
 	private void endings() {
-		loses("another place of the bar", () -> tap(InputConstants.KEY_2, 0));
-		tap(InputConstants.KEY_1, 0);
+		loses("another place of the bar", () -> tap(Keys.bar(2), 0));
+		tap(Keys.bar(1), 0);
 		loses("dropped", () -> ctx.getInput().pressKey(options -> options.keyDrop));
 		loses("the power gone", () -> server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE)));
 		thor(true);
@@ -181,9 +180,9 @@ final class ThorFlightScenes extends HeroScenes {
 		takeOff();
 		command("tp @a 60.5 " + (y + HIGH) + " 0.5 180 5");
 		ctx.waitTicks(5);
-		tap(InputConstants.KEY_2, 10);
+		tap(Keys.bar(2), 10);
 		boolean lost = !flying();
-		tap(InputConstants.KEY_1, 12);
+		tap(Keys.bar(1), 12);
 		jumpTwice();
 		ctx.waitTicks(4);
 		check("back in the hand on the way down, one flies again", lost && flying());
@@ -228,9 +227,9 @@ final class ThorFlightScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 12) + " 0.5 180 0");
 		ctx.waitTicks(5);
 		double from = playerZ();
-		tap(InputConstants.KEY_V, 12);
+		tap(Keys.UTILITY, 12);
 		double gone = from - playerZ();
-		check("V dashes on, still flying (" + gone + " blocks)", gone > 8 && flying());
+		check("utility dashes on, still flying (" + gone + " blocks)", gone > 8 && flying());
 		double without = climbed(false), with = climbed(true);
 		check("and upwards, sprinting (" + without + " blocks, " + with + " with it)", with > without + 1.5 && flying());
 
@@ -240,7 +239,7 @@ final class ThorFlightScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		boolean up = flying();
 		float hp = health();
-		tap(InputConstants.KEY_V, 3);
+		tap(Keys.UTILITY, 3);
 		check("the dive ends the flight", up && !flying());
 		boolean down = landed(60);
 		ctx.waitTicks(3);
@@ -257,7 +256,7 @@ final class ThorFlightScenes extends HeroScenes {
 		ctx.getInput().holdKey(options -> options.keyUp);
 		ctx.waitTicks(20);
 		double from = playerY();
-		if (dash) tap(InputConstants.KEY_V, 9);
+		if (dash) tap(Keys.UTILITY, 9);
 		else ctx.waitTicks(10);
 		double up = playerY() - from;
 		ctx.getInput().releaseKey(options -> options.keyUp);
@@ -846,8 +845,8 @@ final class ThorFlightScenes extends HeroScenes {
 			Film film = Film.start(ctx, "vol-thor-plongee");
 			for (int t = 0; t < 50; t++) {
 				if (t >= 10 && t < 18) ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + 8));
-				if (t == 18) ctx.getInput().holdKey(InputConstants.KEY_V);
-				if (t == 19) ctx.getInput().releaseKey(InputConstants.KEY_V);
+				if (t == 18) ctx.getInput().holdKey(Keys.UTILITY);
+				if (t == 19) ctx.getInput().releaseKey(Keys.UTILITY);
 				watch.run();
 				film.roll(1);
 			}

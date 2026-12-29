@@ -7,7 +7,6 @@ import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkCableBlock;
 import com.mcumod.phases.stark.StarkPower;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -170,7 +169,7 @@ final class EnergyScenes extends HeroScenes {
 		command("fill 52 " + (y - 1) + " " + (z - 6) + " 82 " + (y - 1) + " " + (z + 6) + " smooth_stone");
 		command("fill 52 " + y + " " + (z - 6) + " 82 " + (y + 4) + " " + (z + 6) + " air");
 		command("gamemode spectator @a");
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		// Empty, stopped, then the four of them running.
 		int[] reactors = {0, 1, 1, 2, 3, 4};
 		for (int i = 0; i < 6; i++) {
@@ -212,7 +211,7 @@ final class EnergyScenes extends HeroScenes {
 		closeUp("i1_end_and_straight", 71.4, 2.4, z + 2.6, 71.2, 1.4, z + 0.5, 40);
 		closeUp("i2_crossing", 75.6, 2.8, z + 2.6, 74.5, 1.5, z + 0.5, 40);
 		closeUp("i3_bend", 79, 2.6, z + 2.8, 77.3, 1.5, z + 0.7, 40);
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 
 		// Where the reactor goes, for who has one in the hand.
 		command("gamemode creative @a");

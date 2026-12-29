@@ -23,9 +23,9 @@ import com.mcumod.phases.phase3.ability.WebWings;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.Vacuum;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -76,7 +76,7 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	private void key(int code, int ticks) {
+	private void key(KeyMapping code, int ticks) {
 		ctx.getInput().holdKey(code);
 		ctx.waitTicks(ticks);
 		ctx.getInput().releaseKey(code);
@@ -151,7 +151,7 @@ final class NewSuitScenes extends HeroScenes {
 		command("summon minecraft:cow 62.5 " + y + " -6 {NoAI:1b}");
 		look(CameraType.THIRD_PERSON_BACK, 180, 20);
 		refill();
-		tap(InputConstants.KEY_G, 5);
+		tap(Keys.SECONDARY, 5);
 		shot("b_darts");
 		ctx.waitTicks(45);
 		long hit = husks(e -> e.getHealth() < e.getMaxHealth()) + 4 - husks(e -> true);
@@ -165,7 +165,7 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
 		float whole = health();
-		ctx.getInput().holdKey(InputConstants.KEY_H);
+		ctx.getInput().holdKey(Keys.SLOT_7);
 		ctx.waitTicks(20);
 		float first = whole - health();
 		shot("c_beam_eyes");
@@ -176,14 +176,14 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_BACK, 150, 8);
 		look(CameraType.THIRD_PERSON_FRONT, 180, 8);
 		shot("c_beam");
-		ctx.getInput().releaseKey(InputConstants.KEY_H);
+		ctx.getInput().releaseKey(Keys.SLOT_7);
 		check("the beam burns deeper with time (" + first + " then " + last + ")", first > 0 && last > first * 1.4f);
 		clearTargets();
 
 		// Out of it, and back in.
 		view(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(40);
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		check("stands on its own", test(p -> p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved()).size() == 1) && !whole(Phase3Suits.MARK_45));
 		look(CameraType.FIRST_PERSON, 0, 5);
 		shot("d_sentry");
@@ -207,12 +207,12 @@ final class NewSuitScenes extends HeroScenes {
 		golem(63, -7);
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
-		tap(InputConstants.KEY_H, 2);
+		tap(Keys.SLOT_7, 2);
 		shot("a_electric_web");
 		ctx.waitTicks(8);
 		check("the current holds and hurts both", golems(NewSuitScenes::webbed) == 2 && golems(e -> e.getHealth() < e.getMaxHealth()) == 2);
 
-		tap(InputConstants.KEY_N, 6);
+		tap(Keys.SLOT_6, 6);
 		check("the next gadget", now(ActionSlot.SLOT_7).equals("web_grenade"));
 		clearTargets();
 		golem(60.5, -7);
@@ -220,7 +220,7 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 6);
 		refill();
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_H, 5);
+		tap(Keys.SLOT_7, 5);
 		shot("b_grenade_flying");
 		ctx.waitTicks(9);
 		shot("b_grenade_open");
@@ -228,33 +228,33 @@ final class NewSuitScenes extends HeroScenes {
 		clearTargets();
 
 		// A wall, somebody behind it.
-		tap(InputConstants.KEY_N, 6);
+		tap(Keys.SLOT_6, 6);
 		check("the last gadget", now(ActionSlot.SLOT_7).equals("scout_drone"));
 		command("fill 55 " + y + " -8 66 " + (y + 5) + " -8 minecraft:stone_bricks");
 		husk(60.5, -12);
 		view(CameraType.FIRST_PERSON, 180, -5);
 		refill();
 		check("hidden so far", !scouted());
-		tap(InputConstants.KEY_H, 30);
+		tap(Keys.SLOT_7, 30);
 		check("the drone is out", drones() == 1);
 		check("and shows who is behind the wall", scouted());
 		shot("c_drone");
 		command("tp @a 60.5 " + y + " -4.5 180 -20");
 		ctx.waitTicks(6);
 		shot("c_drone_close");
-		tap(InputConstants.KEY_H, 40);
+		tap(Keys.SLOT_7, 40);
 		check("the same key calls it back", drones() == 0 && !scouted());
-		key(InputConstants.KEY_LSHIFT, 1);
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		key(Keys.SNEAK, 1);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_N, 4);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_6, 4);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		check("crouching goes back", now(ActionSlot.SLOT_7).equals("web_grenade"));
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 
 		// Gone with its owner to another world, or without them.
 		refill();
-		tap(InputConstants.KEY_H, 10);
+		tap(Keys.SLOT_7, 10);
 		check("out again", drones() == 1);
 		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 0");
 		ctx.waitTicks(60);
@@ -270,7 +270,7 @@ final class NewSuitScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 45) + " 0.5 180 10");
 		ctx.waitTicks(10);
 		check("falls like anybody", !test(ServerPlayer::isFallFlying));
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(8);
 		check("a jump opens them", test(WebWings::glides));
 		shot("d_wings_front");
@@ -293,17 +293,17 @@ final class NewSuitScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 34) + " 0.5 180 8");
 		look(CameraType.THIRD_PERSON_BACK, 180, 8);
 		ctx.waitTicks(6);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		for (int i = 0; i < 80 && WallCrawl.own != WallCrawl.WALL; i++) ctx.waitTicks(1);
 		ctx.waitTicks(6);
 		check("holds on to the wall it flies into (" + playerZ() + ", " + (own - ownHealth()) + ")", WallCrawl.own == WallCrawl.WALL && test(p -> WallCrawl.grip(p) == WallCrawl.WALL && !p.isFallFlying()) && ownHealth() >= own);
 		shot("e_on_the_wall");
 		look(CameraType.THIRD_PERSON_BACK, 0, 0);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(3);
 		check("the leap off it does not open them", !test(ServerPlayer::isFallFlying));
 		ctx.waitTicks(8);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(3);
 		check("another jump does", test(WebWings::glides));
 		wear(Phase3Suits.IRON_SPIDER);
@@ -355,7 +355,7 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		refill();
 		float before = health();
-		tap(InputConstants.KEY_J, 1);
+		tap(Keys.SLOT_8, 1);
 		shot("b_strike_1");
 		ctx.waitTicks(2);
 		shot("b_strike_2");
@@ -366,7 +366,7 @@ final class NewSuitScenes extends HeroScenes {
 		sides("b_legs_out");
 		target(-2.2);
 		view(CameraType.FIRST_PERSON, 180, 5);
-		tap(InputConstants.KEY_J, 1);
+		tap(Keys.SLOT_8, 1);
 		shot("b_strike_eyes");
 		ctx.waitTicks(20);
 
@@ -374,7 +374,7 @@ final class NewSuitScenes extends HeroScenes {
 		clearTargets();
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.getInput().holdKey(Keys.SLOT_8);
 		ctx.waitTicks(16);
 		shot("c_guard");
 		float breath = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
@@ -385,7 +385,7 @@ final class NewSuitScenes extends HeroScenes {
 		check("not from behind (" + lost + ")", lost > 0);
 		look(CameraType.FIRST_PERSON, 180, 0);
 		shot("c_guard_eyes");
-		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.getInput().releaseKey(Keys.SLOT_8);
 		ctx.waitTicks(4);
 		check("nor once lowered", blow(-3, 8) > 0);
 		clearTargets();
@@ -396,39 +396,39 @@ final class NewSuitScenes extends HeroScenes {
 		refill();
 		command("tp @a 60.5 " + y + " -2.6 180 0");
 		look(CameraType.THIRD_PERSON_BACK, 180, 0);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(4);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(16);
 		check("climbs (" + (playerY() - y) + ")", WallCrawl.own == WallCrawl.WALL && playerY() > y + 2);
 		shot("d_wall");
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		ctx.waitTicks(14);
 		check("and nothing shakes it off", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8));
 		look(CameraType.THIRD_PERSON_FRONT, 90, 0);
 		ctx.waitTicks(4);
 		shot("d_wall_side");
 		look(CameraType.THIRD_PERSON_BACK, 180, 0);
-		key(InputConstants.KEY_W, 40);
-		ctx.getInput().holdKey(InputConstants.KEY_S);
+		key(Keys.FORWARD, 40);
+		ctx.getInput().holdKey(Keys.BACK);
 		ctx.waitTicks(30);
-		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		ctx.getInput().releaseKey(Keys.BACK);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(8);
 		check("then along the ceiling", WallCrawl.own == WallCrawl.CEILING);
 		shot("d_ceiling");
-		key(InputConstants.KEY_LSHIFT, 4);
+		key(Keys.SNEAK, 4);
 		ctx.waitTicks(30);
 		command("fill 56 " + y + " -4 65 " + (y + 8) + " 6 minecraft:air");
 		ctx.waitTicks(12);
 		check("lighter on the ground again", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.8));
 
 		check("airtight", test(Vacuum::airtight));
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		check("not with the helmet open", !test(Vacuum::airtight));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("e_helmet_open");
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		server(p -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).setDamageValue(20));
 		ctx.waitTicks(100);
 		int torn = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getDamageValue());
@@ -458,14 +458,14 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
 		float before = health();
-		tap(InputConstants.KEY_V, 1);
+		tap(Keys.UTILITY, 1);
 		shot("b_sting_eyes");
 		ctx.waitTicks(4);
 		float tall = before - health();
 		check("the stingers bite (" + tall + ")", tall > 5);
 		look(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ctx.waitTicks(14);
-		tap(InputConstants.KEY_V, 2);
+		tap(Keys.UTILITY, 2);
 		shot("b_sting");
 		ctx.waitTicks(14);
 
@@ -476,7 +476,7 @@ final class NewSuitScenes extends HeroScenes {
 		twice();
 		check("too heavy to fly", !flying());
 		ctx.waitTicks(12);
-		tap(InputConstants.KEY_R, 14);
+		tap(Keys.PRIMARY, 14);
 		check("small (" + scale() + ")", Math.abs(scale() - 0.125f) < 0.001f);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(6);
@@ -484,7 +484,7 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_FRONT, 180, 10);
 		shot("c_small_front");
 		twice();
-		key(InputConstants.KEY_SPACE, 12);
+		key(Keys.JUMP, 12);
 		ctx.waitTicks(3);
 		check("then the wings carry (" + (playerY() - y) + ")", flying() && playerY() > y + 0.8);
 		shot("d_flying_front");
@@ -493,7 +493,7 @@ final class NewSuitScenes extends HeroScenes {
 		shot("d_flying_back");
 		float breath = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
 		check("for some breath (" + breath + ")", breath < 99);
-		tap(InputConstants.KEY_R, 16);
+		tap(Keys.PRIMARY, 16);
 		check("full size, back on foot", scale() == 1f && !flying());
 		ctx.waitTicks(20);
 
@@ -503,7 +503,7 @@ final class NewSuitScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(10);
 		before = health();
-		tap(InputConstants.KEY_Z, 3);
+		tap(Keys.ULTIMATE, 3);
 		look(CameraType.THIRD_PERSON_BACK, 180, 5);
 		shot("e_dive");
 		ctx.waitTicks(12);
@@ -517,12 +517,12 @@ final class NewSuitScenes extends HeroScenes {
 			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.IRON_GOLEM) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getBoundingBox().getCenter());
 		});
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		check("as strong when small (" + (before - health()) + ")", Math.abs(before - health() - tall) < 0.5f);
 		clearTargets();
 
 		// One who grew in the other suit does not stay a giant in this one.
-		tap(InputConstants.KEY_R, 16);
+		tap(Keys.PRIMARY, 16);
 		wear(Phase3Suits.ANT_MAN);
 		ctx.waitTicks(20);
 		server(p -> PymSize.ask(p, PymSize.GIANT));
@@ -536,9 +536,9 @@ final class NewSuitScenes extends HeroScenes {
 
 	/** Space, twice. */
 	private void twice() {
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(2);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(2);
 	}
 }

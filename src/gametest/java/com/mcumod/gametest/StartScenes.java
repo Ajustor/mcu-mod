@@ -13,7 +13,6 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.WallCrawl;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Predicate;
@@ -128,10 +127,10 @@ final class StartScenes {
 			p.level().addFreshEntity(golem);
 		});
 		ctx.waitTicks(10);
-		ctx.getInput().pressKey(InputConstants.KEY_R);
+		ctx.getInput().pressKey(Keys.PRIMARY);
 		ctx.waitTicks(12);
 		ctx.takeScreenshot("83_" + path);
-		check(path + ": R works at once", sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).stream()
+		check(path + ": primary works at once", sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).stream()
 				.anyMatch(e -> spider ? e.hasAttached(McuAttachments.WEBBED) : e.getHealth() < e.getMaxHealth())));
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, e -> true).forEach(net.minecraft.world.entity.Entity::discard));
 		if (!spider) return;

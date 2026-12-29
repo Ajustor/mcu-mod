@@ -130,7 +130,7 @@ final class GearScenes extends HeroScenes {
 		target(-6);
 		view(CameraType.FIRST_PERSON, 180, 2);
 
-		tap(InputConstants.KEY_E, 4);
+		tap(Keys.INVENTORY, 4);
 		shot("60a_button");
 		check("the inventory opens", ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen));
 		ctx.setScreen(() -> null);
@@ -157,15 +157,15 @@ final class GearScenes extends HeroScenes {
 		check("and left the inventory, but for the dirt", carried() == 1);
 		check("the reactor is in the chest", test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN)));
 		check("the badge opens its path", test(p -> HeroPowers.has(p, "agent")));
-		tap(InputConstants.KEY_I, 3);
+		tap(Keys.GEAR, 3);
 		check("the same key closes it", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 
 		float hp = health();
-		tap(InputConstants.KEY_R, 25);
+		tap(Keys.PRIMARY, 25);
 		check("spells with the ring on the finger", health() < hp);
 		check("the eye and the bite answer too", offered("time_stop") && offered("widow_bite") && offered("grapple"));
 
-		tap(InputConstants.KEY_B, 0);
+		tap(Keys.SLOT_5, 0);
 		check("the bracelets call the Mark VII from the wrists", until(300, () -> test(p -> wearsAll(p))));
 		check("and are empty meanwhile", test(p -> !SuitCarrierItem.isLoaded(Gear.get(p, GearSlot.WRISTS))));
 		ctx.waitTicks(20);
@@ -177,7 +177,7 @@ final class GearScenes extends HeroScenes {
 		ctx.setScreen(() -> null);
 		server(this::fill);
 		ctx.waitTicks(50);
-		tap(InputConstants.KEY_B, 10);
+		tap(Keys.SLOT_5, 10);
 		check("and take it back", until(100, () -> test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()
 				&& SuitCarrierItem.isLoaded(Gear.get(p, GearSlot.WRISTS)))));
 
@@ -216,8 +216,8 @@ final class GearScenes extends HeroScenes {
 	// ---------------------------------------------------------------------------------------------- helpers
 
 	private void open() {
-		tap(InputConstants.KEY_I, 5);
-		check("I opens the equipment", ctx.computeOnClient(mc -> mc.gui.screen() instanceof GearScreen));
+		tap(Keys.GEAR, 5);
+		check("the key of the equipment opens it", ctx.computeOnClient(mc -> mc.gui.screen() instanceof GearScreen));
 	}
 
 	private void die() {

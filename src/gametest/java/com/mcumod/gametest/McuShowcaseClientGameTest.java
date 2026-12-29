@@ -10,7 +10,6 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -41,6 +40,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		SteadyServer.register();
+		ctx.runOnClient(mc -> Keys.find());
 		if (System.getenv("MCU_DUO_ADDRESS") != null) {
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;
@@ -135,6 +135,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		}
 		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
 			ControlScenes.play(ctx);
+			return;
+		}
+		if ("rebound".equals(System.getenv("MCU_SHOWCASE"))) {
+			ReboundScenes.play(ctx);
 			return;
 		}
 		if ("nanites".equals(System.getenv("MCU_SHOWCASE"))) {
@@ -636,15 +640,15 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		settle(ctx, sp);
 		for (int i = 0; i < 5; i++) {
-			ctx.getInput().pressKey(InputConstants.KEY_R);
+			ctx.getInput().pressKey(Keys.PRIMARY);
 			ctx.waitTicks(13);
 		}
-		ctx.getInput().pressKey(InputConstants.KEY_R);
+		ctx.getInput().pressKey(Keys.PRIMARY);
 		ctx.waitTicks(2);
 		shot(ctx, "03_repulsor_shot_and_hud_first_person");
 
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-		ctx.getInput().pressKey(InputConstants.KEY_R);
+		ctx.getInput().pressKey(Keys.PRIMARY);
 		ctx.waitTicks(2);
 		shot(ctx, "03b_repulsor_shot_third_person");
 	}

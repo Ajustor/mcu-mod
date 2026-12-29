@@ -24,11 +24,11 @@ import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.Vacuum;
 import com.mcumod.phases.stark.StarkItems;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +45,7 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 /** The Mark 85: what it looks like, its weapons of energy, lightning, an empty reactor, death, other worlds, the game opened again. */
 final class Mark85Scenes extends HydraFights {
 
-	private static final int FIRE = InputConstants.KEY_R, BLADE = InputConstants.KEY_G, SHIELD = InputConstants.KEY_N, REPAIR = InputConstants.KEY_H, COLLECTOR = InputConstants.KEY_J;
+	private static final KeyMapping FIRE = Keys.PRIMARY, BLADE = Keys.SECONDARY, SHIELD = Keys.SLOT_6, REPAIR = Keys.SLOT_7, COLLECTOR = Keys.SLOT_8;
 
 	Mark85Scenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -131,12 +131,12 @@ final class Mark85Scenes extends HydraFights {
 		});
 	}
 
-	private void hold(int key, int ticks) {
+	private void hold(KeyMapping key, int ticks) {
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(ticks);
 	}
 
-	private void release(int key) {
+	private void release(KeyMapping key) {
 		ctx.getInput().releaseKey(key);
 		ctx.waitTicks(3);
 	}
@@ -188,7 +188,7 @@ final class Mark85Scenes extends HydraFights {
 
 		housed(null);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
-		tap(InputConstants.KEY_B, 4);
+		tap(Keys.SLOT_5, 4);
 		for (int i = 1; i <= 4; i++) {
 			shot("02_forming_" + i);
 			ctx.waitTicks(5);
@@ -298,8 +298,8 @@ final class Mark85Scenes extends HydraFights {
 		rested();
 		target(-8);
 		whole = health();
-		hold(InputConstants.KEY_Z, 40);
-		release(InputConstants.KEY_Z);
+		hold(Keys.ULTIMATE, 40);
+		release(Keys.ULTIMATE);
 		check("unibeam (" + (whole - health()) + ")", health() < whole - 5);
 		rested();
 		server(p -> {
@@ -402,11 +402,11 @@ final class Mark85Scenes extends HydraFights {
 		check("the blade goes out with the energy", !test(Mark85Weapons::isBladeLit));
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		float whole = health();
-		for (int key : new int[]{FIRE, BLADE, SHIELD, COLLECTOR}) {
+		for (KeyMapping key : new KeyMapping[]{FIRE, BLADE, SHIELD, COLLECTOR}) {
 			drain();
 			ctx.getInput().holdKey(key);
 			drained(5);
-			check("nothing without energy, key " + (char) key, !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
+			check("nothing without energy, " + key.getName(), !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
 			release(key);
 		}
 		ctx.waitTicks(10);
@@ -461,11 +461,11 @@ final class Mark85Scenes extends HydraFights {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ready();
 		server(p -> Mark85Weapons.absorbs(p));
-		tap(InputConstants.KEY_B, 55);
+		tap(Keys.SLOT_5, 55);
 		check("folded away, whole; the lightning is lost with it", !suited() && test(p -> NanoSuit.worn(p).isEmpty() && SuitCarrierItem.contents(p.getInventory().getItem(5)).size() == 4 && !Mark85Weapons.isOvercharged(p)));
 		ctx.waitTicks(60);
 		ready();
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		check("and out again", suited());
 	}
 
