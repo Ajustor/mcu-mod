@@ -2,6 +2,7 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.PulledFlight;
+import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -26,6 +27,9 @@ public abstract class ItemInHandLayerMixin {
 	private void mcu$pulls(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack held, HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		if (!(state instanceof AvatarRenderState avatar) || !ThorWeaponItem.is(held)) return;
 		float pull = BodyAnim.pullOf(avatar, arm);
-		if (pull > 0.01f) pose.rotateDegrees(Axis.XP, -PulledFlight.TURNS * pull);
+		if (pull <= 0.01f) return;
+		pose.translate(0f, -0.19f * pull, 0f); // turned, its handle would run along the top of the fist instead of through it
+		pose.rotateDegrees(Axis.XP, -PulledFlight.TURNS * pull);
+		if (!held.is(Phase1Items.MJOLNIR)) pose.translate(0f, 0.42f * pull, 0f); // that of the axe is long: it slides to its end, or it would reach the shoulder
 	}
 }
