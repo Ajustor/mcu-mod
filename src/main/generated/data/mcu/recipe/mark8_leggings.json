@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "C": "minecraft:comparator",
     "M": "mcu:gold_titanium_ingot",
     "P": "minecraft:diamond_leggings",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
-    "MCM",
+    "M#M",
     "TPT",
     "MCM"
   ],

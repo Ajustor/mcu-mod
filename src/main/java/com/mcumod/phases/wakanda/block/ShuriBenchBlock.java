@@ -3,6 +3,7 @@ package com.mcumod.phases.wakanda.block;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.stark.StarkItems;
 import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
 import net.minecraft.core.BlockPos;
@@ -27,8 +28,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A piece of the panther's suit in hand, vibranium in the bag: the piece keeps more of each blow. An arc reactor in hand, and a good deal of
- * vibranium: a generator for a dome of one's own. No screen, one gesture.
+ * A piece of the panther's suit in hand, vibranium in the bag: the piece keeps more of each blow. An arc reactor in hand, a Stark circuit and a
+ * good deal of vibranium: a generator for a dome of one's own. No screen, one gesture.
  */
 public class ShuriBenchBlock extends Block {
 
@@ -83,6 +84,14 @@ public class ShuriBenchBlock extends Block {
 
 	/** The reactor starts the generator, and stays in its making: it takes another one to feed it. */
 	private static void assemble(ServerLevel here, BlockPos pos, ServerPlayer player, ItemStack reactor) {
+		if (!player.hasInfiniteMaterials()) {
+			var bag = player.getInventory();
+			if (bag.countItem(StarkItems.STARK_CIRCUIT) < 1 || bag.countItem(Phase1Items.VIBRANIUM_INGOT) < BaseDomes.INGOTS) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.bench_dome_missing", BaseDomes.INGOTS));
+				return;
+			}
+			bag.clearOrCountMatchingItems(s -> s.is(StarkItems.STARK_CIRCUIT), false, 1, player.inventoryMenu.getCraftSlots());
+		}
 		if (!pays(player, BaseDomes.INGOTS)) return;
 		reactor.consume(1, player);
 		player.getInventory().placeItemBackInInventory(new ItemStack(BaseDomes.ITEM), Prediction.SERVER_ONLY);

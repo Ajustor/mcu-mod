@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:copper_ingot",
     "E": "mcu:repulsor_emitter",
     "I": "minecraft:iron_ingot"
   },
   "pattern": [
-    "C C",
+    "# C",
     "I I",
     "E E"
   ],

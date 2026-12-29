@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "M": "mcu:gold_titanium_ingot",
     "P": "mcu:repulsor_emitter",
     "X": "minecraft:red_dye"
   },
   "pattern": [
     "MPM",
-    "X X"
+    "# X"
   ],
   "result": {
     "id": "mcu:mark3_boots"

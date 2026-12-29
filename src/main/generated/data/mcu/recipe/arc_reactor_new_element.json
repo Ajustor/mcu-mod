@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "E": "mcu:new_element",
     "G": "mcu:gold_titanium_ingot",
     "R": "mcu:arc_reactor_mark2",
@@ -9,7 +10,7 @@
   },
   "pattern": [
     " E ",
-    "GRG",
+    "#RG",
     " V "
   ],
   "result": {

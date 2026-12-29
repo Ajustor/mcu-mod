@@ -93,7 +93,7 @@ final class McuTranslations {
 		add("screen.mcu.nano_parts.mark85", "Mark LXXXV", "Mark LXXXV");
 		item("mark85_housing", "Mark LXXXV Housing", "Boîtier de la Mark LXXXV");
 		item("energy_condenser", "Energy Condenser", "Condensateur d'énergie");
-		add("tooltip.mcu.energy_condenser", "On a smithing table, with vibranium: turns a piece of the Mark L into one of the Mark LXXXV", "Sur une table de forgeron, avec du vibranium : change une pièce de la Mark L en pièce de la Mark LXXXV");
+		add("tooltip.mcu.energy_condenser", "On a smithing table, with a Stark circuit: turns a piece of the Mark L into one of the Mark LXXXV", "Sur une table de forgeron, avec un circuit Stark : change une pièce de la Mark L en pièce de la Mark LXXXV");
 		skill("energy_bolts", "Energy Bolts", "Tirs d'énergie", "A bolt from each gauntlet. Hold, then release: a far stronger one that bursts", "Un tir de chaque gant. Maintenez, puis relâchez : un seul, bien plus puissant, qui éclate");
 		skill("energy_blade", "Energy Blade", "Lame d'énergie", "A blade of light on the right forearm. It cuts everything in front of you, and armour stops half as much of it", "Une lame de lumière sur l'avant-bras droit. Elle tranche tout devant vous, et les armures l'arrêtent deux fois moins");
 		skill("forearm_shield", "Energy Shield", "Bouclier d'énergie", "Hold: a wide pane of light in front of your left forearm stops shots and blows. Lowered, it recharges by itself", "Maintenir : un large pan de lumière devant votre avant-bras gauche arrête les tirs et les coups. Baissé, il se recharge seul");
@@ -380,7 +380,7 @@ final class McuTranslations {
 		skill("more_bounces", "Angles", "Angles", "+1 bounce per rank", "+1 rebond par rang");
 		skill("slam_volley", "Volley", "Volée", "Shield Slam sends the shield at three enemies", "Frappe au sol relance le bouclier sur trois ennemis");
 
-		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Sneak and left click: throws Mjolnir or Stormbreaker. Its key only calls it back, from wherever it is", "Accroupi, clic gauche : lance Mjolnir ou Stormbreaker. Sa touche ne fait que rappeler l'arme, d'où qu'elle soit");
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Sneak and left click: throws Mjolnir or Stormbreaker. Hold right click to spin Mjolnir: left click then throws it up to twice as far, and harder. Its key only calls it back, from wherever it is", "Accroupi, clic gauche : lance Mjolnir ou Stormbreaker. Clic droit maintenu : fait tourner Mjolnir ; un clic gauche le lance alors jusqu'à deux fois plus loin, et plus fort. Sa touche ne fait que rappeler l'arme, d'où qu'elle soit");
 		skill("mjolnir_call", "Hammer Call", "Appel du marteau", "Calls Mjolnir or Stormbreaker back from wherever it is, for free", "Rappelle Mjolnir ou Stormbreaker d'où que ce soit, sans rien coûter");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
 		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "Jump twice, Mjolnir or Stormbreaker in hand, to fly: it uses up stamina. Its key throws you where you look. With Stormbreaker, look down from the sky: it strikes the ground, harder from higher", "Sautez deux fois, Mjolnir ou Stormbreaker en main, pour voler : cela use l'endurance. Sa touche vous lance où vous regardez. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut");
@@ -857,6 +857,8 @@ final class McuTranslations {
 		add("subtitles.mcu.perfect_parry", "Perfect parry", "Parade parfaite");
 		add("subtitles.mcu.hammer_throw", "Hammer thrown", "Marteau lancé");
 		add("subtitles.mcu.hammer_catch", "Hammer caught", "Marteau rattrapé");
+		add("subtitles.mcu.hammer_spin", "Hammer spins", "Marteau qui tourne");
+		add("subtitles.mcu.hammer_hurl", "Hammer hurled", "Marteau projeté");
 		add("subtitles.mcu.lightning", "Lightning cracks", "Foudre qui claque");
 		add("subtitles.mcu.portal", "Sling ring portal opens", "Portail qui s'ouvre");
 		add("subtitles.mcu.mandala", "Mandala chimes", "Mandala qui tinte");

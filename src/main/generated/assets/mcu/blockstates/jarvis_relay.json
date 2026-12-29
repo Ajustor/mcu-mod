@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=down,powered=false": {
+      "model": "mcu:block/jarvis_relay",
+      "x": 90
+    },
+    "facing=down,powered=true": {
+      "model": "mcu:block/jarvis_relay_on",
+      "x": 90
+    },
+    "facing=east,powered=false": {
+      "model": "mcu:block/jarvis_relay",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "mcu:block/jarvis_relay_on",
+      "y": 90
+    },
+    "facing=north,powered=false": {
+      "model": "mcu:block/jarvis_relay"
+    },
+    "facing=north,powered=true": {
+      "model": "mcu:block/jarvis_relay_on"
+    },
+    "facing=south,powered=false": {
+      "model": "mcu:block/jarvis_relay",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "mcu:block/jarvis_relay_on",
+      "y": 180
+    },
+    "facing=up,powered=false": {
+      "model": "mcu:block/jarvis_relay",
+      "x": 270
+    },
+    "facing=up,powered=true": {
+      "model": "mcu:block/jarvis_relay_on",
+      "x": 270
+    },
+    "facing=west,powered=false": {
+      "model": "mcu:block/jarvis_relay",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "mcu:block/jarvis_relay_on",
+      "y": 270
+    }
+  }
+}

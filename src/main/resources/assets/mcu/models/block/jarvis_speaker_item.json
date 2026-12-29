@@ -1,0 +1,107 @@
+{
+ "parent": "mcu:block/jarvis_speaker_on",
+ "display": {
+  "gui": {
+   "rotation": [
+    14,
+    205,
+    0
+   ],
+   "translation": [
+    3.857,
+    -2.001,
+    8.025
+   ],
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.0,
+    -3.37
+   ],
+   "scale": [
+    0.48,
+    0.48,
+    0.48
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.0,
+    -6.739
+   ],
+   "scale": [
+    0.96,
+    0.96,
+    0.96
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "translation": [
+    -2.978,
+    3.877,
+    -0.771
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "translation": [
+    3.276,
+    2.0,
+    3.276
+   ],
+   "scale": [
+    0.66,
+    0.66,
+    0.66
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    135,
+    0
+   ],
+   "translation": [
+    -3.276,
+    2.0,
+    3.276
+   ],
+   "scale": [
+    0.66,
+    0.66,
+    0.66
+   ]
+  }
+ }
+}

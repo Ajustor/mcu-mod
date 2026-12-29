@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "facing=down,state=off": {
+      "model": "mcu:block/jarvis_speaker_off",
+      "x": 90
+    },
+    "facing=down,state=on": {
+      "model": "mcu:block/jarvis_speaker_on",
+      "x": 90
+    },
+    "facing=down,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking",
+      "x": 90
+    },
+    "facing=east,state=off": {
+      "model": "mcu:block/jarvis_speaker_off",
+      "y": 90
+    },
+    "facing=east,state=on": {
+      "model": "mcu:block/jarvis_speaker_on",
+      "y": 90
+    },
+    "facing=east,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking",
+      "y": 90
+    },
+    "facing=north,state=off": {
+      "model": "mcu:block/jarvis_speaker_off"
+    },
+    "facing=north,state=on": {
+      "model": "mcu:block/jarvis_speaker_on"
+    },
+    "facing=north,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking"
+    },
+    "facing=south,state=off": {
+      "model": "mcu:block/jarvis_speaker_off",
+      "y": 180
+    },
+    "facing=south,state=on": {
+      "model": "mcu:block/jarvis_speaker_on",
+      "y": 180
+    },
+    "facing=south,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking",
+      "y": 180
+    },
+    "facing=up,state=off": {
+      "model": "mcu:block/jarvis_speaker_off",
+      "x": 270
+    },
+    "facing=up,state=on": {
+      "model": "mcu:block/jarvis_speaker_on",
+      "x": 270
+    },
+    "facing=up,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking",
+      "x": 270
+    },
+    "facing=west,state=off": {
+      "model": "mcu:block/jarvis_speaker_off",
+      "y": 270
+    },
+    "facing=west,state=on": {
+      "model": "mcu:block/jarvis_speaker_on",
+      "y": 270
+    },
+    "facing=west,state=speaking": {
+      "model": "mcu:block/jarvis_speaker_speaking",
+      "y": 270
+    }
+  }
+}

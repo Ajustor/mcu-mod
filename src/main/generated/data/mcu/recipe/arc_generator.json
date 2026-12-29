@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:copper_ingot",
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone_block"
+    "I": "minecraft:iron_ingot"
   },
   "pattern": [
     "ICI",
-    "CRC",
+    "C#C",
     "III"
   ],
   "result": {

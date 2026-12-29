@@ -38,6 +38,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Float> KINETIC = RenderStateDataKey.create(() -> "mcu:kinetic");
 	/** Gestures, leaning, and since when each part of a suit is on. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Frame> BODY = RenderStateDataKey.create(() -> "mcu:body");
+	/** Mjolnir turning in one of the hands, or null. */
+	public static final RenderStateDataKey<com.mcumod.client.anim.HammerSpinView.Frame> HAMMER_SPIN = RenderStateDataKey.create(() -> "mcu:hammer_spin");
 	public static final Identifier HULK_SKIN = McuMod.id("textures/entity/hulk.png");
 	/** How far a standing suit is open, 0 to 1. */
 	public static final RenderStateDataKey<Float> OPENING = RenderStateDataKey.create(() -> "mcu:opening");

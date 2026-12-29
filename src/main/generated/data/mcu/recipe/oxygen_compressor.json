@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "#": "mcu:circuit",
     "B": "mcu:oxygen_tank",
     "C": "minecraft:copper_ingot",
     "I": "minecraft:iron_ingot",
-    "P": "minecraft:piston",
-    "R": "minecraft:redstone_block"
+    "P": "minecraft:piston"
   },
   "pattern": [
     "IPI",
     "CBC",
-    "IRI"
+    "I#I"
   ],
   "result": {
     "id": "mcu:oxygen_compressor"

@@ -23,6 +23,7 @@ import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.Vacuum;
+import com.mcumod.phases.stark.StarkItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -470,7 +471,7 @@ final class Mark85Scenes extends HydraFights {
 			for (SuitPiece piece : SuitPiece.values()) {
 				ItemStack base = new ItemStack(Phase1Items.piece(Phase3Suits.MARK_50, piece));
 				base.setDamageValue(123);
-				var input = new SmithingRecipeInput(new ItemStack(Phase1Items.VIBRANIUM_INGOT), base, new ItemStack(Phase3Items.ENERGY_CONDENSER));
+				var input = new SmithingRecipeInput(new ItemStack(StarkItems.STARK_CIRCUIT), base, new ItemStack(Phase3Items.ENERGY_CONDENSER));
 				var recipe = p.level().getServer().getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, p.level()).orElse(null);
 				if (recipe == null) return false;
 				ItemStack made = recipe.value().assemble(input);

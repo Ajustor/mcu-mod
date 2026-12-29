@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "M": "mcu:titanium_ingot",
     "X": "minecraft:redstone"
   },
   "pattern": [
     "MMM",
-    "X X",
+    "# X",
     "M M"
   ],
   "result": {

@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:copper_ingot",
     "G": "minecraft:glass_pane",
     "L": "minecraft:leather",
-    "R": "minecraft:redstone_block",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
     "LTL",
-    "GRG",
+    "G#G",
     " C "
   ],
   "result": {

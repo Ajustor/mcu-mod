@@ -10,6 +10,7 @@ import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.StarkItems;
 import com.mcumod.phases.wakanda.Ritual;
 import com.mcumod.phases.wakanda.block.WakandaBlocks;
 import com.mcumod.phases.wakanda.dome.BaseDomeBlock;
@@ -396,14 +397,23 @@ final class BaseDomeScenes extends HeroScenes {
 		command("fill -10 " + (y - 1) + " -20 12 " + (y - 1) + " 2 minecraft:grass_block"); // the blast left a hole
 		command("setblock 0 " + y + " -10 mcu:shuri_bench");
 		hold(Phase1Items.ARC_REACTOR, 1);
-		server(p -> p.getInventory().setItem(9, new ItemStack(Phase1Items.VIBRANIUM_INGOT, BaseDomes.INGOTS - 1)));
+		server(p -> {
+			p.getInventory().setItem(9, new ItemStack(Phase1Items.VIBRANIUM_INGOT, BaseDomes.INGOTS - 1));
+			p.getInventory().setItem(10, new ItemStack(StarkItems.STARK_CIRCUIT, 2));
+		});
 		stand(0.5, 0, -7.5, Vec3.atCenterOf(bench));
 		click();
-		check("fifteen ingots are not enough", count(BaseDomes.ITEM) == 0 && count(Phase1Items.ARC_REACTOR) == 1 && count(Phase1Items.VIBRANIUM_INGOT) == 15);
-		server(p -> p.getInventory().setItem(9, new ItemStack(Phase1Items.VIBRANIUM_INGOT, BaseDomes.INGOTS + 2)));
+		check("one ingot short, it takes nothing", count(BaseDomes.ITEM) == 0 && count(Phase1Items.ARC_REACTOR) == 1 && count(Phase1Items.VIBRANIUM_INGOT) == BaseDomes.INGOTS - 1 && count(StarkItems.STARK_CIRCUIT) == 2);
+		server(p -> {
+			p.getInventory().setItem(9, new ItemStack(Phase1Items.VIBRANIUM_INGOT, BaseDomes.INGOTS + 2));
+			p.getInventory().setItem(10, ItemStack.EMPTY);
+		});
+		click();
+		check("nor without a circuit", count(BaseDomes.ITEM) == 0 && count(Phase1Items.ARC_REACTOR) == 1 && count(Phase1Items.VIBRANIUM_INGOT) == BaseDomes.INGOTS + 2);
+		server(p -> p.getInventory().setItem(10, new ItemStack(StarkItems.STARK_CIRCUIT, 2)));
 		click();
 		shot("d1_bench");
-		check("sixteen and a reactor are", count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR) == 0 && count(Phase1Items.VIBRANIUM_INGOT) == 2);
+		check("with everything, one of each goes in", count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR) == 0 && count(Phase1Items.VIBRANIUM_INGOT) == 2 && count(StarkItems.STARK_CIRCUIT) == 1);
 		check("the bench is still the bench", level(l -> l.getBlockState(bench).is(WakandaBlocks.BENCH)));
 		clear();
 		command("summon mcu:tchalla 6 " + y + " -10");

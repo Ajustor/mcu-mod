@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:stark_circuit",
     "E": "mcu:repulsor_emitter",
     "G": "minecraft:gold_block",
     "M": "mcu:gold_titanium_ingot",
-    "P": "minecraft:diamond_leggings",
-    "V": "mcu:vibranium_ingot"
+    "P": "minecraft:diamond_leggings"
   },
   "pattern": [
     "MGM",
     "EPE",
-    "MVM"
+    "M#M"
   ],
   "result": {
     "id": "mcu:mark47_leggings"
