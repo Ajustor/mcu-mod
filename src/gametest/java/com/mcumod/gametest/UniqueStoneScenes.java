@@ -81,6 +81,7 @@ final class UniqueStoneScenes {
 		check("the second one has not", loot("chests/hydra_base", Phase2Items.LOKI_SCEPTER) == 0 && loot("chests/hydra_base", Phase2Items.SCEPTER_EMPTY) == 1);
 		check("Reality once, then an orb", loot("chests/dark_monolith", Phase2Items.REALITY_STONE) == 1 && loot("chests/dark_monolith", Phase2Items.CONTAINMENT_ORB) == 1);
 		check("Power once, then an orb", loot("chests/morag_vault", Phase2Items.POWER_ORB) == 1 && loot("chests/morag_vault", Phase2Items.CONTAINMENT_ORB) == 1);
+		sp.getServer().runCommand("mcu stones");
 		int eyes = 0, empty = 0;
 		for (int i = 0; i < 30; i++) {
 			eyes += loot("chests/sanctum", Phase2Items.EYE_OF_AGAMOTTO);

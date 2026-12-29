@@ -504,6 +504,8 @@ final class ShipScenes extends HeroScenes {
 		command("tp @a 60.5 " + y + " 0.5 180 0");
 		highAtHome = jump();
 		fallAtHome = fall(EARTH, 60.5, y, 0.5);
+		command("kill @e[type=minecraft:item]"); // the pig did not live through it
+		command("clear @a");
 		server(p -> p.setHealth(p.getMaxHealth()));
 		camera(CameraType.THIRD_PERSON_BACK);
 		aloft(new Vec3(goal.x + 20, 175, goal.z + 20), 135, 40);

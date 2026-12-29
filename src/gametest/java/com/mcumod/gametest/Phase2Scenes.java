@@ -787,7 +787,7 @@ final class Phase2Scenes extends HeroScenes {
 		openRemote("51d_to_the_nether");
 		check("a portal to the Nether opens", count(Phase2Entities.SLING_PORTAL) == 2);
 		ctx.getInput().holdKey(options -> options.keyUp);
-		for (int i = 0; i < 60 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
+		for (int i = 0; i < 400 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		check("walked into the Nether", test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
 		settle();

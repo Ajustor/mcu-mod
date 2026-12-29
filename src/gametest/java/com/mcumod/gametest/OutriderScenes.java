@@ -345,7 +345,8 @@ final class OutriderScenes extends HydraFights {
 				&& now.dome.powered() && now.left >= before.left - 0.01f && now.left <= Math.min(1, before.left + 0.2f));
 		check(when + ": its generator is on", now.fed == before.fed);
 		check(when + ": everybody is at a post (" + now.guards + "/" + before.guards + ")", now.posts == before.posts && now.guards == before.guards);
-		check(when + ": nobody is wounded", level(l -> people(l).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
+		String wounded = level(l -> people(l).stream().filter(w -> w.getHealth() != w.getMaxHealth()).map(w -> w.getHealth() + "/" + w.getMaxHealth() + " at " + w.position() + ", " + w.getLastDamageSource()).toList()).toString();
+		check(when + ": nobody is wounded" + (wounded.equals("[]") ? "" : " " + wounded), wounded.equals("[]"));
 		check(when + ": no section is open", level(l -> !l.hasAttached(DomeGaps.GAP)));
 		check(when + ": nothing of them is left", count(OutriderEntities.OUTRIDER) + count(OutriderEntities.CULL_OBSIDIAN) + count(OutriderEntities.PROXIMA) + count(OutriderEntities.SHIP) + count(OutriderEntities.HAMMER) == 0);
 		check(when + ": the sky is clear", level(l -> !l.hasAttached(OutriderModule.DUSK)));
@@ -365,6 +366,14 @@ final class OutriderScenes extends HydraFights {
 	private void steel(EntityType<?> type) {
 		act(l -> l.getEntities(type, Entity::isAlive).forEach(e -> ((net.minecraft.world.entity.LivingEntity) e).addEffect(
 				new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 40, 4, false, false))));
+	}
+
+	/** Four blocks from one of them, on the side away from the dome. */
+	private void near() {
+		Vec3 at = level(l -> l.getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().map(Entity::position).findFirst().orElse(null));
+		if (at == null) return;
+		double far = Math.hypot(at.x, at.z);
+		put(at.x * (far + 4) / far, high, at.z * (far + 4) / far);
 	}
 
 	private boolean cling() {
@@ -545,7 +554,9 @@ final class OutriderScenes extends HydraFights {
 		command("effect clear @a minecraft:resistance");
 		server(p -> p.setHealth(p.getMaxHealth()));
 		check("some of them are left, guards or not (" + count(OutriderEntities.OUTRIDER) + ")", count(OutriderEntities.OUTRIDER) >= 5);
+		int[] polls = {0};
 		check("they come for whoever is outside", until(600, () -> {
+			if (polls[0]++ % 20 == 0) near(); // they only see twelve blocks far, and hang all around the dome
 			steel(OutriderEntities.OUTRIDER);
 			return test(p -> p.getHealth() < p.getMaxHealth());
 		}));
