@@ -1,6 +1,6 @@
-"""The Carousel, the suit-up platform of the workshop: its block models and their textures. PlatformParts says where each one goes.
+"""The suit-up platform of the workshop: its block models and their textures. PlatformParts says where each one goes.
 
-A machine of our own: slate floor, mint light, ivory arms with copper joints. Models are around their own origin, in pixels, 16 to a block; the
+In the colours of the other blocks of the base: dark steel, cyan light, arms in dark steel and worn red with gold joints. Models are around their own origin, in pixels, 16 to a block; the
 floor is a quarter of 2.5 blocks, turned four times. Its height 0 is what one walks on. Only writes its own files.
 Usage: python tools/gen_platform.py
 """
@@ -10,8 +10,8 @@ from gen_hero_assets import ASSETS, TEX, dump
 from gen_placeholder_textures import rgba, write_png
 from gen_suit_textures import noise, shade
 
-NAME = "carousel"
-SLATE, DARK, IVORY, COPPER, STEEL, MINT, WARM = (rgba(c) for c in ("#3D474E", "#20262B", "#D8D1C0", "#B46F45", "#7B868D", "#9CF7D6", "#FFCB8A"))
+NAME = "platform"
+SLATE, DARK, IRON, RED, GOLD, STEEL, CYAN, WARM = (rgba(c) for c in ("#3E444C", "#1B1D21", "#59616B", "#7E2B26", "#B98A3C", "#8B939C", "#4CCBFF", "#FFA02E"))
 SIDES = ("north", "south", "east", "west", "up", "down")
 HALF, HATCH, HATCH_HALF = 40, 31.5, 6.5            # PlatformRig has the same, in blocks
 GROOVE = (24, 30.4)                                 # the ring: from there to there
@@ -51,13 +51,15 @@ def floor(x, y):
 
 
 def metal(x, y):
-    """Four squares of 16: slate, dark, steel, ivory; below: copper, ivory with a copper band, ribs, bolts."""
+    """Four squares of 16: slate, dark, steel, worn red; below: gold, dark steel with a red band, ribs, bolts."""
     u, v = x % 16, y % 16
-    c = ((SLATE, DARK, STEEL, IVORY), (COPPER, IVORY, DARK, STEEL))[y // 16][x // 16]
+    c = ((SLATE, DARK, STEEL, RED), (GOLD, IRON, DARK, STEEL))[y // 16][x // 16]
     c = plate(c, u, v, 0, 0, 15, 15, 820 + x // 16 + 4 * (y // 16))
+    if (x // 16, y // 16) == (3, 0) and noise(x // 2, y, 830) > 0.62:       # the paint has gone there
+        c = shade(IRON, 1.05)
     if y // 16 == 1:
         if x // 16 == 1 and 6 <= v <= 8:
-            c = shade(COPPER, 1.05 if v == 6 else 0.85)
+            c = shade(RED, 1.1 if v == 6 else 0.9)
         if x // 16 == 2:
             c = shade(DARK, 1.5 if v % 3 == 0 else 0.8)
         if x // 16 == 3 and (u in (3, 12) and v in (3, 12)):
@@ -66,7 +68,7 @@ def metal(x, y):
 
 
 def light(x, y):
-    return MINT if x < 8 else WARM
+    return CYAN if x < 8 else WARM
 
 
 def glass(x, y):
@@ -83,8 +85,8 @@ def uv(cell):
     return [x + 0.02, y + 0.04, x + 3.98, y + 7.96], "#metal"
 
 
-M_SLATE, M_DARK, M_STEEL, M_IVORY, M_COPPER, M_BAND, M_RIBS, M_BOLTS = range(8)
-LIT = {"mint": ([1, 1, 7, 15], "#light"), "warm": ([9, 1, 15, 15], "#light")}
+M_SLATE, M_DARK, M_STEEL, M_RED, M_GOLD, M_BAND, M_RIBS, M_BOLTS = range(8)
+LIT = {"cyan": ([1, 1, 7, 15], "#light"), "warm": ([9, 1, 15, 15], "#light")}
 
 
 def box(x1, y1, z1, x2, y2, z2, skin, only=SIDES, **faces):
@@ -158,7 +160,7 @@ def quarter():
         a = math.radians(90 / 14 * (i + 0.5))
         x, z = 31.2 * math.cos(a), 31.2 * math.sin(a)
         if not hole(x, z) and not any(hole(x + dx, z + dz) for dx in (-0.8, 0.8) for dz in (-0.8, 0.8)):
-            out.append(box(x - 0.5, -1, z - 0.5, x + 0.5, 0.05, z + 0.5, "mint", ("up",)))
+            out.append(box(x - 0.5, -1, z - 0.5, x + 0.5, 0.05, z + 0.5, "cyan", ("up",)))
     for x, z in ((25.6, 39.35), (39.35, 25.6)):
         wide, deep = (1.6, 0.3) if z > x else (0.3, 1.6)
         out.append(box(x - wide, -1, z - deep, x + wide, 0.06, z + deep, "warm", ("up",)))
@@ -177,17 +179,17 @@ def strip(glazed):
     near, far, half = STRIP
     if not glazed:
         out = [box(-half + i * 12, -SLAB, near, -half + i * 12 + 12, 0, far, M_SLATE, ("up",)) for i in range(4)]
-        return out + [box(-9, -1, far - 1.4, 9, 0.05, far - 0.9, "mint", ("up",))]
+        return out + [box(-9, -1, far - 1.4, 9, 0.05, far - 0.9, "cyan", ("up",))]
     out = [box(-half, -11, near, half, -10.5, far, M_DARK, ("up",)), box(-half, -11, near - 0.1, half, 0, near, M_DARK, ("south",)), box(-half, -11, far, half, 0, far + 0.1, M_DARK, ("north",)),
            box(-half, -11, near, -half + 0.1, 0, far, M_DARK, ("east",)), box(half - 0.1, -11, near, half, 0, far, M_DARK, ("west",))]
-    out += [box(-half, -1.6, near + 0.02, half, -1.2, near + 0.3, "mint", ("south", "up", "down")), box(-half, -1.6, far - 0.3, half, -1.2, far - 0.02, "mint", ("north", "up", "down"))]
+    out += [box(-half, -1.6, near + 0.02, half, -1.2, near + 0.3, "cyan", ("south", "up", "down")), box(-half, -1.6, far - 0.3, half, -1.2, far - 0.02, "cyan", ("north", "up", "down"))]
     out += [box(x - 0.25, -0.7, near, x + 0.25, 0.04, far, M_STEEL, ("up", "east", "west")) for x in (-half + 0.25, -12, 0, 12, half - 0.25)]
     pane = ([0, 0, 16, 16], "#glass")
     return out + [box(-half + i * 12 + 0.5, -0.5, near, -half + i * 12 + 11.5, -0.1, far, M_DARK, ("up",), up=pane) for i in range(4)]
 
 
 def disc():
-    """Where one stands: two soles between copper lips, a thin round of light."""
+    """Where one stands: two soles between gold lips, a thin round of light."""
     out = []
     for z in range(-9, 9):
         half = max((x for x in range(1, 11) if math.hypot(x - 0.5, z + 0.5) <= 9.6), default=0)
@@ -196,10 +198,10 @@ def disc():
     for i in range(32):
         a = math.pi * 2 * (i + 0.5) / 32
         x, z = 8.6 * math.cos(a), 8.6 * math.sin(a)
-        out.append(box(x - 0.45, -1, z - 0.45, x + 0.45, 0.07, z + 0.45, "mint", ("up",)))
+        out.append(box(x - 0.45, -1, z - 0.45, x + 0.45, 0.07, z + 0.45, "cyan", ("up",)))
     for side in (-1, 1):
         x = side * 2
-        out += [box(x - 1.7, -1, -3.4, x + 1.7, 0.05, 3, M_COPPER, ("up",)), box(x - 1.3, -1, -3, x + 1.3, 0.08, 2.6, M_RIBS, ("up",))]
+        out += [box(x - 1.7, -1, -3.4, x + 1.7, 0.05, 3, M_GOLD, ("up",)), box(x - 1.3, -1, -3, x + 1.3, 0.08, 2.6, M_RIBS, ("up",))]
     return out
 
 
@@ -244,8 +246,8 @@ def iron(long, wide, thick):
 def bone(long, wide, thick, skin):
     """From one joint to the next, along +z: the bone, its band, the round of its joint, a piston and two cables on its back."""
     w, h = wide / 2, thick / 2
-    out = [box(-w, -h, 1.2, w, h, long - 1, skin), box(-w - 0.15, -h - 0.15, long * 0.32, w + 0.15, h + 0.15, long * 0.32 + 1.2, M_COPPER),
-           box(-w - 0.35, -h - 0.35, -1.25, w + 0.35, h + 0.35, 1.25, M_COPPER), box(-w - 0.6, -0.55, -0.55, w + 0.6, 0.55, 0.55, M_STEEL),
+    out = [box(-w, -h, 1.2, w, h, long - 1, skin), box(-w - 0.15, -h - 0.15, long * 0.32, w + 0.15, h + 0.15, long * 0.32 + 1.2, M_GOLD),
+           box(-w - 0.35, -h - 0.35, -1.25, w + 0.35, h + 0.35, 1.25, M_GOLD), box(-w - 0.6, -0.55, -0.55, w + 0.6, 0.55, 0.55, M_STEEL),
            box(-0.3, h + 0.15, 2, 0.3, h + 0.75, long * 0.6, M_STEEL), box(-0.18, h + 0.27, long * 0.6, 0.18, h + 0.63, long * 0.85, M_BOLTS)]
     for side in (-1, 1):
         out.append(box(side * w * 0.8 - 0.16, h, 1.5, side * w * 0.8 + 0.16, h + 0.34, long - 1.5, M_DARK, ("up", "east", "west", "north", "south")))
@@ -254,36 +256,36 @@ def bone(long, wide, thick, skin):
 
 def moving():
     h = HATCH_HALF
-    leaf = [box(0, -1, -h + 0.05, h, -0.02, h - 0.05, M_SLATE), box(0.02, -0.5, -h + 0.6, 0.4, 0.05, h - 0.6, "mint", ("up",)), box(h - 1.6, -0.5, -h + 1, h - 0.8, 0.05, h - 1, M_COPPER, ("up",))]
-    rack = [box(-4.6, -0.8, -4.6, 4.6, 0, 4.6, M_STEEL), box(-3.4, -0.4, -3.4, 3.4, 0.05, 3.4, M_RIBS, ("up",)), box(-1.1, -14, -1.1, 1.1, -0.8, 1.1, M_IVORY)]
+    leaf = [box(0, -1, -h + 0.05, h, -0.02, h - 0.05, M_SLATE), box(0.02, -0.5, -h + 0.6, 0.4, 0.05, h - 0.6, "cyan", ("up",)), box(h - 1.6, -0.5, -h + 1, h - 0.8, 0.05, h - 1, M_GOLD, ("up",))]
+    rack = [box(-4.6, -0.8, -4.6, 4.6, 0, 4.6, M_STEEL), box(-3.4, -0.4, -3.4, 3.4, 0.05, 3.4, M_RIBS, ("up",)), box(-1.1, -14, -1.1, 1.1, -0.8, 1.1, M_RED)]
     rack += [box(x - 0.3, -0.5, z - 0.3, x + 0.3, 0.12, z + 0.3, "warm") for x in (-4, 4) for z in (-4, 4)]
     model("leaf", leaf)
     model("rack", rack)
     model("cover", arc(28, GROOVE[0] + 0.2, GROOVE[1] - 0.2, -0.6, -0.12, M_STEEL, ("up", "north", "south", "east", "west"))
-          + arc(26, 27, 27.4, -0.6, 0.0, "mint", ("up",)) + skirts(28))
-    model("runner", arc(13, 26.8, 27.6, -4.6, -4.3, "mint", ("up", "east", "west")))
-    model("carriage", [box(-2.2, -1.6, -2.4, 2.2, -0.4, 2.4, M_DARK), box(-1.7, -0.4, -1.7, 1.7, 0.9, 1.7, M_IVORY), box(-1.2, 0.9, -1.2, 1.2, 1.4, 1.2, M_COPPER),
-                       box(2.2, -1.3, -0.9, 2.35, -0.8, 0.9, "mint", ("east",)), box(-2.35, -1.3, -0.9, -2.2, -0.8, 0.9, "mint", ("west",))])
-    model("carrier_upper", bone(1.28 * 16, 2.3, 2.1, M_IVORY))
+          + arc(26, 27, 27.4, -0.6, 0.0, "cyan", ("up",)) + skirts(28))
+    model("runner", arc(13, 26.8, 27.6, -4.6, -4.3, "cyan", ("up", "east", "west")))
+    model("carriage", [box(-2.2, -1.6, -2.4, 2.2, -0.4, 2.4, M_DARK), box(-1.7, -0.4, -1.7, 1.7, 0.9, 1.7, M_RED), box(-1.2, 0.9, -1.2, 1.2, 1.4, 1.2, M_GOLD),
+                       box(2.2, -1.3, -0.9, 2.35, -0.8, 0.9, "cyan", ("east",)), box(-2.35, -1.3, -0.9, -2.2, -0.8, 0.9, "cyan", ("west",))])
+    model("carrier_upper", bone(1.28 * 16, 2.3, 2.1, M_RED))
     model("carrier_fore", bone(1.28 * 16, 1.8, 1.6, M_BAND))
-    model("tool_upper", bone(1.12 * 16, 1.6, 1.5, M_IVORY))
+    model("tool_upper", bone(1.12 * 16, 1.6, 1.5, M_RED))
     model("tool_fore", bone(1.12 * 16, 1.2, 1.2, M_BAND))
-    model("clamp", [box(-1.1, -1, -1.1, 1.1, 1, 1.1, M_COPPER), box(-3.2, -0.7, 0.9, 3.2, 0.7, 1.9, M_STEEL), box(-0.4, 0.7, 1, 0.4, 0.95, 1.6, "mint")])
-    model("finger", [box(-0.45, -0.8, 0.2, 0.45, 0.8, 3.2, M_DARK), box(-1.0, -0.6, 2.4, -0.45, 0.6, 3.2, M_COPPER)])
+    model("clamp", [box(-1.1, -1, -1.1, 1.1, 1, 1.1, M_GOLD), box(-3.2, -0.7, 0.9, 3.2, 0.7, 1.9, M_STEEL), box(-0.4, 0.7, 1, 0.4, 0.95, 1.6, "cyan")])
+    model("finger", [box(-0.45, -0.8, 0.2, 0.45, 0.8, 3.2, M_DARK), box(-1.0, -0.6, 2.4, -0.45, 0.6, 3.2, M_GOLD)])
     long = 0.3 * 16
-    model("driver", [box(-0.8, -0.8, -0.8, 0.8, 0.8, 0.8, M_COPPER), box(-0.6, -0.6, 0.8, 0.6, 0.6, 2.6, M_IVORY), box(-0.65, 0.1, 1.4, 0.65, 0.4, 1.7, "mint")])
-    model("bit", [box(-0.45, -0.45, 2.6, 0.45, 0.45, 3.2, M_COPPER), box(-0.7, -0.14, 2.8, 0.7, 0.14, 3.1, M_STEEL), box(-0.16, -0.16, 3.2, 0.16, 0.16, long, M_STEEL)])
-    model("welder", [box(-0.8, -0.8, -0.8, 0.8, 0.8, 0.8, M_COPPER), box(-0.5, -0.5, 0.8, 0.5, 0.5, 3, M_DARK), box(-0.75, -0.75, 2.2, 0.75, 0.75, 2.6, M_STEEL),
-                     box(-0.2, -0.2, 3, 0.2, 0.2, long - 0.3, M_COPPER), box(-0.12, -0.12, long - 0.3, 0.12, 0.12, long, "warm")])
+    model("driver", [box(-0.8, -0.8, -0.8, 0.8, 0.8, 0.8, M_GOLD), box(-0.6, -0.6, 0.8, 0.6, 0.6, 2.6, M_RED), box(-0.65, 0.1, 1.4, 0.65, 0.4, 1.7, "cyan")])
+    model("bit", [box(-0.45, -0.45, 2.6, 0.45, 0.45, 3.2, M_GOLD), box(-0.7, -0.14, 2.8, 0.7, 0.14, 3.1, M_STEEL), box(-0.16, -0.16, 3.2, 0.16, 0.16, long, M_STEEL)])
+    model("welder", [box(-0.8, -0.8, -0.8, 0.8, 0.8, 0.8, M_GOLD), box(-0.5, -0.5, 0.8, 0.5, 0.5, 3, M_DARK), box(-0.75, -0.75, 2.2, 0.75, 0.75, 2.6, M_STEEL),
+                     box(-0.2, -0.2, 3, 0.2, 0.2, long - 0.3, M_GOLD), box(-0.12, -0.12, long - 0.3, 0.12, 0.12, long, "warm")])
     model("rough_carrier_upper", iron(1.28 * 16, 2.4, 2.2))
     model("rough_carrier_fore", iron(1.28 * 16, 1.9, 1.7))
     model("rough_tool_upper", iron(1.12 * 16, 1.8, 1.6))
     model("rough_tool_fore", iron(1.12 * 16, 1.4, 1.3))
-    model("rough_clamp", [box(-1.3, -1.2, -1.3, 1.3, 1.2, 1.3, M_BOLTS), box(-3.3, -0.9, 0.9, 3.3, 0.9, 2, M_RIBS), box(-0.7, 0.9, 1, 0.7, 1.5, 1.9, M_COPPER)])
+    model("rough_clamp", [box(-1.3, -1.2, -1.3, 1.3, 1.2, 1.3, M_BOLTS), box(-3.3, -0.9, 0.9, 3.3, 0.9, 2, M_RIBS), box(-0.7, 0.9, 1, 0.7, 1.5, 1.9, M_GOLD)])
     # A long wrench across the hand, that goes round; a torch with its bottle.
     model("rough_driver", [box(-1, -1, -1, 1, 1, 1, M_BOLTS), box(-0.5, -0.5, 1, 0.5, 0.5, 3.2, M_RIBS)])
-    model("rough_bit", [box(-0.8, -0.8, 3.2, 0.8, 0.8, long, M_STEEL), box(-3, -0.35, 3.5, 3, 0.35, 4.1, M_DARK), box(-3.4, -0.6, 3.3, -2.6, 0.6, 4.3, M_COPPER)])
-    model("rough_welder", [box(-1, -1, -1, 1, 1, 1, M_BOLTS), box(-0.6, -0.6, 1, 0.6, 0.6, long - 0.8, M_DARK), box(-0.9, 0.7, -0.4, 0.9, 2.5, 3.4, M_COPPER),
+    model("rough_bit", [box(-0.8, -0.8, 3.2, 0.8, 0.8, long, M_STEEL), box(-3, -0.35, 3.5, 3, 0.35, 4.1, M_DARK), box(-3.4, -0.6, 3.3, -2.6, 0.6, 4.3, M_GOLD)])
+    model("rough_welder", [box(-1, -1, -1, 1, 1, 1, M_BOLTS), box(-0.6, -0.6, 1, 0.6, 0.6, long - 0.8, M_DARK), box(-0.9, 0.7, -0.4, 0.9, 2.5, 3.4, M_GOLD),
                            box(-0.3, -0.3, long - 0.8, 0.3, 0.3, long, "warm")])
 
 

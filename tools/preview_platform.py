@@ -1,11 +1,11 @@
-"""The Carousel at work, drawn without starting the game from its own models and from where the rig puts them.
+"""The suit-up platform at work, drawn without starting the game from its own models and from where the rig puts them.
 
 First:  MCU_PLATFORM_PICTURES=1 ./gradlew test --tests '*PlatformRigTest'   -> build/platform/frames.json
 Usage: python tools/preview_platform.py              -> build/platform/sheet.png, rough.png and each picture by itself
        python tools/preview_platform.py --film       -> build/platform/film.gif, at the pace of the game
        python tools/preview_platform.py --at 60 40 20 7   -> build/platform/at.png: a beat, then yaw, pitch and distance
 
-The suit it dresses is a plain one of its own, sage and bone, only made to show the loads: a game suit brings its own plates.
+Only the machine and somebody on it: PlatformPlates draws the suits in the game, and PlatformPlatesTest checks them face by face.
 """
 import json
 import math
@@ -28,12 +28,12 @@ CORNERS = {"north": ((1, 1, 0), (0, 1, 0), (0, 0, 0), (1, 0, 0)), "south": ((0, 
            "west": ((0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)), "east": ((1, 1, 1), (1, 1, 0), (1, 0, 0), (1, 0, 1)),
            "up": ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)), "down": ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0))}
 WAY = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
-SAGE, BONE, INK, AMBER, MOSS = (104, 128, 98), (214, 206, 184), (38, 44, 44), (255, 196, 110), (66, 84, 66)
+INK = (38, 44, 44)
 # beat, yaw (0 from the entrance), pitch, distance, height looked at, title, somebody on it
 SHEET = [(0, 0, 66, 5.6, 0.0, "1. au repos, d'en haut", False), (0, 28, 20, 4.6, 0.25, "2. au repos, à hauteur de joueur", False),
-         (17, 24, 22, 5.0, 0.75, "3. réveil", True), (41, 20, 15, 4.2, 0.8, "4. bottes et jambes", True),
-         (62, 22, 13, 4.2, 1.0, "5. torse", True), (84, 14, 13, 4.2, 1.0, "6. bras", True),
-         (124, 20, 11, 4.0, 1.15, "7. casque", True), (160, 24, 10, 4.0, 0.95, "8. terminé", True)]
+         (17, 24, 22, 5.0, 0.75, "3. réveil", True), (41, 20, 15, 4.2, 0.8, "4. au poste des jambes", True),
+         (62, 22, 13, 4.2, 1.0, "5. au poste du torse", True), (84, 14, 13, 4.2, 1.0, "6. au poste des bras", True),
+         (124, 20, 11, 4.0, 1.15, "7. au poste du casque", True), (160, 24, 10, 4.0, 0.95, "8. repliée", True)]
 
 
 # ------------------------------------------------------------------------------------------------ what is drawn
@@ -47,7 +47,7 @@ class Things:
     def model(self, name):
         if name in self.models:
             return self.models[name]
-        data, faces = json.loads((ASSETS / "models" / "block" / "carousel" / f"{name}.json").read_text(encoding="utf-8")), []
+        data, faces = json.loads((ASSETS / "models" / "block" / "platform" / f"{name}.json").read_text(encoding="utf-8")), []
         for one in data["elements"]:
             lo, hi = np.array(one["from"]) / 16, np.array(one["to"]) / 16
             for side, face in one["faces"].items():
@@ -69,60 +69,10 @@ def moved(faces, m):
     return [(at @ m[:, :3].T + m[:, 3], m[:, :3] @ normal, skin, uv, lit) for at, normal, skin, uv, lit in faces]
 
 
-def block(lo, hi, colour, lit=False, hinge=None, open_=0.0, slide=(0, 0, 0)):
-    """A box of a body, in its pixels; it turns on a hinge (a point, an axis, how far) or slides as it opens."""
-    lo, hi, faces = np.array(lo, float), np.array(hi, float), []
-    turn, about = np.eye(3), np.zeros(3)
-    if hinge:
-        point, (x, y, z), far = hinge
-        a, about = math.radians(far) * open_, np.array(point, float)
-        k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]], float)
-        turn = np.eye(3) + math.sin(a) * k + (1 - math.cos(a)) * k @ k
-    for side, corners in CORNERS.items():
-        at = lo + (hi - lo) * np.array(corners)
-        at = ((at - about) @ turn.T + about + np.array(slide, float) * open_) * PIXEL
-        faces.append((at, turn @ np.array(WAY[side], float), colour, None, lit))
-    return faces
-
-
-def suit(load, open_):
-    """The trial suit: plain plates, a wide slot for the eyes, a low crest. The back of each load stays, the rest swings away from it."""
-    out, up = [], (0, 1, 0)
-    if load == "legs":
-        for s, order in ((1, (0, 1, 2)), (-1, (5, 4, 3))):
-            x0, x1 = (0.05, 4.3) if s > 0 else (-4.3, -0.05)
-            boot, shin, thigh = (dict(hinge=((s * 4.3, 0, 0), up, -s * 112), open_=open_[i]) for i in order)
-            out += block((x0, 0.05, 0), (x1, 3.4, 2.6), MOSS) + block((x0, 3.4, 0), (x1, 12, 2.4), SAGE) + block((x0 + 0.6, 4.5, 2.4), (x1 - 0.6, 9, 2.9), BONE)
-            out += block((x0, 0.05, -3.6), (x1, 3.4, 0), MOSS, **boot) + block((x0 + 0.5, 0.3, -4), (x1 - 0.5, 2, -3.6), BONE, **boot)
-            out += block((x0, 3.4, -2.4), (x1, 7.4, 0), SAGE, **shin) + block((x0 + 0.7, 3.8, -3), (x1 - 0.7, 7.2, -2.4), BONE, **shin)
-            out += block((x0, 7.4, -2.4), (x1, 12, 0), SAGE, **thigh) + block((x0 + 0.9, 8.6, -2.8), (x1 - 0.9, 11.4, -2.4), MOSS, **thigh)
-    elif load == "torso":
-        out += block((-4.4, 12.02, 0.4), (4.4, 24.2, 2.6), SAGE) + block((-3, 15, 2.6), (3, 22.5, 3.4), MOSS) + block((-0.5, 13, 2.6), (0.5, 21, 3.7), BONE)
-        for s, i in ((1, 0), (-1, 1)):
-            x = lambda a, b: sorted((s * a, s * b))
-            (a, b), (c, d), (e, f) = x(0, 4.4), x(0.5, 3.9), x(1, 3.6)
-            door, top = dict(hinge=((s * 4.4, 0, 0.4), up, -s * 104), open_=open_[i]), dict(hinge=((s * 4.4, 24.2, 0.4), (0, 0, 1), -s * 80), open_=open_[i + 2])
-            out += block((a, 12.02, -2.5), (b, 19.4, 0.4), SAGE, **door) + block((c, 12.6, -3), (d, 14.2, -2.5), MOSS, **door) + block((c, 15, -3.1), (d, 18.6, -2.5), BONE, **door)
-            out += block((a, 19.4, -2.6), (b, 24.2, 0.4), SAGE, **top) + block((e, 20.6, -3), (f, 21.4, -2.6), AMBER, True, **top)
-        out += block((-2.6, 22.4, -3.1), (2.6, 24.6, -2.6), BONE, open_=open_[4], slide=(0, 2.5, -3))
-    elif load in ("right_arm", "left_arm"):
-        s = 1 if load == "right_arm" else -1
-        (x0, x1), (c, d) = sorted((s * 4.45, s * 8.4)), sorted((s * 8.4, s * 9))
-        for (y0, y1, colour), o in zip(((19, 24.4, SAGE), (14.8, 19, SAGE), (11.7, 14.8, MOSS)), open_):
-            hinge = ((s * 8.4, 0, 0), up, -s * 112)
-            out += block((x0, y0, 0), (x1, y1, 2.4), colour) + block((x0, y0, -2.4), (x1, y1, 0), colour, hinge=hinge, open_=o)
-            if y0 == 14.8:
-                out += block((x0 + 0.7, 15.2, -2.9), (x1 - 0.7, 18.6, -2.4), BONE, hinge=hinge, open_=o)
-        out += block((c, 21, 0.2), (d, 24, 2), BONE)
-    else:
-        nape, jaw, mask = open_
-        out += block((-4.5, 25.4, 0), (4.5, 32.6, 4.5), SAGE, hinge=((0, 32.6, 0), (1, 0, 0), -55), open_=nape)
-        out += block((-4.5, 25.4, -4.4), (-3.95, 32, 0), SAGE) + block((3.95, 25.4, -4.4), (4.5, 32, 0), SAGE) + block((-4.5, 32, -4.5), (4.5, 32.6, 0), SAGE)
-        out += block((-0.8, 32.6, -4), (0.8, 33.5, 0), BONE) + block((-5, 27, -1.4), (-4.5, 30, 0), BONE) + block((4.5, 27, -1.4), (5, 30, 0), BONE)
-        out += block((-3.4, 24.4, -4.95), (3.4, 26.6, -4.05), MOSS, open_=jaw, slide=(0, -0.6, -3))
-        visor = dict(hinge=((0, 31.6, -1.5), (1, 0, 0), 78), open_=mask)
-        out += block((-3.9, 26.6, -4.9), (3.9, 32, -4.15), BONE, **visor) + block((-3.3, 28.4, -5.1), (3.3, 29.4, -4.9), AMBER, True, **visor)
-    return out
+def block(lo, hi, colour):
+    """A box of a body, in its pixels."""
+    lo, hi = np.array(lo, float), np.array(hi, float)
+    return [((lo + (hi - lo) * np.array(corners)) * PIXEL, np.array(WAY[side], float), colour, None, False) for side, corners in CORNERS.items()]
 
 
 def body(arms):
@@ -144,12 +94,9 @@ def scene(data, things, beat, wearer, rough_=False):
     frame, faces = data["beats"][int(round(beat * 2))], []
     for name, m in data["floor"] + frame["models"]:
         own = f"rough_{name}"                                       # as PlatformParts chooses them
-        faces += moved(things.model(own if rough_ and (ASSETS / "models" / "block" / "carousel" / f"{own}.json").exists() else name), matrix(m))
+        faces += moved(things.model(own if rough_ and (ASSETS / "models" / "block" / "platform" / f"{own}.json").exists() else name), matrix(m))
     if wearer:
         faces += body(frame["arms"])
-    for load, one in frame["loads"].items():
-        if wearer or beat < 1:
-            faces += moved(suit(load, one["open"]), matrix(one["at"]))
     return faces, frame
 
 

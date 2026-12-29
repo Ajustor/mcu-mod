@@ -1,10 +1,10 @@
 {
  "textures": {
-  "particle": "mcu:block/carousel_metal",
-  "metal": "mcu:block/carousel_metal",
-  "floor": "mcu:block/carousel_floor",
-  "light": "mcu:block/carousel_light",
-  "glass": "mcu:block/carousel_glass"
+  "particle": "mcu:block/platform_metal",
+  "metal": "mcu:block/platform_metal",
+  "floor": "mcu:block/platform_floor",
+  "light": "mcu:block/platform_light",
+  "glass": "mcu:block/platform_glass"
  },
  "elements": [
   {

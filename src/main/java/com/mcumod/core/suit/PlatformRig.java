@@ -116,9 +116,9 @@ public final class PlatformRig {
 
 	// ------------------------------------------------------------------------------------------------ the wearer
 
-	/** How far the arms of the wearer are from their sides, in radians. */
+	/** How far the arms of the wearer are from their sides, in radians. For the breastplate, where its open doors cut them the least. */
 	public static float armsOut(float t) {
-		return keys(t, 0, 0.05f, 16, 0.3f, 35, 0.35f, 48, 1.4f, 66, 1.4f, 76, 0.5f, 110, 0.5f, 122, 0.2f, 140, 0.05f);
+		return keys(t, 0, 0.05f, 16, 0.3f, 35, 0.35f, 48, 1.3f, 68, 1.3f, 78, 0.5f, 110, 0.5f, 122, 0.2f, 140, 0.05f);
 	}
 
 	/** An arm of the wearer, turned around its shoulder. @param side 1 for the right one */
@@ -186,6 +186,11 @@ public final class PlatformRig {
 	public static float open(Load load, int plate, float t) {
 		if (t < load.there) return ease(t, load.taken - 1f, load.taken + 9f);
 		return PlateSequence.slam((t - shuts(load, plate)) / SHUTS);
+	}
+
+	/** How far a plate is from what carries it: close on the way, or it would cut the arms of the wearer; apart once around the body, until it shuts. */
+	public static float loose(Load load, int plate, float t) {
+		return open(load, plate, t) * ease(t, load.there - 1f, load.there + 2f);
 	}
 
 	/** When a plate begins to shut. */
@@ -274,7 +279,7 @@ public final class PlatformRig {
 		float degrees = pair == 0 ? keys(t, 0, -52, 5, -52, 34, -38, 49, -38, 60, -68, 73, -68, 81, -36, 92, -36, 120, -34, 136, -34, 144, -52)
 				: keys(t, 0, -52, 5, -52, 54, -42, 71, -42, 80, -68, 93, -68, 101, -36, 112, -36, 124, -52);
 		float angle = angle(pair, degrees), work = 0f;
-		Vector3f waits = new Vector3f((float) Math.cos(angle), 0f, (float) Math.sin(angle)).mul(0.85f).add(0f, 0.95f, 0f), tip = new Vector3f(waits);
+		Vector3f waits = sided(pair, 1.5f, 1.05f, -0.55f), tip = new Vector3f(waits);
 		Vector3f away = sided(pair, 0.55f, 0.35f, -1f);
 		for (Load load : Load.values()) {
 			if (load.pair != pair) continue;
@@ -290,7 +295,7 @@ public final class PlatformRig {
 			tip.lerp(at.add(new Vector3f(away).normalize(0.16f * off)), near);
 			work = Math.max(work, 1f - off);
 		}
-		return new Arm(fold(TOOL, foot(angle, t), angle, pair == 0 ? 1 : -1, t, tip, away, sided(pair, 0.1f, 1f, 0f)), angle, work);
+		return new Arm(fold(TOOL, foot(angle, t), angle, pair == 0 ? 1 : -1, t, tip, away, sided(pair, 0.9f, 0.7f, 0.2f)), angle, work);
 	}
 
 	private static Vector3f screw(Load load, int plate, float t) {
