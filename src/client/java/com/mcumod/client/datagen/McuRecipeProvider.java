@@ -139,6 +139,21 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
 						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "suit_station");
 
+				// The server is an advanced machine; what is fixed to the walls around it is simple
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SERVER)
+						.pattern("TGT").pattern("R#R").pattern("BWB").define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GLASS)
+						.define('R', Items.REDSTONE).define('#', StarkItems.ADVANCED_CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "jarvis_server");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SPEAKER)
+						.pattern("INI").pattern("C#C").define('I', Items.IRON_INGOT).define('N', Items.NOTE_BLOCK).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
+						.unlockedBy("has_server", has(StarkBlocks.JARVIS_SERVER)), "jarvis_speaker");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_RELAY)
+						.pattern("ITI").pattern("C#C").define('I', Items.IRON_INGOT).define('T', Items.REDSTONE_TORCH).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
+						.unlockedBy("has_server", has(StarkBlocks.JARVIS_SERVER)), "jarvis_relay");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SENSOR)
+						.pattern("IOI").pattern("C#C").define('I', Items.IRON_INGOT).define('O', Items.OBSERVER).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
+						.unlockedBy("has_server", has(StarkBlocks.JARVIS_SERVER)), "jarvis_sensor");
+
 				// Prototype rig: leather straps, a first circuit, bare emitters
 				save(shaped(RecipeCategory.COMBAT, protoChest)
 						.pattern("L L").pattern("E#E").pattern("I I")

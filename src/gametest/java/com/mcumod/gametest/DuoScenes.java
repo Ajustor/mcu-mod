@@ -22,6 +22,9 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.stark.jarvis.Answer;
+import com.mcumod.phases.stark.jarvis.JarvisPayloads.Act;
+import com.mcumod.phases.stark.jarvis.Right;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -112,6 +115,7 @@ final class DuoScenes {
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
+		else if ("jarvisbase".equals(System.getenv("MCU_DUO_STORY"))) jarvisBase();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
@@ -2343,8 +2347,13 @@ final class DuoScenes {
 
 	/** @return the generator is there, its dome is up, how wide it is, Steve is allowed */
 	private String[] base(String what) {
-		String name = "dome_" + (host ? "tony" : "steve") + cityAsked++;
-		server("dome " + name + " " + what);
+		return base("dome", what);
+	}
+
+	/** The same of the server of the base: how it is, what its relay gives, the name of that one, Steve is allowed. */
+	private String[] base(String order, String what) {
+		String name = order + "_" + (host ? "tony" : "steve") + cityAsked++;
+		server(order + " " + name + " " + what);
 		await(name);
 		return read(name).split(" ");
 	}
@@ -2373,6 +2382,115 @@ final class DuoScenes {
 			for (int i = 0; i < ground.size() * ground.size(); i++) if (ground.changes(i)) for (int y = ground.lowest(i); y <= ground.highest(i); y++) sum = sum * 31 + net.minecraft.world.level.block.Block.getId(ground.seen(i, y, false));
 			return sum;
 		});
+	}
+
+	/** Tony's server: it hears Tony only, then Steve too, who commands the base but neither manages it nor has the suits of Tony; then Tony only again. */
+	private void jarvisBase() {
+		meet("in"); // the orders below are for both
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "kill @e[type=!minecraft:player]", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			place(TONY, "minecraft:overworld", "-0.5 -60 3.5 180 20");
+			place(STEVE, "minecraft:overworld", "1.5 -60 3.5 160 20");
+			pause(40);
+			server("fill -3 -60 -1 30 -60 -1 mcu:stark_cable");
+			server("setblock -4 -60 -1 mcu:arc_generator[facing=west,reactor=3]");
+			server("setblock 3 -60 0 minecraft:stone");
+			server("setblock 3 -60 1 mcu:jarvis_relay[facing=south]");
+			server("setblock 4 -60 1 minecraft:redstone_lamp");
+			server("setblock 30 -60 0 minecraft:stone");
+			server("setblock 30 -60 1 mcu:jarvis_speaker[facing=south]");
+			pause(10);
+			base("jarvis", "put");
+			boolean on = false;
+			for (int i = 0; i < 60 && !on; i++) {
+				pause(10);
+				on = base("jarvis", "tell")[0].equals("ON");
+			}
+			check("the server of Tony has started", on);
+			signal("put", "");
+		} else await("put");
+
+		check(host ? "it listens to Tony" : "it does not listen to a stranger", host ? until(100, () -> heard(true)) : !until(60, () -> heard(true)));
+		if (host) check("Tony manages it", wish(Act.NAME, 0, "Hangar") == Answer.DONE && last().right() == Right.MANAGE);
+		meet("listened");
+		if (host) {
+			await("steve_tried");
+			String[] now = base("jarvis", "tell");
+			check("a stranger changed nothing: " + String.join(" ", now), now[1].equals("0") && now[2].equals("Hangar") && now[3].equals("false"));
+		} else {
+			useIt();
+			check("a stranger is told nothing by the screen", last() == null);
+			check("nor by any wish", wish(Act.LOOK, 0, "") == null && wish(Act.ON, 0, "") == null && wish(Act.NAME, 0, "Steve") == null && wish(Act.INVITE, 0, "Steve") == null);
+			check("nor by voice", ask("status report") == null);
+			signal("steve_tried", "");
+		}
+		meet("stranger");
+
+		if (host) check("Tony allows Steve", wish(Act.INVITE, 0, "Steve") == Answer.DONE);
+		meet("allowed");
+		check("now both are heard", until(100, () -> heard(true)));
+		check(host ? "Tony has the suits" : "Steve does not have the suits", ctx.computeOnClient(mc -> com.mcumod.core.assist.Assistants.commandsSuits(mc.player)) == host);
+		meet("both");
+		if (host) await("steve_did");
+		else {
+			check("someone allowed gets an answer", ask("status report") != null);
+			check("and commands the base", wish(Act.ON, 0, "") == Answer.DONE && last().right() == Right.COMMAND);
+			check("but does not manage it", wish(Act.NAME, 0, "Steve") == Answer.NOT_ALLOWED && wish(Act.MODE, 1, "") == Answer.NOT_ALLOWED && wish(Act.INVITE, 0, "Steve") == Answer.NOT_ALLOWED
+					&& wish(Act.DISMISS, 0, "Steve") == Answer.NOT_ALLOWED && wish(Act.ASSISTANT, 0, "friday") == Answer.NOT_ALLOWED);
+			signal("steve_did", "");
+		}
+		check("both see the lamp", until(60, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(4, -60, 1)).getValueOrElse(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false))));
+		shot(host ? "a_tony" : "b_steve");
+		if (host) {
+			String[] now = base("jarvis", "tell");
+			check("only the relay moved: " + String.join(" ", now), now[1].equals("15") && now[2].equals("Hangar") && now[3].equals("true"));
+		}
+		meet("done");
+
+		// By the speaker, and by none; each for themselves.
+		if (host) {
+			place(STEVE, "minecraft:overworld", "15.5 -60 6.5 180 0");
+			pause(20);
+			signal("steve_between", "");
+			await("steve_unheard");
+			place(STEVE, "minecraft:overworld", "30.5 -60 5.5 180 0");
+			pause(20);
+			signal("steve_far", "");
+			await("steve_heard");
+			check("Tony is still heard", heard(true));
+		} else {
+			await("steve_between");
+			check("between the two, nobody hears Steve", until(60, () -> heard(false)));
+			signal("steve_unheard", "");
+			await("steve_far");
+			check("the speaker hears Steve", until(60, () -> heard(true)));
+			check("but the screen is too far", wish(Act.OFF, 0, "") == null);
+			signal("steve_heard", "");
+		}
+		meet("apart");
+		if (host) {
+			check("Tony changes his mind", wish(Act.DISMISS, 0, "Steve") == Answer.DONE);
+			check("the relay is as Steve left it", base("jarvis", "tell")[1].equals("15"));
+		}
+		meet("dismissed");
+		check(host ? "it still listens to Tony" : "it does not listen to Steve any more", until(60, () -> heard(host)));
+		leave();
+	}
+
+	private boolean heard(boolean yes) {
+		return ctx.computeOnClient(mc -> com.mcumod.core.assist.Assistants.available(mc.player) && com.mcumod.client.assistant.JarvisBase.hearing() != null) == yes;
+	}
+
+	/** What the server of the base said last to this game. */
+	private com.mcumod.phases.stark.jarvis.JarvisPayloads.View last() {
+		return ctx.computeOnClient(mc -> com.mcumod.client.assistant.JarvisBase.last());
+	}
+
+	/** Asks that of the server of Tony, about its relay. @return null for no answer at all */
+	private Answer wish(Act act, int value, String text) {
+		var before = last();
+		ctx.runOnClient(mc -> com.mcumod.client.assistant.JarvisBase.ask(new net.minecraft.core.BlockPos(0, -60, 0), act, new net.minecraft.core.BlockPos(3, -60, 1), value, text));
+		return until(30, () -> last() != before) ? last().answer().orElse(null) : null;
 	}
 
 	/** Tony's dome: Steve sees what Tony sees from outside, can do nothing to it, then is allowed to. */

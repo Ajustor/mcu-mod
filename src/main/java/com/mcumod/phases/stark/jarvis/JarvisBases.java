@@ -72,9 +72,9 @@ public final class JarvisBases {
 		changed(level);
 	}
 
+	/** Maybe after the level itself: nothing is to remember it then. */
 	static void left(ServerLevel level, JarvisServerBlockEntity server) {
-		of(level).servers.remove(server);
-		changed(level);
+		if (ALL.get(level) instanceof Land land && land.servers.remove(server)) land.changes++;
 	}
 
 	static void came(ServerLevel level, JarvisDeviceBlockEntity device) {
@@ -83,8 +83,7 @@ public final class JarvisBases {
 	}
 
 	static void left(ServerLevel level, JarvisDeviceBlockEntity device) {
-		of(level).devices.remove(device.getBlockPos());
-		changed(level);
+		if (ALL.get(level) instanceof Land land && land.devices.remove(device.getBlockPos())) land.changes++;
 	}
 
 	/** A device, or what it is fixed to, is not what it was: servers look at their networks again. */

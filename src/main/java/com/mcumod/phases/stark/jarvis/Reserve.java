@@ -70,7 +70,7 @@ final class Reserve {
 			int more = (int) Math.clamp((stored - used - JARVIS_CAPACITY / 2) / JARVIS_RATE, 0, Math.min(CHARGE, FULL - left));
 			left += more;
 			used += more * JARVIS_RATE;
-			if (left >= FULL / 2 || steady >= FULL / 2) armed = true;
+			if (left >= FULL || steady >= FULL / 2) armed = true;
 			if (state == ServerState.OFF && left >= START) {
 				state = ServerState.ON;
 				event = Event.BACK;
