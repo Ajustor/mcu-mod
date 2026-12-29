@@ -87,6 +87,11 @@ public class Benatar extends Entity {
 	private Planet goal;
 	/** Client: it stands in for the real one, which the server has yet to send; the seat of whoever plays, or -1. */
 	private int standIn = -1;
+	/** Client: how it went on from another one, and the ticks left to do so by itself until the server says where it is. */
+	private Vec3 coast = Vec3.ZERO;
+	private int coasts;
+	/** More than the server ever takes: it does not fly away if nothing comes. */
+	private static final int COASTS = 10;
 	/** Ticks: when a jump comes out, and when the next one can start. */
 	private static final int JUMP_OUT = 45, JUMP_AGAIN = 100;
 	/** How far it may go between two ticks of a server that is late: a second of flight in space. */
@@ -166,6 +171,7 @@ public class Benatar extends Entity {
 		if (standIn > 0) {
 			setPos(position().add(getDeltaMovement())); // straight on, for the few ticks it lasts
 		} else if (isLocalInstanceAuthoritative()) {
+			coasts = 0;
 			Vec3 v = getDeltaMovement();
 			ShipFlight.Motion now = new ShipFlight.Motion(v.x, v.y, v.z), next;
 			if (getControllingPassenger() instanceof Player pilot) {
@@ -182,7 +188,11 @@ public class Benatar extends Entity {
 			// Against a wall it stops for good, instead of pushing on.
 			Vec3 after = getDeltaMovement();
 			if (horizontalCollision) setDeltaMovement(after.multiply(0.5, 1, 0.5));
+		} else if (coasts > 0 && !isInterpolating()) {
+			coasts--; // for whoever is aboard and does not fly it: standing still, it would have to catch up afterwards
+			setPos(position().add(coast));
 		} else {
+			coasts = 0;
 			setDeltaMovement(Vec3.ZERO);
 		}
 		// On clients the ship may be there a few ticks before those in it.
@@ -280,6 +290,8 @@ public class Benatar extends Entity {
 		yRotO = ship.yRotO;
 		xRotO = ship.xRotO;
 		setDeltaMovement(speed);
+		coast = speed;
+		coasts = COASTS;
 		thrust = ship.thrust;
 		thrustO = ship.thrustO;
 		roll = ship.roll;
