@@ -1759,7 +1759,7 @@
   "settings.mcu.name_try": "Test",
   "settings.mcu.name_unknown": "“%s” is not in the dictionary. Close to it: %s",
   "settings.mcu.name_use": "Use “%s”",
-  "settings.mcu.privacy": "The microphone is only open with a closed suit helmet or smart glasses on, near the speakers of a base that listens to you, or during the test here. What you say stays on this computer.",
+  "settings.mcu.privacy": "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
   "settings.mcu.suit_voices": "Voices in suits",
   "settings.mcu.suit_voices_hint": "How much a closed helmet changes the voice of its wearer, for you alone",
   "settings.mcu.suit_voices_off": "Off",

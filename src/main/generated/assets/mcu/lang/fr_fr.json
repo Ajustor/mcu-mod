@@ -1759,7 +1759,7 @@
   "settings.mcu.name_try": "Tester",
   "settings.mcu.name_unknown": "« %s » n'est pas dans le dictionnaire. Le plus proche : %s",
   "settings.mcu.name_use": "Prendre « %s »",
-  "settings.mcu.privacy": "Le micro n'est ouvert que casque d'armure fermé ou lunettes connectées sur le nez, près des enceintes d'une base qui vous écoute, ou pendant le test ici. Ce que vous dites reste sur cet ordinateur.",
+  "settings.mcu.privacy": "Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.",
   "settings.mcu.suit_voices": "Voix en armure",
   "settings.mcu.suit_voices_hint": "À quel point un casque fermé change la voix de qui le porte, pour vous seul",
   "settings.mcu.suit_voices_off": "Sans",

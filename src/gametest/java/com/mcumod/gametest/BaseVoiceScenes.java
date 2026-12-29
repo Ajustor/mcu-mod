@@ -305,6 +305,11 @@ final class BaseVoiceScenes extends HeroScenes {
 		return now == before ? null : now;
 	}
 
+	/** The names of routines get to the game a little after they are saved. */
+	private boolean named(String routine) {
+		return until(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.phases.stark.jarvis.talk.BaseTalk.ROUTINES, List.of()).contains(routine)));
+	}
+
 	private void routines() {
 		List<Step> steps = List.of(Step.relay(Kind.ON, hangar), Step.relay(Kind.TOGGLE, cell), Step.level(fan, 3));
 		View made = routine(() -> BaseRoutines.save(server, "", new Routine("Night mode", steps)));
@@ -312,11 +317,12 @@ final class BaseVoiceScenes extends HeroScenes {
 		View taken = routine(() -> BaseRoutines.save(server, "", new Routine("fan", steps)));
 		check("not under the name of a relay", taken != null && taken.answer().orElse(null) == Answer.NAME_TAKEN && taken.routines().size() == 1);
 		check("nor a relay under its name", base((b, p) -> b.rename(p, fan, "night mode")) == Answer.NAME_TAKEN);
-		check("its game knows it", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.phases.stark.jarvis.talk.BaseTalk.ROUTINES, List.of()).contains("Night mode"))));
+		check("its game knows it", named("Night mode"));
 		expect("night mode", "Night mode: all is done, sir.");
 		are("all of it", 15, 15, 3);
 		BlockPos gone = new BlockPos(90, y, 1);
 		routine(() -> BaseRoutines.save(server, "Night mode", new Routine("Red alert", List.of(Step.relay(Kind.OFF, gone), Step.relay(Kind.OFF, hangar), Step.relay(Kind.OFF, cell), Step.level(fan, 0)))));
+		check("its game knows the new name", named("Red alert"));
 		expect("start the red alert", "Red alert: done in part only, sir, 3 of 4.");
 		are("the rest of it", 0, 0, 0);
 		check("it is saved with the server", saved("Red alert") && !saved("Night mode"));
@@ -407,6 +413,7 @@ final class BaseVoiceScenes extends HeroScenes {
 		set(generator.above(), "minecraft:air");
 		check("with current, it is back", until(1200, () -> base((b, p) -> b.state()) == ServerState.ON) && until(100, this::heard));
 
+		check("with a full reserve again: without one, it would go out before it says anything", until(1600, () -> base((b, p) -> b.reserve()) == 1200));
 		forget();
 		set(generator, "mcu:arc_generator[facing=south,reactor=1]");
 		said = hear("a reactor is running dry");
@@ -427,7 +434,7 @@ final class BaseVoiceScenes extends HeroScenes {
 		command("gamemode survival @a");
 		beside();
 		routine(() -> BaseRoutines.save(server, "", new Routine("Battle", List.of(Step.relay(Kind.OFF, hangar), Step.suit(Kind.SUIT_CALL, "mark43")))));
-		check("its game knows it", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.phases.stark.jarvis.talk.BaseTalk.ROUTINES, List.of()).contains("Battle"))));
+		check("its game knows it", named("Battle"));
 		expect("battle", "Battle: all is done, sir.");
 		are("the door too", 0, 0, 0);
 		check("the suit leaves its station", until(200, () -> level(l -> l.getBlockEntity(station) instanceof SuitStationBlockEntity there && there.isEmpty())));

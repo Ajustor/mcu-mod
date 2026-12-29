@@ -176,7 +176,7 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.microphone_stop", "Stop", "Arrêter");
 		McuTranslations.add("settings.mcu.microphone_error", "This microphone does not open", "Ce micro ne s'ouvre pas");
 		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
-		McuTranslations.add("settings.mcu.privacy", "The microphone is only open with a closed suit helmet or smart glasses on, near the speakers of a base that listens to you, or during the test here. What you say stays on this computer.",
-				"Le micro n'est ouvert que casque d'armure fermé ou lunettes connectées sur le nez, près des enceintes d'une base qui vous écoute, ou pendant le test ici. Ce que vous dites reste sur cet ordinateur.");
+		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
+				"Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
 	}
 }
