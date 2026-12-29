@@ -20,6 +20,8 @@ public final class PulledFlight {
 	public static final float TURNS = 75f;
 	/** Blocks a tick from which it pulls with all its strength: half the pace of a level flight. */
 	private static final float FULL = 0.27f;
+	/** Blocks a tick: faster than on foot, and than straight up without a sprint. */
+	private static final double GOES = 0.3, RISES = 0.45;
 
 	private PulledFlight() {
 	}
@@ -30,6 +32,12 @@ public final class PulledFlight {
 		InteractionHand hand = ThorAbilities.hand(player);
 		if (hand == null) return null;
 		return hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+	}
+
+	/** Under way, and no longer only rising above where they stood. */
+	static boolean goes(Player player) {
+		double x = player.getX() - player.xo, y = player.getY() - player.yo, z = player.getZ() - player.zo;
+		return arm(player) != null && (x * x + z * z > GOES * GOES || x * x + y * y + z * z > RISES * RISES);
 	}
 
 	/** Right is positive, so that going from one arm to the other passes through none. */
