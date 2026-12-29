@@ -347,6 +347,7 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 - `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
 - `SynthMind` : le corps laissé est un `Mannequin` du jeu, endormi, avec l'armure portée ; `OwnBody` garde le profil et le lieu, dont les chunks sont rechargés au retour. Restent avec le corps les voies qui sont dans le sang ; suivent celles qui s'apprennent (`SyntheticBody.LEARNT`). D'une machine à l'autre (`move`), `OwnBody` ne change pas : le vrai corps dort toujours, ou reste perdu.
 - `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- Ces corps ne mangent ni ne respirent (`SynthMind.update`) : `MachineHud` cache les deux barres. Ils volent sans rien dépenser (`HoverFlight.Source.free`). `MCU_PART=needs` ne joue que cela.
 - Textures et modèles : `tools/gen_synth.py`.
 
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).

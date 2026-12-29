@@ -72,7 +72,7 @@ public final class Phase2Module implements PhaseModule {
 		SynthMind.register();
 		com.mcumod.phases.phase2.stone.UniqueStones.register();
 		com.mcumod.phases.phase2.astral.Astral.register();
-		HoverFlight.addSource(new HoverFlight.Source(SyntheticBody::is, ResourceType.STAMINA, 0f));
+		HoverFlight.addSource(HoverFlight.Source.free(SyntheticBody::is));
 
 		HoverFlight.addSource(new HoverFlight.Source(player -> HeroPowers.has(player, MysticAbilities.PATH)
 				&& (player.getItemBySlot(EquipmentSlot.CHEST).is(cloak()) || Gear.wears(player, cloak())),

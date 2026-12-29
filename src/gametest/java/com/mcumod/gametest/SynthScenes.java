@@ -41,11 +41,15 @@ final class SynthScenes extends HeroScenes {
 		command("gamerule advance_time false");
 		command("time set noon");
 		command("gamemode survival @a");
-		birth();
-		ally();
-		upload();
-		ultron();
-		deaths();
+		needs(SyntheticBody.VISION, "vision");
+		needs(SyntheticBody.ULTRON, "ultron");
+		if (!"needs".equals(System.getenv("MCU_PART"))) {
+			birth();
+			ally();
+			upload();
+			ultron();
+			deaths();
+		}
 		com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
@@ -218,6 +222,47 @@ final class SynthScenes extends HeroScenes {
 		int n = 0;
 		for (Mannequin m : p.level().getEntities(EntityTypes.MANNEQUIN, e -> true)) if (SynthMind.isOwnBody(m) && m.isAlive()) n++;
 		return n;
+	}
+
+	/** Neither food nor air, and wings that cost nothing. */
+	private void needs(int kind, String who) {
+		server(p -> {
+			reset(p);
+			SynthMind.enter(p, Synthezoid.create(p.level(), kind, new net.minecraft.world.phys.Vec3(60.5, y, -1.5), 0, p));
+		});
+		ctx.waitTicks(15);
+		server(p -> p.getFoodData().setFoodLevel(3));
+		ctx.waitTicks(12);
+		check(who + " is never hungry", test(p -> SyntheticBody.of(p) == kind && p.getFoodData().getFoodLevel() == 20));
+		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:glass");
+		command("fill 59 " + y + " -1 62 " + (y + 3) + " 2 minecraft:water");
+		view(CameraType.FIRST_PERSON, 180, 0);
+		float health = ownHealth();
+		server(p -> p.setAirSupply(-15));
+		ctx.waitTicks(12);
+		check("nor out of breath", test(p -> p.isUnderWater() && p.getAirSupply() > 280) && ownHealth() >= health);
+		shot("n1_no_bars_" + who);
+		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 air");
+		ctx.waitTicks(10);
+		for (int i = 0; i < 2; i++) {
+			ctx.getInput().holdKey(options -> options.keyJump);
+			ctx.waitTicks(i == 0 ? 1 : 16);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+			ctx.waitTicks(1);
+		}
+		boolean flies = test(p -> p.getAbilities().flying);
+		for (int i = 0; i < 40; i++) {
+			server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(com.mcumod.core.abilities.ResourceType.STAMINA, -1000)));
+			ctx.waitTicks(1);
+			flies &= test(p -> p.getAbilities().flying);
+		}
+		check("and flies with no stamina left", flies && playerY() > y + 2);
+		server(SynthMind::recall);
+		check("back home", until(100, () -> test(p -> !SyntheticBody.is(p))));
+		ctx.waitTicks(15);
+		check("with feet on the ground", test(p -> !p.getAbilities().mayfly));
+		shot("n2_bars_again_" + who);
+		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
 	}
 
 	private void upload() {
