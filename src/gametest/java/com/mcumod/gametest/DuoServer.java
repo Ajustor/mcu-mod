@@ -461,11 +461,12 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "disguise" -> {
 				// disguise <player> <name>|none: in the body of Vision, with the looks of somebody who does not play here
-				ServerPlayer one = server.getPlayerList().getPlayerByName(words[1]);
-				if (words[2].equals("none")) one.removeAttached(McuAttachments.SYNTHETIC);
+				String[] w = words[1].split(" ");
+				ServerPlayer one = server.getPlayerList().getPlayerByName(w[0]);
+				if (w[1].equals("none")) one.removeAttached(McuAttachments.SYNTHETIC);
 				else {
 					one.setAttached(McuAttachments.SYNTHETIC, com.mcumod.core.progression.SyntheticBody.VISION);
-					com.mcumod.phases.phase2.synth.Disguise.wear(one, new com.mojang.authlib.GameProfile(new java.util.UUID(7, 7), words[2]));
+					com.mcumod.phases.phase2.synth.Disguise.wear(one, new com.mojang.authlib.GameProfile(new java.util.UUID(7, 7), w[1]));
 				}
 			}
 			case "station" -> {
