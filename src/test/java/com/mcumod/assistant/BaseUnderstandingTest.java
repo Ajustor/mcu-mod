@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mcumod.assistant.BaseRequest.Kind;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
 class BaseUnderstandingTest {
@@ -213,6 +214,36 @@ class BaseUnderstandingTest {
 		List<String> both = List.of("Nuit");
 		assertEquals(Kind.ROUTINE, BaseUnderstanding.read("lance nuit", true, both, both, false).kind());
 		assertEquals(Kind.OFF, BaseUnderstanding.read("éteins nuit", true, both, both, false).kind());
+	}
+
+	/** What the scene of a base says to it, which nothing else checks for as long as nobody plays it. */
+	@Test
+	void understandsTheScene() {
+		List<String> names = List.of("Hangar door", "Cell door", "Fan", "Chest", "Main reactor"), routines = List.of("Night mode", "Red alert", "Battle");
+		BiFunction<String, Boolean, BaseRequest> read = (sentence, equipped) -> BaseUnderstanding.read(BaseUnderstanding.without(sentence, List.of("Jarvis")), false, names, routines, equipped);
+		for (boolean equipped : new boolean[] {true, false}) {
+			assertEquals(BaseRequest.of(Kind.ON, List.of("Hangar door"), false), read.apply("Jarvis, could you open the hangar door, please?", equipped));
+			assertEquals(BaseRequest.of(Kind.OFF, List.of("Hangar door"), false), read.apply("close the hangar", equipped));
+			assertEquals(BaseRequest.of(Kind.TOGGLE, List.of("Cell door"), false), read.apply("toggle the cell door", equipped));
+			assertEquals(BaseRequest.of(Kind.OFF, List.of("Hangar door", "Cell door"), true), read.apply("close both doors", equipped));
+			assertEquals(level("Fan", 10), read.apply("set the fan to 10", equipped));
+			assertEquals(level("Fan", BaseRequest.NONE), read.apply("set the fan", equipped));
+			assertEquals(level("Fan", 40), read.apply("set the fan to 40", equipped));
+			assertEquals(BaseRequest.of(Kind.OFF, List.of("Fan"), false), read.apply("turn the fan off", equipped));
+			assertEquals(BaseRequest.of(Kind.ON, List.of("Chest"), false), read.apply("open the chest", equipped));
+			assertEquals(BaseRequest.of(Kind.DEVICE, List.of("Chest"), false), read.apply("status of the chest", equipped));
+			assertEquals(BaseRequest.of(Kind.BASE), read.apply("state of the base", equipped));
+			assertEquals(BaseRequest.of(Kind.ROUTINE, List.of("Red alert"), false), read.apply("start the red alert", equipped));
+			assertEquals(BaseRequest.of(Kind.ROUTINE, List.of("Battle"), false), read.apply("battle", equipped));
+			for (String other : List.of("call the mark 43", "send the mark 43 back to its station", "what can you do", "")) assertNull(read.apply(other, equipped), other);
+		}
+		assertNull(read.apply("status report", true));
+		assertEquals(BaseRequest.of(Kind.BASE), read.apply("status report", false));
+		assertEquals(BaseRequest.of(Kind.DEVICE, List.of("Main reactor"), false), read.apply("reactor status", false));
+		assertEquals(List.of("Cell door"), BaseUnderstanding.choose("the cell one", false, List.of("Hangar door", "Cell door")));
+		assertEquals(8, BaseUnderstanding.level("fifty percent", false));
+		assertEquals(List.of("Porte du hangar"), BaseUnderstanding.choose("celle du hangar", true, List.of("Porte du hangar", "Porte de la prison")));
+		assertEquals(BaseRequest.about(Kind.NOWHERE, "garage door"), read.apply("open the garage door", false));
 	}
 
 	/** Whatever is around, equipped or not. */
