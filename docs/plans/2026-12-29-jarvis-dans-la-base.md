@@ -1,6 +1,6 @@
-# JARVIS dans la base
+# Version 1.10.5 : JARVIS dans la base, circuits, nanites
 
-Demandé par l'auteur le 29 décembre 2026 pour la 1.10.5. Plan validé par lui le même jour ; rien de codé.
+Demandé par l'auteur le 29 décembre 2026 pour la 1.10.5. Plan validé par lui le même jour ; rien de codé. **Pour reprendre : lire la section 10, puis la section du chantier choisi.**
 
 Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond à son propriétaire et aux personnes autorisées ; déclencher des éléments de la base sans équipement ; avec Create, régler des relais de redstone, connaître l'état des réacteurs et les tr/min, par des capteurs à brancher ; demander l'état des armures ; si possible, un système de production et de réparation des armures ; avec le mod de chat vocal, moduler la voix, par exemple en armure.
 
@@ -97,3 +97,69 @@ Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
 | K. Nanites qui se déplacent, trous | rien ; mêmes fichiers que J, à fusionner après |
 
 B fixe d'abord ses interfaces (ce qu'est un appareil, un nom, un ordre, un droit), pour que F, G et H partent sans attendre qu'il soit fini.
+
+## 10. Reprendre ici
+Tout ce qu'il faut pour commencer la 1.10.5 sans rien redemander.
+
+### Avant de commencer
+1. La 1.10.4 est publiée : `master` porte l'étiquette `v1.10.4`. Sinon, la finir d'abord ([`04-reprise.md`](../04-reprise.md)).
+2. Partir de `master` : une branche `feat/jarvis-dans-la-base`, `version=1.10.5` dans `gradle.properties`, une copie de travail par chantier (`git worktree`).
+3. Les scènes de règles se jouent sur GitHub (`.github/workflows/scenes.yml`, `tools/work/remote.sh`) si ce travail est dans `master` ; ce PC ne sert qu'aux films. Sinon `tools/work/series.sh` et `tools/duo/run.sh`, deux jeux à la fois au plus.
+
+### Ordre conseillé
+| Vague | Chantiers | On montre à l'auteur |
+|---|---|---|
+| 1 | A circuits, E modèles des quatre blocs, J coups sur le réacteur, I première personne, et les interfaces de B | les trois icônes, les quatre blocs, les GIFs de J et de I |
+| 2 | B serveur, relais, capteurs ; C voix filtrée ; D réparation ; K nanites | GIFs des trous et des nanites qui se déplacent |
+| 3 | F ordres et routines, G écran, H Create | l'écran, une base qui obéit |
+| 4 | Série complète, notes, GIFs, publication | tout |
+
+### Où sont les choses
+| Besoin | Dans le code |
+|---|---|
+| Qui peut parler à l'assistant | `core/assist/Assistants` (`available`) : casque fermé ou lunettes ; y ajouter « près d'une enceinte, autorisé, avec du courant » |
+| Ordres | `assistant/Understanding` (phrase → demande, `vocabulary` : mots connus), `Order`, `Orders.handle` (serveur), `Suits`, `Line`, `ReplyPayload` |
+| Écoute et voix | `client/assistant/AssistantClient`, `Conversation`, `voice/Ear`, `Listener`, `Dictionary` (mots que la reconnaissance sait entendre), `Speaker`, `Playback` |
+| Courant | `phases/stark/power` : `CableNetworks`, `CableGraph`, `MachineBuffer` (réserve d'une machine, `use`), `PowerReceiver` |
+| Machines à lire | `ArcGeneratorBlockEntity`, `compat/create/ArcMotorBlockEntity`, `SuitStationBlockEntity`, `ParticleAcceleratorBlockEntity` |
+| Propriétaire et autorisés | à reprendre du dôme : `phases/wakanda/dome/BaseDomeBlockEntity`, `BaseDomeRules` (`mayUse`, `mayManage`, `with`), `BaseDomePayloads`, et son écran `BaseDomeScreen` |
+| État et trajets des armures | `phases/stark/station/Stations` (`of(owner)`, `away`, `travelling`, `call`), `phases/stark/ward/SuitOrders` |
+| Alertes de l'assistant | `assistant/Alarm` |
+| Recettes, textes | `client/datagen/McuRecipeProvider`, `McuTranslations`, puis `runDatagen` |
+| Nanites | `phases/phase3/ability/NanoSuit` (`NANITES`, `worn`, `spend`), `client/anim/BodyAnim.nano`, `client/render/SuitArmorRenderer` (`flow`, `flowHand`), `client/fx/NanoFx`, masques de `tools/gen_suit_models.py` |
+| Chutes | `core/combat/FallGuard` |
+| Bras en première personne | `client/mixin/FirstPersonHandsAndItemsRendererMixin`, `client/fx/ArtilleryFx`, `Mark85Fx`, `NewSuitsFx`, `client/anim/Gesture` ; exemple d'un second bras dessiné soi-même : `CasePose`, `client/render/OwnCase`, `HammerSpinView.turnOwn` |
+
+### Mods facultatifs, déjà vérifiés
+- **Simple Voice Chat** : `fabric-2.6.28+26.3` existe. API `de.maxhenkel.voicechat:voicechat-api:2.6.27`, dépôt Maven `maven.maxhenkel.de`. **Licence à lire avant de s'en servir.** En compilation seulement ; le greffon n'est chargé que si le mod est là.
+  - `VoicechatPlugin` : `getPluginId`, `initialize`, `registerEvents`.
+  - `ClientReceiveSoundEvent.EntitySound` : `getRawAudio` / `setRawAudio`, identité de l'entité qui parle, 960 échantillons de 16 bits par trame. C'est là que se met le filtre du casque, chez celui qui écoute ; l'état du casque des autres est déjà connu de tous. Garder l'état du filtre d'une trame à l'autre, par personne, sinon il claque.
+  - `ClientSoundEvent` : le micro avant l'envoi. `MicrophonePacketEvent` : côté serveur.
+  - À essayer en premier : Vosk et Simple Voice Chat sur le même micro, sous Windows.
+- **Create** : pour 26.3 c'est **Create Fly**, `maven.modrinth:create-fly:26.3-6.0.9-3`, paquet `com.zurrtum.create`, déjà dans `build.gradle` ; tout reste dans `compat/create`. Vitesse et charge : `KineticBlockEntity`, `KineticNetwork`, comme le font `SpeedGaugeBlockEntity` et `StressGaugeBlockEntity`. Liens de redstone : `RedstoneLinkNetworkHandler`, `IRedstoneLinkable`.
+
+### Fini quand
+- **A** : chaque recette du tableau passe par un circuit, aucune boucle, un test parcourt toutes les recettes depuis les matières de base ; l'histoire se joue encore ; les armures déjà fabriquées ne changent pas.
+- **B** : un relais obéit, un capteur dit vrai pour chaque machine, un câble coupé les fait disparaître, sans courant le serveur s'éteint et les relais ne bougent pas ; un inconnu n'obtient rien, un autorisé commande la base mais pas les armures ; tout revient après avoir quitté le monde, et dans un tronçon non chargé rien n'est inventé.
+- **C** : filtre seulement casque fermé, coupé dans les réglages, aucun effet sans le mod ; mesuré sur un son connu, pas seulement à l'oreille.
+- **D** : l'usure baisse, les lingots et le courant partent, elle s'arrête s'il en manque et le dit ; jamais pendant que l'armure est en route.
+- **F** : phrases en français et en anglais, noms choisis par le joueur, routine, alertes sans répétition ; à deux joueurs, chacun ses droits.
+- **G** : l'écran tient sur la plus petite fenêtre, liste longue comprise ; un nom que JARVIS ne peut pas entendre est signalé.
+- **H** : vrai avec Create, absent sans lui, et le jeu démarre dans les deux cas.
+- **I** : une image par arme et par armure, main droite et main gauche, champ de vision étroit et large ; rien ne cache la visée.
+- **J, K** : GIFs vus par l'auteur ; intacte, l'armure est identique à aujourd'hui ; la répartition est testée seule ; à deux joueurs, l'autre voit la même chose.
+- **Partout** : textes français (vouvoiement) et anglais, README, une scène par chantier qui attend un état et non une durée, et qui appuie sur une action et non sur une lettre : les joueurs changent leurs touches.
+
+### Réglages proposés, à ajuster en jeu
+Enceinte : 12 blocs. Réserve du serveur : une minute sans courant. Noms : 32 caractères. Relais et capteurs : 64 par serveur. Nanites : passage d'une partie à l'autre en 5 à 10 ticks ; minimum de 25 % sur le casque et le torse.
+
+### Questions encore ouvertes
+Aucune ne bloque. En attendant une réponse, garder le comportement actuel.
+- L'armure de Thanos doit-elle prêter de la vie comme les autres ? La lampe du réacteur doit-elle briller sur une personne protégée ? Une armure portée par quelqu'un doit-elle être rappelée en premier ?
+- Mjolnir qui tourne doit-il aussi dévier les flèches et les tirs ? La Volée (`slam_volley`) doit-elle perdre sa touche ?
+- Les armures seules traversent les plafonds : accepté pour l'instant.
+- Sons : gardés tels quels, à revoir plus tard.
+
+### Aussi à faire, hors de ce plan
+- Si ce n'est pas dans `master` : les scènes sur GitHub (branche `ci/scenes`), les essais de la nuit, le choix des scènes selon les changements, plusieurs scènes par lancement, les scènes qui appuient sur des actions et la scène `rebound` avec toutes les touches changées.
+- Ensuite : la chaîne de production des armures (1.10.6), puis les branches de Black Panther, Spider-Man et Ant-Man ; les symbiotes plus tard, sur le système des nanites.
