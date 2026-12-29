@@ -334,9 +334,9 @@ final class UltronFights extends HydraFights {
 			for (String command : new String[]{"time set noon", "weather clear", "gamerule advance_time false", "difficulty peaceful", "gamemode creative @a"}) scenes.command(command);
 			scenes.story();
 			scenes.check("the act begins with the city of the other half (" + scenes.goal() + ")", scenes.goal().equals("wakanda#0"));
-			scenes.tap(InputConstants.KEY_Y, 8);
+			scenes.tap(Keys.JOURNAL, 8);
 			scenes.shot("w0_journal");
-			scenes.tap(InputConstants.KEY_Y, 6);
+			scenes.tap(Keys.JOURNAL, 6);
 			scenes.command("execute as @a run mcu story skip mcu:ultron/wakanda");
 			for (Post post : new Post[]{Post.DRONE_FACTORY, Post.SOKOVIA}) {
 				String id = post.structure();
@@ -744,9 +744,9 @@ final class UltronFights extends HydraFights {
 		put(0.5, high, 40.5);
 		story();
 		check("the third act begins (" + goal() + ")", goal().equals("wakanda#0"));
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		shot("a01_journal");
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 		// The city and its king are played for real in the scene wakanda, part world.
 		server(p -> {
 			Stories.reached(p, "mcu:wakanda", p.blockPosition());

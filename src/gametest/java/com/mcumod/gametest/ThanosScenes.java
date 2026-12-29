@@ -461,9 +461,9 @@ final class ThanosScenes extends HydraFights {
 
 	private void journal(String name) {
 		ctx.waitTicks(10);
-		tap(com.mojang.blaze3d.platform.InputConstants.KEY_Y, 10);
+		tap(Keys.JOURNAL, 10);
 		shot(name);
-		tap(com.mojang.blaze3d.platform.InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 	}
 
 	private void snap() {

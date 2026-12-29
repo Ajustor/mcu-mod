@@ -101,7 +101,7 @@ final class BaseDomeScenes extends HeroScenes {
 	}
 
 	private void click() {
-		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().pressKey(Keys.USE);
 		ctx.waitTicks(6);
 	}
 
@@ -294,9 +294,9 @@ final class BaseDomeScenes extends HeroScenes {
 		double ray = level(l -> com.mcumod.core.combat.Combat.lookEnd(l.players().getFirst(), 40).x);
 		check("a ray ends on the dome (" + ray + ")", ray > 22 && ray < 26);
 		stand(30, 0, -10, new Vec3(0, y + 1.6, -10));
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(80);
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("a player walks through", test(p -> Math.hypot(p.getX(), p.getZ()) < 21));
 		check("and sees the generator", until(30, () -> !ctx.computeOnClient(mc -> DomeVeil.hides(0.5, y + 0.5, 0.5))));
 		ctx.waitTicks(10);
@@ -382,9 +382,9 @@ final class BaseDomeScenes extends HeroScenes {
 		command("kill @e[type=item]");
 		hold(net.minecraft.world.item.Items.DIAMOND_PICKAXE, 1);
 		stand(2.0, 0, 0.5, Vec3.atCenterOf(at));
-		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.getInput().holdKey(Keys.ATTACK);
 		check("its owner digs it out", until(100, () -> level(l -> l.getBlockState(at).isAir())));
-		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.getInput().releaseKey(Keys.ATTACK);
 		ctx.waitTicks(10);
 		check("one generator, one reactor: " + count(BaseDomes.ITEM) + ", " + count(Phase1Items.ARC_REACTOR_NEW_ELEMENT), count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1);
 		check("its dome is gone", dome(at) == null && level(l -> DomeGrounds.of(l, at)) == null);

@@ -7,7 +7,6 @@ import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.space.AsteroidPlan;
 import com.mcumod.phases.phase3.space.Benatar;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -1086,7 +1085,7 @@ final class ShipScenes extends HeroScenes {
 		shot("a4_cabin_side");
 		look(30, -8);
 		server(p -> HeroPowers.grantPath(p, "hulk"));
-		tap(InputConstants.KEY_R, 5);
+		tap(Keys.PRIMARY, 5);
 		check("no power from the seat", aboard() && !transformed());
 
 		Vec3 from = at();

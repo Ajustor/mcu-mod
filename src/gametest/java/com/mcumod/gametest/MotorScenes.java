@@ -135,7 +135,7 @@ final class MotorScenes extends HeroScenes {
 		command("fill 52 " + (y - 1) + " " + (z - 6) + " 82 " + (y - 1) + " " + (z + 6) + " smooth_stone");
 		command("fill 52 " + y + " " + (z - 6) + " 82 " + (y + 4) + " " + (z + 6) + " air");
 		command("gamemode spectator @a");
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		int[] reactors = {0, 1, 1, 2, 3, 4};
 		for (int i = 0; i < 6; i++) {
 			BlockPos at = new BlockPos(56 + 2 * i, y, z);
@@ -171,7 +171,7 @@ final class MotorScenes extends HeroScenes {
 			x++;
 		}
 		closeUp("m5_every_way", 77.5, 3.8, z + 9, 77.5, 1.5, z + 0.5, 38);
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 
 		command("gamemode creative @a");
 		BlockPos aimed = new BlockPos(58, y + 1, z + 3);
@@ -199,7 +199,7 @@ final class MotorScenes extends HeroScenes {
 			mc.gui.toastManager().clear();
 			mc.gui.hud.getChat().clearMessages(false);
 		});
-		tap(InputConstants.KEY_E, 10);
+		tap(Keys.INVENTORY, 10);
 		shot("o0_items");
 		ctx.runOnClient(mc -> mc.options.guiScale().set(before));
 		tap(InputConstants.KEY_ESCAPE, 5);

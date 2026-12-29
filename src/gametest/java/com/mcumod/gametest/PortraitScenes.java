@@ -16,7 +16,6 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -191,20 +190,20 @@ class PortraitScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_FRONT, 150, 5);
 		ctx.waitTicks(25);
 		refill();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		picture("power_iron_man_repulsor");
 
 		hero("soldier", Phase1Items.VIBRANIUM_SHIELD, null);
 		server(p -> wear(p, Costumes.CAPTAIN_AMERICA));
 		view(CameraType.THIRD_PERSON_BACK, 215, 14);
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		picture("power_captain_america_slam");
 
 		hero("thor", Phase1Items.MJOLNIR, null);
 		server(p -> wear(p, Costumes.ASGARDIAN));
 		golem(60.5, -6);
 		view(CameraType.THIRD_PERSON_BACK, 180, 8);
-		tap(InputConstants.KEY_R, 3);
+		tap(Keys.PRIMARY, 3);
 		picture("power_thor_lightning");
 		clearTargets();
 
@@ -212,12 +211,12 @@ class PortraitScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(HulkAbilities.RAGE, 100f)));
 		ctx.waitTicks(45);
 		view(CameraType.THIRD_PERSON_FRONT, 150, 5);
-		tap(InputConstants.KEY_Z, 1);
+		tap(Keys.ULTIMATE, 1);
 		for (int i = 0; i < 16; i++) {
 			picture("becoming_hulk");
 			ctx.waitTicks(3);
 		}
-		tap(InputConstants.KEY_R, 3);
+		tap(Keys.PRIMARY, 3);
 		picture("power_hulk_thunderclap");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		ctx.waitTicks(25);
@@ -238,9 +237,9 @@ class PortraitScenes extends HeroScenes {
 			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST)));
 		});
 		view(CameraType.THIRD_PERSON_FRONT, 150, 5);
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(9);
 		picture("power_doctor_strange_mandala");
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 	}
 }

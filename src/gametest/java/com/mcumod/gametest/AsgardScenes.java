@@ -20,7 +20,6 @@ import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.nidavellir.NidavellirPlan;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -118,22 +117,22 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(25);
 		command("tp @e[type=mcu:resting_mjolnir] 62.5 " + y + " -9");
 		ctx.waitTicks(25);
-		tap(InputConstants.KEY_G, 40);
+		tap(Keys.SECONDARY, 40);
 		check("called while Mjolnir is on the belt", holds(Phase3Items.STORMBREAKER) && resting() == 0);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(5);
 		select(1);
 		refill();
-		tap(InputConstants.KEY_G, 15);
+		tap(Keys.SECONDARY, 15);
 		check("Mjolnir in hand, the key does nothing", holds(Phase1Items.MJOLNIR) && resting() == 1);
 		throwHeld(45);
 		check("Mjolnir in hand is thrown, not the other called", holds(Phase1Items.MJOLNIR) && resting() == 1);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(45);
 		shot("60f_both_standing");
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.SECONDARY, 4);
 		select(2);
-		tap(InputConstants.KEY_G, 50);
+		tap(Keys.SECONDARY, 50);
 		check("two calls bring both", resting() == 0 && test(p -> p.getInventory().contains(s -> s.is(Phase1Items.MJOLNIR))
 				&& p.getInventory().contains(s -> s.is(Phase3Items.STORMBREAKER))));
 
@@ -150,7 +149,7 @@ final class AsgardScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 22) + " -1.5 180 62");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_V, 4);
+		tap(Keys.UTILITY, 4);
 		shot("60g_dive");
 		ctx.waitTicks(5);
 		shot("60h_dive");
@@ -188,7 +187,7 @@ final class AsgardScenes extends HeroScenes {
 		// Crouching: the list.
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_N, 6);
+		tap(Keys.SLOT_6, 6);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		shot("61a_where_to");
 		check("crouching opens the list", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
@@ -197,11 +196,11 @@ final class AsgardScenes extends HeroScenes {
 
 		refill();
 		float stamina = stamina();
-		tap(InputConstants.KEY_N, 12);
+		tap(Keys.SLOT_6, 12);
 		check("let go too early, nothing happens and nothing is lost", columns(Level.OVERWORLD) == 0 && stamina() > stamina - 0.1f);
 		ctx.waitTicks(100);
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_N);
+		ctx.getInput().holdKey(Keys.SLOT_6);
 		ctx.waitTicks(30);
 		shot("61b_opening");
 		check("the column strikes", until(100, () -> columns(Level.OVERWORLD) == 1));
@@ -209,7 +208,7 @@ final class AsgardScenes extends HeroScenes {
 		shot("61c_struck");
 		ctx.waitTicks(6);
 		shot("61d_colours");
-		ctx.getInput().releaseKey(InputConstants.KEY_N);
+		ctx.getInput().releaseKey(Keys.SLOT_6);
 		check("carried there", until(100, () -> test(p -> Math.abs(p.getX() - 3000.5) < 4)));
 		ctx.waitTicks(16);
 		shot("61e_arriving");
@@ -456,7 +455,7 @@ final class AsgardScenes extends HeroScenes {
 		check("Stormbreaker is no longer made at a table", sp.getServer().computeOnServer(s -> s.getRecipeManager().getRecipes().stream().noneMatch(r -> r.id().identifier().getPath().equals("stormbreaker"))));
 		settle();
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_N);
+		ctx.getInput().holdKey(Keys.SLOT_6);
 		ctx.waitTicks(30);
 		shot("65a_calling_heimdall");
 		check("Stormbreaker in hand but the bridge not learnt, one still calls Heimdall", test(p -> {
@@ -466,7 +465,7 @@ final class AsgardScenes extends HeroScenes {
 			return calls;
 		}));
 		check("the powers of Thor call Heimdall, empty-handed", until(400, () -> in(Asgard.KEY)));
-		ctx.getInput().releaseKey(InputConstants.KEY_N);
+		ctx.getInput().releaseKey(Keys.SLOT_6);
 		ctx.waitTicks(130);
 		command("execute in mcu:asgard run tp @a 0.5 71 212 0 -5");
 		ctx.waitTicks(10);
@@ -669,7 +668,7 @@ final class AsgardScenes extends HeroScenes {
 	private void ride(boolean look) {
 		ctx.waitTicks(100);
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_N);
+		ctx.getInput().holdKey(Keys.SLOT_6);
 		if (look) {
 			boolean seen = until(200, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LevelLoadingScreen));
 			shot("61g_between_worlds");
@@ -677,7 +676,7 @@ final class AsgardScenes extends HeroScenes {
 		} else {
 			ctx.waitTicks(60);
 		}
-		ctx.getInput().releaseKey(InputConstants.KEY_N);
+		ctx.getInput().releaseKey(Keys.SLOT_6);
 	}
 
 	private void ask(DestinationPayload request) {

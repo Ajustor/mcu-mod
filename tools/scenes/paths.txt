@@ -35,6 +35,7 @@ src/gametest/java/com/mcumod/gametest/HeroScenes.java       all
 src/gametest/java/com/mcumod/gametest/McuShowcase*          all
 src/gametest/java/com/mcumod/gametest/SteadyServer.java     story duo
 src/gametest/java/com/mcumod/gametest/Silence.java          wide
+src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
 src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*

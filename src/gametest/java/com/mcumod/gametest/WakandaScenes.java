@@ -22,7 +22,6 @@ import com.mcumod.phases.wakanda.WakandaPlan;
 import com.mcumod.phases.wakanda.entity.WakandaEntities;
 import com.mcumod.phases.wakanda.entity.Wakandan;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -320,9 +319,9 @@ final class WakandaScenes extends HeroScenes {
 		command("gamemode survival @a");
 		command("tp @a 30 " + y + " -10 90 0"); // away from the crater
 		ctx.waitTicks(10);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(80);
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("a player walks through", test(p -> Math.hypot(p.getX(), p.getZ()) < 21));
 		// Emptied, it gives way and comes back.
 		act(l -> EnergyDomes.strike(l, EnergyDomes.all(l).getFirst(), new Vec3(20, y + 8, 0), 5000));
@@ -365,7 +364,7 @@ final class WakandaScenes extends HeroScenes {
 		golem(60.5, -8);
 		ctx.waitTicks(10);
 		float golem = health();
-		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().pressKey(Keys.USE);
 		ctx.waitTicks(3);
 		shot("c2_spear_shot");
 		ctx.waitTicks(15);

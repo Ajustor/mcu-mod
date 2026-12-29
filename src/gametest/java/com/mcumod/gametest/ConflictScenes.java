@@ -122,13 +122,13 @@ final class ConflictScenes {
 			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("thor").with("mystic"));
 			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
 		});
-		check("a sorcerer's N keeps to the portals, the call is offered beside", test(p -> {
+		check("a sorcerer's slot 6 keeps to the portals, the call is offered beside", test(p -> {
 			var caster = new com.mcumod.core.abilities.PlayerCaster(p);
 			return !key(p, com.mcumod.core.abilities.ActionSlot.SLOT_6).equals("heimdall_call")
 					&& com.mcumod.core.McuCore.INPUT_ROUTER.offers(caster).contains(com.mcumod.phases.phase3.bifrost.Bifrost.CALL);
 		}));
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_8, "mcu:heimdall_call")));
-		check("put on J, it works there", test(p -> key(p, com.mcumod.core.abilities.ActionSlot.SLOT_8).equals("heimdall_call")));
+		check("put on slot 8, it works there", test(p -> key(p, com.mcumod.core.abilities.ActionSlot.SLOT_8).equals("heimdall_call")));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
