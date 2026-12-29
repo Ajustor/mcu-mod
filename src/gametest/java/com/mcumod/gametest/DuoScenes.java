@@ -682,8 +682,10 @@ final class DuoScenes {
 
 		round("remote", "worn42", "none");
 		if (host) {
+			server("sentries");
 			tap(InputConstants.KEY_J);
 			pause(25);
+			server("sentries");
 			tap(InputConstants.KEY_J);
 			server("sentries");
 			pause(10);
