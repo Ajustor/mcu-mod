@@ -48,6 +48,10 @@ def scenes():
     return known
 
 
+def known_times():
+    return {name: int(seconds) for name, seconds in (line.split() for line in TIMES.read_text(encoding='utf-8').splitlines())} if TIMES.exists() else {}
+
+
 def split(unit):
     """The scene, and what its folder is called."""
     name, _, time_ = unit.partition('#')
@@ -89,7 +93,7 @@ def plan(times, words):
     if len(units) + len(machines) <= MACHINES:
         machines += [[[unit]] for _, unit in units]
     else:
-        took = {name: int(seconds) for name, seconds in (line.split() for line in TIMES.read_text(encoding='utf-8').splitlines())} if TIMES.exists() else {}
+        took = known_times()
         long = lambda s: took.get(s['name'], s['limit'] // 3)
         free = [{'load': 0, 'apart': [], 'shared': []} for _ in range(max(MACHINES - len(machines), 1))]
         for s, unit in sorted(units, key=lambda u: -long(u[0])):  # the longest first, each to the machine that has the least to do
@@ -373,7 +377,8 @@ if __name__ == '__main__':
             (pathlib.Path(rest[1]) / (split(name)[1] + '.log')).write_text(said, encoding='utf-8')
             print(name, 'over' if over else 'cut short', seconds)
     elif what == 'times':
-        took = {v['name']: v['seconds'] + (STARTING if v.get('shared') else 0) for v in json.loads(pathlib.Path(rest[0]).read_text(encoding='utf-8')) if v['seconds']}
+        took = known_times()
+        took.update({v['name']: v['seconds'] + (STARTING if v.get('shared') else 0) for v in json.loads(pathlib.Path(rest[0]).read_text(encoding='utf-8')) if v['seconds']})
         with open(TIMES, 'w', encoding='utf-8', newline='\n') as file:
             file.writelines(f'{name} {took[name]}\n' for name in scenes() if name in took)
     elif what == 'judge':
