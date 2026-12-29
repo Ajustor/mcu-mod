@@ -720,7 +720,7 @@ final class Mark7Scenes extends HeroScenes {
 		});
 		film(only, "premiere_sol", () -> {
 			ready();
-			ctx.runOnClient(mc -> mc.player.setXRot(Float.parseFloat(System.getenv().getOrDefault("MCU_DOWN", "18"))));
+			ctx.runOnClient(mc -> mc.player.setXRot(32f));
 			quiet();
 			Film film = Film.start(ctx, "premiere_sol").roll(3);
 			call();
