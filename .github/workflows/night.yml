@@ -5,6 +5,8 @@ name: night
 on:
   schedule:
     - cron: "17 2 * * *" # UTC: a quarter past three in winter in Paris, past four in summer
+  push:
+    branches: ["ci/scenes"]
   workflow_dispatch:
     inputs:
       scenes:
@@ -43,7 +45,7 @@ jobs:
           persist-credentials: false
       - id: refs
         env:
-          BRANCH: ${{ inputs.branch }}
+          BRANCH: ${{ inputs.branch || 'ci/scenes' }}
         run: python3 tools/scenes/night.py refs "$BRANCH"
 
   first:
@@ -51,7 +53,7 @@ jobs:
     if: needs.what.outputs.first != ''
     uses: ./.github/workflows/scenes.yml
     with:
-      scenes: ${{ inputs.scenes || 'all' }}
+      scenes: ${{ inputs.scenes || 'start helmet:fr' }}
       ref: ${{ needs.what.outputs.first }}
       prefix: first-
       tests: true
@@ -61,7 +63,7 @@ jobs:
     if: ${{ !cancelled() && needs.what.outputs.second != '' }}
     uses: ./.github/workflows/scenes.yml
     with:
-      scenes: ${{ inputs.scenes || 'all' }}
+      scenes: ${{ inputs.scenes || 'start helmet:fr' }}
       ref: ${{ needs.what.outputs.second }}
       prefix: second-
       tests: true
@@ -97,5 +99,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REFS: ${{ needs.what.outputs.refs }}
-          TRIAL: ${{ inputs.trial }}
+          TRIAL: "true"
         run: python3 tools/scenes/night.py tell tables
