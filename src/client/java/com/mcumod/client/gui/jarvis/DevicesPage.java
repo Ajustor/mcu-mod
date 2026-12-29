@@ -234,7 +234,7 @@ final class DevicesPage extends JarvisPage {
 			one.line.active = !DeviceRows.parts(row.entry(), screen.manages()).isEmpty();
 			one.line.setMessage(row.entry().device().label());
 			screen.take(one.line);
-			if (row.entry().relay().isPresent()) {
+			if (DeviceRows.hasSwitch(row.entry())) {
 				one.toggle.setMessage(Component.translatable("screen.mcu.jarvis_switch", row.entry().device().label()));
 				screen.take(one.toggle);
 			}
@@ -259,7 +259,7 @@ final class DevicesPage extends JarvisPage {
 		for (Row row : rows) {
 			Parts one = parts.get(row.pos());
 			int at = pane.screen(row.y());
-			boolean relay = row.entry().relay().isPresent();
+			boolean relay = DeviceRows.hasSwitch(row.entry());
 			one.line.setWidth(relay ? ROW - SWITCH - 6 : ROW);
 			one.line.place(pane.x(), at);
 			one.toggle.place(pane.x() + ROW - SWITCH - 4, at + 4);
@@ -335,7 +335,7 @@ final class DevicesPage extends JarvisPage {
 
 	private Value value(Entry entry) {
 		Device device = entry.device();
-		if (device.here() && entry.relay().isPresent()) return new Value(Component.empty(), Sheet.SOFT, 0);
+		if (DeviceRows.hasSwitch(entry)) return new Value(Component.empty(), Sheet.SOFT, 0);
 		if (!device.here() || device.kind() == DeviceKind.RELAY) return quiet("screen.mcu.jarvis_away");
 		if (!device.kind().isRead()) return screen.view().state().works() ? new Value(Component.translatable("screen.mcu.jarvis_listens"), Sheet.INK, 0) : quiet("screen.mcu.jarvis_no_current");
 		return switch (entry.reading().state()) {
@@ -360,7 +360,7 @@ final class DevicesPage extends JarvisPage {
 		g.fill(left, at + row.height() - 1, left + ROW, at + row.height(), Sheet.FAINT);
 		Pictogram.of(device.kind()).draw(g, left + 4, at + 4, 12, 12, DeviceRows.isTrouble(row.entry()) ? JarvisServerScreen.AMBER : device.here() ? Sheet.INK : Sheet.SOFT);
 
-		boolean relay = row.entry().relay().isPresent();
+		boolean relay = DeviceRows.hasSwitch(row.entry());
 		Value value = value(row.entry());
 		int room = ROW - IN - 4 - (relay ? SWITCH + 6 : 0) - (value.dot != 0 ? 10 : 0);
 		Component name = label(device);

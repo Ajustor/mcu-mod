@@ -544,9 +544,17 @@ final class ServerScreenScenes extends HeroScenes {
 		}
 	}
 
+	/** How high everything is. */
+	private List<Integer> places() {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof JarvisServerScreen screen ? screen.children().stream().map(child -> child instanceof AbstractWidget one ? one.getY() : 0).toList() : List.of());
+	}
+
 	private void picture(String name) {
 		ctx.getInput().setCursorPos(1, 1);
-		ctx.waitTicks(4); // the list slides
+		for (List<Integer> before = null, now = places(); !now.equals(before); now = places()) { // lists slide
+			before = now;
+			ctx.waitTicks(1);
+		}
 		boolean inside = ctx.computeOnClient(mc -> mc.gui.screen() instanceof JarvisServerScreen screen && screen.width >= JarvisServerScreen.WIDTH && screen.height >= JarvisServerScreen.HEIGHT + 2);
 		check(name + " fits", inside);
 		shot(name);

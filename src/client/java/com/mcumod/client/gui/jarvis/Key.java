@@ -91,6 +91,12 @@ class Key extends AbstractButton {
 		if (key.isHovered() && !text.equals(whole)) g.setComponentTooltipForNextFrame(font, List.of(key.getMessage()), x + 4, y);
 	}
 
+	/** A row with nothing to open is only a row, not something refused. */
+	@Override
+	protected void handleCursor(GuiGraphicsExtractor g) {
+		if (isActive()) super.handleCursor(g);
+	}
+
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput out) {
 		defaultButtonNarrationText(out);

@@ -80,6 +80,11 @@ final class DeviceRows {
 	// ------------------------------------------------------------------------------------------------ how high
 
 	/** What there is under a row for whoever may do that: with nothing, it does not open. */
+	/** Whether it can be commanded from here: nothing can be asked of what is out of reach, whatever was last known of it. */
+	static boolean hasSwitch(Entry entry) {
+		return entry.device().here() && entry.relay().isPresent();
+	}
+
 	static List<Part> parts(Entry entry, boolean manage) {
 		if (!entry.device().here()) return List.of();
 		List<Part> parts = new ArrayList<>();
