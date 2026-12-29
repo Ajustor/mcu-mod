@@ -66,6 +66,7 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 		if (output == null) return Reading.of(ArcMotor.KIND, List.of(Measure.flag(Probes.REACTOR, false)), List.of());
 		List<Measure> measures = new ArrayList<>(List.of(Measure.flag(Probes.RUNNING, isRunning()), Measure.amount(ArcMotor.SPEED, Math.round(Math.abs(getSpeed())), output.speed())));
 		List<Identifier> troubles = new ArrayList<>();
+		ShaftProbe.stress(this, measures, troubles);
 		Probes.palladium(bay, output.ingot(), measures, troubles);
 		return Reading.of(ArcMotor.KIND, measures, troubles);
 	}
