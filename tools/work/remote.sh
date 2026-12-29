@@ -1,21 +1,28 @@
 #!/bin/bash
 # remote.sh <scene[:part] | group>... : plays them on GitHub, up to twenty at once, on the branch checked out here as it was pushed.
 # Scenes, groups and those that stay here: tools/scenes/list.txt. Prints a line for each scene, what went wrong and the link of the run;
-# exit code 1 if anything did. REPEAT=5 before it: five times each, to know whether they are steady.
+# exit code 1 if anything did. "changed" stands for what the commits of this branch concern (tools/scenes/paths.txt): since its last push whose
+# scenes all passed on GitHub, or else since it left master. REPEAT=5 before it: five times each, to know whether they are steady.
 # The whole logs, and the pictures of a scene that failed: gh run download <run> -n scene-<scene>_<part>
 # Needs gh, signed in, and python. Stopping this script does not stop the run: gh run cancel <run>
 { # read whole before it starts: the branch may change while it waits
 cd "$(git rev-parse --show-toplevel)" || exit 1
-[ $# -gt 0 ] || { sed -n '2,6s/^# //p' "$0"; exit 1; }
+[ $# -gt 0 ] || { sed -n '2,8s/^# //p' "$0"; exit 1; }
 B=$(git branch --show-current); [ -n "$B" ] || { echo "NOT ON A BRANCH"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "NOT COMMITTED"; exit 1; }
 git fetch -q origin "$B" 2>/dev/null && [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)" ] || { echo "NOT PUSHED: git push origin $B"; exit 1; }
+if [ "$*" = changed ]; then
+	git fetch -q origin master
+	WORDS=$(python -B tools/scenes/changed.py since "$(python -B tools/scenes/changed.py base "$B")" 2> >(grep "scenes\|nothing to" | head -1 >&2) | tr -d '\r') || exit 1
+	[ "$WORDS" != none ] || { echo "nothing to play"; exit 0; }
+	set -- $WORDS
+fi
 python -B tools/scenes/scenes.py plan "${REPEAT:-1}" "$*" > /dev/null || exit 1
 R=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 MARK="$(date +%y%m%d-%H%M%S)-$$"
 gh workflow run scenes.yml --ref "$B" -f scenes="$*" -f repeat="${REPEAT:-1}" -f mark="$MARK" > /dev/null || exit 1
 for _ in $(seq 30); do
-	sleep 4; ID=$(gh api "repos/$R/actions/workflows/scenes.yml/runs?event=workflow_dispatch&per_page=20" -q ".workflow_runs[] | select(.display_title | endswith(\"$MARK\")) | .id" 2>/dev/null); [ -n "$ID" ] && break
+	sleep 4; ID=$(gh api "repos/$R/actions/workflows/scenes.yml/runs?event=workflow_dispatch&per_page=20" -q ".workflow_runs[] | select(.display_title | contains(\"$MARK\")) | .id" 2>/dev/null); [ -n "$ID" ] && break
 done
 [ -n "$ID" ] || { echo "THE RUN DID NOT START"; exit 1; }
 echo "https://github.com/$R/actions/runs/$ID"

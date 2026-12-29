@@ -2,7 +2,7 @@
   scenes.py plan <times> <scene[:part] | group>...   what to play, that many times each, as JSON for the workflow
   scenes.py play <scene[:part]> <folder>       plays one on Linux, without a screen or a sound device; the verdict and the log go to that folder
   scenes.py judge <scene[:part]> <log> [exit]  the verdict on a log already there
-  scenes.py table <plan> <folder>              one table of every verdict in that folder; exit code 1 if anything is wrong"""
+  scenes.py table <plan> <folder> [prefix]     one table of every verdict in that folder; exit code 1 if anything is wrong"""
 import glob
 import json
 import os
@@ -195,7 +195,7 @@ def together(name, verdicts):
             'runs': len(verdicts), 'passes': sum(not v['wrong'] for v in verdicts), 'wrong': [w if len(verdicts) == 1 else f'{n} x {w}' for w, n in wrong.items()], 'stumbles': [v['stumbled'] for v in verdicts if 'stumbled' in v]}
 
 
-def table(plan_file, folder):
+def table(plan_file, folder, prefix=''):
     """Writes table.txt, and the summary of the run on GitHub."""
     planned = json.loads(pathlib.Path(plan_file).read_text(encoding='utf-8'))
     found = {}
@@ -206,7 +206,7 @@ def table(plan_file, folder):
     one, tries = len(planned) == 1, {}
     for s in planned:
         # A single result is put down without a folder of its own.
-        tries.setdefault(s['name'], []).append(found.get('scene-' + s['id']) or (next(iter(found.values()), missing) if one else missing))
+        tries.setdefault(s['name'], []).append(found.get(f'{prefix}scene-' + s['id']) or (next(iter(found.values()), missing) if one else missing))
     all_of_them = [together(name, verdicts) for name, verdicts in tries.items()]
     wrong = [v for v in all_of_them if v['wrong']]
     total = f'{len(all_of_them) - len(wrong)} of {len(all_of_them)} scenes pass, {sum(v["ok"] for v in all_of_them)} checks, {sum(v["spent"] for v in all_of_them) // 60} minutes of play'
