@@ -1,0 +1,160 @@
+package com.mcumod.client.render;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mcumod.client.render.PodPictures.Face;
+import com.mcumod.client.render.PodPlates.Skin;
+import com.mcumod.core.suit.CaseRig.Limb;
+import com.mcumod.core.suit.PodSequence;
+import com.mcumod.core.suit.SuitPiece;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+/** What is really drawn of the Mark VII's arrival, face by face. */
+class PodPlatesTest {
+
+	private final PodPlates plates = new PodPlates();
+
+	private List<Face> faces(float t, Set<SuitPiece> pieces) {
+		List<Face> faces = new ArrayList<>();
+		plates.draw(t, pieces, limb -> PodPictures.limb(limb, t), (skin, piece, part, at) -> faces.addAll(PodPictures.faces(skin, part, at)));
+		return faces;
+	}
+
+	private static Vector3f corner(float[] v) {
+		return new Vector3f(v[0], v[1], v[2]);
+	}
+
+	private static float area(List<Face> faces) {
+		float all = 0f;
+		for (Face face : faces) for (int i = 1; i + 1 < face.at().length; i++) {
+			Vector3f a = corner(face.at()[0]);
+			all += corner(face.at()[i]).sub(a).cross(corner(face.at()[i + 1]).sub(a)).length() / 2f;
+		}
+		return all;
+	}
+
+	/** The colour of the closed model there is that of the plate: the same place on the same face, with the same pixels. */
+	private static boolean isOn(float[] v, Face plate, Face closed) {
+		if (plate.normal().dot(closed.normal()) < 0.999f) return false;
+		Vector3f from = corner(closed.at()[0]), a = corner(closed.at()[1]).sub(from), b = corner(closed.at()[3]).sub(from), p = corner(v).sub(from);
+		if (Math.abs(p.dot(closed.normal())) > 0.01f) return false;
+		float s = p.dot(a) / a.lengthSquared(), r = p.dot(b) / b.lengthSquared();
+		if (s < -0.01f || s > 1.01f || r < -0.01f || r > 1.01f) return false;
+		for (int k = 3; k < 5; k++) if (Math.abs(closed.at()[0][k] + s * (closed.at()[1][k] - closed.at()[0][k]) + r * (closed.at()[3][k] - closed.at()[0][k]) - v[k]) > 0.002f) return false;
+		return true;
+	}
+
+	@Test
+	void theLastFrameIsTheSuitAsItIsWorn() {
+		float end = PodSequence.LENGTH;
+		for (SuitPiece piece : SuitPiece.values()) {
+			String slot = switch (piece) {
+				case HELMET -> "head";
+				case CHEST -> "chest";
+				case LEGS -> "legs";
+				case BOOTS -> "feet";
+			};
+			ModelPart root = SuitModelLoader.load("mark7", slot).bakeRoot();
+			List<Face> closed = new ArrayList<>();
+			for (Limb limb : Limb.values()) {
+				if (limb == Limb.CASE) continue;
+				ModelPart part = root.getChild(limb.name().toLowerCase(Locale.ROOT));
+				for (int i = 0; part.hasChild("box" + i); i++) closed.addAll(PodPictures.faces(Skin.SUIT, part.getChild("box" + i), PodPlates.blocks(PodPictures.limb(limb, end))));
+			}
+			// On its own, a pair of leggings has its shins as well.
+			List<Face> drawn = faces(end, EnumSet.of(piece));
+			assertTrue(drawn.stream().allMatch(face -> face.skin() == Skin.SUIT), "nothing but the suit");
+			assertEquals(area(closed), area(drawn), area(closed) * 1e-3f, piece + ": all of it");
+			for (Face face : drawn) for (float[] v : face.at()) assertTrue(closed.stream().anyMatch(one -> isOn(v, face, one)), piece + ": a corner that the worn suit does not have there");
+		}
+	}
+
+	/** The hull, the arms and the rails go when they cannot be seen any more: all of them is in the torso, or in the helmet above it. */
+	@Test
+	void whatIsLeftOfThePodIsInsideTheSuitWhenItGoes() {
+		for (float t = 0f; t < PodSequence.LENGTH; t += 0.02f) {
+			Matrix4f back = PodPictures.limb(Limb.BODY, t).invert();
+			List<Face> now = pod(t), then = pod(t + 0.02f);
+			if (then.size() >= now.size()) continue;
+			for (Face face : now) {
+				if (then.stream().anyMatch(one -> corner(one.at()[0]).distance(corner(face.at()[0])) < 0.5f && one.at()[0][3] == face.at()[0][3] && one.at()[0][4] == face.at()[0][4])) continue;
+				for (float[] v : face.at()) assertTrue(isInside(back.transformPosition(corner(v))), "gone at " + t + " while still seen at " + corner(v));
+			}
+		}
+	}
+
+	/** In the torso of the closed suit, or in its helmet. */
+	private static boolean isInside(Vector3f p) {
+		return Math.abs(p.x) < 4.45f && p.y > -0.3f && p.y < 12.3f && Math.abs(p.z) < 2.5f || Math.abs(p.x) < 4.4f && p.y > -8f && p.y < 0.5f && Math.abs(p.z) < 4.4f;
+	}
+
+	private List<Face> pod(float t) {
+		return faces(t, EnumSet.noneOf(SuitPiece.class));
+	}
+
+	/** On somebody who stands, whose feet are 24 pixels below their neck: nothing goes through the ground. */
+	@Test
+	void itStaysAboveTheGround() {
+		for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, EnumSet.allOf(SuitPiece.class))) for (float[] v : face.at()) {
+			assertTrue(v[1] < 24.6f, face.skin() + " at " + t + ": " + v[1]);
+		}
+	}
+
+	/** Two surfaces at the same place that look the same way flicker: none where the pod holds still. Those the closed suit has are its own. */
+	@Test
+	void thePodFightsWithNothing() {
+		for (float t : new float[]{PodSequence.UNFOLD, PodSequence.PRESS - 1f, PodSequence.HELMET}) {
+			List<Face> all = faces(t, EnumSet.allOf(SuitPiece.class));
+			for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < all.size(); j++) {
+				Face a = all.get(i), b = all.get(j);
+				if (a.skin() != Skin.POD && b.skin() != Skin.POD || a.normal().dot(b.normal()) < 0.9999f) continue;
+				if (Math.abs(corner(a.at()[0]).sub(corner(b.at()[0])).dot(a.normal())) > 0.004f) continue;
+				assertTrue(apart(a, b), "at " + t + ", around " + corner(a.at()[0]) + " and " + corner(b.at()[0]));
+			}
+		}
+	}
+
+	private static boolean apart(Face a, Face b) {
+		for (Face one : new Face[]{a, b}) for (int i = 0; i < one.at().length; i++) {
+			Vector3f across = corner(one.at()[(i + 1) % one.at().length]).sub(corner(one.at()[i])).cross(one.normal());
+			if (across.length() < 1e-3f) continue;
+			across.normalize();
+			float[] first = reach(a, across), second = reach(b, across);
+			if (first[1] < second[0] + 0.05f || second[1] < first[0] + 0.05f) return true;
+		}
+		return false;
+	}
+
+	private static float[] reach(Face face, Vector3f along) {
+		float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
+		for (float[] v : face.at()) {
+			float p = corner(v).dot(along);
+			low = Math.min(low, p);
+			high = Math.max(high, p);
+		}
+		return new float[]{low, high};
+	}
+
+	/** Not a check: what tools/preview_pod.py draws, every other tick and the moments of its sheet. */
+	@Test
+	@EnabledIfEnvironmentVariable(named = "MCU_POD_PICTURES", matches = "1")
+	void pictures() throws IOException {
+		float[] all = new float[PodSequence.LENGTH / 2 + 3];
+		for (int i = 0; i < all.length - 2; i++) all[i] = 2f * i;
+		all[all.length - 2] = 21.5f;
+		all[all.length - 1] = 26.5f;
+		PodPictures.write(Path.of("build", "mark7"), all);
+	}
+}
