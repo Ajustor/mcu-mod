@@ -257,6 +257,16 @@ public class Benatar extends Entity {
 
 	/** Client: goes on exactly as that one did, {@code shift} further. */
 	public void goOnFrom(Benatar ship, Vec3 shift) {
+		goOnFrom(ship, shift, ship.speed());
+	}
+
+	/** Client: how fast it goes. Whoever does not fly it only sees it move. */
+	public Vec3 speed() {
+		return isLocalInstanceAuthoritative() || standIn >= 0 ? getDeltaMovement() : new Vec3(getX() - xo, getY() - yo, getZ() - zo);
+	}
+
+	/** @param speed the one it goes on with */
+	public void goOnFrom(Benatar ship, Vec3 shift, Vec3 speed) {
 		Vec3 at = ship.position().add(shift);
 		setPos(at);
 		xo = ship.xo + shift.x;
@@ -269,8 +279,7 @@ public class Benatar extends Entity {
 		setXRot(ship.getXRot());
 		yRotO = ship.yRotO;
 		xRotO = ship.xRotO;
-		boolean flown = ship.isLocalInstanceAuthoritative() || ship.standIn >= 0;
-		setDeltaMovement(flown ? ship.getDeltaMovement() : new Vec3(ship.getX() - ship.xo, ship.getY() - ship.yo, ship.getZ() - ship.zo));
+		setDeltaMovement(speed);
 		thrust = ship.thrust;
 		thrustO = ship.thrustO;
 		roll = ship.roll;
