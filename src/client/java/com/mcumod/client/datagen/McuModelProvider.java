@@ -62,6 +62,10 @@ import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.ParticleAcceleratorBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkItems;
+import com.mcumod.phases.stark.jarvis.JarvisRelayBlock;
+import com.mcumod.phases.stark.jarvis.JarvisSensorBlock;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
+import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlock;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
@@ -72,6 +76,7 @@ import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
@@ -123,6 +128,7 @@ public class McuModelProvider extends FabricModelProvider {
 		stark(blocks);
 		accelerator(blocks);
 		station(blocks);
+		jarvis(blocks);
 		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
 		// tools/gen_invasion.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionBlocks.PORTAL_DEVICE).with(PropertyDispatch.initial(PortalDeviceBlock.CONTENT, PortalDeviceBlock.ACTIVE)
@@ -191,6 +197,19 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(stage -> BlockModelGenerators.plainVariant(McuMod.id("block/particle_accelerator" + (stage == 0 ? "" : "_on"))))));
 	}
 
+	/** Written by tools/gen_jarvis_blocks.py: the server is all in its lower half, the others look north and are fixed to what is behind them. */
+	private static void jarvis(BlockModelGenerators blocks) {
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_SERVER).with(PropertyDispatch.initial(JarvisServerBlock.HALF, JarvisServerBlock.STATE)
+				.generate((half, state) -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_server_" + (half == DoubleBlockHalf.UPPER ? "upper" : state.getSerializedName())))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_SPEAKER).with(PropertyDispatch.initial(JarvisSpeakerBlock.STATE)
+				.generate(state -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_speaker_" + state.getSerializedName())))).with(BlockModelGenerators.ROTATION_FACING));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_RELAY).with(PropertyDispatch.initial(JarvisRelayBlock.POWERED)
+				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_relay" + (on ? "_on" : ""))))).with(BlockModelGenerators.ROTATION_FACING));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_SENSOR).with(PropertyDispatch.initial(JarvisSensorBlock.STATE)
+				.generate(state -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_sensor_" + state.getSerializedName())))).with(BlockModelGenerators.ROTATION_FACING));
+	}
+
 	/** Written by tools/gen_station.py: all of it is in the lower half, but the two holders that move. */
 	private static void station(BlockModelGenerators blocks) {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.STATION).with(PropertyDispatch.initial(SuitStationBlock.HALF)
@@ -234,6 +253,9 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.composite(ItemModelUtils.plainModel(McuMod.id("item/new_element")),
 				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
 		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
+		for (Block block : List.of(StarkBlocks.JARVIS_SERVER, StarkBlocks.JARVIS_SPEAKER, StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR)) {
+			items.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(McuMod.id("block/" + BuiltInRegistries.BLOCK.getKey(block).getPath() + "_item")));
+		}
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));
 		items.itemModelOutput.accept(Phase2Items.MARK_5_CASE, ItemModelUtils.plainModel(McuMod.id("item/mark5_case"))); // tools/gen_carriers.py

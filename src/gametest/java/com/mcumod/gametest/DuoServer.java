@@ -433,6 +433,21 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				String friends = home.getBlockEntity(at) == null ? "" : home.getBlockEntity(at).saveCustomOnly(home.registryAccess()).toString();
 				DuoScenes.signal(w[0], there + " " + (dome != null && dome.up(home.getGameTime())) + " " + (dome == null ? 0 : (int) dome.radius()) + " " + friends.contains("Steve"));
 			}
+			case "jarvis" -> {
+				// jarvis <signal> put|tell: the server of Tony at 0 -60 0, with current, a relay, its lamp and a speaker far to the east; what became of them
+				String[] w = words[1].split(" ");
+				BlockPos at = new BlockPos(0, -60, 0), relay = new BlockPos(3, -60, 1);
+				if (w[1].equals("put")) {
+					var state = com.mcumod.phases.stark.StarkBlocks.JARVIS_SERVER.defaultBlockState().setValue(com.mcumod.phases.stark.jarvis.JarvisServerBlock.FACING, net.minecraft.core.Direction.SOUTH);
+					home.setBlockAndUpdate(at, state);
+					state.getBlock().setPlacedBy(home, at, state, server.getPlayerList().getPlayerByName("Tony"), ItemStack.EMPTY);
+				}
+				String now = "none 0 none false";
+				if (home.getBlockEntity(at) instanceof com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity base && home.getBlockEntity(relay) instanceof com.mcumod.phases.stark.jarvis.JarvisRelayBlockEntity one) {
+					now = base.state() + " " + one.signal().strength() + " " + (one.name().isEmpty() ? "none" : one.name()) + " " + base.friends().stream().anyMatch(friend -> friend.name().equals("Steve"));
+				}
+				DuoScenes.signal(w[0], now);
+			}
 			case "station" -> {
 				// station put|<signal>: Tony's, with a Mark 43; then what is in it, on its way, standing somewhere, and the fewest and the most parts since
 				if (words[1].equals("put")) {

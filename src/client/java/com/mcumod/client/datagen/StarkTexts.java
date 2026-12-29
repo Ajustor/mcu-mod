@@ -81,6 +81,65 @@ final class StarkTexts {
 		doing("fight", "fights", "au combat");
 		doing("empty", "no power", "à plat");
 		station("on_stand", "An armour stand does not send the Mark 42: put it in a charging station", "Un porte-armure n'envoie pas la Mark 42 : mettez-la dans une station de charge");
+
+		// JARVIS in the base.
+		McuTranslations.block("jarvis_server", "JARVIS Server", "Serveur JARVIS");
+		McuTranslations.block("jarvis_speaker", "Wall Speaker", "Enceinte murale");
+		McuTranslations.block("jarvis_relay", "Relay", "Relais");
+		McuTranslations.block("jarvis_sensor", "Sensor", "Capteur");
+		add("tooltip.mcu.jarvis_server", "The assistant of a base: it knows whatever is on its Power Cables, and needs current itself", "L'assistant d'une base : il connaît tout ce qui est sur ses câbles électriques, et il lui faut du courant");
+		add("tooltip.mcu.jarvis_speaker", "Hears and speaks for a JARVIS server, 12 blocks around. Joined by the block it is fixed to", "Écoute et parle pour un serveur JARVIS, 12 blocs autour. Branchée par le bloc sur lequel elle est fixée");
+		add("tooltip.mcu.jarvis_relay", "Gives a redstone signal when a JARVIS server is told to. Joined by the block it is fixed to", "Émet un signal de redstone à la demande d'un serveur JARVIS. Branché par le bloc sur lequel il est fixé");
+		add("tooltip.mcu.jarvis_sensor", "Tells a JARVIS server what the block it is fixed to is doing", "Dit à un serveur JARVIS ce que fait le bloc sur lequel il est fixé");
+		add("jarvis.mcu.unnamed.server", "Server at %s %s %s", "Serveur en %s %s %s");
+		add("jarvis.mcu.unnamed.speaker", "Speaker at %s %s %s", "Enceinte en %s %s %s");
+		add("jarvis.mcu.unnamed.relay", "Relay at %s %s %s", "Relais en %s %s %s");
+		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
+		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
+		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
+		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");
+		server("left", "%s s left", "encore %s s");
+		server("devices", "%s devices", "%s appareils");
+		server("state.on", "Working", "En marche");
+		server("state.reserve", "No current: on its reserve", "Pas de courant : sur sa réserve");
+		server("state.off", "Off: plug in an Arc Generator", "Éteint : branchez un générateur Arc");
+		server("state.second", "Another server has this network", "Un autre serveur a ce réseau");
+		server("answer.done", "Done", "C'est fait");
+		server("answer.already", "It is so already", "C'est déjà le cas");
+		server("answer.not_allowed", "You may not do that here", "Vous n'avez pas le droit de faire cela ici");
+		server("answer.too_far", "You are too far away", "Vous êtes trop loin");
+		server("answer.no_current", "The server has no current", "Le serveur n'a pas de courant");
+		server("answer.second", "Another server has this network", "Un autre serveur a ce réseau");
+		server("answer.not_loaded", "It is too far away to answer", "Il est trop loin pour répondre");
+		server("answer.gone", "It is not on the network any more", "Il n'est plus sur le réseau");
+		server("answer.name_taken", "Another one has this name", "Un autre porte déjà ce nom");
+		server("answer.name_bad", "This name cannot be said", "Ce nom ne peut pas se dire");
+		server("answer.nobody", "There is no such player here", "Ce joueur n'est pas là");
+		server("answer.known", "They are on the list already", "Ce joueur est déjà sur la liste");
+		server("answer.full", "The list is full", "La liste est pleine");
+		measure("reactor.on", "Arc reactor in place", "Réacteur Arc en place");
+		measure("reactor.off", "No arc reactor", "Aucun réacteur Arc");
+		measure("running.on", "Running", "En marche");
+		measure("running.off", "Stopped", "À l'arrêt");
+		measure("output", "%1$s FE/t taken out of %2$s", "%1$s FE/tic utilisés sur %2$s");
+		measure("palladium", "Palladium for %1$s min", "Palladium pour %1$s min");
+		measure("speed", "%1$s RPM out of %2$s", "%1$s tr/min sur %2$s");
+		measure("suit", "%4$s", "%4$s");
+		measure("suit.none", "No suit", "Aucune armure");
+		measure("charge", "Charge: %3$s %%", "Charge : %3$s %%");
+		measure("condition", "State: %3$s %%", "État : %3$s %%");
+		measure("energy", "%1$s FE out of %2$s (%3$s %%)", "%1$s FE sur %2$s (%3$s %%)");
+		measure("items", "%1$s items, %3$s %% full", "%1$s objets, plein à %3$s %%");
+		measure("signal", "Comparator: %1$s out of %2$s", "Comparateur : %1$s sur %2$s");
+	}
+
+	private static void server(String key, String en, String fr) {
+		add("message.mcu.jarvis_server." + key, en, fr);
+	}
+
+	/** In order: the value, the most it can be, how much that is out of a hundred, the text. */
+	private static void measure(String key, String en, String fr) {
+		add("measure.mcu." + key, en, fr);
 	}
 
 	private static void alone(String key, String en, String fr) {

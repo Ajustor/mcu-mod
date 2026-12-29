@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.jarvis;
 
+import com.mcumod.phases.stark.StarkBlocks;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -73,10 +75,23 @@ public abstract class JarvisDeviceBlock extends BaseEntityBlock {
 		return false;
 	}
 
-	/** What it is fixed to may join it to a network, or no more. */
+	/** On anything it can join a network by, or that would hold a lever; not on another one of these. */
+	@Override
+	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+		Direction front = state.getValue(FACING);
+		BlockPos support = pos.relative(front.getOpposite());
+		BlockState there = level.getBlockState(support);
+		return !there.isAir() && !(there.getBlock() instanceof JarvisDeviceBlock)
+				&& (there.isFaceSturdy(level, support, front) || there.is(StarkBlocks.CABLE) || there.hasBlockEntity() || there.hasAnalogOutputSignal() || there.is(StarkBlocks.JARVIS_SERVER) || there.is(StarkBlocks.STATION));
+	}
+
+	/** What it is fixed to may join it to a network, or no more. Without it, it falls as a lever does. */
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos next, BlockState neighbour, RandomSource random) {
-		if (side == state.getValue(FACING).getOpposite() && level instanceof ServerLevel server) JarvisBases.changed(server);
+		if (side == state.getValue(FACING).getOpposite()) {
+			if (!canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
+			if (level instanceof ServerLevel server) JarvisBases.changed(server);
+		}
 		return super.updateShape(state, level, ticks, pos, side, next, neighbour, random);
 	}
 
