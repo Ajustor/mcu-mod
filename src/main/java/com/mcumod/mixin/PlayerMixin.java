@@ -1,5 +1,6 @@
 package com.mcumod.mixin;
 
+import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase3.space.Benatar;
@@ -23,6 +24,15 @@ public class PlayerMixin {
 		Player self = (Player) (Object) this;
 		if (!self.isShiftKeyDown() || !Benatar.carries(self) || !Vacuum.isAirless(self.level()) || Vacuum.canGoOut(self)) return;
 		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.ship_no_air"));
+		cir.setReturnValue(false);
+	}
+
+	/** Not through a closed helmet: neither food nor cake. Said by the server, only when one would have eaten. */
+	@Inject(method = "canEat", at = @At("RETURN"), cancellable = true)
+	private void mcu$openTheHelmet(boolean always, CallbackInfoReturnable<Boolean> cir) {
+		Player self = (Player) (Object) this;
+		if (!cir.getReturnValueZ() || !SuitTraits.isFaceShut(self)) return;
+		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat", Component.keybind("key.mcu.helmet")));
 		cir.setReturnValue(false);
 	}
 
