@@ -1,14 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "#": "mcu:circuit",
     "G": "minecraft:glass_pane",
     "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
     "TGT",
-    "IRI",
+    "I#I",
     "I I"
   ],
   "result": {

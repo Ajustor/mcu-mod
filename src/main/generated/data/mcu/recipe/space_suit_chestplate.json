@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "G": "minecraft:glass_pane",
+    "#": "mcu:circuit",
     "O": "minecraft:orange_dye",
     "P": "minecraft:leather_chestplate",
     "S": "minecraft:slime_ball",
@@ -11,7 +11,7 @@
   "pattern": [
     "OTO",
     "SPS",
-    " G "
+    " # "
   ],
   "result": {
     "id": "mcu:space_suit_chestplate"

@@ -213,6 +213,23 @@ def hammer_catch(rng, v):
     return room(drive(mix(0.8, (0, 0.8, slap), (0, 1.0, body), (0, 0.35, ringing), (0.02, 0.16, crackle(rng, 0.3, 90) * env(len(time(0.3)), 0.01, 0.25))), 1.4), rng, 0.4, 0.2)
 
 
+def hammer_spin(rng, v):
+    """Goes round: one whistle a turn at full speed, see SpinMotion.FASTEST. Eight turns, none like the next, cut where it is quietest."""
+    turns, each = 8, round(360 / 97 / 20 * RATE)
+    n = (turns * each + 0.5) / RATE             # `noise` has no seam either: it is made from a spectrum
+    close = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(turns * each) / each)
+    near = close ** 3 * np.repeat(rng.uniform(0.8, 1.0, turns), each)
+    return 0.7 * noise(rng, n, 90, 260) * (0.35 + 0.65 * close) + 1.0 * noise(rng, n, 420, 900) * (0.1 + near) + 0.45 * noise(rng, n, 1500, 4200) * (0.04 + near)
+
+
+def hammer_hurl(rng, v):
+    """What spinning it adds to a throw: the wind it has gathered, let go at once."""
+    wind = swept(rng, 0.9, 2600, 180, 1.0, 0.6) * points(0.9, (0, 0), (0.03, 1), (0.25, 0.7), (0.9, 0))
+    thump = tone(glide(130, 38, 0.5, 0.5)) * env(len(time(0.5)), 0.003, 0.45)
+    metal = bell([(412, 1, .5), (883, .6, .35), (1377, .35, .25)], 0.7)
+    return room(mix(1.0, (0, 0.9, wind), (0, 1.0, thump), (0.01, 0.12, metal), (0.02, 0.2, crackle(rng, 0.5, 60))), rng, 0.4, 0.16, 2500)
+
+
 def lightning(rng, v):
     n = 1.9
     crack = noise(rng, 0.16, 700, 12000) * env(len(time(0.16)), 0.0006, 0.09)
@@ -284,7 +301,10 @@ SOUNDS = {
     "hammer_throw": (hammer_throw, 2, -18), "hammer_catch": (hammer_catch, 1, -17), "lightning": (lightning, 2, -14),
     "portal": (portal, 1, -20), "mandala": (mandala, 2, -20),
     "web_shot": (web_shot, 3, -19), "spider_sense": (spider_sense, 1, -21), "hulk_roar": (hulk_roar, 2, -14),
+    # Always at the end: the place of a sound is what its noise is drawn from.
+    "hammer_spin": (hammer_spin, 1, -21), "hammer_hurl": (hammer_hurl, 1, -15),
 }
+LOOPS = {"thrusters", "hammer_spin"}
 
 
 def level(x, loud, loop):
@@ -316,7 +336,7 @@ def main():
         if asked and name not in asked:
             continue
         for v in range(variants):
-            x = level(make(np.random.default_rng(1000 * index + v), v), loud, name == "thrusters")
+            x = level(make(np.random.default_rng(1000 * index + v), v), loud, name in LOOPS)
             save(out / f"{name}{f'_{v + 1}' if variants > 1 else ''}.ogg", x, "-c:a", "libvorbis", "-q:a", "4", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact")
             tape += [x, np.zeros(int(0.35 * RATE))]
             print(f"{name} {v + 1}/{variants}: {len(x) / RATE:.2f} s, peak {np.abs(x).max():.2f}")

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:circuit",
+    "mcu:circuit",
+    "minecraft:gold_ingot",
+    "minecraft:comparator"
+  ],
+  "result": {
+    "id": "mcu:advanced_circuit"
+  }
+}

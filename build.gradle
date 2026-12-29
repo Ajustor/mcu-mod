@@ -17,6 +17,10 @@ repositories {
 		forRepository { maven { url = "https://maven.terraformersmc.com/releases/" } }
 		filter { includeGroup "com.terraformersmc" }
 	}
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.maxhenkel.de/repository/public" } }
+		filter { includeGroup "de.maxhenkel.voicechat" }
+	}
 }
 
 loom {
@@ -104,6 +108,9 @@ dependencies {
 	clientCompileOnly "maven.modrinth:create-fly:${project.create_version}"
 	gametestCompileOnly "maven.modrinth:create-fly:${project.create_version}"
 
+	// Likewise: voices through helmets (compat/voicechat). All rights reserved: never in our jar, players bring the mod themselves.
+	compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+
 	// Likewise: its list of mods opens our settings.
 	clientCompileOnly("com.terraformersmc:modmenu:21.0.0") { transitive = false }
 
@@ -113,6 +120,7 @@ dependencies {
 
 	testImplementation platform("org.junit:junit-bom:5.13.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"
+	testImplementation "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 

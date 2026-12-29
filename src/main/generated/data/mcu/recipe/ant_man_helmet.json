@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "K": "minecraft:black_dye",
     "P": "minecraft:leather_helmet",
     "R": "minecraft:red_dye",
-    "T": "mcu:titanium_ingot",
     "Y": "mcu:pym_particles"
   },
   "pattern": [
-    "RTR",
+    "R#R",
     "KPK",
     "RYR"
   ],

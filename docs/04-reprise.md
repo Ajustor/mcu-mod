@@ -42,7 +42,8 @@
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
 | Vol et lancers sans touche : double espace pour voler, accroupi + clic gauche pour lancer, une touche seulement pour rappeler l'arme (scène `controls`, `MCU_PART` : `flight`, `shield`, `hammer`, `keys`) | fait (1.10.4) |
-| Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
+| Mjolnir tourné au clic droit, qui charge son lancer (scène `hammerspin`, `MCU_PART` : `rules`, `throws`, `look`, `films`) | fait (1.10.4) |
+| Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `both` (marteau tourné en vol), `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -145,7 +146,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Jamais essayé
-Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
 
 ### Pièges connus
 - Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».

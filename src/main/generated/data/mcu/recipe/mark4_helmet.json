@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "M": "mcu:gold_titanium_ingot",
     "P": "minecraft:iron_helmet",
     "Q": "minecraft:quartz"
   },
   "pattern": [
-    "MQM",
+    "M#M",
     "QPQ",
     "MQM"
   ],

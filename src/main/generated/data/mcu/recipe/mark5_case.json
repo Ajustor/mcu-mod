@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "L": "minecraft:leather",
-    "P": "mcu:palladium_ingot",
     "R": "minecraft:red_dye",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
     " L ",
     "TRT",
-    "TPT"
+    "T#T"
   ],
   "result": {
     "id": "mcu:mark5_case"

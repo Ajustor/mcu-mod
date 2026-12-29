@@ -99,8 +99,16 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			DomeScenes.play(ctx);
 			return;
 		}
+		if ("circuits".equals(System.getenv("MCU_SHOWCASE"))) {
+			CircuitScenes.play(ctx);
+			return;
+		}
 		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
 			ControlScenes.play(ctx);
+			return;
+		}
+		if ("hammerspin".equals(System.getenv("MCU_SHOWCASE"))) {
+			HammerSpinScenes.play(ctx);
 			return;
 		}
 		if ("thorflight".equals(System.getenv("MCU_SHOWCASE"))) {
@@ -304,6 +312,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			if ("jarvis".equals(System.getenv("MCU_SHOWCASE"))) {
 				new JarvisScenes(ctx, sp, ground).run();
+				return;
+			}
+			if ("voices".equals(System.getenv("MCU_SHOWCASE"))) { // also with Simple Voice Chat
+				new VoiceScenes(ctx, sp, ground).play();
 				return;
 			}
 			if ("nano".equals(System.getenv("MCU_SHOWCASE"))) {

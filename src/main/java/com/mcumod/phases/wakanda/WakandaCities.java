@@ -192,7 +192,7 @@ public final class WakandaCities {
 	/** After a battle: whoever is wounded is healed, and nobody waits for those who fell to be replaced. @param before the posts that were held */
 	public static void mend(ServerLevel level, City city, long before) {
 		long missing = before & ~posts(level, city);
-		AABB whole = AABB.ofSize(Vec3.atCenterOf(city.middle()), WakandaPlan.RIM * 3, 160, WakandaPlan.RIM * 3);
+		AABB whole = AABB.ofSize(Vec3.atCenterOf(city.middle()), WakandaPlan.RIM * 4, 160, WakandaPlan.RIM * 4); // as far as a lieutenant may lead them, and they follow
 		for (Wakandan one : level.getEntitiesOfClass(Wakandan.class, whole, w -> w.isAlive() && city.middle().equals(w.base()))) one.setHealth(one.getMaxHealth());
 		if (missing != 0) level.setAttached(CITIES, all(level).stream().map(c -> c.middle().equals(city.middle()) ? new City(c.middle(), c.filled() & ~missing) : c).toList());
 	}

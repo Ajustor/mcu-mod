@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "E": "mcu:repulsor_emitter",
     "G": "minecraft:gold_ingot",
     "M": "mcu:gold_titanium_ingot",
@@ -10,7 +11,7 @@
   "pattern": [
     "GEG",
     "MPM",
-    "GEG"
+    "G#G"
   ],
   "result": {
     "id": "mcu:mark9_leggings"

@@ -832,4 +832,59 @@ def things():
         d.path([(x - 3, y - 3), (x + 3, y + 3)], 1.6, "#B9A2FF", flat=True, outline=0)
     for x, y in ((13.4, 12.6), (19.4, 18.6)):
         d.path([(x - 1, y - 1), (x + 1, y + 1)], 1.6, gold, flat=True, outline=.4)
+    circuits(new)
     return {name: d.image() for name, d in out.items()}
+
+
+def circuits(new):
+    """Three boards seen flat, all turned the same way: green, dark blue, then the black hexagon of Stark."""
+    tin = "#D5DCE6"
+
+    def turned(x, y):
+        a = math.radians(-14)
+        return 16 + x * math.cos(a) - y * math.sin(a), 16 + x * math.sin(a) + y * math.cos(a)
+
+    def box(d, x, y, rx, ry, colour, **kw):
+        return d.poly([turned(x - rx, y - ry), turned(x + rx, y - ry), turned(x + rx, y + ry), turned(x - rx, y + ry)], colour, **kw)
+
+    def track(d, colour, *points, w=1.5):
+        return d.path([turned(*p) for p in points], w, colour, flat=True, outline=0)
+
+    def chip(d, x, y, rx, ry, legs):
+        """Black, on its tin legs."""
+        for at in legs:
+            box(d, x, y + at, rx + 2.2, .8, tin, flat=True, outline=0)
+        box(d, x, y, rx, ry, "#22262E", round_=.7, outline=.3)
+        return box(d, x - rx + 1.7, y - ry + 1.7, .7, .7, "#8A93A1", flat=True, outline=0)
+
+    def board(d, colour, contacts, pins):
+        for x in pins:
+            box(d, x, 11.6, 1.05, 2.2, contacts, round_=.4, outline=.5)
+        return box(d, 0, -1, 13, 11, colour, round_=.9)
+
+    copper = "#E8914A"
+    d = board(new("circuit"), "#2F9E4B", copper, (-8, -4, 0, 4, 8))
+    for side in (-1, 1):
+        track(d, copper, (side * 5, -3.8), (side * 8, -3.8), (side * 10.4, -7.4))
+        track(d, copper, (side * 5, 1.8), (side * 8, 1.8), (side * 8, 9))
+        d.oval(*turned(side * 10.4, -8), 1.3, 1.3, copper, flat=True, outline=0)
+    track(d, copper, (0, 4), (0, 9))
+    chip(d, 0, -1, 5, 5, (-2.8, 0, 2.8))
+
+    gold = "#FFCB4D"
+    d = board(new("advanced_circuit"), "#27468F", gold, (-9, -6, -3, 0, 3, 6, 9))
+    track(d, gold, (-5.6, -4), (-5.6, 9))
+    track(d, gold, (-10.8, -9), (-10.8, 9))
+    track(d, gold, (-5, -8), (2, -8), (4.6, -4), (4.6, 9))
+    chip(d, -5.6, -4.2, 4, 4, (-2, 1.4))
+    chip(d, 5.6, 3, 4, 4, (-2, 1.4))
+    d.oval(*turned(8.6, -7.6), 2.7, 2.7, "#FF7A10", flat=True, outline=.5).oval(*turned(8.4, -7.9), 1.2, 1.2, "#FFE08A", flat=True, outline=0)
+
+    def six(r, start=0.0):
+        return [turned(r * math.cos(math.radians(start + 60 * i)), r * math.sin(math.radians(start + 60 * i))) for i in range(6)]
+    d = new("stark_circuit").poly(six(15), "#2A2F39", round_=.9)
+    for x, y in six(12.4):
+        d.path([(16, 16), (x, y)], 1.5, tin, flat=True, outline=0).oval(x, y, 1.4, 1.4, tin, flat=True, outline=0)
+    d.oval(16, 16, 7.7, 7.7, "#9A82E0", flat=True, outline=.6)
+    d.oval(16, 16, 6.3, 6.3, "#17303E", flat=True, outline=0)
+    d.oval(16, 16, 5.6, 5.6, "#35D3FF", flat=True, outline=0).oval(16, 16, 3.2, 3.2, "#E9FDFF", flat=True, outline=0)

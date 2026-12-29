@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "L": "minecraft:lapis_block",
     "P": "mcu:palladium_ingot",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
-    "TPT",
+    "T#T",
     "PLP",
     "TPT"
   ],

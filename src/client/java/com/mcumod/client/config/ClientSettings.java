@@ -28,6 +28,8 @@ public final class ClientSettings {
 	public Assistant assistant = Assistant.JARVIS;
 	/** In percent of the volume of the game. */
 	public int volume = 80;
+	/** How much a closed helmet changes the voices of others, with Simple Voice Chat. In percent, 0 for not at all. */
+	public int suitVoices = 100;
 	/** Off until the player says otherwise. */
 	public boolean listening;
 	/** Empty for that of the system. */
@@ -85,6 +87,7 @@ public final class ClientSettings {
 		if (assistant == null) assistant = Assistant.JARVIS;
 		if (microphone == null) microphone = "";
 		volume = Math.clamp(volume, 0, 100);
+		suitVoices = Math.clamp(suitVoices, 0, 100);
 		Map<Assistant, Own> kept = new EnumMap<>(Assistant.class);
 		if (assistants != null) assistants.forEach((who, own) -> {
 			if (who == null || own == null) return;
