@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Arc reactor in the chest ({@code ArcReactorLayerRenderer} of the brief). Drawn on every player whose synced
+ * Arc reactor in the chest ({@code ArcReactorLayerRenderer} of the brief); that of a suit is drawn with the suit, and hides it. Drawn on every player whose synced
  * {@code HeroProfile.ironMan} is true — so other players see it in multiplayer — in third person and in the
  * inventory preview.
  *
@@ -75,28 +75,28 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** The Hulkbuster wears its own, bigger one, far in front (tools/gen_suit_models.py). */
 	private static final float Z_HULKBUSTER = -6.6f / 16f;
 
-	private final ItemModelResolver itemModels;
 	/** One each: what is submitted is read later, when another player may have another one. */
-	private final ItemStackRenderState[] models = java.util.stream.Stream.generate(ItemStackRenderState::new).limit(ArcReactor.values().length).toArray(ItemStackRenderState[]::new);
+	private static final ItemStackRenderState[] MODELS = java.util.stream.Stream.generate(ItemStackRenderState::new).limit(ArcReactor.values().length).toArray(ItemStackRenderState[]::new);
 
-	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, ItemModelResolver itemModels) {
+	public ArcReactorLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
 		super(parent);
-		this.itemModels = itemModels;
 	}
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, AvatarRenderState state,
 			float yRot, float xRot) {
-		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.IRON_MAN))) return;
+		if (state.isInvisible) return;
+		ArcReactor suits = state.getData(McuRenderData.SUIT_REACTOR);
+		boolean own = Boolean.TRUE.equals(state.getData(McuRenderData.IRON_MAN));
+		if (!own && suits == null) return;
 
-		float arc = state.getDataOrDefault(McuRenderData.ARC_RATIO, 1f);
-		float heat = state.getDataOrDefault(McuRenderData.HEAT_RATIO, 0f);
-		int argb = pulseColor(state.ageInTicks, arc, heat);
+		int argb = colour(state);
 		ItemStack chest = SuitParts.overTorso(state.chestEquipment);
 		// Pressed on the chest, the suitcase is the breastplate already.
 		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
 		boolean folded = suitcase != null && suitcase.t >= CaseSequence.CLAMP && suitcase.pieces.contains(SuitPiece.CHEST);
 		SuitDefinition suit = folded ? Phase1Suits.MARK_V : chest.getItem() instanceof MarkSuitPieceItem piece ? piece.suit() : null;
+		if (suits != null && chest.isEmpty() && !folded) return; // it is not on yet
 		boolean huge = suit == Phase2Suits.HULKBUSTER;
 		float z = huge ? Z_HULKBUSTER : chest.isEmpty() && !folded ? Z_BARE : Z_ARMORED;
 		// While the doors of a breastplate are open, that of the chest shows; its own light comes on last.
@@ -107,8 +107,13 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		poseStack.pushPose();
 		getParentModel().body.translateAndRotate(poseStack);
 		if (lit < 1f) {
-			plugged(poseStack, collector, packedLight, state, ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)], Z_BARE, argb);
+			if (own) plugged(poseStack, collector, packedLight, state.outlineColor, ArcReactor.at(state.getDataOrDefault(McuRenderData.REACTOR, 0)), Z_BARE, argb);
 			argb = Math.round((argb >>> 24) * lit) << 24 | argb & 0xFFFFFF;
+		}
+		if (suits != null) { // the suit draws it, unless it is a suitcase for now
+			if (folded) plugged(poseStack, collector, packedLight, state.outlineColor, suits, z, argb);
+			poseStack.popPose();
+			return;
 		}
 		if (huge) {
 			poseStack.popPose();
@@ -125,26 +130,47 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 					GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, z, light, LightCoordsUtil.FULL_BRIGHT));
 		} else {
 			ArcReactor reactor = suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH
-					: ArcReactor.values()[Math.clamp(state.getDataOrDefault(McuRenderData.REACTOR, 0), 0, ArcReactor.values().length - 1)];
-			plugged(poseStack, collector, packedLight, state, reactor, z, light);
+					: ArcReactor.at(state.getDataOrDefault(McuRenderData.REACTOR, 0));
+			plugged(poseStack, collector, packedLight, state.outlineColor, reactor, z, light);
 		}
 		poseStack.popPose();
 	}
 
+	/**
+	 * That of a suit, in the middle of its breastplate.
+	 *
+	 * @param pose where the body of whoever wears it is, or would be
+	 * @param open how far its doors are, 0 to 1: it goes with one of them
+	 * @param argb its light, none when it is out
+	 */
+	static void onSuit(PoseStack pose, SubmitNodeCollector collector, int packedLight, int outline, ArcReactor reactor, float open, int argb) {
+		pose.pushPose();
+		if (open > 0f) OpenSuitModel.onDoor(pose, open);
+		plugged(pose, collector, packedLight, outline, reactor, Z_ARMORED, argb);
+		pose.popPose();
+	}
+
+	/** As their gauge for whoever has the power; all of it for a suit alone, or one they were lent. */
+	static int colour(HumanoidRenderState state) {
+		Float arc = state.getData(McuRenderData.ARC_RATIO), heat = state.getData(McuRenderData.HEAT_RATIO);
+		return pulseColor(state.ageInTicks, arc == null ? 1f : arc, heat == null ? 0f : heat);
+	}
+
 	/** The reactor itself, its plug in the chest. */
-	private void plugged(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, AvatarRenderState state, ArcReactor reactor, float z, int argb) {
+	private static void plugged(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, int outline, ArcReactor reactor, float z, int argb) {
 		ItemStack stack = new ItemStack(Phase1Items.reactor(reactor));
 		stack.set(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(stack.getItem()).withSuffix("_off"));
-		ItemStackRenderState model = models[reactor.ordinal()];
-		itemModels.updateForTopItem(model, stack, ItemDisplayContext.NONE, Minecraft.getInstance().level, null, 0);
+		ItemStackRenderState model = MODELS[reactor.ordinal()];
+		Minecraft.getInstance().getItemModelResolver().updateForTopItem(model, stack, ItemDisplayContext.NONE, Minecraft.getInstance().level, null, 0);
 		float size = (reactor == ArcReactor.NANOTECH ? 4.8f : 4f) / 16f, half = size / 2;
 		float middle = z + (RIM - 8) / 16 * size, front = z - (FRONT - RIM) / 16 * size;
 		poseStack.pushPose();
 		poseStack.translate(0f, CENTER_Y, middle);
 		poseStack.rotateDegrees(Axis.XP, 180f); // models stand upright, bodies are upside down
 		poseStack.scale(size, size, size);
-		model.submit(poseStack, collector, packedLight, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		model.submit(poseStack, collector, packedLight, OverlayTexture.NO_OVERLAY, outline);
 		poseStack.popPose();
+		if (argb >>> 24 == 0) return;
 		collector.submitCustomGeometry(poseStack, LIGHTS[reactor.ordinal()], (pose, vc) ->
 				GeometryUtil.quadXY(pose, vc, -half, CENTER_Y - half, half, CENTER_Y + half, front, argb, LightCoordsUtil.FULL_BRIGHT));
 	}

@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
@@ -20,6 +21,8 @@ import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -124,6 +127,10 @@ public final class Phase2SuitWeapons {
 			if (Hulkbuster.wearsAll(player, Phase2Suits.MARK_42)) {
 				if (MirrorDimension.isMirror(level)) return false; // the suit would be left behind
 				if (!SuitCall.canStepOut(player)) return false;
+				if (ArcReactor.inChest(player) == null) { // it would leave with all that steers it
+					player.sendOverlayMessage(Component.translatable("message.mcu.suit_reactor.remote").withStyle(ChatFormatting.RED));
+					return false;
+				}
 				SuitSentry.stepOut(level, player);
 				player.setAttached(McuAttachments.REMOTE_SUIT, true);
 				return true;

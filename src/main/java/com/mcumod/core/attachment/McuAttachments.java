@@ -54,6 +54,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> ARC_REACTOR = AttachmentRegistry.create(McuMod.id("arc_reactor"),
 			b -> b.persistent(Codec.INT).copyOnDeath().syncWith(net.minecraft.network.codec.ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** There was a reactor in their chest once. For everybody, who must see the same powers in a suit that has its own. Survives death. */
+	public static final AttachmentType<Boolean> HAD_REACTOR = AttachmentRegistry.create(McuMod.id("had_reactor"),
+			b -> b.persistent(Codec.BOOL).copyOnDeath().syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	/** Levels, learned skills, key loadout and what was learnt in the world. Only the owner needs them. Survives death. */
 	public static final AttachmentType<HeroProgress> HERO_PROGRESS = AttachmentRegistry.create(McuMod.id("hero_progress"),
 			b -> b

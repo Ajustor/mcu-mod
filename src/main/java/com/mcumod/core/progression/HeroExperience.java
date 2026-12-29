@@ -78,13 +78,13 @@ public final class HeroExperience {
 		LastPath last = LAST.get(player.getUUID());
 		if (last != null && HeroPowers.has(player, last.path())) return last.path();
 		HeroProgress progress = HeroPowers.progress(player);
-		return HeroPowers.profile(player).paths().stream().max(Comparator.comparingInt((String path) -> progress.xp(path)).thenComparing(Comparator.reverseOrder())).orElse(null);
+		return HeroPowers.paths(player).stream().max(Comparator.comparingInt((String path) -> progress.xp(path)).thenComparing(Comparator.reverseOrder())).orElse(null);
 	}
 
 	/** What was not won by one power: all of it for the path one plays, half for the others. */
 	public static void share(ServerPlayer player, int amount) {
 		String main = mainPath(player);
-		for (String path : HeroPowers.profile(player).paths()) HeroPowers.addXp(player, path, path.equals(main) ? amount : amount / 2);
+		for (String path : HeroPowers.paths(player)) HeroPowers.addXp(player, path, path.equals(main) ? amount : amount / 2);
 	}
 
 	/** A boss beaten or an event won. The first time is the business of the story; after that it is worth {@code amount} once a day. */

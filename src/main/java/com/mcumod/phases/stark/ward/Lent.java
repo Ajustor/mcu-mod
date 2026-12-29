@@ -39,7 +39,7 @@ public final class Lent {
 			@Override
 			public float ratio(Player player) {
 				ItemStack chest = battery(player);
-				return (float) Math.max(0, SuitCharge.get(chest) - (player instanceof ServerPlayer server ? Wards.owed(server) : 0)) / StarkPower.SUIT_CAPACITY;
+				return (float) Math.clamp(SuitCharge.get(chest) - (player instanceof ServerPlayer server ? Wards.owed(server) : 0), 0, StarkPower.SUIT_CAPACITY) / StarkPower.SUIT_CAPACITY;
 			}
 
 			@Override

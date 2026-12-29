@@ -40,7 +40,14 @@ public class ArcReactorItem extends Item {
 
 	/** The reactor in the player's chest as an item, empty without one. */
 	public static ItemStack installed(Player player) {
-		return HeroPowers.has(player, HeroProfile.IRON_MAN) ? new ItemStack(Phase1Items.reactor(ArcReactor.of(player))) : ItemStack.EMPTY;
+		ArcReactor reactor = ArcReactor.inChest(player);
+		return reactor == null ? ItemStack.EMPTY : new ItemStack(Phase1Items.reactor(reactor));
+	}
+
+	/** Out of the chest, for good; the item is the caller's to give back. What they know is kept, for the day they have one again. */
+	public static void uninstall(ServerPlayer player) {
+		HeroPowers.remember(player);
+		player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).without(HeroProfile.IRON_MAN));
 	}
 
 	/** Puts it in the chest; whatever was there is the caller's to give back. */

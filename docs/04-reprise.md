@@ -40,7 +40,7 @@
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
-| Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md)) | prochaine version, 1.10.3 ; rien de codé |
+| Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) ; restent le README et les notes de version |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes

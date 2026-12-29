@@ -34,6 +34,13 @@ final class StarkTexts {
 		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit",
 				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure");
 		add("tooltip.mcu.suit_charge", "Charge: %s %%", "Charge : %s %%");
+		add("tooltip.mcu.suit_reactor", "Reactor: %s", "Réacteur : %s");
+		add("tooltip.mcu.suit_reactor_regain", "Reactor: %s, +%s FE/t for its battery", "Réacteur : %s, +%s FE/tic pour sa batterie");
+		reactor("lent", "This suit is only lent to you: its reactor stays in it", "Cette armure vous est seulement prêtée : son réacteur y reste");
+		reactor("not_yours", "This suit is not yours: its reactor is its owner's business", "Cette armure n'est pas à vous : seul son propriétaire peut toucher à son réacteur");
+		reactor("no_room", "This suit has no room for a reactor: it runs on the one in your chest", "Cette armure n'a pas de place pour un réacteur : elle fonctionne avec celui de votre poitrine");
+		reactor("no_torso", "The reactor goes in the breastplate, and it is not here", "Le réacteur va dans le plastron, et il n'est pas là");
+		reactor("remote", "Without a reactor in your chest, you could not steer it from outside", "Sans réacteur dans votre poitrine, vous ne pourriez pas la piloter de l'extérieur");
 		station("theirs", "This station belongs to %s", "Cette station est à %s");
 		station("not_that_one", "This suit does not go on its own: it has no place here", "Cette armure n'est pas autonome : elle n'a pas sa place ici");
 		station("taken", "Another suit is already here", "Une autre armure est déjà ici");
@@ -90,6 +97,10 @@ final class StarkTexts {
 
 	private static void doing(String key, String en, String fr) {
 		add("hud.mcu.suit_doing." + key, en, fr);
+	}
+
+	private static void reactor(String key, String en, String fr) {
+		add("message.mcu.suit_reactor." + key, en, fr);
 	}
 
 	private static void station(String key, String en, String fr) {

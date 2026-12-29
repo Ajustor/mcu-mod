@@ -215,7 +215,7 @@ public final class NanoSuit {
 	/** Parts that would come. */
 	public static Set<SuitPart> near(Player player) {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
-		SuitDefinition suit = ArcReactor.of(player) == ArcReactor.NANOTECH ? called(player) : null;
+		SuitDefinition suit = ArcReactor.inChest(player) == ArcReactor.NANOTECH ? called(player) : null;
 		if (suit == null) return parts;
 		for (SuitPart part : SuitPart.values()) if (!isBolted(player, part) && !housingOf(player, suit, part).isEmpty()) parts.add(part);
 		return parts;
@@ -332,7 +332,7 @@ public final class NanoSuit {
 
 	/** Out of the housing. Null, or why not. */
 	private static String call(ServerPlayer player, SuitPart part) {
-		if (ArcReactor.of(player) != ArcReactor.NANOTECH) return "message.mcu.nano_reactor";
+		if (ArcReactor.inChest(player) != ArcReactor.NANOTECH) return "message.mcu.nano_reactor";
 		if (player.getAttachedOrCreate(McuAttachments.RESOURCES).get(NANITES) < PART_NANITES) return "message.mcu.cast.not_enough_resource";
 		if (isBolted(player, part)) return "message.mcu.carrier_busy";
 		if (!fits(player, part.piece())) return "message.mcu.carrier_layers";

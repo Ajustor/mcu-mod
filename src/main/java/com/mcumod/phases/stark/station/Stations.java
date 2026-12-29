@@ -629,6 +629,7 @@ public final class Stations extends SavedData {
 				}
 			}
 			if (trip.sequence.phase() != before) turn(level, trip, before);
+			if (level.getGameTime() % SuitCharge.PERIOD == 0) SuitCharge.regain(trip.chest());
 			if (trip.sequence.phase().hasPieces()) setDirty();
 		}
 	}

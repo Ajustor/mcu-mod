@@ -16,9 +16,11 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.ward.Wards;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -116,14 +118,17 @@ public class SuitCarrierItem extends Item {
 	}
 
 	private boolean deploy(ServerPlayer player, ItemStack carrier) {
-		if (!HeroPowers.has(player, IronManAbilities.PATH)) return refuse(player, "message.mcu.carrier_reactor");
+		ArcReactor own = contents(carrier).stream().map(SuitReactor::get).filter(Objects::nonNull).findFirst().orElse(null);
+		if (!HeroPowers.has(player, IronManAbilities.PATH) && !HeroPowers.opens(player, own)) return refuse(player, "message.mcu.carrier_reactor");
+		// Its frame hides the reactor of the suit underneath, and has none.
+		if (suit == Phase2Suits.HULKBUSTER && ArcReactor.inChest(player) == null) return refuse(player, "message.mcu.no_reactor");
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (MarkSuitPieceItem.isStationOnly(player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))) return refuse(player, "message.mcu.carrier_busy");
 		}
 		boolean nano = suit.equipMode() == SuitEquipMode.NANOTECH;
 		if (nano ? !NanoSuit.fits(player, suit) : UnderSuit.isFull(player)) return refuse(player, "message.mcu.carrier_layers");
 		if (suit == Phase2Suits.HULKBUSTER && !Hulkbuster.wearsAll(player, Phase2Suits.MARK_43)) return refuse(player, "message.mcu.carrier_mark43");
-		if (nano && ArcReactor.of(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
+		if (nano && ArcReactor.inChest(player) != ArcReactor.NANOTECH) return refuse(player, "message.mcu.nano_reactor");
 		List<ItemStack> pieces = carrier.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
 		if (nano) NanoSuit.form(player, pieces);

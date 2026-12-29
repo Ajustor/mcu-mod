@@ -2,7 +2,9 @@ package com.mcumod.assistant;
 
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -51,7 +53,7 @@ public final class Suits {
 
 	/** Between 0 and 1; negative without a reactor. */
 	public static float energy(Player player) {
-		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan() && !Lent.wears(player)) return -1;
+		if (!HeroPowers.has(player, HeroProfile.IRON_MAN) && !Lent.wears(player)) return -1;
 		return PlayerCaster.resources(player).ratio(ResourceType.ARC_ENERGY);
 	}
 

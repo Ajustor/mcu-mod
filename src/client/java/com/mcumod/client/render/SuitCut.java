@@ -36,7 +36,9 @@ final class SuitCut {
 	private record Size(float chest, float hinge, float arm, float leg) {
 	}
 
-	private static final Size PLAIN = new Size(-1.25f, 4.4f, 3.4f, 2.4f), WIDE = new Size(-3f, 7f, 8f, 4f);
+	/** Of the suits that are not the Hulkbuster. */
+	static final float CHEST = -1.25f, HINGE = 4.4f;
+	private static final Size PLAIN = new Size(CHEST, HINGE, 3.4f, 2.4f), WIDE = new Size(-3f, 7f, 8f, 4f);
 
 	/** A box, or what is left of it, in the limb it belongs to. @param index of the box there */
 	private record Piece(int index, PartPose at, List<Polygon> faces) {

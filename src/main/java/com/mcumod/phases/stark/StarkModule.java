@@ -26,6 +26,7 @@ public final class StarkModule {
 		MachineBuffer.register(Phase1Blocks.ARMOR_GANTRY_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);
 		SuitCharge.register();
+		SuitReactor.register();
 		SuitStationBlockEntity.register();
 		Stations.register();
 		Wards.register();

@@ -8,6 +8,7 @@ import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mojang.serialization.Codec;
 import java.util.EnumSet;
 import java.util.List;
@@ -83,7 +84,8 @@ public final class SuitParts {
 		// Enchantments stay whole, on the side of the torso.
 		ItemStack light = part == SuitPart.TORSO ? stack : taken;
 		light.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-		SuitCharge.forget(light); // so does the battery
+		SuitCharge.forget(light); // so do the battery and the reactor
+		SuitReactor.forget(light);
 		dress(taken, part.bit());
 		dress(stack, left);
 		return taken;

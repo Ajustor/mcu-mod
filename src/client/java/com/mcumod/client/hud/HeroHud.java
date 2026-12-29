@@ -17,8 +17,10 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.hud.HudSpace;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
@@ -71,7 +73,7 @@ public final class HeroHud {
 	}
 
 	private static boolean ironMan(LocalPlayer player) {
-		return player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan() || Lent.wears(player);
+		return HeroPowers.has(player, HeroProfile.IRON_MAN) || Lent.wears(player);
 	}
 
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {

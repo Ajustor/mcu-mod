@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -171,6 +172,14 @@ final class OpenSuitModel extends Model<OpenSuitModel.Opening> {
 		visor.xRot = turn;
 		visor.y += out * Mth.sin(turn);
 		visor.z -= out * Mth.cos(turn);
+	}
+
+	/** What is fixed to the left door of a breastplate goes with it. The pose is that of the body. */
+	static void onDoor(PoseStack pose, float open) {
+		float x = SuitCut.HINGE / 16f, z = SuitCut.CHEST / 16f;
+		pose.translate(x, 0f, z - OUT / 16f * Mth.sin(Math.min(1f, open) * Mth.HALF_PI));
+		pose.rotateDegrees(Axis.YP, -WIDE * open * Mth.RAD_TO_DEG);
+		pose.translate(-x, 0f, -z);
 	}
 
 	/** Forward by a little, then aside. */

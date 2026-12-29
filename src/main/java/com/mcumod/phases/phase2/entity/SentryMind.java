@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.SuitCourse;
 import com.mcumod.core.suit.SuitCourse.Air;
 import com.mcumod.core.suit.SuitCourse.Body;
@@ -15,6 +16,7 @@ import com.mcumod.core.suit.SuitTask;
 import com.mcumod.core.suit.SuitTask.Kind;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.ward.Legion;
 import com.mcumod.phases.stark.ward.SuitOrders;
@@ -76,8 +78,10 @@ final class SentryMind {
 
 	private final SuitSentry suit;
 	private SuitTask task;
-	/** Spent, but still to be taken out of the battery: each time it is, all who see the suit are told. */
+	/** Spent, but still to be taken out of the battery: each time it is, all who see the suit are told. Below 0, what its own reactor has given. */
 	private double owed;
+	/** Went too low, and rests until its reactor has given enough. */
+	private boolean low;
 
 	/** Points still to go through. */
 	private final List<Vec3> way = new ArrayList<>();
@@ -176,23 +180,25 @@ final class SentryMind {
 	}
 
 	private long charge() {
-		return Math.max(0, SuitCharge.get(chest()) - (long) owed);
+		return Math.clamp(SuitCharge.get(chest()) - (long) owed, 0, StarkPower.SUIT_CAPACITY);
 	}
 
 	/** Not enough to be in the air for long. */
 	private boolean isLow() {
-		return charge() < StarkPower.SUIT_CRITICAL * StarkPower.SUIT_CAPACITY;
+		return low = StarkPower.isLow(SuitReactor.get(chest()), low, charge());
 	}
 
 	private void spend() {
-		owed += (suit.getTarget() != null ? StarkPower.SUIT_FIGHT : suit.mode() == Mode.GROUND ? StarkPower.SUIT_GUARD : StarkPower.SUIT_FLIGHT) * Legion.thrift(suit.master());
-		if (charge() == 0 || suit.tickCount % SuitCharge.PERIOD == 0) settle();
+		boolean empty = SuitCharge.get(chest()) == 0;
+		owed += (suit.getTarget() != null ? StarkPower.SUIT_FIGHT : suit.mode() == Mode.GROUND ? StarkPower.SUIT_GUARD : StarkPower.SUIT_FLIGHT) * Legion.thrift(suit.master()) - StarkPower.regain(SuitReactor.get(chest()));
+		if (empty || charge() == 0 || suit.tickCount % SuitCharge.PERIOD == 0) settle();
 	}
 
 	/** Out of the battery with what it has spent: before anybody else has the pieces too. */
 	void settle() {
 		float before = SuitCharge.ratio(chest());
-		SuitCharge.take(chest(), (long) owed);
+		if (owed > 0) SuitCharge.take(chest(), (long) owed);
+		else SuitCharge.add(chest(), -(long) owed); // what a full one has no room for is lost
 		owed -= (long) owed;
 		float now = SuitCharge.ratio(chest());
 		if (now > 0) for (float mark : new float[]{StarkPower.SUIT_CRITICAL, StarkPower.SUIT_LOW}) {
@@ -200,7 +206,8 @@ final class SentryMind {
 			tell("low", Math.round(mark * 100));
 			break;
 		}
-		if (now > 0 || suit.mode() != Mode.GROUND || suit.isDark()) return;
+		// One that was empty goes out even if its reactor gives it something already.
+		if (now > 0 && before > 0 || suit.mode() != Mode.GROUND || suit.isDark()) return;
 		suit.setDark(true);
 		suit.level().playSound(null, suit.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8f, 0.8f);
 		BlockPos at = suit.blockPosition();
@@ -220,7 +227,13 @@ final class SentryMind {
 	void tick(ServerLevel level) {
 		if (task == null) task = SuitTask.guard(suit.position());
 		if (suit.isDark()) {
-			if (charge() > 0) suit.setDark(false);
+			if (suit.tickCount % SuitCharge.PERIOD == 0) SuitCharge.regain(chest());
+			ArcReactor own = SuitReactor.get(chest());
+			if (!StarkPower.relights(own, charge())) return;
+			suit.setDark(false);
+			if (own == null) return;
+			become(SuitTask.guard(suit.position()));
+			SuitReactor.sound(level, suit);
 			return;
 		}
 		spend();
@@ -250,7 +263,7 @@ final class SentryMind {
 			}
 		}
 		Mode mode = suit.mode();
-		if (mode == Mode.GROUND && !isLow() && (suit.isUnderWater() || suit.fallDistance > 2 && !suit.onGround())) {
+		if (mode == Mode.GROUND && charge() >= StarkPower.SUIT_CRITICAL * StarkPower.SUIT_CAPACITY && (suit.isUnderWater() || suit.fallDistance > 2 && !suit.onGround())) {
 			turn(Mode.FLYING); // it neither drowns nor falls
 			mode = Mode.FLYING;
 		}

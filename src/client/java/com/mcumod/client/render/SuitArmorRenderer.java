@@ -5,7 +5,9 @@ import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.GantrySequence;
+import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
@@ -19,6 +21,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.EnumMap;
@@ -349,6 +352,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		} else {
 			suit.empty(suit.models.get(slot), pose, collector, light);
 		}
+		ArcReactor reactor = slot == EquipmentSlot.CHEST ? SuitReactor.get(stack) : null;
+		if (reactor == null) return;
+		pose.pushPose();
+		pose.scale(-1f, -1f, 1f);
+		pose.translate(0f, -1.501f, 0f);
+		ArcReactorLayer.onSuit(pose, collector, light, 0, reactor, 0f, ArcReactorLayer.pulseColor(0f, 1f, 0f));
+		pose.popPose();
 	}
 
 	/** A piece on its way from the gantry's rack to the wearer, plate by plate. Origin: the middle of the platform. */
@@ -436,6 +446,29 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		pose.pushPose();
 		grow(pose, stack, state);
 		draw(pose, collector, stack, state, slot, light, wearer);
+		if (slot == EquipmentSlot.CHEST) reactor(plates(state), pose, collector, stack, state, light, wearer);
+		pose.popPose();
+	}
+
+	/** How its plates are open just then, or null when they are not. */
+	private SuitPlates plates(HumanoidRenderState state) {
+		float opening = state.getDataOrDefault(McuRenderData.OPENING, 0f);
+		if (!plated || McuRenderData.isGhost(state)) return null;
+		return opening > 0f ? SuitPlates.standing(opening).with(state.getData(McuRenderData.PLATES)) : state.getData(McuRenderData.PLATES);
+	}
+
+	/** Its own, if it has one: whoever wears it if anybody does, wherever it stands or flies. Out when its lamps are. */
+	private static void reactor(SuitPlates plates, PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		ArcReactor reactor = SuitReactor.get(stack);
+		int torso = SuitPart.TORSO.ordinal();
+		// Neither half through a portal, nor on its way round whoever puts it on.
+		if (reactor == null || McuRenderData.isGhost(state) || state.getData(McuRenderData.SLIT) != null || plates != null && plates.coming()[torso] < 0f) return;
+		int argb = ArcReactorLayer.colour(state);
+		if (plates != null) argb = Math.round((argb >>> 24) * plates.lamps()[torso]) << 24 | argb & 0xFFFFFF;
+		wearer.setupAnim(state);
+		pose.pushPose();
+		wearer.body.translateAndRotate(pose);
+		ArcReactorLayer.onSuit(pose, collector, light, state.outlineColor, reactor, plates == null ? 0f : plates.open()[Plate.LEFT_DOOR.ordinal()], argb);
 		pose.popPose();
 	}
 
@@ -451,8 +484,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private void draw(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state,
 			EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
 		HumanoidModel<HumanoidRenderState> model = models.get(slot);
-		float opening = state.getDataOrDefault(McuRenderData.OPENING, 0f);
-		SuitPlates plates = !plated || McuRenderData.isGhost(state) ? null : opening > 0f ? SuitPlates.standing(opening).with(state.getData(McuRenderData.PLATES)) : state.getData(McuRenderData.PLATES);
+		SuitPlates plates = plates(state);
 		if (plates == null && plated && state.getData(McuRenderData.SLIT) != null) plates = SuitPlates.shut(true);
 		if (plates != null) {
 			Set<SuitPart> parts = partsIn(stack, slot), moving = state.getData(McuRenderData.SLIT) != null ? parts : moving(parts, plates);
@@ -562,6 +594,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			pose.pushPose();
 			grow(pose, piece.stack(), state);
 			suit.plated(piece.plates(), partsIn(piece.stack(), piece.slot()), pose, collector, piece.stack(), state, piece.slot(), light, wearer);
+			if (piece.slot() == EquipmentSlot.CHEST) reactor(piece.plates(), pose, collector, piece.stack(), state, light, wearer);
 			pose.popPose();
 		}
 	}

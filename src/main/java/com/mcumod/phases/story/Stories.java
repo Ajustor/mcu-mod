@@ -285,7 +285,7 @@ public final class Stories {
 			}
 			int experience = entry.mission().experience();
 			if (experience <= 0) continue;
-			if (HeroPowers.profile(player).paths().isEmpty()) player.giveExperiencePoints(experience * HUMAN);
+			if (HeroPowers.paths(player).isEmpty()) player.giveExperiencePoints(experience * HUMAN);
 			else HeroExperience.share(player, experience);
 		}
 	}

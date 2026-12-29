@@ -4,7 +4,6 @@ import com.mcumod.phases.phase1.item.ArcReactorItem;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.GearContents;
-import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -67,10 +66,9 @@ public final class Gear {
 
 	public static void set(ServerPlayer player, GearSlot slot, ItemStack stack) {
 		if (slot == GearSlot.REACTOR) {
-			boolean had = HeroPowers.has(player, HeroProfile.IRON_MAN);
 			ArcReactor next = stack.getItem() instanceof ArcReactorItem item ? item.reactor() : null;
-			if (next == null ? !had : had && next == ArcReactor.of(player)) return;
-			if (next == null) player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).without(HeroProfile.IRON_MAN));
+			if (next == ArcReactor.inChest(player)) return;
+			if (next == null) ArcReactorItem.uninstall(player);
 			else ArcReactorItem.install(player, next);
 			sound(player, next == null ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_ACTIVATE);
 			return;
@@ -102,8 +100,8 @@ public final class Gear {
 		}
 	}
 
-	/** Suits need it: not out of the chest while one is on. */
+	/** Suits need it: not out of the chest while one is on, unless that one has its own. */
 	public static boolean isLocked(Player player, GearSlot slot) {
-		return slot == GearSlot.REACTOR && ArmorGantryBlockEntity.needsReactor(player);
+		return slot == GearSlot.REACTOR && ArmorGantryBlockEntity.needsReactor(player) && !HeroPowers.isReopened(player);
 	}
 }

@@ -83,6 +83,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			AutonomousScenes.play(ctx);
 			return;
 		}
+		if ("suitreactor".equals(System.getenv("MCU_SHOWCASE"))) {
+			ReactorSuitScenes.play(ctx);
+			return;
+		}
 		if ("guard".equals(System.getenv("MCU_SHOWCASE"))) {
 			GuardScenes.play(ctx);
 			return;

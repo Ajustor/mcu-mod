@@ -1,10 +1,9 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.McuMod;
-import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.ward.Lent;
@@ -106,8 +105,13 @@ public final class SuitCharge {
 		share.remove(HOME);
 	}
 
-	/** The reactor of its owner fills it slowly, while they wear it. */
+	/** The reactor of its owner fills it slowly while they wear it, or its own if that is a better one. */
 	public static void regain(Player wearer) {
-		if (HeroPowers.has(wearer, IronManAbilities.PATH) && !Lent.wears(wearer)) add(wearer.getItemBySlot(EquipmentSlot.CHEST), StarkPower.SUIT_REGAIN * PERIOD);
+		if (!Lent.wears(wearer)) add(wearer.getItemBySlot(EquipmentSlot.CHEST), StarkPower.regain(ArcReactor.inChest(wearer), ArcReactor.inSuit(wearer)) * PERIOD);
+	}
+
+	/** Its own reactor alone does, once every {@link #PERIOD}, for a suit nobody wears. @return whether that changed anything */
+	public static boolean regain(ItemStack chest) {
+		return add(chest, StarkPower.regain(SuitReactor.get(chest)) * PERIOD) > 0;
 	}
 }

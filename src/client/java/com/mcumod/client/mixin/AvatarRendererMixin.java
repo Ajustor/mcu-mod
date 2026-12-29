@@ -4,6 +4,7 @@ import com.mcumod.client.render.HulkLayer;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.client.render.UltronBody;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -17,6 +18,7 @@ import com.mcumod.core.dimension.Ghosts;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import com.mcumod.client.render.SuitArmorRenderer;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -103,12 +105,12 @@ public abstract class AvatarRendererMixin {
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.RIGHT))) state.rightHandItemState.clear();
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.LEFT))) state.leftHandItemState.clear();
 		}
-		if (profile.ironMan()) {
-			state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
-			ResourcePool pool = entity.getAttachedOrElse(McuAttachments.RESOURCES, null);
-			state.setData(McuRenderData.ARC_RATIO, pool == null ? 1f : pool.ratio(ResourceType.ARC_ENERGY));
-			state.setData(McuRenderData.HEAT_RATIO, pool == null ? 0f : pool.ratio(ResourceType.OVERHEAT));
-		}
+		state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
+		state.setData(McuRenderData.SUIT_REACTOR, astral ? null : SuitReactor.get(entity.getItemBySlot(EquipmentSlot.CHEST)));
+		boolean powered = entity instanceof Player player && HeroPowers.has(player, HeroProfile.IRON_MAN);
+		ResourcePool pool = powered ? entity.getAttachedOrElse(McuAttachments.RESOURCES, null) : null;
+		state.setData(McuRenderData.ARC_RATIO, !powered ? null : pool == null ? (Float) 1f : (Float) pool.ratio(ResourceType.ARC_ENERGY));
+		state.setData(McuRenderData.HEAT_RATIO, !powered ? null : pool == null ? (Float) 0f : (Float) pool.ratio(ResourceType.OVERHEAT));
 	}
 
 	/** Leans into the flight, around the waist. */

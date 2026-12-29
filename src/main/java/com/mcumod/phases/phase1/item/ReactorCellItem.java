@@ -1,8 +1,7 @@
 package com.mcumod.phases.phase1.item;
 
-import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
-import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.ReactorCells;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -33,7 +32,7 @@ public class ReactorCellItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
-		if (!HeroPowers.has(server, HeroProfile.IRON_MAN)) return refuse(server, "message.mcu.no_reactor");
+		if (ArcReactor.inChest(server) == null) return refuse(server, "message.mcu.no_reactor");
 		ReactorCells before = server.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE), after = before.with(kind);
 		if (after == before) return refuse(server, "message.mcu.reactor_full");
 		server.setAttached(McuAttachments.REACTOR_CELLS, after);

@@ -5,6 +5,8 @@ import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase1.ability.ThorTactics;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase2.stone.MindControl;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.WallCrawl;
@@ -13,6 +15,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.dimension.Ghosts;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.stark.SuitReactor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +24,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Mobs cannot pick a cloaked agent, or a suit behind its flares, as a target. Suits with weak spots take more. */
@@ -37,6 +41,12 @@ public abstract class LivingEntityMixin {
 	@Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
 	private void mcu$sway(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
 		if (!MindControl.mayAttack((LivingEntity) (Object) this, target)) cir.setReturnValue(false);
+	}
+
+	/** Worn out: what was in it is not. */
+	@Inject(method = "onEquippedItemBroken", at = @At("HEAD"))
+	private void mcu$keepReactor(ItemStack broken, EquipmentSlot slot, CallbackInfo ci) {
+		SuitReactor.broken((LivingEntity) (Object) this, broken);
 	}
 
 	/** Hands that stick make a ladder of any wall. */

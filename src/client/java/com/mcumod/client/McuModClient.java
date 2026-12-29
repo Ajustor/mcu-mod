@@ -44,7 +44,7 @@ public final class McuModClient implements ClientModInitializer {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(new com.mcumod.client.render.WebbedLayer(renderer));
 			if (renderer instanceof AvatarRenderer avatar) {
-				helper.register(new ArcReactorLayer(avatar, context.getItemModelResolver()));
+				helper.register(new ArcReactorLayer(avatar));
 				helper.register(new HulkLayer(avatar, context));
 				helper.register(new CloakLayer(avatar));
 				helper.register(new com.mcumod.client.render.SuitLimbsLayer(avatar, context));

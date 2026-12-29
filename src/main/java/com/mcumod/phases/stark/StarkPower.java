@@ -73,8 +73,37 @@ public final class StarkPower {
 
 	/** What a suit holds. */
 	public static final long SUIT_CAPACITY = 200_000;
-	/** Regained each tick on the reactor of its owner. */
+	/** Regained each tick on the reactor in the chest of its owner, at least. */
 	public static final long SUIT_REGAIN = 5;
+
+	/** What the reactor in a suit gives its battery, each tick, whoever wears it if anybody does. It never runs out. 0 without one. */
+	public static long regain(ArcReactor inSuit) {
+		return inSuit == null ? 0 : switch (inSuit) {
+			case PALLADIUM -> 2;
+			case REFINED -> 5;
+			case NEW_ELEMENT -> 12;
+			case NANOTECH -> 25;
+		};
+	}
+
+	/** While its owner wears it: the best of the two. @param own the one in their chest, or null */
+	public static long regain(ArcReactor own, ArcReactor inSuit) {
+		return Math.max(own == null ? 0 : SUIT_REGAIN, regain(ArcReactor.best(own, inSuit)));
+	}
+
+	/** Out of power, one with a reactor waits for that part of its charge, or it would go out again at once. */
+	public static final float SUIT_RELIGHT = 0.1f;
+
+	/** Whether one that went out starts again. */
+	public static boolean relights(ArcReactor inSuit, long charge) {
+		return charge > 0 && (inSuit == null || charge >= SUIT_RELIGHT * SUIT_CAPACITY);
+	}
+
+	/** Too low to fight or to fly. @param before it was already: with a reactor, it rests until there is something to start again with */
+	public static boolean isLow(ArcReactor inSuit, boolean before, long charge) {
+		return charge < (before && inSuit != null ? SUIT_RELIGHT : SUIT_CRITICAL) * SUIT_CAPACITY;
+	}
+
 	/** Each tick, on its own: standing guard, flying, fighting. */
 	public static final long SUIT_GUARD = 1;
 	public static final long SUIT_FLIGHT = 20;

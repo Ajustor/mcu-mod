@@ -5,6 +5,7 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -27,12 +28,36 @@ public final class HeroPowers {
 		TEMPERS.merge(path, share, (one, other) -> player -> one.applyAsDouble(player) * other.applyAsDouble(player));
 	}
 
+	/** Theirs for good, and saved. For what they can do now, see {@link #has} and {@link #paths}. */
 	public static HeroProfile profile(Player player) {
 		return player.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 	}
 
+	/** Whether that path is open now. Both sides agree on it. */
 	public static boolean has(Player player, String path) {
-		return profile(player).has(path);
+		return profile(player).has(path) || HeroProfile.IRON_MAN.equals(path) && isReopened(player);
+	}
+
+	/** Those that are open now. */
+	public static Set<String> paths(Player player) {
+		HeroProfile profile = profile(player);
+		return !profile.ironMan() && isReopened(player) ? profile.with(HeroProfile.IRON_MAN).paths() : profile.paths();
+	}
+
+	/** The only place that says so: the reactor of their own suit stands for the one in the chest as long as they wear it, there or not. */
+	public static boolean isReopened(Player player) {
+		return !PlayerCaster.lent.is(player) && opens(player, ArcReactor.inSuit(player));
+	}
+
+	/** Whether a suit of theirs with that reactor, or null, is enough for the path of Iron Man once they are in it. */
+	public static boolean opens(Player player, ArcReactor suit) {
+		HeroProfile profile = profile(player);
+		return ArcReactor.reopens(profile.ironMan() || player.getAttachedOrElse(McuAttachments.HAD_REACTOR, false), suit, SyntheticBody.is(player), profile.paths());
+	}
+
+	/** They had a reactor once: remembered when it leaves them. Those of before there was anything to remember have it or its experience. */
+	public static void remember(ServerPlayer player) {
+		if (!player.getAttachedOrElse(McuAttachments.HAD_REACTOR, false) && (profile(player).ironMan() || progress(player).xp(HeroProfile.IRON_MAN) > 0)) player.setAttached(McuAttachments.HAD_REACTOR, true);
 	}
 
 	public static HeroProgress progress(Player player) {
@@ -99,6 +124,7 @@ public final class HeroPowers {
 		HeroProfile profile = profile(player);
 		if (profile.has(path) || refuses(player, path)) return;
 		player.setAttached(McuAttachments.HERO_PROFILE, profile.with(path));
+		remember(player);
 		player.sendSystemMessage(Component.translatable("message.mcu.path_unlocked", pathName(path))
 				.withStyle(ChatFormatting.GOLD));
 	}

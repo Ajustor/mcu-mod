@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.block;
 
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.item.ArcReactorItem;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
@@ -9,6 +10,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.stark.StarkPower;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -120,13 +122,14 @@ public class ArmorGantryBlockEntity extends BlockEntity implements MachineBuffer
 	/** Starts assembly (rack → player) or disassembly (player → rack) depending on what is where. */
 	public boolean tryStart(ServerPlayer player) {
 		if (sequence.isRunning()) return false;
-		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) return false;
 		if (player.position().distanceTo(platformCenter()) > MAX_OPERATOR_DISTANCE) return false;
 
 		// Partial states (e.g. after an interrupted sequence) are resumable in both directions: transfer() skips
 		// pieces that are already where they should be. Assembly wins when both are possible (finish the suit).
 		// Without the current to finish it, whatever is worn already comes off instead.
-		boolean dress = !rackIsEmpty() && targetSlotsFree(player), undress = wornMarkPieces(player) > 0 && rackSlotsFreeFor(player);
+		// The reactor of the suit itself is enough to put it on, and what is bolted on comes off without any.
+		boolean powered = HeroPowers.has(player, HeroProfile.IRON_MAN) || HeroPowers.opens(player, SuitReactor.get(rack.get(SuitPiece.CHEST.ordinal())));
+		boolean dress = powered && !rackIsEmpty() && targetSlotsFree(player), undress = wornMarkPieces(player) > 0 && rackSlotsFreeFor(player);
 		long lacks = dress ? StarkPower.gantryLacks((int) rack.stream().filter(piece -> !piece.isEmpty()).count(), power.amount) : 0;
 		if (lacks > 0) player.sendOverlayMessage(lacking(lacks, undress));
 		GantrySequence.Phase phase;
@@ -155,15 +158,13 @@ public class ArmorGantryBlockEntity extends BlockEntity implements MachineBuffer
 
 	/**
 	 * Takes the arc reactor out of the player's chest and gives the item back. Refused while a sequence runs or
-	 * while the player wears any suit piece that depends on it (Mark pieces or the prototype harness).
+	 * while the player wears any suit piece that depends on it (Mark pieces or the prototype harness), and has no reactor of its own.
 	 */
 	public boolean tryRemoveReactor(ServerPlayer player) {
 		if (sequence.isRunning()) return false;
-		if (!player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) return false;
-		if (needsReactor(player)) return false;
 		ItemStack reactor = ArcReactorItem.installed(player);
-		player.setAttached(McuAttachments.HERO_PROFILE,
-				player.getAttachedOrCreate(McuAttachments.HERO_PROFILE).without(HeroProfile.IRON_MAN));
+		if (reactor.isEmpty() || needsReactor(player) && !HeroPowers.isReopened(player)) return false;
+		ArcReactorItem.uninstall(player);
 		player.getInventory().placeItemBackInInventory(reactor, Prediction.SERVER_ONLY);
 		level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8f, 1.6f);
 		return true;

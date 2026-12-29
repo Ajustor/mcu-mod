@@ -65,7 +65,9 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Float> NANO_BOOST = RenderStateDataKey.create(() -> "mcu:nano_boost");
 	/** Held in webs. */
 	public static final RenderStateDataKey<Boolean> WEBBED = RenderStateDataKey.create(() -> "mcu:webbed");
-	/** Which arc reactor, from 0. */
+	/** The arc reactor of the very suit a player wears, or null. */
+	public static final RenderStateDataKey<com.mcumod.core.progression.ArcReactor> SUIT_REACTOR = RenderStateDataKey.create(() -> "mcu:suit_reactor");
+	/** Which arc reactor is in their chest, from 0. */
 	public static final RenderStateDataKey<Integer> REACTOR = RenderStateDataKey.create(() -> "mcu:reactor");
 	/** What the colours of a ghost are multiplied by: pale blue, see-through. */
 	public static final int GLASS = 0x68BFE4FF;
@@ -80,7 +82,7 @@ public final class McuRenderData {
 		return Boolean.TRUE.equals(state.getData(GHOST));
 	}
 
-	/** ARC_ENERGY ratio 0..1, drives the reactor pulse. */
+	/** ARC_ENERGY ratio 0..1, drives the reactor pulse. Null for whoever has no such power. */
 	public static final RenderStateDataKey<Float> ARC_RATIO = RenderStateDataKey.create(() -> "mcu:arc_ratio");
 	/** OVERHEAT ratio 0..1 (surge flicker). */
 	public static final RenderStateDataKey<Float> HEAT_RATIO = RenderStateDataKey.create(() -> "mcu:heat_ratio");

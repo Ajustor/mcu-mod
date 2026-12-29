@@ -198,7 +198,8 @@ public final class ModularSuit {
 		if (!HeroPowers.has(player, IronManAbilities.PATH) || HeroPowers.rank(player, SuitCall.ID.path()) == 0 || Lent.wears(player)) return;
 		SuitPart part = SuitPart.values()[index];
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		if (!pool.canAfford(ResourceType.ARC_ENERGY, COST / ArcReactor.worth(player))) {
+		float cost = COST / ArcReactor.worth(player); // before the torso leaves with its reactor
+		if (!pool.canAfford(ResourceType.ARC_ENERGY, cost)) {
 			player.sendOverlayMessage(Component.translatable("message.mcu.cast.not_enough_resource"));
 			return;
 		}
@@ -212,7 +213,7 @@ public final class ModularSuit {
 				return;
 			}
 		}
-		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, -COST / ArcReactor.worth(player)));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, -cost));
 	}
 
 	/** Calls that part of whichever suit has one, the one that is on first. @return null if none has */

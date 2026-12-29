@@ -480,6 +480,36 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							+ (steve == null ? 0 : com.mcumod.phases.stark.SuitCharge.get(com.mcumod.phases.stark.ward.Lent.battery(steve))) + " " + (gained ? 1 : 0) + " " + (own ? 1 : 0));
 				}
 			}
+			case "reactor" -> {
+				// reactor tony|lend <which>: in the suit he wears, with none in his chest any more, or in the one of his station; reactor charge <n>: of the suit lent to Steve
+				String[] w = words[1].split(" ");
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				if (w[0].equals("charge")) {
+					com.mcumod.phases.stark.SuitCharge.set(com.mcumod.phases.stark.ward.Lent.battery(steve), Long.parseLong(w[1]));
+					return;
+				}
+				var which = w[1].equals("none") ? null : com.mcumod.core.progression.ArcReactor.valueOf(w[1]);
+				var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
+				if (w[0].equals("tony")) {
+					kit(tony, "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					com.mcumod.phases.phase1.item.ArcReactorItem.uninstall(tony);
+					HeroScenes.dress(tony, Phase2Suits.MARK_43);
+					ItemStack worn = tony.getItemBySlot(chest).copy();
+					com.mcumod.phases.stark.SuitReactor.set(worn, which);
+					tony.setItemSlot(chest, worn);
+				} else {
+					if (home.getBlockEntity(STATION) == null) act(server, "guard put");
+					var station = (com.mcumod.phases.stark.station.SuitStationBlockEntity) home.getBlockEntity(STATION);
+					com.mcumod.phases.stark.ward.Wards.detach(steve, com.mcumod.phases.stark.ward.Wards.Why.QUIT);
+					for (var suit : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, s -> true)) suit.discard();
+					for (com.mcumod.core.suit.SuitPart part : com.mcumod.core.suit.SuitPart.values()) while (!station.release(part).isEmpty()) ;
+					List<ItemStack> pieces = new ArrayList<>();
+					for (SuitPiece piece : SuitPiece.values()) pieces.add(StationScenes.marked(home, com.mcumod.phases.phase3.item.Phase3Suits.MARK_46, piece, 180_000));
+					for (ItemStack piece : pieces) com.mcumod.phases.stark.SuitReactor.set(piece, which);
+					station.accept(tony.getUUID(), pieces);
+				}
+			}
 			case "legion" -> {
 				// legion put|<signal>: Tony goes the way of the legion, with eight suits in their stations; then LegionScenes.report
 				if (words[1].equals("put")) {

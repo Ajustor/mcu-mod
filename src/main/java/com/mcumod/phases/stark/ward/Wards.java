@@ -5,6 +5,7 @@ import com.mcumod.assistant.Suits;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
@@ -220,7 +221,8 @@ public final class Wards {
 			return;
 		}
 		float before = SuitCharge.ratio(chest);
-		SuitCharge.take(chest, owed);
+		if (owed > 0) SuitCharge.take(chest, owed);
+		else SuitCharge.add(chest, -owed); // what a full one has no room for is lost
 		OWED.merge(player.getUUID(), -(double) owed, Double::sum);
 		float now = SuitCharge.ratio(chest);
 		if (now > 0) for (float mark : new float[]{StarkPower.SUIT_CRITICAL, StarkPower.SUIT_LOW}) {
@@ -258,7 +260,7 @@ public final class Wards {
 				detach(player, Why.UNFIT);
 				continue;
 			}
-			if (wears) owes(player, StarkPower.SUIT_WARD);
+			if (wears) OWED.merge(id, (double) (StarkPower.SUIT_WARD - StarkPower.regain(ArcReactor.inSuit(player))), Double::sum); // its own reactor may give more than it takes
 			if (now % SETTLE == 0) {
 				settle(player);
 				ItemStack chest = Lent.battery(player);

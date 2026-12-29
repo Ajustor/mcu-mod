@@ -2,6 +2,8 @@ package com.mcumod.core.progression;
 
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import java.util.Collection;
+import java.util.function.Function;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -23,6 +25,9 @@ public enum ArcReactor {
 
 	private static final ArcReactor[] ALL = values();
 
+	/** The one in the suit that player wears, or null. The suits say. */
+	public static Function<Player, ArcReactor> suit = player -> null;
+
 	public final String id;
 	/** Energy it gives, compared with the first one. */
 	public final float output;
@@ -38,14 +43,53 @@ public enum ArcReactor {
 		this.cooling = cooling;
 	}
 
-	/** How many times less of the gauge everything takes, with that player's reactor and what was added to it. */
-	public static float worth(Player player) {
-		return player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE).worth(of(player));
+	/** By its place in the save format. */
+	public static ArcReactor at(int index) {
+		return ALL[Math.clamp(index, 0, ALL.length - 1)];
 	}
 
-	/** The one in the player's chest, the first one if there is none. */
+	/** How many times less of the gauge everything takes, with what powers that player: whichever goes further, never both. */
+	public static float worth(Player player) {
+		ArcReactor own = inChest(player), suit = inSuit(player);
+		ReactorCells cells = player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE);
+		return own == null && suit == null ? cells.worth(PALLADIUM) : worth(own, cells, suit);
+	}
+
+	/** @param cells what was added to the one in the chest, which does nothing for that of a suit */
+	static float worth(ArcReactor own, ReactorCells cells, ArcReactor suit) {
+		return Math.max(own == null ? 0 : cells.worth(own), suit == null ? 0 : ReactorCells.NONE.worth(suit));
+	}
+
+	/** The one that powers all they do: in their chest or in the suit they wear, the best of the two. The first one if there is none. */
 	public static ArcReactor of(Player player) {
-		if (!HeroPowers.has(player, HeroProfile.IRON_MAN)) return PALLADIUM;
-		return ALL[Math.clamp(player.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0), 0, ALL.length - 1)];
+		ArcReactor best = best(inChest(player), inSuit(player));
+		return best == null ? PALLADIUM : best;
+	}
+
+	/** The one in the player's own chest, or null: what they have to take out, and what the nanites live in. */
+	public static ArcReactor inChest(Player player) {
+		return HeroPowers.profile(player).ironMan() ? at(player.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0)) : null;
+	}
+
+	/** The one in the suit they wear, theirs or not, or null. */
+	public static ArcReactor inSuit(Player player) {
+		return suit.apply(player);
+	}
+
+	/** Either may be null. */
+	public static ArcReactor best(ArcReactor one, ArcReactor other) {
+		return one == null || other != null && other.compareTo(one) > 0 ? other : one;
+	}
+
+	/**
+	 * Whether the reactor of a suit gives its path back to somebody who has none in the chest.
+	 *
+	 * @param followed  they had that path once: a suit teaches nothing
+	 * @param suit      the one in what they wear, or null
+	 * @param synthetic their mind is in a body that was built
+	 * @param paths     those they have now
+	 */
+	static boolean reopens(boolean followed, ArcReactor suit, boolean synthetic, Collection<String> paths) {
+		return followed && suit != null && !synthetic && PathConflicts.between(paths, HeroProfile.IRON_MAN).isEmpty();
 	}
 }

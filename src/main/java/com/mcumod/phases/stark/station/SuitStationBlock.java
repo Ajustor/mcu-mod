@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.station;
 
+import com.mcumod.phases.phase1.item.ArcReactorItem;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.stark.StarkBlocks;
 import java.util.EnumMap;
@@ -191,8 +192,12 @@ public class SuitStationBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
-		if (!(stack.getItem() instanceof MarkSuitPieceItem) || !(station(state, level, pos) instanceof SuitStationBlockEntity station)) return InteractionResult.PASS;
-		if (player instanceof ServerPlayer server) station.hang(server, stack);
+		boolean reactor = stack.getItem() instanceof ArcReactorItem;
+		if (!reactor && !(stack.getItem() instanceof MarkSuitPieceItem) || !(station(state, level, pos) instanceof SuitStationBlockEntity station)) return InteractionResult.PASS;
+		if (player instanceof ServerPlayer server) {
+			if (reactor) station.equip(server, hand);
+			else station.hang(server, stack);
+		}
 		return InteractionResult.SUCCESS;
 	}
 

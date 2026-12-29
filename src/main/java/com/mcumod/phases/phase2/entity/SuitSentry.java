@@ -3,12 +3,15 @@ package com.mcumod.phases.phase2.entity;
 import com.mcumod.McuMod;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitStance;
 import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.core.suit.SuitSwarm;
 import com.mcumod.core.suit.SuitTask;
+import com.mcumod.phases.phase1.item.ArcReactorItem;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.ward.Legion;
 import com.mcumod.phases.stark.ward.Wards;
@@ -42,9 +45,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
-import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
-import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.phases.stark.StarkBlocks;
@@ -506,9 +507,9 @@ public class SuitSentry extends PathfinderMob {
 		}
 	}
 
-	/** It closes over a complete Mark 43, and nothing else. */
+	/** It closes over a complete Mark 43, and nothing else. It hides the reactor of that one, and takes one in the chest. */
 	private static boolean canBoard(ServerPlayer player) {
-		return Hulkbuster.wearsAll(player, Phase2Suits.MARK_43) && !UnderSuit.isFull(player) && HeroPowers.has(player, IronManAbilities.PATH);
+		return Hulkbuster.wearsAll(player, Phase2Suits.MARK_43) && !UnderSuit.isFull(player) && ArcReactor.inChest(player) != null;
 	}
 
 	/** Wears something only a gantry takes off. */
@@ -941,6 +942,10 @@ public class SuitSentry extends PathfinderMob {
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (player.getItemInHand(hand).getItem() instanceof ArcReactorItem) { // whoever clicks, or it would go into their own chest
+			if (player instanceof ServerPlayer server) equip(server, hand);
+			return InteractionResult.SUCCESS;
+		}
 		if (!belongsTo(player)) return InteractionResult.PASS;
 		if (isDark() && !isBusy() && !isRemoved() && player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
 			if (player instanceof ServerPlayer) for (ItemStack piece : takeApart()) player.getInventory().placeItemBackInInventory(piece, Prediction.SERVER_ONLY);
@@ -950,10 +955,25 @@ public class SuitSentry extends PathfinderMob {
 			if (isBolted(player)) server.sendOverlayMessage(Component.translatable("message.mcu.carrier_busy"));
 			else if (!isHulkbuster() && mode() != Mode.GROUND) mind.welcome(server);
 			else if (!isHulkbuster()) begin(Phase.ENTER, player);
+			else if (Hulkbuster.wearsAll(player, Phase2Suits.MARK_43) && ArcReactor.inChest(player) == null) server.sendOverlayMessage(Component.translatable("message.mcu.no_reactor"));
 			else if (canBoard(server)) begin(Phase.BOARD, player);
 			else server.sendOverlayMessage(Component.translatable("message.mcu.carrier_mark43"));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** With the reactor that player holds, for the one it has. Dark or not: that is how it comes back to life. */
+	private void equip(ServerPlayer player, InteractionHand hand) {
+		if (isRemoved() || !isAlive() || isBusy()) return;
+		if (!belongsTo(player)) {
+			SuitReactor.notTheirs(player);
+			return;
+		}
+		mind.settle(); // with what it has had so far
+		ItemStack chest = getItemBySlot(EquipmentSlot.CHEST).copy();
+		if (!SuitReactor.give(player, hand, chest)) return;
+		setItemSlot(EquipmentSlot.CHEST, chest);
+		SuitReactor.sound(player.level(), this);
 	}
 
 	@Override
@@ -966,6 +986,7 @@ public class SuitSentry extends PathfinderMob {
 		output.store("task", SuitTask.CODEC, task());
 		output.putInt("mode", (mode() == Mode.TAKE_OFF || mode() == Mode.LANDING ? Mode.FLYING : mode() == Mode.TOUCH ? Mode.GROUND : mode()).ordinal());
 		output.putInt("shots", shots);
+		output.putBoolean("dark", isDark());
 	}
 
 	@Override
@@ -984,6 +1005,6 @@ public class SuitSentry extends PathfinderMob {
 			setNoGravity(false);
 			setMode(Mode.FLYING);
 		}
-		entityData.set(DARK, mode() == Mode.GROUND && SuitCharge.get(getItemBySlot(EquipmentSlot.CHEST)) == 0);
+		entityData.set(DARK, mode() == Mode.GROUND && (SuitCharge.get(getItemBySlot(EquipmentSlot.CHEST)) == 0 || input.getBooleanOr("dark", false))); // it waits for its reactor to have given enough
 	}
 }

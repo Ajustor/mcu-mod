@@ -12,6 +12,7 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +42,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -278,6 +280,13 @@ public class SuitStationBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	/** With an arc reactor in hand: for the suit that is there, and never for the chest of whoever clicks. */
+	void equip(ServerPlayer player, InteractionHand hand) {
+		if (!lets(player) || player.isSpectator() || !SuitReactor.give(player, hand, chest())) return;
+		level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.6f);
+		changed();
+	}
+
 	/** With nothing in the hand. */
 	void use(ServerPlayer player) {
 		if (!lets(player) || player.isSpectator()) return;
@@ -422,6 +431,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 				silently();
 			}
 		}
+		if (now % SuitCharge.PERIOD == 0 && SuitCharge.regain(chest())) silently(); // its own reactor, whatever comes through the cables
 		welcome(server);
 		if (shown >= 0 && now % SYNC != 0) return;
 		int percent = SuitCharge.percent(chest());

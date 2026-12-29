@@ -74,7 +74,16 @@ public class PlayerCaster implements AbilityCaster {
 
 	/** How many points of the first reactor one of theirs is worth. */
 	public static float worth(Player player) {
-		return lent.is(player) ? LENT_WORTH : ArcReactor.worth(player);
+		if (!lent.is(player)) return ArcReactor.worth(player);
+		ArcReactor suit = ArcReactor.inSuit(player);
+		return suit == null ? LENT_WORTH : LENT_WORTH * suit.output;
+	}
+
+	/** Heat they are spared. In a suit they were lent, by its reactor alone. */
+	public static float cooling(Player player) {
+		if (!lent.is(player)) return ArcReactor.of(player).cooling;
+		ArcReactor suit = ArcReactor.inSuit(player);
+		return suit == null ? 0 : suit.cooling;
 	}
 
 	@Override
@@ -115,7 +124,7 @@ public class PlayerCaster implements AbilityCaster {
 		float saving = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COST));
 		float cooling = Math.min(0.75f, HeroPowers.bonus(player, path, Passive.HEAT));
 		float haste = Mastery.haste(Math.min(0.75f, HeroPowers.bonus(player, path, Passive.COOLDOWN)), path, level(path));
-		float cooled = lent.is(player) ? 0 : ArcReactor.of(player).cooling;
+		float cooled = cooling(player);
 		float output = cost.resource() == ResourceType.ARC_ENERGY ? worth(player) : 1f;
 		float expense = ability instanceof PlayerAbility own ? own.expense(player) : 1f;
 		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) * expense / output, cost.heat() * (1f - cooling) * (1f - cooled),

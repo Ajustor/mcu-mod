@@ -104,6 +104,7 @@ final class DuoScenes {
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
+		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -3533,6 +3534,61 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The reactor in the suit of Tony as Steve sees it, then two suits lent to Steve: one runs out, the other has a reactor. */
+	private void reactor() {
+		quiet();
+		round("reactor", null, null);
+		if (host) {
+			place(TONY, "minecraft:overworld", "61.5 -60 1.5 180 0");
+			place(STEVE, "minecraft:overworld", "61.9 -60 -1.2 9 2");
+		}
+		pause(30);
+		for (String which : new String[]{"NEW_ELEMENT", "PALLADIUM", "none"}) {
+			if (host) server("reactor tony " + which);
+			check(which + " is what " + (host ? "Tony has on" : "Steve sees on Tony"), until(80, () -> which.equals(onTony())));
+			check("both agree on the path of Tony", until(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals(TONY)).allMatch(p -> com.mcumod.core.progression.HeroPowers.has(p, "iron_man") == !which.equals("none")))));
+			pause(60); // the suit closes first
+			if (!host) shot("r_seen_by_steve_" + which.toLowerCase(java.util.Locale.ROOT));
+			meet("seen_" + which);
+		}
+
+		int[] lasted = new int[2];
+		for (int i = 0; i < 2; i++) {
+			if (host) {
+				place(TONY, "minecraft:overworld", "66.5 -60 5.5 130 5");
+				place(STEVE, "minecraft:overworld", "61.5 -60 1.5 180 0");
+				server("reactor lend " + (i == 0 ? "none" : "NEW_ELEMENT"));
+				pause(40);
+				ask("put steve in the mark 46");
+				check("Steve is seen in it", until(300, this::steveIn));
+				signal("in_" + i, "");
+			} else {
+				await("in_" + i);
+				check("it closes on Steve", until(100, () -> lentTo() == 4));
+				check("without giving him the path", ctx.computeOnClient(mc -> !com.mcumod.core.progression.HeroPowers.has(mc.player, "iron_man")));
+				server("reactor charge 2000");
+				while (lasted[i] < (i == 0 ? 600 : lasted[0] + 200) && lentTo() == 4) {
+					tick();
+					lasted[i]++;
+				}
+				shot("r_lent_" + i);
+			}
+			meet("lasted_" + i);
+			if (host && i == 0) check("out of power, he is out of it", until(40, () -> !steveIn()));
+			if (host && i == 1) check("with a reactor he is still in it", steveIn());
+			meet("looked_" + i);
+		}
+		if (!host) check("ten FE a tick: " + lasted[0] + " ticks for 2000 without a reactor; with one still going after " + lasted[1], lasted[0] > 100 && lasted[0] < 400 && lasted[1] == lasted[0] + 200);
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The reactor in the chestplate of Tony, as this player's game has it. */
+	private String onTony() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals(TONY)).findFirst()
+				.map(com.mcumod.core.progression.ArcReactor::inSuit).map(Enum::name).orElse("none"));
 	}
 
 	/** The suits of Tony come next to Steve: friend, then foe; and Tony leaves the game with eight of them out. */
