@@ -100,6 +100,11 @@ public final class JarvisBases {
 		return of(level).devices;
 	}
 
+	/** Those that are at work somewhere in there. */
+	public static List<JarvisServerBlockEntity> servers(ServerLevel level) {
+		return ALL.get(level) instanceof Land land ? List.copyOf(land.servers) : List.of();
+	}
+
 	// ------------------------------------------------------------------------------------------------ who is heard
 
 	/** The base that listens to that player, by the nearest speaker; null if none does: too far, not allowed, or no current. */

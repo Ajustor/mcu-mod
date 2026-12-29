@@ -1,13 +1,19 @@
 package com.mcumod.phases.stark.jarvis.talk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mcumod.phases.stark.jarvis.Device;
+import com.mcumod.phases.stark.jarvis.DeviceKind;
 import com.mcumod.phases.stark.jarvis.JarvisAlert;
 import com.mcumod.phases.stark.jarvis.Reading;
-import java.util.HashSet;
+import com.mcumod.phases.stark.jarvis.talk.AlertBook.Entry;
+import com.mcumod.phases.stark.jarvis.talk.AlertBook.Now;
+import com.mojang.serialization.JsonOps;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
@@ -15,64 +21,110 @@ import org.junit.jupiter.api.Test;
 class AlertBookTest {
 
 	private static final Identifier LOW = Identifier.parse("mcu:low"), OUT = Identifier.parse("mcu:out");
-	private final AlertBook book = new AlertBook();
-	/** What is no longer wrong, and what is so much better that it would be news again. */
-	private final Set<JarvisAlert> stopped = new HashSet<>(), over = new HashSet<>();
+	private int changes;
+	private final AlertBook book = new AlertBook(() -> changes++);
+	/** What each trouble has become; wrong for those that are not in there. */
+	private final Map<Identifier, Now> now = new HashMap<>();
 
 	private static JarvisAlert alert(Identifier what, int x) {
-		return new JarvisAlert(what, new BlockPos(x, 0, 0), null, Reading.NOTHING);
+		return new JarvisAlert(what, new BlockPos(x, 0, 0), new Device(DeviceKind.SENSOR, new BlockPos(x, 1, 0), "", true), Reading.NOTHING);
 	}
 
-	private List<JarvisAlert> say(boolean somebody) {
-		return book.toSay(somebody, stopped::contains, over::contains);
+	private List<Entry> look(boolean somebody) {
+		return book.toSay(somebody, one -> now.getOrDefault(one.what(), Now.WRONG));
+	}
+
+	/** Each as its trouble, and where. */
+	private List<String> say(boolean somebody) {
+		return look(somebody).stream().map(one -> one.what().getPath() + one.source().getX()).toList();
 	}
 
 	@Test
 	void eachIsSaidOnce() {
-		JarvisAlert low = alert(LOW, 1);
-		book.begins(low);
-		assertEquals(List.of(low), say(true));
+		book.begins(alert(LOW, 1));
+		assertEquals(List.of("low1"), say(true));
 		for (int i = 0; i < 20; i++) assertEquals(List.of(), say(true));
 	}
 
 	@Test
 	void whatComesAndGoesIsNotSaidAgain() {
-		JarvisAlert low = alert(LOW, 1);
-		book.begins(low);
+		book.begins(alert(LOW, 1));
 		say(true);
-		// Barely better, then as bad as before.
-		stopped.add(low);
+		now.put(LOW, Now.BETTER);
 		assertEquals(List.of(), say(true));
-		stopped.clear();
-		book.begins(low);
+		now.clear();
+		book.begins(alert(LOW, 1));
 		assertEquals(List.of(), say(true));
-		// Clearly better: the next time is news.
-		over.add(low);
+		now.put(LOW, Now.OVER);
 		say(true);
 		assertTrue(book.isEmpty());
-		over.clear();
-		book.begins(low);
-		assertEquals(List.of(low), say(true));
+		now.clear();
+		book.begins(alert(LOW, 1));
+		assertEquals(List.of("low1"), say(true));
 	}
 
 	@Test
 	void itWaitsForSomebody() {
-		JarvisAlert low = alert(LOW, 1), out = alert(OUT, 1);
-		book.begins(low);
-		book.begins(out);
+		book.begins(alert(LOW, 1));
+		book.begins(alert(OUT, 1));
 		for (int i = 0; i < 20; i++) assertEquals(List.of(), say(false));
-		stopped.add(out); // by the time they come home, that one is over
-		assertEquals(List.of(low), say(true));
+		now.put(OUT, Now.BETTER); // by the time they come home, that one is over
+		assertEquals(List.of("low1"), say(true));
+		assertEquals(List.of(), say(true));
+	}
+
+	@Test
+	void whatIsOutOfSightWaitsToBeSeen() {
+		book.begins(alert(LOW, 1));
+		now.put(LOW, Now.UNSEEN);
+		assertEquals(List.of(), say(true));
+		now.clear();
+		assertEquals(List.of("low1"), say(true));
+		now.put(LOW, Now.UNSEEN);
+		say(true);
+		now.clear();
 		assertEquals(List.of(), say(true));
 	}
 
 	@Test
 	void eachMachineHasItsOwn() {
-		JarvisAlert one = alert(LOW, 1), two = alert(LOW, 2), other = alert(OUT, 1);
-		book.begins(one);
-		assertEquals(List.of(one), say(true));
-		book.begins(two);
-		book.begins(other);
-		assertEquals(List.of(two, other), say(true));
+		book.begins(alert(LOW, 1));
+		assertEquals(List.of("low1"), say(true));
+		book.begins(alert(LOW, 2));
+		book.begins(alert(OUT, 1));
+		assertEquals(List.of("low2", "out1"), say(true));
+	}
+
+	@Test
+	void whatWaitsIsSavedAndSoIsWhatWasTold() {
+		book.begins(alert(LOW, 1));
+		say(true);
+		book.begins(alert(OUT, 1));
+		book.begins(new JarvisAlert(OUT, new BlockPos(9, 0, 0), null, Reading.NOTHING));
+		var written = Entry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, book.save()).getOrThrow();
+		AlertBook after = new AlertBook(() -> {
+		});
+		after.load(Entry.CODEC.listOf().parse(JsonOps.INSTANCE, written).getOrThrow());
+		assertEquals(book.save(), after.save());
+		after.begins(alert(LOW, 1));
+		assertEquals(List.of("out1", "out9"), after.toSay(true, one -> Now.WRONG).stream().map(one -> one.what().getPath() + one.source().getX()).toList());
+		assertEquals(List.of(), after.toSay(true, one -> Now.WRONG));
+	}
+
+	@Test
+	void onlyWhatChangesIsSaved() {
+		assertFalse(changes > 0);
+		book.begins(alert(LOW, 1));
+		book.begins(alert(LOW, 1));
+		assertEquals(1, changes);
+		say(false);
+		assertEquals(1, changes);
+		say(true);
+		assertEquals(2, changes);
+		say(true);
+		assertEquals(2, changes);
+		now.put(LOW, Now.OVER);
+		say(false);
+		assertEquals(3, changes);
 	}
 }

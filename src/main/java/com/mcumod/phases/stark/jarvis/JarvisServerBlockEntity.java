@@ -5,6 +5,7 @@ import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.jarvis.Fixing.Joint;
 import com.mcumod.phases.stark.jarvis.Roster.Entry;
 import com.mcumod.phases.stark.jarvis.Roster.Found;
+import com.mcumod.phases.stark.jarvis.talk.AlertBook;
 import com.mcumod.phases.stark.jarvis.talk.Routines;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.CableNetworks.Reach;
@@ -68,6 +69,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	private final Roster roster = new Roster();
 	private final Troubles troubles = new Troubles();
 	private final Routines routines = new Routines(this::saved);
+	private final AlertBook alerts = new AlertBook(this::saved);
 
 	/** The older server that has this network; null if this one has it. */
 	private BlockPos older;
@@ -121,6 +123,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	/** What it does when a name is said. */
 	public Routines routines() {
 		return routines;
+	}
+
+	/** What it has told by itself, and what waits for somebody to be there. */
+	public AlertBook alerts() {
+		return alerts;
 	}
 
 	void belongTo(ServerPlayer player) {
@@ -557,6 +564,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		out.store("devices", Entry.CODEC.listOf(), roster.entries().stream().toList());
 		out.store("troubles", Troubles.Saved.CODEC.listOf(), troubles.save());
 		routines.write(out);
+		alerts.write(out);
 	}
 
 	@Override
@@ -573,6 +581,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		roster.load(in.read("devices", Entry.CODEC.listOf()).orElse(List.of()));
 		troubles.load(in.read("troubles", Troubles.Saved.CODEC.listOf()).orElse(List.of()));
 		routines.read(in);
+		alerts.read(in);
 		reaches = null;
 	}
 }

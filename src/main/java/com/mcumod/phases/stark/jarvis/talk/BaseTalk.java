@@ -30,6 +30,7 @@ public final class BaseTalk {
 		BaseAlerts.register();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % PERIOD == 0) for (ServerPlayer player : level.players()) update(player);
+			BaseOrders.tick(level);
 			BaseAlerts.tick(level);
 		});
 	}

@@ -2513,6 +2513,17 @@ final class DuoScenes {
 		if (host) check("and it is done", base("jarvis", "tell")[1].equals("0"));
 		silence("suits");
 		both("the suits are not for a guest", "Tony hears it too", false, "call the mark 43", "The suits answer to Tony alone");
+		silence("private");
+		if (host) {
+			String where = ask("where am i");
+			check("Tony learns where he is: " + where, where != null && where.contains("-60"));
+			signal("tony_asked", "");
+			await("steve_listened");
+		} else {
+			await("tony_asked");
+			check("that is not said to Steve", !until(60, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last()) != null));
+			signal("steve_listened", "");
+		}
 
 		net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(0, -60, 0), relay = new net.minecraft.core.BlockPos(3, -60, 1);
 		var night = new com.mcumod.phases.stark.jarvis.talk.Routine("Night mode", List.of(com.mcumod.phases.stark.jarvis.talk.Routine.Step.relay(com.mcumod.phases.stark.jarvis.talk.Routine.Kind.ON, relay),

@@ -68,8 +68,8 @@ public final class Orders {
 		Order order = Order.byId(payload.order());
 		if (order == null || order.isLocal() || !Assistants.available(player)) return;
 		List<Line.Said> said = isBusy(player, order) ? List.of(Line.REFUSED.with()) : SUITS.contains(order) && !Assistants.commandsSuits(player) ? List.of(BaseOrders.notTheirs(player)) : carryOut(player, order, payload);
-		// What they wear answers them alone; a base, by the speaker that hears them.
-		if (Assistants.shows(player) || !BaseOrders.relays(player, said)) ServerPlayNetworking.send(player, new ReplyPayload(said));
+		// What they wear answers them alone. A base says by its speaker what suits do, but what is only about themselves is for nobody else.
+		if (Assistants.shows(player) || !SUITS.contains(order) || !BaseOrders.relays(player, said)) ServerPlayNetworking.send(player, new ReplyPayload(said));
 	}
 
 	private static boolean isBusy(ServerPlayer player, Order order) {

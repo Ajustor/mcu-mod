@@ -26,6 +26,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -34,7 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class BaseOrders {
 
-	/** Ticks between two requests of a player: nobody says more. */
+	/** Ticks between two answers to a player: nobody says more, and one could not be told from the next. */
 	private static final int PATIENCE = 4;
 	/** Names said one by one; more are only counted. */
 	private static final int NAMES = 5;
@@ -42,6 +43,8 @@ public final class BaseOrders {
 	private static final int REASONS = 3;
 
 	private static final Map<ServerPlayer, Integer> LAST = new WeakHashMap<>();
+	/** The last thing each asked before that: it is answered as soon as it can be, what they said in between is not. */
+	private static final Map<ServerPlayer, BaseRequest> KEPT = new WeakHashMap<>();
 	private static final Map<JarvisServerBlockEntity, Echoes> ECHOES = new WeakHashMap<>();
 
 	/** An answer, and what has to be known before anything is done. */
@@ -69,7 +72,11 @@ public final class BaseOrders {
 	}
 
 	public static void handle(ServerPlayer player, BaseRequest request) {
-		if (!isPatient(player)) return;
+		if (!isPatient(player)) {
+			KEPT.put(player, request);
+			return;
+		}
+		KEPT.remove(player);
 		if (!(JarvisBases.hearing(player) instanceof Heard heard) || heard.base().refuses(player, Right.COMMAND) != null) {
 			// They have just left, or the current has.
 			player.sendOverlayMessage(Component.translatable("message.mcu.assistant_away"));
@@ -85,6 +92,13 @@ public final class BaseOrders {
 		BaseVoice.say(base, heard.speaker(), near, reply.said, player, reply.ask, reply.choices);
 	}
 
+	/** Answers what had to wait, as if it was said now: whoever has died or left since has nothing more to ask. */
+	static void tick(ServerLevel level) {
+		if (KEPT.isEmpty()) return;
+		KEPT.keySet().removeIf(ServerPlayer::isRemoved);
+		for (Map.Entry<ServerPlayer, BaseRequest> kept : Map.copyOf(KEPT).entrySet()) if (kept.getKey().level() == level) handle(kept.getKey(), kept.getValue());
+	}
+
 	private static boolean isPatient(ServerPlayer player) {
 		int now = player.level().getServer().getTickCount();
 		Integer last = LAST.get(player);
@@ -94,7 +108,7 @@ public final class BaseOrders {
 	}
 
 	/**
-	 * What an assistant answers about whoever speaks, when only a base hears them: by the speaker, for those around too.
+	 * What the suits of whoever speaks do about it, when only a base hears them: by the speaker, for those around too.
 	 *
 	 * @return false if no base does, or if they ask too much: it is then only for them
 	 */

@@ -25,6 +25,7 @@ import com.mcumod.phases.stark.jarvis.talk.Routine;
 import com.mcumod.phases.stark.jarvis.talk.Routine.Kind;
 import com.mcumod.phases.stark.jarvis.talk.Routine.Step;
 import com.mcumod.phases.stark.jarvis.talk.RoutinePayloads.View;
+import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +49,8 @@ import net.minecraft.world.phys.Vec3;
 final class BaseVoiceScenes extends HeroScenes {
 
 	private final BlockPos server, generator, hangar, cell, fan, chest, station, far;
+	/** When the last answer came, in the time of the server. */
+	private long answered;
 
 	private BaseVoiceScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -69,6 +72,7 @@ final class BaseVoiceScenes extends HeroScenes {
 			scenes.build();
 			scenes.relays();
 			scenes.which();
+			scenes.fast();
 			scenes.much();
 			scenes.nothing();
 			scenes.questions();
@@ -135,10 +139,13 @@ final class BaseVoiceScenes extends HeroScenes {
 			ctx.waitTicks(1);
 		}
 		McuMod.LOGGER.info("[jarvis] <- {}", said);
+		answered = level(ServerLevel::getGameTime);
 		return said;
 	}
 
+	/** Not faster than a mouth would: the base makes whoever is faster wait, see {@link #fast}. */
 	private void say(String sentence) {
+		until(60, () -> level(ServerLevel::getGameTime) - answered >= 10);
 		forget();
 		ctx.runOnClient(mc -> mc.player.connection.sendCommand(sentence.isEmpty() ? "jarvis" : "jarvis " + sentence));
 	}
@@ -206,7 +213,7 @@ final class BaseVoiceScenes extends HeroScenes {
 			BlockState state = StarkBlocks.JARVIS_SERVER.defaultBlockState().setValue(JarvisServerBlock.FACING, Direction.SOUTH);
 			p.level().setBlockAndUpdate(server, state);
 			state.getBlock().setPlacedBy(p.level(), server, state, p, ItemStack.EMPTY);
-			BlockState home = StarkBlocks.STATION.defaultBlockState();
+			BlockState home = StarkBlocks.STATION.defaultBlockState().setValue(SuitStationBlock.FACING, Direction.SOUTH); // no socket at its front
 			p.level().setBlockAndUpdate(station, home);
 			home.getBlock().setPlacedBy(p.level(), station, home, p, ItemStack.EMPTY);
 		});
@@ -255,10 +262,25 @@ final class BaseVoiceScenes extends HeroScenes {
 		expect("close the door", "Hangar door, Cell door");
 		expect("state of the base", "Relays on: 2 of 3");
 		say("the cell one");
-		hear("Cell door");
+		String said = hear("");
+		check("it does not know which one that is any more: " + said, said != null && !said.contains("Done"));
 		are("what was asked before is forgotten", 15, 15, 0);
 		expect("close both doors", "Done");
 		are("closed", 0, 0, 0);
+	}
+
+	/** Two sentences in the same tick: the second one waits for its turn. */
+	private void fast() {
+		forget();
+		ctx.runOnClient(mc -> {
+			mc.player.connection.sendCommand("jarvis open the hangar door");
+			mc.player.connection.sendCommand("jarvis open the cell door");
+		});
+		String said = hear("Cell door");
+		check("the second of two at once is answered: " + said, said != null && said.contains("Cell door"));
+		are("and both are done", 15, 15, 0);
+		expect("close both doors", "Done");
+		are("closed again", 0, 0, 0);
 	}
 
 	private void much() {
@@ -343,6 +365,8 @@ final class BaseVoiceScenes extends HeroScenes {
 		are("from there too", 15, 0, 0);
 		shot("base_speaker");
 		check("then it is quiet", until(400, () -> level(l -> l.getBlockState(far).getValue(JarvisSpeakerBlock.STATE)) == JarvisSpeakerBlock.Voice.ON));
+		expect("where am i", "We are at 96, ");
+		check("that is only for them: the speaker says nothing", level(l -> l.getBlockState(far).getValue(JarvisSpeakerBlock.STATE)) == JarvisSpeakerBlock.Voice.ON);
 		beside();
 		expect("close the hangar door", "Hangar door");
 	}
@@ -394,8 +418,13 @@ final class BaseVoiceScenes extends HeroScenes {
 		check("they are away", until(100, () -> !heard()));
 		forget();
 		park(20);
+		check("the base has seen it", until(100, () -> saved("suit_damaged")));
 		silent("nobody is told", 60);
+		JarvisServerBlockEntity before = base((b, p) -> b);
+		stand(2000.5, 4.5);
+		check("its land is not loaded any more", until(1200, () -> level(l -> before.isRemoved())));
 		stand(96.5, 5.5);
+		check("and is again", until(1200, () -> base((b, p) -> b != before && b.state() == ServerState.ON) == Boolean.TRUE));
 		said = hear("Mark 43");
 		check("until they are back: " + said, said != null && said.contains("rather battered"));
 		silent("once", 60);
