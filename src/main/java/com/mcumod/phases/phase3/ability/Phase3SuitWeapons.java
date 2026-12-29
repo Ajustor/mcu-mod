@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,10 @@ public final class Phase3SuitWeapons {
 	}
 
 	static void register(AbilityRegistry registry) {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			STUDIES.clear();
+			CARRIED.clear();
+		});
 		HeroHealth.add("mark46", 22);
 		HeroHealth.add("mark39", 22);
 		HeroHealth.add("mark47", 24);

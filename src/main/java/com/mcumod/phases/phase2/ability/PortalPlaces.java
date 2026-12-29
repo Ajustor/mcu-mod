@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -47,6 +48,10 @@ public final class PortalPlaces {
 	private static final int EXIT_DOWN = 24, EXIT_UP = 32;
 	/** Whoever just picked a place: their next portal leads there, crouching or not. */
 	private static final Set<UUID> PICKED = ConcurrentHashMap.newKeySet();
+
+	static {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PICKED.clear());
+	}
 
 	private PortalPlaces() {
 	}

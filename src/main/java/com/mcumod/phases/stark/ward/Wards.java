@@ -118,6 +118,7 @@ public final class Wards {
 			FALLING.clear();
 			WAITING.clear();
 		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOST.clear());
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> detach(player, Why.ELSEWHERE));
 		// Out of the End: they are made anew. Last, for this is also when they are given what is attached to them.
 		ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, McuMod.id("wards"));
