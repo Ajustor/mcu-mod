@@ -780,7 +780,7 @@ final class DuoScenes {
 
 		round("remote", "worn42", "none");
 		if (host) {
-			net.minecraft.client.KeyMapping eighth = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
+			net.minecraft.client.KeyMapping eighth = Keys.of(com.mcumod.core.abilities.ActionSlot.SLOT_8);
 			ctx.getInput().pressKey(eighth);
 			// It lets them out and shuts first, and hears nothing meanwhile.
 			until(200, () -> ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)

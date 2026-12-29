@@ -183,7 +183,7 @@ class HeroScenes {
 			for (var key : mc.options.keyMappings) {
 				if (key.getName().startsWith("key.mcu.")) continue;
 				for (ActionSlot slot : ActionSlot.values()) {
-					if (key.same(com.mcumod.client.input.McuKeyMappings.key(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
+					if (key.same(Keys.of(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
 				}
 				if (key.same(com.mcumod.client.input.McuKeyMappings.gearKey())) McuMod.LOGGER.info("[check] note: gear shares its key with {}", key.getName());
 			}
@@ -939,7 +939,7 @@ class HeroScenes {
 
 	/** The key the player has for that: a scene presses what a key does, never a letter, for players put their keys elsewhere. */
 	static net.minecraft.client.KeyMapping key(com.mcumod.core.abilities.ActionSlot slot) {
-		return com.mcumod.client.input.McuKeyMappings.key(slot);
+		return Keys.of(slot);
 	}
 
 	void press(net.minecraft.client.KeyMapping key, int waitAfter) {
