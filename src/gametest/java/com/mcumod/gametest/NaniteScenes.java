@@ -446,6 +446,15 @@ final class NaniteScenes extends HeroScenes {
 			ctx.waitTicks(30);
 			BufferedImage mended = picture("st_" + name() + "_mended");
 			check(how + ": and it would be seen if it did", Arrays.stream(where).mapToInt(at -> differences(pictures[0], mended, at, block)).sum() > 500);
+			worn(0.95f, 0f);
+			settled();
+			BufferedImage ruined = picture("st_" + name() + "_ruined");
+			worn(0.35f, 0f);
+			settled();
+			BufferedImage again = picture("st_" + name() + "_again");
+			int apart = Arrays.stream(where).mapToInt(at -> differences(mended, again, at, block)).sum(), opened = Arrays.stream(where).mapToInt(at -> differences(mended, ruined, at, block)).sum();
+			// A few nanites come back into the store meanwhile: a hole may have moved by a pixel.
+			check(how + ": torn and mended, the same holes at the same places, " + apart + " pixels apart when it was " + opened, opened > 1000 && apart * 20 < opened);
 		}
 		FixedCamera.leave(ctx);
 		worn(0.65f, 0f);
@@ -478,6 +487,11 @@ final class NaniteScenes extends HeroScenes {
 			check(how + ": nothing stirs, nothing is in the air" + (mended ? ", but it never stops mending" : ""), !stirred && !mended && clear && before[0] < 1f);
 			return new BufferedImage[]{first, second};
 		}
+	}
+
+	/** Nothing moves on them any more, and what flew around them is gone. */
+	private void settled() {
+		soon(100, () -> still() && !stirring() && clear());
 	}
 
 	/** Not a particle, of any kind: the game counts each of them on its own. */
@@ -547,6 +561,7 @@ final class NaniteScenes extends HeroScenes {
 			on();
 			worn(0.65f, 0f);
 			stand();
+			check(name() + ": just called and torn at once, it settles over " + (plates ? "diamond" : "a costume"), soon(100, () -> !stirring() && clear()));
 			from(front(), AT_ONCE);
 			shot(plates ? "na_over_diamond" : "na_over_costume");
 			FixedCamera.leave(ctx);
@@ -673,6 +688,17 @@ final class NaniteScenes extends HeroScenes {
 			uncovered();
 			armed("nanites-arme-1re");
 		}
+		if (films("nanites-degats")) {
+			dressed(0f, 0f);
+			settled();
+			from(front());
+			ctx.waitTicks(20); // until the zoom is there
+			double tilt = ctx.computeOnClient(mc -> mc.options.damageTiltStrength().get());
+			ctx.runOnClient(mc -> mc.options.damageTiltStrength().set(0.0)); // seen by somebody else, the picture does not lean at each blow
+			torn("nanites-degats");
+			ctx.runOnClient(mc -> mc.options.damageTiltStrength().set(tilt));
+			FixedCamera.leave(ctx);
+		}
 	}
 
 	private void filmed(String name) {
@@ -687,6 +713,35 @@ final class NaniteScenes extends HeroScenes {
 		press(ActionSlot.SECONDARY, film);
 		film.until(20, () -> told(Need.RIGHT_ARM)).roll(50).until(200, () -> !told(Need.RIGHT_ARM) && still()).roll(15).stop();
 		check(name + ": filmed, out and back", even());
+	}
+
+	/** Whole, blow after blow until hardly any are left, then mended by the same steps. Far quicker than in a game: each step is a lot of blows, or of repairs. */
+	private void torn(String name) {
+		float[] steps = {0f, 0.2f, 0.35f, 0.5f, 0.65f, 0.8f, 0.95f};
+		float[][] opening = new float[steps.length][], closing = new float[steps.length][];
+		opening[0] = covers();
+		Film film = Film.start(ctx, name).roll(12);
+		for (int i = 1; i < steps.length; i++) {
+			server(p -> {
+				p.damageCooldownTime = 0;
+				p.hurtServer(p.level(), p.damageSources().generic(), 4f);
+				p.setHealth(p.getMaxHealth());
+			});
+			wear(steps[i], 0f);
+			film.roll(14);
+			opening[i] = covers();
+		}
+		film.roll(16);
+		closing[steps.length - 1] = covers();
+		for (int i = steps.length - 2; i >= 0; i--) {
+			wear(steps[i], 0f);
+			film.roll(14);
+			closing[i] = covers();
+		}
+		film.roll(12).stop();
+		boolean same = true;
+		for (int i = 0; i < steps.length; i++) for (int part = 0; part < opening[i].length; part++) same &= Math.abs(opening[i][part] - closing[i][part]) < 0.03f;
+		check(name + ": filmed, from whole to " + told(opening[steps.length - 1]) + " and back by the same steps", same && opening[0][0] == 1f && opening[steps.length - 1][SuitPart.LEGS.ordinal()] < 0.3f);
 	}
 
 	/** Where they will be a tick from now, which is when they are drawn. */
@@ -895,12 +950,7 @@ final class NaniteScenes extends HeroScenes {
 		stand();
 	}
 
-	/** Worn that much, all of its pieces alike, with so many nanites in the store; on already, or put on. Below 25 of them it mends nothing. */
-	private void worn(float share, float nanites) {
-		if (!wears()) {
-			housed(null);
-			on();
-		}
+	private void wear(float share, float nanites) {
 		server(p -> {
 			for (SuitPiece piece : SuitPiece.values()) {
 				ItemStack one = p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
@@ -908,6 +958,15 @@ final class NaniteScenes extends HeroScenes {
 			}
 			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, nanites));
 		});
+	}
+
+	/** Worn that much, all of its pieces alike, with so many nanites in the store; on already, or put on. Below 25 of them it mends nothing. */
+	private void worn(float share, float nanites) {
+		if (!wears()) {
+			housed(null);
+			on();
+		}
+		wear(share, nanites);
 		int missing = NanoSharing.missing(share, nanites / NanoSuit.NANITES.max());
 		check(name() + ": everybody is told how many are missing (" + missing + ")", soon(40, () -> ctx.computeOnClient(mc -> Math.abs(NanoMatter.of(mc.player).missing() - missing) <= 1)));
 		soon(30, this::still);
