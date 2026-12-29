@@ -1820,7 +1820,7 @@ final class DuoScenes {
 				pause(2);
 				tap(InputConstants.KEY_SPACE);
 			}
-			place(TONY, "minecraft:overworld", "60.5 -55 0.5 180 38");
+			place(TONY, "minecraft:overworld", "60.5 -56 0.5 180 29");
 			pause(8);
 			check("Tony flies", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
 			throwHeld();

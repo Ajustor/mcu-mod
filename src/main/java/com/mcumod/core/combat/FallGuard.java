@@ -26,10 +26,10 @@ public final class FallGuard {
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(source.is(DamageTypeTags.IS_FALL) && entity instanceof ServerPlayer player && isProtected(player)));
-		// After the landing itself: its damage is dealt earlier in the tick.
+		// The ground may be known a tick before the fall is counted: it is over once there is nothing left to count.
 		ServerTickEvents.END_SERVER_TICK.register(server -> FALLING.removeIf(id -> {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
-			return player == null || !player.isAlive() || player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying;
+			return player == null || !player.isAlive() || player.onGround() && player.fallDistance <= 0 || player.isInWater() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying;
 		}));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> FALLING.clear());
 	}
@@ -47,8 +47,13 @@ public final class FallGuard {
 		FALLING.add(player.getUUID());
 	}
 
+	/** Still in the air since {@link #untilLanding}. */
+	public static boolean isFalling(ServerPlayer player) {
+		return FALLING.contains(player.getUUID());
+	}
+
 	private static boolean isProtected(ServerPlayer player) {
-		if (FALLING.contains(player.getUUID())) return true;
+		if (isFalling(player)) return true;
 		Long until = UNTIL.get(player.getUUID());
 		if (until != null) {
 			if (player.level().getGameTime() <= until) return true;
