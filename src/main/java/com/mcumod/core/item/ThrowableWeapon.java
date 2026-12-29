@@ -14,8 +14,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.SwingAnimation;
 
 /**
- * A hero weapon thrown with <b>sneak + left click</b> (vibranium shield, Mjolnir, Stormbreaker), and by no key. The player's
- * game keeps that click from hitting or breaking anything and sends {@link com.mcumod.core.network.ThrowWeaponPayload}; the
+ * A hero weapon thrown with <b>sneak + left click</b> (vibranium shield, Mjolnir, Stormbreaker), and by no key. One that is
+ * already on the move ({@link #isReady}: Mjolnir, spun) leaves with left click alone. The player's game
+ * keeps that click from hitting or breaking anything and sends {@link com.mcumod.core.network.ThrowWeaponPayload}; the
  * throw itself is a normal ability, so costs, cooldowns and the client cast event go through
  * {@link com.mcumod.core.abilities.CastPipeline} like everything else.
  */
@@ -23,6 +24,17 @@ public interface ThrowableWeapon {
 
 	/** The ability that throws this weapon. It throws the one in {@link #hand}. */
 	AbilityId throwAbility();
+
+	/** Whether what this player does with it, in that hand, leads to a throw: left click is then enough. Asked by both sides. */
+	default boolean isReady(Player player, InteractionHand hand) {
+		return false;
+	}
+
+	/** Whether left click throws the weapon of this player, sneaking or not. */
+	static boolean isReadied(Player player) {
+		InteractionHand hand = hand(player);
+		return hand != null && ((ThrowableWeapon) player.getItemInHand(hand).getItem()).isReady(player, hand);
+	}
 
 	/** The hand whose weapon that click throws, or null: the off hand only counts when the main one has nothing else to do with it. */
 	static InteractionHand hand(Player player) {
@@ -35,7 +47,8 @@ public interface ThrowableWeapon {
 	 * all: their click stays a blow. Asked by both sides.
 	 */
 	static boolean isThrown(Player player) {
-		if (!player.isShiftKeyDown() || !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isUsingItem()) return false;
+		if (!player.isAlive() || player.isSpectator() || player.isPassenger()) return false;
+		if (!isReadied(player) && (!player.isShiftKeyDown() || player.isUsingItem())) return false;
 		InteractionHand hand = hand(player);
 		if (hand == null) return false;
 		AbilityId ability = ((ThrowableWeapon) player.getItemInHand(hand).getItem()).throwAbility();

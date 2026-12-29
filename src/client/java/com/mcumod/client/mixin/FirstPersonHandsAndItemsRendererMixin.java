@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.client.anim.PulledFlight;
 import com.mcumod.client.render.OwnCase;
 import com.mcumod.core.suit.CaseSequence;
@@ -21,8 +22,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class FirstPersonHandsAndItemsRendererMixin {
@@ -42,13 +46,28 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		return me != null && (CaseStep.isWorn(me, held) || held.is(Phase2Items.MARK_5_CASE) && CaseStep.isStillWorn(me, partial)) ? ItemStack.EMPTY : held;
 	}
 
+	/** Mjolnir spun by its strap, at arm's length: the arm itself has to be seen, which nobody sees behind an ordinary item. */
+	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", ordinal = 1,
+			target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
+	private void mcu$spin(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, float partial, float pitch, InteractionHand hand, float swing,
+			ItemStack held, float lowered, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		LocalPlayer me = Minecraft.getInstance().player;
+		HammerSpinView.Frame spin = me == null ? null : HammerSpinView.frame(me, partial);
+		if (spin == null || spin.arm() != hand.asArm(me.getMainArm())) return;
+		HammerSpinView.turnOwn(pose, collector, light, spin, lowered, at -> renderPlayerHand(at, collector, light, spin.arm(), player));
+	}
+
+	@Shadow
+	private void renderPlayerHand(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidArm arm, PlayerRenderState player) {
+	}
+
 	/** The hammer goes first, a little ahead of the hand that holds on to it. */
 	@WrapMethod(method = "submitArmWithItem")
 	private void mcu$pulled(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, float partial, float pitch, InteractionHand hand, float attack, ItemStack held,
 			float equip, PoseStack pose, SubmitNodeCollector collector, int light, Operation<Void> original) {
 		LocalPlayer me = Minecraft.getInstance().player;
 		HumanoidArm arm = me == null || hand == InteractionHand.MAIN_HAND ? me == null ? HumanoidArm.RIGHT : me.getMainArm() : me.getMainArm().getOpposite();
-		float pull = me == null || !ThorWeaponItem.is(held) ? 0f : BodyAnim.pull(me, arm, partial);
+		float pull = me == null || !ThorWeaponItem.is(held) ? 0f : HammerSpinView.pullLeft(HammerSpinView.frame(me, partial), arm, BodyAnim.pull(me, arm, partial));
 		if (pull < 0.01f) {
 			original.call(player, hands, partial, pitch, hand, attack, held, equip, pose, collector, light);
 			return;
