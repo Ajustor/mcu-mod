@@ -1221,7 +1221,7 @@
   "message.mcu.hela_catches": "Hela a attrapé %s : vous la récupérerez dans quelques secondes",
   "message.mcu.hela_no_room": "%s attend une place libre dans votre inventaire",
   "message.mcu.hela_spoils": "La Nécro-épée et la coiffe de Hela sont à vous",
-  "message.mcu.helmet_eat": "Ouvrez votre casque pour manger : %s",
+  "message.mcu.helmet_eat": "Ouvrez d'abord le casque : %s",
   "message.mcu.hulk_armor": "Aucune armure ne résisterait",
   "message.mcu.hulk_calm": "Pas assez en colère",
   "message.mcu.hulkbuster_waits": "Elle vous attend : clic droit pour remonter",

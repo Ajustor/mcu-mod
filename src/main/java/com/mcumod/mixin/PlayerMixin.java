@@ -32,7 +32,7 @@ public class PlayerMixin {
 	private void mcu$openTheHelmet(boolean always, CallbackInfoReturnable<Boolean> cir) {
 		Player self = (Player) (Object) this;
 		if (!cir.getReturnValueZ() || !SuitTraits.isFaceShut(self)) return;
-		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat", Component.keybind("key.mcu.helmet")));
+		SuitTraits.askToOpen(self);
 		cir.setReturnValue(false);
 	}
 

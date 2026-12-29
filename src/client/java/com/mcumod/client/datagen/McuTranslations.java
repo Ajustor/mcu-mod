@@ -210,7 +210,7 @@ final class McuTranslations {
 		add("key.mcu.skills", "Skills screen", "Écran des compétences");
 
 		add("key.mcu.helmet", "Open or close the helmet", "Ouvrir ou fermer le casque");
-		add("message.mcu.helmet_eat", "Open your helmet to eat: %s", "Ouvrez votre casque pour manger : %s");
+		add("message.mcu.helmet_eat", "Open your helmet first: %s", "Ouvrez d'abord le casque : %s");
 		add("message.mcu.no_helmet", "No helmet to open", "Aucun casque à ouvrir");
 		add("key.mcu.gear", "Hero equipment", "Équipement de héros");
 		add("screen.mcu.gear", "Equipment", "Équipement");

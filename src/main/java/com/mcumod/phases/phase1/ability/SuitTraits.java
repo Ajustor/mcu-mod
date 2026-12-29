@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase1.ability;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -10,6 +13,7 @@ import java.util.WeakHashMap;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase3.space.Oxygen;
+import com.mcumod.phases.phase3.space.Vacuum;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -85,7 +89,7 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 		helmet(player);
 		// Short: water comes in soon after the helmet opens.
 		if (isWatertight(player)) player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 25, 0, true, false, false));
-		if (player.isUsingItem() && player.getUseItem().has(DataComponents.FOOD) && isFaceShut(player)) player.stopUsingItem();
+		if (player.isUsingItem() && isSwallowed(player.getUseItem()) && isFaceShut(player)) player.stopUsingItem();
 	}
 
 	/** Behind the closed helmet of a suit of Iron Man: nothing gets to the mouth. */
@@ -95,9 +99,20 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 				&& !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 	}
 
-	/** One breathes under water in it: whole and closed, from the Mark VI on. */
+	/** Eaten or drunk. */
+	public static boolean isSwallowed(ItemStack stack) {
+		Consumable how = stack.get(DataComponents.CONSUMABLE);
+		return how != null && (how.animation() == ItemUseAnimation.EAT || how.animation() == ItemUseAnimation.DRINK);
+	}
+
+	/** Said by the server alone. */
+	public static void askToOpen(Player player) {
+		if (player instanceof ServerPlayer one) one.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat", Component.keybind("key.mcu.helmet")));
+	}
+
+	/** One breathes under water in it: whole and closed, from the Mark VI on, or airtight. */
 	public static boolean isWatertight(Player player) {
-		return isFaceShut(player) && player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && !LEAKS.contains(worn.suit().id())
+		return Vacuum.airtight(player) || isFaceShut(player) && player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && !LEAKS.contains(worn.suit().id())
 				&& Oxygen.complete(player, worn.suit()) && player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) == 0;
 	}
 

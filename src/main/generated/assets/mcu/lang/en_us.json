@@ -1221,7 +1221,7 @@
   "message.mcu.hela_catches": "Hela caught %s: it will come back to you in a few seconds",
   "message.mcu.hela_no_room": "%s is waiting for a free place in your inventory",
   "message.mcu.hela_spoils": "The Necrosword and the headdress of Hela are yours",
-  "message.mcu.helmet_eat": "Open your helmet to eat: %s",
+  "message.mcu.helmet_eat": "Open your helmet first: %s",
   "message.mcu.hulk_armor": "No armour can hold this",
   "message.mcu.hulk_calm": "Not angry enough",
   "message.mcu.hulkbuster_waits": "It waits for you: right-click to climb back in",
