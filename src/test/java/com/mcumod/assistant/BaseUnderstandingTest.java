@@ -254,10 +254,10 @@ class BaseUnderstandingTest {
 			assertNull(BaseUnderstanding.read(order.frenchExample, true, FRENCH, FRENCH_ROUTINES, equipped), order.frenchExample);
 			assertNull(BaseUnderstanding.read(order.englishExample, false, ENGLISH, ENGLISH_ROUTINES, equipped), order.englishExample);
 		}
-		for (String sentence : List.of("active mon armure", "coupe les propulseurs", "active les propulseurs", "arrête de voler", "ouvre mon masque", "ferme la visière", "baisse la visière", "coupe le micro", "arrête d'écouter", "arrête de le protéger", "mets-le dans la Mark 46",
+		for (String sentence : List.of("prépare l'armure", "prépare la mark 3", "active mon armure", "coupe les propulseurs", "active les propulseurs", "arrête de voler", "ouvre mon masque", "ferme la visière", "baisse la visière", "coupe le micro", "arrête d'écouter", "arrête de le protéger", "mets-le dans la Mark 46",
 				"lance une analyse", "active le pilotage à distance", "envoie la mark 43 affronter ma cible", "donne ma position", "combien d'énergie il reste", "niveau de la batterie", "quels sont les dégâts", "comment va l'armure", "qu'est-ce que c'est", "où suis-je", "mets moi dans la mark 46",
 				"appelle la quarante deux", "Mark 42", "protège Steve", "aide-moi", "tais-toi", "envoie la mark 7 au hangar", "referme-toi sur lui")) assertNull(BaseUnderstanding.read(sentence, true, FRENCH, FRENCH_ROUTINES, true), sentence);
-		for (String sentence : List.of("cut the thrusters", "open my mask", "close helmet", "lower the visor", "stop listening", "stop protecting him", "put him in a suit", "put the suit away", "switch to remote control", "what is this", "where am I", "how much power is left", "reactor status",
+		for (String sentence : List.of("prepare the suit", "prepare the mark 3", "cut the thrusters", "open my mask", "close helmet", "lower the visor", "stop listening", "stop protecting him", "put him in a suit", "put the suit away", "switch to remote control", "what is this", "where am I", "how much power is left", "reactor status",
 				"damage report", "how is the suit", "what can you do", "close around him", "take off the suit", "kill my target", "fire")) assertNull(BaseUnderstanding.read(sentence, false, ENGLISH, ENGLISH_ROUTINES, true), sentence);
 	}
 

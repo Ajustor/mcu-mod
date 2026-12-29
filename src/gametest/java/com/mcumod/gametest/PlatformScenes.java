@@ -1,6 +1,10 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.assistant.Suits;
+import com.mcumod.client.assistant.AssistantHud;
+import com.mcumod.client.assistant.JarvisBase;
+import com.mcumod.client.config.ModLanguage;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
@@ -17,6 +21,11 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
+import com.mcumod.phases.stark.jarvis.DeviceKind;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
+import com.mcumod.phases.stark.jarvis.Probes;
+import com.mcumod.phases.stark.jarvis.ServerState;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformItem;
@@ -106,6 +115,7 @@ final class PlatformScenes extends HeroScenes {
 				scenes.troubles();
 				scenes.unloaded();
 			}
+			if (part.isEmpty() || part.equals("jarvis")) scenes.jarvis();
 			if (part.equals("look")) scenes.look();
 			if (part.equals("film")) scenes.films();
 			if (part.isEmpty() || part.equals("save")) scenes.beforeStopping();
@@ -463,6 +473,96 @@ final class PlatformScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		check("a command that takes all of it is obeyed", level(l -> java.util.stream.IntStream.range(0, PlatformCells.COUNT).allMatch(i -> l.getBlockState(cell(near, i)).is(Blocks.STONE))));
 		counted("all of it", SUIT, 1);
+		clean();
+	}
+
+	// ------------------------------------------------------------------------------------------------ JARVIS
+
+	private <T> T base(Function<JarvisServerBlockEntity, T> what) {
+		return level(l -> l.getBlockEntity(new BlockPos(60, y, 0)) instanceof JarvisServerBlockEntity base ? what.apply(base) : null);
+	}
+
+	private boolean heard() {
+		return ctx.computeOnClient(mc -> JarvisBase.hearing() != null);
+	}
+
+	/** Not faster than a mouth would, or the base makes them wait. */
+	private void ask(String sentence, String part) {
+		long since = level(ServerLevel::getGameTime);
+		until(60, () -> level(ServerLevel::getGameTime) - since >= 10);
+		ctx.runOnClient(mc -> {
+			AssistantHud.clear();
+			AssistantHud.last();
+			mc.player.connection.sendCommand("jarvis " + sentence);
+		});
+		String[] said = {null};
+		until(400, () -> {
+			String now = ctx.computeOnClient(mc -> AssistantHud.last());
+			if (now != null) said[0] = now;
+			return now != null && now.contains(part);
+		});
+		check("\"" + sentence + "\": " + said[0], said[0] != null && said[0].contains(part));
+	}
+
+	private void jarvis() {
+		clean();
+		ready(near, Phase1Suits.MARK_III);
+		String[] name = {level(l -> Suits.name(Phase1Suits.MARK_III.id()).getString())};
+		server(p -> {
+			for (int x = 59; x <= 61; x++) p.level().setBlockAndUpdate(new BlockPos(x, y, -1), StarkBlocks.CABLE.defaultBlockState());
+			p.level().setBlockAndUpdate(new BlockPos(61, y - 1, -1), StarkBlocks.CABLE.defaultBlockState()); // by the edge of the platform
+			BlockState state = StarkBlocks.JARVIS_SERVER.defaultBlockState().setValue(JarvisServerBlock.FACING, Direction.SOUTH);
+			p.level().setBlockAndUpdate(new BlockPos(60, y, 0), state);
+			state.getBlock().setPlacedBy(p.level(), new BlockPos(60, y, 0), state, p, ItemStack.EMPTY);
+		});
+		command("setblock 58 " + y + " -1 mcu:arc_generator[facing=south,reactor=3]");
+		check("a base on the same cables", until(600, () -> base(JarvisServerBlockEntity::state) == ServerState.ON));
+		check("it knows the platform, by its middle: " + base(JarvisServerBlockEntity::devices), until(100, () -> base(b -> b.devices().size() == 1 && b.devices().getFirst().kind() == DeviceKind.PLATFORM && b.devices().getFirst().pos().equals(near))));
+		check("empty", base(b -> b.read(near).isKnown() && b.read(near).measure(Probes.CONDITION) == null && b.read(near).measure(Probes.ENERGY) != null));
+		check("and hears them", until(100, this::heard));
+		ask("prepare the mark 3", "suit-up platform"); // nothing under the glass
+
+		ready(near, Phase1Suits.MARK_III, SuitPiece.values());
+		check("it reads the suit: " + base(b -> b.read(near)), base(b -> b.read(near).measure(Probes.SUIT).words().getString().equals(name[0]) && b.read(near).measure(Probes.CONDITION).value() < 100));
+		ask("how are my suits", name[0]);
+		ask("prepare the mark 6", "suit-up platform");
+		ask("prepare the mark 3", "step onto the platform");
+		check("it waits for them", platform(near, platform -> platform.isAwaiting() && !platform.sequence().isRunning()));
+		inTheMiddle(near);
+		check("and begins once they are there", until(40, () -> runs(near)));
+		check("the server says that it runs", base(b -> b.read(near).measure(Probes.RUNNING) != null));
+		ask("prepare the mark 3", "at work");
+		check("it is put on", rests(near) && wears(Phase1Suits.MARK_III, SuitPiece.values()));
+		ask("prepare the suit", "already");
+		inTheMiddle(near); // their eyes were turned to the entrance
+		press();
+		check("and taken off by hand", until(40, () -> runs(near)) && rests(near) && has(near, Phase1Suits.MARK_III, SuitPiece.values()));
+
+		level(l -> {
+			there(l, near).power().amount = 0;
+			return 0;
+		});
+		command("setblock 58 " + y + " -1 minecraft:stone"); // the server lives on its reserve
+		ctx.waitTicks(5);
+		level(l -> {
+			there(l, near).power().amount = 0;
+			return 0;
+		});
+		ask("prepare the suit", "FE missing");
+		check("nothing begins", !runs(near));
+		level(l -> {
+			TestPower.fill(l, near);
+			return 0;
+		});
+		ctx.runOnClient(mc -> ModLanguage.choose("fr_fr"));
+		ask("Jarvis, prépare l'armure", "Ne bougez plus");
+		check("at once, for whoever is there already", runs(near));
+		check("put on again", rests(near) && wears(Phase1Suits.MARK_III, SuitPiece.values()));
+		ctx.runOnClient(mc -> ModLanguage.choose("en_us"));
+		counted("with JARVIS", SUIT, 1);
+		level(l -> l.removeBlock(near, false));
+		check("gone with the platform", until(100, () -> base(b -> b.devices().isEmpty())));
+		command("setblock 60 " + y + " 0 minecraft:air");
 		clean();
 	}
 

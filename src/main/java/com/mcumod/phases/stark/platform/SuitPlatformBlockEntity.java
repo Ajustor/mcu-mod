@@ -136,6 +136,17 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		return pieces.stream().allMatch(ItemStack::isEmpty);
 	}
 
+	/** The suit that is there, by its torso if there are pieces of several; null without any. */
+	public SuitDefinition suit() {
+		if (piece(SuitPiece.CHEST).getItem() instanceof MarkSuitPieceItem torso) return torso.suit();
+		return pieces.stream().filter(piece -> !piece.isEmpty()).findFirst().map(piece -> ((MarkSuitPieceItem) piece.getItem()).suit()).orElse(null);
+	}
+
+	/** Some of that suit, or of any for null. */
+	public boolean has(SuitDefinition suit) {
+		return suit == null ? !isEmpty() : pieces.stream().anyMatch(piece -> piece.getItem() instanceof MarkSuitPieceItem one && one.suit() == suit);
+	}
+
 	/** Where one stands. */
 	public Vec3 middle() {
 		return Vec3.atBottomCenterOf(worldPosition.above());

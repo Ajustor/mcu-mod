@@ -17,6 +17,7 @@ import com.mcumod.phases.stark.jarvis.Reading;
 import com.mcumod.phases.stark.jarvis.RelayMode;
 import com.mcumod.phases.stark.jarvis.RelaySignal;
 import com.mcumod.phases.stark.jarvis.ServerState;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
@@ -31,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** What a base says of itself: read at that very moment, and never made up. Whoever asks may know, that was looked at before. */
 final class BaseReport {
@@ -93,9 +95,20 @@ final class BaseReport {
 		return device.kind() == DeviceKind.SENSOR && base.getLevel().getBlockEntity(device.pos()) instanceof JarvisSensorBlockEntity sensor ? sensor.source() : device.pos();
 	}
 
-	/** The suit rather than its station, if there is one. */
+	/** The suit rather than what it is in, if there is one. */
 	static Component label(Device device, Reading reading) {
-		return device.kind() == DeviceKind.STATION && reading.measure(Probes.CONDITION) != null ? reading.measure(Probes.SUIT).words() : device.label();
+		return holds(device) && reading.measure(Probes.CONDITION) != null ? reading.measure(Probes.SUIT).words() : device.label();
+	}
+
+	private static boolean holds(Device device) {
+		return device.kind() == DeviceKind.STATION || device.kind() == DeviceKind.PLATFORM;
+	}
+
+	/** Id of the suit in there, empty without any. */
+	private static String suit(JarvisServerBlockEntity base, Device device) {
+		BlockEntity there = base.getLevel().getBlockEntity(device.pos());
+		if (there instanceof SuitPlatformBlockEntity platform) return platform.suit() == null ? "" : platform.suit().id();
+		return there instanceof SuitStationBlockEntity station ? KnownStation.of(station).suit() : "";
 	}
 
 	// ------------------------------------------------------------------------------------------------ one thing, or a few
@@ -152,16 +165,18 @@ final class BaseReport {
 
 	// ------------------------------------------------------------------------------------------------ suits
 
-	/** Those that are in the stations of this base; for its owner, also those of theirs that are out. @param asked id of the only one that matters, or empty */
+	/** Those that are in the stations and the platforms of this base; for its owner, also those of theirs that are out. @param asked id of the only one that matters, or empty */
 	static List<Line.Said> suits(ServerPlayer player, JarvisServerBlockEntity base, String asked) {
 		List<Line.Said> here = new ArrayList<>();
 		for (Device device : base.devices()) {
-			if (device.kind() != DeviceKind.STATION) continue;
+			if (!holds(device)) continue;
 			Reading reading = base.read(device.pos());
 			if (!reading.isKnown()) {
 				if (asked.isEmpty()) here.add(Line.BASE_TELLS.with(device.label(), says(reading)));
-			} else if (base.getLevel().getBlockEntity(device.pos()) instanceof SuitStationBlockEntity station && KnownStation.of(station) instanceof KnownStation known && !known.isEmpty()
-					&& (asked.isEmpty() || known.suit().equals(asked))) here.add(Line.BASE_TELLS.with(Suits.name(known.suit()), says(reading)));
+				continue;
+			}
+			String suit = suit(base, device);
+			if (!suit.isEmpty() && (asked.isEmpty() || suit.equals(asked))) here.add(Line.BASE_TELLS.with(Suits.name(suit), says(reading)));
 		}
 		Set<String> out = base.commandsSuits(player) ? out(player) : Set.of();
 		SuitDefinition worn = base.commandsSuits(player) ? Suits.worn(player) : null;

@@ -115,6 +115,7 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.relay", "Relay at %s %s %s", "Relais en %s %s %s");
 		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
+		add("jarvis.mcu.unnamed.platform", "Suit-up platform at %s %s %s", "Plateforme d'enfilage en %s %s %s");
 		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
 		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");
 		server("left", "%s s left", "encore %s s");

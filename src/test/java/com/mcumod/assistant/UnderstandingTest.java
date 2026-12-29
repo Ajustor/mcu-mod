@@ -143,6 +143,10 @@ class UnderstandingTest {
 		// How it fares is still another question, and so is getting it ready.
 		french(Order.ARMOR, "mark43", "état de la mark 43");
 		french(Order.CALL_SUIT, "mark43", "prépare la mark 43");
+		french(Order.CALL_SUIT, "", "prépare l'armure", "prépare mon armure");
+		french(Order.CALL_SUIT, "mark3", "prépare la mark 3");
+		english(Order.CALL_SUIT, "", "prepare the suit", "prepare my armor");
+		english(Order.CALL_SUIT, "mark3", "prepare the mark 3");
 		english(Order.ARMOR, "", "how is the armor");
 	}
 

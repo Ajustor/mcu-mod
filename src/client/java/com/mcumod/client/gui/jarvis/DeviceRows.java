@@ -58,8 +58,9 @@ final class DeviceRows {
 			case RELAY -> 1;
 			case SENSOR -> 2;
 			case STATION -> 3;
-			case SPEAKER -> 4;
-			case SERVER -> 5;
+			case PLATFORM -> 4;
+			case SPEAKER -> 5;
+			case SERVER -> 6;
 		};
 	}
 
