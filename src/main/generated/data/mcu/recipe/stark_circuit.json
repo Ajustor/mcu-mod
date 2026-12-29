@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "mcu:advanced_circuit",
+    "mcu:advanced_circuit",
+    "minecraft:diamond",
+    "mcu:vibranium_ingot"
+  ],
+  "result": {
+    "id": "mcu:stark_circuit"
+  }
+}

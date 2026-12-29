@@ -233,6 +233,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(StarkBlocks.ACCELERATOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/particle_accelerator_on"))); // tools/gen_accelerator.py
 		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.composite(ItemModelUtils.plainModel(McuMod.id("item/new_element")),
 				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
+		for (Item circuit : StarkItems.circuits()) items.generateFlatItem(circuit, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));
 		items.itemModelOutput.accept(Phase3Blocks.HEART_SHAPED_HERB_ITEM, ItemModelUtils.plainModel(McuMod.id("item/heart_shaped_herb")));

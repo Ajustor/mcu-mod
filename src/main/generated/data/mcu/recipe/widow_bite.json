@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:copper_ingot",
     "P": "mcu:palladium_ingot",
     "R": "minecraft:redstone",
@@ -9,7 +10,7 @@
   },
   "pattern": [
     "CTC",
-    "RPR",
+    "#PR",
     "CTC"
   ],
   "result": {

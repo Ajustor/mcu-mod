@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
@@ -9,7 +10,7 @@
   },
   "pattern": [
     "MEM",
-    "DPD",
+    "#PD",
     "MMM"
   ],
   "result": {

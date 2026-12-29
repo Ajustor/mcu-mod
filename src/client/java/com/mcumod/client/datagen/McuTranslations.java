@@ -93,7 +93,7 @@ final class McuTranslations {
 		add("screen.mcu.nano_parts.mark85", "Mark LXXXV", "Mark LXXXV");
 		item("mark85_housing", "Mark LXXXV Housing", "Boîtier de la Mark LXXXV");
 		item("energy_condenser", "Energy Condenser", "Condensateur d'énergie");
-		add("tooltip.mcu.energy_condenser", "On a smithing table, with vibranium: turns a piece of the Mark L into one of the Mark LXXXV", "Sur une table de forgeron, avec du vibranium : change une pièce de la Mark L en pièce de la Mark LXXXV");
+		add("tooltip.mcu.energy_condenser", "On a smithing table, with a Stark circuit: turns a piece of the Mark L into one of the Mark LXXXV", "Sur une table de forgeron, avec un circuit Stark : change une pièce de la Mark L en pièce de la Mark LXXXV");
 		skill("energy_bolts", "Energy Bolts", "Tirs d'énergie", "A bolt from each gauntlet. Hold, then release: a far stronger one that bursts", "Un tir de chaque gant. Maintenez, puis relâchez : un seul, bien plus puissant, qui éclate");
 		skill("energy_blade", "Energy Blade", "Lame d'énergie", "A blade of light on the right forearm. It cuts everything in front of you, and armour stops half as much of it", "Une lame de lumière sur l'avant-bras droit. Elle tranche tout devant vous, et les armures l'arrêtent deux fois moins");
 		skill("forearm_shield", "Energy Shield", "Bouclier d'énergie", "Hold: a wide pane of light in front of your left forearm stops shots and blows. Lowered, it recharges by itself", "Maintenir : un large pan de lumière devant votre avant-bras gauche arrête les tirs et les coups. Baissé, il se recharge seul");

@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:copper_ingot",
     "L": "minecraft:glass_pane",
     "P": "mcu:palladium_ingot",
-    "Q": "minecraft:quartz",
     "R": "minecraft:redstone"
   },
   "pattern": [
     "CLC",
     "RPR",
-    "CQC"
+    "C#C"
   ],
   "result": {
     "count": 2,

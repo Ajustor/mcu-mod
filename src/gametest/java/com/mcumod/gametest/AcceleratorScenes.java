@@ -349,10 +349,10 @@ final class AcceleratorScenes extends HeroScenes {
 	private void recipes() {
 		ItemStack no = ItemStack.EMPTY, vibranium = new ItemStack(Phase1Items.VIBRANIUM_INGOT), gold = new ItemStack(Phase1Items.GOLD_TITANIUM_INGOT), refined = new ItemStack(Phase1Items.ARC_REACTOR_MARK_2),
 				element = new ItemStack(StarkItems.NEW_ELEMENT), diamond = new ItemStack(Items.DIAMOND), copper = new ItemStack(Items.COPPER_BLOCK.weathering().unaffected()),
-				redstone = new ItemStack(Items.REDSTONE), iron = new ItemStack(Items.IRON_INGOT), block = new ItemStack(Items.IRON_BLOCK);
-		check("the reactor is made around the element", crafts(no, element, no, gold, refined, gold, no, vibranium, no) == Phase1Items.ARC_REACTOR_NEW_ELEMENT);
+				redstone = new ItemStack(Items.REDSTONE), circuit = new ItemStack(StarkItems.ADVANCED_CIRCUIT), iron = new ItemStack(Items.IRON_INGOT), block = new ItemStack(Items.IRON_BLOCK);
+		check("the reactor is made around the element", crafts(no, element, no, circuit, refined, gold, no, vibranium, no) == Phase1Items.ARC_REACTOR_NEW_ELEMENT);
 		check("and no longer out of diamonds", crafts(diamond, vibranium, diamond, gold, refined, gold, diamond, vibranium, diamond) == Items.AIR);
-		check("the accelerator can be made", crafts(copper, gold, copper, redstone, vibranium, redstone, iron, block, iron) == StarkBlocks.ACCELERATOR.asItem());
+		check("the accelerator can be made", crafts(copper, gold, copper, circuit, vibranium, redstone, iron, block, iron) == StarkBlocks.ACCELERATOR.asItem());
 	}
 
 	private Item crafts(ItemStack... grid) {

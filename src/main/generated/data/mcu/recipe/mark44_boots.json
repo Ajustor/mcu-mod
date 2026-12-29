@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "B": "minecraft:iron_block",
     "E": "mcu:repulsor_emitter",
     "H": "minecraft:piston"
   },
   "pattern": [
-    "H H",
+    "# H",
     "BEB"
   ],
   "result": {

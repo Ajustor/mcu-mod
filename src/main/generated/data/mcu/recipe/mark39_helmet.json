@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "B": "mcu:oxygen_tank",
     "E": "mcu:repulsor_emitter",
     "P": "minecraft:diamond_helmet",
-    "T": "mcu:titanium_ingot",
-    "W": "minecraft:white_dye"
+    "T": "mcu:titanium_ingot"
   },
   "pattern": [
-    "TWT",
+    "T#T",
     "BPB",
     "TET"
   ],

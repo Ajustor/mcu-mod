@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:stark_circuit",
     "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
     "P": "minecraft:diamond_chestplate",
@@ -9,7 +10,7 @@
   },
   "pattern": [
     "TET",
-    "DPD",
+    "#PD",
     "TET"
   ],
   "result": {
