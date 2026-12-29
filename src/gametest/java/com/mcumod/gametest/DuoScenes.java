@@ -2214,10 +2214,24 @@ final class DuoScenes {
 
 	/** The second act, for one who is there and one who has not begun the first. */
 	/** The invasion that goes on, up to when the scepter can end it. */
+	/** Tony puts the scepter to the machine on the roof. Those who are left would throw him about, and his click would miss it. */
+	private void scepter(int t, int top) {
+		invade("slay");
+		server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
+		place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
+		pause(5);
+		until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+				&& mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof com.mcumod.phases.invasion.PortalDeviceBlock));
+		ctx.getInput().pressKey(options -> options.keyUse);
+	}
+
 	private void throughTheWaves() {
 		check("the machine starts", invaded(200, s -> !s[0].equals("none")));
+		String[] coming = {""};
 		check("all the waves are through", invaded(6000, s -> {
-			if (Integer.parseInt(s[1]) < 4 && s[2].equals("0")) invade("slay");
+			// All of a wave have come, or no more can: there are only so many at once.
+			if (Integer.parseInt(s[1]) < 4 && (s[2].equals("0") || s[2].equals(coming[0]))) invade("slay");
+			coming[0] = s[2];
 			return s[0].equals("HOLD") || s[1].equals("4") && s[2].equals("0");
 		}));
 	}
@@ -2574,13 +2588,8 @@ final class DuoScenes {
 			server("damage @e[type=mcu:loki,limit=1] 10 minecraft:player_attack by Tony");
 			check("Tony beats him alone", until(100, () -> deed(fall) == 1));
 			throughTheWaves();
-			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
-			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
-			pause(20);
-			ctx.getInput().pressKey(options -> options.keyUse);
+			scepter(t, top);
 			check("and closes the portal", until(100, () -> deed("use:mcu:portal_device") == 1));
-			McuMod.LOGGER.info("[duo] {} in hand, at {}, looks at {}, the invasion: {}", ctx.computeOnClient(mc -> mc.player.getMainHandItem().toString()), me(),
-					ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit ? mc.level.getBlockState(hit.getBlockPos()).toString() : String.valueOf(mc.hitResult)), String.join(" ", invade("tell")));
 			server("item replace entity Tony weapon.mainhand with minecraft:netherite_sword");
 			check("the hole shuts", invaded(400, s -> s[0].equals("none")));
 			server("kill @e[type=!minecraft:player]");
@@ -2641,10 +2650,7 @@ final class DuoScenes {
 		if (host) throughTheWaves();
 		meet("through");
 		if (host) {
-			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
-			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
-			pause(20);
-			ctx.getInput().pressKey(options -> options.keyUse);
+			scepter(t, top);
 		}
 		check("closed for both: " + deed("use:mcu:portal_device"), until(100, () -> deed("use:mcu:portal_device") == (host ? 2 : 1)));
 		meet("end");
