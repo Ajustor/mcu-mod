@@ -1,6 +1,6 @@
 # JARVIS dans la base
 
-Demandé par l'auteur le 29 décembre 2026 pour la 1.10.5. **Proposition, à valider avec lui** ; rien de codé.
+Demandé par l'auteur le 29 décembre 2026 pour la 1.10.5. Plan validé par lui le même jour ; rien de codé.
 
 Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond à son propriétaire et aux personnes autorisées ; déclencher des éléments de la base sans équipement ; avec Create, régler des relais de redstone, connaître l'état des réacteurs et les tr/min, par des capteurs à brancher ; demander l'état des armures ; si possible, un système de production et de réparation des armures ; avec le mod de chat vocal, moduler la voix, par exemple en armure.
 
@@ -27,6 +27,7 @@ Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond
 - **Réparation** : une station de charge avec un coffre branché répare l'armure garée, avec des lingots et du courant ; « répare la Mark 43 ».
 - **Production** : une chaîne d'assemblage fabrique une armure complète pièce par pièce à partir des coffres de la base, bras animés ; mêmes ingrédients que l'établi, plus du courant. JARVIS annonce ce qui manque et la fin.
 
-## 5. À décider avec l'auteur
-1. Atelier dans la 1.10.5, ou dans la version suivante.
-2. Droits des personnes autorisées : la base seulement, ou aussi les armures du propriétaire.
+## 5. Décidé avec l'auteur le 29 décembre 2026
+- Ordre : la 1.10.4 (commandes et vol de Thor) d'abord, puis ce plan.
+- **1.10.5** : sections 1 à 3, et la réparation. **1.10.6** : la chaîne de production, avec ses animations. Les branches de Black Panther, Spider-Man et Ant-Man viennent après.
+- Les personnes autorisées commandent la base et demandent son état ; elles n'appellent ni n'envoient les armures du propriétaire.
