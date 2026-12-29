@@ -40,12 +40,13 @@ public final class MatterLook {
 	private final RenderType[] lights = new RenderType[MatterMask.LEVELS / LIT_EVERY + 1];
 	private final float speed;
 
-	private MatterLook(String name, Source source, NativeImage wave, NativeImage holes, NativeImage lit) {
+	private MatterLook(String name, Source source, NativeImage wave, NativeImage holes, NativeImage lit, NativeImage body) {
 		speed = source.speed;
+		int size = body.getWidth() / holes.getWidth();
 		for (int level = 0; level <= MatterMask.LEVELS; level++) {
 			int at = level;
 			Identifier mask = level == MatterMask.LEVELS ? source.wave : made(name + "_mask_" + level, wave.getWidth(), wave.getHeight(),
-					(x, y) -> MatterMask.both(wave.getPixel(x, y) >>> 24, holes.getPixel(x, y) >>> 24, at) << 24 | 0xFFFFFF);
+					(x, y) -> (isClear(body, x, y, size) ? MatterMask.NEVER : MatterMask.both(wave.getPixel(x, y) >>> 24, holes.getPixel(x, y) >>> 24, at)) << 24 | 0xFFFFFF);
 			settled[level] = RenderTypes.entityCutoutDissolve(source.settled, mask);
 			crawls[level] = RenderTypes.entityCutoutDissolve(source.crawls, mask);
 		}
@@ -57,17 +58,26 @@ public final class MatterLook {
 		}
 	}
 
+	/** Nothing ever covers the body there, whatever its shape says: nothing has to crawl there either. */
+	private static boolean isClear(NativeImage body, int x, int y, int size) {
+		for (int i = 0; i < size * size; i++) if (body.getPixel(x * size + i % size, y * size + i / size) >>> 24 != 0) return false;
+		return true;
+	}
+
 	/** Called as the resources are read. Null when any of it is missing: it is then drawn whole. */
 	public static MatterLook of(ResourceManager resources, String name, Source source) {
-		try (NativeImage wave = read(resources, source.wave); NativeImage holes = read(resources, source.holes); NativeImage lit = read(resources, source.lights)) {
-			boolean fits = wave.getWidth() == holes.getWidth() && wave.getHeight() == holes.getHeight() && lit.getWidth() % holes.getWidth() == 0
-					&& lit.getHeight() == holes.getHeight() * (lit.getWidth() / holes.getWidth());
-			if (fits) return new MatterLook(name, source, wave, holes, lit);
+		try (NativeImage wave = read(resources, source.wave); NativeImage holes = read(resources, source.holes); NativeImage lit = read(resources, source.lights);
+				NativeImage body = read(resources, source.settled)) {
+			if (wave.getWidth() == holes.getWidth() && wave.getHeight() == holes.getHeight() && fits(lit, holes) && fits(body, holes)) return new MatterLook(name, source, wave, holes, lit, body);
 			McuMod.LOGGER.warn("The masks of {} are not of the same size: it is drawn without holes", name);
 		} catch (IOException e) {
 			McuMod.LOGGER.warn("No masks for {}: it is drawn without holes", name, e);
 		}
 		return null;
+	}
+
+	private static boolean fits(NativeImage fine, NativeImage mask) {
+		return fine.getWidth() % mask.getWidth() == 0 && fine.getHeight() == mask.getHeight() * (fine.getWidth() / mask.getWidth());
 	}
 
 	private static NativeImage read(ResourceManager resources, Identifier id) throws IOException {

@@ -8,33 +8,25 @@ import org.junit.jupiter.api.Test;
 /** When the hand is on the reactor, and that it is on it: worked out again the way the model turns its arm. In pixels, the front of the body is at z = -2. */
 class ReactorTapsTest {
 
-	/** Where the middle of the right arm crosses that of the chest: how far down, and how far in front. */
-	private static float[] crossing(float[] arm) {
-		double x = Math.sin(arm[0]) * Math.sin(arm[1]), y = Math.cos(arm[0]), z = Math.sin(arm[0]) * Math.cos(arm[1]), along = 5 / x;
-		return new float[]{(float) (2 + y * along), (float) (z * along), (float) along};
-	}
-
-	/** The arm glides half of the way at each tick, see BodyAnim. */
-	private static float[][] poses() {
-		float[][] all = new float[ReactorTaps.SECOND + 1][];
-		float[] now = ReactorTaps.arm(0).clone();
-		for (int age = 0; age < all.length; age++) {
-			for (int i = 0; i < 3; i++) now[i] += (ReactorTaps.arm(age)[i] - now[i]) * 0.5f;
-			all[age] = now.clone();
-		}
-		return all;
+	/** Where a point of the inner side of the right arm is, so many pixels below its shoulder: the palm is 6 to 10 below. */
+	private static double[] inside(float age, double below) {
+		float[] arm = ReactorTaps.arm(age);
+		double sx = Math.sin(arm[2]), cx = Math.cos(arm[2]), sy = Math.sin(arm[3]), cy = Math.cos(arm[3]);
+		return new double[]{-5 - arm[0] + below * sy * sx + cy, 2 + below * cx, -arm[1] + below * cy * sx - sy};
 	}
 
 	@Test
-	void theHandIsOnTheReactorTwice() {
-		float[][] poses = poses();
+	void thePalmIsOnTheReactorTwice() {
 		for (int tap : new int[]{ReactorTaps.FIRST, ReactorTaps.SECOND}) {
-			float[] at = crossing(poses[tap]);
-			assertEquals(3.5f, at[0], 1f, "as high as the reactor");
-			assertTrue(at[1] < -4.5f && at[1] > -7.5f, "the arm is two pixels thick from there, the reactor sticks out by one: " + at[1]);
-			assertTrue(at[2] < 10f, "the arm is that long: " + at[2]);
+			assertEquals(1f, ReactorTaps.hold(tap), "the whole arm is at it");
+			double[] palm = inside(tap, 8);
+			assertEquals(0, palm[0], 0.5, "in the middle of the chest");
+			assertEquals(3.5, palm[1], 0.5, "as high as the reactor");
+			assertEquals(-3, palm[2], 0.5, "against it");
+			assertTrue(inside(tap, 4)[2] < -1.5, "and the arm is not in the chest");
 		}
-		assertTrue(crossing(poses[5])[1] < crossing(poses[ReactorTaps.FIRST])[1] - 2.5f, "it leaves it in between");
+		double[] between = inside((ReactorTaps.FIRST + ReactorTaps.SECOND) / 2f, 8);
+		assertTrue(between[2] < -5.5, "it leaves it in between: " + between[2]);
 	}
 
 	@Test
@@ -55,7 +47,9 @@ class ReactorTapsTest {
 	}
 
 	@Test
-	void nothingJumpsInFirstPerson() {
+	void nothingJumps() {
+		assertEquals(0f, ReactorTaps.hold(0f));
+		assertEquals(0f, ReactorTaps.hold(ReactorTaps.OVER));
 		assertEquals(0f, ReactorTaps.lowered(0f));
 		assertEquals(0f, ReactorTaps.lowered(ReactorTaps.OVER));
 		assertEquals(0f, ReactorTaps.raised(0f));
@@ -63,6 +57,7 @@ class ReactorTapsTest {
 		assertTrue(ReactorTaps.raised(ReactorTaps.FIRST) > 0.95f && ReactorTaps.raised(ReactorTaps.SECOND) == 1f);
 		for (float age = 0f; age < ReactorTaps.OVER; age += 0.1f) {
 			assertTrue(Math.abs(ReactorTaps.raised(age + 0.1f) - ReactorTaps.raised(age)) < 0.12f);
+			assertTrue(Math.abs(ReactorTaps.hold(age + 0.1f) - ReactorTaps.hold(age)) < 0.12f);
 			assertTrue(Math.abs(ReactorTaps.touch(age + 0.1f) - ReactorTaps.touch(age)) < 0.12f);
 		}
 	}

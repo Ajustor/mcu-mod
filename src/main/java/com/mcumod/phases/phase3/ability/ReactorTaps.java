@@ -11,11 +11,15 @@ import net.minecraft.world.entity.player.Player;
 public final class ReactorTaps {
 
 	/** Ticks from the call to each tap. The nanites come out at the second one; the hand is out of the way a little later. */
-	public static final int FIRST = 3, SECOND = 8, OVER = 13;
+	public static final int FIRST = 4, SECOND = 9, OVER = 15;
 	/** Ticks the light of a tap takes to fade: the second one has the suit to light up. */
 	private static final float FADES = 4f, FADES_LAST = 7f;
-	/** Of the arm, radians: how high it points, and how far across the chest away from the reactor and on it. */
-	private static final float UP = -1.34f, AWAY = -0.3f, ON = -0.78f;
+	/**
+	 * The right arm with its palm on the reactor, and a hand away from it: how far its shoulder goes out and forwards, in pixels, how high
+	 * the arm points and how far across the chest, in radians. An arm that does not bend is longer than the way from the shoulder to
+	 * the reactor: without that step aside, the hand would stop in front of it, in the air.
+	 */
+	private static final float[] ON = {2.7f, 1.1f, -1.38f, -1.2f}, AWAY = {1.2f, 0.4f, -1.3f, -0.55f};
 
 	private ReactorTaps() {
 	}
@@ -40,15 +44,22 @@ public final class ReactorTaps {
 		return left * left * (3f - 2f * left);
 	}
 
-	/** How near the reactor the hand is: 1 as it touches it, twice. */
+	/** How near the reactor the hand is: 1 as it touches it, twice, for a tick each time. */
 	public static float touch(float age) {
-		return smooth(1f - Math.min(Math.abs(age - FIRST), Math.abs(age - SECOND)) / 2f);
+		return smooth(1.25f - Math.min(Math.abs(age - FIRST), Math.abs(age - SECOND)) / 2f);
 	}
 
-	/** Where the right arm is asked to be at that tick: x, y and z of its model. It glides there, and is late by as much. */
-	public static float[] arm(int age) {
-		boolean on = age >= 1 && age <= FIRST || age > SECOND - 3 && age <= SECOND;
-		return new float[]{UP, on ? ON : AWAY, 0f};
+	/** Where the right arm is then: out, forwards, up and across, see {@link #ON}. */
+	public static float[] arm(float age) {
+		float[] at = new float[ON.length];
+		float touch = touch(age);
+		for (int i = 0; i < at.length; i++) at[i] = AWAY[i] + (ON[i] - AWAY[i]) * touch;
+		return at;
+	}
+
+	/** How much of the arm these taps have, 0 to 1: it leaves what it was doing, and goes back to it. */
+	public static float hold(float age) {
+		return smooth(age / 2.5f) * (1f - smooth((age - SECOND - 1.5f) / (OVER - SECOND - 1.5f)));
 	}
 
 	/** How far what is held has left the screen for the hand that taps, 0 to 1. */

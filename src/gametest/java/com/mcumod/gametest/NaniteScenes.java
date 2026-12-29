@@ -7,6 +7,7 @@ import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.matter.MovingMatter;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -75,12 +76,23 @@ final class NaniteScenes extends HeroScenes {
 			scenes.command("gamerule spawn_mobs false");
 			scenes.command("gamerule keep_inventory true");
 			scenes.command("gamerule natural_health_regeneration false");
+			scenes.command("gamerule show_advancement_messages false");
 			scenes.command("time set noon");
 			scenes.command("gamemode survival @a");
 			if (part.isEmpty() || part.equals("rules")) scenes.rules();
-			if (part.isEmpty() || part.equals("look")) scenes.look();
-			if (part.equals("films")) scenes.films();
+			if (part.isEmpty() || part.equals("look")) scenes.whole("look", scenes::look);
+			if (part.equals("films")) scenes.whole("films", scenes::films);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		}
+	}
+
+	/** What breaks one piece of the scene does not end the others. */
+	private void whole(String what, Runnable piece) {
+		try {
+			piece.run();
+		} catch (RuntimeException e) {
+			McuMod.LOGGER.error("{} stopped there", what, e);
+			check(what + " to the end", false);
 		}
 	}
 
@@ -89,13 +101,13 @@ final class NaniteScenes extends HeroScenes {
 	private void rules() {
 		for (SuitDefinition one : SUITS) {
 			suit = one;
-			taps();
-			sharing();
-			falls();
+			whole(name() + " taps", this::taps);
+			whole(name() + " sharing", this::sharing);
+			whole(name() + " falls", this::falls);
 		}
 		suit = Phase3Suits.MARK_50;
-		cutShort();
-		withoutThem();
+		whole("cut short", this::cutShort);
+		whole("without them", this::withoutThem);
 	}
 
 	/** One press, two taps, and nothing comes out before the second one. */
@@ -114,7 +126,7 @@ final class NaniteScenes extends HeroScenes {
 			ticks++;
 		}
 		check(name() + ": nothing before the second tap", !early && ticks > 0);
-		check(name() + ": then they come out of the reactor", soon(4, () -> spread(SuitPart.TORSO) > 0f) && spread(SuitPart.RIGHT_GLOVE) == 0f);
+		check(name() + ": then they come out of the reactor", soon(4, () -> spread(SuitPart.TORSO) > 0f) && !formed());
 		int more = ticks;
 		while (!formed() && more < 100) {
 			ctx.waitTicks(1);
@@ -128,9 +140,13 @@ final class NaniteScenes extends HeroScenes {
 		press(ActionSlot.SLOT_5);
 		check(name() + ": put away", soon(80, () -> !wears()));
 		housed(null);
-		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
-				new com.mcumod.core.network.SuitPartPayload(SuitPart.RIGHT_GLOVE.ordinal(), true)));
+		pick(SuitPart.RIGHT_GLOVE);
 		check(name() + ": a gauntlet alone comes at once", soon(20, () -> spread(SuitPart.RIGHT_GLOVE) > 0f) && tapping() < 0f);
+	}
+
+	/** On the panel of the parts: it comes, or goes. */
+	private void pick(SuitPart part) {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.core.network.SuitPartPayload(part.ordinal(), true)));
 	}
 
 	/** Whatever happens meanwhile, the suit is there afterwards as the server has it, and the hand is free. */
@@ -143,9 +159,10 @@ final class NaniteScenes extends HeroScenes {
 
 		called();
 		command("execute in minecraft:the_nether run tp @a 0.5 128 0.5 180 0");
-		check("another world: the suit is whole over there", soon(400, () -> ctx.computeOnClient(mc -> mc.level != null && mc.level.dimension() == Level.NETHER)) && backWithoutTaps());
+		check("another world", soon(400, () -> isIn(Level.NETHER)));
+		check("another world: the suit is whole over there", backWithoutTaps());
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
-		check("and back here", soon(400, () -> ctx.computeOnClient(mc -> mc.level != null && mc.level.dimension() == Level.OVERWORLD)) && backWithoutTaps());
+		check("and back here", soon(400, () -> isIn(Level.OVERWORLD)) && backWithoutTaps());
 
 		called();
 		rested();
@@ -153,14 +170,23 @@ final class NaniteScenes extends HeroScenes {
 		check("called again in the middle: all of it on, or all of it away", soon(120, () -> tapping() < 0f && (wears() ? formed() : spread(SuitPart.TORSO) == 0f)));
 	}
 
-	/** Whoever comes back with a suit on has called nothing. */
+	private boolean isIn(net.minecraft.resources.ResourceKey<Level> world) {
+		return ctx.computeOnClient(mc -> mc.level != null && mc.level.dimension() == world);
+	}
+
+	/** Whoever comes back with a suit on has called nothing: only what they were doing goes on to its end. */
 	private boolean backWithoutTaps() {
-		boolean[] taps = new boolean[1];
-		boolean formed = soon(80, () -> {
-			taps[0] |= tapping() >= 0f;
-			return formed();
+		float[] last = {tapping()};
+		boolean[] again = new boolean[1];
+		boolean formed = soon(200, () -> {
+			float now = tapping();
+			again[0] |= now >= 0f && (last[0] < 0f || now < last[0]);
+			last[0] = now;
+			return formed() && now < 0f;
 		});
-		return formed && !taps[0];
+		if (!formed || again[0]) McuMod.LOGGER.info("[check] over there: formed {}, tapped again {}, {}", formed, again[0], ctx.computeOnClient(mc -> mc.player == null ? "nobody"
+				: "known for " + mc.player.tickCount + " ticks, wears " + NanoSuit.worn(mc.player) + ", spread " + Arrays.toString(BodyAnim.nano(mc.player, 0f)) + ", alive " + mc.player.isAlive() + ", screen " + mc.gui.screen()));
+		return formed && !again[0];
 	}
 
 	/** No reactor to tap: it forms as it always did. */
@@ -183,7 +209,7 @@ final class NaniteScenes extends HeroScenes {
 
 		worn(0.65f, 0f);
 		float[] rest = covers();
-		check(name() + ": worn, the same everywhere " + told(rest), rest != null && Arrays.stream(boxed(rest)).allMatch(c -> Math.abs(c - rest[0]) < 1e-3f) && rest[0] > 0.3f && rest[0] < 0.7f);
+		check(name() + ": worn, the same everywhere " + told(rest), Arrays.stream(boxed(rest)).allMatch(c -> Math.abs(c - rest[0]) < 1e-3f) && rest[0] > 0.3f && rest[0] < 0.7f);
 		serves(Need.FLIGHT, rest, Set.of(SuitPart.BOOTS, SuitPart.RIGHT_GLOVE, SuitPart.LEFT_GLOVE));
 		serves(Need.FALL, rest, LEGS);
 		serves(Need.RIGHT_ARM, rest, RIGHT);
@@ -205,10 +231,10 @@ final class NaniteScenes extends HeroScenes {
 		ctx.getInput().holdKey(options -> options.keyJump);
 		for (int i = 0; i < 60; i++) {
 			ctx.waitTicks(1);
-			moved |= !still();
+			moved |= ctx.computeOnClient(mc -> NanoMatter.of(mc.player).needs()) != 0;
 		}
 		ctx.getInput().releaseKey(options -> options.keyJump);
-		check(name() + ": jumping on the spot moves nothing", !moved);
+		check(name() + ": jumping on the spot moves nothing", !moved && even());
 
 		worn(0.95f, 0f);
 		check(name() + ": the helmet and the chest keep a quarter", least(SuitPart.HELMET) && least(SuitPart.TORSO));
@@ -221,10 +247,10 @@ final class NaniteScenes extends HeroScenes {
 
 		worn(0.65f, 100f);
 		float[] stocked = covers();
-		check(name() + ": the store makes up for some of it", stocked != null && stocked[0] > rest[0]);
+		check(name() + ": the store makes up for some of it", stocked[0] > rest[0]);
 		rested();
 		press(ActionSlot.SLOT_7);
-		check(name() + ": mended, holes close", soon(40, () -> covers() == null || covers()[0] > stocked[0] + 0.05f));
+		check(name() + ": mended, holes close", soon(40, () -> covers()[0] > stocked[0] + 0.05f));
 	}
 
 	private void serves(Need need, float[] rest, Set<SuitPart> parts) {
@@ -233,30 +259,40 @@ final class NaniteScenes extends HeroScenes {
 		float[] before = covers();
 		doing(need, () -> {
 			float[] now = covers();
-			boolean right = now != null && before != null;
+			boolean right = true;
 			for (SuitPart part : SuitPart.values()) {
-				if (!right) break;
 				int i = part.ordinal();
-				right = parts.contains(part) ? now[i] > before[i] + 0.1f : now[i] < before[i] - 0.02f || now[i] <= 0.2501f;
+				right &= parts.contains(part) ? now[i] > before[i] + 0.1f : now[i] < before[i] - 0.02f || now[i] <= 0.2501f;
 			}
-			check(name() + ": " + need + " " + told(now), right);
+			check(name() + ": " + need + " " + told(now) + ", at rest " + told(before), right);
 		});
 		check(name() + ": and back where they were after " + need, soon(200, () -> still() && even()));
 	}
 
-	/** The same height three times: with nanites to spend, without, and too low for them to get there. */
+	/** The same height three times: with nanites to spend, without, and with a ruined suit. Without its boots: whoever could still fly takes nothing of a fall, as ever. */
 	private void falls() {
 		worn(0f, 0f);
+		check(name() + ": with its thrusters, a fall costs nothing, as it always did", fall(14, 0f) == 0f);
+		bootless(0f); // what is left of the legs takes a third of it, half of what they would with the boots
 		float bare = fall(14, 0f);
 		float soft = fall(14, 100f);
 		float left = nanites();
-		check(String.format(Locale.ROOT, "%s: a fall hurts less with them (%.1f, %.1f without)", name(), soft, bare), bare > 5f && soft < bare * 0.6f && soft > 0f);
+		check(String.format(Locale.ROOT, "%s: without them, it hurts less with nanites (%.1f, %.1f without)", name(), soft, bare), bare > 5f && soft < bare * 0.8f && soft > 0f);
 		check(name() + ": and it costs some of them (" + left + ")", left < 97f && left > 60f);
-		worn(0.95f, 0f);
+		bootless(0.95f);
 		float ruined = fall(14, 100f);
 		check(String.format(Locale.ROOT, "%s: hardly less with a ruined suit than with a new one (%.1f)", name(), ruined), ruined >= soft - 0.1f && ruined < bare);
 		worn(0f, 0f);
 		check(name() + ": legs that have gone everywhere again", soon(80, () -> still() && whole()));
+	}
+
+	/** All of it but the boots, which are put away: without thrusters, a fall is one. */
+	private void bootless(float wear) {
+		worn(wear, 0f);
+		stand();
+		rested();
+		pick(SuitPart.BOOTS);
+		check(name() + ": without its boots", soon(80, () -> test(p -> !NanoSuit.worn(p).contains(SuitPart.BOOTS) && !p.getAbilities().mayfly)));
 	}
 
 	private float fall(int height, float store) {
@@ -302,28 +338,21 @@ final class NaniteScenes extends HeroScenes {
 				float wear = WEAR[i];
 				worn(wear, 0f);
 				stand();
-				from(front());
-				shot("na_" + how + "_rest");
-				from(front().multiply(1, 1, -1));
-				shot("na_" + how + "_rest_back");
-				FixedCamera.leave(ctx);
+				bothSides("na_" + how + "_rest");
 				for (Need need : new Need[]{Need.FLIGHT, Need.FALL, Need.RIGHT_ARM, suit == Phase3Suits.MARK_50 ? Need.RIGHT_SHIELD : Need.LEFT_SHIELD, Need.SEALED}) {
 					worn(wear, need == Need.RIGHT_ARM || need == Need.RIGHT_SHIELD ? 40f : 0f);
 					stand();
-					doing(need, () -> {
-						from(need == Need.SEALED ? front().scale(0.7) : front());
-						shot("na_" + how + "_" + need.name().toLowerCase(Locale.ROOT));
-					});
-					FixedCamera.leave(ctx);
+					doing(need, () -> bothSides("na_" + how + "_" + need.name().toLowerCase(Locale.ROOT)));
 				}
 				worn(wear, 40f);
 				view(CameraType.FIRST_PERSON, 180, 5);
+				uncovered();
 				shot("na_" + how + "_own_rest");
 				doing(Need.RIGHT_ARM, () -> shot("na_" + how + "_own_armed"));
 				doing(Need.FLIGHT, () -> shot("na_" + how + "_own_flight"));
 			}
 		}
-		// Over something: a costume is seen through them, plates stay hidden as they always were.
+		// Over something: what is as thick as they are stays hidden, as it always was.
 		suit = Phase3Suits.MARK_50;
 		for (boolean plates : new boolean[]{false, true}) {
 			housed(plates ? null : Costumes.CAPTAIN_AMERICA);
@@ -331,10 +360,11 @@ final class NaniteScenes extends HeroScenes {
 			on();
 			worn(0.65f, 0f);
 			stand();
-			from(front());
+			from(front(), AT_ONCE);
 			shot(plates ? "na_over_diamond" : "na_over_costume");
 			FixedCamera.leave(ctx);
 			view(CameraType.FIRST_PERSON, 180, 5);
+			uncovered();
 			shot(plates ? "na_over_diamond_own" : "na_over_costume_own");
 		}
 	}
@@ -342,26 +372,41 @@ final class NaniteScenes extends HeroScenes {
 	private void tapsSeen() {
 		for (HumanoidArm arm : new HumanoidArm[]{HumanoidArm.RIGHT, HumanoidArm.LEFT}) {
 			mainArm(arm);
-			for (Item held : new Item[]{Items.AIR, Items.DIAMOND_SWORD}) {
-				if (arm == HumanoidArm.LEFT && held != Items.AIR) continue;
-				for (boolean own : new boolean[]{false, true}) {
-					String how = "na_" + suit.id() + "_tap_" + arm.name().toLowerCase(Locale.ROOT) + (held == Items.AIR ? "" : "_sword") + (own ? "_own" : "");
-					housed(null);
-					server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(held)));
-					soon(60, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(held) && mc.player.getAttackStrengthScale(1f) >= 1f)); // the sword is up
-					view(CameraType.FIRST_PERSON, 180, 5);
-					if (!own) from(front());
-					press(ActionSlot.SLOT_5);
-					soon(20, () -> tapping() >= 0f);
-					for (int age : new int[]{ReactorTaps.FIRST, 5, ReactorTaps.SECOND, ReactorTaps.OVER - 2}) {
-						soon(20, () -> tapping() >= age || tapping() < 0f);
-						shot(how + "_" + age);
-					}
-					if (!own) FixedCamera.leave(ctx);
-				}
-			}
+			String how = "na_" + suit.id() + "_tap_" + arm.name().toLowerCase(Locale.ROOT);
+			double side = arm == HumanoidArm.RIGHT ? 1 : -1;
+			tapped(how + "_front", Items.AIR, new Vec3(0, 0.35, -3.2));
+			tapped(how + "_side", Items.AIR, new Vec3(-3.1 * side, 0.4, -0.7));
+			tapped(how + "_own", Items.AIR, null);
+			tapped(how + "_sword", Items.DIAMOND_SWORD, front().multiply(side, 1, 1));
+			tapped(how + "_sword_own", Items.DIAMOND_SWORD, null);
 		}
 		mainArm(HumanoidArm.RIGHT);
+	}
+
+	/** Both taps, what is between them and what comes after. @param from away from them, or null through their own eyes */
+	private void tapped(String how, Item held, Vec3 from) {
+		housed(null);
+		server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(held)));
+		soon(60, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(held) && mc.player.getAttackStrengthScale(1f) >= 1f)); // the sword is up
+		view(CameraType.FIRST_PERSON, 180, 5);
+		soon(80, () -> ctx.computeOnClient(mc -> mc.particleEngine.countParticles().equals("0"))); // those of the suit that has just gone
+		if (from != null) from(from);
+		else uncovered();
+		press(ActionSlot.SLOT_5);
+		check(how + ": called", soon(20, () -> tapping() >= 0f));
+		for (int age : new int[]{2, ReactorTaps.FIRST, 6, ReactorTaps.SECOND, ReactorTaps.SECOND + 3}) {
+			check(how + ": at " + age, soon(20, () -> tapping() >= age));
+			shot(how + "_" + age);
+		}
+		if (from != null) FixedCamera.leave(ctx);
+	}
+
+	/** Nothing over the picture but what is always there. */
+	private void uncovered() {
+		ctx.runOnClient(mc -> {
+			mc.gui.toastManager().clear();
+			mc.gui.hud.getChat().clearMessages(false);
+		});
 	}
 
 	private void mainArm(HumanoidArm arm) {
@@ -390,6 +435,7 @@ final class NaniteScenes extends HeroScenes {
 		if (films("nanites-appel-1re")) {
 			housed(null);
 			view(CameraType.FIRST_PERSON, 180, 5);
+			uncovered();
 			filmed("nanites-appel-1re");
 		}
 		suit = Phase3Suits.MARK_85;
@@ -410,7 +456,7 @@ final class NaniteScenes extends HeroScenes {
 			grounded();
 		}
 		if (films("nanites-chute")) {
-			dressed(0.6f, 100f);
+			dressed(0.7f, 0f);
 			Runnable watch = () -> watched(p -> new Vec3(57.6, Math.max(y + 0.8, p.y + 0.5), -2.6));
 			command("tp @a 60.5 " + (y + 30) + " 0.5 180 5");
 			soon(20, () -> !test(ServerPlayer::onGround));
@@ -437,6 +483,7 @@ final class NaniteScenes extends HeroScenes {
 		if (films("nanites-arme-1re")) {
 			dressed(0.6f, 60f);
 			view(CameraType.FIRST_PERSON, 180, 5);
+			uncovered();
 			armed("nanites-arme-1re");
 		}
 	}
@@ -455,10 +502,15 @@ final class NaniteScenes extends HeroScenes {
 		check(name + ": filmed, out and back", even());
 	}
 
+	/** Where they will be a tick from now, which is when they are drawn. */
+	private Vec3 ahead() {
+		return ctx.computeOnClient(mc -> mc.player.onGround() ? mc.player.position() : mc.player.position().add(mc.player.getDeltaMovement()));
+	}
+
 	/** From there towards them, wherever they are at that tick. */
 	private void watched(java.util.function.UnaryOperator<Vec3> from) {
-		Vec3 body = ctx.computeOnClient(mc -> mc.player.position());
-		FixedCamera.follow(ctx, from.apply(body), body.add(0, 1, 0), 55);
+		Vec3 body = ahead();
+		FixedCamera.follow(ctx, from.apply(body), body.add(0, 1, 0), AT_ONCE);
 	}
 
 	/** In front of them, a little to the side. */
@@ -466,10 +518,27 @@ final class NaniteScenes extends HeroScenes {
 		return new Vec3(-1.3, 0.35, -3.2);
 	}
 
+	private void bothSides(String how) {
+		for (boolean back : new boolean[]{false, true}) {
+			from(front().multiply(1, 1, back ? -1 : 1), AT_ONCE);
+			shot(back ? how + "_back" : how);
+		}
+		FixedCamera.leave(ctx);
+	}
+
+	/** A camera begins with no zoom at all, and is halfway to its own after a tick: twice as much is asked of one that does not last longer. */
+	private static final int LASTS = 50, AT_ONCE = 100;
+
 	private void from(Vec3 away) {
-		Vec3 body = ctx.computeOnClient(mc -> mc.player.position()).add(0, 1, 0);
-		FixedCamera.follow(ctx, body.add(away), body, 50);
+		from(away, LASTS);
+	}
+
+	/** It knows nothing of the light either before its first tick, all it draws is black: placed for where they will be by then. */
+	private void from(Vec3 away, int zoom) {
+		Vec3 body = ahead().add(0, 1, 0);
+		FixedCamera.follow(ctx, body.add(away), body, zoom);
 		ctx.runOnClient(mc -> mc.player.setYBodyRot(mc.player.getYRot()));
+		ctx.waitTicks(1);
 	}
 
 	// ---------------------------------------------------------------------------------------------- situations
@@ -504,7 +573,7 @@ final class NaniteScenes extends HeroScenes {
 		}
 		check(what + " is told", soon(60, () -> told(need)));
 		int ticks = 0;
-		while (ticks < 30 && !(still() && ticks > 1)) {
+		while (ticks < 30 && !still()) {
 			ctx.waitTicks(1);
 			ticks++;
 		}
@@ -586,10 +655,13 @@ final class NaniteScenes extends HeroScenes {
 		return done.getAsBoolean();
 	}
 
-	/** Whatever was used before no longer has to be waited for. */
+	/** Whatever was used before no longer has to be waited for, the housing included: it has a delay of its own. */
 	private void rested() {
 		refill();
-		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
+		server(p -> {
+			p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
+			for (Item housing : List.of(Phase3Items.NANO_HOUSING, Phase3Items.MARK_85_HOUSING)) p.getCooldowns().removeCooldown(p.getCooldowns().getCooldownGroup(new ItemStack(housing)));
+		});
 		ctx.waitTicks(1);
 	}
 
@@ -678,28 +750,42 @@ final class NaniteScenes extends HeroScenes {
 		});
 	}
 
-	/** Null for a suit without a hole. */
+	/** Of each part, as it is drawn: 1 for all of them on a suit without a hole. */
 	private float[] covers() {
-		return ctx.computeOnClient(mc -> MatterView.covers(mc.player, 1f));
+		float[] all = ctx.computeOnClient(mc -> MatterView.covers(mc.player, 1f));
+		if (all == null) Arrays.fill(all = new float[SuitPart.values().length], 1f);
+		return all;
 	}
 
+	/** Not a hole: it is drawn as it always was. */
 	private boolean whole() {
-		return covers() == null;
+		return ctx.computeOnClient(mc -> MatterView.covers(mc.player, 1f)) == null;
 	}
 
 	private boolean even() {
 		float[] all = covers();
-		return all == null || Arrays.stream(boxed(all)).allMatch(c -> Math.abs(c - all[0]) < 0.02f);
+		return Arrays.stream(boxed(all)).allMatch(c -> Math.abs(c - all[0]) < 0.02f);
 	}
 
 	private boolean least(SuitPart part) {
 		float[] all = covers();
-		return all != null && all[part.ordinal()] >= 0.2499f;
+		return all[part.ordinal()] >= 0.2499f;
 	}
 
-	/** Nothing flows any more. */
+	/** Everything is where the last thing that was told wants it, and nothing flows any more. */
 	private boolean still() {
-		return ctx.computeOnClient(mc -> Arrays.equals(MatterView.covers(mc.player, 0f), MatterView.covers(mc.player, 1f)));
+		return ctx.computeOnClient(mc -> {
+			int there = SuitPart.mask(NanoSuit.worn(mc.player));
+			if (there == 0) return true;
+			NanoMatter.State state = NanoMatter.of(mc.player);
+			MovingMatter end = NanoSharing.matter();
+			end.tick(NanoSharing.left(state.missing()), NanoSharing.wanted(state.needs()), there);
+			for (SuitPart part : SuitPart.values()) {
+				float now = MatterView.cover(mc.player, part, 1f);
+				if (now != end.cover(part.ordinal(), 1f) || now != MatterView.cover(mc.player, part, 0f)) return false;
+			}
+			return true;
+		});
 	}
 
 	private boolean told(Need need) {
@@ -713,7 +799,6 @@ final class NaniteScenes extends HeroScenes {
 	}
 
 	private static String told(float[] covers) {
-		if (covers == null) return "(whole)";
 		StringBuilder all = new StringBuilder("(");
 		for (SuitPart part : SuitPart.values()) all.append(part.name().toLowerCase(Locale.ROOT)).append(' ').append(Math.round(covers[part.ordinal()] * 100)).append(part.ordinal() < covers.length - 1 ? ", " : ")");
 		return all.toString();

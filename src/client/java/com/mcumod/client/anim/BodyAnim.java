@@ -194,6 +194,8 @@ public final class BodyAnim {
 	public static float nano(Player player, SuitPart part, float partial) {
 		BodyAnim anim = of(player);
 		int i = part.ordinal();
+		// Has just come, and is only noticed at the end of this tick: no flash of a finished part before then.
+		if (anim.nanoParts != null && !anim.nanoParts.contains(part) && NanoSuit.worn(player).contains(part)) return 0f;
 		boolean alone = (anim.nanoAlone & 1 << i) != 0;
 		long time = player.level().getGameTime();
 		float on = Mth.clamp((time - anim.nanoOn[i] + partial) / (alone ? NanoSuit.PART : NanoSuit.FORM), 0f, 1f);
@@ -396,7 +398,6 @@ public final class BodyAnim {
 		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) || puller == HumanoidArm.LEFT ? target.mirrored() : target;
 
 		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
-		if (holding == null && time < formed) target = ReactorTapView.arm(player, (int) (time - tapped));
 
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
@@ -777,6 +778,7 @@ public final class BodyAnim {
 		model.head.yRot *= upright;
 		blend(model.rightArm, p, RX, p[RIGHT], aimX, aimY);
 		blend(model.leftArm, p, LX, p[LEFT], aimX, aimY);
+		ReactorTapView.pose(model, state);
 		float air = p[AIR];
 		model.rightLeg.xRot = Mth.lerp(air, model.rightLeg.xRot, 0.1f);
 		model.leftLeg.xRot = Mth.lerp(air, model.leftLeg.xRot, 0.02f);

@@ -239,11 +239,6 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		if (part >= 1f) collector.order(2).submitModelPart(sleeve, pose, worn.lights(cover), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
 	}
 
-	/** Cloth, thinner than the nanites over it: seen through their holes, where the plates of an armour would stick out of them. */
-	private boolean isThin() {
-		return !plated && !wide && nano == null;
-	}
-
 	private static void flowHand(Nano look, HumanoidModel<HumanoidRenderState> model, float part, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
 		ModelPart sleeve = right ? model.rightArm : model.leftArm;
 		sleeve.loadPose(arm.storePose());
@@ -303,7 +298,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				float left = suit.worn == null ? 1f : MatterView.cover(me, part, partial);
 				if (covered > 0f && left < 1f) suit.flowWornHand(suit.parts.get(part), covered, left, me.tickCount + partial, pose, collector, light, arm, right);
 				else if (covered > 0f) flowHand(suit.nano, suit.parts.get(part), covered, pose, collector, light, arm, right);
-				if (other != null && (covered < 1f || left < 1f && other.isThin()) && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
+				if (other != null && covered < 1f && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
 			}
 			BodyAnim.Tool tool = right ? BodyAnim.tool(me, partial) : null;
 			if (right) SuitLimbsLayer.renderHand(SuitLimbs.extract(me, partial), pose, collector, light, arm);
@@ -663,9 +658,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		ItemStack below = NanoSuit.below(stack);
 		SuitArmorRenderer other = of(below);
-		if (other != null && other.isThin()) covered.replaceAll((part, reach) -> Math.min(reach, left(state, part)));
-		if (below.isEmpty() || covered.values().stream().allMatch(reach -> reach >= 1f)) return;
-		even = covered.values().stream().distinct().count() == 1;
+		// Not seen through the holes: a costume is as thick as the nanites, and would stick out of them all over.
+		if (below.isEmpty() || even && covered.values().iterator().next() >= 1f) return;
 		if (other == null) {
 			plain(below, covered, pose, collector, state, slot, light);
 		} else if (even && !SuitParts.isShare(below) || other.parts.isEmpty()) {

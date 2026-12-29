@@ -3,16 +3,21 @@ package com.mcumod.client.anim;
 import com.mcumod.McuMod;
 import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.light.DynamicLights;
+import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.RuneDisc;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase3.ability.ReactorTaps;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -27,10 +32,10 @@ public final class ReactorTapView {
 	public static final int LIGHT = 0xBFF6FF;
 	/** The fist in the frame of the model of the arm, and the way from there to the shoulder. */
 	private static final Vector3f FIST = new Vector3f(-0.4308f, 0.6784f, 0f), TO_SHOULDER = new Vector3f(0.1f, -0.995f, 0f);
-	/** Before one's own eyes, for the right hand: off the reactor, on it, and where the arm comes from. */
-	private static final Vector3f OWN_AWAY = new Vector3f(0.13f, -0.27f, -0.78f), OWN_ON = new Vector3f(0.03f, -0.4f, -0.6f), OWN_TO_SHOULDER = new Vector3f(0.8f, -0.42f, 0.42f);
-	/** The reactor itself is below the screen: only its light comes up. */
-	private static final Vec3 OWN_LIGHT = new Vec3(0, -0.52, -0.62);
+	/** Before one's own eyes, for the right hand: off the reactor, on it, and where the arm comes from. Above the hotbar, which would hide all of it. */
+	private static final Vector3f OWN_AWAY = new Vector3f(0.3f, -0.25f, -0.86f), OWN_ON = new Vector3f(0.02f, -0.24f, -0.6f), OWN_TO_SHOULDER = new Vector3f(0.8f, -0.42f, 0.42f);
+	/** The reactor itself is below the screen: only its light comes up, from behind the fist. */
+	private static final Vec3 OWN_LIGHT = new Vec3(0, -0.4, -0.68);
 
 	private ReactorTapView() {
 	}
@@ -53,11 +58,19 @@ public final class ReactorTapView {
 		CastFxHandler.sound(level, player, SoundEvents.BEACON_ACTIVATE, 0.8f, 1.9f);
 	}
 
-	/** Whatever the hand holds comes along to the chest. */
-	static Gesture.Target arm(Player player, int age) {
-		float[] to = ReactorTaps.arm(age);
-		Gesture.Target target = new Gesture.Target().right(to[0], to[1], to[2]);
-		return player.getMainArm() == HumanoidArm.LEFT ? target.mirrored() : target;
+	/** The last word on the arm that taps, at the very instant that is drawn: a glide would be late for so short a gesture. Whatever the hand holds comes along. */
+	static void pose(HumanoidModel<?> model, AvatarRenderState state) {
+		float age = state.getDataOrDefault(McuRenderData.REACTOR_TAPS, -1f);
+		if (ReactorTaps.isOver(age)) return;
+		boolean right = state.mainArm == HumanoidArm.RIGHT;
+		ModelPart arm = right ? model.rightArm : model.leftArm;
+		float[] at = ReactorTaps.arm(age);
+		float hold = ReactorTaps.hold(age), side = right ? 1f : -1f;
+		arm.x -= at[0] * side * hold;
+		arm.z -= at[1] * hold;
+		arm.xRot = Mth.lerp(hold, arm.xRot, at[2]);
+		arm.yRot = Mth.lerp(hold, arm.yRot, at[3] * side);
+		arm.zRot = Mth.lerp(hold, arm.zRot, 0f);
 	}
 
 	/** The light of the reactor, that much stronger: whiter, and all of it. */
@@ -87,7 +100,7 @@ public final class ReactorTapView {
 			hand.submit(pose);
 			pose.popPose();
 		}
-		if (lit > 0f) RuneDisc.submit(collector.order(1), pose, HALO, OWN_LIGHT, new Vec3(0, 0, 1), 0.2 + 0.25 * lit, 0, RuneDisc.argb(LIGHT, lit));
+		if (lit > 0f) RuneDisc.submit(collector.order(1), pose, HALO, OWN_LIGHT, new Vec3(0, 0, 1), 0.3 + 0.3 * lit, 0, RuneDisc.argb(LIGHT, lit));
 	}
 
 	/** What reaches that hand from the reactor under it. */

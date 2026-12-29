@@ -11,7 +11,8 @@ public final class MatterMask {
 	/** How many steps there are between nothing and everything. */
 	public static final int LEVELS = 32;
 	/** Opacity of what no wave reaches, and that of a wave that has gone everywhere. */
-	private static final int NEVER = 255, EVERYWHERE = 254;
+	static final int NEVER = 255;
+	private static final int EVERYWHERE = 254;
 	/** The second mask goes from the first pixel covered to the last one. */
 	static final int FIRST = 2, LAST = 250;
 
