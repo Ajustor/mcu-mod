@@ -145,7 +145,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Jamais essayé
-Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
 
 ### Pièges connus
 - Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».

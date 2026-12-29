@@ -6,24 +6,31 @@ import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.assistant.voice.ListeningModel;
 import com.mcumod.client.assistant.voice.OsVoice;
 import com.mcumod.client.assistant.voice.Speaker;
+import com.mcumod.client.compat.voicechat.HelmetVoicesClient;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** The settings each player has for themselves: the language of the mod, and the assistant, its name, its voice and its ears. */
 public class AssistantScreen extends Screen {
 
-	private static final int WIDTH = 304, HEIGHT = 232, ROW = 19, TALL = 16, FIELDS = 100, SMALL = 62;
+	/** One more row along with Simple Voice Chat: the others move closer, the sheet already fills the smallest window. */
+	private static final int CHAT = HelmetVoicesClient.PRESENT ? 1 : 0;
+	private static final int WIDTH = 304, HEIGHT = 232, ROW = 19 - 2 * CHAT, TALL = 16, FIELDS = 100, SMALL = 62;
+	private static final int LISTENING = 6 + CHAT, MICROPHONE = 7 + CHAT, LEVEL = 8 + CHAT;
 
 	private final Screen parent;
 	private final ClientSettings settings = ClientSettings.get();
@@ -113,9 +120,9 @@ public class AssistantScreen extends Screen {
 			Speaker.silence();
 			Speaker.say(Component.translatable("assistant.mcu." + settings.assistant.id() + ".hello").getString());
 		}));
-		addRenderableWidget(new Volume(x, row(5), wide, accent));
+		addRenderableWidget(new Percent(x, row(5), wide, accent, settings.volume, null, value -> settings.volume = value));
 
-		listening = addRenderableWidget(new Sheet.Press(x, row(6), wide, TALL, Component.empty(), 0, b -> {
+		listening = addRenderableWidget(new Sheet.Press(x, row(LISTENING), wide, TALL, Component.empty(), 0, b -> {
 			if (model().installed() == null) {
 				model().fetch();
 				settings.listening = true; // that is what it was fetched for
@@ -125,7 +132,7 @@ public class AssistantScreen extends Screen {
 			settings.save();
 		}));
 		microphones = Listener.microphones();
-		addRenderableWidget(new Sheet.Press(x, row(7), most, TALL, microphones.isEmpty() ? Component.translatable("settings.mcu.microphone_none")
+		addRenderableWidget(new Sheet.Press(x, row(MICROPHONE), most, TALL, microphones.isEmpty() ? Component.translatable("settings.mcu.microphone_none")
 				: settings.microphone.isEmpty() ? Component.translatable("settings.mcu.microphone_default") : Component.literal(settings.microphone), 0, b -> {
 			if (microphones.isEmpty()) return;
 			List<String> all = new ArrayList<>(List.of(""));
@@ -134,8 +141,12 @@ public class AssistantScreen extends Screen {
 			settings.save();
 			rebuildWidgets();
 		}));
-		test = addRenderableWidget(new Sheet.Press(side, row(7), SMALL, TALL, Component.empty(), 0, b -> Listener.test(!Listener.testing())));
+		test = addRenderableWidget(new Sheet.Press(side, row(MICROPHONE), SMALL, TALL, Component.empty(), 0, b -> Listener.test(!Listener.testing())));
 		test.active = !microphones.isEmpty();
+		if (CHAT > 0) {
+			Percent suits = addRenderableWidget(new Percent(x, row(6), wide, accent, settings.suitVoices, Component.translatable("settings.mcu.suit_voices_off"), value -> settings.suitVoices = value));
+			suits.setTooltip(Tooltip.create(Component.translatable("settings.mcu.suit_voices_hint")));
+		}
 		refresh();
 	}
 
@@ -202,15 +213,16 @@ public class AssistantScreen extends Screen {
 		int accent = settings.assistant.color, x = left() + 10;
 		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
 		Sheet.title(g, font, title, x, top() + 7, WIDTH - 40, accent);
-		String[] rows = {"language", "assistant", "name", null, "voice", "volume", "listening", "microphone"};
-		for (int i = 0; i < rows.length; i++) if (rows[i] != null) g.text(font, Component.translatable("settings.mcu." + rows[i]), x, row(i) + 4, Sheet.INK, false);
+		List<String> rows = new ArrayList<>(Arrays.asList("language", "assistant", "name", null, "voice", "volume", "listening", "microphone"));
+		if (CHAT > 0) rows.add(6, "suit_voices");
+		for (int i = 0; i < rows.size(); i++) if (rows.get(i) != null) g.text(font, Component.translatable("settings.mcu." + rows.get(i)), x, row(i) + 4, Sheet.INK, false);
 		int box = WIDTH - FIELDS - 10 - SMALL - 4;
 		g.fill(fields(), row(2), fields() + box, row(2) + TALL, Sheet.WELL);
 		g.outline(fields(), row(2), box, TALL, name.isFocused() ? Sheet.WHITE : Sheet.EDGE);
 		int room = use.visible ? use.getX() - x - 6 : WIDTH - 20;
 		Sheet.paragraph(g, font, verdict, x, row(3), room, 18, known ? Sheet.SOFT : Sheet.REFUSED);
 
-		int y = row(8) + 2;
+		int y = row(LEVEL) + 2;
 		g.fill(fields(), y, left() + WIDTH - 10, y + 4, Sheet.WELL);
 		if (Listener.open()) g.fill(fields(), y, fields() + Math.round((WIDTH - FIELDS - 10) * Listener.level()), y + 4, accent);
 		Component below = Listener.failed() ? Component.translatable("settings.mcu.microphone_error") : Listener.loading() ? Component.translatable("settings.mcu.listening_loading")
@@ -236,25 +248,33 @@ public class AssistantScreen extends Screen {
 		return false;
 	}
 
-	/** From nothing to the volume of the game. */
-	private final class Volume extends AbstractSliderButton {
+	/** From nothing, which may have a name of its own, to all of it. */
+	private static final class Percent extends AbstractSliderButton {
 
 		private final int color;
+		private final Component nothing;
+		private final IntConsumer set;
 
-		Volume(int x, int y, int w, int color) {
-			super(x, y, w, TALL, Component.empty(), settings.volume / 100.0);
+		Percent(int x, int y, int w, int color, int now, Component nothing, IntConsumer set) {
+			super(x, y, w, TALL, Component.empty(), now / 100.0);
 			this.color = color;
+			this.nothing = nothing;
+			this.set = set;
 			updateMessage();
 		}
 
 		@Override
 		protected void updateMessage() {
-			setMessage(Component.literal(settings.volume + " %"));
+			setMessage(percent() == 0 && nothing != null ? nothing : Component.literal(percent() + " %"));
 		}
 
 		@Override
 		protected void applyValue() {
-			settings.volume = (int) Math.round(value * 100);
+			set.accept(percent());
+		}
+
+		private int percent() {
+			return (int) Math.round(value * 100);
 		}
 
 		@Override

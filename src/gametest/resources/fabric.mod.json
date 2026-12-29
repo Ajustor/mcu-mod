@@ -5,6 +5,7 @@
 	"name": "MCU client scenes (dev only)",
 	"environment": "*",
 	"entrypoints": {
+		"preLaunch": ["com.mcumod.gametest.QuietVoiceChat"],
 		"server": ["com.mcumod.gametest.DuoServer"],
 		"client": ["com.mcumod.gametest.Silence"],
 		"fabric-client-gametest": ["com.mcumod.gametest.McuShowcaseClientGameTest"]
