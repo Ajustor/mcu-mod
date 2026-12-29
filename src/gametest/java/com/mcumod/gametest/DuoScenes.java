@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -13,6 +14,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
+import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -28,15 +30,21 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -44,6 +52,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -648,7 +657,41 @@ final class DuoScenes {
 			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
 			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
 					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
+			if (kit.equals("thor")) spunInFlight(arm);
 		}
+	}
+
+	/** Turned while it pulls him: on both screens it only turns, then pulls again. */
+	private void spunInFlight(HumanoidArm arm) {
+		String hand = arm.getSerializedName();
+		meet("spin_" + hand);
+		if (host) {
+			place(TONY, "minecraft:overworld", "75.5 -59 -4.5 90 0");
+			pause(8);
+		}
+		meet("spin_go_" + hand);
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			ctx.getInput().holdKey(options -> options.keyUse);
+		}
+		boolean turns = until(60, () -> pull(arm)[0] > 0.9f && pullLeft(arm) == 0f);
+		if (!host) for (int i = 0; i < 3; i++) shot("m_spin_" + hand + "_" + i);
+		check("the " + hand + " arm turns the hammer while he flies on", turns);
+		meet("spin_end_" + hand);
+		if (host) ctx.getInput().releaseKey(options -> options.keyUse);
+		boolean pulls = until(80, () -> pullLeft(arm) > 0.9f);
+		if (!host) shot("m_spin_" + hand + "_after");
+		check("then the " + hand + " arm is pulled again", pulls);
+		meet("spin_over_" + hand);
+		if (host) ctx.getInput().releaseKey(options -> options.keyUp);
+	}
+
+	/** The same as {@link #pull}, as the hammer is seen. */
+	private float pullLeft(HumanoidArm arm) {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			return com.mcumod.client.anim.HammerSpinView.pullLeft(com.mcumod.client.anim.HammerSpinView.frame(tony, 1f), arm, com.mcumod.client.anim.BodyAnim.pull(tony, arm, 1f));
+		});
 	}
 
 	/** How much the weapon in that arm pulls Tony, and where the arm points in degrees from straight up, on this screen. */
@@ -1830,6 +1873,7 @@ final class DuoScenes {
 		} else {
 			hurt("the hammer hurts another player", true);
 		}
+		thrownWeapons();
 
 		round("hammer_air", "thor", "none");
 		if (host) {
@@ -3311,6 +3355,154 @@ final class DuoScenes {
 	private static Player other(Minecraft mc) {
 		for (Player player : mc.level.players()) if (player != mc.player) return player;
 		return null;
+	}
+
+	/** What each thrown weapon takes from another player, and what spinning Mjolnir first adds to it. */
+	private void thrownWeapons() {
+		round("plain_hammer", "thor", "none");
+		toughen("plain_hammer");
+		if (host) throwHeld();
+		float plain = host ? 0 : lost("Mjolnir");
+
+		round("half_spun_hammer", "thor", "none");
+		toughen("half_spun_hammer");
+		if (host) {
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			pause(20);
+			click(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(2);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		} else {
+			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
+			until(120, () -> {
+				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
+					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
+				}));
+				return health() < pendingHealth;
+			});
+			float half = lost("Mjolnir, spun for a second");
+			check("about half of its strength (" + spun[0] + ")", Math.abs(spun[0] - 0.5f) < 0.15f);
+			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
+		}
+
+		round("spun_hammer", "thor", "none");
+		toughen("spun_hammer");
+		if (host) {
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			await("steve_saw_spin");
+			shot("a_spin");
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(2);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			check("spun, Mjolnir comes back", until(120, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+		} else {
+			check("Steve sees it turn, up to full speed", until(120, () -> ctx.computeOnClient(mc -> other(mc) != null
+					&& HammerSpinView.frame(other(mc), 0f) instanceof HammerSpinView.Frame spin && spin.speed() == 1f && spin.raised() == 1f)));
+			shot("a_spin");
+			signal("steve_saw_spin", "");
+			float spun = lost("Mjolnir, spun");
+			check("that is 1.3 times more against a player (" + spun / plain + ")", Math.abs(spun / plain - 1.3f) < 0.05f);
+			check("and he sees no hammer turn any more", until(40, () -> ctx.computeOnClient(mc -> HammerSpinView.frame(other(mc), 0f) == null)));
+		}
+
+		laggyHammer();
+		for (String hero : new String[]{"soldier", "stormbreaker"}) {
+			round("thrown_" + hero, hero, "none");
+			toughen("thrown_" + hero);
+			if (host) throwHeld();
+			else lost(hero.equals("soldier") ? "the shield" : "Stormbreaker");
+		}
+	}
+
+	/** Steve, whose clicks take their time to reach the server, at arm's length from Tony: one hammer, thrown once, and never his fist. */
+	private void laggyHammer() {
+		round("laggy_hammer", "none", "thor");
+		if (host) {
+			server("effect give Tony minecraft:resistance 90 4");
+			server("attribute Tony minecraft:knockback_resistance base set 1"); // within reach of a fist after the blow too
+			for (int i = 0; i <= 4; i++) {
+				place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+				place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 5");
+				signal("tony_laggy_" + i, "");
+				await("steve_laggy_" + i);
+			}
+			server("attribute Tony minecraft:knockback_resistance base reset");
+			server("effect clear Tony minecraft:resistance");
+			return;
+		}
+		Set<Integer> flown = ConcurrentHashMap.newKeySet();
+		AtomicInteger fists = new AtomicInteger();
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> { // so close, it may be back before the end of a tick
+			if (entity instanceof ThrownMjolnir) flown.add(entity.getId());
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) fists.incrementAndGet();
+			return InteractionResult.PASS;
+		});
+		int n = 0;
+		for (String what : new String[]{"thrown as the other button goes up", "clicked four times in two ticks", "clicked while it slows down", "clicked right after a very short press"}) {
+			inReach(n);
+			flown.clear();
+			fists.set(0);
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			pause(what.contains("short") ? 1 : 45);
+			if (what.contains("four")) {
+				for (int i = 0; i < 4; i++) {
+					click(InputConstants.MOUSE_BUTTON_LEFT);
+					if (i % 2 == 1) pause(1);
+				}
+			}
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			if (what.contains("slows")) pause(5);
+			if (!what.contains("four")) click(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(20);
+			boolean back = until(160, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
+			pause(40);
+			check("late, " + what + ": " + flown.size() + " throw(s), " + fists.get() + " blow(s), one hammer", back && flown.size() == 1 && fists.get() == 0
+					&& ctx.computeOnClient(mc -> mc.player.getInventory().countItem(Phase1Items.MJOLNIR) == 1));
+			signal("steve_laggy_" + n++, "");
+		}
+		inReach(n);
+		click(InputConstants.MOUSE_BUTTON_LEFT);
+		pause(5);
+		check("and a click alone is a blow (" + fists.get() + ")", fists.get() == 1);
+		signal("steve_laggy_" + n, "");
+	}
+
+	private void inReach(int n) {
+		await("tony_laggy_" + n);
+		check("Steve has Tony within reach", until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == other(mc))));
+		pause(10);
+	}
+
+	private void click(int button) {
+		ctx.getInput().holdMouse(button);
+		ctx.getInput().releaseMouse(button);
+	}
+
+	/** Steve with health to spare: what takes it can be measured. */
+	private void toughen(String name) {
+		if (host) {
+			server("effect give Steve minecraft:health_boost 60 4");
+			pause(10); // the effect first: health cannot go beyond the maximum of the moment
+			server("health Steve 40");
+			signal("tony_tough_" + name, "");
+			await("steve_tough_" + name);
+		} else {
+			await("tony_tough_" + name);
+			check("Steve is tougher", until(40, () -> health() == 40));
+			pendingHealth = 40;
+			signal("steve_tough_" + name, "");
+		}
+	}
+
+	/** By its first blow. */
+	private float lost(String weapon) {
+		until(120, () -> health() < pendingHealth);
+		float lost = pendingHealth - health();
+		check(weapon + " takes " + lost + " from another player", lost > 0);
+		return lost;
 	}
 
 	/** Pieces of that suit Tony wears, as far as this game knows. */

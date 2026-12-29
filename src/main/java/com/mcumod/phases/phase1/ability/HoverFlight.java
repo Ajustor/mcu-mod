@@ -144,7 +144,9 @@ public final class HoverFlight {
 		else CARRIED.put(player.getUUID(), other);
 		int state = !suit && other == null ? 0 : player.getAbilities().flying ? UP : READY;
 		if (other != null && other.pulls()) state |= PULLED;
+		boolean leaves = state == (UP | PULLED) && !isUp(player);
 		if (state(player) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
+		if (leaves) ThorFlight.takeOff(player);
 	}
 
 	private static void drive(ServerPlayer player, int period) {

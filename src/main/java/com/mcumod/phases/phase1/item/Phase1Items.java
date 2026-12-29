@@ -36,6 +36,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.equipment.ArmorMaterial;
@@ -109,6 +110,7 @@ public final class Phase1Items {
 	public static final Item MJOLNIR = register("mjolnir",
 			p -> new ThorWeaponItem(p, new ThorWeaponItem.Might(10f, 3f, 0, 10f, 8f, 0, 7, 1f, false), Worthiness::isWorthy, "message.mcu.not_worthy"),
 			new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)
+					.component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 1f)) // spun, it slows nobody down
 					.attributes(ItemAttributeModifiers.builder()
 							.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 9,
 									AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)

@@ -80,6 +80,7 @@ final class Film {
 			mc.getWindow().setWidth(width);
 			mc.getWindow().setHeight(height);
 			mc.gameRenderer.resize(width, height);
+			mc.resizeGui();
 		});
 	}
 
