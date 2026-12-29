@@ -5,6 +5,7 @@ import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.jarvis.Fixing.Joint;
 import com.mcumod.phases.stark.jarvis.Roster.Entry;
 import com.mcumod.phases.stark.jarvis.Roster.Found;
+import com.mcumod.phases.stark.jarvis.talk.Routines;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.CableNetworks.Reach;
 import com.mcumod.phases.stark.power.MachineBuffer;
@@ -67,6 +68,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	private final Reserve reserve = new Reserve();
 	private final Roster roster = new Roster();
 	private final Troubles troubles = new Troubles();
+	private final Routines routines = new Routines(this::saved);
 
 	/** The older server that has this network; null if this one has it. */
 	private BlockPos older;
@@ -115,6 +117,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	/** The id of who is in it, one of {@link JarvisRules#ASSISTANTS}. */
 	public String assistant() {
 		return assistant;
+	}
+
+	/** What it does when a name is said. */
+	public Routines routines() {
+		return routines;
 	}
 
 	void belongTo(ServerPlayer player) {
@@ -452,7 +459,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		String name = DeviceNames.clean(asked);
 		if (name.isEmpty() && !asked.isBlank()) return Answer.NAME_BAD;
 		if (name.equals(entry.name())) return Answer.ALREADY;
-		if (roster.named(name) instanceof Entry other && !other.pos().equals(pos)) return Answer.NAME_TAKEN;
+		if (roster.named(name) instanceof Entry other && !other.pos().equals(pos) || routines.named(name) != null) return Answer.NAME_TAKEN;
 		device.rename(name);
 		roster.rename(pos, name);
 		saved();
@@ -560,6 +567,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		out.putLong("since", since);
 		out.store("devices", Entry.CODEC.listOf(), roster.entries().stream().toList());
 		out.store("troubles", Troubles.Saved.CODEC.listOf(), troubles.save());
+		routines.write(out);
 	}
 
 	@Override
@@ -575,6 +583,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		since = in.getLongOr("since", -1);
 		roster.load(in.read("devices", Entry.CODEC.listOf()).orElse(List.of()));
 		troubles.load(in.read("troubles", Troubles.Saved.CODEC.listOf()).orElse(List.of()));
+		routines.read(in);
 		reaches = null;
 	}
 }

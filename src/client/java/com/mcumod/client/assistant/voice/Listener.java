@@ -167,6 +167,11 @@ public final class Listener {
 		return Ear.open(model, RATE, expected);
 	}
 
+	/** The dictionary of that model if it was read already, null if not. */
+	static Dictionary known(Path path) {
+		return path.equals(dictionaryPath) ? dictionary : null;
+	}
+
 	/** Of a model that is there. Read once. */
 	public static Dictionary dictionary(Path path) throws IOException {
 		Dictionary known = dictionary;

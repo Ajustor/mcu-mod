@@ -68,6 +68,7 @@ public final class AssistantClient {
 		});
 		AssistantHud.register();
 		JarvisBase.register();
+		BaseRoutines.register();
 		AlertBanner.listen(alert -> {
 			LocalPlayer player = Minecraft.getInstance().player;
 			if (player == null || !Assistants.available(player)) return;
