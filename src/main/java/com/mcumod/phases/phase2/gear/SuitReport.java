@@ -67,7 +67,7 @@ public record SuitReport(List<Entry> suits) {
 
 	public static void update(ServerPlayer player) {
 		if (player.tickCount % PERIOD >= 10) return;
-		SuitReport now = Assistants.available(player) ? look(player) : NONE;
+		SuitReport now = Assistants.shows(player) ? look(player) : NONE;
 		if (!now.equals(player.getAttachedOrElse(McuAttachments.SUIT_REPORT, NONE))) player.setAttached(McuAttachments.SUIT_REPORT, now);
 	}
 

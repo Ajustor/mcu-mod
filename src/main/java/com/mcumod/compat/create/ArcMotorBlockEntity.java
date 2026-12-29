@@ -2,14 +2,19 @@ package com.mcumod.compat.create;
 
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.stark.ReactorBay;
+import com.mcumod.phases.stark.jarvis.Measure;
+import com.mcumod.phases.stark.jarvis.Probes;
+import com.mcumod.phases.stark.jarvis.Reading;
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerKineticScrollValueBehaviour;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -53,6 +58,16 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 	/** What the block says, for lack of the rest on the other side. */
 	private boolean isRunning() {
 		return getBlockState().getBlock() instanceof ArcMotorBlock && getBlockState().getValue(ArcMotorBlock.LIT);
+	}
+
+	/** For a sensor. */
+	Reading read() {
+		ArcMotor.Output output = ArcMotor.of(ArcMotorBlock.reactor(getBlockState()));
+		if (output == null) return Reading.of(ArcMotor.KIND, List.of(Measure.flag(Probes.REACTOR, false)), List.of());
+		List<Measure> measures = new ArrayList<>(List.of(Measure.flag(Probes.RUNNING, isRunning()), Measure.amount(ArcMotor.SPEED, Math.round(Math.abs(getSpeed())), output.speed())));
+		List<Identifier> troubles = new ArrayList<>();
+		Probes.palladium(bay, output.ingot(), measures, troubles);
+		return Reading.of(ArcMotor.KIND, measures, troubles);
 	}
 
 	private boolean wants() {

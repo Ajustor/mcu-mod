@@ -84,7 +84,7 @@ public final class BaseDomes {
 	}
 
 	/** Whoever may change the world with commands. */
-	static boolean isOperator(Player player) {
+	public static boolean isOperator(Player player) {
 		return player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
 	}
 

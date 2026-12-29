@@ -55,13 +55,16 @@ public final class Orders {
 	/** Those that change nothing: also from a pilot's seat. */
 	private static final Set<Order> QUESTIONS = EnumSet.of(Order.STATUS, Order.ENERGY, Order.ARMOR, Order.OXYGEN, Order.POSITION, Order.ANALYSE);
 
+	/** Those for suits that are not on whoever speaks. */
+	private static final Set<Order> SUITS = EnumSet.of(Order.CALL_SUIT, Order.SEND_SUIT, Order.STATION, Order.ATTACK, Order.PROTECT, Order.WEAR, Order.REMOTE);
+
 	private Orders() {
 	}
 
 	public static void handle(ServerPlayer player, OrderPayload payload) {
 		Order order = Order.byId(payload.order());
 		if (order == null || order.isLocal() || !Assistants.available(player)) return;
-		boolean busy = Astral.is(player) || Benatar.carries(player) && !QUESTIONS.contains(order);
+		boolean busy = Astral.is(player) || Benatar.carries(player) && !QUESTIONS.contains(order) || SUITS.contains(order) && !Assistants.commandsSuits(player);
 		ServerPlayNetworking.send(player, new ReplyPayload(busy ? List.of(Line.REFUSED.with()) : carryOut(player, order, payload)));
 	}
 

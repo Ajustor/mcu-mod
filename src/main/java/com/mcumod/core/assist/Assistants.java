@@ -5,13 +5,14 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
+import com.mcumod.phases.stark.jarvis.JarvisBases;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 
-/** Who has something before their eyes that shows things and listens: a closed powered helmet, or the glasses. Both sides. */
+/** Who has something before their eyes that shows things and listens: a closed powered helmet, or the glasses. In a base, its server listens too. Both sides. */
 public final class Assistants {
 
 	public static final TagKey<Item> SMART_GLASSES = TagKey.create(Registries.ITEM, McuMod.id("smart_glasses"));
@@ -31,7 +32,17 @@ public final class Assistants {
 	}
 
 	/** Either one, for somebody who is there at all. */
-	public static boolean available(Player player) {
+	public static boolean shows(Player player) {
 		return player.isAlive() && !player.isSpectator() && (helmetClosed(player) || glasses(player));
+	}
+
+	/** Somebody listens to them: what they have before their eyes, or the base they are in. */
+	public static boolean available(Player player) {
+		return shows(player) || player.isAlive() && !player.isSpectator() && JarvisBases.hears(player);
+	}
+
+	/** Whether what they say is also for their suits: always with their own equipment, but in the base of somebody else, only the owner is obeyed. */
+	public static boolean commandsSuits(Player player) {
+		return shows(player) || JarvisBases.commandsSuits(player);
 	}
 }

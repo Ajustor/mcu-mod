@@ -81,6 +81,11 @@ public final class ReactorBay {
 		return lasts <= 0 || burn.left() > 0 || !palladium.isEmpty();
 	}
 
+	/** What it has left, if it works all the time. */
+	public int minutes(int lasts) {
+		return (burn.left() + palladium.getCount() * lasts) / 1200;
+	}
+
 	public ItemStack palladium() {
 		return palladium;
 	}
@@ -96,8 +101,7 @@ public final class ReactorBay {
 	/** Adds the palladium left, for those that burn some, and the signal that holds it. */
 	public void tell(MutableComponent words, int lasts, boolean held) {
 		if (lasts > 0) {
-			int minutes = (burn.left() + palladium.getCount() * lasts) / 1200;
-			words.append(" · ").append(isFed(lasts) ? Component.translatable("message.mcu.arc_motor.fuel", minutes, palladium.getCount())
+			words.append(" · ").append(isFed(lasts) ? Component.translatable("message.mcu.arc_motor.fuel", minutes(lasts), palladium.getCount())
 					: Component.translatable("message.mcu.arc_motor.hungry").withStyle(ChatFormatting.RED));
 		}
 		if (held) words.append(" · ").append(Component.translatable("message.mcu.arc_motor.held").withStyle(ChatFormatting.RED));

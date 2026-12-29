@@ -42,7 +42,7 @@ public final class BaseDomePayloads {
 	 */
 	public record View(BlockPos pos, String owner, boolean manage, int radius, boolean on, ItemStack reactor, ItemStack amplifier, List<Friend> friends, Optional<Component> notice) implements CustomPacketPayload {
 		public static final Type<View> TYPE = new Type<>(McuMod.id("base_dome"));
-		private static final StreamCodec<ByteBuf, Friend> FRIEND = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Friend::id, ByteBufCodecs.STRING_UTF8, Friend::name, Friend::new);
+		public static final StreamCodec<ByteBuf, Friend> FRIEND = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Friend::id, ByteBufCodecs.STRING_UTF8, Friend::name, Friend::new);
 		public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, View::pos, ByteBufCodecs.STRING_UTF8, View::owner,
 				ByteBufCodecs.BOOL, View::manage, ByteBufCodecs.VAR_INT, View::radius, ByteBufCodecs.BOOL, View::on, ItemStack.OPTIONAL_STREAM_CODEC, View::reactor, ItemStack.OPTIONAL_STREAM_CODEC, View::amplifier,
 				FRIEND.apply(ByteBufCodecs.list(64)), View::friends, ComponentSerialization.OPTIONAL_STREAM_CODEC, View::notice, View::new);
