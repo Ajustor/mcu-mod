@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 29 décembre 2026, version **1.10.2** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 29 décembre 2026, version **1.10.3** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -40,7 +40,7 @@
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
-| Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) ; restent le README et les notes de version |
+| Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -48,7 +48,7 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-La **1.10.3** : un réacteur Arc dans le plastron des armures. Les pistes et ce que l'auteur a déjà décidé sont à la fin du [plan de l'énergie](plans/2026-12-28-energie-et-armures-autonomes.md). Ensuite, les branches de Black Panther, Spider-Man et Ant-Man (1.10.4 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
+Les branches de Black Panther, Spider-Man et Ant-Man (1.10.4 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
