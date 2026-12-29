@@ -150,6 +150,15 @@ Tout ce qu'il faut pour commencer la 1.10.5 sans rien redemander.
 - **J, K** : GIFs vus par l'auteur ; intacte, l'armure est identique à aujourd'hui ; la répartition est testée seule ; à deux joueurs, l'autre voit la même chose.
 - **Partout** : textes français (vouvoiement) et anglais, README, une scène par chantier qui attend un état et non une durée, et qui appuie sur une action et non sur une lettre : les joueurs changent leurs touches.
 
+### L. Arrivée de la Mark VII (ajout du 29/12/2026)
+D'après la chute de la tour dans *Avengers*. Modèles, textures et mouvements à nous. Le pod se déplie en armure ouverte et se referme sur son porteur, au lieu d'envoyer les pièces une à une. La Hulkbuster garde son arrivée.
+- **En chute** (au moins 12 blocs de vide dessous, ni vol, ni élytres, ni eau) : le porteur bascule à plat ventre, bras écartés, les bracelets clignotent ; le pod le rattrape par le haut, se cale sur lui, s'ouvre (panneaux, bras mécaniques), se plaque sur son dos et se referme : torse, bras, jambes, masque en dernier. Les propulseurs s'allument et le redressent.
+- **Au sol** : le même pod arrive debout derrière lui et se referme sur lui.
+- **Première personne** : les bras mécaniques passent devant, les gants se ferment, le masque descend, l'affichage s'allume.
+- **Durées** : environ 3 s ; en chute, accélérée selon le temps qui reste avant le sol, jusqu'à 2,5 fois. Sol touché avant la fin : dégâts normaux, et l'armure finit de se fermer.
+- Une pièce n'est portée qu'une fois fermée. Mort, déconnexion, autre dimension, serveur arrêté : mêmes garanties qu'avant, rien ne se perd.
+- **Fini quand** : images du pod déplié puis GIFs vus par l'auteur (chute, sol, première personne) ; à deux joueurs, l'autre voit la même chose.
+
 ### Réglages proposés, à ajuster en jeu
 Enceinte : 12 blocs. Réserve du serveur : une minute sans courant. Noms : 32 caractères. Relais et capteurs : 64 par serveur. Nanites : passage d'une partie à l'autre en 5 à 10 ticks ; minimum de 25 % sur le casque et le torse.
 
