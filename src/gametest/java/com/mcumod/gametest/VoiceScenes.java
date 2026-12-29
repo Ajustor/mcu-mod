@@ -83,7 +83,7 @@ final class VoiceScenes extends HeroScenes {
 
 	/** By what it does, whatever key it is on. */
 	private void helmetKey() {
-		ctx.getInput().pressKey(options -> Arrays.stream(options.keyMappings).filter(key -> key.getName().equals("key.mcu.helmet")).findFirst().orElseThrow());
+		ctx.getInput().pressKey(Keys.HELMET);
 	}
 
 	private static short[] note(int frame) {

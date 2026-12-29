@@ -17,9 +17,9 @@ import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -75,7 +75,7 @@ final class Phase3Scenes extends HeroScenes {
 		target(-2);
 		charge(energy);
 		float before = health();
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.SECONDARY, 4);
 		float lost = before - health();
 		ctx.waitTicks(35);
 		return lost;
@@ -92,19 +92,19 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(5);
 		shot("20a_heart_shaped_herb");
 		check("the herb stands on grass", test(p -> p.level().getBlockState(p.blockPosition().offset(1, 0, -3)).is(Phase3Blocks.HEART_SHAPED_HERB)));
-		tap(InputConstants.KEY_R, 3);
+		tap(Keys.PRIMARY, 3);
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.HEART_SHAPED_ELIXIR)));
 		view(CameraType.FIRST_PERSON, 180, -20);
-		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().holdKey(Keys.USE);
 		ctx.waitTicks(45);
-		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().releaseKey(Keys.USE);
 		ctx.waitTicks(12);
 		check("the elixir makes a Black Panther", test(p -> HeroPowers.has(p, PantherAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.HEART_SHAPED_ELIXIR)));
 		check("faster than an ordinary human", test(p -> p.getSpeed() > 0.115 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 2.5));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.HEART_SHAPED_ELIXIR)));
-		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().holdKey(Keys.USE);
 		ctx.waitTicks(45);
-		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().releaseKey(Keys.USE);
 		check("a second one is not wasted", holds(Phase3Items.HEART_SHAPED_ELIXIR));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		ctx.setScreen(SkillScreen::new);
@@ -117,8 +117,8 @@ final class Phase3Scenes extends HeroScenes {
 		target(-2);
 		view(CameraType.FIRST_PERSON, 180, 5);
 		float hp = health();
-		tap(InputConstants.KEY_R, 4);
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.PRIMARY, 4);
+		tap(Keys.SECONDARY, 4);
 		blow(4);
 		check("without the suit: no claws, no burst, nothing kept", health() == hp && kinetic() == 0f);
 		check("pounce has to be learned", !test(p -> new PlayerCaster(p).isUnlocked(PantherAbilities.POUNCE)));
@@ -163,7 +163,7 @@ final class Phase3Scenes extends HeroScenes {
 		target(-3);
 		view(CameraType.THIRD_PERSON_BACK, 160, 12);
 		charge(100);
-		tap(InputConstants.KEY_G, 1);
+		tap(Keys.SECONDARY, 1);
 		for (int i = 0; i < 4; i++) {
 			shot("20f_burst_" + i);
 			ctx.waitTicks(3);
@@ -172,7 +172,7 @@ final class Phase3Scenes extends HeroScenes {
 		target(-3);
 		view(CameraType.THIRD_PERSON_BACK, 160, 8);
 		hp = health();
-		tap(InputConstants.KEY_R, 1);
+		tap(Keys.PRIMARY, 1);
 		shot("20g_claws");
 		ctx.waitTicks(2);
 		shot("20h_claws");
@@ -183,7 +183,7 @@ final class Phase3Scenes extends HeroScenes {
 		target(-6);
 		view(CameraType.THIRD_PERSON_BACK, 180, -5);
 		hp = health();
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		shot("20i_pounce");
 		ctx.waitTicks(20);
 		check("the pounce lands on its prey (" + (hp - health()) + ")", health() < hp && playerZ() < -2);
@@ -194,11 +194,11 @@ final class Phase3Scenes extends HeroScenes {
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, -60);
 		command("tp @a 60.5 " + (y + 1) + " -0.68 180 -60");
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		double first = playerY();
 		ctx.waitTicks(16);
 		double low = playerY();
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		check("leaps again from a wall (" + first + ", " + low + ", " + playerY() + ")", playerY() > low + 0.8);
 		command("fill 58 " + y + " -2 63 " + (y + 9) + " -2 minecraft:air");
 		ctx.waitTicks(20);
@@ -208,7 +208,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("fill 58 " + y + " -8 63 " + (y + 3) + " -8 minecraft:stone");
 		command("time set midnight");
 		view(CameraType.FIRST_PERSON, 180, 0);
-		tap(InputConstants.KEY_Z, 10);
+		tap(Keys.ULTIMATE, 10);
 		shot("20j_night_hunt");
 		check("sees in the dark", test(p -> p.hasEffect(MobEffects.NIGHT_VISION)));
 		command("time set noon");
@@ -221,7 +221,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(10);
 		blow(8);
 		hp = health();
-		tap(InputConstants.KEY_R, 4);
+		tap(Keys.PRIMARY, 4);
 		check("the suit serves nobody else", health() == hp && kinetic() == 0f);
 		server(p -> {
 			reset(p);
@@ -233,7 +233,7 @@ final class Phase3Scenes extends HeroScenes {
 		charge(100);
 		target(-2);
 		hp = health();
-		tap(InputConstants.KEY_G, 5);
+		tap(Keys.SECONDARY, 5);
 		check("with other powers too, the suit answers first", health() < hp);
 		check("a soldier's strength is not added twice", test(p -> p.getSpeed() < 0.13));
 		server(p -> {
@@ -260,7 +260,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	private void key(int code, int ticks) {
+	private void key(KeyMapping code, int ticks) {
 		ctx.getInput().holdKey(code);
 		ctx.waitTicks(ticks);
 		ctx.getInput().releaseKey(code);
@@ -325,13 +325,13 @@ final class Phase3Scenes extends HeroScenes {
 			look(CameraType.FIRST_PERSON, 180, 0);
 			refill();
 			ctx.waitTicks(74);
-			ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+			ctx.getInput().holdKey(Keys.SNEAK);
 			ctx.waitTicks(3);
-			key(InputConstants.KEY_V, 24);
-			ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+			key(Keys.UTILITY, 24);
+			ctx.getInput().releaseKey(Keys.SNEAK);
 			ctx.waitTicks(30);
 			shot("61_built_over_" + i);
-			key(InputConstants.KEY_W, 12);
+			key(Keys.FORWARD, 12);
 			ctx.waitTicks(20);
 			check("built over " + i + ": arrives (" + playerZ() + ", " + playerY() + ")", playerZ() < -12 && playerZ() > -30 && Math.abs(playerY() - t) < 6.1
 					&& test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
@@ -347,14 +347,14 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 0);
 		refill();
 		ctx.waitTicks(74);
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		key(InputConstants.KEY_V, 24);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		key(Keys.UTILITY, 24);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		ctx.waitTicks(140);
 		check("walled up: it still opens", portalEnds() == 2);
 		shot("62_walled_up");
-		key(InputConstants.KEY_W, 5);
+		key(Keys.FORWARD, 5);
 		ctx.waitTicks(15);
 		check("walled up: nobody goes in (" + playerZ() + ")", playerZ() > -8 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
@@ -369,11 +369,11 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 10);
 		refill();
 		ctx.waitTicks(74);
-		key(InputConstants.KEY_V, 24);
+		key(Keys.UTILITY, 24);
 		ctx.waitTicks(40);
 		check("in a tunnel: opens", portalEnds() == 2);
 		shot("63_in_a_tunnel");
-		key(InputConstants.KEY_W, 14);
+		key(Keys.FORWARD, 14);
 		ctx.waitTicks(20);
 		check("in a tunnel: out beyond the wall (" + playerZ() + ")", playerZ() < 6 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
@@ -385,7 +385,7 @@ final class Phase3Scenes extends HeroScenes {
 		command(edge + "0");
 		refill();
 		ctx.waitTicks(64);
-		key(InputConstants.KEY_V, 6);
+		key(Keys.UTILITY, 6);
 		ctx.waitTicks(4);
 		check("a circle left unfinished costs nothing", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA) > 495));
 		shot("60_unfinished");
@@ -394,10 +394,10 @@ final class Phase3Scenes extends HeroScenes {
 	private void opened(String what, boolean crouching, int feet, int before, int level) {
 		refill();
 		ctx.waitTicks(64);
-		if (crouching) ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		if (crouching) ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		key(InputConstants.KEY_V, 24);
-		if (crouching) ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		key(Keys.UTILITY, 24);
+		if (crouching) ctx.getInput().releaseKey(Keys.SNEAK);
 		ctx.waitTicks(30);
 		String[] seen = new String[1];
 		boolean[] good = new boolean[2];
@@ -419,7 +419,7 @@ final class Phase3Scenes extends HeroScenes {
 		check(what + ": entrance in front of one's feet " + seen[0], good[0]);
 		check(what + ": exit on top of the other cliff", good[1]);
 		if (good[0] && good[1]) {
-			key(InputConstants.KEY_W, 22);
+			key(Keys.FORWARD, 22);
 			ctx.waitTicks(20);
 			check(what + ": walked across (" + playerZ() + ", " + playerY() + ")", playerZ() < before && Math.abs(playerY() - level) < 0.1);
 			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
@@ -535,7 +535,7 @@ final class Phase3Scenes extends HeroScenes {
 		});
 		look(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(20);
-		ctx.getInput().pressMouse(3);
+		ctx.getInput().pressKey(Keys.USE);
 		ctx.waitTicks(15);
 		shot("73_trading");
 		check("the trading screen opens", ctx.computeOnClient(mc -> mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu));
@@ -598,7 +598,7 @@ final class Phase3Scenes extends HeroScenes {
 		// Small, seen from outside, then through its own eyes.
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("40b_suit");
-		tap(InputConstants.KEY_R, 3);
+		tap(Keys.PRIMARY, 3);
 		shot("40c_shrinking");
 		ctx.waitTicks(10);
 		check("an eighth of a man (" + scale() + ")", Math.abs(scale() - 0.125f) < 0.001f);
@@ -614,7 +614,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + by + " -1.5 180 0");
 		look(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(4);
-		key(InputConstants.KEY_W, 60);
+		key(Keys.FORWARD, 60);
 		double deep = playerZ();
 		check("walks into a gap of half a block (" + deep + ")", deep < -4.5 && test(p -> p.onGround()));
 		shot("40f_in_the_gap");
@@ -622,7 +622,7 @@ final class Phase3Scenes extends HeroScenes {
 			command("tp @a 60.5 " + by + " -7.5 180 0");
 			refill();
 			ctx.waitTicks(14);
-			tap(InputConstants.KEY_R, 20);
+			tap(Keys.PRIMARY, 20);
 			check("does not grow without room", Math.abs(scale() - 0.125f) < 0.001f && test(p -> p.getHealth() >= p.getMaxHealth()));
 			// Without the suit, small until there is room, then as before.
 			server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY));
@@ -638,7 +638,7 @@ final class Phase3Scenes extends HeroScenes {
 		// Falls like an ant.
 		refill();
 		ctx.waitTicks(16);
-		tap(InputConstants.KEY_R, 12);
+		tap(Keys.PRIMARY, 12);
 		check("small again", Math.abs(scale() - 0.125f) < 0.001f);
 		command("tp @a 60.5 " + (by + 30) + " 0.5 180 0");
 		ctx.waitTicks(80);
@@ -651,7 +651,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + by + " 0.92 180 -10");
 		refill();
 		ctx.waitTicks(16);
-		tap(InputConstants.KEY_R, 14);
+		tap(Keys.PRIMARY, 14);
 		check("grows back beside a wall (" + scale() + ", " + playerZ() + ")", scale() == 1f && test(p -> p.level().noCollision(p)));
 		command("fill 57 " + by + " 1 64 " + (by + 3) + " 1 minecraft:air");
 
@@ -660,7 +660,7 @@ final class Phase3Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
 		ctx.waitTicks(26);
-		tap(InputConstants.KEY_G, 3);
+		tap(Keys.SECONDARY, 3);
 		shot("41a_disc");
 		ctx.waitTicks(16);
 		check("the disc shrinks the golem", test(p -> golemOf(p).getScale() < 0.3f));
@@ -670,7 +670,7 @@ final class Phase3Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(4);
 		float hp = health();
-		tap(InputConstants.KEY_Z, 12);
+		tap(Keys.ULTIMATE, 12);
 		int ants = count();
 		check("ants come (" + ants + ")", ants == 8);
 		shot("42a_ants");
@@ -686,11 +686,11 @@ final class Phase3Scenes extends HeroScenes {
 		command("kill @e[type=iron_golem]");
 		server(p -> { p.setLastHurtMob(null); p.setLastHurtByMob(null); });
 		refill();
-		tap(InputConstants.KEY_R, 14);
+		tap(Keys.PRIMARY, 14);
 		look(CameraType.THIRD_PERSON_BACK, 200, 20);
 		ctx.waitTicks(120);
 		shot("42c_among_the_ants");
-		tap(InputConstants.KEY_R, 14);
+		tap(Keys.PRIMARY, 14);
 		look(CameraType.FIRST_PERSON, 200, 45);
 		ctx.waitTicks(20);
 		shot("42d_ants_at_ones_feet");
@@ -702,10 +702,10 @@ final class Phase3Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 8);
 		refill();
 		ctx.waitTicks(26);
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_G, 24);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SECONDARY, 24);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		check("a red disc makes a cow twice as large", test(p -> p.level().getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, p.getBoundingBox().inflate(20)).stream().anyMatch(c -> c.getScale() > 1.9f)));
 		shot("41c_large_cow");
 		command("kill @e[type=cow]");
@@ -714,13 +714,13 @@ final class Phase3Scenes extends HeroScenes {
 		command("fill 57 " + (by + 4) + " -3 64 " + (by + 4) + " 4 minecraft:stone");
 		refill();
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_V, 20);
+		tap(Keys.UTILITY, 20);
 		check("no giant under a roof", scale() == 1f);
 		command("fill 57 " + (by + 4) + " -3 64 " + (by + 4) + " 4 minecraft:air");
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		refill();
 		ctx.waitTicks(62);
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		shot("43a_growing");
 		ctx.waitTicks(16);
 		check("nine blocks tall (" + scale() + ")", Math.abs(scale() - 5f) < 0.001f);
@@ -731,7 +731,7 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 30);
 		ctx.waitTicks(4);
 		shot("43c_giant_eyes");
-		key(InputConstants.KEY_W, 30);
+		key(Keys.FORWARD, 30);
 		check("steps over a wall of two blocks (" + playerY() + ")", playerY() > y + 1.5);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		command("fill 50 " + by + " -14 70 " + (by + 1) + " -8 minecraft:air");
@@ -740,7 +740,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + by + " 0.5 180 10");
 		ctx.waitTicks(4);
 		hp = health();
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(24);
 		shot("43d_stomp");
 		ctx.waitTicks(10);
@@ -752,7 +752,7 @@ final class Phase3Scenes extends HeroScenes {
 		// Death gives the ordinary size back.
 		refill();
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_R, 14);
+		tap(Keys.PRIMARY, 14);
 		command("kill @a");
 		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.respawn());
@@ -793,12 +793,12 @@ final class Phase3Scenes extends HeroScenes {
 		// No webs without something to shoot them.
 		target(-7);
 		view(CameraType.FIRST_PERSON, 180, 2);
-		tap(InputConstants.KEY_R, 5);
+		tap(Keys.PRIMARY, 5);
 		check("no web without shooters", !webbed());
 		server(p -> p.getInventory().add(new ItemStack(Phase3Items.WEB_SHOOTERS)));
 		ctx.waitTicks(4);
 		float hp = health();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		shot("30b_web_shot");
 		ctx.waitTicks(16); // the red of the blow would hide the webs
 		shot("30c_webbed");
@@ -819,7 +819,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("summon minecraft:cow 60.5 " + y + " -14 {NoAI:0b,Tags:[prey]}");
 		view(CameraType.FIRST_PERSON, 180, 4);
 		ctx.waitTicks(5);
-		tap(InputConstants.KEY_G, 14);
+		tap(Keys.SECONDARY, 14);
 		double cow = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, e -> true).stream().mapToDouble(e -> e.getZ()).findFirst().orElse(-99));
 		check("pulls its prey (" + cow + ")", cow > -11);
 		command("kill @e[type=cow]");
@@ -832,34 +832,34 @@ final class Phase3Scenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		command("tp @a 60.5 " + y + " -2.6 180 0");
 		ctx.waitTicks(5);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(6);
 		check("walking against a wall is not climbing", grip() == 0 && playerY() < y + 0.1);
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(22);
 		double high = playerY();
 		check("climbs (" + (high - y) + ")", grip() == 1 && high > y + 3);
 		shot("31a_climbing");
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		ctx.waitTicks(10);
 		double still = playerY();
 		ctx.waitTicks(100); // past what a server allows to somebody who floats
 		check("holds still up there (" + (playerY() - still) + ")", Math.abs(playerY() - still) < 0.01 && grip() == 1);
 		check("the server knows", test(p -> WallCrawl.grip(p) == WallCrawl.WALL && p.fallDistance == 0));
-		key(InputConstants.KEY_LSHIFT, 8);
+		key(Keys.SNEAK, 8);
 		check("sneaking goes down", playerY() < still - 0.8);
 		ctx.waitTicks(3);
 
 		// Up to the ceiling, then along it.
-		key(InputConstants.KEY_W, 60);
+		key(Keys.FORWARD, 60);
 		check("up to the ceiling (" + (playerY() - y) + ")", playerY() > y + 9.9);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		double from = playerZ();
-		ctx.getInput().holdKey(InputConstants.KEY_S);
+		ctx.getInput().holdKey(Keys.BACK);
 		for (int i = 0; i < 30; i++) {
 			ctx.waitTicks(1);
 		}
-		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		ctx.getInput().releaseKey(Keys.BACK);
 		ctx.waitTicks(10);
 		check("then along the ceiling (" + (playerZ() - from) + ")", grip() == 2 && playerZ() > from + 1.5 && playerY() > y + 9.9);
 		shot("31b_ceiling");
@@ -871,41 +871,41 @@ final class Phase3Scenes extends HeroScenes {
 		shot("31d_ceiling_eyes");
 		// Down on a line from there.
 		look(CameraType.THIRD_PERSON_FRONT, 180, 0);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(40);
 		check("let down head first (" + (playerY() - y) + ")", grip() == 3 && playerY() < y + 9 && playerY() > y + 5 && test(p -> WallCrawl.grip(p) == 3));
 		shot("31e_head_down");
-		key(InputConstants.KEY_LSHIFT, 12);
+		key(Keys.SNEAK, 12);
 		shot("31f_head_down_lower");
-		key(InputConstants.KEY_SPACE, 12);
+		key(Keys.JUMP, 12);
 		check("climbing turns one over", grip() == 0);
 		shot("31g_upright_again");
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(40);
 		command("tp @a 60.5 " + (y + 9) + " 2.5 180 -80");
-		ctx.getInput().holdKey(InputConstants.KEY_SPACE);
+		ctx.getInput().holdKey(Keys.JUMP);
 		ctx.waitTicks(1);
-		ctx.getInput().releaseKey(InputConstants.KEY_SPACE);
+		ctx.getInput().releaseKey(Keys.JUMP);
 		ctx.waitTicks(40);
 		command("fill 58 " + (y + 2) + " 1 63 " + (y + 2) + " 5 minecraft:oak_planks");
 		command("tp @a 60.5 " + y + " 2.5 180 -80");
 		look(CameraType.THIRD_PERSON_BACK, 180, -80);
-		key(InputConstants.KEY_SPACE, 8);
+		key(Keys.JUMP, 8);
 		check("sticks to a ceiling one jumps at", grip() == 2);
 		float own = ownHealth();
-		key(InputConstants.KEY_LSHIFT, 3);
+		key(Keys.SNEAK, 3);
 		ctx.waitTicks(40);
 		check("lets go, lands unhurt", grip() == 0 && playerY() < y + 0.1 && ownHealth() >= own);
 
 		// Leaps off a wall.
 		command("tp @a 60.5 " + (y + 4) + " -2.68 180 0");
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(8);
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("holds on from a fall", grip() == 1);
 		look(CameraType.THIRD_PERSON_BACK, 0, 0);
 		double before = playerY();
-		key(InputConstants.KEY_SPACE, 2);
+		key(Keys.JUMP, 2);
 		ctx.waitTicks(4);
 		check("leaps off the wall (" + (playerZ() + 2.7) + ", " + (playerY() - before) + ")", grip() == 0 && playerZ() > -1.5 && playerY() > before + 0.8);
 		ctx.waitTicks(30);
@@ -918,8 +918,8 @@ final class Phase3Scenes extends HeroScenes {
 		refill();
 		command("tp @a 60.5 " + (y + 6) + " 0.5 180 -35");
 		ctx.waitTicks(2);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.FORWARD);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(4);
 		check("hangs from a web", test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 		double fastest = 0, lowest = 99, last = playerZ();
@@ -934,7 +934,7 @@ final class Phase3Scenes extends HeroScenes {
 			if (i == 8) shot("32a_swing");
 			if (i == 18) shot("32b_swing_up");
 		}
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(3);
 		McuMod.LOGGER.info("[check] note: swing z,y{} fastest {} lowest {}", path, fastest, lowest);
 		check("swings ahead (" + playerZ() + ")", playerZ() < -12 && fastest > 0.6 && lowest > 0.5);
@@ -943,14 +943,14 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(8);
 		check("carried on by its speed (" + (released - playerZ()) + " in 8 ticks)", released - playerZ() > 4);
 		McuMod.LOGGER.info("[check] note: second web asked at {} {}", playerZ(), playerY() - y);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(3);
 		McuMod.LOGGER.info("[check] note: {}", test(p -> p.hasAttached(McuAttachments.WEB_LINE)) ? "hangs" : "no line");
 		ctx.waitTicks(11);
 		shot("32c_second_web");
 		check("a second web in flight (" + playerZ() + ")", test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		own = ownHealth();
 		ctx.waitTicks(60);
 		check("lands unhurt", ownHealth() >= own && playerY() < y + 0.1);
@@ -962,7 +962,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 12) + " -29.5 180 0");
 		refill();
 		ctx.waitTicks(1);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(4);
 		ctx.runOnClient(mc -> mc.player.setYRot(90f));
 		StringBuilder arc = new StringBuilder();
@@ -976,7 +976,7 @@ final class Phase3Scenes extends HeroScenes {
 			if (i % 8 == 0) arc.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f)", z, playerY() - y));
 			if (i % 9 == 0 && i < 72) shot("34_pendulum_" + i / 9);
 		}
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		McuMod.LOGGER.info("[check] note: pendulum z,y{}", arc);
 		check("swings to the other side and back (" + furthest + ", " + back + ")", furthest < -44 && back > furthest + 8);
 		ctx.waitTicks(40);
@@ -988,8 +988,8 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + y + " -18.5 180 -80");
 		refill();
 		ctx.waitTicks(3);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
-		key(InputConstants.KEY_SPACE, 40);
+		ctx.getInput().holdKey(Keys.UTILITY);
+		key(Keys.JUMP, 40);
 		double hung = playerY();
 		ctx.waitTicks(110);
 		check("climbs the line and hangs there (" + (hung - y) + ", " + (playerY() - y) + ")", playerY() > y + 4 && test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
@@ -997,20 +997,20 @@ final class Phase3Scenes extends HeroScenes {
 		shot("32d_first_person");
 		look(CameraType.THIRD_PERSON_BACK, 90, 5);
 		ctx.waitTicks(10);
-		key(InputConstants.KEY_LSHIFT, 25);
+		key(Keys.SNEAK, 25);
 		ctx.waitTicks(10);
 		shot("32e_upside_down");
 		check("going down turns one head down", grip() == 3);
 		command("fill 58 " + (y + 24) + " -20 63 " + (y + 26) + " -20 minecraft:air");
 		ctx.waitTicks(6);
 		check("falls when what held it is gone", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(40);
 		for (int z = -40; z >= -120; z -= 20) command("fill 58 " + (y + 24) + " " + z + " 63 " + (y + 26) + " " + z + " minecraft:air");
 		command("tp @a 60.5 " + y + " 0.5 180 -35");
 		refill();
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_V, 4);
+		tap(Keys.UTILITY, 4);
 		check("nothing above: no web", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 
 		// The sense.
@@ -1022,7 +1022,7 @@ final class Phase3Scenes extends HeroScenes {
 		blow(6);
 		check("an ordinary blow lands", ownHealth() < test1(p -> p.getMaxHealth()));
 		server(p -> p.setHealth(p.getMaxHealth()));
-		tap(InputConstants.KEY_Z, 5);
+		tap(Keys.ULTIMATE, 5);
 		own = ownHealth();
 		blow(6);
 		shot("33a_spider_sense");

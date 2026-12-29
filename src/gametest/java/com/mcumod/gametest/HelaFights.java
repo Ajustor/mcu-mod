@@ -31,7 +31,6 @@ import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.ultron.entity.UltronEntities;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

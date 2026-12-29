@@ -7,7 +7,6 @@ import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.space.AsteroidPlan;
 import com.mcumod.phases.phase3.space.Benatar;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -90,9 +89,6 @@ final class ShipScenes extends HeroScenes {
 		static double fast;
 		static int still, back;
 		static String moves = "";
-		/** The last frames, written down when the worst step is found, and a few after it. */
-		private static final java.util.ArrayDeque<String> FRAMES = new java.util.ArrayDeque<>();
-		private static int after;
 		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
@@ -127,10 +123,6 @@ final class ShipScenes extends HeroScenes {
 		static void register() {
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 				ticks++;
-				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar own) {
-					var told = own.getInterpolation().target();
-					McuMod.LOGGER.info("[ship] game {} {} {} {} told {} {}{}", ticks, mc.level.dimension().identifier().getPath(), own.getY(), own.getZ(), told == null ? "-" : told.position().y, told == null ? "-" : told.position().z, own.isStandIn() ? " standing in" : "");
-				}
 				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
@@ -143,13 +135,6 @@ final class ShipScenes extends HeroScenes {
 				long clock = System.nanoTime();
 				double moment = ticks + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 				boolean crossed = level != null && level != mc.level;
-				if (mc.player.getVehicle() instanceof Benatar ship) {
-					var target = ship.getInterpolation().target();
-					FRAMES.addLast(String.format(java.util.Locale.ROOT, "%.2f %s world %d seen %.2f %.2f ship %.2f %.2f told %s frame %d ms", moment, mc.level.dimension().identifier().getPath(), mc.level.getGameTime(), now.y, now.z,
-							ship.getY(), ship.getZ(), target == null ? "nothing" : String.format(java.util.Locale.ROOT, "%.2f %.2f", target.position().y, target.position().z), (clock - time) / 1000000));
-					if (FRAMES.size() > 24) FRAMES.removeFirst();
-					if (after > 0 && --after == 0) FRAMES.forEach(line -> McuMod.LOGGER.info("[frame] {}", line));
-				}
 				// Another view, chosen by the test itself.
 				if (view != mc.options.getCameraType() && !crossed) last = lastStep = null;
 				view = mc.options.getCameraType();
@@ -164,7 +149,6 @@ final class ShipScenes extends HeroScenes {
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
-						after = 8;
 						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick%s", step, lasted, lastStep, lastLasted, pace, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
@@ -1101,7 +1085,7 @@ final class ShipScenes extends HeroScenes {
 		shot("a4_cabin_side");
 		look(30, -8);
 		server(p -> HeroPowers.grantPath(p, "hulk"));
-		tap(InputConstants.KEY_R, 5);
+		tap(Keys.PRIMARY, 5);
 		check("no power from the seat", aboard() && !transformed());
 
 		Vec3 from = at();

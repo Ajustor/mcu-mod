@@ -27,7 +27,6 @@ import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -299,10 +298,10 @@ final class AutonomousScenes extends HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
-		if (crouching) ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		if (crouching) ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 2);
-		if (crouching) ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_5, 2);
+		if (crouching) ctx.getInput().releaseKey(Keys.SNEAK);
 	}
 
 	private boolean wears(SuitDefinition suit) {

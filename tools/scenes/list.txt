@@ -47,6 +47,8 @@ suitup:checks               300   19  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
 nano:rest                   300   27  finished  iron     -
+nanites:rules               600  218  finished  iron     -
+nanites:look                600  390  finished  iron     -
 mark45                      300    8  finished  iron     -
 mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
@@ -63,13 +65,29 @@ arsenal:late                300   10  finished  iron     -
 helmet                      300   21  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   63  finished  iron     -
-playernames                 300  115  finished  iron     -
+voices                      300   11  finished  iron     -
+firstperson:hands           420   81  finished  iron     -
+firstperson:body            420   72  finished  iron     -
+firstperson:nano            420   97  finished  iron     -
+firstperson:others          420   71  finished  iron     -
+firstperson:settings        420  192  finished  iron     -
+firstperson:early           900  205  finished  iron     -
+firstperson:middle          900  243  finished  iron     -
+firstperson:late            900  224  finished  iron     -
+playernames                 300  121  finished  iron     -
 
 energy                      300   36  finished  stark    -
 accelerator                 420   54  finished  stark    -
 reactors                    300   11  finished  stark    -
-basedome:use                360   74  finished  stark    -
-motor                       300   35  finished  stark    create-fly
+basedome:use                360   75  finished  stark    -
+motor                       300   36  finished  stark    create-fly
+circuits                    300   31  finished  stark    -
+repair                      480   36  finished  stark    -
+jarvisbase                  600   92  finished  stark    -
+basevoice                   600  137  finished  stark    -
+serverscreen                600  146  finished  stark    -
+basecreate                  480   45  finished  stark    create-fly
+basecreate:without          420   10  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
@@ -85,6 +103,7 @@ controls:flight             420   22  finished  heroes   -
 controls:shield             420   17  finished  heroes   -
 controls:hammer             420    9  finished  heroes   -
 controls:keys               420    6  finished  heroes   -
+rebound                     420   55  finished  heroes   -
 hammerspin:rules            720   42  finished  heroes   -
 hammerspin:throws           900   36  finished  heroes   -
 hammerspin:look             900    5  finished  heroes   -
@@ -202,6 +221,7 @@ duo:suitup                  480   28  -         duo      -
 duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
 duo:nano                    420   35  -         duo      -
+duo:nanites                 540   28  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
 duo:bifrost                 480   16  -         duo      -
@@ -225,7 +245,8 @@ duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
-duo:basevoice               540   60  -         duo      -
+duo:jarvisbase              600   32  -         duo      -
+duo:basevoice               540   64  -         duo      -
 
 shield                        -    -  -         local    -  # pictures only, to be looked at
 lineup                        -    -  -         local    -  # pictures only, to be looked at
@@ -239,6 +260,7 @@ portraits:story               -    -  -         local    -  # pictures only, to 
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
 station:look                  -    -  -         local    -  # pictures only, to be looked at
+repair:look                   -    -  -         local    -  # pictures only, to be looked at
 mark85:look                   -    -  -         local    -  # pictures only, to be looked at
 dormammu                      -    -  -         local    -  # pictures only, to be looked at
 ultron:look                   -    -  -         local    -  # pictures only, to be looked at
@@ -268,6 +290,10 @@ suitreactor:films             -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
+repair:films                  -    -  -         local    -  # makes films
+firstperson:films             -    -  -         local    -  # makes films
+nanites:sheet                 -    -  -         local    -  # pictures to look at
+nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films

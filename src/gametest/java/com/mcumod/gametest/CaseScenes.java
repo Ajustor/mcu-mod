@@ -16,7 +16,6 @@ import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -278,8 +277,8 @@ final class CaseScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		Vec3 from = me();
 		float[] before = turned();
-		ctx.getInput().holdKey(InputConstants.KEY_W);
-		ctx.getInput().holdKey(InputConstants.KEY_SPACE);
+		ctx.getInput().holdKey(Keys.FORWARD);
+		ctx.getInput().holdKey(Keys.JUMP);
 		double far = 0, up = 0;
 		float body = 0f, set = 0f;
 		for (int i = 0; i < 50; i++) {
@@ -299,8 +298,8 @@ final class CaseScenes extends HeroScenes {
 		from = me();
 		ctx.waitTicks(15);
 		check(what + ": then one walks again", me().subtract(from).horizontalDistance() > 0.5);
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
-		ctx.getInput().releaseKey(InputConstants.KEY_SPACE);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		ctx.getInput().releaseKey(Keys.JUMP);
 		ctx.waitTicks(15);
 	}
 
@@ -331,7 +330,7 @@ final class CaseScenes extends HeroScenes {
 		float hp = life();
 		server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
 		use();
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 		check("one can be hurt meanwhile", life() < hp);
 		check("neither the case nor the key does anything meanwhile", busy() && test(p -> !SuitCarrierItem.isLoaded(p.getMainHandItem())));
 		check("worn all the same", until(60, this::worn));

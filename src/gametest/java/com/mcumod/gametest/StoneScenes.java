@@ -7,7 +7,6 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.MindControl;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -125,11 +124,11 @@ final class StoneScenes extends HeroScenes {
 			boolean first = item == Phase1Blocks.TESSERACT_ITEM;
 			hold(item);
 			view(CameraType.FIRST_PERSON, 180, 3);
-			ctx.getInput().holdKey(InputConstants.KEY_G);
+			ctx.getInput().holdKey(Keys.SECONDARY);
 			ctx.waitTicks(14);
 			if (first) shot("s2_smoke_gathers");
 			for (int i = 0; i < 60 && portals() == 0; i++) ctx.waitTicks(1);
-			ctx.getInput().releaseKey(InputConstants.KEY_G);
+			ctx.getInput().releaseKey(Keys.SECONDARY);
 			check(item + " opens a portal of smoke without any training", portals() == 2);
 			ctx.waitTicks(16);
 			if (first) {
@@ -150,14 +149,14 @@ final class StoneScenes extends HeroScenes {
 		}
 		hold(Phase1Blocks.TESSERACT_ITEM);
 		view(CameraType.FIRST_PERSON, 180, 3);
-		tap(InputConstants.KEY_N, 8);
+		tap(Keys.SLOT_6, 8);
 		check("the list of places opens", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
 		shot("s5_places");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
 		double before = playerZ();
-		tap(InputConstants.KEY_V, 10);
-		check("V still jumps (z " + playerZ() + ")", Math.abs(playerZ() - before) > 5);
+		tap(Keys.UTILITY, 10);
+		check("utility still jumps (z " + playerZ() + ")", Math.abs(playerZ() - before) > 5);
 	}
 
 	private float healthOf(String tag) {
@@ -175,10 +174,10 @@ final class StoneScenes extends HeroScenes {
 		target(-8);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		float golem = health();
-		ctx.getInput().holdKey(InputConstants.KEY_R);
+		ctx.getInput().holdKey(Keys.PRIMARY);
 		ctx.waitTicks(2);
 		shot("s7_scepter_bolt");
-		ctx.getInput().releaseKey(InputConstants.KEY_R);
+		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
 		check("the scepter's bolt hurts", health() < golem);
 		check("and costs nothing", overload() == 0);
@@ -187,10 +186,10 @@ final class StoneScenes extends HeroScenes {
 		command("summon minecraft:husk 60.5 " + y + " -7.5 {Tags:[\"mine\"],NoAI:1b,PersistenceRequired:1b}");
 		view(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(4);
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(3);
 		shot("s8_mind_sway");
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(3);
 		check("the monster obeys", test(p -> p.level().getEntities(EntityTypes.HUSK, e -> MindControl.obeys(e, p)).size() == 1));
 		check("it had its price (" + overload() + ")", overload() > 0);
@@ -213,7 +212,7 @@ final class StoneScenes extends HeroScenes {
 		hold(Phase2Items.TIME_STONE);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		command("summon minecraft:husk 60.5 " + y + " -6.5 {PersistenceRequired:1b}");
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		double there = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> true).getFirst().getZ());
 		ctx.waitTicks(25);
 		double now = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> true).getFirst().getZ());

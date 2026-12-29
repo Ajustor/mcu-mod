@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,7 +71,7 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(4);
 	}
 
-	private void hold(int key, int ticks) {
+	private void hold(KeyMapping key, int ticks) {
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(ticks);
 		ctx.getInput().releaseKey(key);
@@ -131,7 +132,7 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase1Items.MJOLNIR);
 		command("tp @a 60.5 " + y + " 2.5 195 25");
 		ctx.waitTicks(5);
-		hold(InputConstants.KEY_R, 2);
+		hold(Keys.PRIMARY, 2);
 		ctx.waitTicks(3);
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE));
 		hand(null);
@@ -279,8 +280,8 @@ final class SynthScenes extends HeroScenes {
 
 	private void ask(String who) {
 		ctx.setScreen(() -> null);
-		tap(InputConstants.KEY_J, 6);
-		check("J: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
+		tap(Keys.SLOT_8, 6);
+		check("slot 8: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
 		ctx.getInput().typeChars(who);
 		ctx.waitTicks(3);
 	}
@@ -364,23 +365,23 @@ final class SynthScenes extends HeroScenes {
 		target(-9);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		float golem = health();
-		ctx.getInput().holdKey(InputConstants.KEY_R);
+		ctx.getInput().holdKey(Keys.PRIMARY);
 		ctx.waitTicks(2);
 		shot("v9_mind_beam");
-		ctx.getInput().releaseKey(InputConstants.KEY_R);
+		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
-		check("R: the beam", health() < golem);
+		check("primary: the beam", health() < golem);
 		clearTargets();
 
 		float before = ownHealth();
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(6);
 		command("damage @p 10 minecraft:mob_attack");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 		ctx.waitTicks(4);
 		shot("v10_weightless");
-		check("G: nothing touches him", ownHealth() >= before);
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		check("secondary: nothing touches him", ownHealth() >= before);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(4);
 		command("damage @p 10 minecraft:mob_attack");
 		ctx.waitTicks(2);
@@ -388,17 +389,17 @@ final class SynthScenes extends HeroScenes {
 
 		command("fill 50 " + y + " -6 71 " + (y + 7) + " -4 minecraft:stone");
 		view(CameraType.FIRST_PERSON, 180, 0);
-		tap(InputConstants.KEY_V, 5);
-		check("V: through the wall (z " + playerZ() + ")", playerZ() < -6);
+		tap(Keys.UTILITY, 5);
+		check("utility: through the wall (z " + playerZ() + ")", playerZ() < -6);
 		command("fill 50 " + y + " -6 71 " + (y + 7) + " -4 air");
 
 		// Far away: the body must be fetched.
 		command("tp @a 1500.5 " + y + " 1500.5 180 0");
 		ctx.waitTicks(40);
-		hold(InputConstants.KEY_Z, 40);
+		hold(Keys.ULTIMATE, 40);
 		for (int i = 0; i < 300 && test(p -> SyntheticBody.is(p)); i++) ctx.waitTicks(1);
 		ctx.waitTicks(12);
-		check("Z: back in one's own body, from far away", test(p -> !SyntheticBody.is(p) && p.distanceToSqr(60.5, y, 0.7) < 9 && body(p) == 0));
+		check("ultimate: back in one's own body, from far away", test(p -> !SyntheticBody.is(p) && p.distanceToSqr(60.5, y, 0.7) < 9 && body(p) == 0));
 		check("with its armour and its powers", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE) && HeroPowers.has(p, "soldier") && HeroPowers.has(p, "mystic")));
 		check("and an ordinary health (" + ownHealth() + ")", test(p -> p.getMaxHealth() < 30));
 		check("the link is still there", test(p -> p.getInventory().countItem(Phase2Items.NEURAL_LINK) == 1));
@@ -451,20 +452,20 @@ final class SynthScenes extends HeroScenes {
 		target(-9);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		float golem = health();
-		ctx.getInput().holdKey(InputConstants.KEY_R);
+		ctx.getInput().holdKey(Keys.PRIMARY);
 		ctx.waitTicks(2);
 		shot("u3_red_beam");
-		ctx.getInput().releaseKey(InputConstants.KEY_R);
+		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
-		check("R: the red beam", health() < golem);
+		check("primary: the red beam", health() < golem);
 		clearTargets();
 		command("summon minecraft:husk 60.5 " + y + " -11.5 {PersistenceRequired:1b,equipment:{chest:{id:\"minecraft:iron_chestplate\"}}}");
 		ctx.waitTicks(3);
 		double far = huskZ();
-		tap(InputConstants.KEY_G, 6);
-		check("G: metal comes to him (z " + far + " then " + huskZ() + ")", huskZ() > far + 1);
-		tap(InputConstants.KEY_V, 10);
-		check("V: three drones", test(p -> synths(p).stream().filter(s -> s.kind() == Synthezoid.DRONE).count() == 3));
+		tap(Keys.SECONDARY, 6);
+		check("secondary: metal comes to him (z " + far + " then " + huskZ() + ")", huskZ() > far + 1);
+		tap(Keys.UTILITY, 10);
+		check("utility: three drones", test(p -> synths(p).stream().filter(s -> s.kind() == Synthezoid.DRONE).count() == 3));
 		shot("u4_legion");
 		for (int i = 0; i < 200 && test(p -> !p.level().getEntities(EntityTypes.HUSK, e -> e.isAlive()).isEmpty()); i++) ctx.waitTicks(1);
 		check("who fight for him", test(p -> p.level().getEntities(EntityTypes.HUSK, e -> e.isAlive()).isEmpty()));
@@ -542,7 +543,7 @@ final class SynthScenes extends HeroScenes {
 		use(false);
 		ctx.waitTicks(12);
 		hop();
-		hold(InputConstants.KEY_Z, 40);
+		hold(Keys.ULTIMATE, 40);
 		check("without a body to go back to, one stays Vision", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.isAlive()));
 		command("gamerule immediate_respawn true");
 		command("kill @a");

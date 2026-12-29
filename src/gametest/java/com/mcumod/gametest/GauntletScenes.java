@@ -12,7 +12,6 @@ import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.phase2.synth.Synthezoid;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -29,8 +28,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** The Infinity Gauntlet: setting the stones, both powers of each, and the snap. */
 final class GauntletScenes extends HeroScenes {
-
-	private static final int R = InputConstants.KEY_R, KG = InputConstants.KEY_G, V = InputConstants.KEY_V, Z = InputConstants.KEY_Z;
 
 	GauntletScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int ground) {
 		super(ctx, sp, ground);
@@ -97,7 +94,7 @@ final class GauntletScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(10);
 		shot("g1_empty");
-		tap(R, 3);
+		tap(Keys.PRIMARY, 3);
 		check("empty, it does nothing", strain() == 0);
 		int expected = 0;
 		for (InfinityStone stone : InfinityStone.values()) {
@@ -142,13 +139,13 @@ final class GauntletScenes extends HeroScenes {
 	private void powers() {
 		wear(InfinityStone.SPACE);
 		view(CameraType.FIRST_PERSON, 180, 0);
-		tap(V, 4);
-		check("V: the next stone", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.MIND));
+		tap(Keys.UTILITY, 4);
+		check("utility: the next stone", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.MIND));
 
 		// Mind
 		for (int i = 0; i < 4; i++) husk(56.5 + i * 2.5, -7.5, "");
 		ctx.waitTicks(3);
-		tap(KG, 4);
+		tap(Keys.SECONDARY, 4);
 		shot("g6_mind_storm");
 		check("Mind: they all obey", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> MindControl.masterOf(h) != null).size()) == 4);
 		sweep();
@@ -158,7 +155,7 @@ final class GauntletScenes extends HeroScenes {
 		for (int i = 0; i < 3; i++) husk(58.5 + i * 2, -7.5, ",NoAI:1b");
 		command("summon minecraft:arrow 60.5 " + (y + 3) + " -5.5 {NoGravity:1b,Motion:[0.0,0.0,0.01]}");
 		ctx.waitTicks(3);
-		tap(KG, 5);
+		tap(Keys.SECONDARY, 5);
 		check("Reality: no monster left, no arrow", count(EntityTypes.HUSK) == 0 && count(EntityTypes.ARROW) == 0);
 		check("three animals instead", sp.getServer().computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.animal.Animal.class), a -> true).size()) == 3);
 		shot("g7_reality");
@@ -170,11 +167,11 @@ final class GauntletScenes extends HeroScenes {
 		command("fill 57 " + y + " -16 64 " + (y + 6) + " -16 minecraft:obsidian");
 		husk(60.5, -6.5, ",NoAI:1b");
 		ctx.waitTicks(3);
-		ctx.getInput().holdKey(KG);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(30);
 		shot("g8_power_beam");
 		ctx.waitTicks(20);
-		ctx.getInput().releaseKey(KG);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(3);
 		check("Power: nobody survives the beam", count(EntityTypes.HUSK) == 0);
 		check("it digs", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -11)).isAir()));
@@ -192,7 +189,7 @@ final class GauntletScenes extends HeroScenes {
 		command("tp @e[type=cow] 66.5 " + y + " 3.5");
 		ctx.waitTicks(20);
 		check("hurt and elsewhere", test(p -> p.getHealth() < p.getMaxHealth() - 3 && p.getX() > 70));
-		tap(KG, 4);
+		tap(Keys.SECONDARY, 4);
 		check("Time: back where one was, unhurt", test(p -> Math.abs(p.getX() - 60.5) < 1.5 && Math.abs(p.getZ() - 0.5) < 1.5 && p.getHealth() >= p.getMaxHealth() - 0.5));
 		check("the cow too", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, c -> c.distanceToSqr(60.5, y, -4.5) < 1).size()) == 1);
 		shot("g9_rewind");
@@ -203,7 +200,7 @@ final class GauntletScenes extends HeroScenes {
 		server(p -> p.setHealth(8f));
 		husk(60.5, -6.5, ",NoAI:1b");
 		ctx.waitTicks(3);
-		tap(KG, 3);
+		tap(Keys.SECONDARY, 3);
 		shot("g10_soul");
 		check("Soul: it is torn out and obeys", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.entityTags().contains(GauntletAbilities.TORN) && MindControl.masterOf(h) != null).size()) == 1);
 		check("one heals", ownHealth() > 12);
@@ -217,7 +214,7 @@ final class GauntletScenes extends HeroScenes {
 		// The jump last, it takes one away.
 		wear(InfinityStone.SPACE);
 		view(CameraType.FIRST_PERSON, 180, 0);
-		tap(R, 5);
+		tap(Keys.PRIMARY, 5);
 		check("Space: the jump (z " + playerZ() + ")", playerZ() < -10);
 	}
 
@@ -241,18 +238,18 @@ final class GauntletScenes extends HeroScenes {
 		});
 		check("a crowd in two worlds (" + cows + ", " + husks + ", " + piglins + ", " + living + " in all)", cows == 20 && husks == 20 && piglins == 10);
 		calm();
-		ctx.getInput().holdKey(Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(30);
-		ctx.getInput().releaseKey(Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(40);
 		check("let go too early, nothing", count(EntityTypes.COW) == 20);
-		ctx.getInput().holdKey(Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(45);
 		shot("g11_fingers_pressed");
 		ctx.waitTicks(17);
 		shot("g12_snap");
 		ctx.waitTicks(10);
-		ctx.getInput().releaseKey(Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(35);
 		shot("g13_dust");
 		ctx.waitTicks(100);

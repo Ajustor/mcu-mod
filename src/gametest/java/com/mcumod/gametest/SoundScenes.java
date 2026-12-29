@@ -6,7 +6,6 @@ import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.item.Phase1Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -37,7 +36,7 @@ class SoundScenes extends HeroScenes {
 		});
 		view(CameraType.THIRD_PERSON_BACK, 180, 2);
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_U, 5);
+		tap(Keys.HELMET, 5);
 		check("the helmet is heard", Silence.count(McuSounds.HELMET) == 1);
 
 		int before = Silence.count(McuSounds.THRUSTERS);
@@ -58,11 +57,11 @@ class SoundScenes extends HeroScenes {
 		check("and go quiet on the ground", active(McuSounds.THRUSTERS) == 0);
 
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_Z);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(55);
 		int takes = Silence.count(McuSounds.UNIBEAM);
 		check("the unibeam is heard (" + takes + " takes)", takes >= 2 && active(McuSounds.UNIBEAM) >= 1);
-		ctx.getInput().releaseKey(InputConstants.KEY_Z);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(25);
 		check("and stops with the channel", active(McuSounds.UNIBEAM) == 0 && test(p -> !p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).isActive()));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);

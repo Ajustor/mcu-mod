@@ -12,7 +12,6 @@ import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.vormir.Vormir;
 import com.mcumod.phases.phase3.vormir.VormirPlan;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -78,9 +77,9 @@ final class VormirScenes extends HeroScenes {
 		}));
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(DestinationPayload.realm(McuMod.id("vormir"))));
 		ctx.waitTicks(5);
-		ctx.getInput().holdKey(InputConstants.KEY_N);
+		ctx.getInput().holdKey(Keys.SLOT_6);
 		check("the Bifrost leads to Vormir", until(500, this::here));
-		ctx.getInput().releaseKey(InputConstants.KEY_N);
+		ctx.getInput().releaseKey(Keys.SLOT_6);
 		ctx.waitTicks(130);
 		check("on firm ground, unhurt (" + playerZ() + ")", test(p -> p.onGround() && Math.abs(p.getY() - VormirPlan.FOOT) < 1.6 && p.getHealth() >= p.getMaxHealth() - 1));
 		check("the wolf came along", test(p -> p.level().getEntities(EntityTypes.WOLF, w -> w.isAlive()).size() == 1));
@@ -175,7 +174,7 @@ final class VormirScenes extends HeroScenes {
 		command("fill 56 " + y + " -5 65 " + (y + 4) + " -5 minecraft:stone");
 		command("summon minecraft:cow 60.5 " + y + " -9.5 {NoAI:1b}");
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_G, 8);
+		tap(Keys.SECONDARY, 8);
 		check("the stone shows living souls through walls", ctx.computeOnClient(mc -> {
 			for (var e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.COW) return InfraredScan.shows(e);
 			return false;

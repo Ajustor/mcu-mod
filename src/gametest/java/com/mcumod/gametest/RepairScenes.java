@@ -178,6 +178,7 @@ final class RepairScenes extends HeroScenes {
 		workshop(0.5, 1_000, 8);
 		int wear = wear();
 		bringsCurrent(10_000);
+		until(20, () -> level(l -> ((SuitStationBlockEntity) l.getBlockEntity(at)).hasCurrent(l))); // it finds out on its next tick
 		answers("repair the mark 43", "is charging first");
 		until(200, () -> energy() == 0);
 		check("under 20 % all of it goes to the battery: " + charge(), wear() == wear && charge() == 11_000 && ingots() == 8);

@@ -12,13 +12,13 @@ import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 /** Mjolnir spun with the right button held, and what a throw is worth after it: the real mouse, and numbers read on the server. */
 final class HammerSpinScenes extends HeroScenes {
 
-	private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
+	private static final KeyMapping LEFT = Keys.ATTACK, RIGHT = Keys.USE;
 
 	private static final AtomicInteger BLOWS = new AtomicInteger();
 
@@ -110,7 +110,7 @@ final class HammerSpinScenes extends HeroScenes {
 		pace();
 
 		// Whatever ends it.
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		check("it spins again", spins());
 		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(3));
 		ctx.waitTicks(4);
@@ -119,7 +119,7 @@ final class HammerSpinScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
 		ctx.waitTicks(4);
 
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(4);
 		check("so does dropping it (" + resting() + " on the ground)", !shown() && !holds(Phase1Items.MJOLNIR) && resting() == 1);
@@ -128,7 +128,7 @@ final class HammerSpinScenes extends HeroScenes {
 		command("kill @e[type=mcu:resting_mjolnir]");
 
 		hands(Phase1Items.MJOLNIR, null);
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		server(p -> p.setAttached(McuAttachments.WEBBED, p.level().getGameTime() + 40));
 		ctx.waitTicks(3);
 		check("webs hold it back", !spins() && !test(p -> p.isUsingItem()));
@@ -137,7 +137,7 @@ final class HammerSpinScenes extends HeroScenes {
 		release(RIGHT);
 		ctx.waitTicks(30);
 
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		command("execute in minecraft:the_nether run tp @a 0.5 128 0.5 180 0");
 		ctx.waitTicks(2);
 		release(RIGHT);
@@ -148,7 +148,7 @@ final class HammerSpinScenes extends HeroScenes {
 		until(400, () -> test(p -> p.level().dimension() == Level.OVERWORLD));
 		ctx.waitTicks(20);
 
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(-1000)));
 		ctx.waitTicks(15);
 		check("a hammer that no longer obeys stops turning", !spins() && !test(p -> p.isUsingItem()));
@@ -158,22 +158,22 @@ final class HammerSpinScenes extends HeroScenes {
 		// What right click already did.
 		thor();
 		hands(Phase1Items.MJOLNIR, Phase1Items.VIBRANIUM_SHIELD);
-		press(RIGHT, 12);
+		hold(RIGHT, 12);
 		check("a shield in the other hand guards", test(p -> p.isBlocking()) && !shown());
 		release(RIGHT);
 		hands(Phase3Items.STORMBREAKER, null);
-		press(RIGHT, 12);
+		hold(RIGHT, 12);
 		check("Stormbreaker does not spin", !shown() && !test(p -> p.isUsingItem()));
 		release(RIGHT);
 		hands(null, Phase1Items.MJOLNIR);
-		press(RIGHT, 12);
+		hold(RIGHT, 12);
 		check("the other hand spins it too, when it is alone", spins() && test(p -> p.getAttached(HammerSpin.SPIN).offHand()));
 		release(RIGHT);
 		ctx.waitTicks(30);
 
 		hands(Phase1Items.MJOLNIR, null);
 		lever();
-		press(RIGHT, 3);
+		hold(RIGHT, 3);
 		check("a lever is still pulled", pulled() && !shown());
 		release(RIGHT);
 		command("setblock 60 " + (y + 1) + " -1 minecraft:air");
@@ -181,9 +181,9 @@ final class HammerSpinScenes extends HeroScenes {
 
 		// The button is still down when the hammer has left: the empty hand must do nothing with it.
 		hands(Phase1Items.MJOLNIR, null);
-		press(RIGHT, 20);
+		hold(RIGHT, 20);
 		int thrown = Flight.thrown;
-		press(LEFT, 2);
+		hold(LEFT, 2);
 		release(LEFT);
 		lever();
 		check("left click throws it, standing", Flight.thrown == thrown + 1);
@@ -195,7 +195,7 @@ final class HammerSpinScenes extends HeroScenes {
 		release(RIGHT);
 		command("setblock 60 " + (y + 1) + " -1 minecraft:air");
 		ctx.waitTicks(3);
-		press(RIGHT, 10);
+		hold(RIGHT, 10);
 		check("which spins it", spins());
 		release(RIGHT);
 		ctx.waitTicks(30);
@@ -213,7 +213,7 @@ final class HammerSpinScenes extends HeroScenes {
 		check("it stops by itself", !shown());
 
 		quick();
-		press(RIGHT, 15);
+		hold(RIGHT, 15);
 		command("kill @a");
 		ctx.waitTicks(5);
 		check("nor does it survive its master", !shown());
@@ -225,11 +225,11 @@ final class HammerSpinScenes extends HeroScenes {
 
 	/** From rest to full speed and back, as drawn: each tick begins where the one before ended, and never goes faster than it can. */
 	private void smooth() {
-		ctx.getInput().holdMouse(RIGHT);
+		ctx.getInput().holdKey(RIGHT);
 		float ends = 0f, jump = 0f, fastest = 0f, highest = 0f;
 		boolean first = true;
 		for (int i = 0; i < 90; i++) {
-			if (i == 55) ctx.getInput().releaseMouse(RIGHT);
+			if (i == 55) ctx.getInput().releaseKey(RIGHT);
 			ctx.waitTicks(1);
 			float[] seen = ctx.computeOnClient(mc -> {
 				HammerSpinView.Frame from = HammerSpinView.frame(mc.player, 0f), to = HammerSpinView.frame(mc.player, 1f);
@@ -262,7 +262,7 @@ final class HammerSpinScenes extends HeroScenes {
 
 	private double walked(boolean runs, boolean spinning) {
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		if (spinning) press(RIGHT, 10);
+		if (spinning) hold(RIGHT, 10);
 		if (runs) ctx.getInput().holdKey(options -> options.keySprint);
 		ctx.getInput().holdKey(options -> options.keyUp);
 		ctx.waitTicks(10);
@@ -289,26 +289,26 @@ final class HammerSpinScenes extends HeroScenes {
 
 		hands(Phase1Items.MJOLNIR, null);
 		int thrown = Flight.thrown, blows = BLOWS.get();
-		press(RIGHT, 20);
-		ctx.getInput().releaseMouse(RIGHT);
-		ctx.getInput().holdMouse(LEFT);
+		hold(RIGHT, 20);
+		ctx.getInput().releaseKey(RIGHT);
+		ctx.getInput().holdKey(LEFT);
 		ctx.waitTicks(1);
-		ctx.getInput().releaseMouse(LEFT);
+		ctx.getInput().releaseKey(LEFT);
 		once("thrown as the other button goes up", thrown, blows, 1);
 		check("with what it had gathered (" + Flight.spun * 40 + ")", Flight.spun * 40 >= 17);
 
 		thrown = Flight.thrown;
-		press(RIGHT, 20);
+		hold(RIGHT, 20);
 		for (int i = 0; i < 6; i++) {
 			click(LEFT);
 			if (i > 2) ctx.waitTicks(1);
 		}
-		ctx.getInput().releaseMouse(RIGHT);
+		ctx.getInput().releaseKey(RIGHT);
 		once("clicked six times in four ticks", thrown, -1, 1);
 
 		thrown = Flight.thrown;
 		blows = BLOWS.get();
-		press(RIGHT, 45);
+		hold(RIGHT, 45);
 		release(RIGHT);
 		ctx.waitTicks(4);
 		click(LEFT);
@@ -322,8 +322,8 @@ final class HammerSpinScenes extends HeroScenes {
 		check("and leaves nothing turning", !shown() && !test(p -> p.isUsingItem()));
 
 		thrown = Flight.thrown;
-		press(RIGHT, 1);
-		ctx.getInput().releaseMouse(RIGHT);
+		hold(RIGHT, 1);
+		ctx.getInput().releaseKey(RIGHT);
 		click(LEFT);
 		once("a click just after a very short press", thrown, blows, 1);
 		check("that is a plain throw (" + Flight.spun * 40 + ")", Flight.spun * 40 <= 3);
@@ -343,9 +343,9 @@ final class HammerSpinScenes extends HeroScenes {
 	}
 
 	/** Down and up again before the game looks. */
-	private void click(int button) {
-		ctx.getInput().holdMouse(button);
-		ctx.getInput().releaseMouse(button);
+	private void click(KeyMapping button) {
+		ctx.getInput().holdKey(button);
+		ctx.getInput().releaseKey(button);
 	}
 
 	/** @param blows as many as before, or -1 when the empty hand may strike */
@@ -407,8 +407,8 @@ final class HammerSpinScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		Flight.weapon = null;
 		view(CameraType.THIRD_PERSON_BACK, 180, -20);
-		press(RIGHT, 45);
-		press(LEFT, 2);
+		hold(RIGHT, 45);
+		hold(LEFT, 2);
 		release(LEFT);
 		release(RIGHT);
 		check("it does not get lost where nothing lives", until(300, () -> holds(Phase1Items.MJOLNIR)));
@@ -444,8 +444,8 @@ final class HammerSpinScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 3) + " 0.5 180 22");
 		ctx.waitTicks(5);
 		float hp = monsterHealth();
-		press(RIGHT, 45);
-		press(LEFT, 2);
+		hold(RIGHT, 45);
+		hold(LEFT, 2);
 		release(LEFT);
 		release(RIGHT);
 		ctx.waitTicks(20);
@@ -484,8 +484,8 @@ final class HammerSpinScenes extends HeroScenes {
 			throwHeld(1);
 			return;
 		}
-		press(RIGHT, held);
-		press(LEFT, 2);
+		hold(RIGHT, held);
+		hold(LEFT, 2);
 		release(LEFT);
 		release(RIGHT);
 	}
@@ -513,7 +513,7 @@ final class HammerSpinScenes extends HeroScenes {
 		plainScreen();
 		view(CameraType.FIRST_PERSON, 180, 0);
 		shot("hs_own_held");
-		ctx.getInput().holdMouse(RIGHT);
+		ctx.getInput().holdKey(RIGHT);
 		for (int i = 0; i < 5; i++) {
 			ctx.waitTicks(i < 4 ? 4 : 35);
 			shot("hs_own_" + i);
@@ -530,7 +530,7 @@ final class HammerSpinScenes extends HeroScenes {
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
 			FixedCamera.place(ctx, body.add(places[i]), body, 50);
 			straight();
-			press(RIGHT, 14);
+			hold(RIGHT, 14);
 			shot("hs_" + names[i] + "_slow");
 			ctx.waitTicks(30);
 			shot("hs_" + names[i] + "_full");
@@ -545,7 +545,7 @@ final class HammerSpinScenes extends HeroScenes {
 			if (sneaks) ctx.getInput().holdKey(options -> options.keyShift);
 			FixedCamera.place(ctx, body.add(sneaks ? places[3] : new Vec3(-2.8, 0.5, -2.8)), body, 50);
 			straight();
-			press(RIGHT, 45);
+			hold(RIGHT, 45);
 			shot(sneaks ? "hs_sneaking" : "hs_left_handed");
 			release(RIGHT);
 			ctx.getInput().releaseKey(options -> options.keyShift);
@@ -553,7 +553,7 @@ final class HammerSpinScenes extends HeroScenes {
 			FixedCamera.leave(ctx);
 		}
 		view(CameraType.FIRST_PERSON, 180, 0);
-		press(RIGHT, 45);
+		hold(RIGHT, 45);
 		shot("hs_own_left_handed");
 		release(RIGHT);
 		ctx.waitTicks(30);
@@ -565,12 +565,12 @@ final class HammerSpinScenes extends HeroScenes {
 			view(CameraType.THIRD_PERSON_BACK, 180, -8);
 			FixedCamera.place(ctx, body.add(4.5, 1, 3), body.add(0, 0.6, -3), 60);
 			straight();
-			press(RIGHT, 45);
+			hold(RIGHT, 45);
 			for (int i = 0; i < 4; i++) {
 				shot("hs_" + time + "_" + i);
 				ctx.waitTicks(1);
 			}
-			ctx.getInput().holdMouse(LEFT);
+			ctx.getInput().holdKey(LEFT);
 			for (int i = 0; i < 5; i++) {
 				ctx.waitTicks(1);
 				shot("hs_" + time + "_trail_" + i);
@@ -583,7 +583,7 @@ final class HammerSpinScenes extends HeroScenes {
 			for (int i = 0; i < 3; i++) {
 				FixedCamera.place(ctx, body.add(new Vec3[]{places[0], places[2], new Vec3(2.8, 0.5, 2.8)}[i]), body, 50);
 				straight();
-				press(RIGHT, 30);
+				hold(RIGHT, 30);
 				for (int k = 0; k < 4; k++) {
 					shot("hs_costume_" + i + k);
 					ctx.waitTicks(1);
@@ -593,7 +593,7 @@ final class HammerSpinScenes extends HeroScenes {
 				FixedCamera.leave(ctx);
 			}
 			view(CameraType.FIRST_PERSON, 180, 0);
-			press(RIGHT, 45);
+			hold(RIGHT, 45);
 			shot("hs_costume_own");
 			release(RIGHT);
 			ctx.waitTicks(30);
@@ -657,9 +657,9 @@ final class HammerSpinScenes extends HeroScenes {
 
 	private void spun(String name) {
 		Film film = Film.start(ctx, name).roll(8);
-		ctx.getInput().holdMouse(RIGHT);
+		ctx.getInput().holdKey(RIGHT);
 		film.roll(75);
-		ctx.getInput().releaseMouse(RIGHT);
+		ctx.getInput().releaseKey(RIGHT);
 		film.roll(35).stop();
 	}
 
@@ -677,13 +677,13 @@ final class HammerSpinScenes extends HeroScenes {
 			ctx.getInput().holdKey(options -> options.keyShift);
 			film.roll(6);
 		} else {
-			ctx.getInput().holdMouse(RIGHT);
+			ctx.getInput().holdKey(RIGHT);
 			film.roll(held);
 		}
-		ctx.getInput().holdMouse(LEFT);
+		ctx.getInput().holdKey(LEFT);
 		film.roll(2);
-		ctx.getInput().releaseMouse(LEFT);
-		ctx.getInput().releaseMouse(RIGHT);
+		ctx.getInput().releaseKey(LEFT);
+		ctx.getInput().releaseKey(RIGHT);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		film.roll(4).until(100, () -> holds(weapon)).roll(14).stop();
 		check(name + ": the monster is struck (" + (hp - monsterHealth()) + ")", monsterHealth() < hp);
@@ -717,13 +717,13 @@ final class HammerSpinScenes extends HeroScenes {
 		Flight.weapon = null;
 	}
 
-	private void press(int button, int ticks) {
-		ctx.getInput().holdMouse(button);
+	private void hold(KeyMapping button, int ticks) {
+		ctx.getInput().holdKey(button);
 		ctx.waitTicks(ticks);
 	}
 
-	private void release(int button) {
-		ctx.getInput().releaseMouse(button);
+	private void release(KeyMapping button) {
+		ctx.getInput().releaseKey(button);
 		ctx.waitTicks(2);
 	}
 

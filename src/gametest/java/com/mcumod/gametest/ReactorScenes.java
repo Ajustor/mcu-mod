@@ -62,7 +62,7 @@ final class ReactorScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ctx.waitTicks(12);
 		shot("b0_held");
-		tap(InputConstants.KEY_E, 10);
+		tap(Keys.INVENTORY, 10);
 		shot("b1_inventory");
 		tap(InputConstants.KEY_ESCAPE, 5);
 
@@ -77,7 +77,7 @@ final class ReactorScenes extends HeroScenes {
 		shot("c0_both_sides");
 		command("kill @e[tag=r]");
 
-		tap(InputConstants.KEY_F1, 2);
+		tap(Keys.HIDE_HUD, 2);
 		for (ArcReactor one : ArcReactor.values()) {
 			server(p -> p.setAttached(McuAttachments.ARC_REACTOR, one.ordinal()));
 			chest("d" + one.ordinal() + "_chest_" + one.name().toLowerCase(Locale.ROOT));

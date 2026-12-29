@@ -10,7 +10,6 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -123,7 +122,7 @@ final class WalkInScenes extends HeroScenes {
 			start(suit);
 			look(camera, 8);
 			double z = playerZ();
-			tap(InputConstants.KEY_B, 5);
+			tap(Keys.SLOT_5, 5);
 			shot(view + "_out_1");
 			ctx.waitTicks(7);
 			shot(view + "_out_2");
@@ -167,7 +166,7 @@ final class WalkInScenes extends HeroScenes {
 		float plain = hit(6);
 		float hurt = struck(6);
 		refill();
-		tap(InputConstants.KEY_N, 6);
+		tap(Keys.SLOT_6, 6);
 		shot("mark46_analysis");
 		check("studied enemy shines", test(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, e -> e.isCurrentlyGlowing()).size() == 1));
 		float strong = hit(6), soft = struck(6);
@@ -183,14 +182,14 @@ final class WalkInScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.setXRot(3));
 		ctx.waitTicks(5);
 		double ground = golemAt().y;
-		ctx.getInput().holdKey(InputConstants.KEY_H);
+		ctx.getInput().holdKey(Keys.SLOT_7);
 		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.setXRot(-30));
 		ctx.waitTicks(16);
 		shot("mark47_rescue");
 		check("carried off the ground (" + (golemAt().y - ground) + ")", golemAt().y - ground > 1.5);
 		double before = golemAt().z;
-		ctx.getInput().releaseKey(InputConstants.KEY_H);
+		ctx.getInput().releaseKey(Keys.SLOT_7);
 		ctx.waitTicks(20);
 		check("thrown away (" + (before - golemAt().z) + ")", before - golemAt().z > 5);
 		clearTargets();
@@ -227,7 +226,7 @@ final class WalkInScenes extends HeroScenes {
 
 	private void out(SuitDefinition suit) {
 		start(suit);
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 	}
 
 	private void interruptions(SuitDefinition suit) {
@@ -244,12 +243,12 @@ final class WalkInScenes extends HeroScenes {
 		enter();
 		ctx.waitTicks(10);
 		refill();
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		check("called while it opens: they still get in", worn() && suit() == null);
 		whole("called meanwhile");
 
 		start(suit);
-		tap(InputConstants.KEY_B, 10);
+		tap(Keys.SLOT_5, 10);
 		enter();
 		enter();
 		ctx.waitTicks(40);
@@ -267,7 +266,7 @@ final class WalkInScenes extends HeroScenes {
 		start(suit);
 		command("tp @a ~ ~12 ~");
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 3);
+		tap(Keys.SLOT_5, 3);
 		check("not in mid-air", worn() && suit() == null);
 		ctx.waitTicks(40);
 

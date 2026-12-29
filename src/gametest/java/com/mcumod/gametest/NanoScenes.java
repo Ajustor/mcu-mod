@@ -72,12 +72,12 @@ final class NanoScenes extends HeroScenes {
 		command("tp @a 60.5 " + (int) Math.round(playerY()) + " -1.5 180 5");
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		ctx.waitTicks(15);
-		tap(InputConstants.KEY_B, 10);
+		tap(Keys.SLOT_5, 10);
 		check("not with the first reactor", wears(Costumes.CAPTAIN_AMERICA) && loaded());
 		server(p -> p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal()));
 		ctx.waitTicks(60);
 		refill();
-		tap(InputConstants.KEY_B, 4);
+		tap(Keys.SLOT_5, 4);
 		for (int i = 1; i <= 5; i++) {
 			shot("50_forming_" + i);
 			ctx.waitTicks(4);
@@ -95,9 +95,9 @@ final class NanoScenes extends HeroScenes {
 		command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
 		weapon("hammer", 5, -5, 9);
 		command("item replace entity @a weapon.mainhand with minecraft:air");
-		tap(InputConstants.KEY_N, 4);
-		tap(InputConstants.KEY_N, 4);
-		tap(InputConstants.KEY_N, 8);
+		tap(Keys.SLOT_6, 4);
+		tap(Keys.SLOT_6, 4);
+		tap(Keys.SLOT_6, 8);
 		check("and back to the blade", test(p -> NanoSuit.Weapon.of(p) == NanoSuit.Weapon.BLADE));
 		clearTargets();
 
@@ -112,7 +112,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		float health = ownHealth();
-		tap(InputConstants.KEY_H, 6);
+		tap(Keys.SLOT_7, 6);
 		shot("50_repair");
 		check("all of it at once (" + (little - worn()) + "), and its wearer (" + health + " to " + ownHealth() + ")", little - worn() > 400 && ownHealth() > health + 5);
 		target(-4.6);
@@ -121,7 +121,7 @@ final class NanoScenes extends HeroScenes {
 			server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 1)));
 			ctx.waitTicks(5);
 			float before = health(), left = nanites();
-			tap(InputConstants.KEY_G, 6);
+			tap(Keys.SECONDARY, 6);
 			check("no nanites, no blade, " + i + " (" + before + " to " + health() + ", nanites " + left + " to " + nanites() + ")", health() == before);
 		}
 		clearTargets();
@@ -130,7 +130,7 @@ final class NanoScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		ctx.waitTicks(60);
 		refill();
-		tap(InputConstants.KEY_B, 3);
+		tap(Keys.SLOT_5, 3);
 		ctx.waitTicks(6);
 		shot("50_folding_1");
 		check("still worn while it leaves", wears(Phase3Suits.MARK_50));
@@ -153,7 +153,7 @@ final class NanoScenes extends HeroScenes {
 			return p.inventoryMenu.slots.subList(5, 9).stream().noneMatch(s -> s.mayPlace(helmet));
 		}));
 		refill();
-		tap(InputConstants.KEY_B, 10);
+		tap(Keys.SLOT_5, 10);
 		check("a new housing takes the pieces in", loaded() && test(p -> p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count() == 1));
 
 		// Worn on the belt.
@@ -163,11 +163,11 @@ final class NanoScenes extends HeroScenes {
 		});
 		ctx.waitTicks(60);
 		refill();
-		tap(InputConstants.KEY_B, 40);
+		tap(Keys.SLOT_5, 40);
 		check("out of the belt", wears(Phase3Suits.MARK_50) && test(p -> !SuitCarrierItem.isLoaded(Gear.get(p, GearSlot.BELT_1))));
 		ctx.waitTicks(30);
 		refill();
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		check("and back into the belt", !wears(Phase3Suits.MARK_50) && test(p -> SuitCarrierItem.isLoaded(Gear.get(p, GearSlot.BELT_1))
 				&& p.getInventory().getNonEquipmentItems().stream().allMatch(ItemStack::isEmpty)));
 		server(p -> {
@@ -178,11 +178,11 @@ final class NanoScenes extends HeroScenes {
 		// Without the housing it cannot leave.
 		ctx.waitTicks(60);
 		refill();
-		tap(InputConstants.KEY_B, 40);
+		tap(Keys.SLOT_5, 40);
 		command("clear @a mcu:nano_housing");
 		ctx.waitTicks(40);
 		refill();
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		check("no housing: it stays on", wears(Phase3Suits.MARK_50) && test(NanoSuit::armed));
 		replaced(ActionSlot.SECONDARY, "weapon is", CameraType.THIRD_PERSON_FRONT);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -194,7 +194,7 @@ final class NanoScenes extends HeroScenes {
 		command("tp @a 60.5 " + (int) Math.round(playerY()) + " -1.5 180 5");
 		ctx.waitTicks(30);
 		refill();
-		tap(InputConstants.KEY_B, 40);
+		tap(Keys.SLOT_5, 40);
 		check("dressed", wears(Phase3Suits.MARK_50));
 		double y = playerY();
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.CLAMPS.ordinal()));
@@ -223,7 +223,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		float before = foe().getHealth();
-		tap(InputConstants.KEY_J, 5);
+		tap(Keys.SLOT_8, 5);
 		shot("55_thrusters");
 		ctx.waitTicks(15);
 		double z = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getZ());
@@ -235,12 +235,12 @@ final class NanoScenes extends HeroScenes {
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
 		});
-		ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.SPRINT);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(16);
 		shot("55_fast_flight");
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
-		ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		ctx.getInput().releaseKey(Keys.SPRINT);
 		// The rest starts from the ground, with the first weapon.
 		server(p -> {
 			p.getAbilities().flying = false;
@@ -259,7 +259,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		ctx.waitTicks(6);
-		tap(InputConstants.KEY_G, 8);
+		tap(Keys.SECONDARY, 8);
 		shot("53_" + name);
 	}
 
@@ -299,10 +299,10 @@ final class NanoScenes extends HeroScenes {
 
 	private void panel() {
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 3);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_5, 3);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		check("crouching, the suit call opens the panel", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.SuitPartsScreen));
 	}
 
@@ -311,7 +311,7 @@ final class NanoScenes extends HeroScenes {
 		panel();
 		ctx.getInput().pressKey(InputConstants.KEY_1 + number - 1);
 		ctx.waitTicks(1);
-		tap(InputConstants.KEY_B, 1);
+		tap(Keys.SLOT_5, 1);
 		ctx.waitTicks(wait);
 	}
 
@@ -353,7 +353,7 @@ final class NanoScenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 5);
 		target(-6);
 		float hp = health();
-		tap(InputConstants.KEY_R, 8);
+		tap(Keys.PRIMARY, 8);
 		shot("60_glove_first");
 		check("but it fires", health() < hp);
 		pick(3, 25);
@@ -362,13 +362,13 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		hp = health();
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.SECONDARY, 4);
 		shot("61_blade_first");
 		check("the blade hurts", health() < hp);
 		clearTargets();
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_G, 4);
+		tap(Keys.SECONDARY, 4);
 		shot("61_blade");
 		check("nothing to fly with", !test(p -> p.getAbilities().mayfly));
 		pick(8, 2);
@@ -383,7 +383,7 @@ final class NanoScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		panel();
 		shot("63_panel");
-		tap(InputConstants.KEY_B, 3);
+		tap(Keys.SLOT_5, 3);
 		pick(5, 6);
 		shot("64_glove_leaving");
 		ctx.waitTicks(20);
@@ -411,12 +411,12 @@ final class NanoScenes extends HeroScenes {
 		check("a part is made of nanites (" + used + ")", used < 58 && used > 54);
 		ctx.waitTicks(25);
 		refill();
-		tap(InputConstants.KEY_B, 6);
+		tap(Keys.SLOT_5, 6);
 		shot("66_the_rest_coming");
 		ctx.waitTicks(50);
 		check("the suit call brings the rest", wears(Phase3Suits.MARK_50) && test(p -> NanoSuit.worn(p).size() == 8) && !loaded());
 		refill();
-		tap(InputConstants.KEY_B, 50);
+		tap(Keys.SLOT_5, 50);
 		check("and takes all of it back", stored() == 4 && wears(Costumes.CAPTAIN_AMERICA));
 
 		// Over ordinary armour, with the housing on the belt.
@@ -454,7 +454,7 @@ final class NanoScenes extends HeroScenes {
 
 	/** The next weapon in both views, then what it does to a golem. {@code least} 0: the shield. */
 	private void weapon(String name, int pitch, double z, float least) {
-		if (!name.equals("blade")) tap(InputConstants.KEY_N, 10);
+		if (!name.equals("blade")) tap(Keys.SLOT_6, 10);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		refill();
 		target(z);
@@ -462,7 +462,7 @@ final class NanoScenes extends HeroScenes {
 		ctx.waitTicks(8);
 		if (least > 0) {
 			float before = health();
-			tap(InputConstants.KEY_G, 4);
+			tap(Keys.SECONDARY, 4);
 			shot("51_" + name + "_first");
 			check(name + " hurts (" + (before - health()) + ")", before - health() >= least);
 			ctx.waitTicks(4);
@@ -471,23 +471,23 @@ final class NanoScenes extends HeroScenes {
 			clearTargets();
 			look(CameraType.THIRD_PERSON_FRONT, 5);
 			ctx.waitTicks(4);
-			tap(InputConstants.KEY_G, 2);
+			tap(Keys.SECONDARY, 2);
 			shot("51_" + name + "_third");
 			ctx.waitTicks(10);
 			shot("51_" + name + "_third_out");
 			return;
 		}
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(10);
 		shot("51_shield_first");
 		check("shield: a blow from the front is stopped", struck(8, false) == 0f);
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.CANNON.ordinal()));
 		ctx.waitTicks(3);
 		check("shield: lowered when the weapon changes", !channelling() && struck(8, false) > 0f);
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.SHIELD.ordinal()));
 		ctx.waitTicks(20);
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(10);
 		struck(8, false);
 		check("shield: one from behind is not", struck(8, true) > 0f);
@@ -497,16 +497,16 @@ final class NanoScenes extends HeroScenes {
 		check("shield: a blow it cannot pay for goes through", struck(8, false) > 0f);
 		ctx.waitTicks(3);
 		check("shield: gone with the last nanite", !channelling());
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 100)));
 		ctx.waitTicks(20);
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(5);
 		clearTargets();
 		look(CameraType.THIRD_PERSON_FRONT, 5);
 		ctx.waitTicks(10);
 		shot("51_shield_third");
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		server(p -> p.setHealth(p.getMaxHealth()));
 		ctx.waitTicks(20);
 	}

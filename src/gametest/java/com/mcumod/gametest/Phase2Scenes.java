@@ -23,6 +23,7 @@ import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,12 +58,12 @@ final class Phase2Scenes extends HeroScenes {
 		});
 	}
 
-	private void keep(int key, int ticks) {
+	private void keep(KeyMapping key, int ticks) {
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(ticks);
 	}
 
-	private void release(int key) {
+	private void release(KeyMapping key) {
 		ctx.getInput().releaseKey(key);
 		ctx.waitTicks(2);
 	}
@@ -108,7 +109,7 @@ final class Phase2Scenes extends HeroScenes {
 
 		target(-8);
 		float hp = health();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		shot("20a_bolt");
 		check("bolt hurts", health() < hp);
 		float bolt = hp - health();
@@ -116,11 +117,11 @@ final class Phase2Scenes extends HeroScenes {
 
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		target(-5);
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 		shot("20b_whip");
 		ctx.waitTicks(18);
-		tap(InputConstants.KEY_B, 18);
-		tap(InputConstants.KEY_R, 3);
+		tap(Keys.SLOT_5, 18);
+		tap(Keys.PRIMARY, 3);
 		shot("20c_crimson_bands");
 		check("whip whip bolt binds", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM,
 				e -> e.hasEffect(MobEffects.SLOWNESS)).size() == 1));
@@ -130,7 +131,7 @@ final class Phase2Scenes extends HeroScenes {
 		target(-5);
 		refill();
 		ctx.waitTicks(20);
-		keep(InputConstants.KEY_G, 8);
+		keep(Keys.SECONDARY, 8);
 		shot("20d_mandala");
 		float own = ownHealth(), mana = mana();
 		strike(-3);
@@ -146,8 +147,8 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, e -> true).getFirst().setPos(p.getX(), p.getY(), p.getZ() - 3));
 		ctx.waitTicks(3);
 		hp = health();
-		release(InputConstants.KEY_G);
-		tap(InputConstants.KEY_R, 4);
+		release(Keys.SECONDARY);
+		tap(Keys.PRIMARY, 4);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		shot("20f_nova");
 		check("shield then bolt bursts, on top of the bolt (" + bolt + " alone, " + (hp - health()) + " together)", health() < hp - bolt - 5);
@@ -214,21 +215,21 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		ctx.waitTicks(30);
-		keep(InputConstants.KEY_Z, 10);
+		keep(Keys.ULTIMATE, 10);
 		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1f));
 		ctx.waitTicks(30);
 		check("a hit breaks the incantation", !inMirror()
 				&& test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().isEmpty()));
-		release(InputConstants.KEY_Z);
+		release(Keys.ULTIMATE);
 
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		refill();
 		ctx.waitTicks(3);
-		keep(InputConstants.KEY_Z, 32);
-		release(InputConstants.KEY_Z);
+		keep(Keys.ULTIMATE, 32);
+		release(Keys.ULTIMATE);
 		settle();
 		check("in again", inMirror());
-		tap(InputConstants.KEY_Z, 2);
+		tap(Keys.ULTIMATE, 2);
 		cameBack("pressing the key again");
 
 		server(MirrorDimension::enter);
@@ -426,9 +427,9 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.runOnClient(mc -> mc.player.setXRot(pitch));
 		ctx.waitTicks(3);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		for (int i = 0; i < 100 && count(Phase2Entities.SLING_PORTAL) == 0; i++) ctx.waitTicks(1);
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 	}
 
 	/** Portals at one's feet and overhead, the place of the last portal, and mining through an upright one. */
@@ -450,8 +451,8 @@ final class Phase2Scenes extends HeroScenes {
 		settle();
 		ctx.runOnClient(mc -> mc.player.setXRot(80));
 		ctx.waitTicks(3);
-		keep(InputConstants.KEY_V, 30);
-		release(InputConstants.KEY_V);
+		keep(Keys.UTILITY, 30);
+		release(Keys.UTILITY);
 		check("without a destination nothing opens at one's feet", count(Phase2Entities.SLING_PORTAL) == 0);
 		command("tp @a 105.5 " + y + " 40.5 -90 0");
 		settle();
@@ -483,7 +484,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
 
 		// Back by the place of the last portal, overhead.
-		tap(InputConstants.KEY_N, 8);
+		tap(Keys.SLOT_6, 8);
 		shot("73a_list");
 		ctx.setScreen(() -> null);
 		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.onPlace(
@@ -736,8 +737,8 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_N, 8);
-		check("N opens the destinations", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
+		tap(Keys.SLOT_6, 8);
+		check("slot 6 opens the destinations", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
 		check("the place of the old version is there", places(p -> p.places().size() == 1 && p.places().getFirst().at().place().pos().getX() == 12));
 		type(0, "Sanctum");
 		ctx.clickScreenButton("screen.mcu.save_place");
@@ -752,7 +753,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, new com.mcumod.core.progression.HeroProgress(java.util.Map.of("mystic", 9000),
 				java.util.Map.of("sling_mark", 1, "mirror_dimension", 1, "portal_coordinates", 1), java.util.List.of())));
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_N, 8);
+		tap(Keys.SLOT_6, 8);
 		type(1, "-2500");
 		type(2, "oops");
 		type(3, "1800");
@@ -776,10 +777,10 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(70);
 		before = mana();
-		keep(InputConstants.KEY_LSHIFT, 3);
-		keep(InputConstants.KEY_V, 5);
-		release(InputConstants.KEY_V);
-		release(InputConstants.KEY_LSHIFT);
+		keep(Keys.SNEAK, 3);
+		keep(Keys.UTILITY, 5);
+		release(Keys.UTILITY);
+		release(Keys.SNEAK);
 		check("letting go early does not cost the distance (" + before + " -> " + mana() + ")", before - mana() < 70);
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		refill();
@@ -803,9 +804,9 @@ final class Phase2Scenes extends HeroScenes {
 	private void openRemote(String name) {
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(3);
-		ctx.getInput().holdKey(InputConstants.KEY_V);
+		ctx.getInput().holdKey(Keys.UTILITY);
 		for (int i = 0; i < 230 && count(Phase2Entities.SLING_PORTAL) == 0; i++) ctx.waitTicks(1);
-		ctx.getInput().releaseKey(InputConstants.KEY_V);
+		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		manaOnceOpen = mana();
 		ctx.waitTicks(45);
@@ -866,10 +867,10 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 3);
 		refill();
 		ctx.waitTicks(20);
-		keep(InputConstants.KEY_V, 12);
+		keep(Keys.UTILITY, 12);
 		shot("21a_portal_drawing");
 		ctx.waitTicks(10);
-		release(InputConstants.KEY_V);
+		release(Keys.UTILITY);
 		check("portal has two ends", count(Phase2Entities.SLING_PORTAL) == 2);
 		ctx.waitTicks(14);
 		shot("21b_portal_open");
@@ -897,7 +898,7 @@ final class Phase2Scenes extends HeroScenes {
 		// Marked place, reached from far away.
 		command("tp @a 60.5 " + y + " 0.5 90 0");
 		settle();
-		tap(InputConstants.KEY_N, 6);
+		tap(Keys.SLOT_6, 6);
 		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("Here")));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
@@ -907,8 +908,8 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(60);
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(3);
-		keep(InputConstants.KEY_V, 24);
-		release(InputConstants.KEY_V);
+		keep(Keys.UTILITY, 24);
+		release(Keys.UTILITY);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(12);
 		shot("21f_portal_to_mark");
@@ -927,7 +928,7 @@ final class Phase2Scenes extends HeroScenes {
 		check("crouching portal leads to the mark (z " + position().z + ")", Math.abs(position().z) < 2);
 		check("walk and look turn with the exit (x " + position().x + ")", position().x < 60.8
 				&& test(p -> Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - 90)) < 1));
-		tap(InputConstants.KEY_V, 4);
+		tap(Keys.UTILITY, 4);
 		check("pressing the key next to it closes the portal", count(Phase2Entities.SLING_PORTAL) == 0);
 	}
 
@@ -938,10 +939,10 @@ final class Phase2Scenes extends HeroScenes {
 		command("setblock 62 " + y + " -4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:64}]}");
 		command("summon minecraft:zombie 63.5 " + y + " -2.5 {NoAI:1b,PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1}}}");
 		ctx.waitTicks(4);
-		keep(InputConstants.KEY_Z, 14);
+		keep(Keys.ULTIMATE, 14);
 		shot("22a_mirror_cast");
 		ctx.waitTicks(16);
-		release(InputConstants.KEY_Z);
+		release(Keys.ULTIMATE);
 		ctx.waitTicks(20);
 		settle();
 		check("in the Mirror Dimension", test(p -> MirrorDimension.isMirror(p.level())));
@@ -975,7 +976,7 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 15);
 		refill();
 		ctx.waitTicks(5);
-		tap(InputConstants.KEY_Z, 10);
+		tap(Keys.ULTIMATE, 10);
 		command("summon minecraft:arrow 58.5 " + (y + 2) + " -4.5 {Motion:[0.0,0.2,-1.0],pickup:0b}");
 		ctx.waitTicks(5);
 		double before = arrowZ();
@@ -1073,7 +1074,7 @@ final class Phase2Scenes extends HeroScenes {
 			for (SuitPiece piece : SuitPiece.values()) p.getInventory().add(new ItemStack(Phase1Items.piece(Phase2Suits.MARK_42, piece)));
 		});
 		view(CameraType.THIRD_PERSON_FRONT, 200, 5);
-		tap(InputConstants.KEY_B, 9);
+		tap(Keys.SLOT_5, 9);
 		shot("30a_mark42_incoming");
 		ctx.waitTicks(10);
 		shot("30b_mark42_assembling");
@@ -1084,7 +1085,7 @@ final class Phase2Scenes extends HeroScenes {
 		shot("30d_mark42_back");
 		refill();
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_B, 8);
+		tap(Keys.SLOT_5, 8);
 		shot("30e_mark42_apart");
 		ctx.waitTicks(50);
 		check("Mark 42 taken off, nothing lost", stored(Phase2Suits.MARK_42) == 4);
@@ -1099,7 +1100,7 @@ final class Phase2Scenes extends HeroScenes {
 		shot("31a_mark43_worn");
 		refill();
 		ctx.waitTicks(15);
-		tap(InputConstants.KEY_B, 5);
+		tap(Keys.SLOT_5, 5);
 		check("sentry left behind", count(Phase2Entities.SUIT_SENTRY) == 1 && !wears(Phase2Suits.MARK_43));
 		command("summon minecraft:husk 60.5 " + y + " -9.5 {NoAI:1b,PersistenceRequired:1b}");
 		view(CameraType.FIRST_PERSON, 63.5, 125, 5);
@@ -1114,7 +1115,7 @@ final class Phase2Scenes extends HeroScenes {
 		command("execute as @a at @s run tp @s ~12 ~ ~");
 		refill();
 		ctx.waitTicks(15);
-		tap(InputConstants.KEY_B, 70);
+		tap(Keys.SLOT_5, 70);
 		check("sentry comes when called", sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			return s.overworld().getEntities(Phase2Entities.SUIT_SENTRY, e -> e.distanceTo(p) < 4).size() == 1;
@@ -1145,10 +1146,10 @@ final class Phase2Scenes extends HeroScenes {
 
 	private void panel() {
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 3);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_5, 3);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		check("crouching, the suit call opens the panel", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.SuitPartsScreen));
 	}
 
@@ -1157,7 +1158,7 @@ final class Phase2Scenes extends HeroScenes {
 		panel();
 		ctx.getInput().pressKey(InputConstants.KEY_1 + number - 1);
 		ctx.waitTicks(2);
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 		ctx.waitTicks(wait);
 	}
 
@@ -1204,7 +1205,7 @@ final class Phase2Scenes extends HeroScenes {
 		shot("50b_panel_coming");
 		ctx.waitTicks(25);
 		shot("50c_panel_worn");
-		tap(InputConstants.KEY_B, 5);
+		tap(Keys.SLOT_5, 5);
 		check("only the left gauntlet came", wearsExactly(on(SuitPart.LEFT_GLOVE)));
 		check("it protects like a gauntlet (" + sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue()) + ")", test(p -> p.getArmorValue() == 1));
 		check("the rest stays whole in one stack", stored(Phase2Suits.MARK_42) == 4 && test(p -> p.getInventory().getNonEquipmentItems().stream()
@@ -1214,12 +1215,12 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 0, 5);
 		ctx.waitTicks(10);
 		float hp = golemHealth();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		shot("51b_left_shot");
 		ctx.waitTicks(10);
 		check("a gauntlet alone fires", golemHealth() < hp);
 		hp = golemHealth();
-		tap(InputConstants.KEY_G, 40);
+		tap(Keys.SECONDARY, 40);
 		check("no missiles without the torso", golemHealth() == hp);
 		clearTargets();
 
@@ -1249,7 +1250,7 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		refill();
 		ctx.waitTicks(60);
-		tap(InputConstants.KEY_B, 12);
+		tap(Keys.SLOT_5, 12);
 		shot("53a_the_rest_coming");
 		ctx.waitTicks(60);
 		check("the suit call brings the rest", wears(Phase2Suits.MARK_42) && test(p -> ModularSuit.worn(p).size() == 8));
@@ -1265,7 +1266,7 @@ final class Phase2Scenes extends HeroScenes {
 		check("and is back", test(p -> ItemStack.matches(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST), markPiece(p, SuitPiece.CHEST))));
 		refill();
 		ctx.waitTicks(40);
-		tap(InputConstants.KEY_B, 8);
+		tap(Keys.SLOT_5, 8);
 		shot("55a_all_off");
 		ctx.waitTicks(60);
 		check("all off, four whole pieces again", wearsExactly(on()) && stored(Phase2Suits.MARK_42) == 4 && test(p -> p.getInventory().getNonEquipmentItems().stream()
@@ -1295,7 +1296,7 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		refill();
 		ctx.waitTicks(60);
-		tap(InputConstants.KEY_B, 40);
+		tap(Keys.SLOT_5, 40);
 		check("a bolted suit is not replaced", wears(Phase1Suits.MARK_III));
 		for (SuitDefinition other : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.MARK_43}) {
 			server(p -> {
@@ -1323,11 +1324,11 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		command(String.format(zombie, "-4.5"));
 		ctx.waitTicks(5);
-		ctx.getInput().holdKey(InputConstants.KEY_J);
+		ctx.getInput().holdKey(Keys.SLOT_8);
 		ctx.waitTicks(25);
 		shot("38h1_grip");
 		double lifted = foe().getY() - y, hp = foe().getHealth();
-		ctx.getInput().releaseKey(InputConstants.KEY_J);
+		ctx.getInput().releaseKey(Keys.SLOT_8);
 		ctx.waitTicks(3);
 		check("lifted (" + lifted + ") and crushed (" + hp + ")", lifted > 0.5 && hp < 200);
 		ctx.waitTicks(25);
@@ -1338,10 +1339,10 @@ final class Phase2Scenes extends HeroScenes {
 		command(String.format(zombie, "-10.5"));
 		refill();
 		ctx.waitTicks(4);
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_N, 6);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_6, 6);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		shot("38h3_cage_falls");
 		ctx.waitTicks(20);
 		double z = foe().getZ();
@@ -1353,7 +1354,7 @@ final class Phase2Scenes extends HeroScenes {
 		// It took a step or two before the cage came down: it is aimed at where it stands.
 		command("execute as @a at @s anchored eyes facing entity @e[tag=foe,limit=1] eyes run tp @s ~ ~ ~ ~ ~");
 		ctx.waitTicks(4);
-		tap(InputConstants.KEY_R, 6);
+		tap(Keys.PRIMARY, 6);
 		check("one shoots between the bars", foe().getHealth() < before);
 		ctx.waitTicks(60);
 		check("a mighty one gets out sooner", count(Phase2Entities.RESTRAINT) == 0);
@@ -1439,13 +1440,13 @@ final class Phase2Scenes extends HeroScenes {
 		shot(prefix + "c_" + id + "_worn");
 		refill();
 		ctx.waitTicks(20);
-		tap(InputConstants.KEY_B, 14);
+		tap(Keys.SLOT_5, 14);
 		shot(prefix + "d_" + id + "_put_away");
 		check(id + ": put away with the key", !wears(suit) && stored(suit) == 0 && loaded() == 4);
 		check(id + ": the hat is on again", under() == 0 && onGround().equals("[]") && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(net.minecraft.world.item.Items.LEATHER_HELMET)));
 		ctx.waitTicks(90);
 		refill();
-		tap(InputConstants.KEY_B, 3);
+		tap(Keys.SLOT_5, 3);
 		check(id + ": called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0);
 		// Whatever happens on the way, nothing is lost.
 		command("kill @a");
@@ -1524,9 +1525,9 @@ final class Phase2Scenes extends HeroScenes {
 		check("far bigger than a man", test(p -> p.getBbHeight() > 2.8f && p.getMaxHealth() >= 40));
 		check("the Mark 43 stays underneath", under() == 4 && stored(Phase2Suits.MARK_43) == 0);
 		check("with a full inventory nothing moves nor falls", cobblestone() == 35 * 64 && count(net.minecraft.world.entity.EntityTypes.ITEM) == 0);
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		check("its helmet opens too", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)) && wears(Phase2Suits.HULKBUSTER));
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		ItemStack[] outer = new ItemStack[1];
 		server(p -> {
 			outer[0] = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy();
@@ -1541,9 +1542,9 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(90);
 		check("the pod left", count(Phase2Entities.SUIT_CARRIER) == 0);
 		shot("38c_worn_front");
-		tap(InputConstants.KEY_U, 45);
+		tap(Keys.HELMET, 45);
 		shot("38c0_helmet_open");
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		view(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(5);
 		shot("38d_worn_back");
@@ -1553,14 +1554,14 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(10);
 		shot("38e_first_person");
-		ctx.getInput().holdKey(InputConstants.KEY_G);
+		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(12);
 		shot("38f_jackhammer");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.waitTicks(10);
 		shot("38g_jackhammer_back");
 		ctx.waitTicks(30);
-		ctx.getInput().releaseKey(InputConstants.KEY_G);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
 		float left = sp.getServer().computeOnServer(s -> {
 			for (Entity e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.animal.golem.IronGolem golem) return golem.getHealth();
 			return 0f;
@@ -1573,7 +1574,7 @@ final class Phase2Scenes extends HeroScenes {
 		String ground = onGround();
 		// Out of it, and in again.
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
-		tap(InputConstants.KEY_B, 8);
+		tap(Keys.SLOT_5, 8);
 		shot("38i1_out");
 		ctx.waitTicks(8);
 		shot("38i2_out");
@@ -1641,7 +1642,7 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(60);
 		view(CameraType.FIRST_PERSON, 180, 5);
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 		for (int i = 0; i < 9; i++) {
 			shot("38k" + i + "_first_out");
 			ctx.waitTicks(4);
@@ -1657,7 +1658,7 @@ final class Phase2Scenes extends HeroScenes {
 		check("in again, in first person", wears(Phase2Suits.HULKBUSTER) && under() == 4);
 		refill();
 		ctx.waitTicks(60);
-		tap(InputConstants.KEY_B, 45);
+		tap(Keys.SLOT_5, 45);
 		refill();
 		ctx.waitTicks(30);
 		use();
@@ -1669,7 +1670,7 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 16);
+		tap(Keys.SLOT_5, 16);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		check("sent back, the Mark 43 is on again, as it was", wears(Phase2Suits.MARK_43) && worn(Phase2Suits.MARK_43) && loaded() == 4 && stored(Phase2Suits.MARK_43) == 0 && under() == 0);
 		check("the inventory did not move, nothing fell (" + ground + " -> " + onGround() + ")", cobblestone() == 35 * 64 && onGround().equals(ground));
@@ -1682,7 +1683,7 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(110);
 		shot("38h_put_away");
 		refill();
-		tap(InputConstants.KEY_B, 4);
+		tap(Keys.SLOT_5, 4);
 		check("called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0 && count(Phase2Entities.SUIT_SENTRY) == 0);
 		waitFor(Phase2Suits.HULKBUSTER);
 		String before = "worn " + wears(Phase2Suits.HULKBUSTER) + ", underneath " + under() + ", carriers " + count(Phase2Entities.SUIT_CARRIER);
@@ -1885,11 +1886,11 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 3);
 		refill();
 		float hp = health();
-		tap(InputConstants.KEY_R, 2);
+		tap(Keys.PRIMARY, 2);
 		shot("32a_widow_bite");
 		check("widow's bite hurts", health() < hp);
 		ctx.waitTicks(10);
-		tap(InputConstants.KEY_H, 5);
+		tap(Keys.SLOT_7, 5);
 		check("stealth on", test(AgentAbilities::isHidden));
 		check("mobs cannot see the agent", test(p -> !p.canBeSeenAsEnemy()));
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
@@ -1904,7 +1905,7 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(10);
 		double z = position().z;
-		tap(InputConstants.KEY_V, 5);
+		tap(Keys.UTILITY, 5);
 		shot("32c_grapple");
 		ctx.waitTicks(12);
 		check("grapple pulls", position().z < z - 6);
@@ -1919,7 +1920,7 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ctx.waitTicks(5);
 		float hp = health();
-		tap(InputConstants.KEY_G, 3);
+		tap(Keys.SECONDARY, 3);
 		shot("33a_power_blast");
 		check("power blast hurts", health() < hp);
 		ctx.waitTicks(10);
@@ -1927,7 +1928,7 @@ final class Phase2Scenes extends HeroScenes {
 		hold(null, Phase2Items.AETHER_VESSEL);
 		target(-6);
 		view(CameraType.THIRD_PERSON_BACK, 180, 10);
-		tap(InputConstants.KEY_G, 6);
+		tap(Keys.SECONDARY, 6);
 		shot("33b_reality_warp");
 		check("reality warp lifts", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM,
 				e -> e.hasEffect(MobEffects.LEVITATION)).size() == 1));

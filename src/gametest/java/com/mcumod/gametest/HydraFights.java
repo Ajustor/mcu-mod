@@ -223,10 +223,10 @@ class HydraFights extends HeroScenes {
 		put(0.5, high, 40.5);
 		check("starts with the first contact (" + goal() + ")", goal().equals("contact#0"));
 		shot("s01_reminder");
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		check("the journal opens by its key", journalOpen());
 		shot("s02_journal");
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 		check("and closes by it", !journalOpen());
 
 		command("place feature mcu:shield_outpost 0 " + high + " 0");
@@ -255,7 +255,7 @@ class HydraFights extends HeroScenes {
 			return !fury.hurtServer(p.level(), p.damageSources().playerAttack(p), 50) && fury.getHealth() == fury.getMaxHealth();
 		}));
 
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		shot("s06_journal_signal");
 		click(56, 107 - 18);
 		check("the reminder is put away by a click", test(p -> Stories.progress(p).quiet()));
@@ -263,7 +263,7 @@ class HydraFights extends HeroScenes {
 		shot("s07_journal_past_mission");
 		click(56, 107 - 18);
 		check("and brought back", test(p -> !Stories.progress(p).quiet()));
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 
 		signal();
 	}
@@ -371,9 +371,9 @@ class HydraFights extends HeroScenes {
 				ctx.waitTicks(5);
 				if (place.equals("shield_outpost")) {
 					scenes.shot("w0_reminder");
-					scenes.tap(InputConstants.KEY_Y, 8);
+					scenes.tap(Keys.JOURNAL, 8);
 					scenes.shot("w0_journal");
-					scenes.tap(InputConstants.KEY_Y, 6);
+					scenes.tap(Keys.JOURNAL, 6);
 				}
 				int[] at = scenes.sp.getServer().computeOnServer(s -> {
 					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
@@ -552,10 +552,10 @@ class HydraFights extends HeroScenes {
 		check("six ingots and the serum", carried(Phase1Items.VIBRANIUM_INGOT) == ingots + 6 && carried(Phase1Items.SUPER_SOLDIER_SERUM) == serums + 1);
 		check("and experience (" + (experience() - before) + ")", experience() - before >= 1000);
 		check("the second act opens (" + goal() + ")", goal().equals("pegasus#0"));
-		tap(InputConstants.KEY_Y, 8);
+		tap(Keys.JOURNAL, 8);
 		check("the journal still opens", journalOpen());
 		shot("r7_journal_all_done");
-		tap(InputConstants.KEY_Y, 6);
+		tap(Keys.JOURNAL, 6);
 		// He has something to say to somebody who is through.
 		int serum = carried(Phase1Items.SUPER_SOLDIER_SERUM);
 		use();

@@ -2,6 +2,7 @@ package com.mcumod.client.gui;
 
 import com.mcumod.client.hud.HeroHud;
 import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.client.input.ShortKey;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.PlayerCaster;
@@ -579,7 +580,7 @@ public class SkillScreen extends Screen {
 					slot == waiting ? Sheet.WHITE : sleeps ? Sheet.REFUSED : carried.map(Sheet::color).orElse(Sheet.EDGE));
 			boolean chosen = new PlayerCaster(player).assigned(slot).isPresent();
 			carried.ifPresent(ability -> HeroHud.icon(g, ability, x + 4, y + 3, sleeps ? 0xFF6A5050 : chosen ? 0xFFFFFFFF : 0xFFC8C8C8));
-			String key = McuKeyMappings.key(slot).getTranslatedKeyMessage().getString();
+			String key = ShortKey.of(McuKeyMappings.key(slot).getTranslatedKeyMessage().getString());
 			g.centeredText(font, font.plainSubstrByWidth(key, SLOT + 8), x + SLOT / 2, y + SLOT + 3, carried.isPresent() ? Sheet.INK : Sheet.SOFT);
 		}
 	}
