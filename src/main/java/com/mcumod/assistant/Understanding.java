@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -161,6 +162,7 @@ public final class Understanding {
 		words.removeIf(NOISE::equals);
 		if (words.isEmpty()) return new Meant(new Request(Order.HELLO, ""), List.of());
 		List<Named> named = named(words, french, players, heard);
+		if (!heard && named.size() > 1 && named.stream().anyMatch(one -> isWritten(sentence, one.who))) named.removeIf(one -> !isWritten(sentence, one.who));
 		if (!named.isEmpty()) {
 			Request request = named.getFirst().request;
 			if (named.size() == 1) return Meant.of(new Request(request.order, request.suit, named.getFirst().who.name()));
@@ -204,6 +206,11 @@ public final class Understanding {
 		boolean isWithin(Named other) {
 			return other.from <= from && other.to >= to && other.to - other.from > to - from;
 		}
+	}
+
+	/** Letter for letter: "Dark_Wolf" is not "DarkWolf_", though they are said the same. */
+	private static boolean isWritten(String sentence, Someone who) {
+		return Pattern.compile("(^|\\s)" + Pattern.quote(who.name()) + "(?=$|[\\s,;:!?.])", Pattern.CASE_INSENSITIVE).matcher(sentence).find();
 	}
 
 	/** Those a sentence may be about: more than one if nobody can tell which. A name may be any word, or a number: only believed when what is left is about somebody. */
@@ -263,6 +270,8 @@ public final class Understanding {
 		if (place >= 0) return choices.get(place);
 		List<String> words = words(sentence);
 		if (words.stream().anyMatch(NO::contains)) return null;
+		List<Someone> written = heard ? List.of() : choices.stream().filter(one -> isWritten(sentence, one)).toList();
+		if (written.size() == 1) return written.getFirst();
 		for (boolean nearly : heard ? new boolean[] {false, true} : new boolean[] {false}) {
 			// "Tony deux" is not Tony, though "deux" alone may mean nothing.
 			int longest = 0;

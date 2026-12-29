@@ -166,11 +166,11 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.listening", "Listening", "Écoute");
 		McuTranslations.add("settings.mcu.listening_on", "On", "Activée");
 		McuTranslations.add("settings.mcu.listening_off", "Off", "Coupée");
-		McuTranslations.add("settings.mcu.listening_get", "Get the model (%s MB)", "Télécharger le modèle (%s Mo)");
+		McuTranslations.add("settings.mcu.listening_get", "Get the model (%s MB)", "Télécharger (%s Mo)");
 		McuTranslations.add("settings.mcu.listening_getting", "Downloading: %s%%", "Téléchargement : %s %%");
 		McuTranslations.add("settings.mcu.listening_loading", "Loading the model...", "Chargement du modèle...");
-		McuTranslations.add("settings.mcu.listening_failed", "Download failed. Try again", "Échec. Réessayer");
-		McuTranslations.add("settings.mcu.listening_impossible", "Not available on this computer", "Indisponible sur cet ordinateur");
+		McuTranslations.add("settings.mcu.listening_failed", "Failed. Try again", "Échec. Réessayer");
+		McuTranslations.add("settings.mcu.listening_impossible", "Not available here", "Indisponible ici");
 		McuTranslations.add("settings.mcu.microphone", "Microphone", "Micro");
 		McuTranslations.add("settings.mcu.microphone_default", "System default", "Celui du système");
 		McuTranslations.add("settings.mcu.microphone_none", "No microphone", "Aucun micro");

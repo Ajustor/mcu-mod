@@ -232,9 +232,10 @@ final class PlayerNamesScenes extends HeroScenes {
 		heard("jarvis mets filip dans la mark quarante trois", "Filip, Philippe ?");
 		heard("philippe", "Philippe reste introuvable");
 		heard("jarvis protège filip", "Filip reste introuvable"); // no harm in that: the closest one
-		there = players("Dark_Wolf", "Dark.Wolf");
+		there = players("Dark_Wolf", "DarkWolf_");
 		heard("jarvis protège dark wolf", "De qui parlez-vous");
-		typed("Dark.Wolf", "Dark.Wolf reste introuvable");
+		typed("DarkWolf_", "DarkWolf_ reste introuvable");
+		typed("attaque Dark_Wolf", "Dark_Wolf reste introuvable"); // letter for letter, there is no doubt
 		there = players("Dark_Wolf", "NightOwl", "Casque", "xX_z0rg_Xx");
 	}
 
@@ -302,8 +303,22 @@ final class PlayerNamesScenes extends HeroScenes {
 		}
 	}
 
+	/** Down or up the list, with the wheel. */
+	private void reveal(String text) {
+		if (!isList()) return;
+		for (int i = 0; i < 40; i++) {
+			still();
+			Integer at = widget(text, AbstractWidget::getY);
+			int top = ctx.computeOnClient(mc -> Math.max(2, (mc.gui.screen().height - 232) / 2)) + 42;
+			if (at == null || at >= top && at <= top + 160) return;
+			int down = at < top ? 1 : -1;
+			ctx.runOnClient(mc -> mc.gui.screen().mouseScrolled(100, 100, 0, down));
+		}
+	}
+
 	private void press(String text) {
 		until(20, () -> isThere(text));
+		reveal(text);
 		still();
 		double[] spot = widget(text, one -> new double[] {one.getX() + one.getWidth() / 2.0, one.getY() + one.getHeight() / 2.0});
 		if (spot == null) {

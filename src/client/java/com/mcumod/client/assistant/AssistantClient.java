@@ -189,7 +189,7 @@ public final class AssistantClient {
 	private static void answer(LocalPlayer player, String whole, List<String> own, List<String> base, boolean heard) {
 		boolean french = ModLanguage.french(), meant = BaseTalking.isMeant(player, whole, own, base);
 		String bare = BaseUnderstanding.without(whole, both(own, base)), rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
-		if (tells(player, bare, heard)) return;
+		if (tells(player, rest == null ? whole : bare, heard)) return;
 		List<Someone> players = heard ? PlayerNames.spoken() : PlayerNames.written();
 		// What the microphone could not tell counts there too: it may have been a name.
 		Understanding.Meant wanted = Understanding.read(heard ? bare : sentence, french, players, heard);

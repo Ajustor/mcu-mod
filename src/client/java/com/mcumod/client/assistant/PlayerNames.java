@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
@@ -58,10 +59,10 @@ public final class PlayerNames {
 		return null;
 	}
 
-	/** Those who can be named in writing: everybody. */
+	/** Those who can be named in writing: everybody, listed or not. */
 	static List<Someone> written() {
-		Minecraft mc = Minecraft.getInstance();
-		return mc.player.connection.getOnlinePlayers().stream().map(PlayerInfo::getProfile).map(one -> new Someone(one.name(), ClientSettings.get().nicknames().of(one.id()))).toList();
+		Stream<Online> all = Minecraft.getInstance().player.connection.getOnlinePlayers().stream().map(PlayerInfo::getProfile).map(one -> new Online(one.id(), one.name()));
+		return Stream.concat(all, others.get().stream()).distinct().map(one -> new Someone(one.name, ClientSettings.get().nicknames().of(one.id))).toList();
 	}
 
 	static void tick() {

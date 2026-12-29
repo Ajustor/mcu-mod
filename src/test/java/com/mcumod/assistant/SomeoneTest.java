@@ -119,6 +119,13 @@ class SomeoneTest {
 		assertEquals("ATTACK DarkWolf", typed("attaque DarkWolf", same));
 		assertEquals("ATTACK Dark_Wolf", typed("attaque Dark_Wolf", same));
 
+		List<Someone> written = players("Steve", "Steve_", "DarkWolf_", "Dark_Wolf");
+		assertEquals("ATTACK Steve", typed("attaque Steve", written));
+		assertEquals("ATTACK Steve_", typed("attaque steve_ !", written));
+		assertEquals("PROTECT DarkWolf_", typed("protège DarkWolf_ avec la mark sept", written).replace(" mark7", ""));
+		assertEquals("ATTACK ? Steve,Steve_", heard("attaque steve", written));
+		assertEquals("Steve_", Understanding.choose("Steve_", true, written.subList(0, 2), false).name());
+
 		assertEquals("ATTACK ? Alex,Steve", heard("attaque steve et alex", players("Steve", "Alex", "Tony")));
 	}
 
