@@ -25,6 +25,44 @@ env:
   GRADLE_OPTS: -Dorg.gradle.welcome=never
 
 jobs:
+  probe:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: scenes-${{ hashFiles('build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libegl1 libxcursor1 libxi6 libxrandr2 libxss1 libxkbcommon0 mesa-utils mesa-vulkan-drivers libvulkan1 vulkan-tools > /dev/null
+          xvfb-run -a -s "-screen 0 1920x1080x24" glxinfo -B || true
+          xvfb-run -a -s "-screen 0 1920x1080x24" glxinfo | sed -n '/GLX Visuals/,/^$/p' | head -40
+          xvfb-run -a -s "-screen 0 1920x1080x24" vulkaninfo --summary || true
+          bash ./gradlew gametestClasses configureClientLaunch downloadAssets -q
+      - run: |
+          export ALSOFT_DRIVERS=null MCU_SHOWCASE=conflicts
+          try() {
+            echo "######## $*"
+            timeout 150 env "$@" xvfb-run -a -s "$SCREEN" bash ./gradlew runClientGameTest --console=plain > try.log 2>&1 < /dev/null
+            echo "exit $?"; grep -n "backend\|Backend\|GLX\|Exception\|OpenGL\|Vulkan\|muted\|check\] ok\|finished\|BUILD" try.log | cut -c1-250 | head -30
+            pkill -f clientGameTest || true; sleep 2
+          }
+          SCREEN="-screen 0 1920x1080x24 +extension GLX +render -noreset"
+          try MCU_GRAPHICS=opengl LIBGL_ALWAYS_SOFTWARE=1
+          try MCU_GRAPHICS=opengl LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1
+          try MCU_GRAPHICS=vulkan
+
   build:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -55,8 +93,7 @@ jobs:
           key: scenes-${{ hashFiles('build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
       - name: Compile, and prepare everything the game needs
         run: |
-          bash ./gradlew gametestClasses --console=plain
-          bash ./gradlew runClientGameTest --dry-run --console=plain
+          bash ./gradlew gametestClasses configureClientLaunch downloadAssets --console=plain
           bash ./gradlew --stop
       - name: Pack what was built
         run: |
