@@ -1483,7 +1483,7 @@
   "screen.mcu.destinations": "Destinations",
   "screen.mcu.disguise": "Appearance",
   "screen.mcu.disguise_drop": "Be Vision",
-  "screen.mcu.disguise_hint": "Others see their skin and their name above you. The chat keeps your real name.",
+  "screen.mcu.disguise_hint": "Others see their skin and read their name: above you, in the chat and in the player list.",
   "screen.mcu.disguise_name": "Player name",
   "screen.mcu.disguise_take": "Take",
   "screen.mcu.disguise_worn": "Seen as %s",

@@ -1483,7 +1483,7 @@
   "screen.mcu.destinations": "Destinations",
   "screen.mcu.disguise": "Apparence",
   "screen.mcu.disguise_drop": "Redevenir Vision",
-  "screen.mcu.disguise_hint": "Les autres voient son skin et son pseudo au-dessus de vous. Le chat garde votre vrai pseudo.",
+  "screen.mcu.disguise_hint": "Les autres voient son skin et lisent son pseudo : au-dessus de vous, dans le chat et dans la liste des joueurs.",
   "screen.mcu.disguise_name": "Pseudo du joueur",
   "screen.mcu.disguise_take": "Revêtir",
   "screen.mcu.disguise_worn": "On voit %s",

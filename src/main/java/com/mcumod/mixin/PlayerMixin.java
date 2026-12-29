@@ -26,11 +26,10 @@ public class PlayerMixin {
 		cir.setReturnValue(false);
 	}
 
-	/** Only where it is read off somebody: what the server says and writes keeps the real name. */
+	/** Above the head, and in all the server says. */
 	@Inject(method = "getDisplayName", at = @At("HEAD"), cancellable = true)
 	private void mcu$disguise(CallbackInfoReturnable<Component> cir) {
-		Player self = (Player) (Object) this;
-		Component name = self.level().isClientSide() ? Disguise.name(self) : null;
+		Component name = Disguise.name((Player) (Object) this);
 		if (name != null) cir.setReturnValue(name);
 	}
 

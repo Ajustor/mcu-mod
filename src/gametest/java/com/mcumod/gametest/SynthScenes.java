@@ -273,6 +273,10 @@ final class SynthScenes extends HeroScenes {
 		});
 	}
 
+	private String listed() {
+		return ctx.computeOnClient(mc -> mc.gui.hud.getTabList().getNameForDisplay(mc.getConnection().getPlayerInfo(mc.player.getUUID())).getString());
+	}
+
 	private void ask(String who) {
 		ctx.setScreen(() -> null);
 		tap(InputConstants.KEY_J, 6);
@@ -294,7 +298,8 @@ final class SynthScenes extends HeroScenes {
 		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
 		check("the looks and the name of a player who is not there (" + worn() + ")", until(300, () -> worn().equals("jeb_")));
 		check("read above the head", ctx.computeOnClient(mc -> mc.player.getDisplayName().getString().equals("jeb_")));
-		check("the server still says who it is", test(p -> p.getDisplayName().getString().equals(real) && p.getGameProfile().name().equals(real)));
+		check("the server speaks of them so too, and still knows who it is", test(p -> p.getDisplayName().getString().equals("jeb_") && p.getGameProfile().name().equals(real)));
+		check("and so does the player list (" + listed() + ")", until(40, () -> listed().equals("jeb_")));
 		check("their skin arrives", until(300, () -> ctx.computeOnClient(mc -> mc.player.getSkin().body().texturePath().getPath().startsWith("skins/"))));
 		ctx.waitTicks(20);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
@@ -318,7 +323,7 @@ final class SynthScenes extends HeroScenes {
 		check("nor does an unknown one change anything", worn().equals("jeb_"));
 		ask("");
 		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
-		check("Vision again", until(40, () -> worn().isEmpty()));
+		check("Vision again", until(40, () -> worn().isEmpty() && listed().equals(real)));
 		ctx.setScreen(() -> null);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("d7_vision_again");

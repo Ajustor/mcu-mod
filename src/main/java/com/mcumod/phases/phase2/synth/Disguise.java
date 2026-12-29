@@ -14,15 +14,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,8 +38,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
- * Vision takes the looks and the name of any player of the game, there or not. Only what is seen changes, on every screen: the
- * chat, the player list, the commands and the logs keep the real name, so that nobody ever speaks as somebody else.
+ * Vision takes the looks and the name of any player of the game, there or not. Everybody is fooled:
+ * the body, the chat and the player list. Commands still take the real name, and the log says who hides behind which.
  */
 public final class Disguise extends PlayerAbility {
 
@@ -67,6 +71,24 @@ public final class Disguise extends PlayerAbility {
 		}
 	}
 
+	/** S2C: the faces of the player list, also for those too far away to be seen. */
+	public record Faces(Map<UUID, ResolvableProfile> worn) implements CustomPacketPayload {
+		public static final Type<Faces> TYPE = new Type<>(McuMod.id("disguised_faces"));
+		static final StreamCodec<ByteBuf, Faces> CODEC = ByteBufCodecs.<ByteBuf, UUID, ResolvableProfile, Map<UUID, ResolvableProfile>>map(
+				HashMap::new, UUIDUtil.STREAM_CODEC, ResolvableProfile.STREAM_CODEC).map(Faces::new, Faces::worn);
+
+		static Faces now(MinecraftServer server) {
+			Map<UUID, ResolvableProfile> out = new HashMap<>();
+			for (ServerPlayer one : server.getPlayerList().getPlayers()) if (of(one) != null) out.put(one.getUUID(), of(one));
+			return new Faces(out);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	private Disguise() {
 		super(ID, null, AbilityCost.free(10));
 	}
@@ -77,8 +99,16 @@ public final class Disguise extends PlayerAbility {
 
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Open.TYPE, Open.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Faces.TYPE, Faces.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Wish.TYPE, Wish.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Wish.TYPE, (wish, context) -> asked(context.player(), wish.name().strip()));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			if (of(handler.player) != null) announce(handler.player);
+			else sender.sendPacket(Faces.now(server));
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
+			if (before.hasAttached(McuAttachments.DISGUISE)) announce(after);
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ASKED.clear());
 	}
 
@@ -162,13 +192,24 @@ public final class Disguise extends PlayerAbility {
 
 	public static void wear(ServerPlayer player, GameProfile looks) {
 		player.setAttached(McuAttachments.DISGUISE, ResolvableProfile.createResolved(looks));
+		announce(player);
 		shimmer(player);
 		tell(player, Component.translatable("message.mcu.disguise_on", looks.name()));
 	}
 
 	/** Their own looks again, whatever body they are in. */
 	static void drop(ServerPlayer player) {
-		player.removeAttached(McuAttachments.DISGUISE);
+		if (player.removeAttached(McuAttachments.DISGUISE) != null) announce(player);
+	}
+
+	/** To every player list, and to the log: the chat it writes only has the name that is worn. */
+	private static void announce(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		Component name = name(player);
+		McuMod.LOGGER.info("{} is now seen as {}", player.getGameProfile().name(), name == null ? "themselves" : name.getString());
+		server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player));
+		Faces faces = Faces.now(server);
+		for (ServerPlayer one : server.getPlayerList().getPlayers()) ServerPlayNetworking.send(one, faces);
 	}
 
 	private static void shimmer(ServerPlayer player) {

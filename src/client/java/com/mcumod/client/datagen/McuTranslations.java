@@ -647,7 +647,7 @@ final class McuTranslations {
 		add("screen.mcu.disguise_take", "Take", "Revêtir");
 		add("screen.mcu.disguise_drop", "Be Vision", "Redevenir Vision");
 		add("screen.mcu.disguise_worn", "Seen as %s", "On voit %s");
-		add("screen.mcu.disguise_hint", "Others see their skin and their name above you. The chat keeps your real name.", "Les autres voient son skin et son pseudo au-dessus de vous. Le chat garde votre vrai pseudo.");
+		add("screen.mcu.disguise_hint", "Others see their skin and read their name: above you, in the chat and in the player list.", "Les autres voient son skin et lisent son pseudo : au-dessus de vous, dans le chat et dans la liste des joueurs.");
 		add("message.mcu.no_wall", "No wall to go through there", "Pas de mur à traverser par là");
 		item("reality_stone", "Reality Stone", "Pierre de Réalité");
 		item("aether_vessel", "Contained Aether", "Éther confiné");
