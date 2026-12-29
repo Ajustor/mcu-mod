@@ -56,7 +56,30 @@ Demandé par l'auteur le 29 décembre 2026.
 - **Armures de nanites (50 et 85)** : pour s'équiper, la main principale tape deux fois sur le réacteur de la poitrine, comme dans Infinity War ; il s'éclaire à chaque coup, et au second les nanites partent de là. C'est l'animation de l'appel, avec la même touche qu'aujourd'hui. En première et en troisième personne, vue par les autres.
 - GIFs des deux.
 
-## 8. Chantiers en parallèle (1.10.5)
+## 8. Des nanites qui se déplacent (1.10.5)
+Demandé par l'auteur le 29 décembre 2026, pour la Mark 50 et la Mark 85. Les deux coups sur le réacteur (section 7) sont une animation, pas une touche à presser deux fois : confirmé.
+
+- **Plus l'armure est abîmée, plus elle a de trous.** On voit dessous la peau ou ce qui est porté. Les trous se referment quand elle se répare.
+- **Une quantité de matière à répartir** entre les huit parties : elle dépend de l'usure des pièces et de la réserve de nanites. Intacte, tout est couvert et rien ne change.
+- **Répartition selon ce que l'on fait**, quand il n'y en a pas assez pour tout couvrir :
+
+| Situation | Les nanites vont surtout |
+|---|---|
+| Au repos | partout à parts égales, avec des trous |
+| Vol | aux bottes et aux gants, là où sont les propulseurs |
+| Chute | aux pieds et aux jambes, pour encaisser |
+| Tir ou arme formée | au bras qui sert |
+| Bouclier | au bras du bouclier et au torse |
+| Sous l'eau ou dans l'espace, casque fermé | au casque d'abord |
+
+- **De vrais effets** : une chute est mieux amortie si les nanites ont eu le temps d'arriver aux jambes, et elle en consomme. Ailleurs, l'armure protège comme aujourd'hui : un trou n'ajoute pas de dégâts. Le casque et le torse gardent toujours un minimum autour du réacteur ; l'étanchéité ne dépend pas des trous. À régler en jeu.
+- **On les voit couler** d'une partie à l'autre, en un quart à une demi-seconde, sans clignoter quand la situation change vite. En première personne aussi, sur les bras.
+
+Technique : le rendu sait déjà couvrir une partie à moitié (`SuitArmorRenderer.flow`, masque de dissolution, `BodyAnim.nano` par `SuitPart`). Il manque un second masque, fait de trous dispersés plutôt que d'une vague partant du réacteur, et le calcul de la répartition. Ce calcul est une fonction pure, testée seule ; le serveur décide de la matière et de l'amorti, les clients en tirent le dessin.
+
+**Réutilisable pour les symbiotes**, prévus plus tard par l'auteur : la répartition (matière, parties, situation) et le dessin (deux masques, une texture qui grouille, une vitesse) ne connaissent pas les nanites. Un symbiote apportera sa texture, ses priorités et son mouvement. Rien de propre aux symbiotes n'est codé maintenant.
+
+## 9. Chantiers en parallèle (1.10.5)
 Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
 
 | Chantier | Dépend de |
@@ -71,5 +94,6 @@ Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
 | H. Create : tr/min, charge, lien de redstone | B |
 | I. Bras et armes en première personne | rien |
 | J. Les deux coups sur le réacteur | rien |
+| K. Nanites qui se déplacent, trous | rien ; mêmes fichiers que J, à fusionner après |
 
 B fixe d'abord ses interfaces (ce qu'est un appareil, un nom, un ordre, un droit), pour que F, G et H partent sans attendre qu'il soit fini.
