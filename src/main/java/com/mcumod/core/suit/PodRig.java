@@ -141,6 +141,17 @@ public final class PodRig {
 		};
 	}
 
+	/**
+	 * What holds the cap up, on each side: a tube from the hold and a rod from the cap, along their y, that slide in one another.
+	 *
+	 * @param s -1 for the right one
+	 */
+	public static Matrix4f[] strut(float s, float t, Matrix4f body, Load load) {
+		Vector3f low = place(Shell.HULL, t, body, load).transformPosition(new Vector3f(s * 9.2f, TOP + 5f, 5.5f)), high = place(Shell.CAP, t, body, load).transformPosition(new Vector3f(s * 8.4f, TOP, 4.5f));
+		Vector3f out = place(Shell.HULL, t, body, load).transformDirection(new Vector3f(0f, 0f, 1f)), way = high.sub(low, new Vector3f());
+		return new Matrix4f[]{new Matrix4f().translationRotate(low, along(new Vector3f(way), out)), new Matrix4f().translationRotate(high, along(way.negate(), out))};
+	}
+
 	// ------------------------------------------------------------------------------------------------ the suit
 
 	/** From the space of a limb to that of the torso, in the hold: as it is worn. */

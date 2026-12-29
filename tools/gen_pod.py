@@ -111,6 +111,20 @@ def disc(y0, y1, wide, back, front, paint):
     return out
 
 
+def relief():
+    """What one sees under the cap once it is up: a plate, and lines of light like those of the hold."""
+    plate = panel(TI_DARK, bottom=[("line", shade(TI_DARK, 0.5), 0, 0.5, 24, 0.5, 0.2)])
+
+    @fine
+    def light(face, x, y, w, h):
+        return LAMP if face == "bottom" and 1 < y < h - 2 else RIB
+    light.metal = True
+    rib = panel(TI)
+    out = [Box("body", -6, TOP - 0.4, -5.5, 12, 0.5, 9.5, plate)]
+    out += [Box("body", -0.5, TOP - 0.35, -4, 1, 0.5, 7, light)] + [Box("body", x, TOP - 0.35, -3, 1, 0.5, 5, light) for x in (-4.5, 3.5)]
+    return out + [Box("body", x, TOP - 0.3, -4.5, 0.5, 0.5, 8, rib) for x in (-2.75, 2.25)]
+
+
 def ends():
     red = panel(RED, around=[("line", D, 0, 0.2, 24, 0.2, 0.16)])
     trim = panel(GOLD, around=[("line", DG, 0, 0.14, 24, 0.14, 0.14), ("line", DG, 0, 0.86, 24, 0.86, 0.14)])
@@ -118,7 +132,7 @@ def ends():
     cap = disc(TOP - 1, TOP, 10.5, 9.0, 9.5, padded(trim, "bottom")) + disc(TOP - 2.5, TOP - 1, 9.0, 7.5, 8.0, red) + disc(TOP - 3.5, TOP - 2.5, 6.5, 5.5, 5.5, red) + disc(TOP - 4, TOP - 3.5, 4.0, 3.5, 3.5, trim)
     floor = disc(FLOOR, FLOOR + 1, 10.5, 9.0, 9.5, padded(trim, "top")) + disc(FLOOR + 1, FLOOR + 2.5, 9.0, 7.5, 8.0, red) + disc(FLOOR + 2.5, FLOOR + 3, 7.5, 6.5, 6.5, dark)
     floor += [Box("body", x, FLOOR + 3, z, 4, 1.5, 4, nozzle(TI)) for x in (-5.5, 1.5) for z in (-5, 1)]
-    return cap, floor
+    return cap + relief(), floor
 
 
 def mirrored(boxes):
@@ -140,6 +154,9 @@ def arm():
         "bone": [Box("body", -1, 0, -1, 2, LONG, 2, rod), Box("body", -0.5, 2.5, 1, 1, 8.5, 0.5, steel)],
         "fore": [Box("body", -0.75, 0, -0.75, 1.5, LONG, 1.5, thin), Box("body", -0.25, 1.5, 0.75, 0.5, 7, 0.5, steel)],
         "joint": [Box("body", -1.25, -1.25, -1.25, 2.5, 2.5, 2.5, joint)],
+        # What holds the cap up: a tube from the back of the hold, a rod from the cap, one in the other.
+        "tube": [Box("body", -0.5, 0, -0.5, 1, 5, 1, rod)],
+        "rod": [Box("body", -0.25, 0, -0.25, 0.5, 5.5, 0.5, steel)],
         "rail": [Box("body", x, 0, -0.5, 1, 11, 1, thin) for x in (-2.2, 1.2)] + [Box("body", -2.5, -1.3, -0.7, 5, 1, 1.5, panel(IRON)), Box("body", -1.25, 4.5, -0.25, 2.5, 0.5, 0.5, steel)],
         "claw": [Box("body", -1.5, -0.5, -0.5, 3, 1, 1, panel(IRON)), Box("body", -1.75, -0.25, -1.6, 0.5, 0.5, 1.5, steel), Box("body", 1.25, -0.25, -1.6, 0.5, 0.5, 1.5, steel)],
     }

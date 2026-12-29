@@ -42,7 +42,7 @@ final class PodPlates {
 	private final Map<SuitPiece, OpenSuitModel> suit = new EnumMap<>(SuitPiece.class);
 	private final OpenSuitModel lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false), true);
 	private final Map<Shell, ModelPart> shells = new EnumMap<>(Shell.class);
-	private final ModelPart bone = load("bone"), fore = load("fore"), joint = load("joint"), claw = load("claw"), rail = load("rail");
+	private final ModelPart bone = load("bone"), fore = load("fore"), joint = load("joint"), claw = load("claw"), rail = load("rail"), tube = load("tube"), rod = load("rod");
 
 	PodPlates() {
 		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load("mark7", slot).bakeRoot(), piece == SuitPiece.BOOTS, false), false)));
@@ -76,7 +76,13 @@ final class PodPlates {
 		if (PodRig.isOpen(t)) for (Holder holder : Holder.values()) {
 			arm(PodRig.arm(holder, t, limb, load), out);
 		}
-		if (t < PodSequence.GONE) for (Shell shell : Shell.values()) draw(shells.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
+		if (t >= PodSequence.GONE) return;
+		for (Shell shell : Shell.values()) draw(shells.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
+		for (int side = -1; side <= 1; side += 2) {
+			Matrix4f[] strut = PodRig.strut(side, t, limb.apply(Limb.BODY), load);
+			draw(tube, strut[0], out);
+			draw(rod, strut[1], out);
+		}
 	}
 
 	void arm(PodRig.Arm arm, Out out) {
