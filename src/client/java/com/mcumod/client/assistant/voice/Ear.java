@@ -1,6 +1,7 @@
 package com.mcumod.client.assistant.voice;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.sun.jna.Native;
 import java.io.File;
@@ -51,7 +52,13 @@ public final class Ear implements AutoCloseable {
 
 	/** Nothing is being said: nothing would be lost by giving the rest to another ear. */
 	boolean isIdle() {
-		return JsonParser.parseString(fromNative(recognizer.getPartialResult())).getAsJsonObject().get("partial").getAsString().isEmpty();
+		return isNothing(recognizer.getPartialResult());
+	}
+
+	/** Before the first sound, and between two sentences, there is no "partial" in it at all. */
+	static boolean isNothing(String partial) {
+		JsonElement said = JsonParser.parseString(partial).getAsJsonObject().get("partial");
+		return said == null || said.getAsString().isEmpty();
 	}
 
 	/** What was being said, over or not. */

@@ -144,6 +144,12 @@ class SomeoneTest {
 		assertEquals("PROTECT " + lost, heard("protège le [unk]", players), "it may be a nickname");
 		assertEquals("ATTACK mark42 " + lost, heard("la mark quarante deux attaque [unk]", players));
 
+		// Another word that it does expect, instead of the one that was said.
+		assertEquals("PROTECT " + lost, heard("protège le batteries", players));
+		assertEquals("PROTECT " + lost, heard("protège casque", players));
+		assertEquals("ATTACK " + lost, heard("attaque porte", players));
+		assertEquals("ATTACK mark42 " + lost, heard("attaque donner quarante deux", players));
+
 		// Whoever is looked at, as before.
 		assertEquals("REMOTE", heard("attaque", players));
 		assertEquals("REMOTE", heard("[unk] attaque", players));
@@ -153,6 +159,26 @@ class SomeoneTest {
 		assertEquals("PROTECT", heard("protège le", players));
 		assertEquals("PROTECT @me", heard("protège moi [unk]", players));
 		assertEquals("ATTACK mark7", heard("attaque avec la mark sept", players));
+	}
+
+	/** All the ways to talk about whoever is looked at, out of the microphone. */
+	@Test
+	void stillHearsWhoeverIsLookedAt() {
+		for (String sentence : List.of("attaque ma cible", "affronte ma cible", "envoie une armure attaquer ma cible", "élimine le", "neutralise la cible", "envoie une armure combattre cet ennemi", "envoie la mark quarante trois affronter ma cible",
+				"la mark quarante trois attaque", "que la mark quarante trois attaque la cible", "envoie la mark quarante trois contre ma cible", "protège le", "protège le avec la mark sept", "s'il te plaît protège le maintenant",
+				"envoie la mark sept le protéger", "protège cette cible", "mets le dans la mark quarante six", "enferme le dans une armure", "lumière protège le")) {
+			Understanding.Meant meant = Understanding.read(sentence, true, players("Steve", "Alex"), true);
+			assertTrue(meant != null && meant.request().order().isAboutSomebody() && meant.request().who().isEmpty(), sentence + ": " + meant);
+		}
+		for (String sentence : List.of("attack my target", "send a suit after my target", "destroy him", "kill my target", "send the mark forty three after my target", "mark forty three attack that target", "protect him", "send the mark seven to protect him",
+				"put him in the mark forty six", "please protect him now", "protect her with the mark seven")) {
+			Understanding.Meant meant = Understanding.read(sentence, false, players("Steve", "Alex"), true);
+			assertTrue(meant != null && meant.request().order().isAboutSomebody() && meant.request().who().isEmpty(), sentence + ": " + meant);
+		}
+		for (Order order : Order.values()) for (boolean french : new boolean[] {true, false}) {
+			Understanding.Request plain = Understanding.read(order.example(french), french);
+			assertEquals(plain, Understanding.read(order.example(french), french, players("Steve", "Alex"), true).request(), order.example(french));
+		}
 	}
 
 	@Test

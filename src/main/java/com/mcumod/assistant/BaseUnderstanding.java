@@ -615,7 +615,12 @@ public final class BaseUnderstanding {
 		return place < among ? place : -1;
 	}
 
-	/** It adds nothing to what else is said. @param word as {@link Understanding#words} leaves it */
+	/** One of the small words that mean nothing here. @param word as {@link Understanding#words} leaves it */
+	static boolean isSmall(String word) {
+		return FILLERS.contains(word);
+	}
+
+	/** It adds nothing to a name. @param word as {@link Understanding#words} leaves it */
 	static boolean isFiller(String word) {
 		return FILLERS.contains(word) || THAT_ONE.contains(word) || COPULA.contains(word) || word.equals(NOISE);
 	}

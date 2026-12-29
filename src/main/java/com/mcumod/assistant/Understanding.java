@@ -73,7 +73,7 @@ public final class Understanding {
 	private static final Set<String> MYSELF = Set.of("moi", "me", "myself");
 	/** Said of somebody one looks at. */
 	private static final Set<String> SEEN = Set.of("le", "la", "les", "lui", "ce", "cet", "cette", "ma", "mon", "cible", "ennemi", "adversaire", "him", "her", "it", "them", "this", "that", "the", "target", "enemy", "foe", "opponent");
-	private static final Set<String> ARTICLES = Set.of("le", "la", "les", "the");
+	private static final Set<String> ARTICLES = Set.of("le", "la", "les", "mon", "ma", "the");
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
 	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
@@ -172,21 +172,25 @@ public final class Understanding {
 		boolean blow = request != null && request.order == Order.REMOTE && Order.isBlow(words);
 		if (request == null || !blow && !request.order.isAboutSomebody()) return Meant.of(request);
 		if (isAboutMe(request, words)) return Meant.of(new Request(request.order, request.suit, ME));
-		String stranger = stranger(words, french);
-		if (heard && (!stranger.isEmpty() || isLost(whole, french))) stranger = SOMEBODY;
+		String stranger = !heard ? stranger(words, french) : isLost(whole, request, french) ? SOMEBODY : "";
 		// The Mark 42 does not strike whoever is looked at when it is told to attack somebody else.
 		if (blow) return Meant.of(stranger.isEmpty() ? request : new Request(Order.ATTACK, request.suit, stranger));
 		return Meant.of(new Request(request.order, request.suit, stranger));
 	}
 
-	/** Something was said after the first word that means anything, the microphone could not tell what, and nobody is pointed at: "le [unk]" may be a nickname. */
-	private static boolean isLost(List<String> whole, boolean french) {
-		int first = 0;
-		while (first < whole.size() && !(french ? KNOWN_FRENCH : KNOWN_ENGLISH).contains(whole.get(first))) first++;
-		if (first == whole.size() || !whole.subList(first, whole.size()).contains(NOISE)) return false;
-		List<String> words = new ArrayList<>();
-		for (int i = 0; i < whole.size(); i++) if (!whole.get(i).equals(NOISE) && !(ARTICLES.contains(whole.get(i)) && i + 1 < whole.size() && whole.get(i + 1).equals(NOISE))) words.add(whole.get(i));
-		return !isPointing(words, french);
+	/**
+	 * Somebody was named, for all one can tell: something was said that the order has no use for, once it had begun. The microphone writes a word it does
+	 * not expect as noise, or as another one that sounds like it: "protège le patron" came out as "protège le batteries".
+	 */
+	private static boolean isLost(List<String> whole, Request request, boolean french) {
+		if (isPointing(whole)) return false;
+		boolean begun = false;
+		for (String word : whole) {
+			boolean wanted = !word.equals(NOISE) && (explains(request, word, french) || MARK.contains(word) || SUITS.contains(word));
+			if (begun && !wanted && !BaseUnderstanding.isSmall(word)) return true;
+			begun |= wanted;
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------------------------------------ who is named
@@ -219,7 +223,7 @@ public final class Understanding {
 		for (Someone who : players) {
 			List<String> real = words(who.name());
 			for (List<String> call : who.calls(french)) {
-				if ((isPointing(call) || isSuit(call, french)) && (heard || !call.equals(real))) continue;
+				if ((isNobody(call) || isSuit(call, french)) && (heard || !call.equals(real))) continue;
 				for (int at = 0; at + call.size() <= words.size(); at++) if (named(who, call, words, at, french, heard, call.equals(real)) instanceof Named one) all.add(one);
 			}
 		}
@@ -307,13 +311,9 @@ public final class Understanding {
 				.allMatch(order -> read(order.formatted(name), french, List.of(who), true) instanceof Meant meant && meant.request.who.equals(who.name()));
 	}
 
-	/** Whoever is looked at is meant, by a word of its own: "la mark 7" is no such one. */
-	private static boolean isPointing(List<String> words, boolean french) {
-		for (int i = 0; i < words.size(); i++) {
-			String next = i + 1 < words.size() ? words.get(i + 1) : "";
-			if (SEEN.contains(words.get(i)) && !MARK.contains(next) && !SUITS.contains(next) && number(words, i + 1, french, false) <= 0) return true;
-		}
-		return false;
+	/** Whoever is looked at is meant, by a word that says so: "le" may be the beginning of a nickname. */
+	private static boolean isPointing(List<String> words) {
+		return words.stream().anyMatch(word -> SEEN.contains(word) && !ARTICLES.contains(word));
 	}
 
 	/** "Protège la mark sept" is about a suit, even with somebody called Mark_7 around. */
@@ -323,7 +323,7 @@ public final class Understanding {
 	}
 
 	/** Nobody can be called that and nothing else: one could not be told from whoever is looked at, or from whoever speaks. */
-	private static boolean isPointing(List<String> call) {
+	private static boolean isNobody(List<String> call) {
 		return call.stream().allMatch(word -> SEEN.contains(word) || MYSELF.contains(word));
 	}
 
