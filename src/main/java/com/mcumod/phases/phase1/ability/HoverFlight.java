@@ -79,6 +79,8 @@ public final class HoverFlight {
 	private static final List<Source> OTHERS = new ArrayList<>();
 	/** What carries each of those who fly otherwise than with a suit, or would. */
 	private static final Map<UUID, Source> CARRIED = new HashMap<>();
+	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
+	private static final Set<UUID> SPENT = new HashSet<>();
 
 	public static void addSource(Source source) {
 		OTHERS.add(source);
@@ -95,6 +97,7 @@ public final class HoverFlight {
 	}
 
 	private static boolean lifts(Source source, ServerPlayer player, ResourcePool pool, boolean already) {
+		if (source.toStart() > 0f && SPENT.contains(player.getUUID()) && FallGuard.isFalling(player)) return false;
 		return source.allowed().test(player) && (source.resource() == null || pool.isEnabled(source.resource()) && source.lifts(pool.get(source.resource()), already));
 	}
 
@@ -178,7 +181,11 @@ public final class HoverFlight {
 		}
 		// A few seconds are not enough from up there, and what is held is lost more easily than what is worn.
 		Source last = CARRIED.get(player.getUUID());
-		if (!allowed && !player.onGround() && last != null && last.pulls()) FallGuard.untilLanding(player);
+		if (!allowed && last != null && last.pulls()) {
+			FallGuard.untilLanding(player);
+			if (pool.get(last.resource()) < last.toStart()) SPENT.add(player.getUUID());
+			else SPENT.remove(player.getUUID());
+		}
 		abilities.mayfly = allowed;
 		if (!allowed) abilities.flying = false;
 		player.onUpdateAbilities();

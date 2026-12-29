@@ -14,13 +14,21 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -47,6 +55,10 @@ final class ThorFlightScenes extends HeroScenes {
 			scenes.command("time set noon");
 			scenes.command("gamemode survival @a");
 			if (part.isEmpty() || part.equals("rules")) scenes.rules();
+			if (part.equals("endurance")) scenes.endurance();
+			if (part.equals("endings")) scenes.endings();
+			if (part.equals("powers")) scenes.powers();
+			if (part.equals("thrown")) scenes.thrown();
 			if (part.isEmpty() || part.equals("look")) scenes.look();
 			if (part.equals("films")) scenes.films();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
@@ -80,6 +92,7 @@ final class ThorFlightScenes extends HeroScenes {
 			ctx.getInput().holdKey(options -> options.keyJump);
 			ctx.waitTicks(15);
 			ctx.getInput().releaseKey(options -> options.keyJump);
+			ctx.waitTicks(8); // a press right after that one would count with it
 			check(name(weapon) + " takes off, for the game and for the server", up && flying() && pulled() && playerY() > from + 2);
 			jumpTwice();
 			ctx.waitTicks(3);
@@ -111,6 +124,7 @@ final class ThorFlightScenes extends HeroScenes {
 	}
 
 	private void endurance() {
+		thor(true);
 		hands(MJOLNIR, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		boolean up = takeOff();
@@ -123,13 +137,19 @@ final class ThorFlightScenes extends HeroScenes {
 			ticks++;
 		}
 		check("in the air for " + ticks + " ticks from " + before + " (" + ticks / 20f + " s)", up && ticks >= 440 && ticks <= 540);
-		fallen("out of strength");
+		check("out of strength: a slow fall", test(p -> p.hasEffect(MobEffects.SLOW_FALLING)));
+		ctx.waitTicks(40);
+		jumpTwice();
+		ctx.waitTicks(4);
+		int back = Math.round(stamina() * 100);
+		check("nothing to bounce on, with " + back + " back on the way down", back >= 10 && !flying() && playerY() > y + 20);
+		check("out of strength: down from " + HIGH + " blocks, unhurt", landed(500) && unhurt());
 
 		// Under ten, not even a hop; from ten, again.
 		stamina(0);
-		ctx.waitTicks(10);
+		for (int i = 0; i < 20 && test(p -> p.getAbilities().mayfly); i++) ctx.waitTicks(1); // just after the server counted: ten ticks at five points
 		jumpTwice();
-		ctx.waitTicks(3);
+		ctx.waitTicks(2);
 		int left = Math.round(stamina() * 100);
 		check("not with " + left, left < 10 && !flying());
 		until(60, () -> test(p -> p.onGround()));
@@ -149,10 +169,25 @@ final class ThorFlightScenes extends HeroScenes {
 		loses("the power gone", () -> server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE)));
 		thor(true);
 
+		hands(MJOLNIR, null);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		takeOff();
+		command("tp @a 60.5 " + (y + HIGH) + " 0.5 180 5");
+		ctx.waitTicks(5);
+		tap(InputConstants.KEY_2, 10);
+		boolean lost = !flying();
+		tap(InputConstants.KEY_1, 12);
+		jumpTwice();
+		ctx.waitTicks(4);
+		check("back in the hand on the way down, one flies again", lost && flying());
+		command("tp @a 60.5 " + y + " 0.5 180 5");
+		land();
+
 		server(p -> p.getInventory().clearContent());
 		ctx.waitTicks(15);
 		command("tp @a 60.5 " + (y + 14) + " 0.5 180 5");
-		check("no lasting protection: the next fall hurts", landed(120) && !unhurt());
+		boolean down = landed(120);
+		check("no lasting protection: the next fall hurts (" + ownHealth() + " left)", down && !unhurt() && ownHealth() > 0);
 		server(p -> p.setHealth(p.getMaxHealth()));
 	}
 
@@ -178,6 +213,7 @@ final class ThorFlightScenes extends HeroScenes {
 	}
 
 	private void powers() {
+		thor(true);
 		Item axe = Phase3Items.STORMBREAKER;
 		hands(axe, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
@@ -224,6 +260,7 @@ final class ThorFlightScenes extends HeroScenes {
 
 	/** From the ground, then from the air: the same blow, but the flight stops there. */
 	private void thrown() {
+		thor(true);
 		for (Item weapon : List.of(MJOLNIR, Phase3Items.STORMBREAKER)) {
 			hands(weapon, null);
 			target(-8);
@@ -312,6 +349,21 @@ final class ThorFlightScenes extends HeroScenes {
 		still();
 		land();
 
+		// The cape of a skin hangs from the shoulders on its own.
+		skinCape(true);
+		thor(true);
+		hands(MJOLNIR, null);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		takeOff();
+		command("tp @a 60.5 " + (y + 4) + " 0.5 180 5");
+		ctx.waitTicks(20);
+		shot("tf_cape_hover");
+		passing("cape_level", 0, false, 90);
+		passing("cape_fast", 0, true, 90);
+		passing("cape_climb", -40, true, 50);
+		land();
+		skinCape(false);
+
 		// The cape of the costume goes with the body.
 		thor(true);
 		hands(MJOLNIR, null);
@@ -342,6 +394,27 @@ final class ThorFlightScenes extends HeroScenes {
 			still();
 			land();
 		}
+	}
+
+	/** Their own skin with a red cape, as those who bought the game long ago have one: the account of a test has none. */
+	private void skinCape(boolean on) {
+		ctx.runOnClient(mc -> {
+			Identifier id = McuMod.id("test_cape");
+			if (on) {
+				NativeImage red = new NativeImage(64, 32, false);
+				for (int x = 0; x < 64; x++) for (int v = 0; v < 32; v++) red.setPixel(x, v, (x + v) % 8 == 0 ? 0xFF7A1010 : 0xFFC02020);
+				mc.getTextureManager().register(id, new DynamicTexture(() -> "cape", red));
+			}
+			PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+			PlayerSkin skin = info.getSkin(), worn = PlayerSkin.insecure(skin.body(), on ? new ClientAsset.ResourceTexture(id, id) : null, null, skin.model());
+			try {
+				var field = PlayerInfo.class.getDeclaredField("skinLookup");
+				field.setAccessible(true);
+				field.set(info, (Supplier<PlayerSkin>) () -> worn);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
 	}
 
 	/** Seen from the side, halfway. {@code way} is where the arm must point, in degrees from straight up. */
@@ -411,24 +484,28 @@ final class ThorFlightScenes extends HeroScenes {
 		if (films("decollage")) {
 			thor(true);
 			hands(MJOLNIR, null);
+			server(p -> dress(p, Costumes.ASGARDIAN));
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
-			FixedCamera.place(ctx, new Vec3(55.4, y + 1.4, -4.2), new Vec3(60.5, y + 2.2, -1.2), 75);
-			Film film = Film.start(ctx, "vol-thor-decollage").roll(10);
-			for (int i = 0; i < 2; i++) {
-				ctx.getInput().holdKey(options -> options.keyJump);
-				film.roll(i == 0 ? 1 : 12);
-				ctx.getInput().releaseKey(options -> options.keyJump);
+			// Goes up with him, a little below, and lets him draw ahead as he heads off.
+			Runnable watch = () -> watched(p -> new Vec3(57.4, Math.max(y + 0.9, p.y - 0.9), -2.6 + 0.75 * Math.min(0, p.z + 2.6)));
+			watch.run();
+			ctx.waitTicks(10);
+			Film film = Film.start(ctx, "vol-thor-decollage");
+			for (int t = 0; t < 52; t++) {
+				if (t == 10 || t == 12) ctx.getInput().holdKey(options -> options.keyJump);
+				if (t == 11 || t == 21) ctx.getInput().releaseKey(options -> options.keyJump);
+				if (t == 30) keys(true, true);
+				watch.run();
 				film.roll(1);
+				if (t == 20) check("filmed taking off", flying());
 			}
-			check("filmed taking off", flying());
-			film.roll(14);
-			keys(true, true);
-			film.roll(30).stop();
+			film.stop();
 			cut();
 		}
 		if (films("croisiere")) {
 			thor(true);
 			hands(MJOLNIR, null);
+			server(p -> dress(p, Costumes.ASGARDIAN));
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
 			takeOff();
 			command("tp @a 60.5 " + (y + 9) + " 0.5 180 0");
@@ -451,25 +528,29 @@ final class ThorFlightScenes extends HeroScenes {
 		if (films("plongee")) {
 			thor(true);
 			hands(Phase3Items.STORMBREAKER, null);
+			server(p -> dress(p, Costumes.ASGARDIAN));
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
 			clearTargets();
-			golem(58, -6);
-			golem(63, -7);
-			golem(60, -10);
+			golem(63, -8.5);
+			golem(64, -4);
+			golem(59.5, -11);
 			takeOff();
 			command("tp @a 60.5 " + (y + 15) + " 0.5 180 0");
 			ctx.waitTicks(15);
 			float hp = health();
-			FixedCamera.place(ctx, new Vec3(48.5, y + 3, -1.5), new Vec3(60.5, y + 7.5, -3), 80);
-			Film film = Film.start(ctx, "vol-thor-plongee").roll(12);
-			for (int i = 0; i < 8; i++) {
-				ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + 8));
+			// Falls with him, and stops above the grass.
+			Runnable watch = () -> watched(p -> new Vec3(55.2, Math.max(y + 1.6, p.y + 0.4), -3.2));
+			watch.run();
+			ctx.waitTicks(10);
+			Film film = Film.start(ctx, "vol-thor-plongee");
+			for (int t = 0; t < 50; t++) {
+				if (t >= 10 && t < 18) ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + 8));
+				if (t == 18) ctx.getInput().holdKey(InputConstants.KEY_V);
+				if (t == 19) ctx.getInput().releaseKey(InputConstants.KEY_V);
+				watch.run();
 				film.roll(1);
 			}
-			ctx.getInput().holdKey(InputConstants.KEY_V);
-			film.roll(1);
-			ctx.getInput().releaseKey(InputConstants.KEY_V);
-			film.roll(45).stop();
+			film.stop();
 			check("filmed diving (" + (hp - health()) + ")", health() < hp);
 			cut();
 			clearTargets();
@@ -482,11 +563,13 @@ final class ThorFlightScenes extends HeroScenes {
 
 	/** The camera flies along, a little ahead and to the right, whichever way they turn. */
 	private void beside() {
-		Vec3[] seen = ctx.computeOnClient(mc -> {
-			Vec3 next = mc.player.position().scale(2).subtract(mc.player.xo, mc.player.yo, mc.player.zo).add(0, 1, 0);
-			return new Vec3[]{next.add(4.2, 0.7, -2.4), next};
-		});
-		FixedCamera.follow(ctx, seen[0], seen[1], 70);
+		watched(p -> p.add(4.2, 0.7, -2.4));
+	}
+
+	/** Looked at from there, where they will be in the next picture. */
+	private void watched(UnaryOperator<Vec3> from) {
+		Vec3 next = ctx.computeOnClient(mc -> mc.player.position().scale(2).subtract(mc.player.xo, mc.player.yo, mc.player.zo).add(0, 1, 0));
+		FixedCamera.follow(ctx, from.apply(next), next, 70);
 	}
 
 	private void cut() {
@@ -551,7 +634,9 @@ final class ThorFlightScenes extends HeroScenes {
 	}
 
 	private boolean landed(int ticks) {
-		return until(ticks, () -> test(p -> p.onGround()));
+		boolean down = until(ticks, () -> test(p -> p.onGround() && p.getY() < y + 2)); // a teleport says so too, high up
+		ctx.waitTicks(3); // the harm it does may come a tick later
+		return down;
 	}
 
 	private boolean unhurt() {
