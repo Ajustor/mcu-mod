@@ -1,5 +1,7 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.anim.OwnSight.Mount;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.portal.ForeignWorlds;
@@ -119,7 +121,6 @@ public final class ArtilleryFx {
 	/** The launchers come out of the shoulders, and a thread of light runs from them to whatever comes next. */
 	private static void aim(ClientLevel level, Player p, int tick) {
 		RandomSource random = level.getRandom();
-		if (own(p)) return;
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 at = shoulder(p, side);
 			BeamRenderer.glow(at, MARK, 0.18f + 0.04f * (tick % 5), 2);
@@ -128,12 +129,12 @@ public final class ArtilleryFx {
 	}
 
 	private static Vec3 shoulder(Player p, int side) {
-		return p.getEyePosition().add(right(p).scale(0.42 * side * p.getScale())).add(0, 0.02, 0);
+		return OwnWeapons.from(p, Mount.shoulder(side), p.getEyePosition().add(right(p).scale(0.42 * side * p.getScale())).add(0, 0.02, 0));
 	}
 
 	private static void puff(ClientLevel level, Player p, int side, int count) {
 		RandomSource random = level.getRandom();
-		Vec3 at = shoulder(p, side), back = p.getLookAngle().scale(-0.12);
+		Vec3 at = shoulder(p, side), back = p.getLookAngle().scale(own(p) ? 0 : -0.12); // not into one's own eyes
 		for (int i = 0; i < count; i++) {
 			level.addParticle(i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, at.x, at.y, at.z,
 					back.x + random.nextGaussian() * 0.04, back.y + 0.03 + random.nextGaussian() * 0.03, back.z + random.nextGaussian() * 0.04);
@@ -159,7 +160,7 @@ public final class ArtilleryFx {
 			ChannelFx.hum(p, tick % ChannelFx.UNIBEAM_LASTS == 1);
 			Vec3 end = Artillery.salvoEnd(p, targets), from = chest(p);
 			// From one's own eyes it would hide what one fires at.
-			BeamRenderer.add(own(p) ? from.add(0, -0.25, 0) : from, end, ARC, own(p) ? 0.16f : 0.3f, 2);
+			BeamRenderer.add(OwnWeapons.from(p, Mount.CHEST, from), end, ARC, own(p) ? 0.16f : 0.3f, 2);
 			ChannelFx.pierced(level, p.getEyePosition(), end, tick);
 			if (!targets.isEmpty() && tick % 4 == 1) CastFxHandler.impact(level, targets.getFirst().getBoundingBox().getCenter(), ARC, 4);
 		}
@@ -168,7 +169,7 @@ public final class ArtilleryFx {
 	private static void shot(ClientLevel level, Player p, List<LivingEntity> targets, int tick) {
 		int side = Artillery.palm(p, tick);
 		LivingEntity target = Artillery.aimed(targets, tick);
-		Vec3 palm = Mark85Weapons.palm(p, side), end = target != null ? target.getBoundingBox().getCenter() : com.mcumod.core.combat.Combat.lookEnd(p, IronManAbilities.REPULSOR_RANGE);
+		Vec3 palm = OwnWeapons.palm(p, side), end = target != null ? target.getBoundingBox().getCenter() : com.mcumod.core.combat.Combat.lookEnd(p, IronManAbilities.REPULSOR_RANGE);
 		BeamRenderer.add(palm, end, ARC, 0.14f, 5);
 		BeamRenderer.glow(palm, ARC, 0.4f, 4);
 		CastFxHandler.impact(level, end, ARC, 8);
@@ -176,19 +177,20 @@ public final class ArtilleryFx {
 		CastFxHandler.sound(level, p, McuSounds.REPULSOR, 0.7f, 1f + 0.06f * side);
 		// The arm one sees of oneself is thrown back by it; the others see the gesture that goes on.
 		if (side > 0) BodyAnim.cast(p, IronManAbilities.REPULSOR.toString());
+		OwnWeapons.shot(p, side);
 	}
 
 	/** @param grown 0 to 1 */
 	private static void gather(ClientLevel level, Player p, float grown, int tick) {
 		RandomSource random = level.getRandom();
-		Vec3 heart = own(p) ? p.getEyePosition().add(p.getLookAngle().scale(0.9)).add(0, -0.45, 0) : chest(p);
+		Vec3 heart = OwnWeapons.from(p, Mount.BETWEEN, chest(p));
 		for (int i = 0; i < 3 + 5 * grown; i++) {
 			Vec3 off = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(1.1 + grown);
 			level.addParticle(ParticleTypes.ELECTRIC_SPARK, heart.x + off.x, heart.y + off.y, heart.z + off.z, -off.x * 0.14, -off.y * 0.14, -off.z * 0.14);
 		}
 		BeamRenderer.glow(heart, ARC, 0.2f + (own(p) ? 0.15f : 0.7f) * grown, 2);
 		for (int side = -1; side <= 1; side += 2) {
-			BeamRenderer.glow(own(p) ? Mark85Weapons.palm(p, side) : p.position().add(0, p.getBbHeight() * 0.52, 0).add(right(p).scale(side * 0.5)), ARC, own(p) ? 0.1f + 0.16f * grown : 0.15f + 0.35f * grown, 2);
+			BeamRenderer.glow(own(p) ? OwnWeapons.palm(p, side) : p.position().add(0, p.getBbHeight() * 0.52, 0).add(right(p).scale(side * 0.5)), ARC, own(p) ? 0.1f + 0.16f * grown : 0.15f + 0.35f * grown, 2);
 			BeamRenderer.glow(shoulder(p, side), HOT, 0.1f + 0.25f * grown, 2);
 		}
 		if (tick % 5 == 0) CastFxHandler.sound(level, p, SoundEvents.BEACON_ACTIVATE, 0.8f, 0.9f + 1.1f * grown);

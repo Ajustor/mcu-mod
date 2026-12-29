@@ -2,6 +2,8 @@ package com.mcumod.client.fx;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.OwnSight.Mount;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.render.RuneDisc;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,7 +27,8 @@ public final class BeamRenderer {
 	private static final RenderType PAINT = RenderTypes.debugQuads();
 	private static final List<Beam> BEAMS = new ArrayList<>();
 
-	private record Beam(Vec3 from, Vec3 to, int rgb, float width, long start, int life) {
+	/** @param mount what of one's own it leaves, and goes on leaving while one turns; null for a place */
+	private record Beam(Vec3 from, Vec3 to, int rgb, float width, long start, int life, Mount mount) {
 	}
 
 	private BeamRenderer() {
@@ -33,7 +36,7 @@ public final class BeamRenderer {
 
 	public static void add(Vec3 from, Vec3 to, int rgb, float width, int lifeTicks) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime(), lifeTicks));
+		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime(), lifeTicks, OwnWeapons.at(from)));
 	}
 
 	private static final RenderType HALO = RenderTypes.eyes(McuMod.id("textures/entity/glow.png"));
@@ -42,16 +45,25 @@ public final class BeamRenderer {
 	/** A small burst of light. The vanilla flash fills half the screen from up close. */
 	public static void glow(Vec3 at, int rgb, float size, int lifeTicks) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) GLOWS.add(new Beam(at, at, rgb & 0xFFFFFF, size, mc.level.getGameTime(), lifeTicks));
+		if (mc.level != null) GLOWS.add(new Beam(at, at, rgb & 0xFFFFFF, size, mc.level.getGameTime(), lifeTicks, OwnWeapons.at(at)));
+	}
+
+	/** Whether something is leaving that weapon of one's own right now, for the scenes. */
+	public static boolean leaves(Mount mount) {
+		Minecraft mc = Minecraft.getInstance();
+		long now = mc.level == null ? 0 : mc.level.getGameTime();
+		return java.util.stream.Stream.concat(BEAMS.stream(), GLOWS.stream()).anyMatch(b -> b.mount == mount && now >= b.start && now < b.start + b.life);
 	}
 
 	private static void glows(SubmitNodeCollector out, PoseStack pose, Vec3 camera, float now) {
 		GLOWS.removeIf(g -> now >= g.start + g.life || now < g.start - 2);
 		for (Beam g : GLOWS) {
 			float fade = 1f - Math.max(0f, (now - g.start) / g.life);
-			Vec3 at = g.from.subtract(camera);
-			RuneDisc.submit(out, pose, HALO, at, at.scale(-1).normalize(), g.width, 0, argb(g.rgb, fade));
-			RuneDisc.submit(out, pose, HALO, at.scale(0.99), at.scale(-1).normalize(), g.width * 0.45, 0, argb(0xFFFFFF, fade));
+			OwnWeapons.Seen own = OwnWeapons.seen(g.mount, g.width, false);
+			Vec3 at = (own == null ? g.from : own.at()).subtract(camera);
+			float size = own == null ? g.width : own.start();
+			RuneDisc.submit(out, pose, HALO, at, at.scale(-1).normalize(), size, 0, argb(g.rgb, fade));
+			RuneDisc.submit(out, pose, HALO, at.scale(0.99), at.scale(-1).normalize(), size * 0.45, 0, argb(0xFFFFFF, fade));
 		}
 	}
 
@@ -63,7 +75,7 @@ public final class BeamRenderer {
 	/** Appears after a delay: sweeps, volleys. */
 	public static void later(int delay, Vec3 from, Vec3 to, int rgb, float width, int lifeTicks) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime() + delay, lifeTicks));
+		if (mc.level != null) BEAMS.add(new Beam(from, to, rgb & 0xFFFFFF, width, mc.level.getGameTime() + delay, lifeTicks, OwnWeapons.at(from)));
 	}
 
 	public static void register() {
@@ -92,11 +104,13 @@ public final class BeamRenderer {
 					continue;
 				}
 				float fade = 1f - Math.max(0f, age);
-				Vec3 a = beam.from.subtract(camera);
+				OwnWeapons.Seen own = OwnWeapons.seen(beam.mount, beam.width, true);
+				Vec3 a = (own == null ? beam.from : own.at()).subtract(camera);
+				float start = own == null ? beam.width : own.start(), end = own == null ? beam.width : own.end();
 				Vec3 b = beam.to.subtract(camera);
 				context.submitNodeCollector().submitCustomGeometry(pose, GLOW, (p, vc) -> {
-					ribbon(p, vc, a, b, beam.width * 2.6f, argb(beam.rgb, 0.45f * fade));
-					ribbon(p, vc, a, b, beam.width, argb(0xFFFFFF, fade));
+					ribbon(p, vc, a, b, start * 2.6f, end * 2.6f, argb(beam.rgb, 0.45f * fade));
+					ribbon(p, vc, a, b, start, end, argb(0xFFFFFF, fade));
 				});
 			}
 		});
@@ -119,22 +133,26 @@ public final class BeamRenderer {
 		});
 	}
 
-	/** Two crossed quads along the segment: readable from any angle, including down the barrel. */
 	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, float width, int argb) {
+		ribbon(pose, vc, a, b, width, width, argb);
+	}
+
+	/** Two crossed quads along the segment: readable from any angle, including down the barrel. */
+	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, float start, float end, int argb) {
 		Vec3 dir = b.subtract(a).normalize();
-		Vec3 side = dir.cross(Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(width / 2);
-		Vec3 up = side.cross(dir).normalize().scale(width / 2);
+		Vec3 side = dir.cross(Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(0.5);
+		Vec3 up = side.cross(dir).normalize().scale(0.5);
 		for (Vec3 off : new Vec3[]{side, up}) {
-			quad(pose, vc, a, b, off, argb);
-			quad(pose, vc, a, b, off.scale(-1), argb);
+			quad(pose, vc, a, b, off.scale(start), off.scale(end), argb);
+			quad(pose, vc, a, b, off.scale(-start), off.scale(-end), argb);
 		}
 	}
 
-	private static void quad(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, Vec3 off, int argb) {
-		vertex(pose, vc, a.add(off), 0, 0, argb);
-		vertex(pose, vc, b.add(off), 1, 0, argb);
-		vertex(pose, vc, b.subtract(off), 1, 1, argb);
-		vertex(pose, vc, a.subtract(off), 0, 1, argb);
+	private static void quad(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, Vec3 start, Vec3 end, int argb) {
+		vertex(pose, vc, a.add(start), 0, 0, argb);
+		vertex(pose, vc, b.add(end), 1, 0, argb);
+		vertex(pose, vc, b.subtract(end), 1, 1, argb);
+		vertex(pose, vc, a.subtract(start), 0, 1, argb);
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer vc, Vec3 p, float u, float v, int argb) {

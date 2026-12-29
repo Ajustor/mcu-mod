@@ -3,6 +3,7 @@ package com.mcumod.client.render;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CasePose.Frame;
+import com.mcumod.client.anim.OwnSight;
 import com.mcumod.client.render.CasePlates.Quad;
 import com.mcumod.core.suit.CaseRig;
 import com.mcumod.core.suit.CaseRig.Limb;
@@ -31,7 +32,7 @@ public final class OwnCase {
 
 	private static final Identifier LINING = McuMod.id("textures/entity/suit_lining.png");
 	/** How far down the head is bent over all this once it is in the hands, degrees, and how far above the neck the eyes are, in pixels. */
-	static final float NODS = 18f, EYES = 3.65f;
+	static final float NODS = 18f, EYES = OwnSight.EYES;
 	/** The visor from inside, in pixels: how far, how wide, from where to where; and its two slits. */
 	private static final float NEAR = -4.3f, SIDE = 4.35f, TOP = -8.6f, CHIN = 0.4f, SLIT_TOP = -4.2f, SLIT_FOOT = -3.15f, SLIT_IN = 0.8f, SLIT_OUT = 3.1f;
 	/** When the hand on the screen has gone down with it. */

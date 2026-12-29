@@ -1,5 +1,7 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.anim.OwnSight.Mount;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
@@ -36,7 +38,7 @@ public final class NanoFx {
 			CastFxHandler.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.3f);
 		});
 		CastFxHandler.add(NanoSuit.Weapon.CANNON.id, (level, p) -> {
-			Vec3 from = ChannelFx.hand(p, 1.3), end = Combat.lookEnd(p, NanoSuit.CANNON_RANGE);
+			Vec3 from = OwnWeapons.hand(p, ChannelFx.hand(p, 1.3)), end = Combat.lookEnd(p, NanoSuit.CANNON_RANGE);
 			BeamRenderer.add(from, end, REPULSOR, 0.34f, 9);
 			BeamRenderer.add(from, end, 0xFFFFFF, 0.14f, 7);
 			BeamRenderer.glow(from, REPULSOR, 1.1f, 6);
@@ -58,7 +60,7 @@ public final class NanoFx {
 		});
 		CastFxHandler.add(NanoSuit.Weapon.SHIELD.id, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1f, 1.6f));
 		CastFxHandler.add(NanoSuit.Weapon.CLAMPS.id, (level, p) -> {
-			Vec3 from = ChannelFx.hand(p, 1.2), end = Combat.lookEnd(p, NanoSuit.CLAMP_RANGE);
+			Vec3 from = OwnWeapons.hand(p, ChannelFx.hand(p, 1.2)), end = Combat.lookEnd(p, NanoSuit.CLAMP_RANGE);
 			var held = Combat.alongBeam(p, end, 0.7);
 			if (!held.isEmpty()) end = held.getFirst().position().add(0, 0.2, 0);
 			BeamRenderer.add(from, end, 0xE0B24A, 0.08f, 6);
@@ -73,7 +75,7 @@ public final class NanoFx {
 				Vec3 from = p.position().add(0, p.getBbHeight() * (i < 2 ? 1 : 0.72), 0).add(side.scale((i % 2 == 0 ? 1 : -1) * (i < 2 ? 0.7 : 0.85)));
 				Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, NanoSuit.SENTRY_RANGE) : targets.get(i % targets.size()).getBoundingBox().getCenter();
 				int delay = NanoSuit.SENTRY_AIM + i * NanoSuit.SENTRY_RHYTHM;
-				BeamRenderer.later(delay, from, end, REPULSOR, 0.12f, 6);
+				BeamRenderer.later(delay, OwnWeapons.from(p, Mount.sentry(i), from), end, REPULSOR, 0.12f, 6);
 			}
 			DynamicLights.flash(p.getEyePosition(), 12, 18);
 			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.7f, 2f);

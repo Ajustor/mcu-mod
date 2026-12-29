@@ -1,5 +1,7 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.anim.OwnSight.Mount;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
@@ -103,7 +105,7 @@ public final class SuitFx {
 	}
 
 	private static void launch(ClientLevel level, Player p) {
-		Vec3 hand = ChannelFx.hand(p, 0.8);
+		Vec3 hand = OwnWeapons.hand(p, ChannelFx.hand(p, 0.8));
 		for (int i = 0; i < 8; i++) level.addParticle(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, level.getRandom().nextGaussian() * 0.05, 0.03, level.getRandom().nextGaussian() * 0.05);
 		DynamicLights.flash(hand, 12, 4);
 		CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.3f, 0.5f);
@@ -117,21 +119,21 @@ public final class SuitFx {
 		int n = Math.max(1, Math.min(max, targets.size()));
 		for (int i = 0; i < n; i++) {
 			Vec3 end = targets.isEmpty() ? Combat.lookEnd(p, 20) : targets.get(i).getBoundingBox().getCenter();
-			BeamRenderer.add(neck.add(right), end, TRACER, width, life);
-			BeamRenderer.add(neck.subtract(right), end, TRACER, width, life);
+			BeamRenderer.add(OwnWeapons.from(p, Mount.RIGHT_SHOULDER, neck.add(right)), end, TRACER, width, life);
+			BeamRenderer.add(OwnWeapons.from(p, Mount.LEFT_SHOULDER, neck.subtract(right)), end, TRACER, width, life);
 			level.addParticle(ParticleTypes.CRIT, end.x, end.y, end.z, 0, 0.1, 0);
 		}
 	}
 
 	private static void lasers(ClientLevel level, Player p, int rays, float width, int life) {
-		Vec3 from = ChannelFx.hand(p, 0.7);
+		Vec3 from = ChannelFx.hand(p, 0.7), seen = OwnWeapons.hand(p, from); // what they cut is the same for everybody
 		for (int i = 0; i < rays; i++) {
 			double turn = Math.toRadians(SuitWeapons.LASER_ANGLE) * (2.0 * i / (rays - 1) - 1);
 			// From left to right, like the arm; each ray stops on what it cuts.
 			Vec3 end = from.add(p.getLookAngle().yRot((float) -turn).scale(SuitWeapons.LASER_RANGE));
 			var hit = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 			int delay = i * 7 / rays;
-			BeamRenderer.later(delay, from, hit.getLocation(), LASER, width, life - 3);
+			BeamRenderer.later(delay, seen, hit.getLocation(), LASER, width, life - 3);
 			if (hit.getType() == HitResult.Type.MISS) continue;
 			Vec3 at = hit.getLocation();
 			for (int k = 0; k < 3; k++) level.addParticle(k == 0 ? ParticleTypes.LAVA : ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.04, 0);
