@@ -142,9 +142,24 @@ Les scènes qui vérifient des règles se jouent sur les machines de GitHub, jus
 ```bash
 bash tools/work/remote.sh suitreactor:best conflicts    # des scènes, « scène:partie »
 bash tools/work/remote.sh iron                          # un groupe ; « all » : tout
+bash tools/work/remote.sh changed                       # ce que concernent les changements de la branche
+REPEAT=5 bash tools/work/remote.sh loki:boss            # cinq fois chacune : passe-t-elle toujours ?
 gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et les images si elle a échoué (gardés 3 jours)
 ```
 `tools/scenes/list.txt` donne les groupes, le temps accordé à chaque scène, le nombre de vérifications attendu et, sous `local`, ce qui reste ici et pourquoi. **Une nouvelle scène s'y inscrit**, sinon elle est refusée. Le jeu y est dessiné par le processeur, avec Vulkan : une image fausse seulement avec OpenGL ou une vraie carte graphique ne s'y verra pas.
+
+- **À chaque poussée** sur `feat/**`, `fix/**` ou `wip/**` (`changes.yml`) : compilation, tests unitaires, et seulement les scènes concernées par les fichiers changés depuis le dernier passage réussi de la branche ; une scène ratée est donc rejouée jusqu'à ce qu'elle passe. `tools/scenes/paths.txt` dit quel dossier mène à quelles scènes, et une scène est aussi jouée si sa classe nomme la classe changée. Le résumé du lancement dit pourquoi chacune est choisie et lesquelles sont laissées. Un nouveau dossier ou une nouvelle scène y reçoit sa ligne (`python tools/scenes/changed.py check`) ; un fichier inconnu fait tout jouer.
+- **Chaque nuit** vers 3 h (`night.yml`) : tout, sur `master` puis sur la branche `feat/**` au dernier commit le plus récent si elle est en avance. Le résultat est un commentaire dans le ticket « Essais de la nuit ». Un matin sans commentaire : rien n'a tourné, ce n'est pas un succès. GitHub suspend ces lancements après 60 jours sans activité sur le dépôt.
+
+**Écrire une scène stable** : elle passe à chaque fois ou elle signale un vrai défaut ; on ne relance pas pour obtenir du vert.
+- Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien.
+- Une armure qui s'ouvre, une arme qui recharge ou un joueur projeté n'entend pas la touche : attendre qu'il soit prêt et bien placé avant d'appuyer.
+- Monde plat ou graine fixe (`McuShowcaseClientGameTest.seed`), météo, heure et apparitions fixées ; ce qui traîne d'une partie est enlevé avant la suivante.
+- `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
+- Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
+- Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.
+- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_8)`, `options.keyShift`), pas sur une lettre.
+- Avant de l'inscrire : `REPEAT=5`, cinq sur cinq.
 
 ### Avant une version
 1. Les scènes touchées, en solo et à deux joueurs (`tools/work/remote.sh`).
@@ -154,6 +169,8 @@ gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et l
 
 ### Jamais essayé
 Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+
+Portails vers un autre monde, lu dans le code et jamais vu en jeu : avec un mur juste derrière l'anneau, on peut ressortir sans son élan (le jeu copie la vitesse d'après l'attente) ; et sur une monture, on peut se voir à pied le temps d'une image, comme autrefois dans le vaisseau (`ShipCrossing`).
 
 ### Pièges connus
 - Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».

@@ -693,7 +693,7 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 
 **Autres mods et portails** : `SodiumBridge` prête la place du rendu principal à la vue ; `VoxyBridge` met Voxy de côté pendant ce temps (sinon il lance un second moteur et le monde ne se ferme plus) ; `WorldView.tellOtherMods` prépare le contexte d'extraction de Fabric, que d'autres mods lisent. Une vue qui échoue est retentée quatre fois par monde avant l'image peinte. Les chunks copiés dans le miroir passent par `recalcBlockCounts` (compteurs de Lithium).
 Les clients de test sont muets (`Silence`).
-`tools/work/remote.sh <scènes ou groupe>` joue ces scènes sur GitHub (`.github/workflows/scenes.yml`, liste dans `tools/scenes/list.txt`, verdict dans `tools/scenes/scenes.py`).
+`tools/work/remote.sh <scènes ou groupe>` joue ces scènes sur GitHub (`.github/workflows/scenes.yml`, liste dans `tools/scenes/list.txt`, verdict dans `tools/scenes/scenes.py`). `changes.yml` joue à chaque poussée celles que concernent les fichiers changés (`tools/scenes/paths.txt`), `night.yml` les joue toutes la nuit et le dit dans un ticket.
 
 `tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu|outriders|thanos|station|guard|legion]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.
