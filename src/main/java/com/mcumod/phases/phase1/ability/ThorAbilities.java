@@ -142,9 +142,12 @@ public final class ThorAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			InteractionHand hand = ThrowableWeapon.hand(player);
 			ThorWeaponItem.Might might = ((ThorWeaponItem) player.getItemInHand(hand).getItem()).might();
+			float spun = HammerSpin.ticks(player, hand);
 			ThrownMjolnir thrown = new ThrownMjolnir(level, player, player.getItemInHand(hand).copy());
 			thrown.configure(HeroPowers.damage(player, PATH, might.thrown()), might.bounces());
-			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.8f, 0.1f);
+			thrown.charge(spun);
+			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, SpunThrow.PLAIN_SPEED * SpunThrow.after(spun).speed(), 0.1f);
+			HammerSpin.stop(player);
 			player.setItemInHand(hand, ItemStack.EMPTY);
 			level.addFreshEntity(thrown);
 			HammerCall.update(player);

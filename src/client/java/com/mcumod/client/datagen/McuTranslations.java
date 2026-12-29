@@ -380,7 +380,7 @@ final class McuTranslations {
 		skill("more_bounces", "Angles", "Angles", "+1 bounce per rank", "+1 rebond par rang");
 		skill("slam_volley", "Volley", "Volée", "Shield Slam sends the shield at three enemies", "Frappe au sol relance le bouclier sur trois ennemis");
 
-		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Sneak and left click: throws Mjolnir or Stormbreaker. Its key only calls it back, from wherever it is", "Accroupi, clic gauche : lance Mjolnir ou Stormbreaker. Sa touche ne fait que rappeler l'arme, d'où qu'elle soit");
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Sneak and left click: throws Mjolnir or Stormbreaker. Hold right click to spin Mjolnir: left click then throws it up to twice as far, and harder. Its key only calls it back, from wherever it is", "Accroupi, clic gauche : lance Mjolnir ou Stormbreaker. Clic droit maintenu : fait tourner Mjolnir ; un clic gauche le lance alors jusqu'à deux fois plus loin, et plus fort. Sa touche ne fait que rappeler l'arme, d'où qu'elle soit");
 		skill("mjolnir_call", "Hammer Call", "Appel du marteau", "Calls Mjolnir or Stormbreaker back from wherever it is, for free", "Rappelle Mjolnir ou Stormbreaker d'où que ce soit, sans rien coûter");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
 		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The weapon pulls you along. With Stormbreaker, look down from the sky: it strikes the ground, harder from higher", "L'arme vous entraîne. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut");
@@ -857,6 +857,8 @@ final class McuTranslations {
 		add("subtitles.mcu.perfect_parry", "Perfect parry", "Parade parfaite");
 		add("subtitles.mcu.hammer_throw", "Hammer thrown", "Marteau lancé");
 		add("subtitles.mcu.hammer_catch", "Hammer caught", "Marteau rattrapé");
+		add("subtitles.mcu.hammer_spin", "Hammer spins", "Marteau qui tourne");
+		add("subtitles.mcu.hammer_hurl", "Hammer hurled", "Marteau projeté");
 		add("subtitles.mcu.lightning", "Lightning cracks", "Foudre qui claque");
 		add("subtitles.mcu.portal", "Sling ring portal opens", "Portail qui s'ouvre");
 		add("subtitles.mcu.mandala", "Mandala chimes", "Mandala qui tinte");

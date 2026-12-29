@@ -1,5 +1,6 @@
 package com.mcumod.client.render;
 
+import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,9 +14,14 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.Vec3;
 
-/** The hammer in flight: head first on the way out, handle first on the way back to its master's hand. */
+/** The hammer in flight: head first on the way out, handle first on the way back to its master's hand. Spun first, it leaves a trail of light. */
 public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownMjolnirRenderer.State> {
+
+	private static final int TRAIL = 0xBFD8FF;
+	/** Blocks behind it, spun as much as it can be. */
+	private static final double LONGEST = 7;
 
 	private final ItemModelResolver itemModels;
 
@@ -30,6 +36,9 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		float pitch;
 		boolean returning;
 		boolean axe;
+		/** Up to where its trail goes from it, or null, and how bright it is. */
+		Vec3 trail;
+		float bright;
 	}
 
 	@Override
@@ -44,6 +53,10 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		state.pitch = hammer.getXRot(partialTick);
 		state.returning = hammer.isReturning();
 		state.axe = hammer.getItem().is(Phase3Items.STORMBREAKER);
+		Vec3 speed = hammer.getDeltaMovement();
+		state.bright = hammer.isReturning() ? 0f : hammer.spun();
+		state.trail = state.bright < 0.1f || speed.lengthSqr() < 0.01 ? null // never further back than the hand it left
+				: speed.normalize().scale(-Math.min(LONGEST * state.bright, Math.max(0, state.ageInTicks - 1) * speed.length()));
 		itemModels.updateForNonLiving(state.item, hammer.getItem(), ItemDisplayContext.NONE, hammer);
 	}
 
@@ -61,6 +74,10 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		}
 		state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		pose.popPose();
+		if (state.trail != null && state.trail.lengthSqr() > 0.01) {
+			Vec3 at = new Vec3(0, state.boundingBoxHeight / 2, 0);
+			for (int i = 1; i <= 3; i++) BeamRenderer.beam(pose, collector, at, at.add(state.trail.scale(i / 3.0)), TRAIL, 0.16f / i, 0.45f * state.bright); // thinner and fainter further back
+		}
 		super.submit(state, pose, collector, camera);
 	}
 }

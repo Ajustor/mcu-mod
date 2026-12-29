@@ -340,6 +340,8 @@ public final class BodyAnim {
 
 		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) ? target.mirrored() : target;
 
+		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
+
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
 

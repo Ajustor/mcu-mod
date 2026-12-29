@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Avatar;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
@@ -87,6 +88,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.ANTLERS, entity.getAttachedOrElse(HelaModule.ANTLERED, false) && !astral);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false) && !astral);
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);
+		state.setData(McuRenderData.HAMMER_SPIN, entity instanceof Player player ? HammerSpinView.frame(player, partialTick) : null);
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);
 		state.setData(McuRenderData.NANO_TOOL, entity instanceof Player player ? BodyAnim.tool(player, partialTick) : null);
 		state.setData(McuRenderData.LIMBS, entity instanceof Player player && !astral && !player.isSpectator() ? com.mcumod.client.anim.SuitLimbs.extract(player, partialTick) : null);

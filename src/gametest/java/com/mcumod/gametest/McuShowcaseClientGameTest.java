@@ -103,6 +103,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ControlScenes.play(ctx);
 			return;
 		}
+		if ("hammerspin".equals(System.getenv("MCU_SHOWCASE"))) {
+			HammerSpinScenes.play(ctx);
+			return;
+		}
 		if ("unique".equals(System.getenv("MCU_SHOWCASE"))) {
 			UniqueStoneScenes.play(ctx);
 			return;

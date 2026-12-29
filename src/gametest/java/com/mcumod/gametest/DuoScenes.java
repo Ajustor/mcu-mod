@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -1759,6 +1760,7 @@ final class DuoScenes {
 		} else {
 			hurt("the hammer hurts another player", true);
 		}
+		thrownWeapons();
 
 		round("hulk", "hulk", "none");
 		if (host) {
@@ -3221,6 +3223,66 @@ final class DuoScenes {
 	private static Player other(Minecraft mc) {
 		for (Player player : mc.level.players()) if (player != mc.player) return player;
 		return null;
+	}
+
+	/** What each thrown weapon takes from another player, and what spinning Mjolnir first adds to it. */
+	private void thrownWeapons() {
+		round("plain_hammer", "thor", "none");
+		toughen("plain_hammer");
+		if (host) throwHeld();
+		float plain = host ? 0 : lost("Mjolnir");
+
+		round("spun_hammer", "thor", "none");
+		toughen("spun_hammer");
+		if (host) {
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			await("steve_saw_spin");
+			shot("a_spin");
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(2);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			check("spun, Mjolnir comes back", until(120, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+		} else {
+			check("Steve sees it turn, up to full speed", until(120, () -> ctx.computeOnClient(mc -> other(mc) != null
+					&& HammerSpinView.frame(other(mc), 0f) instanceof HammerSpinView.Frame spin && spin.speed() == 1f && spin.raised() == 1f)));
+			shot("a_spin");
+			signal("steve_saw_spin", "");
+			float spun = lost("Mjolnir, spun");
+			check("that is 1.3 times more against a player (" + spun / plain + ")", Math.abs(spun / plain - 1.3f) < 0.05f);
+			check("and he sees no hammer turn any more", until(40, () -> ctx.computeOnClient(mc -> HammerSpinView.frame(other(mc), 0f) == null)));
+		}
+
+		for (String hero : new String[]{"soldier", "stormbreaker"}) {
+			round("thrown_" + hero, hero, "none");
+			toughen("thrown_" + hero);
+			if (host) throwHeld();
+			else lost(hero.equals("soldier") ? "the shield" : "Stormbreaker");
+		}
+	}
+
+	/** Steve with health to spare: what takes it can be measured. */
+	private void toughen(String name) {
+		if (host) {
+			server("effect give Steve minecraft:health_boost 60 4");
+			pause(10); // the effect first: health cannot go beyond the maximum of the moment
+			server("health Steve 40");
+			signal("tony_tough_" + name, "");
+			await("steve_tough_" + name);
+		} else {
+			await("tony_tough_" + name);
+			check("Steve is tougher", until(40, () -> health() == 40));
+			pendingHealth = 40;
+			signal("steve_tough_" + name, "");
+		}
+	}
+
+	/** By its first blow. */
+	private float lost(String weapon) {
+		until(120, () -> health() < pendingHealth);
+		float lost = pendingHealth - health();
+		check(weapon + " takes " + lost + " from another player", lost > 0);
+		return lost;
 	}
 
 	/** Pieces of that suit Tony wears, as far as this game knows. */
