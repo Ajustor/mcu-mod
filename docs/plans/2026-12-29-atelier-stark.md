@@ -12,7 +12,7 @@ Elle remplace le portique. L'idée retenue : une plateforme de 5 blocs sur 5 dan
 - Chaque armure garde sa manière : la Mark I est boulonnée lentement, avec des outils bruts ; la Mark II et la Mark III comme dans les films.
 - Durée : 8 s environ, comme aujourd'hui. Même règle : la pièce n'est portée qu'une fois fermée, rien ne se perd.
 - Vue aussi à la première personne : les bras passent devant soi, le casque descend, l'affichage s'allume.
-- Les portiques déjà posés continuent de marcher ; on ne fabrique plus que la plateforme, et un portique se transforme en plateforme à l'établi.
+- Elle remplace le portique, sans conversion : l'auteur n'en a aucun de posé. Seule précaution, le mod étant public : un portique resté dans un monde rend l'armure qu'il contient, il ne la fait pas disparaître.
 
 ## 2. Station de pod (Mark VII)
 - Rampe de lancement d'environ 2 blocs sur 2 et 3 de haut : le pod y est debout, tenu par des pinces ; ses lampes disent sa charge.
@@ -31,4 +31,4 @@ Décidée avec la 1.10.5 : elle fabrique les armures avec ce qu'il y a dans les 
 3. La chaîne de production.
 
 ## Fini quand
-Images et GIFs vus par l'auteur ; à deux joueurs, l'autre voit la même chose ; les bases existantes marchent encore ; une scène par machine.
+Images et GIFs vus par l'auteur ; à deux joueurs, l'autre voit la même chose ; une scène par machine.
