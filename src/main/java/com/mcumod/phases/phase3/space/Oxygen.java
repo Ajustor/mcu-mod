@@ -109,7 +109,7 @@ public final class Oxygen {
 		return complete(player, Phase3Suits.SPACE_SUIT) && closed(player);
 	}
 
-	static boolean complete(Player player, com.mcumod.core.suit.SuitDefinition suit) {
+	public static boolean complete(Player player, com.mcumod.core.suit.SuitDefinition suit) {
 		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 			if (!(player.getItemBySlot(slot).getItem() instanceof MarkSuitPieceItem worn) || worn.suit() != suit || SuitParts.isShare(player.getItemBySlot(slot))) return false;
 		}

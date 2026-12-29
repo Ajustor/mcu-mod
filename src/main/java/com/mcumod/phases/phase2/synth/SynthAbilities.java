@@ -49,6 +49,7 @@ public final class SynthAbilities {
 		registry.register(new Density());
 		registry.register(new PhaseWalk());
 		registry.register(new Return());
+		registry.register(Disguise.create());
 		registry.register(new Magnetism());
 		registry.register(new Legion());
 	}
@@ -63,6 +64,7 @@ public final class SynthAbilities {
 			case SECONDARY -> vision ? DENSITY : MAGNETISM;
 			case UTILITY -> vision ? PHASE_WALK : LEGION;
 			case ULTIMATE -> RETURN;
+			case SLOT_8 -> vision ? Disguise.ID : null;
 			default -> null;
 		};
 	}

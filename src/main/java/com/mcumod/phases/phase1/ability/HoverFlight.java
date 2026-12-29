@@ -51,15 +51,20 @@ public final class HoverFlight {
 	/**
 	 * Another way to fly (Cloak of Levitation, a weapon of Thor).
 	 *
-	 * @param allowed who may
-	 * @param perTick what a tick in the air costs
-	 * @param toStart what has to be there to leave the ground, or whoever is at the end of it would go up and down
-	 * @param pulls   something held flies, and its owner behind it: for the body, and for who loses it up there
+	 * @param allowed  who may
+	 * @param resource what it lives on; null for nothing, ever
+	 * @param perTick  what a tick in the air costs
+	 * @param toStart  what has to be there to leave the ground, or whoever is at the end of it would go up and down
+	 * @param pulls    something held flies, and its owner behind it: for the body, and for who loses it up there
 	 */
 	public record Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick, float toStart, boolean pulls) {
 
 		public Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick) {
 			this(allowed, resource, perTick, 0f, false);
+		}
+
+		public static Source free(Predicate<ServerPlayer> allowed) {
+			return new Source(allowed, null, 0f);
 		}
 
 		/** Whether that much is enough. Once in the air, it goes on to the last drop. */
@@ -93,7 +98,7 @@ public final class HoverFlight {
 
 	private static boolean lifts(Source source, ServerPlayer player, ResourcePool pool, boolean already) {
 		if (source.toStart() > 0f && SPENT.contains(player.getUUID()) && FallGuard.isFalling(player)) return false;
-		return source.allowed().test(player) && pool.isEnabled(source.resource()) && source.lifts(pool.get(source.resource()), already);
+		return source.allowed().test(player) && (source.resource() == null || pool.isEnabled(source.resource()) && source.lifts(pool.get(source.resource()), already));
 	}
 
 	/** Allowed to fly, or flying. Both sides know. */
@@ -157,7 +162,7 @@ public final class HoverFlight {
 		boolean suit = canFly(player, pool);
 		Source other = suit ? null : otherSource(player, pool);
 		if (abilities.flying && other != null) {
-			pool = pool.add(other.resource(), -other.perTick() * period);
+			if (other.resource() != null) pool = pool.add(other.resource(), -other.perTick() * period);
 			caster.setResources(pool);
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));

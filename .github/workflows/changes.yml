@@ -1,0 +1,58 @@
+# On a push: compiles, runs the unit tests and plays the scenes the changes concern, and only those (tools/scenes/paths.txt).
+# Changes count since the last commit of the branch whose run was green, so a scene that failed is played again until it passes.
+name: changes
+
+on:
+  push:
+    branches: ["feat/**", "fix/**", "wip/**"]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A newer push makes the older run useless.
+concurrency:
+  group: changes-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  what:
+    name: what to play
+    # A pull request from one of the branches above has already been played by its push.
+    if: >-
+      github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+      || !(startsWith(github.head_ref, 'feat/') || startsWith(github.head_ref, 'fix/') || startsWith(github.head_ref, 'wip/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      scenes: ${{ steps.since.outputs.scenes }}
+      compile: ${{ steps.since.outputs.compile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Every folder and every scene has its place
+        run: python3 tools/scenes/changed.py check
+      - name: What the changes concern
+        id: since
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: |
+          if [ -n "$BRANCH" ]; then base=$(python3 tools/scenes/changed.py base "$BRANCH"); else base=$(git merge-base origin/master HEAD); fi
+          scenes=$(python3 tools/scenes/changed.py since "$base")
+          echo "scenes=$scenes" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: what
+    if: needs.what.outputs.compile == 'true'
+    uses: ./.github/workflows/scenes.yml
+    with:
+      scenes: ${{ needs.what.outputs.scenes }}
+      tests: true
