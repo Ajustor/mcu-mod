@@ -113,10 +113,12 @@ public final class NanoMatter {
 		}
 		Wearer wearer = WEARERS.computeIfAbsent(player, p -> new Wearer());
 		wearer.there = there;
-		State state = new State(NanoSharing.missing(NanoSharing.wear(wear(player), there), store(player) / NanoSuit.NANITES.max()), wearer.needs.tick(does(player, wearer)));
+		State told = player.getAttached(STATE);
+		float wear = NanoSharing.wear(wear(player), there), store = store(player) / NanoSuit.NANITES.max();
+		State state = new State(told == null ? NanoSharing.missing(wear, store) : NanoSharing.missing(wear, store, told.missing), wearer.needs.tick(does(player, wearer)));
 		wearer.falling = (state.needs & Need.FALL.bit()) == 0 ? 0 : wearer.falling + 1;
 		wearer.matter.tick(NanoSharing.left(state.missing), NanoSharing.wanted(state.needs), there);
-		if (!state.equals(player.getAttached(STATE))) player.setAttached(STATE, state);
+		if (!state.equals(told)) player.setAttached(STATE, state);
 	}
 
 	private static float store(ServerPlayer player) {

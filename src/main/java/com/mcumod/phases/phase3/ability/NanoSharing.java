@@ -15,6 +15,8 @@ public final class NanoSharing {
 	public static final int STEPS = 100;
 	/** Below that much wear a suit is as good as new. From there on it loses its nanites, up to this share of them. */
 	private static final float SCRATCHES = 0.04f, WORN_OUT = 0.9f, LOST = 0.75f;
+	/** Steps it must be away from what was told last before something else is: a stitch closes a hole and what it costs the store opens it again. */
+	private static final float HOLDS = 0.9f;
 	/** Of those, how many a full store makes up for. */
 	private static final float MADE_UP = 0.3f;
 	/** Blows of a fall that the legs take when all the nanites are there, and what each of them costs. */
@@ -98,8 +100,18 @@ public final class NanoSharing {
 	 * @param store 0 to 1
 	 */
 	public static int missing(float wear, float store) {
+		return Math.round(lost(wear, store));
+	}
+
+	/** The same from one moment to the next: the edge of a hole does not go back and forth. @param told the last time */
+	public static int missing(float wear, float store, int told) {
+		float lost = lost(wear, store);
+		return Math.abs(lost - told) < HOLDS ? told : Math.round(lost);
+	}
+
+	private static float lost(float wear, float store) {
 		float lost = Math.clamp((wear - SCRATCHES) / (WORN_OUT - SCRATCHES), 0f, 1f) * LOST;
-		return Math.round(STEPS * lost * (1f - MADE_UP * Math.clamp(store, 0f, 1f)));
+		return STEPS * lost * (1f - MADE_UP * Math.clamp(store, 0f, 1f));
 	}
 
 	public static float left(int missing) {

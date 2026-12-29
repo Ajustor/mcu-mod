@@ -468,6 +468,34 @@ final class NaniteScenes extends HeroScenes {
 		check(name() + ", one's own arm: at rest nothing changes either, " + changed, changed == 0);
 	}
 
+	/** With some in store it mends itself, a few stitches a second: the holes close by a hair, and nothing crawls nor flies for that. */
+	private void mending() {
+		worn(0.65f, 100f);
+		stand();
+		settled();
+		float[] last = covers();
+		StringBuilder path = new StringBuilder().append(Math.round(last[0] * 100));
+		int steps = 0, stirred = 0, flew = 0;
+		float widest = 0f, reopened = 0f;
+		for (int ticks = 0; ticks < 600; ticks++) {
+			ctx.waitTicks(1);
+			float[] now = covers();
+			if (!Arrays.equals(now, last)) {
+				steps++;
+				path.append(' ').append(Math.round(now[0] * 100)).append('@').append(ticks);
+			}
+			for (int i = 0; i < now.length; i++) {
+				widest = Math.max(widest, Math.abs(now[i] - last[i]));
+				reopened = Math.max(reopened, last[i] - now[i]);
+			}
+			last = now;
+			if (stirring()) stirred++;
+			if (!clear()) flew++;
+		}
+		check(name() + ": it mends itself, by a hair at a time and never back: " + path, steps > 0 && widest < 0.03f && reopened < 1e-3f);
+		check(name() + ": and for that nothing crawls (" + stirred + " ticks) nor flies (" + flew + ")", stirred == 0 && flew == 0);
+	}
+
 	/** A suit goes on mending by itself, a hundredth of it from time to time: looked at between two of those. */
 	private BufferedImage[] aSecondApart(String how, String name) {
 		soon(100, () -> !stirring() && clear());
@@ -552,6 +580,7 @@ final class NaniteScenes extends HeroScenes {
 				doing(Need.FLIGHT, () -> shot("na_" + how + "_own_flight"));
 			}
 			whole(name() + " at rest", this::motionless);
+			whole(name() + " mending", this::mending);
 		}
 		// Over something: what is as thick as they are stays hidden, as it always was.
 		suit = Phase3Suits.MARK_50;
@@ -626,11 +655,15 @@ final class NaniteScenes extends HeroScenes {
 		return wanted.isEmpty() || wanted.equals(name);
 	}
 
+	/** Ticks until a camera has all its zoom: the picture does not move by itself any more. */
+	private static final int ZOOMED = 20;
+
 	private void films() {
 		if (films("nanites-appel-3e")) {
 			housed(null);
 			view(CameraType.FIRST_PERSON, 180, 0);
 			from(front());
+			ctx.waitTicks(ZOOMED);
 			filmed("nanites-appel-3e");
 			FixedCamera.leave(ctx);
 		}
@@ -679,6 +712,7 @@ final class NaniteScenes extends HeroScenes {
 		if (films("nanites-arme")) {
 			dressed(0.6f, 60f);
 			from(front());
+			ctx.waitTicks(ZOOMED);
 			armed("nanites-arme");
 			FixedCamera.leave(ctx);
 		}
@@ -692,7 +726,7 @@ final class NaniteScenes extends HeroScenes {
 			dressed(0f, 0f);
 			settled();
 			from(front());
-			ctx.waitTicks(20); // until the zoom is there
+			ctx.waitTicks(ZOOMED);
 			double tilt = ctx.computeOnClient(mc -> mc.options.damageTiltStrength().get());
 			ctx.runOnClient(mc -> mc.options.damageTiltStrength().set(0.0)); // seen by somebody else, the picture does not lean at each blow
 			torn("nanites-degats");

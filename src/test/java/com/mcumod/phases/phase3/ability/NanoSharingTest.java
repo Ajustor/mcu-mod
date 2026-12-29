@@ -111,4 +111,23 @@ class NanoSharingTest {
 		assertEquals(0f, NanoSharing.softened(10f, 40, 1f, 0f), "an empty store takes nothing");
 		assertTrue(NanoSharing.price(NanoSharing.softened(50f, 40, 1f, 12f)) <= 12.001f, "nor more than there is");
 	}
+
+	/** Each stitch costs the store some of what it gives the suit: as many times as it takes, the holes only ever close. */
+	@Test
+	void aSuitThatMendsItselfNeverOpensItsHolesAgain() {
+		int told = NanoSharing.missing(0.65f, 1f), changes = 0;
+		float wear = 0.65f;
+		for (int stitch = 0; wear > 0f; stitch++, wear -= 0.0015f) {
+			for (float store : new float[]{1f, 0.992f, 0.996f}) {
+				int now = NanoSharing.missing(wear, store, told);
+				assertTrue(now <= told, "at " + wear + ", " + told + " then " + now);
+				if (now != told) changes++;
+				told = now;
+			}
+		}
+		assertTrue(changes > 20, "it is told as it goes: " + changes);
+		assertEquals(0, NanoSharing.missing(0.03f, 0.5f, told), "as good as new in the end");
+		assertEquals(0, NanoSharing.missing(0f, 1f, 1), "to the very last of them");
+		assertEquals(NanoSharing.missing(0.9f, 0f), NanoSharing.missing(0.9f, 0f, 3), "a blow is told at once");
+	}
 }
