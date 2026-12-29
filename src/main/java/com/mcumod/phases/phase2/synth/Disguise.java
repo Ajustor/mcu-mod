@@ -39,7 +39,7 @@ import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
  * Vision takes the looks and the name of any player of the game, there or not. Everybody is fooled:
- * the body, the chat and the player list. Commands still take the real name, and the log says who hides behind which.
+ * the body, the chat and the player list. Commands still take the real name, but for what is asked of an assistant, and the log says who hides behind which.
  */
 public final class Disguise extends PlayerAbility {
 

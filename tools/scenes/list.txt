@@ -225,7 +225,7 @@ duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
-duo:basevoice               540   50  -         duo      -
+duo:basevoice               540   60  -         duo      -
 
 shield                        -    -  -         local    -  # pictures only, to be looked at
 lineup                        -    -  -         local    -  # pictures only, to be looked at
