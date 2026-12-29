@@ -300,7 +300,7 @@ public class SkillScreen extends Screen {
 	/** The ability under the pointer that could go on a key: a learned skill, a slot, or something without a key. */
 	private AbilityId abilityAt(double mx, double my) {
 		SkillNode node = nodeAt(mx, my);
-		if (node != null) return canAssign(node) ? node.ability() : null;
+		if (node != null) return canAssign(node) ? SkillTree.onKey(node) : null;
 		ActionSlot slot = slotAt(mx, my);
 		if (slot != null) return carried(minecraft.player, slot).orElse(null);
 		return spareAt(mx, my);
@@ -552,7 +552,7 @@ public class SkillScreen extends Screen {
 		if (node.branch() != null && progress.branch(path) == null && !otherWay(node).getString().isEmpty()) lacks.addFirst(Component.translatable("screen.mcu.branch_choice", otherWay(node)));
 		int bottom = learnY() - 4;
 		int foot = buyable ? learnY() : slotY() - 12;
-		boolean had = rank > 0 && node.ability() != null;
+		boolean had = rank > 0 && SkillTree.onKey(node) != null;
 		int tone = ready || had || rank > 0 && node.isTaught() ? Sheet.SOFT : Sheet.REFUSED;
 		if (had) lacks.add(Component.translatable("screen.mcu.assign_tip"));
 		Component what = Component.translatable("skill.mcu." + node.id() + ".desc");
@@ -657,7 +657,7 @@ public class SkillScreen extends Screen {
 		SkillNode node = nodeAt(mx, my);
 		if (node != null && minecraft.player != null) {
 			show(node);
-			if (canAssign(node)) take(node.ability());
+			if (canAssign(node)) take(SkillTree.onKey(node));
 			else click(1f);
 			return true;
 		}
@@ -761,7 +761,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private boolean canAssign(SkillNode node) {
-		return node.ability() != null && minecraft.player != null && HeroPowers.rank(minecraft.player, node.id()) > 0;
+		return SkillTree.onKey(node) != null && minecraft.player != null && HeroPowers.rank(minecraft.player, node.id()) > 0;
 	}
 
 	private void assign(ActionSlot slot, String ability) {

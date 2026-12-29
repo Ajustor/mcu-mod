@@ -6,12 +6,15 @@ import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import java.util.ArrayList;
 import com.mcumod.core.suit.SuitPiece;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -20,14 +23,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Suit flight, creative-style: while the player is allowed to fly, <b>double-tapping jump</b> toggles flight exactly
  * like in creative mode (vanilla client logic). This class only decides <i>whether</i> flight is allowed and drains
  * the suit while airborne.
  * <p>
- * Allowed when: survival/adventure, reactor installed, boots granting {@code mcu:hover_assist} (prototype rig,
- * Mark II, Mark III), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
+ * Allowed when: survival/adventure, reactor installed, boots of a suit that {@code flies} (all but the Mark I and
+ * the Mark V), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
  * gives a few seconds of slow falling. In survival/adventure the suit owns {@code mayfly}: another mod granting
  * survival flight would be overridden.
  */
@@ -44,21 +48,70 @@ public final class HoverFlight {
 	private static final int FROST_PER_TICK = 6;
 	private static final Set<UUID> ICED = new HashSet<>();
 
-	/** Another way to fly (Cloak of Levitation): who may, and what a tick in the air costs. */
-	public record Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick) {
+	/**
+	 * Another way to fly (Cloak of Levitation, a weapon of Thor).
+	 *
+	 * @param allowed who may
+	 * @param perTick what a tick in the air costs
+	 * @param toStart what has to be there to leave the ground, or whoever is at the end of it would go up and down
+	 * @param pulls   something held flies, and its owner behind it: for the body, and for who loses it up there
+	 */
+	public record Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick, float toStart, boolean pulls) {
+
+		public Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick) {
+			this(allowed, resource, perTick, 0f, false);
+		}
+
+		/** Whether that much is enough. Once in the air, it goes on to the last drop. */
+		public boolean lifts(float left, boolean already) {
+			return left > 0f && (already || left >= toStart);
+		}
 	}
 
+	/** Of {@link McuAttachments#HERO_FLIGHT}. */
+	private static final int READY = 1, UP = 2, PULLED = 4;
+
 	private static final List<Source> OTHERS = new ArrayList<>();
+	/** What carries each of those who fly otherwise than with a suit, or would. */
+	private static final Map<UUID, Source> CARRIED = new HashMap<>();
+	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
+	private static final Set<UUID> SPENT = new HashSet<>();
 
 	public static void addSource(Source source) {
 		OTHERS.add(source);
 	}
 
+	/** Whoever is in the air stays with what carries them for as long as it can. */
 	private static Source otherSource(ServerPlayer player, ResourcePool pool) {
+		Source last = player.getAbilities().flying ? CARRIED.get(player.getUUID()) : null;
+		if (last != null && lifts(last, player, pool, true)) return last;
 		for (Source s : OTHERS) {
-			if (s.allowed().test(player) && pool.isEnabled(s.resource()) && pool.get(s.resource()) > 0f) return s;
+			if (lifts(s, player, pool, last == null && player.getAbilities().flying)) return s;
 		}
 		return null;
+	}
+
+	private static boolean lifts(Source source, ServerPlayer player, ResourcePool pool, boolean already) {
+		if (source.toStart() > 0f && SPENT.contains(player.getUUID()) && FallGuard.isFalling(player)) return false;
+		return source.allowed().test(player) && pool.isEnabled(source.resource()) && source.lifts(pool.get(source.resource()), already);
+	}
+
+	/** Allowed to fly, or flying. Both sides know. */
+	public static boolean isReady(Player player) {
+		return (state(player) & (READY | UP)) != 0;
+	}
+
+	public static boolean isUp(Player player) {
+		return (state(player) & UP) != 0;
+	}
+
+	/** By what they hold, and not by what they wear. */
+	public static boolean isPulled(Player player) {
+		return (state(player) & PULLED) != 0;
+	}
+
+	private static int state(Player player) {
+		return player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0);
 	}
 
 	private HoverFlight() {
@@ -67,12 +120,28 @@ public final class HoverFlight {
 	/** Batched update, called every {@code period} ticks after the resource pool regenerated. */
 	public static void update(ServerPlayer player, int period) {
 		drive(player, period);
+		tell(player);
+	}
+
+	/** Out of the air at once, without the slow fall. */
+	static void stop(ServerPlayer player) {
+		if (player.isSpectator() || !player.getAbilities().flying) return;
+		player.getAbilities().flying = false;
+		player.onUpdateAbilities();
+		update(player, 0);
+	}
+
+	private static void tell(ServerPlayer player) {
 		// Told while standing too: one's own game then shows the take-off without waiting for the server.
-		boolean powered = !player.isSpectator() && player.getAbilities().mayfly
-				&& (IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
-				|| otherSource(player, player.getAttachedOrCreate(McuAttachments.RESOURCES)) != null);
-		int state = !powered ? 0 : player.getAbilities().flying ? 2 : 1;
-		if (player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
+		boolean may = !player.isSpectator() && player.getAbilities().mayfly, suit = may && IronManAbilities.canHover(player);
+		Source other = may && !suit ? otherSource(player, player.getAttachedOrCreate(McuAttachments.RESOURCES)) : null;
+		if (other == null) CARRIED.remove(player.getUUID());
+		else CARRIED.put(player.getUUID(), other);
+		int state = !suit && other == null ? 0 : player.getAbilities().flying ? UP : READY;
+		if (other != null && other.pulls()) state |= PULLED;
+		boolean leaves = state == (UP | PULLED) && !isUp(player);
+		if (state(player) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
+		if (leaves) ThorFlight.takeOff(player);
 	}
 
 	private static void drive(ServerPlayer player, int period) {
@@ -107,6 +176,13 @@ public final class HoverFlight {
 		if (!allowed && abilities.flying && !player.onGround() && !ICED.contains(player.getUUID())) {
 			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
 		}
+		// A few seconds are not enough from up there, and what is held is lost more easily than what is worn.
+		Source last = CARRIED.get(player.getUUID());
+		if (!allowed && last != null && last.pulls()) {
+			FallGuard.untilLanding(player);
+			if (pool.get(last.resource()) < last.toStart()) SPENT.add(player.getUUID());
+			else SPENT.remove(player.getUUID());
+		}
 		abilities.mayfly = allowed;
 		if (!allowed) abilities.flying = false;
 		player.onUpdateAbilities();
@@ -132,7 +208,7 @@ public final class HoverFlight {
 	}
 
 	public static boolean canFly(ServerPlayer player, ResourcePool pool) {
-		return IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+		return IronManAbilities.canHover(player)
 				&& !ICED.contains(player.getUUID())
 				&& pool.get(ResourceType.ARC_ENERGY) > 0f
 				&& !pool.isSaturated(ResourceType.OVERHEAT);

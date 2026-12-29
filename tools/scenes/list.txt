@@ -79,6 +79,16 @@ branches:mystic             360   19  finished  heroes   -
 skills:map                  300   28  finished  heroes   -
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
+controls:flight             420    1  finished  heroes   -
+controls:shield             420    1  finished  heroes   -
+controls:hammer             420    1  finished  heroes   -
+controls:keys               420    1  finished  heroes   -
+hammerspin:rules            720    1  finished  heroes   -
+hammerspin:throws           900    1  finished  heroes   -
+hammerspin:look             900    1  finished  heroes   -
+thorflight:rules           1200    1  finished  heroes   -
+thorflight:look             900    1  finished  heroes   -
+thorflight:both            1200    1  finished  heroes   -
 gear2                       300   22  finished  heroes   -
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
@@ -183,9 +193,9 @@ pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  600   45  -         duo      -
+duo:heroes                  960   45  -         duo      -
 duo:arsenal                 660   28  -         duo      -
-duo:motion                  480   76  -         duo      -
+duo:motion                  720   76  -         duo      -
 duo:suitup                  480   28  -         duo      -
 duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
@@ -257,5 +267,7 @@ guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 suitup:films                  -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
+hammerspin:films              -    -  -         local    -  # makes films
+thorflight:films              -    -  -         local    -  # makes films
 jarvis:fetch                  -    -  -         local    -  # downloads a listening model of 40 MB from its author at every run
 vormir:short                  -    -  -         local    -  # looks for the keeper from too far for its short sight: "vormir" is the whole of it

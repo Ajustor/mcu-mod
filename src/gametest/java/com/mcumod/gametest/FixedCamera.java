@@ -23,6 +23,12 @@ final class FixedCamera extends Camera {
 
 	/** Until {@link #leave}, without the panels. */
 	static void place(ClientGameTestContext ctx, Vec3 at, Vec3 towards, int fov) {
+		follow(ctx, at, towards, fov);
+		ctx.waitTicks(10);
+	}
+
+	/** The same without waiting: for a camera that moves, from one tick to the next. */
+	static void follow(ClientGameTestContext ctx, Vec3 at, Vec3 towards, int fov) {
 		Vec3 way = towards.subtract(at);
 		float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z)), pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
 		ctx.runOnClient(mc -> {
@@ -35,7 +41,6 @@ final class FixedCamera extends Camera {
 			mc.options.fov().set(fov);
 			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
 		});
-		ctx.waitTicks(10);
 	}
 
 	static void leave(ClientGameTestContext ctx) {

@@ -73,16 +73,15 @@ Colonne et ligne de la carte, coût en points (par rang), niveau demandé.
 | Compétence | Col., ligne | Coût | Niveau | Après |
 |---|---|---|---|---|
 | `repulsor_shot` | 0, 0 | 0 | 1 | |
-| `hover_assist` | 0, 1 | 0 | 1 | |
 | `flamethrower` | 0, 2 | 0 | 1 | |
 | `repulsor_power` (dégâts +15 %) | 1, 0 | 3 × 1 | 2 | `repulsor_shot` |
-| `suit_cooling` (chaleur −15 %) | 1, 1 | 3 × 1 | 2 | `hover_assist` |
+| `suit_cooling` (chaleur −15 %) | 0, 1 | 3 × 1 | 2 | |
 | `rocket_jump` | 1, 2 | 1 | 2 | `flamethrower` |
 | `micro_missiles` | 2, 0 | 1 | 3 | `repulsor_power` |
-| `arc_efficiency` (coût −10 %) | 2, 1 | 3 × 1 | 4 | `suit_cooling` |
+| `arc_efficiency` (coût −10 %) | 1, 1 | 3 × 1 | 4 | `suit_cooling` |
 | `suit_call` | 2, 2 | 0 | 1 | |
 | `unibeam` | 3, 0 | 2 | 5 | `micro_missiles` |
-| `combat_systems` (recharge −10 %) | 3, 1 | 3 × 1 | 6 | `arc_efficiency` |
+| `combat_systems` (recharge −10 %) | 2, 1 | 3 × 1 | 6 | `arc_efficiency` |
 | `jackhammer` (voir `Hulkbuster.JACKHAMMER`) | 3, 2 | 2 | 5 | `suit_call` |
 
 Le tronc est déclaré dans `Phase1Abilities.skillTrees`, sauf `suit_call` et le marteau-piqueur, dans `Phase2Abilities.skillTrees`.

@@ -11,6 +11,7 @@ import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.ability.WebWings;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.client.fx.SuitUpFx;
+import com.mcumod.client.fx.ThorFlightFx;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.SuitPlates;
@@ -24,6 +25,7 @@ import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
@@ -47,6 +49,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
@@ -60,7 +63,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BodyAnim {
 
-	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, SIZE = 13;
+	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, PULL = 13, SIZE = 14;
 	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
 	/** Ticks the nanites of the Iron Spider take to run over a piece: no plate closes there, see {@link PlateSequence}. */
 	private static final int SPREAD = 28;
@@ -251,6 +254,9 @@ public final class BodyAnim {
 	private long thrust = Long.MIN_VALUE / 2;
 	private float thrustNow, thrustBefore;
 
+	/** In the air a tick ago. Null for somebody who only comes into sight: they took off long before. */
+	private Boolean flew;
+
 	/** A power was just used. */
 	public static void cast(Player player, String ability) {
 		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
@@ -265,10 +271,15 @@ public final class BodyAnim {
 		started = time;
 	}
 
-	/** Flying with a suit or the cloak. One's own game knows at once, the server tells about the others. */
+	/** Flying with a suit, the cloak or a hammer. One's own game knows at once, the server tells about the others. */
 	public static boolean flies(Player player) {
-		int state = player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0);
-		return player == Minecraft.getInstance().player ? state > 0 && player.getAbilities().flying : state == 2;
+		return player == Minecraft.getInstance().player ? HoverFlight.isReady(player) && player.getAbilities().flying : HoverFlight.isUp(player);
+	}
+
+	/** How much the weapon held in that arm pulls its owner through the air: 0 as long as they hang there. */
+	public static float pull(Player player, HumanoidArm arm, float partial) {
+		BodyAnim anim = of(player);
+		return PulledFlight.share(Mth.lerp(partial, anim.before[PULL], anim.now[PULL]), arm);
 	}
 
 	/** Degrees the body leans forward. */
@@ -291,6 +302,12 @@ public final class BodyAnim {
 		suit(level, player, time);
 		hulk(level, player, time);
 		nano(level, player, time);
+		boolean flying = flies(player);
+		if (flying && Boolean.FALSE.equals(flew)) {
+			ThrusterFx.takeOff(level, player);
+			ThorFlightFx.takeOff(level, player);
+		}
+		flew = flying;
 		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 		if (open != null && open != opened) visor(opened, time);
 		open = opened;
@@ -332,7 +349,11 @@ public final class BodyAnim {
 			target = Gesture.ASSEMBLE.at(0);
 		}
 
-		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) ? target.mirrored() : target;
+		HumanoidArm puller = PulledFlight.arm(player);
+		HammerSpinView.Frame spin = HammerSpinView.frame(player, 1f);
+		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) || puller == HumanoidArm.LEFT ? target.mirrored() : target;
+
+		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
 
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
@@ -370,8 +391,18 @@ public final class BodyAnim {
 			lean = (float) Math.toDegrees(Math.asin(Mth.clamp(up.dot(ahead), -1, 1)));
 			roll = (float) Math.toDegrees(Math.atan2(up.dot(new Vec3(-ahead.z, 0, ahead.x)), up.y));
 		}
-		arm(RX, RIGHT, target.right, target.rightWeight, air, fast ? 0.05f : 0.12f, fast ? 0.07f : 0.16f);
-		arm(LX, LEFT, target.left, target.leftWeight, air, fast ? 0.05f : 0.12f, fast ? -0.07f : -0.16f);
+		float[] right = air ? new float[]{fast ? 0.05f : 0.12f, 0f, fast ? 0.07f : 0.16f} : null; // along the body
+		float[] left = air ? new float[]{fast ? 0.05f : 0.12f, 0f, fast ? -0.07f : -0.16f} : null;
+		if (puller != null) {
+			Vec3 moves = new Vec3(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo).yRot(player.yBodyRot * Mth.DEG_TO_RAD);
+			glide(PULL, PulledFlight.pull(moves) * PulledFlight.side(puller), SLOW_GLIDE);
+			PulledFlight.stretch(puller, puller == HumanoidArm.RIGHT ? right : left, moves, now[LEAN], HammerSpinView.pullLeft(spin, puller, now[PULL]));
+		} else {
+			glide(PULL, 0f, SLOW_GLIDE);
+		}
+		float speed = puller == null ? GLIDE : spin != null ? SLOW_GLIDE : SLOW_GLIDE * 1.4f; // it swings from one way to another with the weight of what it holds
+		arm(RX, RIGHT, target.right, target.rightWeight, right, speed);
+		arm(LX, LEFT, target.left, target.leftWeight, left, speed);
 		glide(AIM, target.aim, GLIDE);
 		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
 		glide(ROLL, now[ROLL] + Mth.wrapDegrees(roll - now[ROLL]), web != null ? 0.35f : SLOW_GLIDE); // the short way round
@@ -379,17 +410,19 @@ public final class BodyAnim {
 		glide(LEGS, target.legs, GLIDE);
 	}
 
-	private void arm(int first, int weight, float[] wanted, float wantedWeight, boolean air, float flyX, float flyZ) {
+	/** @param flying where it is in the air, for as long as no gesture needs it; null on the ground */
+	private void arm(int first, int weight, float[] wanted, float wantedWeight, float[] flying, float flyingSpeed) {
 		float[] to = wanted;
-		float w = wantedWeight;
-		if (w == 0f && air) { // along the body
-			to = new float[]{flyX, 0f, flyZ};
+		float w = wantedWeight, speed = GLIDE;
+		if (w == 0f && flying != null) {
+			to = flying;
 			w = 1f;
+			speed = flyingSpeed;
 		}
 		for (int i = 0; i < 3; i++) {
 			if (w == 0f) continue; // fades out from where it is
 			if (now[weight] < 0.05f) now[first + i] = before[first + i] = to[i];
-			else glide(first + i, to[i], GLIDE);
+			else glide(first + i, to[i], speed);
 		}
 		glide(weight, w, GLIDE);
 	}
@@ -679,6 +712,12 @@ public final class BodyAnim {
 	public static float rollOf(AvatarRenderState state) {
 		Frame frame = state.getData(McuRenderData.BODY);
 		return frame == null ? 0f : frame.pose[ROLL];
+	}
+
+	/** How much the weapon in that arm pulls. */
+	public static float pullOf(AvatarRenderState state, HumanoidArm arm) {
+		Frame frame = state.getData(McuRenderData.BODY);
+		return frame == null ? 0f : PulledFlight.share(frame.pose[PULL], arm);
 	}
 
 	/** Last word on the limbs, after the vanilla animation. */

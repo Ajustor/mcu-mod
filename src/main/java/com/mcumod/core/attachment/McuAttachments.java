@@ -124,7 +124,7 @@ public final class McuAttachments {
 			b -> b.persistent(com.mojang.serialization.Codec.BOOL).initializer(() -> false).copyOnDeath()
 					.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
 
-	/** Flight of a suit or the cloak, which the others cannot know otherwise: 0 none, 1 ready, 2 in the air. Never saved. */
+	/** Flight of a suit, the cloak or a hammer, which the others cannot know otherwise: ask {@link com.mcumod.phases.phase1.ability.HoverFlight}. Never saved. */
 	public static final AttachmentType<Integer> HERO_FLIGHT = AttachmentRegistry.create(McuMod.id("hero_flight"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 

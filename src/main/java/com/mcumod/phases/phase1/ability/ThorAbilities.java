@@ -9,6 +9,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
@@ -33,11 +34,12 @@ public final class ThorAbilities {
 
 	public static final String PATH = "thor";
 
+	/** Sneak + left click, on no key: see {@link ThrowableWeapon}. */
 	public static final AbilityId THROW = AbilityId.mcu("mjolnir_throw");
 	public static final AbilityId STRIKE = AbilityId.mcu("lightning_strike");
 	public static final AbilityId FLIGHT = AbilityId.mcu("hammer_flight");
 	public static final AbilityId STORM = AbilityId.mcu("thunderstorm");
-	/** Not cast by a key of its own: what {@link #THROW} does without the hammer. Names the gesture. */
+	/** What is on the keys of whoever is without the weapon: calls it back ({@link HammerCall}). */
 	public static final AbilityId CALL = AbilityId.mcu("mjolnir_call");
 	/** What {@link #FLIGHT} ends with when Stormbreaker is flown at the ground ({@link ThunderDive}). Names the gesture. */
 	public static final AbilityId DIVE = AbilityId.mcu("thunder_dive");
@@ -51,10 +53,12 @@ public final class ThorAbilities {
 
 	public static void register(AbilityRegistry registry) {
 		registry.register(new Throw());
+		registry.register(new Call());
 		registry.register(new Strike());
 		registry.register(new Flight());
 		registry.register(new Storm());
 		ThorTactics.register(registry);
+		ThorFlight.register();
 	}
 
 	public static boolean wields(Player player) {
@@ -123,7 +127,7 @@ public final class ThorAbilities {
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0.02);
 	}
 
-	/** Throws the hammer; without it, calls it back ({@link HammerCall}). */
+	/** Throws the weapon that click is for, if it obeys. */
 	private static final class Throw extends PlayerAbility {
 		Throw() {
 			super(THROW, PATH, stamina(20f, 20));
@@ -131,29 +135,47 @@ public final class ThorAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return wields(player) || HammerCall.canCall(player);
+			InteractionHand hand = ThrowableWeapon.hand(player);
+			return hand != null && player.getItemInHand(hand).getItem() instanceof ThorWeaponItem weapon && weapon.obeys(player);
 		}
 
-		/** The call is free, and does not wait for the cooldown of the throw. */
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			InteractionHand hand = ThrowableWeapon.hand(player);
+			ThorWeaponItem.Might might = ((ThorWeaponItem) player.getItemInHand(hand).getItem()).might();
+			float spun = HammerSpin.ticks(player, hand);
+			ThrownMjolnir thrown = new ThrownMjolnir(level, player, player.getItemInHand(hand).copy());
+			thrown.configure(HeroPowers.damage(player, PATH, might.thrown()), might.bounces());
+			thrown.charge(spun);
+			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, SpunThrow.PLAIN_SPEED * SpunThrow.after(spun).speed(), 0.1f);
+			HammerSpin.stop(player);
+			player.setItemInHand(hand, ItemStack.EMPTY);
+			level.addFreshEntity(thrown);
+			HammerCall.update(player);
+			return true;
+		}
+	}
+
+	/** Calls the weapon back: free, without a cooldown, and no practice either. */
+	private static final class Call extends PlayerAbility {
+		Call() {
+			super(CALL, PATH, AbilityCost.FREE);
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return HammerCall.canCall(player);
+		}
+
 		@Override
 		public boolean endPrevious(AbilityContext ctx) {
-			ServerPlayer player = ctx.caster().handle(ServerPlayer.class).orElse(null);
-			if (player == null || wields(player)) return false;
-			HammerCall.call(player);
+			ctx.caster().handle(ServerPlayer.class).ifPresent(HammerCall::call);
 			return true;
 		}
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			InteractionHand hand = hand(player);
-			ThorWeaponItem.Might might = might(player);
-			ThrownMjolnir thrown = new ThrownMjolnir(level, player, player.getItemInHand(hand).copy());
-			thrown.configure(HeroPowers.damage(player, PATH, might.thrown()), might.bounces());
-			thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.8f, 0.1f);
-			player.setItemInHand(hand, ItemStack.EMPTY);
-			level.addFreshEntity(thrown);
-			HammerCall.update(player);
-			return true;
+			return false;
 		}
 	}
 

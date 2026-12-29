@@ -4,7 +4,7 @@ name: changes
 
 on:
   push:
-    branches: ["feat/**", "fix/**", "wip/**", "ci/scenes"]
+    branches: ["feat/**", "fix/**", "wip/**"]
   pull_request:
     branches: [master]
 

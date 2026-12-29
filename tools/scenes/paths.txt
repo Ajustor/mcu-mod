@@ -7,7 +7,7 @@
 
 # One or two scenes of every part of the mod, for what everything stands on. The night plays the rest.
 @wide       arsenal:weapons arsenal:flight arsenal:late guard:attack guard:wear guard:save autonomous:flight station:calls branches:iron branches:legion_help suitreactor:standing suitreactor:lent
-@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis energy reactors basedome:use heroes: conflicts branches:thor branches:hulk skills:map gear gear2 hammer spider ant panther start assign
+@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis energy reactors basedome:use heroes: conflicts branches:thor branches:hulk skills:map gear gear2 hammer controls:* hammerspin:throws thorflight:both spider ant panther start assign
 @wide       mystic: stones synth gauntlet vormir portal nether story: story:rest hydra:kinds loki:boss invasion ultron:boss hela:boss dormammu:loop outriders:lieutenants thanos:fight wakanda:ritual
 @wide       asgard ship space: planets:titan vacuum bifrost worldgen duo:portals duo:heroes duo:fight duo:arsenal duo:suits duo:guard duo:space duo:story duo:phase3 duo:reactor
 # Two players in suits.
@@ -52,7 +52,7 @@ src/client/java/com/mcumod/client/compat/create/*           motor
 src/client/java/com/mcumod/client/compat/modmenu/*          start
 src/client/java/com/mcumod/client/config/*                  start helmet jarvis conflicts
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
-src/client/java/com/mcumod/client/gui/*                     start skills skills:map assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story:
+src/client/java/com/mcumod/client/gui/*                     start skills skills:map controls:keys assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story:
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign heroes: story: story:rest space: voyage astral duo:heroes
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
@@ -131,7 +131,7 @@ src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asg
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
-src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 duo:phase3
+src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3
 src/main/java/com/mcumod/phases/*                           wide
 src/main/java/com/mcumod/*                                  wide
 src/main/resources/*                                        all

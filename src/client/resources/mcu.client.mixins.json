@@ -16,6 +16,7 @@
 		"PreparedFrameAccessor",
 		"MinecraftMixin",
 		"HumanoidModelMixin",
+		"ItemInHandLayerMixin",
 		"KeyboardInputMixin",
 		"LevelRendererAccessor",
 		"LevelRendererMixin",

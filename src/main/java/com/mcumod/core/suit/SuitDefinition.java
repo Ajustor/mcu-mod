@@ -14,12 +14,18 @@ import java.util.Set;
  * @param equipMode how the pieces get on the wearer
  * @param pieces    pieces this suit has (the prototype rig only has CHEST + BOOTS)
  * @param abilities what each key does by default. UTILITY comes from the BOOTS (jets), the rest from the CHEST
+ * @param flies     its BOOTS carry their wearer. On no key: one takes off by jumping twice
  */
-public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities) {
+public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities, boolean flies) {
 
 	public SuitDefinition {
 		pieces = Set.copyOf(pieces);
 		abilities = Map.copyOf(abilities);
+	}
+
+	/** One that stays on the ground. */
+	public SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities) {
+		this(id, equipMode, pieces, abilities, false);
 	}
 
 	/** Pieces are locked on the wearer: only a gantry puts them on or takes them off. */
