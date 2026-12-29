@@ -317,6 +317,8 @@ final class ReboundScenes extends HeroScenes {
 		check("it strikes and comes back", until(200, () -> holds(Phase1Items.MJOLNIR)) && health() < whole);
 		clearTargets();
 
+		// Dropped before the client has it back, it would stay in its hand: the game itself takes that for done.
+		until(40, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		until(100, () -> resting() == 1);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -24.5");

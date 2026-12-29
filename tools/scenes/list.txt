@@ -101,7 +101,7 @@ controls:flight             420   22  finished  heroes   -
 controls:shield             420   17  finished  heroes   -
 controls:hammer             420    9  finished  heroes   -
 controls:keys               420    6  finished  heroes   -
-rebound                     420    -  finished  heroes   -
+rebound                     420   55  finished  heroes   -
 hammerspin:rules            720   42  finished  heroes   -
 hammerspin:throws           900   36  finished  heroes   -
 hammerspin:look             900    5  finished  heroes   -
