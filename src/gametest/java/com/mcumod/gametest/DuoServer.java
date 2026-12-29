@@ -523,6 +523,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], LegionScenes.report(home));
 				}
 			}
+			case "sentries" -> {
+				for (var suit : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, e -> true)) {
+					com.mcumod.McuMod.LOGGER.info("[sentries] at {}, {} {}, target {}, {} shots at players, dark {}", suit.position(), suit.phase(), suit.mode(), suit.getTarget(), suit.shotsAtPlayers(), suit.isDark());
+				}
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

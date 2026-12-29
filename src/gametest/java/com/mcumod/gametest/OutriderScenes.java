@@ -1008,6 +1008,8 @@ final class OutriderScenes extends HydraFights {
 		int them = count(OutriderEntities.OUTRIDER);
 		check("with those who were there (" + left.alive().size() + ", " + them + ")", them > 0 && them <= left.size());
 		fly(20, 7, 100, 0, 5, 74);
+		// Whoever is busy with a guard is not at the dome: how the fight goes is not what is asked here.
+		for (String guard : new String[]{"spear", "shield"}) command("kill @e[type=mcu:wakandan_" + guard + "_guard]");
 		check("they go back to the dome", until(700, () -> clinging() >= 2));
 		shot("b0_after");
 		command("mcu outriders stop");

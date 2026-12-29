@@ -215,8 +215,10 @@ final class DuoScenes {
 			Vec3 at = where(Level.NETHER, TONY);
 			return at != null && at.distanceTo(new Vec3(206.5, 80, 42.5)) < 0.1;
 		}));
+		server("nether"); // the first lasts thirty seconds: too short for two slow games on one computer
 		place(STEVE, "minecraft:overworld", "60.5 -60 2 180 0");
 		pause(15);
+		until(140, this::live);
 		walkTo(Level.NETHER);
 		pause(20);
 		check("followed without a loading screen, " + held + " ticks on the threshold", in(Level.NETHER) && !loading);
@@ -682,8 +684,13 @@ final class DuoScenes {
 			tap(InputConstants.KEY_J);
 			pause(25);
 			tap(InputConstants.KEY_J);
+			server("sentries");
 			pause(10);
 			shot("w_remote");
+			for (int i = 0; i < 4; i++) {
+				pause(25);
+				server("sentries");
+			}
 		} else {
 			check("the remote suit shoots another player (" + health() + ")", until(140, () -> health() < pendingHealth));
 			pause(160);
@@ -1646,7 +1653,7 @@ final class DuoScenes {
 		if (host) server("fill 56 -60 14 65 -50 14 minecraft:air");
 		round("ant", "none", "ant_man");
 		place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
-		place(TONY, "minecraft:overworld", "60.5 -60 3 180 35");
+		place(TONY, "minecraft:overworld", "60.5 -60 2.9 180 35"); // a whole number is the middle of its block: 3.5, out of reach
 		pause(20);
 		if (host) {
 			signal("ant_ready", "");
@@ -2569,6 +2576,8 @@ final class DuoScenes {
 			pause(20);
 			ctx.getInput().pressKey(options -> options.keyUse);
 			check("and closes the portal", until(100, () -> deed("use:mcu:portal_device") == 1));
+			McuMod.LOGGER.info("[duo] {} in hand, at {}, looks at {}, the invasion: {}", ctx.computeOnClient(mc -> mc.player.getMainHandItem().toString()), me(),
+					ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit ? mc.level.getBlockState(hit.getBlockPos()).toString() : String.valueOf(mc.hitResult)), String.join(" ", invade("tell")));
 			server("item replace entity Tony weapon.mainhand with minecraft:netherite_sword");
 			check("the hole shuts", invaded(400, s -> s[0].equals("none")));
 			server("kill @e[type=!minecraft:player]");
@@ -2863,8 +2872,8 @@ final class DuoScenes {
 		check("the last part, for both", until(600, () -> seesThanos(he -> he.phase() == 3)));
 		meet("third");
 		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
-		shot("c_fingers");
-		if (!host) for (int i = 0; i < 3; i++) square("blow Steve 1");
+		if (host) shot("c_fingers");
+		else for (int i = 0; i < 3; i++) square("blow Steve 1"); // before anything else: he snaps them after six seconds
 		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
 		meet("stopped");
 		if (host) {
