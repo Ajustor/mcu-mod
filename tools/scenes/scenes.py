@@ -38,14 +38,15 @@ def scenes():
 def plan(words):
     known, chosen = scenes(), {}
     for word in words:
-        if word in known:
-            if known[word]['local']:
-                sys.exit(f'{word} stays local: {known[word]["why"]}')
-            chosen[word] = known[word]
-            continue
+        # Some groups have the name of a scene: that scene alone is then written with a colon after it.
         group = [s for s in known.values() if not s['local'] and (word == 'all' or word in s['groups'])]
         if not group:
-            sys.exit(f'neither a scene nor a group of tools/scenes/list.txt: {word}')
+            scene = known.get(word.rstrip(':'))
+            if not scene:
+                sys.exit(f'neither a scene nor a group of tools/scenes/list.txt: {word}')
+            if scene['local']:
+                sys.exit(f'{word} stays local: {scene["why"]}')
+            group = [scene]
         chosen.update({s['name']: s for s in group})
     if not chosen:
         sys.exit('nothing to play')
@@ -105,8 +106,11 @@ def play(name, folder):
     # Mesa draws on the processor. With Vulkan: the OpenGL of a screen without a graphics card has no surface the game accepts.
     env = dict(os.environ, ALSOFT_DRIVERS='null', MCU_GRAPHICS='vulkan', MCU_SHOWCASE=showcase, MCU_PART=part)
     if scene['mods']:
-        jars = [j for mod in scene['mods'] for j in glob.glob(os.path.expanduser(f'~/.gradle/caches/modules-2/files-2.1/maven.modrinth/{mod}/*/*/*.jar')) if not j.endswith('-sources.jar')]
+        jars = [j for mod in scene['mods'] for j in glob.glob(os.path.expanduser(f'~/.gradle/caches/modules-2/files-2.1/maven.modrinth/{mod}/*/*/*.jar'))]
+        if not jars:
+            sys.exit(f'{name}: no jar of {scene["mods"]}')
         env['MCU_EXTRA_MODS'] = os.pathsep.join(jars)
+    env.pop('CI', None)  # Loom would open a smaller screen of its own
     screen = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24']
     shutil.rmtree(RUN, ignore_errors=True)
     log, start = folder / 'game.log', time.time()

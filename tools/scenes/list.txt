@@ -1,13 +1,13 @@
 # The scenes of the test game: tools/work/remote.sh plays them on GitHub, tools/work/series.sh here.
 # scene[:part]  seconds it may take there  checks it makes at least  the last line it prints ("finished", or - when it has none)  groups  mods it needs
-# "all" is everything but the group "local". A scene of that group stays on this computer, for the reason given after it.
+# "all" is everything but the group "local". story, heroes, mystic and space are groups first: "story:" is that scene alone. A scene of that group stays on this computer, for the reason given after it.
 
 
 suitreactor:bag             900    1  finished  iron     -
 suitreactor:standing        900    1  finished  iron     -
 suitreactor:moves           900    1  finished  iron     -
 suitreactor:battery         900    1  finished  iron     -
-suitreactor:best            900    1  finished  iron     -
+suitreactor:best            300   12  finished  iron     -
 suitreactor:path            900    1  finished  iron     -
 suitreactor:lent            900    1  finished  iron     -
 suitreactor:save            900    1  finished  iron     -
@@ -60,16 +60,16 @@ arsenal:flight              900    1  finished  iron     -
 arsenal:late                900    1  finished  iron     -
 helmet                      900    1  finished  iron     -
 helmet:fr                   900    1  finished  iron     -
-jarvis                      900    1  finished  iron     -
+jarvis                      420   63  finished  iron     -
 
 energy                      900    1  finished  stark    -
 accelerator                 900    1  finished  stark    -
 reactors                    900    1  finished  stark    -
 basedome:use                900    1  finished  stark    -
-motor                       900    1  finished  stark    create
+motor                       900    1  finished  stark    create-fly
 
 heroes                      900    1  finished  heroes   -
-conflicts                   900    1  finished  heroes   -
+conflicts                   300   25  finished  heroes   -
 branches:hulk               900    1  finished  heroes   -
 branches:soldier            900    1  finished  heroes   -
 branches:agent              900    1  finished  heroes   -
@@ -79,7 +79,7 @@ skills:map                  900    1  finished  heroes   -
 gear                        900    1  finished  heroes   -
 hammer                      900    1  finished  heroes   -
 gear2                       900    1  finished  heroes   -
-sounds                      900    1  finished  heroes   -
+sounds                      300   21  finished  heroes   -
 spider:gadgets              900    1  finished  heroes   -
 spider:iron                 900    1  finished  heroes   -
 spider                      900    1  finished  heroes   -
@@ -87,7 +87,7 @@ ant:wasp                    900    1  finished  heroes   -
 ant                         900    1  finished  heroes   -
 panther                     900    1  finished  heroes   -
 start                       900    1  -         heroes   -
-skills                      900    1  -         heroes   -
+skills                      300    6  -         heroes   -
 assign                      900    1  -         heroes   -
 storm                       900    1  -         heroes   -
 villagers                   900    1  -         heroes   -
@@ -104,7 +104,7 @@ spells                      900    1  -         mystic   -
 distant                     900    1  -         mystic   -
 nether                      900    1  -         mystic   -
 places                      900    1  -         mystic   -
-portal                      900    1  -         mystic   -
+portal                      300   20  -         mystic   -
 ravine                      900    1  -         mystic   -
 
 story                       900    1  finished  story    -
