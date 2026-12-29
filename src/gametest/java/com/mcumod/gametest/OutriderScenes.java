@@ -616,6 +616,7 @@ final class OutriderScenes extends HydraFights {
 		fly(4, 3, 52, 0, 4, 76);
 		shot("g3_from_inside");
 		check("one gets to the generator", until(1800, () -> {
+			steel(OutriderEntities.OUTRIDER); // left to the guards, some nights there would be none to get there
 			if (level(ServerLevel::getGameTime) % 100 == 0) {
 				String where = level(l -> l.getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().map(o -> (int) o.getX() + "," + (int) (o.getY() - high) + "," + (int) o.getZ() + ":" + o.action())
 						.collect(java.util.stream.Collectors.joining(" ")));
@@ -628,7 +629,10 @@ final class OutriderScenes extends HydraFights {
 		toward(e -> e instanceof Outrider);
 		shot("g4_at_the_generator");
 		// Let it be lost.
-		check("left alone, they win", until(4000, () -> state() == null || state().stage() == Stage.SETTLING));
+		check("left alone, they win", until(4000, () -> {
+			steel(OutriderEntities.OUTRIDER);
+			return state() == null || state().stage() == Stage.SETTLING;
+		}));
 		hud(true);
 		ctx.waitTicks(10);
 		shot("g5_lost");
@@ -682,8 +686,8 @@ final class OutriderScenes extends HydraFights {
 		return level(l -> chief(l, type) == null ? -1 : chief(l, type).action());
 	}
 
-	/** Every attack of that one, from near and from afar. */
-	private void attacks(EntityType<? extends Lieutenant> type, String who, int[] actions, String[] names, int[] after) {
+	/** Every attack of that one, each from as far as it is made from. */
+	private void attacks(EntityType<? extends Lieutenant> type, String who, int[] actions, String[] names, int[] after, double[] from) {
 		boolean[] seen = new boolean[actions.length];
 		int left = actions.length;
 		String gone = "";
@@ -703,8 +707,10 @@ final class OutriderScenes extends HydraFights {
 				ctx.waitTicks(8);
 				shot(who + "_" + names[k] + "_1");
 			}
-			if (i % 50 == 0) {
-				double far = i % 150 == 0 ? 15 : i % 150 == 50 ? 3.5 : 8;
+			if (i % 25 == 0 && left > 0) {
+				int wanted = 0;
+				while (seen[wanted]) wanted++;
+				double far = from[wanted];
 				act(l -> {
 					Lieutenant one = chief(l, type);
 					if (one != null) l.players().getFirst().teleportTo(one.getX() + far * 0.6, high, Math.min(one.getZ() + far * 0.8, 122));
@@ -774,8 +780,8 @@ final class OutriderScenes extends HydraFights {
 			ctx.waitTicks(14);
 		}
 		slay(100);
-		attacks(OutriderEntities.CULL_OBSIDIAN, "cull", new int[]{CullObsidian.SLAM, CullObsidian.SWEEP, CullObsidian.HURL}, new String[]{"slam", "sweep", "hurl"}, new int[]{24, 12, 26});
-		attacks(OutriderEntities.PROXIMA, "proxima", new int[]{Proxima.BOLTS, Proxima.THRUST, Proxima.DIVE}, new String[]{"bolts", "thrust", "dive"}, new int[]{17, 12, 16});
+		attacks(OutriderEntities.CULL_OBSIDIAN, "cull", new int[]{CullObsidian.SLAM, CullObsidian.SWEEP, CullObsidian.HURL}, new String[]{"slam", "sweep", "hurl"}, new int[]{24, 12, 26}, new double[]{6, 3, 12});
+		attacks(OutriderEntities.PROXIMA, "proxima", new int[]{Proxima.BOLTS, Proxima.THRUST, Proxima.DIVE}, new String[]{"bolts", "thrust", "dive"}, new int[]{17, 12, 16}, new double[]{16, 4, 10});
 		fell(OutriderEntities.CULL_OBSIDIAN, "cull");
 		shot("p0_one_left");
 		check("one alone does not end it", state() != null && state().stage() == Stage.LAST && test(p -> p.getInventory().countItem(OutriderItems.SPEAR) == 0));
@@ -789,6 +795,7 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(60);
 		shot("p2_the_dome_closes");
 		check("it is over", until(300, () -> state() == null));
+		put(0.5, high, 86.5); // nobody takes a post that is too far from everybody for its land to live
 		ctx.waitTicks(300);
 		same("won", before);
 		// Won twice: nothing more.
