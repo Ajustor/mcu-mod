@@ -30,12 +30,12 @@ public final class PlatformParts {
 	public static void floor(Painter to) {
 		for (int i = 0; i < 4; i++) {
 			Matrix4f turned = new Matrix4f().rotationY(i * QUARTER);
-			// Set back by half a block in their models, which may not reach further than 32 pixels.
-			to.draw("floor", new Matrix4f(turned).translate(0.5f, 0f, 0.5f));
+			// Those are the models of the blocks of the floor, a block up; set back by half of one too, for they may not reach further than 32 pixels.
+			to.draw("floor", new Matrix4f(turned).translate(0.5f, -1f, 0.5f));
 			// The strip of the entrance, towards -z, is the one with the glass.
-			to.draw(i == 2 ? "tray" : "inlay", turned.translate(-0.5f, 0f, 0.5f));
+			to.draw(i == 2 ? "tray" : "inlay", turned.translate(-0.5f, -1f, 0.5f));
 		}
-		to.draw("disc", new Matrix4f());
+		to.draw("disc", new Matrix4f().translation(-0.5f, -1f, -0.5f));
 	}
 
 	/** @param t the beat, already that of the manner */

@@ -98,14 +98,14 @@ def box(x1, y1, z1, x2, y2, z2, skin, only=SIDES, **faces):
     return out
 
 
-def model(name, elements, dx=0, dz=0):
+def model(name, elements, dx=0, dz=0, dy=0, **more):
     """May only reach from -16 to 32: what is wider is set aside by that much, and PlatformParts sets it back."""
     for one in elements:
         for end in ("from", "to"):
-            one[end] = [round(one[end][0] + dx, 3), one[end][1], round(one[end][2] + dz, 3)]
+            one[end] = [round(one[end][0] + dx, 3), round(one[end][1] + dy, 3), round(one[end][2] + dz, 3)]
             assert all(-16 <= v <= 32 for v in one[end]), (name, one[end])
     dump(ASSETS / "models" / "block" / NAME / f"{name}.json",
-         {"textures": {"particle": f"mcu:block/{NAME}_metal", "metal": f"mcu:block/{NAME}_metal", "floor": f"mcu:block/{NAME}_floor", "light": f"mcu:block/{NAME}_light",
+         {**more, "textures": {"particle": f"mcu:block/{NAME}_metal", "metal": f"mcu:block/{NAME}_metal", "floor": f"mcu:block/{NAME}_floor", "light": f"mcu:block/{NAME}_light",
                        "glass": f"mcu:block/{NAME}_glass"}, "elements": elements})
 
 
@@ -289,15 +289,48 @@ def moving():
                            box(-0.3, -0.3, long - 0.8, 0.3, 0.3, long, "warm")])
 
 
+def casing():
+    """One block of it, seen from under the floor or from beyond its edge."""
+    out = box(0, 0, 0, 16, 16, 16, M_DARK, ("north", "south", "east", "west", "down"))
+    for side, face in out["faces"].items():
+        face["cullface"] = side
+    return [out]
+
+
+def in_hand():
+    """All of the floor at rest, a fifth of its size: only what one sees from above."""
+    out = [box(-HALF, -9, -HALF, HALF, -7, HALF, M_DARK), *(box(-HALF, -7, z1, HALF, -0.1, z2, M_STEEL, (side,)) for side, z1, z2 in (("north", -HALF, HALF), ("south", -HALF, HALF))),
+           *(box(x1, -7, -HALF, x2, -0.1, HALF, M_STEEL, (side,)) for side, x1, x2 in (("west", -HALF, HALF), ("east", -HALF, HALF)))]
+    for i in range(4):
+        shut = [box(HATCH - HATCH_HALF, -1, HATCH - HATCH_HALF, HATCH + HATCH_HALF, -0.02, HATCH + HATCH_HALF, M_SLATE, ("up",))]
+        for one in quarter() + strip(i == 2) + shut:
+            if "up" not in one["faces"] or one["to"][1] < -11:
+                continue
+            (x1, y1, z1), (x2, y2, z2) = one["from"], one["to"]
+            for _ in range(i):
+                x1, z1, x2, z2 = -z2, x1, -z1, x2
+            out.append({**one, "from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {"up": {**one["faces"]["up"], **({"rotation": 90 * i} if i else {})}}})
+    out += disc()
+    for one in out:
+        for end in ("from", "to"):
+            one[end] = [round(8 + one[end][0] / 5, 3), round(8 + one[end][1] / 5, 3), round(8 + one[end][2] / 5, 3)]
+    return out
+
+
 def main():
     write_png(TEX / "block" / f"{NAME}_floor.png", 128, 128, floor)
     write_png(TEX / "block" / f"{NAME}_metal.png", 64, 32, metal)
     write_png(TEX / "block" / f"{NAME}_light.png", 16, 16, light)
     write_png(TEX / "block" / f"{NAME}_glass.png", 32, 16, glass)
-    model("floor", quarter(), -8, -8)
-    model("inlay", strip(False), 8, -8)
-    model("tray", strip(True), 8, -8)
-    model("disc", disc())
+    # These four are also what the blocks of the floor look like: a block up, for what one walks on to be the top of theirs.
+    still = {"dy": 16, "ambientocclusion": False}
+    model("floor", quarter(), -8, -8, **still)
+    model("inlay", strip(False), 8, -8, **still)
+    model("tray", strip(True), 8, -8, **still)
+    model("disc", disc(), 8, 8, **still)
+    model("casing", casing(), ambientocclusion=False)
+    model("item", in_hand(), parent="minecraft:block/block", ambientocclusion=False, display={"gui": {"rotation": [48, 215, 0], "scale": [0.72, 0.72, 0.72]},
+                                                                                             "fixed": {"rotation": [-90, 0, 0], "scale": [0.8, 0.8, 0.8]}})
     moving()
 
 
