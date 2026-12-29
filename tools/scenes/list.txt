@@ -1,0 +1,274 @@
+# The scenes of the test game: tools/work/remote.sh plays them on GitHub, tools/work/series.sh here.
+# scene[:part]  seconds it may take there  checks it makes at least  how it ends  groups  mods it needs
+# How it ends: "finished", it prints that line last; "-", it has no such line; "enough", stopped once it made its checks (the world takes too long to be saved).
+# "all" is everything but the group "local": those stay on this computer, for the reason given after each.
+# story, heroes, mystic and space are groups first: "story:" is that scene alone.
+
+suitreactor:bag             300   30  finished  iron     -
+suitreactor:standing        300   22  finished  iron     -
+suitreactor:moves           420   51  finished  iron     -
+suitreactor:battery        1020   35  finished  iron     -
+suitreactor:best            300   12  finished  iron     -
+suitreactor:path            300   33  finished  iron     -
+suitreactor:lent            300   22  finished  iron     -
+suitreactor:save            300    9  finished  iron     -
+autonomous:steps            300   31  finished  iron     -
+autonomous:guard            300    9  finished  iron     -
+autonomous:flight           300   28  finished  iron     -
+autonomous:narrow           300   28  finished  iron     -
+autonomous:fight            300   14  finished  iron     -
+autonomous:empty            300   18  finished  iron     -
+autonomous:save             300    9  finished  iron     -
+guard:attack                300   18  finished  iron     -
+guard:drone                 300   18  finished  iron     -
+guard:wear                  480   50  finished  iron     -
+guard:pieces                300   17  finished  iron     -
+guard:mishaps               480   45  finished  iron     -
+guard:locks                 300   11  finished  iron     -
+guard:orders                300   22  finished  iron     -
+guard:save                  300    8  finished  iron     -
+station:block               300   58  finished  iron     -
+station:calls               300   36  finished  iron     -
+station:trouble             480   23  finished  iron     -
+station:apart               420   33  finished  iron     -
+station:mishaps             540   27  finished  iron     -
+station:save                300    8  finished  iron     -
+branches:iron               900   60  finished  iron     -
+branches:iron_left          300    4  finished  iron     -
+branches:legion_rules       540   31  finished  iron     -
+branches:legion_help        960   33  finished  iron     -
+branches:legion_mishaps    1080   38  finished  iron     -
+branches:legion_eight       480   20  finished  iron     -
+branches:legion_left        300    8  finished  iron     -
+carriers                    360   19  finished  iron     -
+carriers:case               360   52  finished  iron     -
+carriers:save               300    8  finished  iron     -
+suitup:checks               300   19  finished  iron     -
+nano:more                   300    8  finished  iron     -
+nano:parts                  360   62  finished  iron     -
+nano:rest                   300   27  finished  iron     -
+mark45                      300    8  finished  iron     -
+mark85                      360   54  finished  iron     -
+hulkbuster                  360   38  finished  iron     -
+parts                       300   30  finished  iron     -
+stations                    300   10  finished  iron     -
+walkin                      480   84  finished  iron     -
+marks                       360   17  finished  iron     -
+gantry                      300    3  -         iron     -
+arsenal:weapons             300   13  finished  iron     -
+arsenal:defences            300   19  finished  iron     -
+arsenal:helmet              420   42  finished  iron     -
+arsenal:flight              300   10  finished  iron     -
+arsenal:late                300   10  finished  iron     -
+helmet                      300   21  finished  iron     -
+helmet:fr                   300   13  finished  iron     -
+jarvis                      420   63  finished  iron     -
+
+energy                      300   36  finished  stark    -
+accelerator                 420   54  finished  stark    -
+reactors                    300   11  finished  stark    -
+basedome:use                360   74  finished  stark    -
+motor                       300   35  finished  stark    create-fly
+
+heroes                      360   85  finished  heroes   -
+conflicts                   300   25  finished  heroes   -
+branches:hulk               300   24  finished  heroes   -
+branches:soldier            300   19  finished  heroes   -
+branches:agent              360   19  finished  heroes   -
+branches:thor               360   15  finished  heroes   -
+branches:mystic             360   19  finished  heroes   -
+skills:map                  300   28  finished  heroes   -
+gear                        300   36  finished  heroes   -
+hammer                      300   19  finished  heroes   -
+controls:flight             420   22  finished  heroes   -
+controls:shield             420   17  finished  heroes   -
+controls:hammer             420    9  finished  heroes   -
+controls:keys               420    6  finished  heroes   -
+hammerspin:rules            720   42  finished  heroes   -
+hammerspin:throws           900   36  finished  heroes   -
+hammerspin:look             900    5  finished  heroes   -
+thorflight:rules           1200   45  finished  heroes   -
+thorflight:look             900   17  finished  heroes   -
+thorflight:both            1200   34  finished  heroes   -
+gear2                       300   22  finished  heroes   -
+sounds                      300   21  finished  heroes   -
+spider:gadgets              300   21  finished  heroes   -
+spider:iron                 300   13  finished  heroes   -
+spider                      360   43  finished  heroes   -
+ant:wasp                    300   12  finished  heroes   -
+ant                         420   21  -         heroes   -
+panther                     300   25  finished  heroes   -
+start                       300   34  -         heroes   -
+skills                      300    6  -         heroes   -
+assign                      300   15  finished  heroes   -
+storm                       300   12  -         heroes   -
+villagers                   300   10  -         heroes   -
+
+mystic                      300   41  finished  mystic   -
+astral                      300   18  finished  mystic   -
+stones                      300   26  finished  mystic   -
+synth                       480   75  finished  mystic   -
+gauntlet                    300   34  finished  mystic   -
+flat                        300   18  finished  mystic   -
+unique                      300   13  finished  mystic   -
+vormir                      360   14  finished  mystic   -
+spells                      300    7  -         mystic   -
+distant                     300    8  -         mystic   -
+nether                      300   16  -         mystic   -
+places                      300   12  -         mystic   -
+portal                      300   20  -         mystic   -
+ravine                      420   29  -         mystic   -
+
+story                       300   32  finished  story    -
+story:rest                  360   35  finished  story    -
+story:early                 300   18  finished  story    -
+story:walk                  600   11  finished  story    -
+story:world                 300   10  finished  story    -
+hydra:helmet                300    4  finished  story    -
+hydra:kinds                 300   18  finished  story    -
+hydra:boss                  360   24  finished  story    -
+loki                        660   64  finished  story    -
+loki:boss                   660   34  finished  story    -
+loki:walk                   720    8  finished  story    -
+loki:gear                   300   15  finished  story    -
+loki:world                  300    8  finished  story    -
+invasion                    900   44  finished  story    -
+invasion:save               600   18  finished  story    -
+invasion:break              300    1  finished  story    -
+ultron                      540   32  finished  story    -
+ultron:kinds                300   17  finished  story    -
+ultron:walk                 360    4  finished  story    -
+ultron:event                480   33  finished  story    -
+ultron:boss                 540   25  finished  story    -
+ultron:world                360   14  finished  story    -
+hela                        300   44  finished  story    -
+hela:event                  480   37  finished  story    -
+hela:boss                   420   29  finished  story    -
+hela:rewards                300   14  finished  story    -
+dormammu:breach             300   12  finished  story    -
+dormammu:kaecilius          300   17  finished  story    -
+dormammu:loop               300   23  finished  story    -
+dormammu:rewards            300   28  finished  story    -
+dormammu:reload             300    9  finished  story    -
+dormammu:bodies             300   15  finished  story    -
+dormammu:story              360   28  finished  story    -
+dormammu:strays             300    7  finished  story    -
+dormammu:spirit             300    5  finished  story    -
+dormammu:face               300    3  finished  story    -
+outriders                  1200   49  finished  story    -
+outriders:look              300    3  finished  story    -
+outriders:event            1140   50  finished  story    -
+outriders:lieutenants       780   25  finished  story    -
+outriders:rewards           300   15  finished  story    -
+outriders:amplifier         300   14  finished  story    -
+outriders:crowd             420    2  finished  story    -
+thanos                      300    8  finished  story    -
+thanos:call                 300   14  finished  story    -
+thanos:fight                420   14  finished  story    -
+thanos:act                  300    7  finished  story    -
+thanos:snap                 360    9  finished  story    -
+thanos:rewards              300   19  finished  story    -
+wakanda:city                360    1  finished  story    -
+wakanda:threats             300   14  finished  story    -
+wakanda:people              300   15  finished  story    -
+wakanda:patience            600    3  finished  story    -
+wakanda:ritual              300   10  finished  story    -
+wakanda:world               540   12  finished  story    -
+
+asgard                      660   32  finished  space    -
+nidavellir                  360   19  finished  space    -
+ship                        300   26  finished  space    -
+planets:vormir              300   13  finished  space    -
+planets:nidavellir          300   13  finished  space    -
+planets:titan               300   13  finished  space    -
+titan                       540   27  finished  space    -
+vacuum                      480   28  finished  space    -
+bifrost                     300   16  -         space    -
+space                       300   19  -         space    -
+voyage                      300   19  -         space    -
+wrecks                      300    8  -         space    -
+
+worldgen                    300   19  -         world    -
+ruins                       900   14  enough    world    -
+pack                        300    9  -         world    -
+
+duo:portals                 420   29  -         duo      -
+duo:fight                   540   47  -         duo      -
+duo:heroes                  960   75  -         duo      -
+duo:arsenal                 660   28  -         duo      -
+duo:motion                  720  100  -         duo      -
+duo:suitup                  480   28  -         duo      -
+duo:health                  420   18  -         duo      -
+duo:phase3                  540   25  -         duo      -
+duo:nano                    420   35  -         duo      -
+duo:suits                   480   42  -         duo      -
+duo:mark85                  420   25  -         duo      -
+duo:bifrost                 480   16  -         duo      -
+duo:asgard                  360   17  -         duo      -
+duo:snap                    720   17  -         duo      -
+duo:ship                    420   20  -         duo      -
+duo:space                   480   38  -         duo      -
+duo:void                    420   20  -         duo      -
+duo:story                   480   35  -         duo      -
+duo:astral                  300   15  -         duo      -
+duo:wakanda                 540   24  -         duo      -
+duo:basedome                420   28  -         duo      -
+duo:station                 480   18  -         duo      -
+duo:guard                   540   37  -         duo      -
+duo:invasion                780   40  -         duo      -
+duo:legion                  480   22  -         duo      -
+duo:loki                    780   43  -         duo      -
+duo:ultron                  660   35  -         duo      -
+duo:hela                    600   41  -         duo      -
+duo:dormammu                360   29  -         duo      -
+duo:outriders               720   46  -         duo      -
+duo:thanos                  540   36  -         duo      -
+duo:reactor                 480   25  -         duo      -
+
+shield                        -    -  -         local    -  # pictures only, to be looked at
+lineup                        -    -  -         local    -  # pictures only, to be looked at
+legion                        -    -  -         local    -  # pictures only, to be looked at
+mark3                         -    -  -         local    -  # pictures only, to be looked at
+landscapes                    -    -  -         local    -  # pictures only, to be looked at
+portraits                     -    -  -         local    -  # pictures only, to be looked at
+portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
+portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
+portraits:story               -    -  -         local    -  # pictures only, to be looked at
+portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
+suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
+station:look                  -    -  -         local    -  # pictures only, to be looked at
+mark85:look                   -    -  -         local    -  # pictures only, to be looked at
+dormammu                      -    -  -         local    -  # pictures only, to be looked at
+ultron:look                   -    -  -         local    -  # pictures only, to be looked at
+hela:look                     -    -  -         local    -  # pictures only, to be looked at
+hela:sky                      -    -  -         local    -  # pictures only, to be looked at
+thanos:look                   -    -  -         local    -  # pictures only, to be looked at
+thanos:poses                  -    -  -         local    -  # pictures only, to be looked at
+energy:looks                  -    -  -         local    -  # pictures only, to be looked at
+motor:looks                   -    -  -         local    -  # pictures only, to be looked at
+accelerator:pictures          -    -  -         local    -  # pictures only, to be looked at
+asgard:views                  -    -  -         local    -  # pictures only, to be looked at
+invasion:cast                 -    -  -         local    -  # pictures only, to be looked at
+invasion:views                -    -  -         local    -  # pictures only, to be looked at
+titan:views                   -    -  -         local    -  # pictures only, to be looked at
+wakanda:veil                  -    -  -         local    -  # pictures only, to be looked at
+basedome                      -    -  -         local    -  # pictures only, to be looked at
+basedome:inside               -    -  -         local    -  # pictures only, to be looked at
+basedome:many                 -    -  -         local    -  # pictures only, to be looked at
+basedome:forest               -    -  -         local    -  # pictures only, to be looked at
+basedome:snow                 -    -  -         local    -  # pictures only, to be looked at
+basedome:desert               -    -  -         local    -  # pictures only, to be looked at
+basedome:shore                -    -  -         local    -  # pictures only, to be looked at
+basedome:slope                -    -  -         local    -  # pictures only, to be looked at
+basedome:badlands             -    -  -         local    -  # pictures only, to be looked at
+basedome:jungle               -    -  -         local    -  # pictures only, to be looked at
+suitreactor:films             -    -  -         local    -  # makes films
+autonomous:films              -    -  -         local    -  # makes films
+guard:films                   -    -  -         local    -  # makes films
+station:films                 -    -  -         local    -  # makes films
+suitup:films                  -    -  -         local    -  # makes films
+branches:legion_films         -    -  -         local    -  # makes films
+hammerspin:films              -    -  -         local    -  # makes films
+thorflight:films              -    -  -         local    -  # makes films
+jarvis:fetch                  -    -  -         local    -  # downloads a listening model of 40 MB from its author at every run
+vormir:short                  -    -  -         local    -  # looks for the keeper from too far for its short sight: "vormir" is the whole of it

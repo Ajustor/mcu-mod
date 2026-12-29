@@ -464,7 +464,7 @@ final class HelaFights extends HydraFights {
 		int[] actions = {Fenris.BITE, Fenris.POUNCE, Fenris.RUN, Fenris.HOWL};
 		String[] names = {"bite", "pounce", "run", "howl"};
 		boolean[] seen = new boolean[4];
-		for (int i = 0; i < 900 && !(seen[0] && seen[1] && seen[2] && seen[3]); i++) {
+		for (int i = 0; i < 2400 && !(seen[0] && seen[1] && seen[2] && seen[3]); i++) {
 			int now = sp.getServer().computeOnServer(s -> fenris(asgard(s)) == null ? -1 : fenris(asgard(s)).action());
 			for (int k = 0; k < 4; k++) if (now == actions[k] && !seen[k]) {
 				seen[k] = true;
@@ -472,10 +472,11 @@ final class HelaFights extends HydraFights {
 				ctx.waitTicks(k == 2 ? 22 : 9);
 				shot("e1" + k + "_" + names[k]);
 			}
-			// Now near him, now far away: he has something for each.
+			// Now near him, now far away: he has something for each. He chooses by chance: where he can still show what is missing.
 			if (i % 60 == 0) {
 				if (!seen[3]) strikeDead(); // he only calls others when he is alone
-				double z = sp.getServer().computeOnServer(s -> fenris(asgard(s)) == null ? 160 : fenris(asgard(s)).getZ()) + (i % 120 == 0 ? 11 : 3);
+				boolean far = seen[0] || i % 120 == 0 && !(seen[1] && seen[2]);
+				double z = sp.getServer().computeOnServer(s -> fenris(asgard(s)) == null ? 160 : fenris(asgard(s)).getZ()) + (far ? 11 : 3);
 				there(0.5, 71, Math.min(z, 190), 180, 3);
 			}
 			ctx.waitTick();

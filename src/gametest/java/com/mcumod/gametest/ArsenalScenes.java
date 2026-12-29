@@ -175,8 +175,7 @@ final class ArsenalScenes extends HeroScenes {
 		wear(Phase1Suits.MARK_III, 0, CameraType.THIRD_PERSON_BACK);
 		command("time set midnight");
 		command("summon minecraft:zombie 60.5 " + y + " -13 {PersistenceRequired:1b,Tags:[\"foe\"]}");
-		for (int i = 0; i < 60 && !hunted(); i++) ctx.waitTicks(1);
-		check("the zombie hunts them", hunted());
+		check("the zombie hunts them", until(400, this::hunted)); // it only looks around now and then
 		sp.getServer().runOnServer(s -> {
 			var p = s.getPlayerList().getPlayers().getFirst();
 			var foe = s.overworld().getEntities(EntityTypes.ZOMBIE, e -> true).getFirst();
@@ -192,7 +191,7 @@ final class ArsenalScenes extends HeroScenes {
 		ctx.waitTicks(45);
 		check("flares: still lost, and the missile missed", !hunted() && ownHealth() == before);
 		ctx.waitTicks(60);
-		check("flares wear off", hunted());
+		check("flares wear off", test(p -> !com.mcumod.phases.phase1.ability.SuitWeapons.isCovered(p)) && until(400, this::hunted));
 		command("kill @e[type=minecraft:zombie]");
 		command("time set noon");
 

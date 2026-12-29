@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
@@ -183,6 +184,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		tap(InputConstants.KEY_B, 45);
 		check("no housing: it stays on", wears(Phase3Suits.MARK_50) && test(NanoSuit::armed));
+		replaced(ActionSlot.SECONDARY, "weapon is", CameraType.THIRD_PERSON_FRONT);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
@@ -245,6 +247,8 @@ final class NanoScenes extends HeroScenes {
 			p.onUpdateAbilities();
 			p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.BLADE.ordinal());
 		});
+		replaced(ActionSlot.SLOT_8, "thrusters are", CameraType.THIRD_PERSON_BACK);
+		replaced(ActionSlot.SLOT_8, "thrusters are", CameraType.FIRST_PERSON);
 		command("tp @a 60.5 " + y + " -1.5 180 0");
 		ctx.waitTicks(10);
 	}
