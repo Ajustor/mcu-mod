@@ -39,6 +39,8 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		/** Up to where its trail goes from it, or null, and how bright it is. */
 		Vec3 trail;
 		float bright;
+		/** It leaves from the eyes of whoever throws it: until it is out of them, it would only fill their view, or their face. */
+		boolean hidden;
 	}
 
 	@Override
@@ -55,13 +57,19 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir, ThrownM
 		state.axe = hammer.getItem().is(Phase3Items.STORMBREAKER);
 		Vec3 speed = hammer.getDeltaMovement();
 		state.bright = hammer.isReturning() ? 0f : hammer.spun();
-		state.trail = state.bright < 0.1f || speed.lengthSqr() < 0.01 ? null // never further back than the hand it left
-				: speed.normalize().scale(-Math.min(LONGEST * state.bright, Math.max(0, state.ageInTicks - 1) * speed.length()));
+		double gone = hammer.getOwner() == null ? Double.MAX_VALUE : hammer.getPosition(partialTick).distanceTo(hammer.getOwner().getEyePosition(partialTick));
+		state.hidden = !hammer.isReturning() && gone < 0.8;
+		state.trail = state.bright < 0.1f || speed.lengthSqr() < 0.01 ? null // never further back than whoever threw it
+				: speed.normalize().scale(-Math.min(LONGEST * state.bright, Math.max(0, gone - 0.6)));
 		itemModels.updateForNonLiving(state.item, hammer.getItem(), ItemDisplayContext.NONE, hammer);
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		if (state.hidden) {
+			super.submit(state, pose, collector, camera);
+			return;
+		}
 		pose.pushPose();
 		pose.translate(0f, state.boundingBoxHeight / 2f, 0f);
 		pose.rotateDegrees(Axis.YP, state.yaw);

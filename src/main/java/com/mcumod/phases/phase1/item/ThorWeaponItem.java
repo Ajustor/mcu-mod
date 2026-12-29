@@ -75,8 +75,8 @@ public class ThorWeaponItem extends Item implements ThrowableWeapon {
 	}
 
 	@Override
-	public boolean isThrownWhileUsed() {
-		return spins();
+	public boolean isReady(Player player, InteractionHand hand) {
+		return spins() && (player.isUsingItem() ? player.getUsedItemHand() == hand : HammerSpin.isCharged(player, hand));
 	}
 
 	@Override

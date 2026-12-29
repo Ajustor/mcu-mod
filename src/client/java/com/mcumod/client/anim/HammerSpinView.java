@@ -158,7 +158,7 @@ public final class HammerSpinView {
 		Vector3f fist = new Vector3f(OWN_FIST.x * side, OWN_FIST.y, OWN_FIST.z)
 				.sub(OWN_HAND.x * side, OWN_HAND.y - OWN_RISE * lowered, OWN_HAND.z).sub(strap).mul(frame.raised).add(strap);
 		pose.pushPose();
-		pose.translate(fist.x, fist.y - 0.6f * (1f - frame.raised), fist.z);
+		pose.translate(fist.x, fist.y - 0.6f * Mth.square(1f - frame.raised), fist.z);
 		pose.rotate(new Quaternionf().rotationTo(new Vector3f(TO_SHOULDER.x * side, TO_SHOULDER.y, TO_SHOULDER.z), new Vector3f(OWN_TO_SHOULDER.x * side, OWN_TO_SHOULDER.y, OWN_TO_SHOULDER.z)));
 		pose.translate(-FIST.x * side, -FIST.y, -FIST.z);
 		arm.submit(pose);
@@ -194,7 +194,7 @@ public final class HammerSpinView {
 	/** @param behind share of a turn since the head was there */
 	private static int blurred(float behind, float seen) {
 		float tail = 1f - behind;
-		return Math.round(255 * seen * (0.12f + 0.4f * tail * tail)) << 24 | BLUR_COLOR;
+		return Math.round(255 * seen * (0.18f + 0.47f * tail * tail)) << 24 | BLUR_COLOR;
 	}
 
 	private static void corner(PoseStack.Pose pose, VertexConsumer vc, float angle, float radius, int argb, int light) {

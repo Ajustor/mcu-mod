@@ -105,6 +105,12 @@ public final class HammerSpin {
 		carryOn(player, now, ticks, 0f, offHand);
 	}
 
+	/** Whether it still turns in that hand after the button, with some of the strength it gathered. */
+	public static boolean isCharged(Player player, InteractionHand hand) {
+		Spin spin = player.getAttached(SPIN);
+		return spin != null && spin.hand() == hand && spin.chargeAt(player.level().getGameTime()) > 0;
+	}
+
 	/** Ticks of spinning a throw from that hand is worth at this instant, as the server counted them. */
 	static float ticks(ServerPlayer player, InteractionHand hand) {
 		Spin spin = player.getAttached(SPIN);

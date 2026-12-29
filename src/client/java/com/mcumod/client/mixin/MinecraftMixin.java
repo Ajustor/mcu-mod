@@ -27,7 +27,7 @@ public abstract class MinecraftMixin {
 	/** Right click is still down from spinning the hammer that has just left: the empty hand opens no door with it. */
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void mcu$thrown(CallbackInfo ci) {
-		if (ThrowClick.isSpent()) ci.cancel();
+		if (Minecraft.getInstance().player instanceof LocalPlayer player && ThrowClick.isSpent(player)) ci.cancel();
 	}
 
 	@Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)

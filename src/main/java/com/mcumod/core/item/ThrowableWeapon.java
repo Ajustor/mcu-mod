@@ -15,7 +15,7 @@ import net.minecraft.world.item.component.SwingAnimation;
 
 /**
  * A hero weapon thrown with <b>sneak + left click</b> (vibranium shield, Mjolnir, Stormbreaker), and by no key. One that is
- * thrown out of its own use ({@link #isThrownWhileUsed}: Mjolnir, spun) leaves with left click alone. The player's game
+ * already on the move ({@link #isReady}: Mjolnir, spun) leaves with left click alone. The player's game
  * keeps that click from hitting or breaking anything and sends {@link com.mcumod.core.network.ThrowWeaponPayload}; the
  * throw itself is a normal ability, so costs, cooldowns and the client cast event go through
  * {@link com.mcumod.core.abilities.CastPipeline} like everything else.
@@ -25,14 +25,15 @@ public interface ThrowableWeapon {
 	/** The ability that throws this weapon. It throws the one in {@link #hand}. */
 	AbilityId throwAbility();
 
-	/** Whether right click held with it leads to a throw, rather than keeping it in hand as the shield's guard does. */
-	default boolean isThrownWhileUsed() {
+	/** Whether what this player does with it, in that hand, leads to a throw: left click is then enough. Asked by both sides. */
+	default boolean isReady(Player player, InteractionHand hand) {
 		return false;
 	}
 
-	/** Whether this player is using such a weapon: left click throws it, sneaking or not. */
+	/** Whether left click throws the weapon of this player, sneaking or not. */
 	static boolean isReadied(Player player) {
-		return player.isUsingItem() && player.getUseItem().getItem() instanceof ThrowableWeapon weapon && weapon.isThrownWhileUsed();
+		InteractionHand hand = hand(player);
+		return hand != null && ((ThrowableWeapon) player.getItemInHand(hand).getItem()).isReady(player, hand);
 	}
 
 	/** The hand whose weapon that click throws, or null: the off hand only counts when the main one has nothing else to do with it. */

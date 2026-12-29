@@ -9,16 +9,20 @@ import com.mcumod.phases.phase1.ability.HammerSpin;
 import com.mcumod.phases.phase1.ability.SpinMotion;
 import com.mcumod.phases.phase1.ability.SpunThrow;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
+import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.HumanoidArm;
@@ -35,6 +39,8 @@ final class HammerSpinScenes extends HeroScenes {
 
 	private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
 
+	private static final AtomicInteger BLOWS = new AtomicInteger();
+
 	/** The last weapon thrown, followed at every tick of the server. */
 	private static final class Flight {
 		static ReturningWeapon weapon;
@@ -47,6 +53,10 @@ final class HammerSpinScenes extends HeroScenes {
 		static void watch() {
 			if (watching) return;
 			watching = true;
+			AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+				if (!level.isClientSide()) BLOWS.incrementAndGet();
+				return InteractionResult.PASS;
+			});
 			ServerTickEvents.END_SERVER_TICK.register(server -> {
 				for (var level : server.getAllLevels()) {
 					for (Entity e : level.getAllEntities()) {
@@ -112,7 +122,8 @@ final class HammerSpinScenes extends HeroScenes {
 		press(RIGHT, 15);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(4);
-		check("so does dropping it", !shown() && !holds(Phase1Items.MJOLNIR) && !test(p -> p.isUsingItem()));
+		check("so does dropping it (" + resting() + " on the ground)", !shown() && !holds(Phase1Items.MJOLNIR) && resting() == 1);
+		check("the empty hand is at rest", !test(p -> p.isUsingItem()));
 		release(RIGHT);
 		command("kill @e[type=mcu:resting_mjolnir]");
 
@@ -201,6 +212,7 @@ final class HammerSpinScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		check("it stops by itself", !shown());
 
+		quick();
 		press(RIGHT, 15);
 		command("kill @a");
 		ctx.waitTicks(5);
@@ -254,15 +266,97 @@ final class HammerSpinScenes extends HeroScenes {
 		if (runs) ctx.getInput().holdKey(options -> options.keySprint);
 		ctx.getInput().holdKey(options -> options.keyUp);
 		ctx.waitTicks(10);
-		double from = playerZ();
+		double from = ownZ(); // their own game counts these ticks: the server may be one behind
 		ctx.waitTicks(20);
-		double way = Math.abs(playerZ() - from);
+		double way = Math.abs(ownZ() - from);
 		if (spinning) check("still spinning on the way", spins());
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		ctx.getInput().releaseKey(options -> options.keySprint);
 		release(RIGHT);
 		ctx.waitTicks(30);
 		return way;
+	}
+
+	private double ownZ() {
+		return ctx.computeOnClient(mc -> mc.player.getZ());
+	}
+
+	/** Buttons that go up and down in the same tick: one throw at most, never a blow with it, and the hammer always back in hand. */
+	private void quick() {
+		command("fill 60 " + (y + 1) + " -2 60 " + (y + 1) + " -1 minecraft:air");
+		target(-1.8);
+		view(CameraType.FIRST_PERSON, 180, 10);
+
+		hands(Phase1Items.MJOLNIR, null);
+		int thrown = Flight.thrown, blows = BLOWS.get();
+		press(RIGHT, 20);
+		ctx.getInput().releaseMouse(RIGHT);
+		ctx.getInput().holdMouse(LEFT);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseMouse(LEFT);
+		once("thrown as the other button goes up", thrown, blows, 1);
+		check("with what it had gathered (" + Flight.spun * 40 + ")", Flight.spun * 40 >= 17);
+
+		thrown = Flight.thrown;
+		press(RIGHT, 20);
+		for (int i = 0; i < 6; i++) {
+			click(LEFT);
+			if (i > 2) ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseMouse(RIGHT);
+		once("clicked six times in four ticks", thrown, -1, 1);
+
+		thrown = Flight.thrown;
+		blows = BLOWS.get();
+		press(RIGHT, 45);
+		release(RIGHT);
+		ctx.waitTicks(4);
+		click(LEFT);
+		once("clicked while it slows down", thrown, blows, 1);
+		check("with what is left of it (" + Flight.spun * 40 + ")", Flight.spun > 0.4 && Flight.spun < 0.95);
+
+		thrown = Flight.thrown;
+		blows = BLOWS.get();
+		click(RIGHT);
+		once("a very short press throws nothing", thrown, blows, 0);
+		check("and leaves nothing turning", !shown() && !test(p -> p.isUsingItem()));
+
+		thrown = Flight.thrown;
+		press(RIGHT, 1);
+		ctx.getInput().releaseMouse(RIGHT);
+		click(LEFT);
+		once("a click just after a very short press", thrown, blows, 1);
+		check("that is a plain throw (" + Flight.spun * 40 + ")", Flight.spun * 40 <= 3);
+
+		thrown = Flight.thrown;
+		click(RIGHT);
+		click(LEFT);
+		once("both at the same instant", thrown, -1, 0);
+		target(-1.8); // all these throws have been the end of the first one
+		ctx.waitTicks(5);
+		blows = BLOWS.get();
+		float whole = health();
+		click(LEFT);
+		once("a click alone", thrown, -1, 0);
+		check("is a blow of the hammer (" + (BLOWS.get() - blows) + ", " + (whole - health()) + ")", BLOWS.get() == blows + 1 && health() < whole);
+		clearTargets();
+	}
+
+	/** Down and up again before the game looks. */
+	private void click(int button) {
+		ctx.getInput().holdMouse(button);
+		ctx.getInput().releaseMouse(button);
+	}
+
+	/** @param blows as many as before, or -1 when the empty hand may strike */
+	private void once(String what, int thrown, int blows, int times) {
+		ctx.waitTicks(30);
+		boolean back = until(200, () -> holds(Phase1Items.MJOLNIR));
+		int flew = Flight.thrown - thrown, struck = BLOWS.get() - blows;
+		check(what + ": " + flew + " throw(s), " + (blows < 0 ? "" : struck + " blow(s), ") + "one hammer", back && flew == times && (blows < 0 || struck == 0)
+				&& test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1) && resting() == 0);
+		refill();
+		ctx.waitTicks(30);
 	}
 
 	private void lever() {
@@ -416,6 +510,7 @@ final class HammerSpinScenes extends HeroScenes {
 	private void look() {
 		thor();
 		hands(Phase1Items.MJOLNIR, null);
+		plainScreen();
 		view(CameraType.FIRST_PERSON, 180, 0);
 		shot("hs_own_held");
 		ctx.getInput().holdMouse(RIGHT);
@@ -434,6 +529,7 @@ final class HammerSpinScenes extends HeroScenes {
 		for (int i = 0; i < places.length; i++) {
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
 			FixedCamera.place(ctx, body.add(places[i]), body, 50);
+			straight();
 			press(RIGHT, 14);
 			shot("hs_" + names[i] + "_slow");
 			ctx.waitTicks(30);
@@ -445,10 +541,10 @@ final class HammerSpinScenes extends HeroScenes {
 			FixedCamera.leave(ctx);
 		}
 		for (boolean sneaks : new boolean[]{true, false}) {
-			ctx.runOnClient(mc -> mc.options.mainHand().set(sneaks ? HumanoidArm.RIGHT : HumanoidArm.LEFT));
-			ctx.waitTicks(10);
+			mainArm(sneaks ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
 			if (sneaks) ctx.getInput().holdKey(options -> options.keyShift);
 			FixedCamera.place(ctx, body.add(sneaks ? places[3] : new Vec3(-2.8, 0.5, -2.8)), body, 50);
+			straight();
 			press(RIGHT, 45);
 			shot(sneaks ? "hs_sneaking" : "hs_left_handed");
 			release(RIGHT);
@@ -461,18 +557,72 @@ final class HammerSpinScenes extends HeroScenes {
 		shot("hs_own_left_handed");
 		release(RIGHT);
 		ctx.waitTicks(30);
-		ctx.runOnClient(mc -> mc.options.mainHand().set(HumanoidArm.RIGHT));
-		ctx.waitTicks(10);
-		command("time set midnight");
-		view(CameraType.THIRD_PERSON_BACK, 170, -8);
-		press(RIGHT, 45);
-		shot("hs_night");
-		press(LEFT, 2);
-		shot("hs_trail");
-		release(LEFT);
-		release(RIGHT);
-		check("back in hand", until(300, () -> holds(Phase1Items.MJOLNIR)));
+		mainArm(HumanoidArm.RIGHT);
+		for (String time : new String[]{"noon", "midnight"}) {
+			command("time set " + time);
+			hands(Phase1Items.MJOLNIR, null);
+			if (time.equals("noon")) server(p -> dress(p, Costumes.ASGARDIAN));
+			view(CameraType.THIRD_PERSON_BACK, 180, -8);
+			FixedCamera.place(ctx, body.add(4.5, 1, 3), body.add(0, 0.6, -3), 60);
+			straight();
+			press(RIGHT, 45);
+			for (int i = 0; i < 4; i++) {
+				shot("hs_" + time + "_" + i);
+				ctx.waitTicks(1);
+			}
+			ctx.getInput().holdMouse(LEFT);
+			for (int i = 0; i < 5; i++) {
+				ctx.waitTicks(1);
+				shot("hs_" + time + "_trail_" + i);
+			}
+			release(LEFT);
+			release(RIGHT);
+			check("back in hand", until(300, () -> holds(Phase1Items.MJOLNIR)));
+			FixedCamera.leave(ctx);
+			if (time.equals("midnight")) continue;
+			for (int i = 0; i < 3; i++) {
+				FixedCamera.place(ctx, body.add(new Vec3[]{places[0], places[2], new Vec3(2.8, 0.5, 2.8)}[i]), body, 50);
+				straight();
+				press(RIGHT, 30);
+				for (int k = 0; k < 4; k++) {
+					shot("hs_costume_" + i + k);
+					ctx.waitTicks(1);
+				}
+				release(RIGHT);
+				ctx.waitTicks(30);
+				FixedCamera.leave(ctx);
+			}
+			view(CameraType.FIRST_PERSON, 180, 0);
+			press(RIGHT, 45);
+			shot("hs_costume_own");
+			release(RIGHT);
+			ctx.waitTicks(30);
+		}
 		command("time set noon");
+	}
+
+	private void mainArm(HumanoidArm arm) {
+		ctx.runOnClient(mc -> {
+			mc.options.mainHand().set(arm);
+			mc.options.broadcastOptions();
+		});
+		ctx.waitTicks(10);
+		check("the main arm is the " + arm, ctx.computeOnClient(mc -> mc.player.getMainArm() == arm));
+	}
+
+	/** The body faces where the head looks, as after a few steps. */
+	private void straight() {
+		ctx.runOnClient(mc -> mc.player.setYBodyRot(mc.player.getYRot()));
+		ctx.waitTicks(1);
+	}
+
+	/** Nothing over the picture but what is always there. */
+	private void plainScreen() {
+		ctx.waitTicks(40);
+		ctx.runOnClient(mc -> {
+			mc.gui.toastManager().clear();
+			mc.gui.hud.getChat().clearMessages(false);
+		});
 	}
 
 	// ---------------------------------------------------------------------------------------------- films
@@ -484,11 +634,14 @@ final class HammerSpinScenes extends HeroScenes {
 
 	private void films() {
 		thor();
+		hands(Phase1Items.MJOLNIR, null);
+		plainScreen();
 		Vec3 body = new Vec3(60.5, y + 1.1, 0.5);
 		if (films("mjolnir-tourne-3e")) {
 			hands(Phase1Items.MJOLNIR, null);
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
-			FixedCamera.place(ctx, body.add(2.6, 0.4, -2.8), body.add(0.2, 0, 0), 50);
+			FixedCamera.place(ctx, body.add(-1.2, 0.5, -3.4), body.add(0.35, 0, 0), 45);
+			straight();
 			spun("mjolnir-tourne-3e");
 			FixedCamera.leave(ctx);
 		}
@@ -516,7 +669,8 @@ final class HammerSpinScenes extends HeroScenes {
 		hands(weapon, null);
 		monster();
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		FixedCamera.place(ctx, new Vec3(63.6, y + 2.2, 3.4), new Vec3(60.6, y + 1.1, -3.5), 60);
+		FixedCamera.place(ctx, new Vec3(66.8, y + 2.2, -1.2), new Vec3(60.5, y + 1.1, -2.7), 55);
+		straight();
 		float hp = monsterHealth();
 		Film film = Film.start(ctx, name).roll(8);
 		if (held < 0) {

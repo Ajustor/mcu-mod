@@ -14,6 +14,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
+import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -29,21 +30,28 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -3232,6 +3240,27 @@ final class DuoScenes {
 		if (host) throwHeld();
 		float plain = host ? 0 : lost("Mjolnir");
 
+		round("half_spun_hammer", "thor", "none");
+		toughen("half_spun_hammer");
+		if (host) {
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			pause(20);
+			click(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(2);
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		} else {
+			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
+			until(120, () -> {
+				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
+					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
+				}));
+				return health() < pendingHealth;
+			});
+			float half = lost("Mjolnir, spun for a second");
+			check("about half of its strength (" + spun[0] + ")", Math.abs(spun[0] - 0.5f) < 0.15f);
+			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
+		}
+
 		round("spun_hammer", "thor", "none");
 		toughen("spun_hammer");
 		if (host) {
@@ -3253,12 +3282,79 @@ final class DuoScenes {
 			check("and he sees no hammer turn any more", until(40, () -> ctx.computeOnClient(mc -> HammerSpinView.frame(other(mc), 0f) == null)));
 		}
 
+		laggyHammer();
 		for (String hero : new String[]{"soldier", "stormbreaker"}) {
 			round("thrown_" + hero, hero, "none");
 			toughen("thrown_" + hero);
 			if (host) throwHeld();
 			else lost(hero.equals("soldier") ? "the shield" : "Stormbreaker");
 		}
+	}
+
+	/** Steve, whose clicks take their time to reach the server, at arm's length from Tony: one hammer, thrown once, and never his fist. */
+	private void laggyHammer() {
+		round("laggy_hammer", "none", "thor");
+		if (host) {
+			server("effect give Tony minecraft:resistance 90 4");
+			server("attribute Tony minecraft:knockback_resistance base set 1"); // within reach of a fist after the blow too
+			for (int i = 0; i <= 4; i++) {
+				place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+				place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 5");
+				signal("tony_laggy_" + i, "");
+				await("steve_laggy_" + i);
+			}
+			server("attribute Tony minecraft:knockback_resistance base reset");
+			server("effect clear Tony minecraft:resistance");
+			return;
+		}
+		Set<Integer> flown = ConcurrentHashMap.newKeySet();
+		AtomicInteger fists = new AtomicInteger();
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> { // so close, it may be back before the end of a tick
+			if (entity instanceof ThrownMjolnir) flown.add(entity.getId());
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) fists.incrementAndGet();
+			return InteractionResult.PASS;
+		});
+		int n = 0;
+		for (String what : new String[]{"thrown as the other button goes up", "clicked four times in two ticks", "clicked while it slows down", "clicked right after a very short press"}) {
+			inReach(n);
+			flown.clear();
+			fists.set(0);
+			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			pause(what.contains("short") ? 1 : 45);
+			if (what.contains("four")) {
+				for (int i = 0; i < 4; i++) {
+					click(InputConstants.MOUSE_BUTTON_LEFT);
+					if (i % 2 == 1) pause(1);
+				}
+			}
+			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			if (what.contains("slows")) pause(5);
+			if (!what.contains("four")) click(InputConstants.MOUSE_BUTTON_LEFT);
+			pause(20);
+			boolean back = until(160, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
+			pause(40);
+			check("late, " + what + ": " + flown.size() + " throw(s), " + fists.get() + " blow(s), one hammer", back && flown.size() == 1 && fists.get() == 0
+					&& ctx.computeOnClient(mc -> mc.player.getInventory().countItem(Phase1Items.MJOLNIR) == 1));
+			signal("steve_laggy_" + n++, "");
+		}
+		inReach(n);
+		click(InputConstants.MOUSE_BUTTON_LEFT);
+		pause(5);
+		check("and a click alone is a blow (" + fists.get() + ")", fists.get() == 1);
+		signal("steve_laggy_" + n, "");
+	}
+
+	private void inReach(int n) {
+		await("tony_laggy_" + n);
+		check("Steve has Tony within reach", until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == other(mc))));
+		pause(10);
+	}
+
+	private void click(int button) {
+		ctx.getInput().holdMouse(button);
+		ctx.getInput().releaseMouse(button);
 	}
 
 	/** Steve with health to spare: what takes it can be measured. */
