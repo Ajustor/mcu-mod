@@ -111,6 +111,10 @@ final class ShipScenes extends HeroScenes {
 		static void register() {
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 				ticks++;
+				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar own) {
+					var told = own.getInterpolation().target();
+					McuMod.LOGGER.info("[ship] game {} {} {} {} told {} {}{}", ticks, mc.level.dimension().identifier().getPath(), own.getY(), own.getZ(), told == null ? "-" : told.position().y, told == null ? "-" : told.position().z, own.isStandIn() ? " standing in" : "");
+				}
 				boolean carried = mc.player != null && mc.player.getVehicle() instanceof Benatar ship && ship.getControllingPassenger() != mc.player;
 				if (!carried || toldIn != mc.level) TOLD.clear();
 				toldIn = mc.level;
