@@ -10,6 +10,7 @@ import com.mcumod.core.phase.PhaseModule;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase2.synth.SynthMind;
 import com.mcumod.phases.phase2.synth.Synthezoid;
 import com.mcumod.phases.phase1.Phase1SuitRules;
@@ -70,6 +71,7 @@ public final class Phase2Module implements PhaseModule {
 		structures();
 		CradleBlock.register();
 		SynthMind.register();
+		Disguise.register();
 		com.mcumod.phases.phase2.stone.UniqueStones.register();
 		com.mcumod.phases.phase2.astral.Astral.register();
 		HoverFlight.addSource(HoverFlight.Source.free(SyntheticBody::is));

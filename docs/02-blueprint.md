@@ -346,8 +346,9 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 - `CradleBlock` : deux blocs, `CONTENT` de 0 à 3. La foudre à moins de 6 blocs éveille Vision.
 - `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
 - `SynthMind` : le corps laissé est un `Mannequin` du jeu, endormi, avec l'armure portée ; `OwnBody` garde le profil et le lieu, dont les chunks sont rechargés au retour. Restent avec le corps les voies qui sont dans le sang ; suivent celles qui s'apprennent (`SyntheticBody.LEARNT`). D'une machine à l'autre (`move`), `OwnBody` ne change pas : le vrai corps dort toujours, ou reste perdu.
-- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V, apparence J), Ultron (rayon R, magnétisme G, légion V), retour Z.
 - Ces corps ne mangent ni ne respirent (`SynthMind.update`) : `MachineHud` cache les deux barres. Ils volent sans rien dépenser (`HoverFlight.Source.free`). `MCU_PART=needs` ne joue que cela.
+- `Disguise` : l'apparence d'un joueur, prise à son pseudo. Le serveur cherche le profil hors de son fil (joueur connecté d'abord, sinon Mojang ; une demande toutes les 1,5 s) et le pose dans l'attachement synchronisé `DISGUISE`, perdu avec le corps. Côté client seulement, `getSkin` et `getDisplayName` le lisent : skin, bras, cape, nom au-dessus de la tête et viseur des casques. Chat, liste des joueurs, commandes et journaux gardent le vrai pseudo : personne ne parle au nom d'un autre. Joué par `MCU_PART=needs` et par la scène à deux `snap` ; les deux demandent Internet.
 - Textures et modèles : `tools/gen_synth.py`.
 
 **Portails.** Maintenir V trace le cercle, l'autre bout s'ouvre au point visé (96 blocs) ou, accroupi, à la destination choisie (toute dimension).

@@ -43,6 +43,7 @@ final class SynthScenes extends HeroScenes {
 		command("gamemode survival @a");
 		needs(SyntheticBody.VISION, "vision");
 		needs(SyntheticBody.ULTRON, "ultron");
+		disguise();
 		if (!"needs".equals(System.getenv("MCU_PART"))) {
 			birth();
 			ally();
@@ -262,6 +263,72 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(15);
 		check("with feet on the ground", test(p -> !p.getAbilities().mayfly));
 		shot("n2_bars_again_" + who);
+		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
+	}
+
+	private String worn() {
+		return ctx.computeOnClient(mc -> {
+			var name = com.mcumod.phases.phase2.synth.Disguise.name(mc.player);
+			return name == null ? "" : name.getString();
+		});
+	}
+
+	private void ask(String who) {
+		ctx.setScreen(() -> null);
+		tap(InputConstants.KEY_J, 6);
+		check("J: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
+		ctx.getInput().typeChars(who);
+		ctx.waitTicks(3);
+	}
+
+	/** Vision in the looks of a real player, asked of Mojang's servers: needs a connection. */
+	private void disguise() {
+		server(p -> {
+			reset(p);
+			SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, new net.minecraft.world.phys.Vec3(60.5, y, -1.5), 0, p));
+		});
+		ctx.waitTicks(15);
+		String real = test(p -> true) ? ctx.computeOnClient(mc -> mc.player.getDisplayName().getString()) : "";
+		ask("jeb_");
+		shot("d1_whose_looks");
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		check("the looks and the name of a player who is not there (" + worn() + ")", until(300, () -> worn().equals("jeb_")));
+		check("read above the head", ctx.computeOnClient(mc -> mc.player.getDisplayName().getString().equals("jeb_")));
+		check("the server still says who it is", test(p -> p.getDisplayName().getString().equals(real) && p.getGameProfile().name().equals(real)));
+		check("their skin arrives", until(300, () -> ctx.computeOnClient(mc -> mc.player.getSkin().body().texturePath().getPath().startsWith("skins/"))));
+		ctx.waitTicks(20);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("d2_as_somebody");
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		shot("d3_from_behind");
+		view(CameraType.FIRST_PERSON, 180, 0);
+		hand(null);
+		shot("d4_their_arm");
+		ask("no such one");
+		shot("d5_bad_name");
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		ctx.waitTicks(5);
+		check("a name nobody can have is not asked", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen) && worn().equals("jeb_"));
+		ctx.waitTicks(35);
+		ask("zz_no_one_9x7q_");
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		ctx.waitTicks(30);
+		shot("d6_unknown");
+		ctx.waitTicks(70);
+		check("nor does an unknown one change anything", worn().equals("jeb_"));
+		ask("");
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
+		check("Vision again", until(40, () -> worn().isEmpty()));
+		ctx.setScreen(() -> null);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("d7_vision_again");
+		ctx.waitTicks(35);
+		ask(real);
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		check("their own human looks", until(40, () -> worn().equals(real)));
+		server(SynthMind::recall);
+		check("back home, nothing worn", until(100, () -> test(p -> !SyntheticBody.is(p) && !p.hasAttached(McuAttachments.DISGUISE))));
+		ctx.waitTicks(15);
 		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
 	}
 
