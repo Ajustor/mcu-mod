@@ -244,20 +244,17 @@ final class InvasionScenes extends HeroScenes {
 		return false;
 	}
 
-	/** Until the ground is simulated all around, as far as one that nobody called may come down. Without it none can, and the check that follows says so. */
-	private void alive() {
-		for (int i = 0; i < 1200; i++) {
-			if (sp.getServer().computeOnServer(s -> {
-				Vec3 at = s.getPlayerList().getPlayers().getFirst().position();
-				for (int turn = 0; turn < 32; turn++) {
-					double angle = turn * Math.PI / 16;
-					if (!s.overworld().isPositionEntityTicking(BlockPos.containing(at.x + Math.cos(angle) * 130, at.y, at.z + Math.sin(angle) * 130))) return false;
-				}
-				return true;
-			})) return;
-			ctx.waitTick();
-		}
-		McuMod.LOGGER.info("[alive] the ground far away never was");
+	/** In how many directions out of 32 the ground is simulated that far from the player: one that nobody called can only come down there. */
+	private int alive(double far) {
+		return sp.getServer().computeOnServer(s -> {
+			Vec3 at = s.getPlayerList().getPlayers().getFirst().position();
+			int n = 0;
+			for (int turn = 0; turn < 32; turn++) {
+				double angle = turn * Math.PI / 16;
+				if (s.overworld().isPositionEntityTicking(BlockPos.containing(at.x + Math.cos(angle) * far, at.y, at.z + Math.sin(angle) * far))) n++;
+			}
+			return n;
+		});
 	}
 
 	private int invaders() {
@@ -587,7 +584,16 @@ final class InvasionScenes extends HeroScenes {
 		// Nobody asked for that one.
 		command("setworldspawn 3000 " + y + " 3000");
 		command("tp @a 20.5 " + y + " 70.5");
-		alive();
+		ctx.waitTicks(40);
+		McuMod.LOGGER.info("[alive] {} directions of 32 at 104 blocks, {} at 128", alive(104), alive(128));
+		// It comes down further than what these scenes load around the player.
+		int[] kept = ctx.computeOnClient(mc -> new int[]{mc.options.renderDistance().get(), mc.options.simulationDistance().get()});
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(10);
+			mc.options.simulationDistance().set(10);
+		});
+		for (int i = 0; i < 1200 && alive(130) < 32; i++) ctx.waitTick();
+		check("the ground is alive that far (" + alive(130) + " of 32)", alive(130) == 32);
 		check("one comes by itself", sp.getServer().computeOnServer(s -> Invasions.unbidden(s.overworld(), s.getPlayerList().getPlayers().getFirst())));
 		InvasionState far = state();
 		check("a hundred blocks away at least", far != null && sp.getServer().computeOnServer(s -> Math.sqrt(s.getPlayerList().getPlayers().getFirst().distanceToSqr(Vec3.atCenterOf(far.device())))) >= 99);
@@ -595,5 +601,9 @@ final class InvasionScenes extends HeroScenes {
 		shot("r2_far_away");
 		sp.getServer().runOnServer(s -> Invasions.stop(s.overworld()));
 		check("its machine goes with it", until(200, s -> s == null) && level(l -> l.getBlockState(far.device()).isAir()));
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(kept[0]);
+			mc.options.simulationDistance().set(kept[1]);
+		});
 	}
 }
