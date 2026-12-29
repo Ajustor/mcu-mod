@@ -186,7 +186,8 @@ public class SuitStationBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level instanceof ServerLevel server ? createTickerHelper(type, StarkBlocks.STATION_ENTITY, (l, pos, s, station) -> station.tick(server)) : null;
+		return level instanceof ServerLevel server ? createTickerHelper(type, StarkBlocks.STATION_ENTITY, (l, pos, s, station) -> station.tick(server))
+				: createTickerHelper(type, StarkBlocks.STATION_ENTITY, (l, pos, s, station) -> station.glint(l));
 	}
 
 	@Override

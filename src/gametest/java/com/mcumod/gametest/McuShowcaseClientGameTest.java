@@ -103,6 +103,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			CircuitScenes.play(ctx);
 			return;
 		}
+		if ("repair".equals(System.getenv("MCU_SHOWCASE"))) {
+			RepairScenes.play(ctx);
+			return;
+		}
 		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
 			ControlScenes.play(ctx);
 			return;

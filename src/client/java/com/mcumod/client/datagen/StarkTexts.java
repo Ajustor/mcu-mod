@@ -34,8 +34,8 @@ final class StarkTexts {
 		add("message.mcu.accelerator.held", "Held by a redstone signal", "Arrêté par un signal de redstone");
 		add("message.mcu.accelerator.ready", "The new element is ready: take it with an empty hand", "Le nouvel élément est prêt : prenez-le à main vide");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
-		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit",
-				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure");
+		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
+				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
 		add("tooltip.mcu.suit_charge", "Charge: %s %%", "Charge : %s %%");
 		add("tooltip.mcu.suit_reactor", "Reactor: %s", "Réacteur : %s");
 		add("tooltip.mcu.suit_reactor_regain", "Reactor: %s, +%s FE/t for its battery", "Réacteur : %s, +%s FE/tic pour sa batterie");
@@ -60,6 +60,8 @@ final class StarkTexts {
 		station("no_torso", "The parts of the %s do not answer: they need the charge of its torso, and it cannot be found", "Les morceaux de l'armure %s ne répondent pas : il leur faut la charge de son torse, qui est introuvable");
 		station("goes_back", "%s found no room to land and goes back to its station", "%s n'a pas trouvé où se poser et rentre à sa station");
 		station("waits", "%s has no free station to go to: it waits for one, or for your call", "%s n'a aucune station libre où aller : elle en attend une, ou votre appel");
+		station("repair_metal", "%s waits to be repaired: its station needs this in a chest next to it, %s", "%s attend d'être réparée : il faut ceci dans un coffre contre sa station, %s");
+		station("repair_current", "%s waits to be repaired: its station has no current", "%s attend d'être réparée : sa station n'a pas de courant");
 		alone("low", "%s has only %s %% of its charge left", "%s n'a plus que %s %% de sa charge");
 		alone("empty", "%s is out of power and waits for you at %s %s %s", "%s n'a plus de courant et vous attend en %s %s %s");
 		alone("dark", "%s is out of power: step into it, or crouch with an empty hand to take it along", "%s n'a plus de courant : entrez dedans, ou accroupissez-vous main vide pour la ramasser");

@@ -9,6 +9,7 @@ import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.entity.SuitAloft;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
@@ -29,6 +30,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -45,6 +47,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,8 +60,8 @@ import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleSidedEnergyContainer;
 
 /**
- * The four pieces of one suit, standing there, and the current that goes into it. They are moved, never copied, and whatever changes is told
- * to {@link Stations}, which knows about it while this place is not loaded.
+ * The four pieces of one suit, standing there, and the current that goes into it, or into its repair ({@link StationRepair}). They are moved,
+ * never copied, and whatever changes is told to {@link Stations}, which knows about it while this place is not loaded.
  */
 public class SuitStationBlockEntity extends BlockEntity {
 
@@ -80,8 +83,11 @@ public class SuitStationBlockEntity extends BlockEntity {
 	private boolean live, charging;
 	/** When there last was some, and when some last went in. */
 	private long fed = Long.MIN_VALUE / 2, filled = Long.MIN_VALUE / 2;
+	private final StationRepair repair = new StationRepair(this);
+	/** Known on both sides: the piece that is being repaired, by number, or -1. */
+	private int repairing = -1;
 	/** Told last: to the clients, to comparators. */
-	private int shown = -1, signal;
+	private int shown = -1, shownState, signal;
 	/** Ticks each player has been standing in the middle, or {@link #STAYS}. */
 	private final Map<UUID, Integer> guests = new HashMap<>();
 	private final List<SuitAloft> visitors = new ArrayList<>();
@@ -171,6 +177,36 @@ public class SuitStationBlockEntity extends BlockEntity {
 
 	public boolean isCharging() {
 		return charging;
+	}
+
+	/** The piece that is being repaired at this moment, or null. */
+	public SuitPiece repairing() {
+		return repairing < 0 || repairing >= SuitPiece.values().length || piece(SuitPiece.values()[repairing]).isEmpty() ? null : SuitPiece.values()[repairing];
+	}
+
+	/** Why it is repaired or not, looked at now. */
+	public RepairRules.State repairs(ServerLevel server) {
+		return repair.look(server, hasCurrent(server), isLow());
+	}
+
+	/** What the suit in there is repaired with, right after {@link #repairs}. */
+	public Component repairMetal(ServerLevel server) {
+		return repair.metal(server);
+	}
+
+	/** There is some, or was a moment ago. */
+	public boolean hasCurrent(ServerLevel server) {
+		return server.getGameTime() - fed < LINGER;
+	}
+
+	/** Its battery comes before anything else. */
+	private boolean isLow() {
+		return SuitCharge.isIn(chest()) && SuitCharge.ratio(chest()) < RepairRules.CHARGE_FIRST;
+	}
+
+	/** What is left of its most worn piece, out of a hundred. */
+	public int state() {
+		return rack.stream().filter(piece -> !piece.isEmpty()).mapToInt(SuitReport::state).min().orElse(100);
 	}
 
 	/** Those of a player around them whose land is loaded, the nearest first. */
@@ -422,24 +458,35 @@ public class SuitStationBlockEntity extends BlockEntity {
 
 	void tick(ServerLevel server) {
 		long now = server.getGameTime();
-		if (stored.amount > 0) {
-			fed = now;
-			long given = SuitCharge.add(chest(), Math.min(StarkPower.STATION_RATE, stored.amount));
-			if (given > 0) {
-				stored.amount -= given;
-				filled = now;
-				silently();
-			}
-		}
+		if (stored.amount > 0) fed = now;
+		long wanted = repair.wants(server, hasCurrent(server), isLow());
+		RepairRules.Share share = RepairRules.share(stored.amount, SuitCharge.isIn(chest()) ? StarkPower.SUIT_CAPACITY - SuitCharge.get(chest()) : 0, isLow(), wanted);
+		long given = SuitCharge.add(chest(), share.battery());
+		if (given > 0) filled = now;
+		stored.amount -= given + share.repair();
+		repair.work(server, share.repair());
+		if (given > 0 || repair.working() >= 0) silently();
 		if (now % SuitCharge.PERIOD == 0 && SuitCharge.regain(chest())) silently(); // its own reactor, whatever comes through the cables
 		welcome(server);
 		if (shown >= 0 && now % SYNC != 0) return;
+		if (now % RepairRules.LOOK == 0) repair.tell(server);
 		int percent = SuitCharge.percent(chest());
-		boolean lit = now - fed < LINGER, filling = now - filled < LINGER;
-		if (lit == live && filling == charging && percent == shown) return;
+		boolean lit = hasCurrent(server), filling = now - filled < LINGER;
+		if (lit == live && filling == charging && percent == shown && repair.working() == repairing && state() == shownState) return;
 		live = lit;
 		charging = filling;
+		repairing = repair.working();
 		changed();
+	}
+
+	/** On the side of whoever looks: a few small sparks where the piece is being repaired. */
+	void glint(Level seen) {
+		SuitPiece piece = repairing();
+		if (piece == null || seen.getRandom().nextInt(RepairLight.SPARK) != 0) return;
+		RepairLight light = RepairLight.of(piece);
+		double angle = (seen.getRandom().nextDouble() - 0.5) * Math.PI; // not in the back, where the column is
+		Vec3 ahead = front().getUnitVec3(), at = stand().add(ahead.scale(light.front(angle))).add(new Vec3(-ahead.z, 0, ahead.x).scale(light.side(angle)));
+		seen.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + light.height(seen.getGameTime()), at.z, ahead.x * 0.04, 0.03, ahead.z * 0.04);
 	}
 
 	/** To be saved, with nobody to tell. */
@@ -452,6 +499,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		if (!(level instanceof ServerLevel server)) return;
 		silently();
 		shown = SuitCharge.percent(chest());
+		shownState = state();
 		if (SuitCharge.isIn(chest())) SuitCharge.setHome(chest(), GlobalPos.of(server.dimension(), worldPosition));
 		if (!owner.equals(NOBODY)) Stations.of(server).remember(this);
 		server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -467,6 +515,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		if (level instanceof ServerLevel server) {
+			repair.finish(server);
 			Containers.dropContents(level, pos, rack);
 			clear();
 			Stations.of(server).forget(pos);
@@ -483,6 +532,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		out.putLong("Energy", stored.amount);
 		out.store("owner", UUIDUtil.CODEC, owner);
 		out.putString("owner_name", ownerName);
+		repair.save(out);
 	}
 
 	@Override
@@ -495,6 +545,8 @@ public class SuitStationBlockEntity extends BlockEntity {
 		ownerName = in.getStringOr("owner_name", "");
 		live = in.getBooleanOr("live", false);
 		charging = in.getBooleanOr("charging", false);
+		repairing = in.getIntOr("repairing", -1);
+		repair.load(in);
 		signal = signal();
 	}
 
@@ -508,6 +560,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		CompoundTag tag = saveWithoutMetadata(registries);
 		tag.putBoolean("live", live);
 		tag.putBoolean("charging", charging);
+		tag.putInt("repairing", repairing);
 		return tag;
 	}
 }
