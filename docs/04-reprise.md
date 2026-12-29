@@ -136,8 +136,18 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 
+### Tests en jeu sur GitHub
+Les scènes qui vérifient des règles se jouent sur les machines de GitHub, jusqu'à vingt à la fois, sans rien ouvrir ici ; cet ordinateur ne garde que les films et les images à regarder. La branche doit être enregistrée et poussée.
+
+```bash
+bash tools/work/remote.sh suitreactor:best conflicts    # des scènes, « scène:partie »
+bash tools/work/remote.sh iron                          # un groupe ; « all » : tout
+gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et les images si elle a échoué (gardés 3 jours)
+```
+`tools/scenes/list.txt` donne les groupes, le temps accordé à chaque scène, le nombre de vérifications attendu et, sous `local`, ce qui reste ici et pourquoi. **Une nouvelle scène s'y inscrit**, sinon elle est refusée. Le jeu y est dessiné par le processeur, avec Vulkan : une image fausse seulement avec OpenGL ou une vraie carte graphique ne s'y verra pas.
+
 ### Avant une version
-1. Les scènes touchées, en solo et à deux joueurs.
+1. Les scènes touchées, en solo et à deux joueurs (`tools/work/remote.sh`).
 2. `pack` avec le modpack utilisé en jeu (environ 150 mods, dont Sodium, Voxy et Lithium).
 3. `./gradlew test build`, README, blueprint et ce fichier à jour.
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.

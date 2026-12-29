@@ -70,9 +70,10 @@ def judge(scene, log, code, seconds):
         wrong.append('not a single check')
     elif len(good) + len(bad) < scene['checks']:
         wrong.append(f'only {len(good) + len(bad)} checks, there are {scene["checks"]}')
-    if scene['finished'] and not re.search(r'\[check\] finished, \d+ failure', log):
+    finished = bool(re.search(r'\[check\] finished, \d+ failure', log))
+    if scene['finished'] and not finished:
         wrong.append('ended early: it never said that it was finished')
-    return {'name': scene['name'], 'ok': len(good), 'failures': len(bad), 'seconds': seconds, 'wrong': [w[:300] for w in wrong]}
+    return {'name': scene['name'], 'ok': len(good), 'failures': len(bad), 'seconds': seconds, 'finished': finished, 'wrong': [w[:300] for w in wrong]}
 
 
 def run(command, limit, env, log):
