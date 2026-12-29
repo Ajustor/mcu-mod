@@ -58,7 +58,10 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 - Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Les costumes des autres héros aussi (1.2.0). Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
 - Hulkbuster qui s'ouvre : faite. B l'ouvre et on en descend en Mark 43 ; elle reste debout, ouverte. Clic droit pour remonter ; accroupi + B, ou la balise, la renvoie à Veronica.
 - Disque de Pym : environ 2 lancers sur 100 traversent la cible sans la toucher, à presque toute distance. C'est la règle du jeu pour tout projectile (sa marge grandit pendant les premiers ticks, et un tick qui commence dans la cible ne compte pas). Le mod pourrait vérifier lui-même la trajectoire. La scène duo `phase3` lance d'assez près pour ne pas en dépendre.
-- Benatar vu par un passager : en montant vers l'espace, une fois sur trente, le vaisseau va jusqu'à 5 blocs par tick au lieu de 3 pendant quelques ticks, le temps de rattraper les positions du serveur. Ce n'est pas un saut ; la cause n'a pas été cherchée.
+- Benatar vu par un passager : en montant vers l'espace, une fois sur trente, le vaisseau va jusqu'à 5 blocs par tick au lieu de 3 pendant quelques ticks, le temps de rattraper les positions du serveur. Ce n'est pas un saut ; la cause n'a pas été cherchée. De même à l'arrivée dans l'autre monde : 3 passages sur 60 rattrapent à plus de 4 blocs par tick pendant un à trois ticks (blocs par tick, avant | après l'arrivée). Connu et accepté, le pilote n'est pas concerné :
+  - en descente : `2.4 2.5 3.5 3.5 | 1.8 1.8 4.7 4.7 4.7 1.6 1.9`
+  - en descente : `1.7 2.0 2.3 2.4 | 1.3 1.3 4.2 3.6 3.3 3.3 1.9`
+  - en montée : `2.3 1.5 1.8 1.9 | 1.1 2.7 2.7 2.7 4.6 4.1 4.1 2.4`
 
 ### Voyage spatial, Titan, Thanos
 Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
