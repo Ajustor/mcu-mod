@@ -1396,7 +1396,7 @@ final class DuoScenes {
 		check(way + ": " + ShipScenes.Watch.crossings + " world change, " + ShipScenes.Watch.screens + " frames with a screen", ShipScenes.Watch.crossings == 1 && ShipScenes.Watch.screens == 0);
 		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
 		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
-		check(way + ": the ship never stands still (" + ShipScenes.Watch.still + " ticks;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
+		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
 		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
 	}

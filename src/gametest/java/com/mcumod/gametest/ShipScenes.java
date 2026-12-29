@@ -74,13 +74,21 @@ final class ShipScenes extends HeroScenes {
 		/** Ticks in which the ship is followed after it has changed worlds: whoever flies it does not slow down before that. */
 		private static final int FOLLOWED = 10;
 		/** What the ship covered in each tick: the last ones before it changes worlds, then the first ones after. */
-		private static final java.util.ArrayDeque<Double> MOVES = new java.util.ArrayDeque<>();
+		private static final java.util.ArrayDeque<Vec3> MOVES = new java.util.ArrayDeque<>();
+		/** Where it was at the end of the last tick; nothing as long as no image has shown it in the new world: it is put in its place just before the first one. */
 		private static Vec3 shipAt;
 		private static net.minecraft.world.level.Level shipIn;
 		private static int followed;
-		/** How fast it went just before, in how many ticks around the change it all but stood still, and what it covered in each. */
+		/** The way it went just before. */
+		private static Vec3 way;
+		private static int slow;
+		/**
+		 * How fast it went just before, the most ticks in a row around the change in which it all but stood still, how many went backwards, and what
+		 * it covered in each. One slow tick is allowed: a passenger's ship goes on by itself until the server says where it is, and when it went a little further
+		 * than that, it waits for the server to catch up. Two in a row are a ship that stops, and leaps afterwards.
+		 */
 		static double fast;
-		static int still;
+		static int still, back;
 		static String moves = "";
 		/** The last frames, written down when the worst step is found, and a few after it. */
 		private static final java.util.ArrayDeque<String> FRAMES = new java.util.ArrayDeque<>();
@@ -197,12 +205,15 @@ final class ShipScenes extends HeroScenes {
 			boolean changed = shipIn != null && shipIn != ship.level();
 			if (changed) {
 				// What it did just before counts too: it may have stopped before it left.
-				for (double one : MOVES) fast = Math.max(fast, one);
-				for (double one : MOVES) stood(one);
+				for (Vec3 one : MOVES) if (one.length() > fast) {
+					fast = one.length();
+					way = one;
+				}
+				for (Vec3 one : MOVES) stood(one);
 				moves += " |";
 				followed = FOLLOWED;
 			} else if (shipAt != null) {
-				double moved = ship.position().distanceTo(shipAt);
+				Vec3 moved = ship.position().subtract(shipAt);
 				if (followed > 0) {
 					followed--;
 					stood(moved);
@@ -210,25 +221,29 @@ final class ShipScenes extends HeroScenes {
 				MOVES.addLast(moved);
 				if (MOVES.size() > 4) MOVES.removeFirst();
 			}
-			shipAt = ship.position();
 			shipIn = ship.level();
+			shipAt = level == null || level == shipIn ? ship.position() : null;
 		}
 
-		private static void stood(double moved) {
-			if (moved < fast * 0.1) still++;
-			moves += String.format(java.util.Locale.ROOT, " %.1f", moved);
+		private static void stood(Vec3 moved) {
+			boolean backwards = way != null && moved.dot(way) < 0;
+			slow = moved.length() < fast * 0.1 ? slow + 1 : 0;
+			still = Math.max(still, slow);
+			if (backwards) back++;
+			moves += String.format(java.util.Locale.ROOT, " %.1f", backwards ? -moved.length() : moved.length());
 		}
 
 		/** Whether it went on through the change of world, and was going fast enough for that to mean something. */
 		static boolean wentOn() {
-			return fast > 1 && still == 0;
+			return fast > 1 && still < 2 && back == 0;
 		}
 
 		static void start() {
 			MOVES.clear();
 			shipAt = null;
 			shipIn = null;
-			followed = still = 0;
+			way = null;
+			followed = still = slow = back = 0;
 			fast = 0;
 			moves = "";
 			last = lastStep = null;
@@ -257,7 +272,7 @@ final class ShipScenes extends HeroScenes {
 		check(which + ": one world change, no screen (" + Watch.crossings + ", " + Watch.screens + " frames with one)", Watch.crossings == 1 && Watch.screens == 0);
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
-		check(which + ": the ship never stands still (" + Watch.still + " ticks;" + Watch.moves + ")", Watch.wentOn());
+		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
 		Watch.on = false;
