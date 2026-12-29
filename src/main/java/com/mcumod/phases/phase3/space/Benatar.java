@@ -5,6 +5,8 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -92,8 +94,11 @@ public class Benatar extends Entity {
 	private int coasts;
 	/** More than the server ever takes: it does not fly away if nothing comes. */
 	private static final int COASTS = 10;
-	/** A little slower than it was seen to go: that may have been a tick of catching up, and going too far it would be pulled back. */
-	private static final double COASTING = 0.75;
+	/** Client: its last moves for whoever does not fly it. One alone says little: it may be a tick of catching up on several words at once. */
+	private final Deque<Vec3> moves = new ArrayDeque<>();
+	private static final int MOVES = 4;
+	/** Slower than it was seen to go: too far, it would be pulled back. */
+	private static final double COASTING = 0.6;
 	/** Ticks: when a jump comes out, and when the next one can start. */
 	private static final int JUMP_OUT = 45, JUMP_AGAIN = 100;
 	/** How far it may go between two ticks of a server that is late: a second of flight in space. */
@@ -168,6 +173,8 @@ public class Benatar extends Entity {
 
 	@Override
 	public void tick() {
+		// Held by the server, it is still told to turn, which aims it at where it already is: that is no word on where to go.
+		if (coasts > 0 && isInterpolating() && getInterpolation().target().position().equals(position())) getInterpolation().cancel();
 		super.tick();
 		resetFallDistance();
 		if (standIn > 0) {
@@ -196,6 +203,10 @@ public class Benatar extends Entity {
 		} else {
 			coasts = 0;
 			setDeltaMovement(Vec3.ZERO);
+		}
+		if (level().isClientSide()) {
+			moves.addLast(new Vec3(getX() - xo, getY() - yo, getZ() - zo));
+			if (moves.size() > MOVES) moves.removeFirst();
 		}
 		// On clients the ship may be there a few ticks before those in it.
 		if (!level().isClientSide() || tickCount % 20 == 0) seated.clear();
@@ -272,9 +283,13 @@ public class Benatar extends Entity {
 		goOnFrom(ship, shift, ship.speed());
 	}
 
-	/** Client: how fast it goes. Whoever does not fly it only sees it move. */
+	/** Client: how fast it can go on by itself. Whoever does not fly it only sees it move, and stays a little behind. */
 	public Vec3 speed() {
-		return isLocalInstanceAuthoritative() || standIn >= 0 ? getDeltaMovement() : new Vec3(getX() - xo, getY() - yo, getZ() - zo);
+		if (isLocalInstanceAuthoritative() || standIn >= 0) return getDeltaMovement();
+		if (coasts > 0) return coast;
+		Vec3 sum = Vec3.ZERO;
+		for (Vec3 move : moves) sum = sum.add(move);
+		return moves.isEmpty() ? sum : sum.scale(COASTING / moves.size());
 	}
 
 	/** @param speed the one it goes on with */
@@ -292,7 +307,7 @@ public class Benatar extends Entity {
 		yRotO = ship.yRotO;
 		xRotO = ship.xRotO;
 		setDeltaMovement(speed);
-		coast = speed.scale(COASTING);
+		coast = speed;
 		coasts = COASTS;
 		thrust = ship.thrust;
 		thrustO = ship.thrustO;
