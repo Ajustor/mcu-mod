@@ -10,6 +10,10 @@ on:
         description: "Scenes (scene or scene:part) and groups of tools/scenes/list.txt, separated by spaces"
         required: true
         default: all
+      repeat:
+        description: "How many times each, on as many machines: a scene that passes now and then is not a good one"
+        required: false
+        default: "1"
       mark:
         description: "Only for tools/work/remote.sh, to find this run again"
         required: false
@@ -35,8 +39,9 @@ jobs:
         id: plan
         env:
           SCENES: ${{ inputs.scenes }}
+          TIMES: ${{ inputs.repeat }}
         run: |
-          python3 tools/scenes/scenes.py plan "$SCENES" > plan.json
+          python3 tools/scenes/scenes.py plan "$TIMES" "$SCENES" > plan.json
           echo "plan=$(cat plan.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
@@ -72,7 +77,7 @@ jobs:
 
   scene:
     needs: build
-    name: ${{ matrix.scene.name }}
+    name: ${{ matrix.scene.title }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.scene.minutes }}
     strategy:

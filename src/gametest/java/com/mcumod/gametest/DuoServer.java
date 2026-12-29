@@ -48,6 +48,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
 		com.mcumod.core.McuConfig.setStartingPower("asgard".equals(System.getenv("MCU_DUO_STORY"))
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
+		DuoPace.server();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
@@ -525,7 +526,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "sentries" -> {
 				for (var suit : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, e -> true)) {
-					com.mcumod.McuMod.LOGGER.info("[sentries] at {}, {} {}, target {}, {} shots at players, dark {}", suit.position(), suit.phase(), suit.mode(), suit.getTarget(), suit.shotsAtPlayers(), suit.isDark());
+					com.mcumod.McuMod.LOGGER.info("[sentries] at {}, {} {}, told {}, target {}, {} shots at players, dark {}", suit.position(), suit.phase(), suit.mode(), suit.task(), suit.getTarget(), suit.shotsAtPlayers(), suit.isDark());
 				}
 			}
 			case "where" -> {

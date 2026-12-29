@@ -68,6 +68,7 @@ final class DuoScenes {
 	// ------------------------------------------------------------------ the two stories
 
 	void run() {
+		DuoPace.client(host);
 		connect();
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
 		else if ("motion".equals(System.getenv("MCU_DUO_STORY"))) motion();
@@ -2873,7 +2874,11 @@ final class DuoScenes {
 		meet("third");
 		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
 		if (host) shot("c_fingers");
-		else for (int i = 0; i < 3; i++) square("blow Steve 1"); // before anything else: he snaps them after six seconds
+		else {
+			// Wherever the fight threw him, back in the arena: a blow from further away is worth nothing.
+			place(STEVE, "mcu:titan", "3.5 64 8.5 180 0");
+			for (int i = 0; i < 3; i++) square("blow Steve 1");
+		}
 		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
 		meet("stopped");
 		if (host) {
