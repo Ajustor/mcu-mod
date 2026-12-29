@@ -5,6 +5,7 @@
 	"client": [
 		"AvatarRendererMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
+		"ReactorTapHandMixin",
 		"LivingEntityRendererMixin",
 		"EquipmentLayerRendererMixin",
 		"LightCoordsUtilMixin",

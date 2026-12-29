@@ -6,6 +6,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.CastEventPayload;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase3.ability.NanoMatter;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +38,7 @@ public final class ServerPlayerCaster extends PlayerCaster {
 
 	@Override
 	public void emitCastEvent(AbilityId ability, ActionSlot slot) {
+		NanoMatter.used(player, ability);
 		CastEventPayload payload = new CastEventPayload(player.getId(), ability.toString(), slot.ordinal());
 		ServerPlayNetworking.send(player, payload);
 		for (ServerPlayer other : PlayerLookup.tracking(player)) {

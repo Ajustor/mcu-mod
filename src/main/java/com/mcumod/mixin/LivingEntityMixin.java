@@ -3,6 +3,7 @@ package com.mcumod.mixin;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase1.ability.ThorTactics;
+import com.mcumod.phases.phase3.ability.NanoMatter;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -80,6 +81,7 @@ public abstract class LivingEntityMixin {
 		damage = ThorTactics.blow(source, damage);
 		damage = AgentTactics.marked((LivingEntity) (Object) this, source, damage);
 		damage = SoldierTactics.shared((LivingEntity) (Object) this, level, source, damage);
+		damage = NanoMatter.landing((LivingEntity) (Object) this, source, damage);
 		return (Object) this instanceof Player player ? SuitTraits.exposed(player, source, damage) : damage;
 	}
 }

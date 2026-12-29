@@ -92,6 +92,8 @@ public abstract class AvatarRendererMixin {
 		float pulled = BodyAnim.pullOf(state, HumanoidArm.RIGHT) + BodyAnim.pullOf(state, HumanoidArm.LEFT);
 		if (pulled > 0f) state.capeLean = Math.max(0f, state.capeLean - 2f * Math.max(0f, BodyAnim.leanOf(state)) * pulled); // half of it, and the body lies already
 		state.setData(McuRenderData.NANO, entity instanceof Player player ? BodyAnim.nano(player, partialTick) : null);
+		state.setData(McuRenderData.NANO_COVER, entity instanceof Player player ? com.mcumod.client.anim.MatterView.covers(player, partialTick) : null);
+		state.setData(McuRenderData.REACTOR_TAPS, entity instanceof Player player ? BodyAnim.taps(player, partialTick) : -1f);
 		state.setData(McuRenderData.NANO_TOOL, entity instanceof Player player ? BodyAnim.tool(player, partialTick) : null);
 		state.setData(McuRenderData.LIMBS, entity instanceof Player player && !astral && !player.isSpectator() ? com.mcumod.client.anim.SuitLimbs.extract(player, partialTick) : null);
 		state.setData(McuRenderData.NANO_BOOST, entity instanceof Player player ? BodyAnim.thrusters(player, partialTick) : 0f);

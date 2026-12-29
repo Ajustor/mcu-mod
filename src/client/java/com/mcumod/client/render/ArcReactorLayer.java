@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.CasePose;
+import com.mcumod.client.anim.ReactorTapView;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.SuitDefinition;
@@ -12,6 +13,8 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.ReactorTaps;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -91,7 +94,12 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		if (!own && suits == null) return;
 
 		int argb = colour(state);
-		ItemStack chest = SuitParts.overTorso(state.chestEquipment);
+		float taps = state.getDataOrDefault(McuRenderData.REACTOR_TAPS, -1f), tapped = taps < 0f ? 0f : ReactorTaps.light(taps);
+		// Tapped before anything has come out of it: the suit is worn already, and there is none of it to see on the chest.
+		float[] covered = state.getData(McuRenderData.NANO);
+		boolean waits = taps >= 0f && covered != null && covered[SuitPart.TORSO.ordinal()] <= 0f;
+		ItemStack chest = SuitParts.overTorso(waits ? NanoSuit.below(state.chestEquipment) : state.chestEquipment);
+		if (tapped > 0f) argb = ReactorTapView.brighten(argb, tapped);
 		// Pressed on the chest, the suitcase is the breastplate already.
 		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
 		boolean folded = suitcase != null && suitcase.t >= CaseSequence.CLAMP && suitcase.pieces.contains(SuitPiece.CHEST);
@@ -132,6 +140,12 @@ public class ArcReactorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 			ArcReactor reactor = suit == Phase3Suits.MARK_50 ? ArcReactor.NANOTECH
 					: ArcReactor.at(state.getDataOrDefault(McuRenderData.REACTOR, 0));
 			plugged(poseStack, collector, packedLight, state.outlineColor, reactor, z, light);
+		}
+		if (tapped > 0f) {
+			int glow = Math.round(255 * tapped) << 24 | ReactorTapView.LIGHT;
+			float wide = HALF * (2f + 3f * tapped);
+			collector.order(1).submitCustomGeometry(poseStack, ReactorTapView.HALO, (pose, vc) ->
+					GeometryUtil.quadXY(pose, vc, -wide, CENTER_Y - wide, wide, CENTER_Y + wide, z - 0.1f, glow, LightCoordsUtil.FULL_BRIGHT));
 		}
 		poseStack.popPose();
 	}

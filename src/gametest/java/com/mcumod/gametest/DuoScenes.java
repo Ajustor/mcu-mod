@@ -2,7 +2,11 @@ package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.HammerSpinView;
+import com.mcumod.client.anim.MatterView;
+import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -22,6 +26,8 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.ability.NanoMatter;
+import com.mcumod.phases.phase3.ability.NanoSharing;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -86,6 +92,7 @@ final class DuoScenes {
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
+		else if ("nanites".equals(System.getenv("MCU_DUO_STORY"))) nanites();
 		else if ("suits".equals(System.getenv("MCU_DUO_STORY"))) newSuits();
 		else if ("mark85".equals(System.getenv("MCU_DUO_STORY"))) {
 			if (host) prepare();
@@ -806,6 +813,89 @@ final class DuoScenes {
 			pause(70);
 			check(name + ": still standing (" + health() + ")", health() > 6);
 		}
+	}
+
+	/** Where the nanites of the one are, both games work it out on their own: the same, part by part, whatever he does. */
+	private void nanites() {
+		if (host) prepare();
+		round("taps", "mark50", "none");
+		meet("ready"); // they last less than half a second: the other one is looking already
+		if (host) act(ActionSlot.SLOT_5, 2);
+		check("two taps on the reactor first, for both", until(60, () -> tapping() >= 1f && covered() == 0f));
+		if (!host) shot("m_taps");
+		check("then all of it on, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_50) == SuitPiece.values().length && covered() >= 1f && tapping() < 0f));
+		meet("on");
+		check("as good as new: not a hole, for both", covers() == null);
+		meet("whole");
+		if (host) server("wear Tony 0.65 60");
+		check("worn: holes, for both", until(60, () -> covers() != null));
+		alike("rest", null);
+		if (host) act(ActionSlot.SECONDARY, 2);
+		alike("armed", NanoSharing.Need.RIGHT_ARM);
+		check("the weapon is put away, for both", until(200, () -> ctx.computeOnClient(mc -> NanoMatter.of(wearer(mc)).needs() == 0)));
+		meet("put_away");
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyJump);
+			pause(1);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+			pause(2);
+			ctx.getInput().holdKey(options -> options.keyJump);
+			pause(10);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+		}
+		alike("flight", NanoSharing.Need.FLIGHT);
+		if (host) server("wear Tony 0 60");
+		check("mended: not a hole, for both", until(60, () -> covers() == null));
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Once nothing flows any more. @param need what the server must have told, null for nothing at all */
+	private void alike(String what, NanoSharing.Need need) {
+		check(what + ": told and settled", until(200, () -> ctx.computeOnClient(mc -> {
+			Player wearer = wearer(mc);
+			int needs = NanoMatter.of(wearer).needs();
+			return (need == null ? needs == 0 : (needs & need.bit()) != 0) && java.util.Arrays.equals(MatterView.covers(wearer, 0f), MatterView.covers(wearer, 1f));
+		})));
+		pause(12);
+		String mine = ctx.computeOnClient(mc -> {
+			StringBuilder all = new StringBuilder().append(NanoMatter.of(wearer(mc)).needs());
+			float[] covers = MatterView.covers(wearer(mc), 1f);
+			if (covers != null) for (float cover : covers) all.append(' ').append(Math.round(cover * 100));
+			return all.toString();
+		});
+		if (!host) shot("m_" + what);
+		signal((host ? "tony_" : "steve_") + what + "_covers", mine);
+		await((host ? "steve_" : "tony_") + what + "_covers");
+		String theirs = read((host ? "steve_" : "tony_") + what + "_covers");
+		check(what + ": the same on both screens (" + mine + " and " + theirs + ")", same(mine.split(" "), theirs.split(" ")));
+		meet(what + "_compared");
+	}
+
+	/** The first number is what he does. The others are hundredths: the suit mends itself a little between the two looks. */
+	private static boolean same(String[] a, String[] b) {
+		if (a.length < 2 || a.length != b.length || !a[0].equals(b[0])) return false;
+		for (int i = 1; i < a.length; i++) if (Math.abs(Integer.parseInt(a[i]) - Integer.parseInt(b[i])) > 3) return false;
+		return true;
+	}
+
+	private Player wearer(Minecraft mc) {
+		return host ? mc.player : other(mc);
+	}
+
+	private float[] covers() {
+		return ctx.computeOnClient(mc -> MatterView.covers(wearer(mc), 1f));
+	}
+
+	private float tapping() {
+		return ctx.computeOnClient(mc -> wearer(mc) == null ? -1f : BodyAnim.taps(wearer(mc), 0f));
+	}
+
+	/** By the key of that action, whichever it is. */
+	private void act(ActionSlot slot, int ticks) {
+		ctx.getInput().holdKey(McuKeyMappings.key(slot));
+		pause(ticks);
+		ctx.getInput().releaseKey(McuKeyMappings.key(slot));
 	}
 
 	/** The Mark 50 as the other player sees it and feels it. */

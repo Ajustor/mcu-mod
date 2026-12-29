@@ -111,6 +111,13 @@ public final class NanoFx {
 		}
 	}
 
+	/** A few of them are seen on their way to a part that is wanted more than the others. */
+	public static void gather(ClientLevel level, Player player, SuitPart part) {
+		RandomSource random = level.getRandom();
+		Vec3 from = SuitPart.TORSO.place(player), at = from.lerp(part.place(player), random.nextDouble());
+		level.addParticle(random.nextInt(3) == 0 ? LIT : RED, at.x + random.nextGaussian() * 0.12, at.y + random.nextGaussian() * 0.08, at.z + random.nextGaussian() * 0.12, 0, 0, 0);
+	}
+
 	private static void grain(ClientLevel level, Player player, double covered) {
 		RandomSource random = level.getRandom();
 		double chest = player.getBbHeight() * 0.7;

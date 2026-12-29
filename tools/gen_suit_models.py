@@ -5,6 +5,7 @@ Outputs, per suit:
     assets/mcu/suit_models/<suit>.json                 boxes by slot and part, read by client SuitModelLoader
     assets/mcu/textures/entity/suit/<suit>.png         packed texture, 4 texels per model unit (see suit_finish.py)
     assets/mcu/textures/entity/suit/<suit>_emissive.png  what glows in the dark (eyes, repulsors)
+    assets/mcu/textures/entity/suit/<suit>_mask.png, _swarm.png, _holes.png  for those made of nanites, see nanites() and holes()
 
 Units are model pixels (1/16 block), relative to the part's pivot: -y is up, -z is the front, -x the wearer's right.
 Base boxes keep the vanilla limb sizes and reuse the painters of gen_suit_textures.py.
@@ -2534,6 +2535,49 @@ def nanites(name, boxes, height, tex):
     write_png(tex / f"{name}_swarm.png", ATLAS_W * PX, height * PX, swarm)
 
 
+def patches(a, b, cell, seed):
+    """Noise in [-1, 1] without edges: spots about that many units wide."""
+    x, y = a / cell, b / cell
+    x0, y0 = math.floor(x), math.floor(y)
+    u, v = (t * t * (3 - 2 * t) for t in (x - x0, y - y0))
+    corner = lambda i, j: noise(x0 + i, y0 + j, seed)
+    return (corner(0, 0) * (1 - u) + corner(1, 0) * u) * (1 - v) + (corner(0, 1) * (1 - u) + corner(1, 1) * u) * v
+
+
+def holes(slots, height, path):
+    """Second mask of the nanites: opacity = share of that part (SuitPart) that has to be covered for this pixel to be, so a part
+    covered at 40 % shows 40 % of its pixels. Scattered spots, the same ones on every layer of plates; the last to go on the chest
+    are around the reactor."""
+    parts = {}
+    for slot, boxes in slots.items():
+        for b in boxes:
+            (x0, y0, z0), (w, h, d) = b.pos, b.size
+            for face, rect in b.faces().items():
+                u, v, fw, fh = (int(c * PX) for c in rect)
+                for j in range(fh):
+                    for i in range(fw):
+                        a, c = (i + 0.5) / PX, (j + 0.5) / PX
+                        side = face in ("right", "left")
+                        flat = face in ("top", "bottom")
+                        x = x0 + w - a if face == "back" else x0 + a
+                        across = (z0 + d - a if face == "right" else z0 + a) if side else x
+                        down = z0 + d - c if flat else y0 + c
+                        seed = {"front": 1, "back": 2, "right": 3, "left": 4, "top": 5, "bottom": 6}[face] * 10 + {"head": 0, "body": 1, "arm": 2, "leg": 3}[b.part]
+                        key = patches(across, down, 1.7, seed) + 0.45 * patches(across, down, 0.7, seed + 100)
+                        part = slot
+                        if b.part == "arm":     # the wrist is 4 units below the shoulder, see SuitModelLoader
+                            y = y0 if face == "top" else y0 + h if face == "bottom" else y0 + c
+                            part = "glove" if (y >= 4 if y0 < 4 and y0 + h > 6 else y0 >= 3.5) else "arm"
+                        elif slot == "chest" and face == "front":
+                            key -= 2.2 * max(0, 1 - math.hypot(x, y0 + c - 3.5) / 3.4)
+                        parts.setdefault(part, []).append((key, u + b.uv[0] * PX + i, v + b.uv[1] * PX + j))
+    ranks = {}
+    for spots in parts.values():
+        for i, (_, x, y) in enumerate(sorted(spots)):
+            ranks[int(x), int(y)] = 2 + round(248 * i / (len(spots) - 1))
+    write_png(path, ATLAS_W * PX, height * PX, lambda x, y: (255, 255, 255, ranks[x, y]) if (x, y) in ranks else CLEAR)
+
+
 def paint_boxes(name, boxes):
     """Fills b.tex: face -> pixels, 4 per unit."""
     for b in boxes:
@@ -2585,6 +2629,8 @@ def main():
                   lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
         if name in ("mark50", "mark85", "iron_spider") or name in TOOLS:
             nanites(name, boxes, height, tex)
+        if name in ("mark50", "mark85"):
+            holes(slots, height, tex / f"{name}_holes.png")
         model = {"texture_size": [ATLAS_W, height], "slots": {}}
         for slot, bs in slots.items():
             parts = model["slots"].setdefault(slot, {})

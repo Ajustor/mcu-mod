@@ -3,6 +3,7 @@ package com.mcumod.client.render;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.anim.MatterView;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
@@ -81,6 +82,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private static final ModelLayerLocation BOOSTER = new ModelLayerLocation(McuMod.id("suit_nano_booster"), "body");
 	private final Nano nano, boosterLook;
 	private final HumanoidModel<HumanoidRenderState> booster;
+	/** The same nanites where there are not enough of them left; null for the other suits. */
+	private final MatterLook worn;
 	/** Its pieces spread over the body one at a time when they are put on; null for the other suits. */
 	private final Nano spread;
 	private final Map<NanoSuit.Weapon, HumanoidModel<HumanoidRenderState>> tools = new EnumMap<>(NanoSuit.Weapon.class);
@@ -108,6 +111,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
 			nano = Nano.of(suitId);
+			worn = MatterLook.of(context.getResourceManager(), suitId, new MatterLook.Source(texture, nanoTexture(suitId, "swarm"), nanoTexture(suitId, "emissive"),
+					nanoTexture(suitId, "mask"), nanoTexture(suitId, "holes"), SWARMS));
 			plain = plain(context);
 			plainLayers = context.getEquipmentRenderer();
 			boolean armed = suit == Phase3Suits.MARK_50;
@@ -119,6 +124,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			boosterLook = armed ? Nano.of("nano_booster") : null;
 		} else {
 			nano = null;
+			worn = null;
 			booster = null;
 			boosterLook = null;
 			plain = null;
@@ -179,6 +185,13 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private static final ModelLayerLocation LINING = new ModelLayerLocation(McuMod.id("suit_lining"), "main");
 	private static final Identifier LINING_TEXTURE = McuMod.id("textures/entity/suit_lining.png");
 
+	/** Radians a tick: how fast the nanites come and go along the edge of a hole. */
+	private static final float SWARMS = 0.45f;
+
+	private static Identifier nanoTexture(String suitId, String which) {
+		return McuMod.id("textures/entity/suit/" + suitId + "_" + which + ".png");
+	}
+
 	/** One look of the nanites: the swarm running ahead, then the finished metal behind it. */
 	private record Nano(RenderType swarm, RenderType metal, RenderType solid, RenderType glow) {
 
@@ -208,6 +221,27 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, look.swarm, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Nano.reach(part), null, 0);
 		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, look.metal, light, OverlayTexture.NO_OVERLAY, Nano.reach(part * 1.12f - 0.12f), null, 0);
+	}
+
+	/** The same where part of them is missing. A suit without a hole never comes here. */
+	private void flowWorn(HumanoidModel<HumanoidRenderState> model, float part, float cover, PoseStack pose, SubmitNodeCollector collector,
+			HumanoidRenderState state, int light, HumanoidModel<HumanoidRenderState> wearer) {
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector, pose, worn.crawls(cover, state.ageInTicks), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, MatterMask.reach(part), null, 0);
+		ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(1), pose, worn.settled(cover), light, OverlayTexture.NO_OVERLAY, MatterMask.reach(part * 1.12f - 0.12f), null, state.outlineColor);
+		if (part >= 1f) ArmorRenderer.submitTransformCopyingModel(wearer, state, model, state, true, collector.order(2), pose, worn.lights(cover), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1, null, 0);
+	}
+
+	private void flowWornHand(HumanoidModel<HumanoidRenderState> model, float part, float cover, float ticks, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
+		ModelPart sleeve = right ? model.rightArm : model.leftArm;
+		sleeve.loadPose(arm.storePose());
+		collector.submitModelPart(sleeve, pose, worn.crawls(cover, ticks), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, MatterMask.reach(part));
+		collector.order(1).submitModelPart(sleeve, pose, worn.settled(cover), light, OverlayTexture.NO_OVERLAY, null, MatterMask.reach(part * 1.12f - 0.12f));
+		if (part >= 1f) collector.order(2).submitModelPart(sleeve, pose, worn.lights(cover), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+	}
+
+	/** Cloth, thinner than the nanites over it: seen through their holes, where the plates of an armour would stick out of them. */
+	private boolean isThin() {
+		return !plated && !wide && nano == null;
 	}
 
 	private static void flowHand(Nano look, HumanoidModel<HumanoidRenderState> model, float part, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right) {
@@ -266,8 +300,10 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			SuitArmorRenderer other = of(below);
 			for (SuitPart part : right ? List.of(SuitPart.RIGHT_ARM, SuitPart.RIGHT_GLOVE) : List.of(SuitPart.LEFT_ARM, SuitPart.LEFT_GLOVE)) {
 				float covered = SuitParts.of(chest).contains(part) ? BodyAnim.nano(me, part, partial) : 0f;
-				if (covered > 0f) flowHand(suit.nano, suit.parts.get(part), covered, pose, collector, light, arm, right);
-				if (covered < 1f && other != null && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
+				float left = suit.worn == null ? 1f : MatterView.cover(me, part, partial);
+				if (covered > 0f && left < 1f) suit.flowWornHand(suit.parts.get(part), covered, left, me.tickCount + partial, pose, collector, light, arm, right);
+				else if (covered > 0f) flowHand(suit.nano, suit.parts.get(part), covered, pose, collector, light, arm, right);
+				if (other != null && (covered < 1f || left < 1f && other.isThin()) && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
 			}
 			BodyAnim.Tool tool = right ? BodyAnim.tool(me, partial) : null;
 			if (right) SuitLimbsLayer.renderHand(SuitLimbs.extract(me, partial), pose, collector, light, arm);
@@ -504,7 +540,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			pose.rotateDegrees(Axis.XP, -70f * (1f - helmet));
 			pose.scale(helmet, helmet, helmet);
 			pose.translate(0f, 0f, -0.2f);
-			if (nano != null && !McuRenderData.isGhost(state)) made(model, 1f, pose, collector, stack, state, slot, light, wearer);
+			if (nano != null && !McuRenderData.isGhost(state)) made(model, 1f, left(state, SuitPart.HELMET), pose, collector, stack, state, slot, light, wearer);
 			else piece(model, 1f, pose, collector, stack, state, light, wearer);
 			pose.popPose();
 			return;
@@ -599,6 +635,12 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 	}
 
+	/** How much of that part there are nanites for. */
+	private float left(HumanoidRenderState state, SuitPart part) {
+		float[] left = worn == null ? null : state.getData(McuRenderData.NANO_COVER);
+		return left == null ? 1f : left[part.ordinal()];
+	}
+
 	/** The parts of a suit of nanites that are there, and what it was put on over wherever it is not. */
 	private void nanites(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state, EquipmentSlot slot, int light,
 			HumanoidModel<HumanoidRenderState> wearer) {
@@ -612,13 +654,18 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			if (ArmorGantryBlockEntity.slotOf(part.piece()) == slot) covered.put(part, !SuitParts.of(stack).contains(part) ? 0f : all == null ? 1f : all[part.ordinal()]);
 		}
 		boolean even = covered.values().stream().distinct().count() == 1;
-		if (even) made(models.get(slot), covered.values().iterator().next(), pose, collector, stack, state, slot, light, wearer);
-		else covered.forEach((part, reach) -> {
-			if (reach > 0f) made(parts.get(part), reach, pose, collector, stack, state, slot, light, wearer);
-		});
+		if (even && covered.keySet().stream().map(part -> left(state, part)).distinct().count() == 1) {
+			made(models.get(slot), covered.values().iterator().next(), left(state, covered.keySet().iterator().next()), pose, collector, stack, state, slot, light, wearer);
+		} else {
+			covered.forEach((part, reach) -> {
+				if (reach > 0f) made(parts.get(part), reach, left(state, part), pose, collector, stack, state, slot, light, wearer);
+			});
+		}
 		ItemStack below = NanoSuit.below(stack);
-		if (below.isEmpty() || even && covered.values().iterator().next() >= 1f) return;
 		SuitArmorRenderer other = of(below);
+		if (other != null && other.isThin()) covered.replaceAll((part, reach) -> Math.min(reach, left(state, part)));
+		if (below.isEmpty() || covered.values().stream().allMatch(reach -> reach >= 1f)) return;
+		even = covered.values().stream().distinct().count() == 1;
 		if (other == null) {
 			plain(below, covered, pose, collector, state, slot, light);
 		} else if (even && !SuitParts.isShare(below) || other.parts.isEmpty()) {
@@ -647,9 +694,10 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				worn.assetId().get(), plain.get(slot)[set], state, below, pose, collector, light, state.outlineColor);
 	}
 
-	private void made(HumanoidModel<HumanoidRenderState> model, float reach, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
+	private void made(HumanoidModel<HumanoidRenderState> model, float reach, float left, PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
 			HumanoidRenderState state, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> wearer) {
-		if (reach < 1f || !stack.hasFoil()) flow(nano, model, reach, pose, collector, state, light, wearer);
+		if (left < 1f) flowWorn(model, reach, left, pose, collector, state, light, wearer);
+		else if (reach < 1f || !stack.hasFoil()) flow(nano, model, reach, pose, collector, state, light, wearer);
 		else piece(model, 1f, pose, collector, stack, state, light, wearer);
 	}
 

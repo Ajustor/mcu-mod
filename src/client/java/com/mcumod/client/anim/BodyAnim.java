@@ -6,7 +6,9 @@ import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.client.fx.NanoFx;
 import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.phases.phase3.ability.IronSpider;
+import com.mcumod.phases.phase3.ability.NanoMatter;
 import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.ability.ReactorTaps;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.ability.WebWings;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -97,6 +99,11 @@ public final class BodyAnim {
 	private double moved = Long.MIN_VALUE / 2;
 	/** When the Mark 50 as a whole began to spread, and to flow back. */
 	private long formed = Long.MIN_VALUE / 2;
+	/** Ticks what somebody wears may take to be known here, when they come into sight or into another world: they called nothing. */
+	private static final int ARRIVES = 20;
+	/** When the hand left for the reactor, and how old that was a tick ago: {@link #formed} is still ahead until it has tapped it twice. */
+	private long tapped = Long.MIN_VALUE / 2;
+	private float tapping = ReactorTaps.OVER;
 	private boolean folds;
 	/** The same, part by part. Those that come or go on their own take less time than all of them together. */
 	private final long[] nanoOn = new long[SuitPart.values().length], nanoOff = new long[SuitPart.values().length];
@@ -213,18 +220,29 @@ public final class BodyAnim {
 			int fresh = 0;
 			for (SuitPart part : parts) if (!nanoParts.contains(part)) fresh |= 1 << part.ordinal();
 			boolean alone = Integer.bitCount(fresh) == 1;
-			if (fresh != 0 && !alone) formed = time;
+			if (fresh != 0 && !alone) {
+				formed = time;
+				if (player.tickCount > ARRIVES && ReactorTaps.call(player, Integer.bitCount(fresh))) {
+					formed += ReactorTaps.SECOND;
+					tapped = time;
+					tapping = -1f;
+					if (gesture == Gesture.CALL) gesture = null; // that hand has something else to do
+				}
+			}
 			for (SuitPart part : parts) {
 				int bit = 1 << part.ordinal();
 				if ((fresh & bit) == 0) continue;
-				nanoOn[part.ordinal()] = time;
+				nanoOn[part.ordinal()] = alone ? time : formed;
 				nanoAlone = alone ? nanoAlone | bit : nanoAlone & ~bit;
 			}
 		}
 		nanoParts = parts;
 		for (SuitPart part : SuitPart.values()) if ((folding & ~nanoFolding & 1 << part.ordinal()) != 0) nanoOff[part.ordinal()] = time;
 		nanoFolding = folding;
-		if (time - formed < NanoSuit.FORM || folds) {
+		taps(level, player, time);
+		if (time < formed) {
+			// Nothing has come out yet.
+		} else if (time - formed < NanoSuit.FORM || folds) {
 			NanoFx.flow(level, player, nano(player, SuitPart.TORSO, 0f));
 		} else {
 			for (SuitPart part : parts) {
@@ -247,8 +265,31 @@ public final class BodyAnim {
 		thrustNow = Mth.clamp(thrustNow + (thrusts ? 0.2f : -0.12f), 0f, 1f);
 	}
 
+	/** Cut short, they leave a suit that spreads from where it is: it has been on since the call. */
+	private void taps(ClientLevel level, Player player, long time) {
+		if (time < formed && (folds || player.isDeadOrDying() || CaseStep.isPlaying(player))) {
+			for (int i = 0; i < nanoOn.length; i++) nanoOn[i] = Math.min(nanoOn[i], time);
+			formed = time;
+			tapped = Long.MIN_VALUE / 2;
+			ReactorTapView.comesOut(level, player);
+		}
+		float age = tapAge(time);
+		if (age >= 0f) ReactorTapView.tick(level, player, tapping, age);
+		tapping = age;
+	}
+
+	private float tapAge(long time) {
+		return time - tapped >= ReactorTaps.OVER ? -1f : time - tapped;
+	}
+
+	/** Ticks since the hand left to tap the reactor of the chest, or less than 0. */
+	public static float taps(Player player, float partial) {
+		float age = of(player).tapAge(player.level().getGameTime());
+		return age < 0f ? -1f : age + partial;
+	}
+
 	/** Ticks a weapon stays out after it was used. */
-	private static final int TOOL_STAYS = 100;
+	private static final int TOOL_STAYS = NanoMatter.STAYS;
 	/** Same for the thrusters on the back. */
 	private static final int THRUST_STAYS = 24;
 	private long thrust = Long.MIN_VALUE / 2;
@@ -263,7 +304,8 @@ public final class BodyAnim {
 		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
 		if (ability.equals(IronSpider.LEGS.toString())) SuitLimbs.strike(player);
 		Gesture gesture = Gesture.of(ability);
-		if (gesture != null) of(player).play(gesture, player.level().getGameTime());
+		if (gesture == null || gesture == Gesture.CALL && player.level().getGameTime() < of(player).formed) return; // the call itself may be heard of last
+		of(player).play(gesture, player.level().getGameTime());
 	}
 
 	private void play(Gesture next, long time) {
@@ -341,7 +383,7 @@ public final class BodyAnim {
 			target = Gesture.CRAWL.at(moves ? time : 0);
 		} else if (WebWings.glides(player)) {
 			target = Gesture.GLIDE.at(0);
-		} else if (time - formed < NanoSuit.FORM || folds) {
+		} else if (time >= formed && time - formed < NanoSuit.FORM || folds) {
 			target = Gesture.FLOW.at(0);
 		} else if (SuitStep.isStepping(player)) {
 			target = Gesture.STEP_IN.at(0);
@@ -354,6 +396,7 @@ public final class BodyAnim {
 		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) || puller == HumanoidArm.LEFT ? target.mirrored() : target;
 
 		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
+		if (holding == null && time < formed) target = ReactorTapView.arm(player, (int) (time - tapped));
 
 		// The whole body faces what it aims at, not only the head.
 		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
