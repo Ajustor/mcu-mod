@@ -41,6 +41,7 @@ public final class ThunderDive {
 	/** In the air, looking at the ground, with a weapon made for it. */
 	static boolean start(ServerPlayer player) {
 		if (player.onGround() || player.isInWater() || player.getXRot() < STEEP || !ThorAbilities.might(player).dives()) return false;
+		HoverFlight.stop(player); // the air would hold back whoever still flies
 		player.setDeltaMovement(player.getLookAngle().scale(2.6));
 		player.syncVelocity = true;
 		FallGuard.protect(player, LONGEST);
@@ -52,7 +53,7 @@ public final class ThunderDive {
 		for (Iterator<Map.Entry<UUID, Dive>> it = DIVES.entrySet().iterator(); it.hasNext(); ) {
 			Map.Entry<UUID, Dive> entry = it.next();
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-			if (player == null || !player.isAlive() || player.isInWater() || server.getTickCount() > entry.getValue().deadline()
+			if (player == null || !player.isAlive() || player.isInWater() || player.getAbilities().flying || server.getTickCount() > entry.getValue().deadline()
 					|| !ThorAbilities.wields(player)) {
 				it.remove();
 			} else if (player.onGround()) {
