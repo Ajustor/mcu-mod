@@ -223,6 +223,7 @@ final class FirstPersonScenes extends HeroScenes {
 			fill(p);
 			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 100));
 			p.setHealth(p.getMaxHealth());
+			p.getItemBySlot(EquipmentSlot.CHEST).remove(Phase1Items.SPENT_LASERS); // those of the Mark VI fire once, and are looked at twice
 		});
 	}
 

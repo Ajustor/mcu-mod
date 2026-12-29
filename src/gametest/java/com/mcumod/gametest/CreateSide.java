@@ -35,6 +35,11 @@ final class CreateSide {
 		((ArcMotorBlockEntity) level.getBlockEntity(motor)).getBehaviour(ServerScrollValueBehaviour.TYPE).setValue(speed);
 	}
 
+	/** Create gives a link what it is made of on its first tick. */
+	static boolean isLink(ServerLevel level, BlockPos link) {
+		return level.getBlockEntity(link) instanceof RedstoneLinkBlockEntity there && there.getBehaviour(ServerLinkBehaviour.TYPE) != null;
+	}
+
 	static void frequency(ServerLevel level, BlockPos link, ItemStack first, ItemStack last) {
 		ServerLinkBehaviour there = ((RedstoneLinkBlockEntity) level.getBlockEntity(link)).getBehaviour(ServerLinkBehaviour.TYPE);
 		there.setFrequency(true, first);
