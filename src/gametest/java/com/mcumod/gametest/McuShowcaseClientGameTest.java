@@ -40,6 +40,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		SteadyServer.register();
+		ctx.runOnClient(mc -> Keys.find());
 		if (System.getenv("MCU_DUO_ADDRESS") != null) {
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;

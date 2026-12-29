@@ -322,7 +322,10 @@ final class BaseCreateScenes extends HeroScenes {
 		command("gamemode creative @a"); // wherever that is over there
 		command("execute in minecraft:the_nether run tp @a 0 100 0");
 		check("from another world, its land sleeps", until(1200, () -> isAsleep(relay)));
-		check("and nothing of it is left on the air", until(600, () -> links() == 0)); // it sleeps some time before it is unloaded
+		check("and nothing of it is left on the air", until(1200, () -> {
+			if (links() > 0) sp.getServer().runOnServer(s -> s.saveEverything(true, true, true)); // the game only lets go of land when it has time to spare
+			return links() == 0;
+		}));
 		keep(true);
 		command("execute in minecraft:overworld run tp @a 64.5 " + y + " 3.5");
 		command("gamemode survival @a");

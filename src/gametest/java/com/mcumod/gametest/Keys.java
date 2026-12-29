@@ -26,6 +26,10 @@ final class Keys {
 	private Keys() {
 	}
 
+	/** To be called by the client before anything is pressed: only there may the game be asked for its options. */
+	static void find() {
+	}
+
 	private static KeyMapping named(String name) {
 		return Arrays.stream(GAME.keyMappings).filter(key -> key.getName().equals(name)).findFirst().orElseThrow();
 	}
