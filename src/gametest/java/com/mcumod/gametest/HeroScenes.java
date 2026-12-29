@@ -956,16 +956,16 @@ class HeroScenes {
 		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
 		check("the key of slot 8 sends the Mark 42 off, " + learnt + " learnt", until(40, () -> mark42Away() != null && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty())));
 		until(200, () -> sp.getServer().computeOnServer(s -> !mark42Away().isBusy()));
-		steers("the same key steers it");
+		steers("the same key steers it", true);
 	}
 
-	/** To the west, wherever it is. */
-	private void steers(String what) {
-		view(CameraType.FIRST_PERSON, 90, 12);
+	/** To the ground some blocks west or east of them. */
+	void steers(String what, boolean west) {
+		view(CameraType.FIRST_PERSON, west ? 90 : -90, 12);
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		double x = sp.getServer().computeOnServer(s -> mark42Away().getX());
 		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
-		check(what, until(200, () -> x - sp.getServer().computeOnServer(s -> mark42Away().getX()) > 3));
+		check(what, until(200, () -> (x - sp.getServer().computeOnServer(s -> mark42Away().getX())) * (west ? 1 : -1) > 3));
 	}
 
 	/** Out of any suit, the key of the call brings it back onto them. */

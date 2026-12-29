@@ -787,11 +787,9 @@ class BranchScenes extends HeroScenes {
 		sendAway("the barrage");
 		check("and nothing is aimed", !channelling() && cooldown(Artillery.BARRAGE) == 0);
 		wear(Phase1Suits.MARK_VII);
+		steers("in another suit that key is still for the Mark 42", false);
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
-		rest();
-		press(eighth, 2);
-		check("in another suit it is still for the Mark 42", !channels(Artillery.BARRAGE) && until(100, () -> sp.getServer().computeOnServer(s -> mark42Away().getTarget() != null)));
 		rest();
 		crouch(eighth);
 		check("crouching, it is the barrage", until(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
