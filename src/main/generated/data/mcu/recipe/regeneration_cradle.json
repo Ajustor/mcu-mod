@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "#": "mcu:advanced_circuit",
     "G": "minecraft:glass",
     "I": "minecraft:iron_block",
     "Q": "minecraft:quartz_block",
-    "R": "minecraft:redstone_block",
     "V": "mcu:vibranium_ingot"
   },
   "pattern": [
     "GGG",
     "QVQ",
-    "IRI"
+    "I#I"
   ],
   "result": {
     "id": "mcu:regeneration_cradle"

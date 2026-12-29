@@ -23,6 +23,10 @@ public final class McuSounds {
 	public static final SoundEvent PERFECT_PARRY = add("perfect_parry");
 	public static final SoundEvent HAMMER_THROW = add("hammer_throw");
 	public static final SoundEvent HAMMER_CATCH = add("hammer_catch");
+	/** Mjolnir turning by its strap, one whistle a turn at its normal pitch. A loop. */
+	public static final SoundEvent HAMMER_SPIN = add("hammer_spin");
+	/** On top of the throw, when it was spun first. */
+	public static final SoundEvent HAMMER_HURL = add("hammer_hurl");
 	public static final SoundEvent LIGHTNING = add("lightning");
 	public static final SoundEvent PORTAL = add("portal");
 	public static final SoundEvent MANDALA = add("mandala");

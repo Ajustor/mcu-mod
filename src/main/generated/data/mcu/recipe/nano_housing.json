@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:stark_circuit",
     "D": "minecraft:diamond_block",
     "G": "minecraft:glowstone",
     "M": "mcu:gold_titanium_ingot",
@@ -9,7 +10,7 @@
   },
   "pattern": [
     "MGM",
-    "VDV",
+    "#DV",
     "MGM"
   ],
   "result": {

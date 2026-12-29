@@ -10,11 +10,12 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "ICI",
+  "I#I",
   "CBC",
   "ISI"
  ],
  "key": {
+  "#": "mcu:circuit",
   "I": "create:iron_sheet",
   "C": "create:copper_sheet",
   "B": "create:brass_casing",

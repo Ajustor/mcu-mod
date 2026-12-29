@@ -58,8 +58,8 @@ public final class BaseDomes {
 	private static final AttachmentType<List<Base>> BASES = AttachmentRegistry.create(McuMod.id("base_domes"), b -> b.persistent(Base.CODEC.listOf()));
 	private static final int ROUND = 20;
 
-	/** What Shuri asks for another one. */
-	public static final int INGOTS = 16;
+	/** What Shuri asks for another one, with a Stark circuit, which holds one more. */
+	public static final int INGOTS = 15;
 
 	private BaseDomes() {
 	}

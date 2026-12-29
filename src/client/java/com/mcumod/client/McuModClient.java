@@ -2,6 +2,7 @@ package com.mcumod.client;
 
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.compat.create.ArcMotorClient;
+import com.mcumod.client.compat.voicechat.HelmetVoicesClient;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.fx.ChannelFx;
@@ -88,8 +89,10 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.stark.NewElementGlow.register();
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
+		if (HelmetVoicesClient.PRESENT) HelmetVoicesClient.register();
 		McuKeyMappings.register();
 		com.mcumod.client.input.ThrowClick.register();
+		com.mcumod.client.anim.HammerSpinView.register();
 		CastFxHandler.register();
 		ChannelFx.register();
 		BeamRenderer.register();

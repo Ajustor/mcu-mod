@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
+    "#": "mcu:advanced_circuit",
     "B": "minecraft:iron_block",
     "C": "minecraft:copper_block",
     "G": "mcu:gold_titanium_ingot",
@@ -11,7 +12,7 @@
   },
   "pattern": [
     "CGC",
-    "RVR",
+    "#VR",
     "IBI"
   ],
   "result": {

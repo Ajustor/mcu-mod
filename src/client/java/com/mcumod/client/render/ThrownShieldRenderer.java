@@ -30,6 +30,8 @@ public class ThrownShieldRenderer extends EntityRenderer<ThrownShield, ThrownShi
 	public static class State extends EntityRenderState {
 		final ItemStackRenderState item = new ItemStackRenderState();
 		float yaw;
+		/** It leaves from the eyes of whoever throws it: until it is out of them, it would only fill their view, or their face. */
+		boolean hidden;
 	}
 
 	@Override
@@ -41,6 +43,7 @@ public class ThrownShieldRenderer extends EntityRenderer<ThrownShield, ThrownShi
 	public void extractRenderState(ThrownShield shield, State state, float partialTick) {
 		super.extractRenderState(shield, state, partialTick);
 		state.yaw = shield.getYRot(partialTick);
+		state.hidden = !shield.isReturning() && shield.getOwner() != null && shield.getPosition(partialTick).distanceTo(shield.getOwner().getEyePosition(partialTick)) < 0.8;
 		itemModels.updateForNonLiving(state.item, shield.getItem(), ItemDisplayContext.NONE, shield);
 	}
 
@@ -51,7 +54,7 @@ public class ThrownShieldRenderer extends EntityRenderer<ThrownShield, ThrownShi
 		pose.rotateDegrees(Axis.YP, state.yaw);
 		pose.rotateDegrees(Axis.XP, -90f - TILT_DEGREES);
 		pose.rotateDegrees(Axis.ZP, state.ageInTicks * SPIN_DEGREES_PER_TICK);
-		state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		if (!state.hidden) state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		pose.popPose();
 		super.submit(state, pose, collector, camera);
 	}

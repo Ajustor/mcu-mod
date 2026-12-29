@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "C": "minecraft:copper_ingot",
     "G": "mcu:gold_titanium_ingot",
     "P": "mcu:palladium_ingot"
   },
   "pattern": [
-    "CCC",
+    "C#C",
     "GPG",
     "CCC"
   ],

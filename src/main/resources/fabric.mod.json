@@ -20,6 +20,9 @@
 		"modmenu": [
 			"com.mcumod.client.compat.modmenu.ModMenuEntry"
 		],
+		"voicechat": [
+			"com.mcumod.compat.voicechat.HelmetVoicePlugin"
+		],
 		"fabric-datagen": [
 			"com.mcumod.client.datagen.McuDataGenerator"
 		]
@@ -31,6 +34,9 @@
 		"java": ">=25",
 		"fabric-api": "*",
 		"team_reborn_energy": ">=5.0.0"
+	},
+	"suggests": {
+		"voicechat": "*"
 	},
 	"mixins": [
 		"mcu.mixins.json",

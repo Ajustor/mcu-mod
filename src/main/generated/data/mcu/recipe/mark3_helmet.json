@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "L": "minecraft:glass_pane",
-    "M": "mcu:gold_titanium_ingot",
-    "X": "minecraft:red_dye"
+    "M": "mcu:gold_titanium_ingot"
   },
   "pattern": [
-    "MXM",
+    "M#M",
     "MLM"
   ],
   "result": {

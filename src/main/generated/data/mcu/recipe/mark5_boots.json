@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "H": "minecraft:piston",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
     "T T",
-    "H H"
+    "# H"
   ],
   "result": {
     "id": "mcu:mark5_boots"

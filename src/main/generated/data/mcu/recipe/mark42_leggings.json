@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "C": "minecraft:comparator",
+    "#": "mcu:advanced_circuit",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot"
   },
   "pattern": [
-    "MCM",
+    "M#M",
     "E E",
     "M M"
   ],

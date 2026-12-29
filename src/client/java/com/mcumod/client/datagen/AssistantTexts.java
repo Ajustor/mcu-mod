@@ -104,6 +104,9 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.voice_none", "None installed", "Aucune installée");
 		McuTranslations.add("settings.mcu.voice_try", "Try", "Essayer");
 		McuTranslations.add("settings.mcu.volume", "Volume", "Volume");
+		McuTranslations.add("settings.mcu.suit_voices", "Voices in suits", "Voix en armure");
+		McuTranslations.add("settings.mcu.suit_voices_off", "Off", "Sans");
+		McuTranslations.add("settings.mcu.suit_voices_hint", "How much a closed helmet changes the voice of its wearer, for you alone", "À quel point un casque fermé change la voix de qui le porte, pour vous seul");
 		McuTranslations.add("settings.mcu.language", "Mod language", "Langue du mod");
 		McuTranslations.add("settings.mcu.language_game", "Same as the game", "Celle du jeu");
 		McuTranslations.add("settings.mcu.listening", "Listening", "Écoute");

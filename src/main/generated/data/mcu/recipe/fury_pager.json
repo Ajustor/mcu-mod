@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "C": "minecraft:compass",
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone"
+    "I": "minecraft:iron_ingot"
   },
   "pattern": [
     "I  ",
-    "IRI",
+    "I#I",
     "ICI"
   ],
   "result": {

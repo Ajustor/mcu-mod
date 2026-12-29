@@ -99,5 +99,17 @@
       "mcu:hulk_roar_1",
       "mcu:hulk_roar_2"
     ]
+  },
+  "hammer_spin": {
+    "subtitle": "subtitles.mcu.hammer_spin",
+    "sounds": [
+      "mcu:hammer_spin"
+    ]
+  },
+  "hammer_hurl": {
+    "subtitle": "subtitles.mcu.hammer_hurl",
+    "sounds": [
+      "mcu:hammer_hurl"
+    ]
   }
 }

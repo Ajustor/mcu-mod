@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "P": "mcu:palladium_ingot",
     "R": "mcu:arc_reactor",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
-    "TPT",
+    "T#T",
     "PRP",
     "TPT"
   ],
