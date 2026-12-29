@@ -2,8 +2,11 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.assistant.AssistantHud;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -81,6 +84,8 @@ final class GuardScenes extends HeroScenes {
 	private static volatile String odd = "";
 	private static volatile List<BlockPos> places = List.of();
 	private static boolean counting;
+	/** To fly, asked for at the end of a tick, once the server has told where everyone goes: the worst moment. */
+	private static volatile boolean takeOff;
 
 	private final BlockPos near, second;
 
@@ -97,6 +102,8 @@ final class GuardScenes extends HeroScenes {
 			if (n < least || n > most) odd += (odd.isEmpty() ? "" : ", ") + n + " at " + server.getTickCount();
 			least = Math.min(least, n);
 			most = Math.max(most, n);
+			if (takeOff) McuCore.PIPELINE.castSlot(new ServerPlayerCaster(server.getPlayerList().getPlayers().getFirst()), ActionSlot.UTILITY);
+			takeOff = false;
 		});
 		counting = true;
 		int ground, failures;
@@ -472,6 +479,11 @@ final class GuardScenes extends HeroScenes {
 		shot("w_fires");
 		// Its flight.
 		check("it can fly", until(30, () -> test(p -> p.getAbilities().mayfly)));
+		takeOff = true;
+		ctx.waitTicks(15);
+		check("off the ground without a jump, even asked for at the end of a tick", test(p -> p.getAbilities().flying && !p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+		tap(InputConstants.KEY_V, 40);
+		check("down again when asked", test(p -> !p.getAbilities().flying && p.onGround()));
 		tap(InputConstants.KEY_V, 20);
 		ctx.getInput().holdKey(options -> options.keyJump);
 		ctx.waitTicks(25);

@@ -19,6 +19,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.MicroMissile;
 import com.mcumod.phases.stark.ward.Legion;
 import java.util.List;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -111,9 +112,14 @@ public final class IronManAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			boolean takeOff = !player.getAbilities().flying;
+			if (takeOff && player.onGround()) {
+				launch(player, new Vec3(0, 0.5, 0));
+				// Now, not with the next tick: their game must be off the ground before it hears of the flight, or it takes it for a landing.
+				level.getChunkSource().sendToTrackingPlayersAndSelf(player, new ClientboundSetEntityMotionPacket(player));
+				player.syncVelocity = false;
+			}
 			player.getAbilities().flying = takeOff;
 			player.onUpdateAbilities();
-			if (takeOff && player.onGround()) launch(player, new Vec3(0, 0.5, 0));
 			return true;
 		}
 	}

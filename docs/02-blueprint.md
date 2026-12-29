@@ -151,6 +151,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - **Par-dessus** (`UnderSuit`) : la Mark V, la Mark VII, la Hulkbuster, la Mark 50 et la Mark 85 se ferment sur ce qui est déjà porté. Rien ne passe par l'inventaire ; chaque pièce du dessous revient quand celle du dessus s'en va. Une seule couche à la fois.
 - **Points de vie en plus** (`HeroHealth`), armure complète : prototype 4, Mark I 10, II 12, III et IV 14, V 8, VI 16, VII à IX 18, X 20, 42 16, 43 20, 45 22, 50 28, Hulkbuster 40. Chaque pièce en donne sa part : plastron 40 %, jambes 25 %, casque 20 %, bottes 15 %. Les pouvoirs de Thor donnent 20, marteau en main ou non ; avec une armure, le meilleur des deux compte. La barre garde sa proportion quand elle change, et survit à une déconnexion.
 - Avant la Mark VII, tirer des paumes en vol fait reculer (`IronManAbilities.recoil`).
+- Au décollage par V, l'élan part toujours avant l'état « en vol ». Dans l'autre ordre, le jeu du joueur, encore les pieds au sol, y voit un atterrissage et coupe le vol.
 - `HeavyMissile` : roquette, missile de poignet, grenade, antibunker. Aucun n'abîme les blocs.
 - Entre joueurs, chaque arme a sa part de dégâts ; essai `tools/duo/run.sh 0 arsenal` (compétences au maximum, cible sans armure).
 - Le scanner n'existe que sur l'écran de celui qui scanne ; un agent camouflé n'y apparaît pas.
