@@ -47,7 +47,6 @@
 | Mjolnir tourné au clic droit, qui charge son lancer (scène `hammerspin`, `MCU_PART` : `rules`, `throws`, `look`, `films`) | fait (1.10.4) |
 | Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `both` (marteau tourné en vol), `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
 | À la première personne, on voit ce qui tire : les deux bras, les épaules, les canons flottants, les pattes d'Iron Spider (scène `firstperson`, `MCU_PART` : `hands`, `body`, `nano`, `others`, `settings`, `early`, `middle`, `late`, `films`) | codé, joué sauf `early`, `middle`, `late` et `films` (1.10.5) |
-||||||| dceccb6
 | Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 

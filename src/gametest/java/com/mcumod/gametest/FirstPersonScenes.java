@@ -298,6 +298,7 @@ final class FirstPersonScenes extends HeroScenes {
 		ctx.getInput().releaseKey(key);
 		soon(LONG, () -> {
 			ctx.runOnClient(mc -> {
+				for (Mount mount : from) if (OwnWeapons.screen(mount) == null) return; // that arm is only on the next frame
 				for (var entity : mc.level.entitiesForRendering()) {
 					if (!(entity instanceof Projectile shot) || shot.getOwner() != mc.player || shot.tickCount > 4) continue;
 					Vec3 stray = OwnWeapons.stray(shot, 0f);
@@ -305,7 +306,6 @@ final class FirstPersonScenes extends HeroScenes {
 					double is = 100, looks = 100;
 					for (Mount mount : from) {
 						Vector2f held = OwnWeapons.screen(mount);
-						if (held == null) continue;
 						is = Math.min(is, held.distance(onScreen(mc, shot.position())));
 						looks = Math.min(looks, held.distance(onScreen(mc, shot.position().add(stray))));
 					}
