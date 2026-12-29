@@ -57,6 +57,7 @@ marks                       360   17  finished  iron     -
 gantry                      300    3  -         iron     -
 arsenal:weapons             300   13  finished  iron     -
 arsenal:defences            300   19  finished  iron     -
+arsenal:helmet              420   42  finished  iron     -
 arsenal:flight              300   10  finished  iron     -
 arsenal:late                300   10  finished  iron     -
 helmet                      300   21  finished  iron     -

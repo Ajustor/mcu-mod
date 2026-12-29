@@ -127,7 +127,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark III | canons d'épaule (3 cibles) | leurres | missile de poignet | | |
 | Mark IV | canons d'épaule | leurres | missile de poignet | casque | marche + 12 % |
 | Mark V | | | | | la plus fragile ; ne vole pas |
-| Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | respire et travaille sous l'eau |
+| Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | marche et mine sous l'eau comme sur terre |
 | Mark VII | micro-missiles | | lasers rechargeables | | stable quand elle tire en vol, vol 40 % moins coûteux |
 | Mark VIII | micro-missiles | leurres | lasers | canons d'épaule | VII + vol et marche plus rapides |
 | Mark IX | micro-missiles | propulseurs latéraux | lasers | leurres | |
@@ -548,6 +548,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Le vide** (`Vacuum`, `Oxygen`, scène `vacuum`)
 - **Qui respire** : à bord ; Mark 50, Mark 85 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
+- **Sous l'eau** (`SuitTraits.isWatertight`) : toutes les armures d'Iron Man à partir de la Mark VI, complètes et casque fermé ; les Mark I à V prennent l'eau. L'Iron Spider, étanche, aussi. La combinaison spatiale y vit sur ses bouteilles (`Vacuum.breathesBottled`, appelé seulement quand rien d'autre ne fait respirer) ; le masque des Gardiens, non.
 - **Bouteilles** : la réserve de chaque bouteille est un composant (`mcu:oxygen`), celles d'une tenue un autre (`mcu:oxygen_tanks`). S'équipent en les utilisant, ou par clic droit sur la tenue dans l'inventaire.
 - **Poids** : presque nul près d'un rocher, nul ailleurs ; saut et accroupi montent et descendent. Le contrôle du vol du serveur est levé là-bas (`ShipSpeedMixin`), et ce qu'on mine reste sur place.
 - **Mark 39** : aucune photo de près ne permet de la copier ; coque blanche, joints noirs et argent attestés, le reste inventé.
