@@ -5,6 +5,8 @@ import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import com.mcumod.phases.stark.jarvis.talk.BaseTalk;
+import com.mcumod.phases.stark.platform.SuitPlatformBlock;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import com.mcumod.phases.stark.station.Stations;
@@ -25,6 +27,8 @@ public final class StarkModule {
 		StarkItems.bootstrap();
 		CrouchClick.register(StarkBlocks.ACCELERATOR, ParticleAcceleratorBlock::isIngredient);
 		CrouchClick.register(StarkBlocks.GENERATOR, ArcGeneratorBlock::takes);
+		CrouchClick.register(StarkBlocks.PLATFORM, SuitPlatformBlockEntity::takes);
+		SuitPlatformBlock.register();
 		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
 		MachineBuffer.register(Phase1Blocks.ARMOR_GANTRY_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);

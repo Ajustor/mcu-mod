@@ -33,6 +33,7 @@
     "mcu:stark_cable",
     "mcu:particle_accelerator",
     "mcu:suit_station",
+    "mcu:suit_platform",
     "mcu:jarvis_server",
     "mcu:jarvis_speaker",
     "mcu:jarvis_relay",

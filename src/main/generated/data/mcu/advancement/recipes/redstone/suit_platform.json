@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "mcu:armor_gantry"
+        "recipes": "mcu:suit_platform"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "mcu:armor_gantry"
+      "mcu:suit_platform"
     ]
   }
 }

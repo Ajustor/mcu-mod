@@ -33,6 +33,20 @@ final class StarkTexts {
 		add("message.mcu.accelerator.rate", "%s FE/t", "%s FE/tic");
 		add("message.mcu.accelerator.held", "Held by a redstone signal", "Arrêté par un signal de redstone");
 		add("message.mcu.accelerator.ready", "The new element is ready: take it with an empty hand", "Le nouvel élément est prêt : prenez-le à main vide");
+		McuTranslations.block("suit_platform", "Suit-up Platform", "Plateforme d'enfilage");
+		add("tooltip.mcu.suit_platform", "Set into a floor by its middle block: it takes the place of 5 by 5 of them and gives them back. Puts on the suits Mark I to VI, with current; takes them off without any",
+				"Se pose sur le bloc du milieu d'un sol : elle prend la place de 5 blocs sur 5 et les rend. Enfile les armures Mark I à VI avec du courant, et les retire sans");
+		platform("far", "The floor is not loaded that far", "Le sol n'est pas chargé jusque-là");
+		platform("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		platform("taken", "Another platform is in the way", "Une autre plateforme est déjà là");
+		platform("missing", "It takes a flat floor of 5 by 5 blocks: there is a block missing at %s", "Il faut un sol plat de 5 blocs sur 5 : il manque un bloc en %s");
+		platform("holds", "%s at %s cannot make room: it holds something", "%s en %s ne peut pas laisser sa place : ce bloc contient quelque chose");
+		platform("unbreakable", "%s at %s cannot make room: nothing breaks it", "%s en %s ne peut pas laisser sa place : rien ne casse ce bloc");
+		platform("away", "Stand in the middle, on the two soles", "Placez-vous au centre, sur les deux semelles");
+		platform("empty", "There is no suit under the glass", "Il n'y a pas d'armure sous la vitre");
+		platform("worn", "Take off the armour you are wearing first", "Retirez d'abord ce que vous portez");
+		platform("reactor", "Neither you nor this suit has an arc reactor", "Il faut un réacteur Arc : ni vous ni cette armure n'en avez");
+		platform("busy", "It is already at work", "Elle est déjà au travail");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
 		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
 				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
@@ -165,6 +179,10 @@ final class StarkTexts {
 
 	private static void reactor(String key, String en, String fr) {
 		add("message.mcu.suit_reactor." + key, en, fr);
+	}
+
+	private static void platform(String key, String en, String fr) {
+		add("message.mcu.platform." + key, en, fr);
 	}
 
 	private static void station(String key, String en, String fr) {

@@ -105,7 +105,7 @@ class RecipesTest {
 	/** By level: machines, suits, equipment. */
 	private static Map<String, Set<String>> table() {
 		return Map.of(
-				SIMPLE, all(List.of("arc_generator", "arc_motor", "armor_gantry", "suit_station", "oxygen_compressor", "stark_workbench", "jarvis_speaker", "jarvis_relay", "jarvis_sensor"),
+				SIMPLE, all(List.of("arc_generator", "arc_motor", "suit_platform", "suit_station", "oxygen_compressor", "stark_workbench", "jarvis_speaker", "jarvis_relay", "jarvis_sensor"),
 						List.of("prototype_rig_chestplate", "prototype_rig_boots", "mark5_case", "space_mask_helmet"), pieces("mark2", "mark3", "mark4", "mark5", "space_suit"),
 						List.of("repulsor_emitter", "smart_glasses_helmet", "fury_pager", "web_shooters", "widow_bite", "icer", "arc_reactor_mark2")),
 				ADVANCED, all(List.of("particle_accelerator", "regeneration_cradle", "shuri_bench", "jarvis_server"),

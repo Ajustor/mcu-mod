@@ -48,6 +48,7 @@ d99d4ce23fe43de21693a68d64850864e8577e3f assets/mcu/blockstates/star_crucible.js
 bfa65dfc2c6a2469f57446865dc7b3f38b3ed8f6 assets/mcu/blockstates/star_heart.json
 c0809f0c27df6e821cc46b7ffe9e1bdbd8001628 assets/mcu/blockstates/stark_cable.json
 df42127a9a4f9d57c8f34780b7b3f5ab1f145e4a assets/mcu/blockstates/stark_workbench.json
+7281eeb5df6e03cc10b64ee9e539116775ad86fd assets/mcu/blockstates/suit_platform.json
 7c38accfa9d2afc1c09fde4a3546c5b62588ca5a assets/mcu/blockstates/suit_station.json
 5c42c155197e6db53897f0bb0c30075853f2529a assets/mcu/blockstates/tesseract.json
 7a991207fdfe9acc75806b46afffdf1578a1bdde assets/mcu/blockstates/titanium_ore.json
@@ -291,6 +292,7 @@ c89c027387682083aad9b99ce11f6a72568920b5 assets/mcu/items/spider_man_leggings.js
 b610887d69f37a90e1f63a7d7e1ce2e03ec74a89 assets/mcu/items/stark_workbench.json
 8b634068ff26ed16f7c03c27150a930ad1266aff assets/mcu/items/stolen_pages.json
 2d40c8208f2b22983e0df99cfc851265dd765a98 assets/mcu/items/stormbreaker.json
+4fb50241a417984846c611f556ced0ca174ce0ed assets/mcu/items/suit_platform.json
 c13ad8cb6d2e98c4810658be84e4eef4855dba94 assets/mcu/items/suit_station.json
 c002584aa926f7a4ee8c63e22e613fbb96e1ce80 assets/mcu/items/super_soldier_serum.json
 763983ef5c64584d620e4e0fe08f6ea91c5c0a0c assets/mcu/items/tesseract.json

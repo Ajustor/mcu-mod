@@ -118,11 +118,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('C', Items.COPPER_INGOT).define('L', Items.GLASS_PANE).define('R', Items.REDSTONE)
 						.define('P', Phase1Items.PALLADIUM_INGOT).define('#', StarkItems.CIRCUIT)
 						.unlockedBy("has_palladium", has(Phase1Items.PALLADIUM_INGOT)), "repulsor_emitter");
-				save(shaped(RecipeCategory.DECORATIONS, Phase1Blocks.ARMOR_GANTRY)
-						.pattern("TIT").pattern("I#I").pattern("BBB")
-						.define('T', Items.PISTON).define('I', Items.IRON_INGOT)
-						.define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK)
-						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "armor_gantry");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
+						.pattern("TGT").pattern("I#I").pattern("BWB")
+						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)
+						.define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "suit_platform");
 
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.GENERATOR)
 						.pattern("ICI").pattern("C#C").pattern("III").define('I', Items.IRON_INGOT).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
