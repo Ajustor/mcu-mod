@@ -89,7 +89,7 @@ public final class Understanding {
 		return null;
 	}
 
-	private static boolean isName(List<String> said, List<String> name, boolean nearly) {
+	static boolean isName(List<String> said, List<String> name, boolean nearly) {
 		for (int i = 0; i < name.size(); i++) {
 			String a = said.get(i), b = name.get(i);
 			if (a.equals(b)) continue;
@@ -194,12 +194,23 @@ public final class Understanding {
 		return Sound.plain(word).replace("'", "");
 	}
 
-	private static int alike(String said, String wanted) {
+	static int alike(String said, String wanted) {
 		if (said.equals(wanted)) return EXACT;
 		int length = Math.min(said.length(), wanted.length());
 		if (length < 4 || said.charAt(0) != wanted.charAt(0)) return 0;
 		if (length >= 5 && Sound.distance(said, wanted) <= (length >= 8 ? 2 : 1)) return ALIKE;
 		return Sound.key(said).equals(Sound.key(wanted)) ? ALIKE : 0;
+	}
+
+	/** Whether that word has anything to do with that request, however it was said. */
+	static boolean explains(Request request, String word, boolean french) {
+		if (!request.suit.isEmpty() && (MARK.contains(word) || SUITS.contains(word) || NAMED_SUITS.containsKey(word) || ROMAN.containsKey(word) || word.matches("(mark)?\\d+") || (french ? FRENCH : ENGLISH).containsKey(word))) return true;
+		return request.order.ways(french).stream().flatMap(way -> way.groups().stream()).flatMap(List::stream).anyMatch(wanted -> alike(word, bare(wanted)) > 0);
+	}
+
+	/** What a microphone may write instead of that number. */
+	static boolean soundsLike(String word, int number, boolean french) {
+		return (french ? FRENCH : ENGLISH).getOrDefault(word, -1) == number;
 	}
 
 	/** The suit named in there, {@code mark7}, whether or not there is one like that; null if none. */

@@ -34,6 +34,6 @@ public final class SpokenName {
 
 	/** An assistant takes that name for something else, whatever is done to it. */
 	public static boolean isTaken(String name, boolean french) {
-		return false;
+		return BaseUnderstanding.isTaken(name, french);
 	}
 }

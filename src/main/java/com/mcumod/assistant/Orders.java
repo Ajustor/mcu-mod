@@ -27,6 +27,7 @@ import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Vacuum;
+import com.mcumod.phases.stark.jarvis.talk.BaseOrders;
 import com.mcumod.phases.stark.ward.SuitOrders;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -58,14 +59,31 @@ public final class Orders {
 	/** Those for suits that are not on whoever speaks. */
 	private static final Set<Order> SUITS = EnumSet.of(Order.CALL_SUIT, Order.SEND_SUIT, Order.STATION, Order.ATTACK, Order.PROTECT, Order.WEAR, Order.REMOTE, Order.REPAIR);
 
+	private static final Set<Line> DONE = EnumSet.of(Line.ALREADY, Line.SUIT_COMING, Line.SUIT_LEAVING, Line.ORDER_HOME, Line.ORDER_PROTECT, Line.ORDER_DRONE);
+
 	private Orders() {
 	}
 
 	public static void handle(ServerPlayer player, OrderPayload payload) {
 		Order order = Order.byId(payload.order());
 		if (order == null || order.isLocal() || !Assistants.available(player)) return;
-		boolean busy = Astral.is(player) || Benatar.carries(player) && !QUESTIONS.contains(order) || SUITS.contains(order) && !Assistants.commandsSuits(player);
-		ServerPlayNetworking.send(player, new ReplyPayload(busy ? List.of(Line.REFUSED.with()) : carryOut(player, order, payload)));
+		List<Line.Said> said = isBusy(player, order) ? List.of(Line.REFUSED.with()) : SUITS.contains(order) && !Assistants.commandsSuits(player) ? List.of(BaseOrders.notTheirs(player)) : carryOut(player, order, payload);
+		// What they wear answers them alone. A base says by its speaker what suits do, but what is only about themselves is for nobody else.
+		if (Assistants.shows(player) || !SUITS.contains(order) || !BaseOrders.relays(player, said)) ServerPlayNetworking.send(player, new ReplyPayload(said));
+	}
+
+	private static boolean isBusy(ServerPlayer player, Order order) {
+		return Astral.is(player) || Benatar.carries(player) && !QUESTIONS.contains(order);
+	}
+
+	/** One of the suits of that player has to do that, by a routine of their base: {@link Order#PROTECT} is about themselves. Whether it listens to them there is up to the caller. */
+	public static List<Line.Said> suit(ServerPlayer player, Order order, String suit) {
+		return isBusy(player, order) ? List.of(Line.REFUSED.with()) : carryOut(player, order, new OrderPayload(order.id(), suit, Understanding.ME, -1));
+	}
+
+	/** Whether a suit that answers that does what it was told. */
+	public static boolean isDone(Line line) {
+		return DONE.contains(line);
 	}
 
 	private static List<Line.Said> carryOut(ServerPlayer player, Order order, OrderPayload asked) {

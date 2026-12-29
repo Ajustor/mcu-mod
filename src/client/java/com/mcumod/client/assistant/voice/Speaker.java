@@ -23,7 +23,11 @@ public final class Speaker {
 	private static final int MOST = 3;
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("MCU speech").factory());
 
-	private static final Queue<WavFile.Sound> READY = new ArrayDeque<>();
+	/** @param from where it is heard from; null for right in the ear */
+	private record Speech(WavFile.Sound sound, Place from) {
+	}
+
+	private static final Queue<Speech> READY = new ArrayDeque<>();
 	private static Playback playing;
 	/** Sentences being made. */
 	private static int pending;
@@ -55,12 +59,16 @@ public final class Speaker {
 		return all == null ? null : all.stream().filter(v -> v.language().equals(language)).toList();
 	}
 
+	/** By what they wear. */
 	public static void say(String words) {
-		ClientSettings settings = ClientSettings.get();
-		String wanted = settings.own().voice;
+		say(words, ClientSettings.get().assistant, null);
+	}
+
+	/** @param from the speaker of a base, null for right in the ear */
+	public static void say(String words, Assistant who, Place from) {
+		String wanted = ClientSettings.get().own(who).voice;
 		if (TEST || wanted.equals(ClientSettings.NO_VOICE) || gain(Minecraft.getInstance()) <= 0 || pending + READY.size() >= MOST) return;
 		voices();
-		Assistant who = settings.assistant;
 		String language = ModLanguage.french() ? "fr" : "en", text = SpeechText.clean(words);
 		int mine = turn;
 		pending++;
@@ -78,7 +86,7 @@ public final class Speaker {
 			WavFile.Sound made = sound;
 			Minecraft.getInstance().execute(() -> {
 				pending--;
-				if (made != null && mine == turn) READY.add(made);
+				if (made != null && mine == turn) READY.add(new Speech(made, from));
 			});
 		});
 	}
@@ -89,12 +97,12 @@ public final class Speaker {
 	}
 
 	public static void tick(Minecraft mc) {
-		if (playing != null && !playing.goesOn(gain(mc), mc.isPaused())) {
+		if (playing != null && !playing.goesOn(gain(mc), mc)) {
 			playing.release();
 			playing = null;
 			quietSince = System.nanoTime();
 		}
-		if (playing == null && !READY.isEmpty()) playing = Playback.start(READY.poll(), gain(mc));
+		if (playing == null && READY.poll() instanceof Speech next) playing = Playback.start(next.sound, next.from, gain(mc), mc);
 	}
 
 	public static void silence() {

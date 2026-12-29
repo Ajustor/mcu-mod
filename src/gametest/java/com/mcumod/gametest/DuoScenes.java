@@ -123,6 +123,7 @@ final class DuoScenes {
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if ("jarvisbase".equals(System.getenv("MCU_DUO_STORY"))) jarvisBase();
+		else if ("basevoice".equals(System.getenv("MCU_DUO_STORY"))) baseVoice();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
@@ -2476,29 +2477,7 @@ final class DuoScenes {
 
 	/** Tony's server: it hears Tony only, then Steve too, who commands the base but neither manages it nor has the suits of Tony; then Tony only again. */
 	private void jarvisBase() {
-		meet("in"); // the orders below are for both
-		if (host) {
-			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "kill @e[type=!minecraft:player]", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
-			place(TONY, "minecraft:overworld", "-0.5 -60 3.5 180 20");
-			place(STEVE, "minecraft:overworld", "1.5 -60 3.5 160 20");
-			pause(40);
-			server("fill -3 -60 -1 30 -60 -1 mcu:stark_cable");
-			server("setblock -4 -60 -1 mcu:arc_generator[facing=west,reactor=3]");
-			server("setblock 3 -60 0 minecraft:stone");
-			server("setblock 3 -60 1 mcu:jarvis_relay[facing=south]");
-			server("setblock 4 -60 1 minecraft:redstone_lamp");
-			server("setblock 30 -60 0 minecraft:stone");
-			server("setblock 30 -60 1 mcu:jarvis_speaker[facing=south]");
-			pause(10);
-			base("jarvis", "put");
-			boolean on = false;
-			for (int i = 0; i < 60 && !on; i++) {
-				pause(10);
-				on = base("jarvis", "tell")[0].equals("ON");
-			}
-			check("the server of Tony has started", on);
-			signal("put", "");
-		} else await("put");
+		jarvisServer();
 
 		check(host ? "it listens to Tony" : "it does not listen to a stranger", host ? until(100, () -> heard(true)) : !until(60, () -> heard(true)));
 		if (host) check("Tony manages it", wish(Act.NAME, 0, "Hangar") == Answer.DONE && last().right() == Right.MANAGE);
@@ -2565,6 +2544,135 @@ final class DuoScenes {
 		meet("dismissed");
 		check(host ? "it still listens to Tony" : "it does not listen to Steve any more", until(60, () -> heard(host)));
 		leave();
+	}
+
+	/** That of Tony, with current, a relay with a lamp and a speaker far away; both players next to it. */
+	private void jarvisServer() {
+		meet("in"); // the orders below are for both
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "kill @e[type=!minecraft:player]", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+			place(TONY, "minecraft:overworld", "-0.5 -60 3.5 180 20");
+			place(STEVE, "minecraft:overworld", "1.5 -60 3.5 160 20");
+			pause(40);
+			server("fill -3 -60 -1 30 -60 -1 mcu:stark_cable");
+			server("setblock -4 -60 -1 mcu:arc_generator[facing=west,reactor=3]");
+			server("setblock 3 -60 0 minecraft:stone");
+			server("setblock 3 -60 1 mcu:jarvis_relay[facing=south]");
+			server("setblock 4 -60 1 minecraft:redstone_lamp");
+			server("setblock 30 -60 0 minecraft:stone");
+			server("setblock 30 -60 1 mcu:jarvis_speaker[facing=south]");
+			pause(10);
+			base("jarvis", "put");
+			boolean on = false;
+			for (int i = 0; i < 60 && !on; i++) {
+				pause(10);
+				on = base("jarvis", "tell")[0].equals("ON");
+			}
+			check("the server of Tony has started", on);
+			signal("put", "");
+		} else await("put");
+	}
+
+	/** Said by the assistant in the server of Tony: to him, to Steve while he is a stranger, then once he is allowed, then no more. */
+	private void baseVoice() {
+		jarvisServer();
+		if (host) {
+			check("it listens to Tony", until(100, () -> heard(true)));
+			check("the relay has a name", wish(Act.NAME, 0, "Hangar") == Answer.DONE);
+			check("its game knows it", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.JarvisBase.hearing().names().contains("Hangar"))));
+		}
+		meet("named");
+
+		if (host) {
+			await("steve_tried");
+			check("a stranger opened nothing", base("jarvis", "tell")[1].equals("0"));
+		} else {
+			check("nobody answers a stranger", ask("open the hangar") == null);
+			signal("steve_tried", "");
+		}
+		silence("stranger");
+		both("Tony is answered", "whoever is there hears it", true, "open the hangar", "Hangar");
+		if (host) check("and it is done", base("jarvis", "tell")[1].equals("15"));
+		meet("tony_opened");
+
+		if (host) check("Tony allows Steve", wish(Act.INVITE, 0, "Steve") == Answer.DONE);
+		meet("allowed");
+		check("now both are heard", until(100, () -> heard(true)));
+		silence("guest");
+		both("a guest is answered", "Tony hears it too", false, "close the hangar", "Hangar");
+		if (host) check("and it is done", base("jarvis", "tell")[1].equals("0"));
+		silence("suits");
+		both("the suits are not for a guest", "Tony hears it too", false, "call the mark 43", "The suits answer to Tony alone");
+		silence("private");
+		if (host) {
+			String where = ask("where am i");
+			check("Tony learns where he is: " + where, where != null && where.contains("-60"));
+			signal("tony_asked", "");
+			await("steve_listened");
+		} else {
+			await("tony_asked");
+			check("that is not said to Steve", !until(60, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last()) != null));
+			signal("steve_listened", "");
+		}
+
+		net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(0, -60, 0), relay = new net.minecraft.core.BlockPos(3, -60, 1);
+		var night = new com.mcumod.phases.stark.jarvis.talk.Routine("Night mode", List.of(com.mcumod.phases.stark.jarvis.talk.Routine.Step.relay(com.mcumod.phases.stark.jarvis.talk.Routine.Kind.ON, relay),
+				com.mcumod.phases.stark.jarvis.talk.Routine.Step.suit(com.mcumod.phases.stark.jarvis.talk.Routine.Kind.SUIT_HOME, "")));
+		if (host) await("steve_saved");
+		else {
+			check("a guest makes no routine", routine(() -> com.mcumod.client.assistant.BaseRoutines.save(at, "", night)) == Answer.NOT_ALLOWED);
+			signal("steve_saved", "");
+		}
+		if (host) check("Tony does", routine(() -> com.mcumod.client.assistant.BaseRoutines.save(at, "", night)) == Answer.DONE);
+		meet("routine");
+		check("both know its name", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.phases.stark.jarvis.talk.BaseTalk.ROUTINES, List.of()).contains("Night mode"))));
+		silence("night");
+		both("a guest has it done, but for the suits", "Tony hears it too", false, "night mode", "1 of 2. The suits answer to Tony alone");
+		if (host) check("the relay is on", base("jarvis", "tell")[1].equals("15"));
+		shot(host ? "voice_tony" : "voice_steve");
+		meet("done");
+
+		if (host) check("Tony changes his mind", wish(Act.DISMISS, 0, "Steve") == Answer.DONE);
+		meet("dismissed");
+		if (host) await("steve_again");
+		else {
+			check("it does not listen to Steve any more", until(60, () -> heard(false)));
+			check("nor answers him", ask("close the hangar") == null);
+			signal("steve_again", "");
+		}
+		if (host) check("the relay is as it was", base("jarvis", "tell")[1].equals("15"));
+		meet("over");
+		if (!host) leave(); // Tony does right after
+	}
+
+	/** Neither game has anything left to say from before. */
+	private void silence(String name) {
+		ctx.runOnClient(mc -> {
+			com.mcumod.client.assistant.AssistantHud.clear();
+			com.mcumod.client.assistant.AssistantHud.last();
+		});
+		meet("silence_" + name);
+	}
+
+	/** One of them says it, both hear the answer. */
+	private void both(String theirs, String others, boolean tony, String sentence, String part) {
+		boolean mine = host == tony;
+		String said;
+		if (mine) said = ask(sentence);
+		else {
+			String[] heard = {null};
+			until(300, () -> (heard[0] = ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last())) != null);
+			said = heard[0];
+		}
+		check((mine ? theirs : others) + ": " + said, said != null && said.contains(part));
+		meet("both_" + sentence.replace(' ', '_'));
+	}
+
+	/** What the server of the base answers to something about its routines; null for nothing. */
+	private Answer routine(Runnable what) {
+		var before = ctx.computeOnClient(mc -> com.mcumod.client.assistant.BaseRoutines.last());
+		ctx.runOnClient(mc -> what.run());
+		return until(60, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.BaseRoutines.last()) != before) ? ctx.computeOnClient(mc -> com.mcumod.client.assistant.BaseRoutines.last()).answer().orElse(null) : null;
 	}
 
 	private boolean heard(boolean yes) {

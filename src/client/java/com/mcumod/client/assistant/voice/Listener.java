@@ -1,7 +1,11 @@
 package com.mcumod.client.assistant.voice;
 
+import com.mcumod.assistant.BaseUnderstanding;
+import com.mcumod.assistant.SpokenName;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.client.assistant.Assistant;
 import com.mcumod.client.assistant.AssistantClient;
+import com.mcumod.client.assistant.BaseTalking;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
 import java.io.IOException;
@@ -13,6 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Stream;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
@@ -25,7 +30,7 @@ import org.slf4j.LoggerFactory;
 import org.vosk.Model;
 
 /**
- * The microphone. Open only while the player asked for it and wears something to talk through, or while they test it in the
+ * The microphone. Open only while the player asked for it and wears something to talk through or is heard by a base of theirs, or while they test it in the
  * settings; closed the rest of the time. What it hears is turned into words here, and nothing is kept or sent.
  */
 public final class Listener {
@@ -42,6 +47,7 @@ public final class Listener {
 	private static final class Session {
 		final boolean test, french;
 		final String microphone, setting;
+		final BaseTalking.Near near;
 		volatile boolean stopped, open;
 		volatile float level;
 		volatile String heard = "";
@@ -51,6 +57,7 @@ public final class Listener {
 			this.test = test;
 			french = ModLanguage.french();
 			microphone = settings.microphone;
+			near = BaseTalking.near();
 			setting = setting();
 		}
 	}
@@ -63,7 +70,7 @@ public final class Listener {
 	private static volatile boolean impossible;
 	private static volatile boolean loading;
 	private static boolean testing;
-	private static volatile List<String> names = List.of();
+	private static volatile List<String> names = List.of(), baseNames = List.of();
 
 	// Only on the worker.
 	private static Model model;
@@ -91,7 +98,8 @@ public final class Listener {
 
 	private static String setting() {
 		ClientSettings settings = ClientSettings.get();
-		return ModLanguage.french() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs;
+		return ModLanguage.french() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs
+				+ (BaseTalking.near() instanceof BaseTalking.Near near ? "|" + near + "|" + settings.name(near.who()) + "|" + settings.own(near.who()).heardAs : "");
 	}
 
 	private static void run(Session mine) {
@@ -100,7 +108,7 @@ public final class Listener {
 		Ear ear = null;
 		try {
 			Path path = ListeningModel.of(mine.french).installed();
-			if (path != null) ear = ear(path, mine.french);
+			if (path != null) ear = ear(path, mine.french, mine.near);
 			if (mine.stopped) return;
 			line = line(mine.microphone);
 			line.open(FORMAT, 8192);
@@ -140,7 +148,8 @@ public final class Listener {
 		}
 	}
 
-	private static Ear ear(Path path, boolean french) throws IOException {
+	/** @param near what may be said in the base they are in, null away from any */
+	private static Ear ear(Path path, boolean french, BaseTalking.Near near) throws IOException {
 		if (!path.equals(modelPath)) {
 			loading = true;
 			try {
@@ -154,17 +163,25 @@ public final class Listener {
 			}
 		}
 		Dictionary words = dictionary(path);
-		ClientSettings settings = ClientSettings.get();
-		String name = settings.name().toLowerCase(Locale.ROOT), instead = settings.own().heardAs.toLowerCase(Locale.ROOT);
-		if (instead.isBlank() && !words.knowsAll(name)) instead = words.closest(name);
-		List<String> called = new ArrayList<>(List.of(name));
-		if (instead != null && !instead.isBlank()) called.addFirst(instead);
-		names = List.copyOf(called);
+		names = called(ClientSettings.get().assistant, words);
+		baseNames = near == null ? List.of() : called(near.who(), words);
 		Set<String> expected = new LinkedHashSet<>();
-		called.stream().filter(words::knowsAll).forEach(expected::add);
+		Stream.concat(names.stream(), baseNames.stream()).filter(words::knowsAll).forEach(expected::add);
+		if (near != null) {
+			BaseUnderstanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
+		}
 		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
 		(french ? FRENCH_OTHERS : ENGLISH_OTHERS).stream().filter(words::knowsAll).forEach(expected::add);
 		return Ear.open(model, RATE, expected);
+	}
+
+	/** What that one answers to, as the microphone writes it: what is listened for instead of its name comes first. */
+	private static List<String> called(Assistant who, Dictionary words) {
+		ClientSettings settings = ClientSettings.get();
+		String name = settings.name(who).toLowerCase(Locale.ROOT), instead = settings.own(who).heardAs.toLowerCase(Locale.ROOT);
+		if (instead.isBlank() && !words.knowsAll(name)) instead = words.closest(name);
+		return instead == null || instead.isBlank() ? List.of(name) : List.of(instead, name);
 	}
 
 	/** The dictionary of that model if it was read already, null if not. */
@@ -247,6 +264,11 @@ public final class Listener {
 	/** What the assistant answers to, as the microphone writes it. */
 	public static List<String> names() {
 		return names;
+	}
+
+	/** The same for the one in the base they are in; none away from any. */
+	public static List<String> baseNames() {
+		return baseNames;
 	}
 
 	public static void close() {
