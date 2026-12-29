@@ -157,8 +157,11 @@ bash tools/work/remote.sh suitreactor:best conflicts    # des scènes, « scène
 bash tools/work/remote.sh iron                          # un groupe ; « all » : tout
 bash tools/work/remote.sh changed                       # ce que concernent les changements de la branche
 REPEAT=5 bash tools/work/remote.sh loki:boss            # cinq fois chacune : passe-t-elle toujours ?
+bash tools/work/remote.sh ship+guard:wear+helmet        # dans un seul lancement du jeu, dans cet ordre
 gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et les images si elle a échoué (gardés 3 jours)
 ```
+Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines se les partagent d'après leur durée (`tools/scenes/times.txt`, refait par `scenes.py times <verdicts.json>`), et celles qui le peuvent s'enchaînent dans un même lancement, chacune dans ses propres mondes ; le tableau dit alors où est le journal d'une scène ratée. Si une scène fait tomber le jeu, elle seule est en échec : les suivantes sont jouées dans un nouveau lancement. `series.sh` fait de même ici (`APART=1` : un lancement chacune).
+
 `tools/scenes/list.txt` donne les groupes, le temps accordé à chaque scène, le nombre de vérifications attendu et, sous `local`, ce qui reste ici et pourquoi. **Une nouvelle scène s'y inscrit**, sinon elle est refusée. Le jeu y est dessiné par le processeur, avec Vulkan : une image fausse seulement avec OpenGL ou une vraie carte graphique ne s'y verra pas.
 
 - **À chaque poussée** sur `feat/**`, `fix/**` ou `wip/**` (`changes.yml`) : compilation, tests unitaires, et seulement les scènes concernées par les fichiers changés depuis le dernier passage réussi de la branche ; une scène ratée est donc rejouée jusqu'à ce qu'elle passe. `tools/scenes/paths.txt` dit quel dossier mène à quelles scènes, et une scène est aussi jouée si sa classe nomme la classe changée. Le résumé du lancement dit pourquoi chacune est choisie et lesquelles sont laissées. Un nouveau dossier ou une nouvelle scène y reçoit sa ligne (`python tools/scenes/changed.py check`) ; un fichier inconnu fait tout jouer.
@@ -168,6 +171,7 @@ gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et l
 - Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien.
 - Une armure qui s'ouvre, une arme qui recharge ou un joueur projeté n'entend pas la touche : attendre qu'il soit prêt et bien placé avant d'appuyer.
 - Monde plat ou graine fixe (`McuShowcaseClientGameTest.seed`), météo, heure et apparitions fixées ; ce qui traîne d'une partie est enlevé avant la suivante.
+- Une scène ne sait pas si elle est la première de son lancement : `Played` remet entre deux les options, les touches, la langue, la fenêtre et les réglages du mod. Elle remet elle-même le reste (compteurs, événements écoutés une seule fois). Si c'est impossible : `alone` dans `list.txt`, avec la raison.
 - `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
 - Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
 - Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.

@@ -1,4 +1,4 @@
-# Plays the scenes of tools/scenes/list.txt, each in a game of its own, on as many machines as there may be.
+# Plays the scenes of tools/scenes/list.txt on as many machines as there may be. Up to twenty scenes each has its own; beyond, they share them.
 # Started by hand, on the branch to try:  tools/work/remote.sh <scene[:part] | group>...
 # changes.yml, on a push, and night.yml play theirs through this one too.
 name: scenes
