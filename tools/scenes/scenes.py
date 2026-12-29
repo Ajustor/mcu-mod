@@ -17,6 +17,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RUN = ROOT / 'build/run/clientGameTest'
 DUO = ROOT / 'build/run/duo'
+START = 240
 
 
 def scenes():
@@ -60,6 +61,8 @@ def judge(scene, log, code, seconds):
     wrong = [f'FAIL {what}' for what in bad]
     if code == 124:
         wrong.append(f'not over after {scene["limit"]} s; last seen: {(good + bad or ["no check"])[-1].strip() if said else "no check"}')
+    elif code == 125:
+        wrong.append(f'no game after {START} s: ' + (re.findall(r'^Caused by: .*|^\S*Exception: .*', log, re.M) or ['see the log'])[0])
     elif code:
         cause = re.findall(r'^.*?((?:Caused by: |java\.lang\.AssertionError|Exception in ).*)$', log, re.M)
         wrong.append(f'the game or its start went wrong (exit code {code}): {(cause or ["see the log"])[0].strip()}')
@@ -73,12 +76,17 @@ def judge(scene, log, code, seconds):
 
 
 def run(command, limit, env, log):
-    """Its exit code, 124 when it took too long; nothing it started is left behind."""
+    """Its exit code, 124 when it took too long, 125 when there is still no game after a while; nothing it started is left behind."""
     with open(log, 'w', encoding='utf-8') as out:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            return process.wait(limit)
-        except subprocess.TimeoutExpired:
+            for start in range(limit):
+                try:
+                    return process.wait(1)
+                except subprocess.TimeoutExpired:
+                    # Silence speaks as soon as the game is there. Without a window it would wait for ever, with a message nobody can close.
+                    if start == START and 'Loading Minecraft' in (said := log.read_text(encoding='utf-8', errors='replace')) and '[check]' not in said:
+                        return 125
             return 124
         finally:
             try:
@@ -93,7 +101,8 @@ def play(name, folder):
     scene, folder = scenes()[name], pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     showcase, _, part = name.partition(':')
-    env = dict(os.environ, ALSOFT_DRIVERS='null', LIBGL_ALWAYS_SOFTWARE='1', MCU_GRAPHICS='opengl', MCU_SHOWCASE=showcase, MCU_PART=part)
+    # Mesa draws on the processor. With Vulkan: the OpenGL of a screen without a graphics card has no surface the game accepts.
+    env = dict(os.environ, ALSOFT_DRIVERS='null', MCU_GRAPHICS='vulkan', MCU_SHOWCASE=showcase, MCU_PART=part)
     if scene['mods']:
         jars = [j for mod in scene['mods'] for j in glob.glob(os.path.expanduser(f'~/.gradle/caches/modules-2/files-2.1/maven.modrinth/{mod}/*/*/*.jar')) if not j.endswith('-sources.jar')]
         env['MCU_EXTRA_MODS'] = os.pathsep.join(jars)
