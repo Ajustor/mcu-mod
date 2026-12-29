@@ -454,6 +454,13 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 	- *Batterie* : `StarkPower.regain`, 2, 5, 12 ou 25 FE par tic, écrits toutes les `SuitCharge.PERIOD`. À plat, une armure qui a un réacteur attend 10 % (`relights`) ; posée à 5 %, elle attend 10 % aussi (`isLow`).
 	- *Dessin* : `SuitArmorRenderer` dessine celui de l'armure, portée, debout, en vol ou accrochée ; `ArcReactorLayer` celui du joueur, seulement si l'armure n'en a pas.
 	- Essai : `MCU_SHOWCASE=suitreactor` (`MCU_PART` : `bag`, `standing`, `moves`, `battery` avec `LIMIT=900`, `best`, `path`, `lent`, `save`, `look` ou `films`), à deux : `DUO_LIMIT=500 tools/duo/run.sh 0.075 reactor`. Tous les réacteurs du monde sont comptés à chaque tick, par sorte.
+- **JARVIS dans la base** (`jarvis/`) : `JarvisServerBlockEntity` est la seule porte d'entrée ; droit, distance, courant et présence y sont revérifiés à chaque demande.
+	- *Appartenance* : `Fixing` (pur, testé) dit par quoi un appareil rejoint un réseau, à travers son support ; `Wiring` le lit dans le monde. Rien n'est parcouru à chaque tic : `CableNetworks.changes` et `JarvisBases.changes` comptent ce qui bouge, et le serveur ne refait sa liste (`Roster`) que si l'un des deux a changé. Terrain non chargé : l'appareil reste dans la liste, « hors de vue », tant que le réseau peut encore y mener.
+	- *Lecture* : `Probes.read` au moment où l'on demande, jamais une valeur gardée ; `UNKNOWN` si le terrain dort, ou pour un coffre au trésor jamais ouvert (le lire le créerait).
+	- *Extensions* : `Probes.register` ajoute une machine lisible, `RelayOutputs` une sortie de relais ; `compat/create` ajoute ainsi le moteur Arc, sans que le cœur connaisse Create.
+	- *Écoute* : `Assistants.available` demande aussi à `JarvisBases` ; `Assistants.shows` reste réservé au casque et aux lunettes. `JarvisBases.ALERT` annonce chaque panne une fois (`Troubles`).
+	- *Écran* : `JarvisPayloads` (`Wish`, `View`), côté client `JarvisBase`.
+	- Essai : `MCU_SHOWCASE=jarvisbase`, à deux : `tools/duo/run.sh 0.075 jarvisbase`.
 - Modèles : `tools/gen_arc_motor.py`, `gen_accelerator.py`, `gen_station.py`. Scènes `energy`, `accelerator`, `station` (`MCU_PART` : `block`, `calls`, `trouble`, `apart`, `mishaps`, `save`, `look` ou `films` ; `LIMIT=900`), à deux : `tools/duo/run.sh station`.
 
 **Moteur Arc** (`compat/create`, seulement si Create est là) : `ArcMotorBlock` et son entité prolongent les classes cinétiques de Create ; `McuMod` et `McuModClient` ne les chargent qu'après `isModLoaded("create")`. Recette et butin ont une condition de chargement ; modèles et textures : `tools/gen_arc_motor.py`, qui y branche les réacteurs de `tools/gen_reactors.py`. État `reactor` (0 vide, puis l'ordre d'`ArcReactor`) et `lit` (il tourne).

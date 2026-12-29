@@ -44,7 +44,7 @@ public final class Suits {
 	}
 
 	/** As it is said: "Mark VII", "Mark 42". */
-	static Component name(String id) {
+	public static Component name(String id) {
 		if (id.equals("mark44")) return Component.literal("Hulkbuster");
 		if (!id.matches("mark\\d{1,4}")) return Component.translatable("assistant.mcu.the_suit");
 		int number = Integer.parseInt(id.substring(4));

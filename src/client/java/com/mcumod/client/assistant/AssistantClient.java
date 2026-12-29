@@ -67,6 +67,7 @@ public final class AssistantClient {
 			Speaker.close();
 		});
 		AssistantHud.register();
+		JarvisBase.register();
 		AlertBanner.listen(alert -> {
 			LocalPlayer player = Minecraft.getInstance().player;
 			if (player == null || !Assistants.available(player)) return;
