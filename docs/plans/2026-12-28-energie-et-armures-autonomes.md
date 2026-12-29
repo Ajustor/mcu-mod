@@ -2,7 +2,7 @@
 
 Plan écrit le 28 décembre 2026, d'après les choix de l'auteur. Branche `feat/energie-et-armures`, version 1.10.2. Les nombres sont à régler en jeu et regroupés dans une seule classe, `StarkPower`.
 
-**Fait dans la 1.10.2**, tâches 1 à 10 ; restent les deux sections « Plus tard » (réacteur dans l'armure, 1.10.3, et plafonds). Le code est décrit dans le [blueprint](../02-blueprint.md) (§4, §7 et §8). Ce qui diffère du plan :
+**Fait dans la 1.10.2**, tâches 1 à 10 ; restent le réacteur dans l'armure (1.10.3) et les plafonds. Le code est décrit dans le [blueprint](../02-blueprint.md) (§4, §7 et §8). Ce qui diffère du plan :
 - Sous 5 % de charge, une armure seule se pose et ne redécolle plus, avant d'être à zéro ; sous 20 %, elle se bat à pied.
 - Moins de dix blocs de plat se font à pied, sans décoller.
 - En trajet autonome, les morceaux de la Mark 42 ne sont que dessinés : les vraies pièces restent dans l'armure, rien ne peut se perdre. Entre une station et un joueur, chacun est une vraie pièce.
@@ -159,15 +159,37 @@ Départ : [le document de la 1.10.1](2026-12-28-iron-man-branches.md) (règles, 
 - Règles du document de départ gardées : aucun bloc abîmé, alliés épargnés, moitié moins de dégâts contre un joueur.
 - Valeurs à régler en jeu.
 
-## Plus tard : un réacteur dans l'armure (demandé par l'auteur le 28 décembre 2026, « à terme »)
-**Version 1.10.3**, à enchaîner dès que la 1.10.2 est publiée (décidé par l'auteur le 28 décembre 2026). Pistes à valider avec l'auteur avant de coder :
-- Le **plastron** (côté torse, comme la batterie) reçoit un réacteur Arc, que l'on pose et reprend ; il le garde partout, visible sur la poitrine à la couleur du réacteur. Sans lui, tout marche comme aujourd'hui.
-- Il **recharge la batterie en permanence**, même loin d'une station. Ordre de grandeur, à comparer aux dépenses (garde 1, combat 10, vol 20 FE/tic) : palladium 2, perfectionné 5, nouvel élément 12, nanotech 25. Le premier tient la garde, le troisième le combat, le dernier le vol. Le palladium en consomme, comme dans le générateur.
-- **Le meilleur des deux compte** (décidé par l'auteur le 28 décembre 2026, à la place d'un remplacement total) : armure portée, on prend le meilleur réacteur entre celui du joueur et celui de l'armure, pour la batterie, les armes et le vol. Ils ne s'ajoutent jamais. Un réacteur est meilleur en tout que ceux d'avant (énergie, puissance, chaleur) ; les cellules ajoutées à celui du joueur (`ArcReactor.worth`) comptent dans la comparaison.
-- **Voie Iron Man** : aujourd'hui, retirer son réacteur ferme la voie (`Gear.set`), sans rien effacer : niveau, expérience et compétences sont gardés et reviennent avec un réacteur. On ne peut pas le retirer en portant une armure qui en a besoin (`Gear.isLocked`). Décidé par l'auteur le 28 décembre 2026 : pour qui a déjà suivi la voie, porter une armure qui a son propre réacteur la rouvre tant qu'on la porte, et on peut alors retirer le sien ; comme Tony après Iron Man 3. Qui ne l'a jamais suivie ne la gagne pas ainsi.
-- Dans le code, `ArcReactor.of(player)` répond pour tout le monde (coût, vol, puissance, nanites) : distinguer le réacteur qui alimente de celui que le joueur a dans la poitrine, dont dépendent les nanites. Le réacteur change ce que tout coûte, pas la jauge : enfiler ou retirer l'armure ne donne donc pas d'énergie.
-- **Un protégé** tient alors bien plus longtemps dans l'armure, toujours sans réacteur à lui.
-- À réutiliser : `ReactorBay` (réacteur et palladium du générateur et du moteur), `SuitCharge`.
+## Un réacteur dans l'armure (version 1.10.3)
+Demandé par l'auteur le 28 décembre 2026.
+
+### Quelles armures, quels gestes
+- Tout **plastron** d'Iron Man (côté torse quand il se sépare), avec ou sans batterie. Pas les nanites (50, 85), qui dépendent du réacteur du joueur, ni la Hulkbuster.
+- **Dans l'inventaire**, comme un sac : réacteur au curseur, clic droit sur le plastron, il s'y pose et rend celui qui y était ; curseur vide, clic droit, il ressort. **Sur une armure debout ou en station**, son propriétaire clique avec le réacteur en main. Une armure prêtée refuse.
+- Le réacteur suit le plastron partout : porté, rangé, en vol, en station, en morceaux, dans la valise, à terre. Jamais perdu ni doublé.
+- L'infobulle du plastron le nomme, avec ce qu'il rend. Sur la poitrine, on voit celui de l'armure ; sans lui, celui du joueur, comme avant.
+
+### Le meilleur des deux
+- Armure portée, le **meilleur** réacteur compte pour l'énergie, les armes, la chaleur et la batterie ; jamais la somme. Les cellules du joueur (`ReactorCells`) ne comptent qu'avec le sien.
+- Les **nanites** demandent toujours le réacteur nanotechnologique dans la poitrine du joueur.
+- Le réacteur change ce que tout coûte, pas la jauge : enfiler ou retirer l'armure ne donne pas d'énergie.
+
+### La batterie
+| Réacteur | Rendu à la batterie |
+|---|---|
+| Palladium | 2 FE/tic |
+| Perfectionné | 5 FE/tic |
+| Nouvel élément | 12 FE/tic |
+| Nanotechnologique | 25 FE/tic |
+
+- En permanence : en garde, en vol, au combat, en station, portée, prêtée. Garde 1, combat 10, vol 20 : le premier tient la garde, le troisième le combat, le dernier le vol. Dans un coffre ou l'inventaire, rien.
+- Porté par son propriétaire, le meilleur des deux réacteurs donne son débit, jamais moins que les 5 FE/tic d'aujourd'hui avec le sien.
+- **Pas de palladium à remettre** : celui de la poitrine n'en demande pas non plus.
+- Éteinte, une armure qui a un réacteur se rallume seule à 10 % et reprend la garde là où elle est.
+
+### La voie Iron Man
+- Pour qui l'a **déjà suivie**, porter un plastron qui a son réacteur la rouvre tant qu'on le porte, et on peut alors retirer le sien ; comme Tony après Iron Man 3. Niveau, expérience et compétences reviennent avec elle. Qui ne l'a jamais suivie ne la gagne pas ainsi, et un pouvoir incompatible pris depuis la garde fermée.
+- Son propre réacteur retiré, enlever le plastron la referme aussitôt, sans rien effacer.
+- Un protégé tient plus longtemps, avec les armes à la force du réacteur de l'armure, toujours sans la voie.
 
 ## Plus tard : les plafonds
 Les armures qui volent seules traversent les plafonds. Accepté par l'auteur le 28 décembre 2026 pour cette version ; les bloquer ou non sera décidé plus tard.
