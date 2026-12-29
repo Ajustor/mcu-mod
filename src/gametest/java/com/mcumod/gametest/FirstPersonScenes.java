@@ -286,7 +286,7 @@ final class FirstPersonScenes extends HeroScenes {
 		if (!tool) check(name + ": then they go", soon(LONG * 2, () -> raised() == NOBODY));
 	}
 
-	/** What flies by itself: on its first ticks it is seen nearer to the weapon it left than it is, whichever of those is the nearest. */
+	/** What flies by itself: on its first ticks it is seen nearer to the weapon it left than it is: the one on its own side, for the other may be up before it. */
 	private void flies(String name, AbilityId ability, Mount... from) {
 		rest();
 		KeyMapping key = key(ability);
@@ -303,20 +303,19 @@ final class FirstPersonScenes extends HeroScenes {
 					if (!(entity instanceof Projectile shot) || shot.getOwner() != mc.player || shot.tickCount > 4) continue;
 					Vec3 stray = OwnWeapons.stray(shot, 0f);
 					if (stray.length() < 0.02) continue;
-					double is = 100, looks = 100;
-					for (Mount mount : from) {
-						Vector2f held = OwnWeapons.screen(mount);
-						is = Math.min(is, held.distance(onScreen(mc, shot.position())));
-						looks = Math.min(looks, held.distance(onScreen(mc, shot.position().add(stray))));
-					}
+					boolean left = shot.position().subtract(mc.player.getEyePosition()).dot(Vec3.directionFromRotation(0f, mc.player.getYRot() + 90f)) < 0;
+					Mount own = from[0];
+					for (Mount mount : from) if (mount.side < 0 == left) own = mount;
+					Vector2f held = OwnWeapons.screen(own);
+					double is = held.distance(onScreen(mc, shot.position())), looks = held.distance(onScreen(mc, shot.position().add(stray)));
 					if (looks > is + 0.02) {
 						var camera = mc.gameRenderer.mainCamera();
-						notes.add(shot.getType().toShortString() + " on tick " + shot.tickCount + ": " + looks + " instead of " + is + ", at " + shot.position() + " going " + shot.getDeltaMovement() + ", stray " + stray
+						notes.add(own + ", " + shot.getType().toShortString() + " on tick " + shot.tickCount + ": " + looks + " instead of " + is + ", at " + shot.position() + " going " + shot.getDeltaMovement() + ", stray " + stray
 								+ ", eyes " + mc.player.getEyePosition() + " moving " + mc.player.getDeltaMovement() + " looking " + mc.player.getYRot() + " " + mc.player.getXRot()
 								+ ", camera " + camera.position() + " " + camera.yRot() + " " + camera.xRot() + " " + camera.getFov() + ", arms " + OwnWeapons.raised(1, 0f) + " " + OwnWeapons.raised(-1, 0f)
 								+ ", " + mc.player.getPose() + (mc.player.onGround() ? "" : " in the air") + ", clock " + mc.level.getGameTime());
 					}
-					seen[0] |= looks < 100;
+					seen[0] = true;
 					seen[1] &= looks <= is + 0.02;
 				}
 			});
