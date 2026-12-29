@@ -59,6 +59,8 @@ public final class ArcMotor {
 	public static void register() {
 		CrouchClick.register(BLOCK, ArcGeneratorBlock::takes);
 		Probes.register((level, pos, state, entity, side) -> entity instanceof ArcMotorBlockEntity motor ? motor.read() : null);
+		ShaftProbe.register();
+		RelayLink.register();
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, McuMod.id("arc_motor"));
 		Item item = Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(BLOCK, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
