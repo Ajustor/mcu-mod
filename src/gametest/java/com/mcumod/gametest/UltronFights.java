@@ -843,7 +843,7 @@ final class UltronFights extends HydraFights {
 
 	private void actAgain() {
 		ctx.waitTicks(30);
-		check("read again: the act is over (" + goal() + ")", over("sokovia") && goal().equals("none"));
+		check("read again: the act is over, the next one begins (" + goal() + ")", over("sokovia") && goal().equals("heimdall#0"));
 		check("what the core taught is kept", test(SelfRepair::has));
 		command("gamerule immediate_respawn true");
 		command("kill @a");
