@@ -42,6 +42,7 @@ public final class MatterView {
 		MovingMatter matter = ALL.computeIfAbsent(player, p -> NanoSharing.matter());
 		matter.tick(NanoSharing.left(state.missing()), NanoSharing.wanted(state.needs()), there);
 		for (SuitPart part : SuitPart.values()) {
+			if (BodyAnim.nano(player, part, 0f) < 1f) matter.stir(part.ordinal());
 			if ((there >> part.ordinal() & 1) != 0 && matter.gathers(part.ordinal()) && BodyAnim.nano(player, part, 0f) >= 1f) NanoFx.gather(level, player, part);
 		}
 	}
@@ -52,7 +53,20 @@ public final class MatterView {
 		return matter == null ? 1f : matter.cover(part.ordinal(), partial);
 	}
 
-	/** The same for all of them, or null for a suit without a hole. */
+	/** Whether they are seen to move along the edges of that part, and how much: exactly 0 at rest. */
+	public static float stirs(Player player, SuitPart part, float partial) {
+		MovingMatter matter = ALL.get(player);
+		return matter == null ? 0f : matter.stirs(part.ordinal(), partial);
+	}
+
+	/** The same for all of them. */
+	public static float[] stirs(Player player, float partial) {
+		float[] all = new float[PARTS];
+		for (int i = 0; i < PARTS; i++) all[i] = stirs(player, SuitPart.values()[i], partial);
+		return all;
+	}
+
+	/** How much of all of them is covered, or null for a suit without a hole. */
 	public static float[] covers(Player player, float partial) {
 		MovingMatter matter = ALL.get(player);
 		if (matter == null) return null;

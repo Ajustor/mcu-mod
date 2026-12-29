@@ -10,13 +10,17 @@ public final class MovingMatter {
 
 	/** What is covered may change by that much without anything flowing: a scratch, a mend. */
 	private static final float SMALL = 0.05f;
+	/** Ticks its surface goes on stirring once it has stopped, less and less. */
+	public static final int SETTLES = 6;
 
 	private final float[] sizes, least;
 	private final int ticks;
 	private final float[] before, now;
+	private final float[] stirred, stirs;
 	private float[] target;
 	private float[] wants;
 	private int there, left;
+	private boolean flows;
 
 	/**
 	 * @param sizes of the parts, in any unit
@@ -29,6 +33,8 @@ public final class MovingMatter {
 		this.ticks = ticks;
 		before = new float[sizes.length];
 		now = new float[sizes.length];
+		stirred = new float[sizes.length];
+		stirs = new float[sizes.length];
 	}
 
 	/**
@@ -41,7 +47,7 @@ public final class MovingMatter {
 	public void tick(float matter, float[] wanted, int there) {
 		float[] to = share(sizes, least, matter, wanted, there);
 		boolean first = target == null;
-		if (first || there != this.there || !java.util.Arrays.equals(wants, wanted) || far(to, target)) left = first ? 1 : ticks;
+		if (first || there != this.there || !java.util.Arrays.equals(wants, wanted) || far(to, target)) left = first ? 0 : ticks;
 		target = to;
 		wants = wanted.clone();
 		this.there = there;
@@ -49,7 +55,10 @@ public final class MovingMatter {
 		// The same share of the way for all of them: whatever leaves a part is on its way to another, and none is lost.
 		for (int i = 0; i < now.length; i++) now[i] = left <= 1 ? to[i] : now[i] + (to[i] - now[i]) / left;
 		if (first) System.arraycopy(now, 0, before, 0, now.length);
-		left = Math.max(1, left - 1);
+		System.arraycopy(stirs, 0, stirred, 0, stirs.length);
+		for (int i = 0; i < stirs.length; i++) stirs[i] = left > 0 && Math.abs(now[i] - before[i]) > 1e-3f ? 1f : Math.max(0f, stirs[i] - 1f / SETTLES);
+		flows = left > 0;
+		left = Math.max(0, left - 1);
 	}
 
 	private static boolean far(float[] to, float[] from) {
@@ -64,7 +73,17 @@ public final class MovingMatter {
 
 	/** Whether some of it is on its way to that part. */
 	public boolean gathers(int part) {
-		return now[part] - before[part] > 0.01f;
+		return flows && now[part] - before[part] > 0.01f;
+	}
+
+	/** How much the surface of that part stirs: 1 while some comes or goes, then less and less, and exactly 0 at rest. */
+	public float stirs(int part, float partial) {
+		return stirred[part] + (stirs[part] - stirred[part]) * partial;
+	}
+
+	/** Something else moves it, that knows nothing of how much there is. */
+	public void stir(int part) {
+		stirs[part] = 1f;
 	}
 
 	/**

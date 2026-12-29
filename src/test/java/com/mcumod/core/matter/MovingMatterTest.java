@@ -96,6 +96,33 @@ class MovingMatterTest {
 		for (float cover : covers(matter, 0.37f)) assertEquals(1f, cover, 0f);
 	}
 
+	/** What is seen of it along the edges: only while some comes or goes, less and less afterwards, and then nothing at all. */
+	@Test
+	void itOnlyStirsWhileItFlows() {
+		MovingMatter matter = new MovingMatter(SIZES, LEAST, TICKS);
+		float[] legs = {1, 1, 1, 8};
+		for (int i = 0; i < 40; i++) {
+			matter.tick(0.4f + 0.01f * i / 2, REST, ALL); // mended little by little
+			for (int part = 0; part < SIZES.length; part++) assertTrue(matter.stirs(part, 0.5f) == 0f && !matter.gathers(part), "still, whatever comes back meanwhile");
+		}
+		for (int i = 0; i < TICKS; i++) {
+			matter.tick(0.6f, legs, ALL);
+			assertEquals(1f, matter.stirs(3, 1f));
+			assertEquals(1f, matter.stirs(1, 1f), "where they leave from too");
+			assertTrue(matter.gathers(3) && !matter.gathers(1));
+		}
+		float before = 1f;
+		for (int i = 0; i <= MovingMatter.SETTLES; i++) {
+			matter.tick(0.6f, legs, ALL);
+			assertTrue(matter.stirs(3, 1f) < before || before == 0f);
+			assertTrue(!matter.gathers(3));
+			before = matter.stirs(3, 1f);
+		}
+		assertEquals(0f, matter.stirs(3, 0f), 0f, "exactly");
+		matter.stir(2);
+		assertTrue(matter.stirs(2, 1f) == 1f && matter.stirs(1, 1f) == 0f);
+	}
+
 	@Test
 	void aSituationThatHesitatesMovesNothing() {
 		Needs needs = new Needs(new int[]{2, 0}, new int[]{10, 10});

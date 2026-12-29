@@ -6,6 +6,7 @@ import com.mcumod.client.anim.MatterView;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.matter.MovingMatter;
@@ -26,12 +27,16 @@ import com.mcumod.phases.phase3.ability.ReactorTaps;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.space.Vacuum;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -82,6 +87,7 @@ final class NaniteScenes extends HeroScenes {
 			scenes.command("gamemode survival @a");
 			if (part.isEmpty() || part.equals("rules")) scenes.rules();
 			if (part.isEmpty() || part.equals("look")) scenes.whole("look", scenes::look);
+			if (part.equals("sheet")) scenes.whole("sheet", scenes::sheet);
 			if (part.equals("films")) scenes.whole("films", scenes::films);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
@@ -278,21 +284,65 @@ final class NaniteScenes extends HeroScenes {
 		check(name() + ": and back where they were after " + need, soon(200, () -> still() && even()));
 	}
 
+	/** Of a fall from {@link #HIGH}, as the game counts it: a point for each block but the first three. */
+	private static final int HIGH = 14;
+	private static final float FALL = HIGH - 3;
+
+	/** What the legs take of it when all the nanites are where they are wanted, with those parts of the suit. */
+	private static float taken(Set<SuitPart> parts) {
+		int there = SuitPart.mask(parts);
+		MovingMatter all = NanoSharing.matter();
+		all.tick(1f, NanoSharing.wanted(Need.FALL.bit()), there);
+		return NanoSharing.softened(FALL, NanoSharing.FLOW, NanoSharing.cover(all, there), 100f);
+	}
+
 	/** The same height three times: with nanites to spend, without, and with a ruined suit. Without its boots: whoever could still fly takes nothing of a fall, as ever. */
 	private void falls() {
 		worn(0f, 0f);
-		check(name() + ": with its thrusters, a fall costs nothing, as it always did", fall(14, 0f) == 0f);
-		bootless(0f); // what is left of the legs takes a third of it, half of what they would with the boots
-		float bare = fall(14, 0f);
-		float soft = fall(14, 100f);
-		float left = nanites();
-		check(String.format(Locale.ROOT, "%s: without them, it hurts less with nanites (%.1f, %.1f without)", name(), soft, bare), bare > 5f && soft < bare * 0.8f && soft > 0f);
+		check(name() + ": with its thrusters, a fall costs nothing, as it always did", fall(HIGH, 0f) == 0f);
+		powerless();
+		bootless(0f);
+		float bare = fall(HIGH, 0f), soft = fall(HIGH, 100f), left = nanites();
+		float wanted = FALL - taken(Set.of(SuitPart.LEGS, SuitPart.TORSO, SuitPart.RIGHT_ARM, SuitPart.LEFT_ARM, SuitPart.RIGHT_GLOVE, SuitPart.LEFT_GLOVE, SuitPart.HELMET));
+		// The store is never quite empty: a few come back during the fall, and are spent on it.
+		check(String.format(Locale.ROOT, "%s: without them, it hurts as much less as the legs alone can do (%.2f for %.2f, %.2f with an empty store)", name(), soft, wanted, bare),
+				Math.abs(soft - wanted) < 0.1f && bare > FALL - 2f && bare <= FALL);
 		check(name() + ": and it costs some of them (" + left + ")", left < 97f && left > 60f);
 		bootless(0.95f);
-		float ruined = fall(14, 100f);
+		float ruined = fall(HIGH, 100f);
 		check(String.format(Locale.ROOT, "%s: hardly less with a ruined suit than with a new one (%.1f)", name(), ruined), ruined >= soft - 0.1f && ruined < bare);
 		worn(0f, 0f);
 		check(name() + ": legs that have gone everywhere again", soon(80, () -> still() && whole()));
+	}
+
+	/**
+	 * The whole suit, that runs out of power in flight. The thrusters go out and the nanites run to the legs; but the reactor gives a little
+	 * power back at once, with which the suit could fly, and the game counts no fall for whoever could.
+	 */
+	private void powerless() {
+		worn(0.65f, 100f);
+		stand();
+		rested();
+		float before = ownHealth();
+		fly();
+		command("tp @a ~ " + (y + 45) + " ~");
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0.01f)));
+		check(name() + ": out of power, the thrusters go out", soon(40, () -> test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly && energy(p) == 0f)));
+		float store = nanites();
+		check(name() + ": the nanites go to the legs", soon(200, () -> told(Need.FALL)) && soon(20, this::still) && test(p -> !p.onGround())
+				&& covers()[SuitPart.LEGS.ordinal()] > 0.99f && covers()[SuitPart.BOOTS.ordinal()] > 0.99f);
+		check(name() + ": down", soon(200, () -> test(p -> p.onGround() && p.getY() < y + 1)));
+		String state = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return "energy " + energy(p) + ", may fly " + p.getAbilities().mayfly;
+		});
+		soon(5, () -> ownHealth() < before);
+		check(name() + ": landed without power, " + (before - ownHealth()) + " of damage, " + (store - nanites()) + " nanites, " + state,
+				ownHealth() == before && nanites() >= store && test(p -> p.getAbilities().mayfly));
+	}
+
+	private static float energy(ServerPlayer p) {
+		return p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY);
 	}
 
 	/** All of it but the boots, which are put away: without thrusters, a fall is one. */
@@ -335,6 +385,133 @@ final class NaniteScenes extends HeroScenes {
 
 	// ---------------------------------------------------------------------------------------------- looks
 
+	/** What is shown first of the holes: a dozen pictures. */
+	private void sheet() {
+		for (SuitDefinition one : SUITS) {
+			suit = one;
+			housed(null);
+			on();
+			for (int i = 0; i < WEAR.length; i++) {
+				if (suit == Phase3Suits.MARK_85 && !WORN[i].equals("worn")) continue;
+				worn(WEAR[i], 0f);
+				stand();
+				for (boolean back : new boolean[]{false, true}) {
+					Vec3 body = ahead().add(0, 0.95, 0);
+					ctx.runOnClient(mc -> mc.player.setYBodyRot(mc.player.getYRot()));
+					FixedCamera.place(ctx, body.add(front().multiply(0.72, 0.72, back ? -0.72 : 0.72)), body, LASTS);
+					shot("sh_" + suit.id() + "_" + WORN[i] + (back ? "_back" : ""));
+				}
+				FixedCamera.leave(ctx);
+			}
+			worn(0.65f, 0f);
+			stand();
+			doing(Need.FLIGHT, () -> {
+				from(front().scale(0.72), AT_ONCE);
+				shot("sh_" + suit.id() + "_flight");
+				FixedCamera.leave(ctx);
+			});
+			worn(0.65f, 0f);
+			view(CameraType.FIRST_PERSON, 180, 5);
+			uncovered();
+			shot("sh_" + suit.id() + "_own");
+			motionless();
+		}
+	}
+
+	/** Where nothing else moves on somebody seen from three blocks away: not the arms, that sway as they always did, nor the reactor, that breathes. In blocks from the middle of the picture. */
+	private static final double[] HEAD = {-0.2, 0.5, 0.2, 0.85}, BELLY = {-0.14, -0.27, 0.14, -0.02}, BACK = {-0.14, -0.27, 0.14, 0.35}, SHANKS = {-0.2, -0.9, 0.2, -0.35};
+
+	/** At rest, a picture is the same as the one a second before: nothing of the holes, nor of what is seen in them, moves by itself. */
+	private void motionless() {
+		for (boolean back : new boolean[]{false, true}) {
+			worn(0.65f, 0f); // with some in store it would mend itself all the time
+			stand();
+			double[][] where = back ? new double[][]{HEAD, BACK, SHANKS} : new double[][]{HEAD, BELLY, SHANKS};
+			Vec3 body = ahead().add(0, 1, 0);
+			FixedCamera.place(ctx, body.add(0, 0, back ? 3 : -3), body, LASTS);
+			ctx.waitTicks(30); // it takes that long to reach its zoom to the last pixel
+			String how = name() + (back ? " from behind" : "");
+			BufferedImage[] pictures = aSecondApart(how, "st_" + name() + (back ? "_back" : ""));
+			double block = pictures[0].getHeight() / (2 * 3 * Math.tan(Math.toRadians(LASTS / 2.0)));
+			int changed = 0, seen = 0;
+			for (double[] at : where) {
+				changed += differences(pictures[0], pictures[1], at, block);
+				seen += (int) ((at[2] - at[0]) * block) * (int) ((at[3] - at[1]) * block);
+			}
+			check(how + ": at rest nothing changes from one picture to the next, " + changed + " of " + seen + " pixels", changed == 0 && seen > 5000);
+			if (back) continue;
+			worn(0.35f, 0f);
+			stand();
+			FixedCamera.place(ctx, body.add(0, 0, -3), body, LASTS);
+			ctx.waitTicks(30);
+			BufferedImage mended = picture("st_" + name() + "_mended");
+			check(how + ": and it would be seen if it did", Arrays.stream(where).mapToInt(at -> differences(pictures[0], mended, at, block)).sum() > 500);
+		}
+		FixedCamera.leave(ctx);
+		worn(0.65f, 0f);
+		stand();
+		view(CameraType.FIRST_PERSON, 180, 5);
+		ctx.waitTicks(40);
+		uncovered();
+		BufferedImage[] own = aSecondApart(name() + ", one's own arm", "st_" + name() + "_own");
+		int w = own[0].getWidth(), h = own[0].getHeight();
+		int changed = differences(own[0], own[1], (int) (w * 0.75), (int) (h * 0.82), (int) (w * 0.85), (int) (h * 0.97));
+		check(name() + ", one's own arm: at rest nothing changes either, " + changed, changed == 0);
+	}
+
+	/** A suit goes on mending by itself, a hundredth of it from time to time: looked at between two of those. */
+	private BufferedImage[] aSecondApart(String how, String name) {
+		soon(100, () -> !stirring() && clear());
+		for (int again = 0; ; again++) {
+			float[] before = covers();
+			BufferedImage first = picture(name + "_0");
+			boolean stirred = false;
+			boolean clear = clear();
+			for (int i = 0; i < 20; i++) {
+				ctx.waitTicks(1);
+				stirred |= stirring();
+				clear &= clear();
+			}
+			BufferedImage second = picture(name + "_20");
+			boolean mended = !Arrays.equals(before, covers());
+			if (mended && !stirred && again < 5) continue;
+			check(how + ": nothing stirs, nothing is in the air" + (mended ? ", but it never stops mending" : ""), !stirred && !mended && clear && before[0] < 1f);
+			return new BufferedImage[]{first, second};
+		}
+	}
+
+	/** Not a particle, of any kind: the game counts each of them on its own. */
+	private boolean clear() {
+		return ctx.computeOnClient(mc -> mc.particleEngine.countParticles()).chars().noneMatch(c -> c >= '1' && c <= '9');
+	}
+
+	/** Whether the edge of any hole is seen to move. */
+	private boolean stirring() {
+		return ctx.computeOnClient(mc -> {
+			for (float stirs : MatterView.stirs(mc.player, 1f)) if (stirs != 0f) return true;
+			return false;
+		});
+	}
+
+	private BufferedImage picture(String name) {
+		try {
+			return ImageIO.read(ctx.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static int differences(BufferedImage one, BufferedImage other, double[] at, double block) {
+		double x = one.getWidth() / 2.0, y = one.getHeight() / 2.0;
+		return differences(one, other, (int) (x + at[0] * block), (int) (y - at[3] * block), (int) (x + at[2] * block), (int) (y - at[1] * block));
+	}
+
+	private static int differences(BufferedImage one, BufferedImage other, int x0, int y0, int x1, int y1) {
+		int all = 0;
+		for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if (one.getRGB(x, y) != other.getRGB(x, y)) all++;
+		return all;
+	}
+
 	/** Each line of the table with the three levels of wear, on both suits; then what is seen through the holes, and one's own arms. */
 	private void look() {
 		for (SuitDefinition one : SUITS) {
@@ -361,7 +538,7 @@ final class NaniteScenes extends HeroScenes {
 				doing(Need.FLIGHT, () -> shot("na_" + how + "_own_flight"));
 			}
 		}
-		// Over something: a costume is seen through them, plates stay hidden as they always were.
+		// Over something: what is as thick as they are stays hidden, as it always was.
 		suit = Phase3Suits.MARK_50;
 		for (boolean plates : new boolean[]{false, true}) {
 			housed(plates ? null : Costumes.CAPTAIN_AMERICA);
@@ -398,7 +575,7 @@ final class NaniteScenes extends HeroScenes {
 		server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(held)));
 		soon(60, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(held) && mc.player.getAttackStrengthScale(1f) >= 1f)); // the sword is up
 		view(CameraType.FIRST_PERSON, 180, 5);
-		soon(80, () -> ctx.computeOnClient(mc -> mc.particleEngine.countParticles().equals("0"))); // those of the suit that has just gone
+		soon(80, this::clear); // those of the suit that has just gone
 		if (from != null) from(from);
 		else uncovered();
 		press(ActionSlot.SLOT_5);
@@ -587,6 +764,7 @@ final class NaniteScenes extends HeroScenes {
 			ticks++;
 		}
 		check(what + ": they have flowed in " + ticks + " ticks", ticks <= 12);
+		check(what + ": and nothing stirs afterwards", soon(MovingMatter.SETTLES + 2, () -> !stirring()));
 		then.run();
 		after.run();
 		check(what + " is over", soon(120, () -> !told(need)));
@@ -617,7 +795,7 @@ final class NaniteScenes extends HeroScenes {
 			p.resetFallDistance();
 		});
 		command("tp @a 60.5 " + y + " 0.5 180 5");
-		soon(60, () -> test(ServerPlayer::onGround) && ctx.computeOnClient(mc -> mc.player.onGround()));
+		soon(60, () -> test(ServerPlayer::onGround) && ctx.computeOnClient(mc -> mc.player.onGround() && Math.abs(mc.player.getX() - 60.5) < 0.1 && Math.abs(mc.player.getY() - y) < 0.1));
 		server(p -> p.setHealth(p.getMaxHealth()));
 	}
 
