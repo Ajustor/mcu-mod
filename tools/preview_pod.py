@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "mark7"
 ENTITY = ROOT / "src" / "main" / "resources" / "assets" / "mcu" / "textures" / "entity"
 SKINS = [ENTITY / "suit" / "mark7.png", ENTITY / "suit_lining.png", ENTITY / "mark7_pod.png"]
-UNLIT = (91, 122, 128)          # the light of the chest, which the game draws by itself
+UNLIT = (33, 80, 89)           # the light of the chest, which the game draws by itself
 SKY, GROUND = (126, 142, 164), (104, 112, 108)
 LIGHT = np.array([-0.35, -0.85, -0.4]) / np.linalg.norm([-0.35, -0.85, -0.4])
 # moment, prone, yaw, pitch, pixels per unit, middle of the picture in the space of the body, title

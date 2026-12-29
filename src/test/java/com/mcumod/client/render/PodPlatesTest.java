@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -112,18 +113,33 @@ class PodPlatesTest {
 		}
 	}
 
-	/** Two surfaces at the same place that look the same way flicker: none where the pod holds still. Those the closed suit has are its own. */
+	/**
+	 * Two surfaces at the same place that look the same way flicker. What moves may cross at one instant, but no two stay together, unless the
+	 * back hides them. Those the open or closed suit has between its own plates are its own.
+	 */
 	@Test
 	void thePodFightsWithNothing() {
-		for (float t : new float[]{PodSequence.UNFOLD, PodSequence.PRESS - 1f, PodSequence.HELMET}) {
+		Set<Long> before = Set.of();
+		int count = 0;
+		for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) {
 			List<Face> all = faces(t, EnumSet.allOf(SuitPiece.class));
+			Set<Long> now = new HashSet<>();
 			for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < all.size(); j++) {
 				Face a = all.get(i), b = all.get(j);
 				if (a.skin() != Skin.POD && b.skin() != Skin.POD || a.normal().dot(b.normal()) < 0.9999f) continue;
-				if (Math.abs(corner(a.at()[0]).sub(corner(b.at()[0])).dot(a.normal())) > 0.004f) continue;
-				assertTrue(apart(a, b), "at " + t + ", around " + corner(a.at()[0]) + " and " + corner(b.at()[0]));
+				if (Math.abs(corner(a.at()[0]).sub(corner(b.at()[0])).dot(a.normal())) > 0.004f || apart(a, b)) continue;
+				if (t > PodSequence.BACK && (isHidden(a) || isHidden(b))) continue;
+				now.add((long) i << 32 | j);
+				assertTrue(all.size() != count || !before.contains((long) i << 32 | j), "at " + t + ", around " + corner(a.at()[0]) + " and " + corner(b.at()[0]));
 			}
+			before = now;
+			count = all.size();
 		}
+	}
+
+	private static boolean isHidden(Face face) {
+		for (float[] v : face.at()) if (!isInside(corner(v))) return false;
+		return true;
 	}
 
 	private static boolean apart(Face a, Face b) {

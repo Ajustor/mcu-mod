@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 class PodSequenceTest {
 
 	private static final float STEP = 0.02f;
-	/** Farthest anything goes in one step: the pod dives at some two blocks a tick. */
-	private static final float FAR = 45f * STEP;
+	/** Farthest anything goes in one step: the pod dives at some two blocks a tick, then the quickest is an arm that folds. */
+	private static final float DIVE = 45f * STEP, FAR = 18f * STEP;
 
 	/** A body held out as the sequence wants it, its arms and legs spread. */
 	private static Function<Limb, Matrix4f> body(float t) {
@@ -93,7 +93,7 @@ class PodSequenceTest {
 			List<Matrix4f> now = all(t, body(t));
 			for (int i = 0; i < now.size(); i++) for (Vector3f corner : new Vector3f[]{new Vector3f(4f, 0f, 2f), new Vector3f(-4f, 9f, -2f)}) {
 				float far = now.get(i).transformPosition(corner, new Vector3f()).distance(before.get(i).transformPosition(corner, new Vector3f()));
-				if (!(far < FAR)) jumps.add("number " + i + " at " + t + ": " + far);
+				if (!(far < (t < PodSequence.UNFOLD ? DIVE : FAR))) jumps.add("number " + i + " at " + t + ": " + far);
 			}
 			before = now;
 			for (Plate plate : Plate.values()) if (Math.abs(PodSequence.open(plate, t) - PodSequence.open(plate, t - STEP)) > 0.03f) jumps.add(plate + " at " + t);

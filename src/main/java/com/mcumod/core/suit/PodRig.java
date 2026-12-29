@@ -106,7 +106,7 @@ public final class PodRig {
 		float s = group.side();
 		if (group == Group.TORSO) return new Matrix4f();
 		if (group == Group.HELMET) return new Matrix4f().translation(0f, 9.5f, 1.2f);
-		if (group.isArm()) return new Matrix4f().translation(s * 0.9f, group.end ? -1.2f : 3.8f, 0.4f);
+		if (group.isArm()) return new Matrix4f().translation(s * 1.06f, group.end ? -1.2f : 3.8f, 0.4f + 0.1f * s);
 		return new Matrix4f().translation(s * 2.4f, group.end ? 1.8f : 7.4f, 0.9f);
 	}
 
@@ -166,7 +166,7 @@ public final class PodRig {
 		float in = PodSequence.ease(t, stows(shell), stowed(shell));
 		if (in > 0f) {
 			// Across the back, then into it; no two of them at the same depth.
-			float y = shell.upper ? 5f : -5f, z = -4.15f - 0.07f * shell.ordinal() * (1f - in);
+			float y = shell.upper ? 5f : -5f, z = -4.11f - 0.027f * (shell.ordinal() % 2 + (shell.upper ? 0 : 2)) - 0.07f * shell.ordinal() * (1f - in);
 			Matrix4f stowed = new Matrix4f().translation(-s * 1.8f, y, z);
 			if (shell.front) stowed = new Matrix4f().translation(-s * (2 * WIDE - 4.2f), y, z).translate(s * WIDE, 0f, MIDDLE).rotateY(-s * 2 * QUARTER).translate(-s * WIDE, 0f, -MIDDLE);
 			at = passing(at, stowed, in, 3f);
@@ -197,13 +197,13 @@ public final class PodRig {
 		boolean upper = holder.ordinal() < 2;
 		float s = holder.holds.side(), out = PodSequence.ease(t, PodSequence.UNFOLD + 3f, PodSequence.UNFOLD + 8.5f), back = PodSequence.ease(t, lets(holder), lets(holder) + 4.5f);
 		Matrix4f pod = new Matrix4f(limb.apply(Limb.BODY)).mul(pod(t)), held = place(holder.holds, t, limb);
-		float reach = out * (1f - PodSequence.ease(t, lets(holder) + 1.5f, lets(holder) + 4.5f));
-		Vector3f base = pod.transformPosition(new Vector3f(s * (2f + 1.9f * reach), upper ? 2.8f : 9.2f, 3.4f * reach));
+		float reach = out * (1f - PodSequence.ease(t, lets(holder) + 0.5f, lets(holder) + 4.5f));
+		Vector3f base = pod.transformPosition(new Vector3f(s * (1.2f + 2.7f * reach), upper ? 2.8f : 9.2f, 3.4f * reach));
 		Vector3f grip = held.transformPosition(upper ? new Vector3f(s * 0.8f, 4.43f, 3.37f) : new Vector3f(0.04f, 5.03f, 3.23f));
-		grip.lerp(pod.transformPosition(new Vector3f(s, upper ? 2.8f : 9.2f, 0f)), back);
+		grip.lerp(pod.transformPosition(new Vector3f(s * 2.6f, upper ? 2.8f : 9.2f, 0f)), back);
 		// The elbow is behind; before, inside the pod; after, along the back, in the torso.
 		Vector3f elbow = new Vector3f(s * 0.5f * reach, upper ? 0.5f - reach : 0.5f * reach - 0.6f, 1.2f * reach);
-		if (t < lets(holder)) elbow.set(s * 0.5f, upper ? -0.5f : -0.1f, 1.2f).lerp(new Vector3f(-s, 0f, 0.2f), 1f - out);
+		if (t < lets(holder)) elbow.set(s * 0.5f, upper ? -0.5f : -0.1f, 1.2f).lerp(new Vector3f(-s, 0f, 0.6f + 0.12f * s), 1f - out);
 		return bent(base, grip, pod.transformDirection(elbow.normalize()), held.getNormalizedRotation(new Quaternionf()));
 	}
 
@@ -215,7 +215,7 @@ public final class PodRig {
 		Vector3f elbow = new Vector3f(from).fma(reach / 2f, line).fma((float) Math.sqrt(BONE * BONE - reach * reach / 4f), out);
 		Quaternionf upper = along(new Vector3f(elbow).sub(from), out), fore = along(new Vector3f(to).sub(elbow), out);
 		return new Arm(new Matrix4f().translationRotate(from, upper), new Matrix4f().translationRotate(elbow, fore), new Matrix4f().translationRotate(from, upper),
-				new Matrix4f().translationRotate(elbow, new Quaternionf(upper).slerp(fore, 0.5f)), new Matrix4f().translationRotate(to, held));
+				new Matrix4f().translationRotate(elbow, along(line, out)), new Matrix4f().translationRotate(to, held));
 	}
 
 	/** Its y along that, its z towards the outside of the elbow. */

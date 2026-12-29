@@ -28,7 +28,7 @@ final class PodPictures {
 	private PodPictures() {
 	}
 
-	/** The body as the sequence holds it, its head looking a little up in a fall. */
+	/** The body as the sequence holds it. */
 	static Matrix4f limb(Limb limb, float t) {
 		float held = PodSequence.held(t), s = Math.signum(limb.x);
 		Matrix4f at = new Matrix4f().translation(limb.x, limb.y, 0f);
