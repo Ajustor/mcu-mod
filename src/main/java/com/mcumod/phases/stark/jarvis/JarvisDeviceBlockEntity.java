@@ -3,6 +3,10 @@ package com.mcumod.phases.stark.jarvis;
 import com.mcumod.phases.stark.power.CableNetworks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -94,6 +98,24 @@ public abstract class JarvisDeviceBlockEntity extends BlockEntity {
 	/** To be saved. */
 	protected void saved() {
 		if (level != null) level.blockEntityChanged(worldPosition);
+	}
+
+	/** Its name goes with the item, and comes back with it: it is the one an anvil gives. */
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter from) {
+		super.applyImplicitComponents(from);
+		if (kind().isNamed() && from.get(DataComponents.CUSTOM_NAME) instanceof Component given) name = DeviceNames.clean(given.getString());
+	}
+
+	@Override
+	protected void collectImplicitComponents(DataComponentMap.Builder to) {
+		super.collectImplicitComponents(to);
+		if (!name.isEmpty()) to.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+	}
+
+	@Override
+	public void removeComponentsFromTag(ValueOutput out) {
+		out.discard("name");
 	}
 
 	@Override

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "B": "minecraft:iron_block",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "T": "mcu:titanium_ingot",
+    "W": "mcu:stark_cable"
+  },
+  "pattern": [
+    "TGT",
+    "R#R",
+    "BWB"
+  ],
+  "result": {
+    "id": "mcu:jarvis_server"
+  }
+}

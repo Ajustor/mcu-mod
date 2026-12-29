@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "mcu:jarvis_server",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "mcu:jarvis_server"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}
