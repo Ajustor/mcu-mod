@@ -31,13 +31,13 @@ public final class SuitLimbs {
 	 * Knee, then tip, of the upper and the lower leg of the right side, in pixels of the model from the neck: x away from
 	 * the body, y down, z backwards. The left ones are the same in a mirror.
 	 */
-	private static final float[][] IDLE = {{9, -9, 6, 13, -3, -8}, {11, 3, 8, 15, 13, -3}};
-	private static final float[][] WALL = {{12, -9, 7, 15, -14, -5}, {13, 11, 7, 16, 19, -5}};
-	private static final float[][] CEILING = {{12, 8, -5, 14, 23, -11}, {12, 10, 9, 14, 23, 14}};
+	static final float[][] IDLE = {{9, -9, 6, 13, -3, -8}, {11, 3, 8, 15, 13, -3}};
+	static final float[][] WALL = {{12, -9, 7, 15, -14, -5}, {13, 11, 7, 16, 19, -5}};
+	static final float[][] CEILING = {{12, 8, -5, 14, 23, -11}, {12, 10, 9, 14, 23, 14}};
 	/** Crossed in front of the chest. */
-	private static final float[][] GUARD = {{11, -3, -5, -7, 9, -13}, {11, 10, -4, -7, -3, -14}};
-	private static final float[][] DRAWN = {{10, -10, 7, 9, -14, -8}, {12, 5, 9, 11, 1, -8}};
-	private static final float[][] THRUST = {{8, -4, -8, 3, 1, -25}, {9, 5, -7, 3, 5, -25}};
+	static final float[][] GUARD = {{11, -3, -5, -7, 9, -13}, {11, 10, -4, -7, -3, -14}};
+	static final float[][] DRAWN = {{10, -10, 7, 9, -14, -8}, {12, 5, 9, 11, 1, -8}};
+	static final float[][] THRUST = {{8, -4, -8, 3, 1, -25}, {9, 5, -7, 3, 5, -25}};
 
 	private static final Map<Player, SuitLimbs> ALL = new WeakHashMap<>();
 

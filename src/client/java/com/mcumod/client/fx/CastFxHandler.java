@@ -4,6 +4,7 @@ import com.mcumod.core.McuSounds;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.network.CastEventPayload;
@@ -163,7 +164,7 @@ public final class CastFxHandler {
 	}
 
 	private static void repulsor(ClientLevel level, Player caster) {
-		Vec3 palm = ChannelFx.hand(caster, 0.8);
+		Vec3 palm = OwnWeapons.hand(caster, ChannelFx.hand(caster, 0.8));
 		Vec3 end = Combat.lookEnd(caster, IronManAbilities.REPULSOR_RANGE);
 		var hit = Combat.alongBeam(caster, end, 0.3);
 		if (!hit.isEmpty()) end = hit.getFirst().getBoundingBox().getCenter();

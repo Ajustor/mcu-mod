@@ -1,5 +1,6 @@
 package com.mcumod.client;
 
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.client.fx.BifrostFx;
 import com.mcumod.client.fx.NanoFx;
@@ -47,6 +48,7 @@ final class Phase3Client {
 		EntityRendererRegistry.register(Phase3Entities.SCOUT_DRONE, ScoutDroneRenderer::new);
 		SuitLimbsLayer.register();
 		SuitLimbs.register();
+		OwnWeapons.register();
 		ShipCrossing.register();
 		AsteroidSky.register();
 		SpaceHud.register();

@@ -151,6 +151,11 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		if (latest != null && limbs != null && limbs.blade() > 0f) latest.saber(arm, limbs.blade(), pose, collector, light);
 	}
 
+	/** The four legs through one's own eyes: what of them comes in front. @param pose that of the body, in front of the camera */
+	static void renderOwn(SuitLimbs.Frame limbs, PoseStack pose, SubmitNodeCollector collector, int light) {
+		if (latest != null && limbs != null && limbs.out() > 0f) for (int leg = 0; leg < 4; leg++) latest.leg(limbs, leg, pose, collector, light);
+	}
+
 	/** Between the inside of an arm and the flank, as wide as the arm is raised. */
 	private void sail(ModelPart arm, ModelPart cloth, float side, float open, PoseStack pose, SubmitNodeCollector collector, int light) {
 		pose.pushPose();

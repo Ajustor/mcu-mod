@@ -31,6 +31,8 @@ import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.HammerSpinView;
+import com.mcumod.client.anim.OwnSight;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
@@ -136,9 +138,9 @@ public abstract class AvatarRendererMixin {
 	private void mcu$recoil(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, ModelPart arm,
 			boolean sleeve, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || arm != ((AvatarRenderer<?>) (Object) this).getModel().rightArm) return;
-		float kick = BodyAnim.kick(mc.player, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
-		if (kick > 0f) pose.translate(0f, -0.22f * kick, 0f);
+		if (mc.player == null) return;
+		float kick = OwnWeapons.kick(mc.player, arm == ((AvatarRenderer<?>) (Object) this).getModel().rightArm, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		if (kick != 0f) pose.translate(0f, -OwnSight.KICK * kick, 0f);
 	}
 
 	/** The Hulk has his own skin; the second skin layer of that texture is empty. */
@@ -179,5 +181,6 @@ public abstract class AvatarRendererMixin {
 		if (mcu$hasHisArms(player)) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		OwnWeapons.drawn(pose, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 }

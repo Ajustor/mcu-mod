@@ -305,6 +305,7 @@ public final class BodyAnim {
 		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
 		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
 		if (ability.equals(IronSpider.LEGS.toString())) SuitLimbs.strike(player);
+		OwnWeapons.cast(player, ability);
 		Gesture gesture = Gesture.of(ability);
 		if (gesture == null || gesture == Gesture.CALL && player.level().getGameTime() < of(player).formed) return; // the call itself may be heard of last
 		of(player).play(gesture, player.level().getGameTime());
