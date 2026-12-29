@@ -92,6 +92,8 @@ public class Benatar extends Entity {
 	private int coasts;
 	/** More than the server ever takes: it does not fly away if nothing comes. */
 	private static final int COASTS = 10;
+	/** A little slower than it was seen to go: that may have been a tick of catching up, and going too far it would be pulled back. */
+	private static final double COASTING = 0.75;
 	/** Ticks: when a jump comes out, and when the next one can start. */
 	private static final int JUMP_OUT = 45, JUMP_AGAIN = 100;
 	/** How far it may go between two ticks of a server that is late: a second of flight in space. */
@@ -290,7 +292,7 @@ public class Benatar extends Entity {
 		yRotO = ship.yRotO;
 		xRotO = ship.xRotO;
 		setDeltaMovement(speed);
-		coast = speed;
+		coast = speed.scale(COASTING);
 		coasts = COASTS;
 		thrust = ship.thrust;
 		thrustO = ship.thrustO;
