@@ -517,7 +517,7 @@ final class PlayerNamesScenes extends HeroScenes {
 		open("fr_fr");
 		press(words("settings.mcu.players"));
 		press("Alex");
-		write("Alexandre");
+		write("Lucie");
 		picture("names_no_model");
 		ctx.setScreen(() -> null);
 	}
