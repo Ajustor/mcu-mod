@@ -148,6 +148,33 @@ class HeroProgressTest {
 		assertEquals(p, McuCodecs.HERO_PROGRESS_STREAM.decode(wire), "its owner knows as much");
 	}
 
+	/** Nothing puts them on a key any more: an old save loses them, and the hammer keeps being called. */
+	@Test
+	void keysOfBeforeAreReadAsWhatIsLeftOfThem() {
+		HeroProgress old = McuCodecs.HERO_PROGRESS.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+				{"ranks": {"hover_assist": 1}, "loadout": ["mcu:hover_assist", "mcu:mjolnir_throw", "mcu:shield_throw_basic", "mcu:test_punch"]}""")).getOrThrow();
+		assertEquals("", old.assigned(ActionSlot.PRIMARY));
+		assertEquals("mcu:mjolnir_call", old.assigned(ActionSlot.SECONDARY));
+		assertEquals("", old.assigned(ActionSlot.UTILITY));
+		assertEquals(PUNCH.toString(), old.assigned(ActionSlot.ULTIMATE));
+		HeroProgress back = McuCodecs.HERO_PROGRESS.parse(JsonOps.INSTANCE, McuCodecs.HERO_PROGRESS.encodeStart(JsonOps.INSTANCE, old).getOrThrow()).getOrThrow();
+		assertEquals(old, back);
+	}
+
+	@Test
+	void aGestureGoesOnNoKeyButWhatComesWithItMay() {
+		String path = "test_gestures";
+		AbilityId swing = AbilityId.parse("mcu:test_swing"), fetch = AbilityId.parse("mcu:test_fetch"), hurl = AbilityId.parse("mcu:test_hurl"), plain = AbilityId.parse("mcu:test_plain");
+		for (AbilityId id : new AbilityId[]{swing, hurl, plain}) SkillTree.register(SkillNode.ability(id, path, 0, SkillTree.ofPath(path).size(), 1, 1));
+		SkillTree.gesture(swing, fetch);
+		SkillTree.gesture(hurl, null);
+		assertEquals(fetch, SkillTree.onKey(SkillTree.get("test_swing")));
+		assertEquals("test_swing", SkillTree.forAbility(fetch).id(), "learnt together");
+		assertNull(SkillTree.onKey(SkillTree.get("test_hurl")));
+		assertEquals("test_hurl", SkillTree.forAbility(hurl).id(), "still has to be learnt");
+		assertEquals(plain, SkillTree.onKey(SkillTree.get("test_plain")));
+	}
+
 	@Test
 	void takingABranchClosesTheOther() {
 		String path = "test_branches";

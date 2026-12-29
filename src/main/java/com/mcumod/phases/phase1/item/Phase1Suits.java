@@ -36,28 +36,22 @@ public final class Phase1Suits {
 
 	public static final SuitDefinition PROTOTYPE_RIG = new SuitDefinition("prototype_rig", SuitEquipMode.MANUAL,
 			EnumSet.of(SuitPiece.CHEST, SuitPiece.BOOTS), Map.of(
-					ActionSlot.PRIMARY, IronManAbilities.REPULSOR,
-					ActionSlot.UTILITY, IronManAbilities.HOVER));
+					ActionSlot.PRIMARY, IronManAbilities.REPULSOR), true);
 
 	public static final SuitDefinition MARK_I = new SuitDefinition("mark1", SuitEquipMode.STATION_ONLY, FULL, Map.of(
 			ActionSlot.PRIMARY, IronManAbilities.FLAMETHROWER,
 			ActionSlot.SECONDARY, SuitWeapons.SCRAP_ROCKET,
 			ActionSlot.UTILITY, IronManAbilities.ROCKET_JUMP));
 
-	public static final SuitDefinition MARK_II = new SuitDefinition("mark2", SuitEquipMode.STATION_ONLY, FULL, suit(Map.of()));
+	public static final SuitDefinition MARK_II = full("mark2", SuitEquipMode.STATION_ONLY, Map.of());
 
-	/** Every complete suit: palms, boots and chest. The rest of the keys is what makes each one different. */
-	public static Map<ActionSlot, AbilityId> suit(Map<ActionSlot, AbilityId> own) {
+	/** Every complete suit: palms, chest, and boots that fly. The rest of the keys is what makes each one different; UTILITY is free. */
+	public static SuitDefinition full(String id, SuitEquipMode mode, Map<ActionSlot, AbilityId> own) {
 		Map<ActionSlot, AbilityId> all = new EnumMap<>(ActionSlot.class);
 		all.put(ActionSlot.PRIMARY, IronManAbilities.REPULSOR);
-		all.put(ActionSlot.UTILITY, IronManAbilities.HOVER);
 		all.put(ActionSlot.ULTIMATE, IronManAbilities.UNIBEAM);
 		all.putAll(own);
-		return all;
-	}
-
-	private static SuitDefinition full(String id, SuitEquipMode mode, Map<ActionSlot, AbilityId> own) {
-		return new SuitDefinition(id, mode, FULL, suit(own));
+		return new SuitDefinition(id, mode, FULL, all, true);
 	}
 
 	// SLOT_5 stays free on every suit: it calls them and takes them off.

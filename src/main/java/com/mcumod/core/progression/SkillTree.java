@@ -3,15 +3,19 @@ package com.mcumod.core.progression;
 import com.mcumod.core.abilities.AbilityId;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Every skill node of every phase. Filled at mod init on both sides, read-only afterwards. */
 public final class SkillTree {
 
 	private static final Map<String, SkillNode> NODES = new LinkedHashMap<>();
 	private static final Map<String, SkillNode> BY_ABILITY = new LinkedHashMap<>();
+	/** Skills used by a gesture of their own, and what goes on a key in their place, if anything. */
+	private static final Map<String, Optional<AbilityId>> GESTURES = new HashMap<>();
 
 	private SkillTree() {
 	}
@@ -42,11 +46,28 @@ public final class SkillTree {
 		register(SkillNode.ability(ability, below.path(), below.column() + 1, below.row(), 5, 30, last).in(below.branch()));
 	}
 
+	/**
+	 * This skill is used without a key (a weapon is thrown with a click), so it goes on none. What may go there is
+	 * {@code instead}, which comes with it, or nothing when that is null.
+	 */
+	public static synchronized void gesture(AbilityId ability, AbilityId instead) {
+		SkillNode node = forAbility(ability);
+		if (node == null) throw new IllegalStateException("No skill for " + ability);
+		GESTURES.put(node.id(), Optional.ofNullable(instead));
+		if (instead != null) BY_ABILITY.put(instead.toString(), node);
+	}
+
+	/** What of that skill a player may put on a key, or null. */
+	public static AbilityId onKey(SkillNode node) {
+		Optional<AbilityId> instead = GESTURES.get(node.id());
+		return instead == null ? node.ability() : instead.orElse(null);
+	}
+
 	public static SkillNode get(String id) {
 		return NODES.get(id);
 	}
 
-	/** The node unlocking {@code ability}, or null when the ability is not part of any tree. */
+	/** The node {@code ability} comes with, or null when the ability is not part of any tree. */
 	public static SkillNode forAbility(AbilityId ability) {
 		return BY_ABILITY.get(ability.toString());
 	}

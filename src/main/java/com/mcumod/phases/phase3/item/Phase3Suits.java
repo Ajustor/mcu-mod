@@ -29,28 +29,28 @@ public final class Phase3Suits {
 	public static final SuitDefinition ANT_MAN = new SuitDefinition("ant_man", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
 
 	/** Civil War: opens for its wearer like the Mark 43, and studies who it fights. */
-	public static final SuitDefinition MARK_46 = new SuitDefinition("mark46", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_46 = Phase1Suits.full("mark46", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, Phase3SuitWeapons.ANALYSIS,
-			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS)));
+			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS));
 
 	/** Homecoming: the one that fishes people out of trouble. */
-	public static final SuitDefinition MARK_47 = new SuitDefinition("mark47", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_47 = Phase1Suits.full("mark47", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, Phase2SuitWeapons.SHOULDER_MUNITIONS,
 			ActionSlot.SLOT_6, Phase2SuitWeapons.INFRARED,
-			ActionSlot.SLOT_7, Phase3SuitWeapons.RESCUE)));
+			ActionSlot.SLOT_7, Phase3SuitWeapons.RESCUE));
 
 	/** Infinity War: nanites kept on the chest. What the second key does depends on the weapon they make ({@link NanoSuit}). */
-	public static final SuitDefinition MARK_50 = new SuitDefinition("mark50", SuitEquipMode.NANOTECH, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_50 = Phase1Suits.full("mark50", SuitEquipMode.NANOTECH, Map.of(
 			ActionSlot.SLOT_6, NanoSuit.SWITCH,
 			ActionSlot.SLOT_7, NanoSuit.REPAIR,
-			ActionSlot.SLOT_8, NanoSuit.BOOST)));
+			ActionSlot.SLOT_8, NanoSuit.BOOST));
 
 	/** Iron Man 3: "Starboost", made to leave the atmosphere. The only one but the nanites that is airtight. */
-	public static final SuitDefinition MARK_39 = new SuitDefinition("mark39", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_39 = Phase1Suits.full("mark39", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.SIDE_THRUSTERS,
-			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS)));
+			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS));
 
 	/** For everybody else: airtight once complete, breathes from the bottles on its back. */
 	public static final SuitDefinition SPACE_SUIT = new SuitDefinition("space_suit", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
@@ -71,10 +71,10 @@ public final class Phase3Suits {
 	public static final SuitDefinition THANOS = new SuitDefinition("thanos", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
 
 	/** Age of Ultron, the last one: the Mark 43 without its corners. Fights a crowd, or one enemy with both hands ({@link Mark45Weapons}). */
-	public static final SuitDefinition MARK_45 = new SuitDefinition("mark45", SuitEquipMode.WALK_IN, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_45 = Phase1Suits.full("mark45", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, Mark45Weapons.DARTS,
 			ActionSlot.SLOT_6, SuitWeapons.FLARES,
-			ActionSlot.SLOT_7, Mark45Weapons.BEAM)));
+			ActionSlot.SLOT_7, Mark45Weapons.BEAM));
 
 	/** Infinity War: nanites for the kid from Queens, with four legs on the back ({@link com.mcumod.phases.phase3.ability.IronSpider}). No reactor: only its wearer has to be Spider-Man. */
 	public static final SuitDefinition IRON_SPIDER = new SuitDefinition("iron_spider", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
@@ -83,12 +83,12 @@ public final class Phase3Suits {
 	public static final SuitDefinition WASP = new SuitDefinition("wasp", SuitEquipMode.MANUAL, EnumSet.allOf(SuitPiece.class), Map.of());
 
 	/** Endgame, the last one: nanites like the Mark 50, but it fights with energy ({@link Mark85Weapons}). */
-	public static final SuitDefinition MARK_85 = new SuitDefinition("mark85", SuitEquipMode.NANOTECH, EnumSet.allOf(SuitPiece.class), Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_85 = Phase1Suits.full("mark85", SuitEquipMode.NANOTECH, Map.of(
 			ActionSlot.PRIMARY, Mark85Weapons.BOLTS,
 			ActionSlot.SECONDARY, Mark85Weapons.BLADE,
 			ActionSlot.SLOT_6, Mark85Weapons.SHIELD,
 			ActionSlot.SLOT_7, NanoSuit.REPAIR,
-			ActionSlot.SLOT_8, Mark85Weapons.COLLECTOR)));
+			ActionSlot.SLOT_8, Mark85Weapons.COLLECTOR));
 
 	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI, MARK_45, IRON_SPIDER, WASP, MARK_85, HELA, THANOS);
 

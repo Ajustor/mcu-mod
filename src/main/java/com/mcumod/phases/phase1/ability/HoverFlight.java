@@ -26,8 +26,8 @@ import net.minecraft.world.entity.player.Abilities;
  * like in creative mode (vanilla client logic). This class only decides <i>whether</i> flight is allowed and drains
  * the suit while airborne.
  * <p>
- * Allowed when: survival/adventure, reactor installed, boots granting {@code mcu:hover_assist} (prototype rig,
- * Mark II, Mark III), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
+ * Allowed when: survival/adventure, reactor installed, boots of a suit that {@code flies} (all but the Mark I and
+ * the Mark V), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
  * gives a few seconds of slow falling. In survival/adventure the suit owns {@code mayfly}: another mod granting
  * survival flight would be overridden.
  */
@@ -77,7 +77,7 @@ public final class HoverFlight {
 		drive(player, period);
 		// Told while standing too: one's own game then shows the take-off without waiting for the server.
 		boolean powered = !player.isSpectator() && player.getAbilities().mayfly
-				&& (IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+				&& (IronManAbilities.canHover(player)
 				|| otherSource(player, player.getAttachedOrCreate(McuAttachments.RESOURCES)) != null);
 		int state = !powered ? 0 : player.getAbilities().flying ? 2 : 1;
 		if (player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
@@ -140,7 +140,7 @@ public final class HoverFlight {
 	}
 
 	public static boolean canFly(ServerPlayer player, ResourcePool pool) {
-		return IronManAbilities.suitOffers(player, IronManAbilities.HOVER)
+		return IronManAbilities.canHover(player)
 				&& !ICED.contains(player.getUUID())
 				&& pool.get(ResourceType.ARC_ENERGY) > 0f
 				&& !pool.isSaturated(ResourceType.OVERHEAT);

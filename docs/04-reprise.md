@@ -34,13 +34,14 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.4 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.5 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
 | Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `gantry`, `motor` avec Create) | fait (1.10.2) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
+| Vol et lancers sans touche : double espace pour voler, accroupi + clic gauche pour lancer, une touche seulement pour rappeler l'arme (scène `controls`, `MCU_PART` : `flight`, `shield`, `hammer`, `keys`) | fait (1.10.4) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -48,7 +49,7 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-Les branches de Black Panther, Spider-Man et Ant-Man (1.10.4 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
+Les branches de Black Panther, Spider-Man et Ant-Man (1.10.5 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
@@ -64,7 +65,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 
 ## 3. Décisions à respecter
 
-- **Commandes** : vol par double espace ; lancer du marteau ou du bouclier avec accroupi + clic droit ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42 ou 50).
+- **Commandes** : vol par double espace, jamais par une touche ; lancer du marteau, de la hache ou du bouclier avec accroupi + clic gauche, jamais par une touche ; G ne fait que rappeler l'arme de Thor ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42 ou 50).
 - **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
 - **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
 - **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, le sérum, Thor, Spider-Man et Black Panther ; Thor exclut le réacteur ; Spider-Man et Black Panther s'excluent. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
