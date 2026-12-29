@@ -79,4 +79,13 @@ class TypedTest {
 		for (int i = 0; i <= Setting.PATIENCE; i++) level.tick();
 		assertEquals(3, level.shown(3));
 	}
+
+	@Test
+	void onlyTheWordsThatChangeAreOffered() {
+		assertEquals("gymnase", NameDraft.changed("Portail du gymkhana", "portail du gymnase"));
+		assertEquals("gymnase", NameDraft.changed("gymkhana nord", "gymnase nord"));
+		assertEquals("deux gymnase", NameDraft.changed("Porte 2 gymkhana", "porte deux gymnase"));
+		assertEquals("tour", NameDraft.changed("tour tour", "tour tour tour"));
+		assertEquals("porte", NameDraft.changed("Porte", "porte"));
+	}
 }

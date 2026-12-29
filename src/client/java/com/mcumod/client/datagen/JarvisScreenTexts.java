@@ -21,6 +21,10 @@ final class JarvisScreenTexts {
 		add("unreadable", "cannot be read", "illisible");
 		add("nothing", "nothing to read", "rien à lire");
 		add("no_current", "no current", "sans courant");
+		add("percent", "%s %%", "%s %%");
+		add("overstressed", "Overstressed", "Surcharge");
+		add("damaged", "Damaged, %s %%", "Abîmée %s %%");
+		add("empty", "Empty", "Vide");
 		add("listens", "listening", "à l'écoute");
 		add("switch", "Switch: %s", "Basculer : %s");
 		add("mode", "Mode", "Mode");
@@ -41,7 +45,7 @@ final class JarvisScreenTexts {
 		add("taken", "%s already takes this name for something else", "%s comprend déjà autre chose par ce nom");
 		add("no_ears", "Voice recognition is not installed: use /jarvis", "La reconnaissance vocale n'est pas installée : utilisez /jarvis");
 		add("reading", "Reading the dictionary…", "Lecture du dictionnaire…");
-		add("instead", "“%s”?", "« %s » ?");
+		add("instead", "%s?", "%s ?");
 
 		add("access", "Access", "Accès");
 		add("owner", "Owner: %s", "Propriétaire : %s");

@@ -39,7 +39,7 @@
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | JARVIS dans la base, règles seules : serveur, enceinte, relais, capteur (scène `jarvisbase`, duo `jarvisbase`, **jamais joués**) ; restent l’écran, les ordres, les recettes, Create | en cours (1.10.5) |
-| Écran du serveur JARVIS : appareils, routines, accès (scène `serverscreen`, **jamais jouée**) | en cours (1.10.5) |
+| Écran du serveur JARVIS : appareils, routines, accès (scène `serverscreen`) | en cours (1.10.5) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |

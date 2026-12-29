@@ -342,7 +342,7 @@ final class DevicesPage extends JarvisPage {
 			case OFF -> quiet("screen.mcu.jarvis_no_current");
 			case NOTHING -> quiet("screen.mcu.jarvis_nothing");
 			case UNKNOWN -> quiet("screen.mcu.jarvis_unreadable");
-			case KNOWN -> new Value(entry.reading().measures().isEmpty() ? Component.empty() : entry.reading().measures().getFirst().words(), Sheet.INK, DeviceRows.isTrouble(entry) ? JarvisServerScreen.AMBER : GREEN);
+			case KNOWN -> DeviceRows.isTrouble(entry) ? new Value(Told.row(entry.reading()), JarvisServerScreen.AMBER, JarvisServerScreen.AMBER) : new Value(Told.row(entry.reading()), Sheet.INK, GREEN);
 		};
 	}
 
@@ -364,11 +364,13 @@ final class DevicesPage extends JarvisPage {
 		Value value = value(row.entry());
 		int room = ROW - IN - 4 - (relay ? SWITCH + 6 : 0) - (value.dot != 0 ? 10 : 0);
 		Component name = label(device);
-		String whole = name.getString(), says = value.text.getString();
-		int[] share = says.isEmpty() ? new int[] {room, 0} : DeviceRows.share(room - 8, font.width(name), font.width(says));
+		String whole = name.getString(), says = Told.plain(value.text);
+		int wide = font.width(value.text);
+		int[] share = wide == 0 ? new int[] {room, 0} : DeviceRows.share(room - 8, font.width(name), wide);
 		String shown = DeviceRows.cut(whole, share[0], part -> font.width(Component.literal(part).withStyle(name.getStyle())));
 		g.text(font, Component.literal(shown).withStyle(name.getStyle()), left + IN, text, device.name().isEmpty() || !device.here() ? Sheet.SOFT : Sheet.WHITE, false);
-		String said = DeviceRows.cut(says, share[1], font::width);
+		boolean told = wide <= share[1];
+		Component said = told ? value.text : Component.literal(DeviceRows.cut(says, share[1], font::width));
 		int right = left + ROW - 4;
 		if (value.dot != 0) {
 			g.fill(right - 5, at + 7, right, at + 12, value.dot);
@@ -380,7 +382,7 @@ final class DevicesPage extends JarvisPage {
 		if (pane.contains(mouseX, mouseY) && mouseY >= at && mouseY < at + DeviceRows.ROW && mouseX < left + ROW) {
 			List<Component> tip = new ArrayList<>();
 			if (device.name().isEmpty() || !shown.equals(whole)) tip.add(device.label());
-			if (!said.equals(says)) tip.add(value.text);
+			if (!told) tip.add(value.text);
 			if (!tip.isEmpty()) tip(g, tip, mouseX, mouseY);
 		}
 		for (Part part : row.parts()) under(g, row, one, part, mouseX, mouseY, delta);
@@ -415,7 +417,7 @@ final class DevicesPage extends JarvisPage {
 			case MEASURES -> {
 				int down = at + 2;
 				for (Measure measure : row.entry().reading().measures()) {
-					line(g, measure.words(), in, down, UNDER, Sheet.INK, mouseX, mouseY);
+					line(g, Told.words(measure), in, down, UNDER, Sheet.INK, mouseX, mouseY);
 					down += DeviceRows.MEASURE;
 				}
 			}

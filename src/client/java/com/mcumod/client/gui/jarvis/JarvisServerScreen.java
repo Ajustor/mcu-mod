@@ -42,8 +42,8 @@ public class JarvisServerScreen extends Screen {
 	/** The lamps of the block itself. */
 	static final int CYAN = 0xFF4CCBFF, AMBER = 0xFFFFA02E;
 	private static final int HEADER = 26, TABS = HEADER + 4, TAB = 16, PAGE = TABS + TAB + 4, SAID = HEIGHT - 14;
-	/** Ticks between two questions about how it is all doing, and those an answer stays. */
-	private static final int LOOK = 10, STAY = 60;
+	/** Ticks between two questions about how it is all doing, those an answer stays, and those a server may say nothing. */
+	private static final int LOOK = 10, STAY = 60, SILENCE = 60;
 	private static final Link SERVER = new Link() {
 		@Override
 		public void ask(BlockPos server, Act act, BlockPos device, int value, String text) {
@@ -70,7 +70,7 @@ public class JarvisServerScreen extends Screen {
 	private View view;
 	private JarvisPage page;
 	private Component said;
-	private int saidFor, age;
+	private int saidFor, age, silent;
 
 	public JarvisServerScreen(View view, Link link) {
 		super(Component.translatable("block.mcu.jarvis_server"));
@@ -101,6 +101,7 @@ public class JarvisServerScreen extends Screen {
 
 	public void told(View now) {
 		view = now;
+		silent = 0;
 		now.answer().ifPresent(this::answered);
 		pages.forEach(one -> one.told(now));
 		arrange();
@@ -222,8 +223,9 @@ public class JarvisServerScreen extends Screen {
 
 	@Override
 	public void tick() {
-		if (!isThere()) {
-			super.onClose(); // no question: it is not there to be asked any more
+		// It does not answer those who may not command it any more: what is shown would never change again.
+		if (!isThere() || ++silent > SILENCE) {
+			super.onClose(); // no question about what was not saved: it could not be
 			return;
 		}
 		if (saidFor > 0) saidFor--;
@@ -323,6 +325,8 @@ public class JarvisServerScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		for (Key tab : tabs) tab.extractRenderState(g, mouseX, mouseY, delta);
 		page.draw(g, mouseX, mouseY, delta);
-		if (saidFor > 0) page.line(g, said, left() + 16, top() + SAID, WIDTH - 28, Sheet.REFUSED, mouseX, mouseY);
+		if (saidFor <= 0) return;
+		Sheet.plate(g, left() + 8, top() + SAID - 4, JarvisPage.WIDTH, 15, Sheet.dim(Sheet.REFUSED), 0, 4);
+		page.line(g, said, left() + 16, top() + SAID, WIDTH - 32, Sheet.WHITE, mouseX, mouseY);
 	}
 }

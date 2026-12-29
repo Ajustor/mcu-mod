@@ -75,9 +75,9 @@ abstract class JarvisPage {
 
 	/** Cut if it is too long, and whole under the mouse then. */
 	void line(GuiGraphicsExtractor g, Component text, int x, int y, int width, int color, int mouseX, int mouseY) {
-		String whole = text.getString(), shown = DeviceRows.cut(whole, width, font::width);
-		g.text(font, Component.literal(shown).withStyle(text.getStyle()), x, y, color, false);
-		if (!shown.equals(whole) && mouseX >= x && mouseX < x + width && mouseY >= y - 2 && mouseY < y + 10 && g.containsPointInScissor(mouseX, mouseY)) tip(g, List.of(text), mouseX, mouseY);
+		boolean fits = font.width(text) <= width;
+		g.text(font, fits ? text : Component.literal(DeviceRows.cut(Told.plain(text), width, font::width)).withStyle(text.getStyle()), x, y, color, false);
+		if (!fits && mouseX >= x && mouseX < x + width && mouseY >= y - 2 && mouseY < y + 10 && g.containsPointInScissor(mouseX, mouseY)) tip(g, List.of(text), mouseX, mouseY);
 	}
 
 	void tip(GuiGraphicsExtractor g, List<Component> lines, int mouseX, int mouseY) {

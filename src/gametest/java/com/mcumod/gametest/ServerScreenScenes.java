@@ -11,6 +11,7 @@ import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.jarvis.Answer;
 import com.mcumod.phases.stark.jarvis.Device;
 import com.mcumod.phases.stark.jarvis.DeviceKind;
+import com.mcumod.phases.stark.jarvis.JarvisAlert;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads.Act;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads.Entry;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads.View;
@@ -37,6 +38,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
@@ -63,6 +65,7 @@ final class ServerScreenScenes extends HeroScenes {
 		@Override
 		public void ask(BlockPos server, Act act, BlockPos device, int value, String text) {
 			if (act != Act.LOOK) asked.add(new Asked(act.name(), device, value, text, null));
+			else if (!mute && Minecraft.getInstance().gui.screen() instanceof JarvisServerScreen screen) screen.told(says);
 		}
 
 		@Override
@@ -71,6 +74,9 @@ final class ServerScreenScenes extends HeroScenes {
 		}
 	};
 	private final BlockPos server, relay, sensor;
+	/** What it answers when it is looked at, and whether it still does. */
+	private View says;
+	private boolean mute;
 
 	private ServerScreenScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -112,7 +118,7 @@ final class ServerScreenScenes extends HeroScenes {
 	/** No dictionary here: what it would say of a few names. */
 	private static Verdict judge(String name) {
 		String said = name.toLowerCase(java.util.Locale.ROOT);
-		if (said.contains("gymkhana")) return new Verdict(State.UNHEARD, List.of("gymkhana"), name.replaceAll("(?i)gymkhana", "gymnase"));
+		if (said.contains("gymkhana")) return new Verdict(State.UNHEARD, List.of("gymkhana"), said.startsWith("un ") ? "le grand gymnase des demoiselles" : name.replaceAll("(?i)gymkhana", "gymnase"));
 		if (said.contains("zorglub")) return new Verdict(State.UNHEARD, List.of("zorglub"), null);
 		if (said.contains("casque")) return new Verdict(State.TAKEN, List.of(), null);
 		if (said.contains("muet")) return new Verdict(State.NO_MODEL, List.of(), null);
@@ -255,12 +261,18 @@ final class ServerScreenScenes extends HeroScenes {
 	// ------------------------------------------------------------------------------------------------ a server that says what one wants
 
 	private void show(View view) {
+		says = quiet(view);
 		ctx.setScreen(() -> new JarvisServerScreen(view, writes));
 		ctx.waitTicks(3);
 		asked.clear(); // what the one before had still to ask
 	}
 
+	private static View quiet(View view) {
+		return new View(view.server(), view.owner(), view.right(), view.state(), view.reserve(), view.older(), view.assistant(), view.left(), view.friends(), view.devices(), false, Optional.empty());
+	}
+
 	private void tell(View view) {
+		says = quiet(view);
 		ctx.runOnClient(mc -> {
 			if (mc.gui.screen() instanceof JarvisServerScreen screen) screen.told(view);
 		});
@@ -298,18 +310,19 @@ final class ServerScreenScenes extends HeroScenes {
 
 	private List<Entry> five() {
 		return List.of(relay(0, "Portail du hangar", RelayMode.LEVER, 15), relay(1, "", RelayMode.LEVEL, 7),
-				sensor(2, "Générateur", Reading.of(Probes.ARC_GENERATOR, List.of(Measure.flag(Probes.RUNNING, true), Measure.amount(Probes.OUTPUT, 320, 480), Measure.amount(Probes.PALLADIUM, 4, 60)), List.of(Probes.PALLADIUM))),
+				sensor(2, "Générateur", Reading.of(Probes.ARC_GENERATOR, List.of(Measure.flag(Probes.RUNNING, true), Measure.amount(Probes.OUTPUT, 320, 480), Measure.amount(Probes.PALLADIUM, 4, 60)), List.of(JarvisAlert.PALLADIUM_LOW))),
 				sensor(3, "Batterie principale", Reading.of(Probes.STORAGE, List.of(Measure.amount(Probes.ENERGY, 1_250_000, 4_000_000)), List.of())),
 				new Entry(new Device(DeviceKind.SPEAKER, at(4), "", true), Optional.empty(), Reading.NOTHING));
 	}
 
 	private List<Entry> many() {
 		List<Entry> all = new ArrayList<>(five());
-		all.add(new Entry(new Device(DeviceKind.STATION, at(5), "", true), Optional.empty(), Reading.of(Probes.SUIT_STATION, List.of(Measure.text(Probes.SUIT, Component.literal("Mark 43")), Measure.amount(Probes.CHARGE, 80, 100)), List.of())));
+		all.add(new Entry(new Device(DeviceKind.STATION, at(5), "", true), Optional.empty(), Reading.of(Probes.SUIT_STATION, List.of(Measure.text(Probes.SUIT, Component.literal("Mark 43")), Measure.amount(Probes.CHARGE, 80, 100), Measure.amount(Probes.CONDITION, 38, 100)), List.of(JarvisAlert.SUIT_DAMAGED))));
 		all.add(new Entry(new Device(DeviceKind.RELAY, at(6), "Mine du nord", false), Optional.empty(), Reading.UNKNOWN));
 		all.add(sensor(7, "Coffre de la grande salle nord", Reading.of(Probes.CONTAINER, List.of(Measure.amount(Probes.ITEMS, 1200, 3456)), List.of())));
 		all.add(sensor(8, "Mur", Reading.NOTHING));
-		for (int i = 9; i < 64; i++) all.add(i % 2 == 0 ? relay(i, "Lampe " + i, RelayMode.values()[i % 3], i % 4 == 0 ? 15 : 0) : sensor(i, "Cuve " + i, Reading.of(Probes.COMPARATOR, List.of(Measure.amount(Probes.SIGNAL, i % 16, 15)), List.of())));
+		all.add(sensor(64, "Arbre de la scierie", Reading.of(Probes.ARC_GENERATOR, List.of(Measure.flag(Probes.RUNNING, false), Measure.amount(Probes.OUTPUT, 12_800, 16_384)), List.of(JarvisAlert.OVERSTRESSED))));
+		for (int i = 9; i < 63; i++) all.add(i % 2 == 0 ? relay(i, "Lampe " + i, RelayMode.values()[i % 3], i % 4 == 0 ? 15 : 0) : sensor(i, "Cuve " + i, Reading.of(Probes.COMPARATOR, List.of(Measure.amount(Probes.SIGNAL, i % 16, 15)), List.of())));
 		return all;
 	}
 
@@ -427,9 +440,9 @@ final class ServerScreenScenes extends HeroScenes {
 		press(ours("mode.pulse"));
 		only("the mode", Act.MODE, at(0), RelayMode.PULSE.ordinal(), "");
 		write(ours("name"), "Portail du gymkhana");
-		check("another name is offered", until(20, () -> isThere(ours("instead", "Portail du gymnase"))));
+		check("another name is offered", until(20, () -> isThere(ours("instead", "gymnase"))));
 		shot("server_02_name_unheard");
-		press(ours("instead", "Portail du gymnase"));
+		press(ours("instead", "gymnase"));
 		check("and taken", "Portail du gymnase".equals(written(ours("name"))));
 		press(ours("name"));
 		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
@@ -530,6 +543,11 @@ final class ServerScreenScenes extends HeroScenes {
 		check("they run routines", has(ours("run")) && hasNo(ours("new_routine")));
 		press("mode nuit");
 		check("and only read them", hasNo(ours("save")) && hasNo(ours("delete")) && hasNo(ours("up")) && has(ours("back")));
+		ctx.waitTicks(80);
+		check("it stays as long as the server answers", isOpen());
+		mute = true;
+		check("a server that says nothing any more shuts it", until(100, () -> !isOpen()));
+		mute = false;
 	}
 
 	// ------------------------------------------------------------------------------------------------ pictures
@@ -589,8 +607,10 @@ final class ServerScreenScenes extends HeroScenes {
 		show(owner(List.of()));
 		picture(name + "devices_0");
 		show(owner(five()));
+		press("Batterie principale");
+		picture(name + "store");
 		press("Portail du hangar");
-		for (String said : new String[] {"Portail du gymkhana", "zorglub", "casque", "muet"}) {
+		for (String said : new String[] {"Portail du gymkhana", "zorglub", "casque", "muet", "un gymkhana pour les demoiselles"}) {
 			write(ours("name"), said);
 			ctx.waitTicks(2);
 			picture(name + "name_" + said.substring(said.lastIndexOf(' ') + 1));
