@@ -269,7 +269,7 @@ public final class BodyAnim {
 
 	/** Cut short, they leave a suit that spreads from where it is: it has been on since the call. */
 	private void taps(ClientLevel level, Player player, long time) {
-		if (time < formed && (folds || player.isDeadOrDying() || CaseStep.isPlaying(player))) {
+		if (time < formed && (folds || player.isDeadOrDying() || CaseStep.isPlaying(player) || isHolding(player))) {
 			for (int i = 0; i < nanoOn.length; i++) nanoOn[i] = Math.min(nanoOn[i], time);
 			formed = time;
 			tapped = Long.MIN_VALUE / 2;
@@ -278,6 +278,12 @@ public final class BodyAnim {
 		float age = tapAge(time);
 		if (age >= 0f) ReactorTapView.tick(level, player, tapping, age);
 		tapping = age;
+	}
+
+	/** A power that has the arms for as long as it is held. */
+	private static boolean isHolding(Player player) {
+		ChannelState held = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE);
+		return held.isActive() && Gesture.of(held.ability()) != null;
 	}
 
 	private float tapAge(long time) {

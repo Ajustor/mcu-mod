@@ -6,6 +6,7 @@ import com.mcumod.client.anim.MatterView;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.matter.MovingMatter;
 import com.mcumod.core.progression.ArcReactor;
@@ -164,6 +165,14 @@ final class NaniteScenes extends HeroScenes {
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
 		check("and back here", soon(400, () -> isIn(Level.OVERWORLD)) && backWithoutTaps());
 
+		// None can be started so soon after a call by whoever has just made it: the server tells of one that is held.
+		called();
+		check("they have just begun", tapping() < 4f);
+		server(p -> p.setAttached(McuAttachments.CHANNEL, new ChannelState(NanoSuit.Weapon.SHIELD.id.toString(), p.level().getGameTime(), 0)));
+		check("a power that is held has the arms at once", soon(4, () -> tapping() < 0f));
+		server(p -> p.setAttached(McuAttachments.CHANNEL, ChannelState.NONE));
+		check("and all of the suit comes meanwhile", soon(60, this::formed));
+
 		called();
 		rested();
 		press(ActionSlot.SLOT_5);
@@ -231,7 +240,7 @@ final class NaniteScenes extends HeroScenes {
 		ctx.getInput().holdKey(options -> options.keyJump);
 		for (int i = 0; i < 60; i++) {
 			ctx.waitTicks(1);
-			moved |= ctx.computeOnClient(mc -> NanoMatter.of(mc.player).needs()) != 0;
+			moved |= ctx.computeOnClient(mc -> NanoMatter.of(mc.player).needs()) != 0 || !even(); // the store fills up meanwhile, for all of them alike
 		}
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		check(name() + ": jumping on the spot moves nothing", !moved && even());
@@ -352,7 +361,7 @@ final class NaniteScenes extends HeroScenes {
 				doing(Need.FLIGHT, () -> shot("na_" + how + "_own_flight"));
 			}
 		}
-		// Over something: what is as thick as they are stays hidden, as it always was.
+		// Over something: a costume is seen through them, plates stay hidden as they always were.
 		suit = Phase3Suits.MARK_50;
 		for (boolean plates : new boolean[]{false, true}) {
 			housed(plates ? null : Costumes.CAPTAIN_AMERICA);
