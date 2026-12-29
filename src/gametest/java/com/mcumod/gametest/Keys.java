@@ -30,6 +30,10 @@ final class Keys {
 		return Arrays.stream(GAME.keyMappings).filter(key -> key.getName().equals(name)).findFirst().orElseThrow();
 	}
 
+	static KeyMapping of(ActionSlot slot) {
+		return McuKeyMappings.key(slot);
+	}
+
 	/** A place of the hotbar. @param place 1 to 9 */
 	static KeyMapping bar(int place) {
 		return GAME.keyHotbarSlots[place - 1];
