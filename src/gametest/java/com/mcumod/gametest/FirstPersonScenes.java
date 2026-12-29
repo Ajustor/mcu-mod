@@ -309,7 +309,13 @@ final class FirstPersonScenes extends HeroScenes {
 						is = Math.min(is, held.distance(onScreen(mc, shot.position())));
 						looks = Math.min(looks, held.distance(onScreen(mc, shot.position().add(stray))));
 					}
-					if (looks > is + 0.02) notes.add(shot.getType().toShortString() + " on tick " + shot.tickCount + ": " + looks + " instead of " + is);
+					if (looks > is + 0.02) {
+						var camera = mc.gameRenderer.mainCamera();
+						notes.add(shot.getType().toShortString() + " on tick " + shot.tickCount + ": " + looks + " instead of " + is + ", at " + shot.position() + " going " + shot.getDeltaMovement() + ", stray " + stray
+								+ ", eyes " + mc.player.getEyePosition() + " moving " + mc.player.getDeltaMovement() + " looking " + mc.player.getYRot() + " " + mc.player.getXRot()
+								+ ", camera " + camera.position() + " " + camera.yRot() + " " + camera.xRot() + " " + camera.getFov() + ", arms " + OwnWeapons.raised(1, 0f) + " " + OwnWeapons.raised(-1, 0f)
+								+ ", " + mc.player.getPose() + (mc.player.onGround() ? "" : " in the air") + ", clock " + mc.level.getGameTime());
+					}
 					seen[0] |= looks < 100;
 					seen[1] &= looks <= is + 0.02;
 				}
