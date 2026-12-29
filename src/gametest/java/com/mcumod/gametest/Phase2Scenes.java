@@ -786,6 +786,9 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(5);
 		openRemote("51d_to_the_nether");
 		check("a portal to the Nether opens", count(Phase2Entities.SLING_PORTAL) == 2);
+		// The ring is drawn in its own time, and once the other side is there: walked through before, it is no way in.
+		for (int i = 0; i < 1200 && !ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(com.mcumod.phases.phase2.entity.SlingPortal.class, mc.player.getBoundingBox().inflate(12)).stream()
+				.anyMatch(com.mcumod.client.render.portal.PortalOpening::isPassable)); i++) ctx.waitTicks(1);
 		ctx.getInput().holdKey(options -> options.keyUp);
 		for (int i = 0; i < 400 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
 		ctx.getInput().releaseKey(options -> options.keyUp);

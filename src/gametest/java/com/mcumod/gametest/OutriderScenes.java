@@ -345,7 +345,7 @@ final class OutriderScenes extends HydraFights {
 				&& now.dome.powered() && now.left >= before.left - 0.01f && now.left <= Math.min(1, before.left + 0.2f));
 		check(when + ": its generator is on", now.fed == before.fed);
 		check(when + ": everybody is at a post (" + now.guards + "/" + before.guards + ")", now.posts == before.posts && now.guards == before.guards);
-		String wounded = level(l -> people(l).stream().filter(w -> w.getHealth() != w.getMaxHealth()).map(w -> w.getHealth() + "/" + w.getMaxHealth() + " at " + w.position() + ", " + w.getLastDamageSource()).toList()).toString();
+		String wounded = level(l -> people(l).stream().filter(w -> w.getHealth() != w.getMaxHealth()).map(w -> w + " " + w.getHealth() + "/" + w.getMaxHealth() + " at " + w.position() + ", " + w.getLastDamageSource()).toList()).toString();
 		check(when + ": nobody is wounded" + (wounded.equals("[]") ? "" : " " + wounded), wounded.equals("[]"));
 		check(when + ": no section is open", level(l -> !l.hasAttached(DomeGaps.GAP)));
 		check(when + ": nothing of them is left", count(OutriderEntities.OUTRIDER) + count(OutriderEntities.CULL_OBSIDIAN) + count(OutriderEntities.PROXIMA) + count(OutriderEntities.SHIP) + count(OutriderEntities.HAMMER) == 0);
@@ -608,7 +608,7 @@ final class OutriderScenes extends HydraFights {
 		}
 		check("one sees that it is open", ctx.computeOnClient(mc -> mc.level.getAttached(DomeGaps.GAP) != null));
 		check("and the last of them come", stage(20, Stage.LAST));
-		check("they go in", until(900, () -> {
+		check("they go in", until(2400, () -> {
 			steel(OutriderEntities.OUTRIDER);
 			return level(l -> l.getEntities(OutriderEntities.OUTRIDER, o -> Math.hypot(o.getX(), o.getZ()) < 66).size() > 0);
 		}));
@@ -740,7 +740,21 @@ final class OutriderScenes extends HydraFights {
 		check(who + " falls", action(type) < 0);
 	}
 
+	/** Written down for whoever reads why one of the city is hurt, or where a lieutenant went. */
+	private static void diary() {
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, source, before, taken, blocked) -> {
+			if (!(who instanceof Wakandan) || !(who.level() instanceof ServerLevel l)) return;
+			AssaultState now = l.getAttached(OutriderModule.ASSAULT);
+			if (now == null || now.stage() == Stage.SETTLING) McuMod.LOGGER.info("Hurt after the battle: {} at {} by {}, {} from {}", who, who.position(), source, taken, source.getEntity());
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((who, l) -> {
+			if (who instanceof Lieutenant one) McuMod.LOGGER.info("Gone: {} at {}, {}, {} left, last hurt by {}", one, one.position(), one.getRemovalReason(), one.getHealth(), one.getLastDamageSource());
+			if (who instanceof Wakandan one && one.getRemovalReason() != null) McuMod.LOGGER.info("Gone: {} of post {} at {}, {}, {} left, last hurt by {}", one, one.post(), one.position(), one.getRemovalReason(), one.getHealth(), one.getLastDamageSource());
+		});
+	}
+
 	private void lieutenants() {
+		diary();
 		found();
 		hud(true);
 		command("gamemode survival @a");

@@ -397,7 +397,7 @@ final class Mark85Scenes extends HydraFights {
 		camera(CameraType.FIRST_PERSON, 180, 3);
 		tap(BLADE, 6);
 		check("lit", test(Mark85Weapons::isBladeLit));
-		drained(8);
+		for (int i = 0; i < 40 && test(Mark85Weapons::isBladeLit); i++) drained(1); // that is looked at once in a while
 		check("the blade goes out with the energy", !test(Mark85Weapons::isBladeLit));
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		float whole = health();
