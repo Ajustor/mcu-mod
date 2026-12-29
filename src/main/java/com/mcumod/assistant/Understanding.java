@@ -3,13 +3,13 @@ package com.mcumod.assistant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Makes an order out of a sentence, typed or heard, with the mistakes of a small speech model in it. French or English, one at a
@@ -29,8 +29,26 @@ public final class Understanding {
 		}
 	}
 
+	/**
+	 * An order, and those it may be about when nobody can tell which: nothing is to be done before they are asked.
+	 *
+	 * @param which two or more, or none when the order says all there is to know
+	 */
+	public record Meant(Request request, List<Someone> which) {
+		private static Meant of(Request request) {
+			return request == null ? null : new Meant(request, List.of());
+		}
+
+		/** Somebody of these was named, and nobody else. */
+		public boolean isAbout(List<Someone> players) {
+			return !which.isEmpty() || !request.who.isEmpty() && players.stream().anyMatch(one -> one.name().equals(request.who));
+		}
+	}
+
 	/** Whoever speaks: no player is called that. */
 	public static final String ME = "@me";
+	/** Somebody was named, and the microphone cannot tell who. */
+	public static final String SOMEBODY = "@somebody";
 
 	private static final int EXACT = 10, ALIKE = 6;
 	/** What the microphone writes for a word it does not know. */
@@ -54,13 +72,22 @@ public final class Understanding {
 	private static final Set<String> MYSELF = Set.of("moi", "me", "myself");
 	/** Said of somebody one looks at. */
 	private static final Set<String> SEEN = Set.of("le", "la", "les", "lui", "ce", "cet", "cette", "ma", "mon", "cible", "ennemi", "adversaire", "him", "her", "it", "them", "this", "that", "the", "target", "enemy", "foe", "opponent");
+	private static final Set<String> ARTICLES = Set.of("le", "la", "les", "the");
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
 	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
 	private static final List<String> FRENCH_SMALL = List.of("vingt", "la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk");
 	private static final List<String> ENGLISH_SMALL = List.of("the", "my", "me", "a", "to", "of", "i", "you", "is", "it", "this", "that", "much", "please", "for", "veronica", "hulk");
+	/** Of the orders, once all the above is there: never mistaken for a name that only sounds like them. */
+	private static final Set<String> KNOWN_FRENCH = known(true), KNOWN_ENGLISH = known(false);
 
 	private Understanding() {
+	}
+
+	private static Set<String> known(boolean french) {
+		Set<String> all = new HashSet<>();
+		vocabulary(french).forEach(word -> all.addAll(words(word)));
+		return all;
 	}
 
 	// ------------------------------------------------------------------------------------------------ whom it is for
@@ -106,34 +133,194 @@ public final class Understanding {
 	}
 
 	/**
-	 * What is asked in a sentence without the name; null if it makes no sense.
+	 * What is asked in a sentence without the name, typed; null if it makes no sense.
 	 *
 	 * @param players those who may be named, or null when nobody can be
 	 */
 	public static Request read(String sentence, boolean french, Collection<String> players) {
+		if (players != null) return read(sentence, french, players.stream().map(name -> new Someone(name, "")).toList(), false) instanceof Meant meant ? meant.request : null;
 		List<String> words = words(sentence);
 		words.removeIf(NOISE::equals);
 		if (words.isEmpty()) return new Request(Order.HELLO, "");
-		// A name may be any word, or a number: only believed when what is left is about somebody.
-		if (players != null) for (String name : players.stream().sorted(Comparator.comparingInt(String::length).reversed()).toList()) {
-			List<String> called = words(name);
-			int at = called.isEmpty() ? -1 : Collections.lastIndexOfSubList(words, called);
-			if (at < 0 || MARK.contains(called.getLast()) && number(words, at + called.size(), french, true) > 0 || at > 0 && MARK.contains(words.get(at - 1)) && number(words, at, french, true) > 0) continue; // that is a suit
-			List<String> rest = new ArrayList<>(words);
-			rest.subList(at, at + called.size()).clear();
-			Request request = understand(rest, french, true);
-			if (request != null && request.order.isAboutSomebody()) return new Request(request.order, request.suit, name);
+		Request request = understand(words, french, false);
+		return isAboutMe(request, words) ? new Request(request.order, request.suit, ME) : request;
+	}
+
+	private static boolean isAboutMe(Request request, List<String> words) {
+		return request != null && request.order.isAboutSomebody() && request.order != Order.ATTACK && words.stream().anyMatch(MYSELF::contains);
+	}
+
+	/**
+	 * What is asked in a sentence without the name, and of whom; null if it makes no sense.
+	 *
+	 * @param heard out of the microphone, as {@link BaseUnderstanding#without} leaves it: a name may be nearly right, and whoever is named and cannot be told is
+	 *              {@link #SOMEBODY}, never whoever is looked at. What is typed is taken at its word.
+	 */
+	public static Meant read(String sentence, boolean french, List<Someone> players, boolean heard) {
+		List<String> whole = words(sentence), words = new ArrayList<>(whole);
+		words.removeIf(NOISE::equals);
+		if (words.isEmpty()) return new Meant(new Request(Order.HELLO, ""), List.of());
+		List<Named> named = named(words, french, players, heard);
+		if (!named.isEmpty()) {
+			Request request = named.getFirst().request;
+			if (named.size() == 1) return Meant.of(new Request(request.order, request.suit, named.getFirst().who.name()));
+			return new Meant(new Request(request.order, request.suit, SOMEBODY), named.stream().map(Named::who).toList());
 		}
 		Request request = understand(words, french, false);
-		if (request == null || !request.order.isAboutSomebody()) return request;
-		if (request.order != Order.ATTACK && words.stream().anyMatch(MYSELF::contains)) return new Request(request.order, request.suit, ME);
-		return players == null ? request : new Request(request.order, request.suit, stranger(words, french));
+		boolean blow = request != null && request.order == Order.REMOTE && Order.isBlow(words);
+		if (request == null || !blow && !request.order.isAboutSomebody()) return Meant.of(request);
+		if (isAboutMe(request, words)) return Meant.of(new Request(request.order, request.suit, ME));
+		String stranger = stranger(words, french);
+		if (heard && (!stranger.isEmpty() || isLost(whole, french))) stranger = SOMEBODY;
+		// The Mark 42 does not strike whoever is looked at when it is told to attack somebody else.
+		if (blow) return Meant.of(stranger.isEmpty() ? request : new Request(Order.ATTACK, request.suit, stranger));
+		return Meant.of(new Request(request.order, request.suit, stranger));
+	}
+
+	/** Something was said after the first word that means anything, the microphone could not tell what, and nobody is pointed at: "le [unk]" may be a nickname. */
+	private static boolean isLost(List<String> whole, boolean french) {
+		int first = 0;
+		while (first < whole.size() && !(french ? KNOWN_FRENCH : KNOWN_ENGLISH).contains(whole.get(first))) first++;
+		if (first == whole.size() || !whole.subList(first, whole.size()).contains(NOISE)) return false;
+		List<String> words = new ArrayList<>();
+		for (int i = 0; i < whole.size(); i++) if (!whole.get(i).equals(NOISE) && !(ARTICLES.contains(whole.get(i)) && i + 1 < whole.size() && whole.get(i + 1).equals(NOISE))) words.add(whole.get(i));
+		return !isPointing(words, french);
+	}
+
+	// ------------------------------------------------------------------------------------------------ who is named
+
+	/**
+	 * Somebody whose name is in a sentence, and what is asked of them by the rest of it.
+	 *
+	 * @param exact how many of its words are as they are written
+	 * @param own   how many mean nothing else to an assistant
+	 * @param real  it is their real name as it is written, and nothing but
+	 */
+	private record Named(Someone who, Request request, int from, int to, int exact, int own, boolean real) {
+		boolean isExact() {
+			return exact == to - from;
+		}
+
+		boolean isWithin(Named other) {
+			return other.from <= from && other.to >= to && other.to - other.from > to - from;
+		}
+	}
+
+	/** Those a sentence may be about: more than one if nobody can tell which. A name may be any word, or a number: only believed when what is left is about somebody. */
+	private static List<Named> named(List<String> words, boolean french, List<Someone> players, boolean heard) {
+		List<Named> all = new ArrayList<>();
+		for (Someone who : players) {
+			List<String> real = words(who.name());
+			for (List<String> call : who.calls(french)) {
+				if ((isPointing(call) || isSuit(call, french)) && (heard || !call.equals(real))) continue;
+				for (int at = 0; at + call.size() <= words.size(); at++) if (named(who, call, words, at, french, heard, call.equals(real)) instanceof Named one) all.add(one);
+			}
+		}
+		// "Attaque Dark Wolf" is not about somebody called Wolf, nor "enferme Steve dans la Hulk" about one called Hulk.
+		all.removeAll(all.stream().filter(one -> all.stream().anyMatch(one::isWithin)).toList());
+		if (all.stream().anyMatch(one -> one.own > 0)) all.removeIf(one -> one.own == 0);
+		if (!heard && all.stream().anyMatch(Named::real)) all.removeIf(one -> !one.real);
+		// A suit is not sent after somebody, nor closed on them, because their name sounds like that of another.
+		boolean careful = heard && all.stream().anyMatch(one -> one.request.order != Order.PROTECT);
+		if (!careful) {
+			int best = all.stream().mapToInt(one -> one.isExact() ? Integer.MAX_VALUE : one.exact).max().orElse(0);
+			all.removeIf(one -> (one.isExact() ? Integer.MAX_VALUE : one.exact) < best);
+		}
+		all.sort(Comparator.comparingInt((Named one) -> one.isExact() ? 0 : 1).thenComparingInt(one -> -one.exact));
+		Set<String> seen = new HashSet<>();
+		all.removeIf(one -> !seen.add(one.who.name()));
+		return all;
+	}
+
+	private static Named named(Someone who, List<String> call, List<String> words, int at, boolean french, boolean heard, boolean real) {
+		int exact = 0, own = 0, to = at + call.size();
+		for (int i = 0; i < call.size(); i++) {
+			String said = words.get(at + i);
+			if (said.equals(call.get(i))) exact++;
+			else if (!heard || !isNearly(said, call.get(i), french)) return null;
+			if (!(french ? KNOWN_FRENCH : KNOWN_ENGLISH).contains(said) && !MARK.contains(said) && !SUITS.contains(said) && !NAMED_SUITS.containsKey(said) && !said.matches("\\d+") && !(french ? FRENCH : ENGLISH).containsKey(said)) own++;
+		}
+		// That is a suit.
+		if (MARK.contains(words.get(to - 1)) && number(words, to, french, true) > 0 || at > 0 && MARK.contains(words.get(at - 1)) && number(words, at, french, true) > 0) return null;
+		List<String> rest = new ArrayList<>(words);
+		rest.subList(at, to).clear();
+		Request request = understand(rest, french, true);
+		return request != null && request.order.isAboutSomebody() ? new Named(who, request, at, to, exact, own, real) : null;
+	}
+
+	/** A microphone may have written that for this part of a name. */
+	private static boolean isNearly(String said, String wanted, boolean french) {
+		Map<String, Integer> numbers = french ? FRENCH : ENGLISH;
+		if (numbers.containsKey(wanted)) return numbers.get(wanted).equals(numbers.get(said));
+		if ((french ? KNOWN_FRENCH : KNOWN_ENGLISH).contains(said) && !MARK.contains(said) || (said + wanted).matches(".*\\d.*")) return false;
+		// Names are written as one pleases: "Karl" and "Carl", "Filip" and "Philippe".
+		return alike(said, wanted) > 0 || Sound.key(wanted).length() > 2 && Sound.key(said).equals(Sound.key(wanted));
+	}
+
+	/** One of these, when a sentence tells which and says nothing else; null if it does not. @param heard as for {@link #read} */
+	public static Someone choose(String sentence, boolean french, List<Someone> choices, boolean heard) {
+		int place = BaseUnderstanding.place(sentence, french, choices.size());
+		if (place >= 0) return choices.get(place);
+		List<String> words = words(sentence);
+		if (words.stream().anyMatch(NO::contains)) return null;
+		for (boolean nearly : heard ? new boolean[] {false, true} : new boolean[] {false}) {
+			// "Tony deux" is not Tony, though "deux" alone may mean nothing.
+			int longest = 0;
+			Set<Someone> found = new HashSet<>();
+			for (Someone who : choices) for (List<String> call : who.calls(french)) {
+				if (call.size() < longest || !isOnly(words, call, french, nearly)) continue;
+				if (call.size() > longest) found.clear();
+				longest = call.size();
+				found.add(who);
+			}
+			if (!found.isEmpty()) return found.size() == 1 ? found.iterator().next() : null;
+		}
+		return null;
+	}
+
+	/** Nothing but that name, and small words around it. */
+	private static boolean isOnly(List<String> words, List<String> call, boolean french, boolean nearly) {
+		for (int at = 0; at + call.size() <= words.size(); at++) {
+			boolean said = true;
+			for (int i = 0; i < words.size() && said; i++) {
+				String word = words.get(i);
+				said = i < at || i >= at + call.size() ? BaseUnderstanding.isFiller(word) : word.equals(call.get(i - at)) || nearly && isNearly(word, call.get(i - at), french);
+			}
+			if (said) return true;
+		}
+		return false;
+	}
+
+	/** Whether an assistant that hears that name in an order knows whom it is about, and takes it for nothing else. */
+	public static boolean canBeSaid(Someone who, boolean french) {
+		String name = String.join(" ", who.spoken(french, word -> false));
+		return (french ? Stream.of("protège %s", "attaque %s", "mets %s dans la mark sept") : Stream.of("protect %s", "attack %s", "put %s in the mark seven"))
+				.allMatch(order -> read(order.formatted(name), french, List.of(who), true) instanceof Meant meant && meant.request.who.equals(who.name()));
+	}
+
+	/** Whoever is looked at is meant, by a word of its own: "la mark 7" is no such one. */
+	private static boolean isPointing(List<String> words, boolean french) {
+		for (int i = 0; i < words.size(); i++) {
+			String next = i + 1 < words.size() ? words.get(i + 1) : "";
+			if (SEEN.contains(words.get(i)) && !MARK.contains(next) && !SUITS.contains(next) && number(words, i + 1, french, false) <= 0) return true;
+		}
+		return false;
+	}
+
+	/** "Protège la mark sept" is about a suit, even with somebody called Mark_7 around. */
+	private static boolean isSuit(List<String> call, boolean french) {
+		for (int i = 0; i < call.size(); i++) if (call.get(i).matches("mark\\d+") || MARK.contains(call.get(i)) && number(call, i + 1, french, true) > 0) return true;
+		return false;
+	}
+
+	/** Nobody can be called that and nothing else: one could not be told from whoever is looked at, or from whoever speaks. */
+	private static boolean isPointing(List<String> call) {
+		return call.stream().allMatch(word -> SEEN.contains(word) || MYSELF.contains(word));
 	}
 
 	/** Nobody is pointed at, and there is a word that has nothing to do there: somebody was named who is not playing. Empty if not. */
 	private static String stranger(List<String> words, boolean french) {
-		Set<String> known = new HashSet<>();
-		vocabulary(french).forEach(word -> known.addAll(words(word)));
+		Set<String> known = french ? KNOWN_FRENCH : KNOWN_ENGLISH;
 		String unknown = "";
 		for (int i = 0; i < words.size(); i++) {
 			String word = words.get(i), next = i + 1 < words.size() ? words.get(i + 1) : "";

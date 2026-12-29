@@ -27,8 +27,8 @@ public final class BaseTalking {
 
 	/** Ticks the microphone still expects the names of a base that has just stopped hearing: it opens again each time they change. */
 	private static final int LINGER = 5 * 20;
-	/** Ticks the base waits for what it asked. */
-	private static final int PATIENCE = 20 * 20;
+	/** Ticks an assistant waits for what it asked. */
+	static final int PATIENCE = 20 * 20;
 
 	/** What may be named there. */
 	public record Near(Assistant who, List<String> names, List<String> routines) {
@@ -55,7 +55,8 @@ public final class BaseTalking {
 		forget();
 	}
 
-	private static void forget() {
+	/** What it asked is not to be answered any more. */
+	static void forget() {
 		asked = null;
 		ask = Ask.NOTHING;
 		choices = List.of();
@@ -105,7 +106,7 @@ public final class BaseTalking {
 	 *
 	 * @param sentence without the name of the assistant
 	 * @param meant    see {@link #isMeant}
-	 * @param strict   the name of the assistant was not said: what makes no sense was for somebody else
+	 * @param strict   the name of the assistant was not said, or somebody's was: what makes no sense was for somebody else, or about them
 	 */
 	static boolean takes(String sentence, boolean meant, boolean strict) {
 		if (!(JarvisBase.hearing() instanceof Hearing hearing)) return false;

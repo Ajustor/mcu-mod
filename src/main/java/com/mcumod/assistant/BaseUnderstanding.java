@@ -585,17 +585,39 @@ public final class BaseUnderstanding {
 			said.use(whole.getFirst().from, whole.getFirst().to);
 			return said.rest(THAT_ONE).isEmpty() ? List.of(whole.getFirst().name.given) : List.of();
 		}
-		Set<String> also = new HashSet<>(THAT_ONE);
-		int place = said.has(LAST) ? choices.size() - 1 : -1;
-		for (int i = 0; i < PLACES.size(); i++) if (said.has(plain(PLACES.get(i)))) place = i;
-		PLACES.forEach(words -> also.addAll(plain(words)));
-		also.addAll(LAST);
-		if (said.rest(also).isEmpty()) {
+		if (said.rest(placing()).isEmpty()) {
+			int place = place(said, choices.size());
 			if (place >= 0) return place < choices.size() ? List.of(choices.get(place)) : List.of();
 			return said.has(EVERY) || choices.size() == 2 && said.words.contains("les") && said.words.contains("deux") ? choices : List.of();
 		}
 		List<Name> found = said.partly(said.rest(THAT_ONE), names);
 		return found.size() == 1 ? List.of(found.getFirst().given) : List.of();
+	}
+
+	private static Set<String> placing() {
+		Set<String> all = new HashSet<>(THAT_ONE);
+		PLACES.forEach(words -> all.addAll(plain(words)));
+		all.addAll(LAST);
+		return all;
+	}
+
+	/** Negative when no place is said; it may be beyond the last. */
+	private static int place(Sentence said, int among) {
+		int place = said.has(LAST) ? among - 1 : -1;
+		for (int i = 0; i < PLACES.size(); i++) if (said.has(plain(PLACES.get(i)))) place = i;
+		return place;
+	}
+
+	/** Which of so many is meant by its place alone, "the second one"; -1 if none is, or if more is said. */
+	static int place(String sentence, boolean french, int among) {
+		Sentence said = new Sentence(sentence, french);
+		int place = said.has(REFUSALS) || !said.rest(placing()).isEmpty() ? -1 : place(said, among);
+		return place < among ? place : -1;
+	}
+
+	/** It adds nothing to what else is said. @param word as {@link Understanding#words} leaves it */
+	static boolean isFiller(String word) {
+		return FILLERS.contains(word) || THAT_ONE.contains(word) || COPULA.contains(word) || word.equals(NOISE);
 	}
 
 	/** How much is meant, 0 to 15, when the sentence says nothing else; {@link BaseRequest#NONE} if it does not tell. */

@@ -1,0 +1,68 @@
+package com.mcumod.client.assistant;
+
+import com.mcumod.assistant.Someone;
+import com.mcumod.client.assistant.voice.Listener;
+import com.mcumod.client.config.ClientSettings;
+import com.mcumod.client.config.Nicknames;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+
+/** Those who play here and may be named to an assistant, by their real name or by what this player calls them. */
+public final class PlayerNames {
+
+	/** Out loud: with more words to choose from, the microphone mistakes one for another. */
+	public static final int MOST = 40;
+	private static final int EVERY = 10;
+
+	/** Somebody of the player list, by their real name. */
+	public record Online(UUID id, String name) {
+	}
+
+	/** Everybody else in the player list. Replaced where nobody else plays. */
+	public static Supplier<List<Online>> others = PlayerNames::listed;
+	private static int ticks;
+
+	private PlayerNames() {
+	}
+
+	private static List<Online> listed() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return List.of();
+		return mc.player.connection.getListedOnlinePlayers().stream().map(PlayerInfo::getProfile).filter(one -> !one.id().equals(mc.player.getUUID())).map(one -> new Online(one.id(), one.name())).toList();
+	}
+
+	/** Those who can be named out loud: never oneself. */
+	public static List<Someone> spoken() {
+		return spoken(others.get(), ClientSettings.get().nicknames());
+	}
+
+	/** Those who were given a nickname are the ones who are talked about; then in an order which nobody who comes or goes changes much. */
+	static List<Someone> spoken(List<Online> others, Nicknames nicknames) {
+		return others.stream().map(one -> new Someone(one.name, nicknames.of(one.id)))
+				.sorted(Comparator.comparing((Someone one) -> one.nickname().isEmpty()).thenComparing(Someone::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Someone::name)).limit(MOST).toList();
+	}
+
+	/** Those who can be named in writing: everybody. */
+	static List<Someone> written() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player.connection.getOnlinePlayers().stream().map(PlayerInfo::getProfile).map(one -> new Someone(one.name(), ClientSettings.get().nicknames().of(one.id()))).toList();
+	}
+
+	static void tick() {
+		if (++ticks % EVERY != 0 || Minecraft.getInstance().player == null) return;
+		ClientSettings settings = ClientSettings.get();
+		boolean news = false;
+		for (Online one : others.get()) news |= settings.nicknames().met(one.id, one.name, today());
+		if (news) settings.save();
+		Listener.expect(spoken(), EVERY);
+	}
+
+	public static long today() {
+		return LocalDate.now().toEpochDay();
+	}
+}

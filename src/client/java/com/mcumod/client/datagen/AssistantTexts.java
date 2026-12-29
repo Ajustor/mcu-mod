@@ -17,6 +17,8 @@ final class AssistantTexts {
 	static void add() {
 		line(Line.HELLO, "Yes, sir?", "Oui, monsieur ?", "Right here, boss.", "Je suis là, patron.", "EDITH online.", "EDITH, en ligne.", "Hello! What can I do for you?", "Bonjour ! Que puis-je faire pour vous ?");
 		line(Line.UNKNOWN, "I am afraid that one escapes me, sir.", "Je crains de ne pas saisir, monsieur.", "Didn't catch that, boss.", "Pas compris, patron.", "Order not recognised.", "Ordre non reconnu.", "Sorry, I did not get that. Could you say it another way?", "Pardon, je n'ai pas compris. Pouvez-vous le dire autrement ?");
+		line(Line.WHO, "I do not know who that is, sir.", "Je ne sais pas de qui il s'agit, monsieur.", "No idea who that is, boss.", "Aucune idée de qui c'est, patron.", "Person not identified.", "Personne non identifiée.", "I do not know who that is. A nickname might help!", "Je ne sais pas qui c'est. Un surnom m'aiderait peut-être !");
+		line(Line.WHO_WHICH, "Whom do you mean, sir: %s?", "De qui parlez-vous, monsieur : %s ?", "Which one, boss: %s?", "Lequel, patron : %s ?", "Specify who: %s.", "Précisez qui : %s.", "Which of them do you mean: %s?", "Vous parlez de qui : %s ?");
 		line(Line.HELP, "At your service, sir. For instance: %s", "À votre service, monsieur. Par exemple : %s", "Try one of these, boss: %s", "Essayez l'un de ceux-ci, patron : %s", "Available orders: %s", "Ordres disponibles : %s", "I can do lots of things! Try: %s", "Je sais faire plein de choses ! Essayez : %s");
 		line(Line.SILENT, "I shall stop listening, sir. The settings will bring me back.", "Je cesse d'écouter, monsieur. Les réglages me rappelleront.", "Going quiet, boss. Turn me back on in the settings.", "Je me tais, patron. Réactivez-moi dans les réglages.", "Microphone closed. Reopen it in the settings.", "Micro coupé. À rouvrir dans les réglages.", "All right, I stop listening. I will be in the settings if you miss me!", "D'accord, je n'écoute plus. Je serai dans les réglages si je vous manque !");
 		line(Line.LOW_ENERGY, "Power is down to %s%%, sir. May I suggest moderation?", "L'énergie est tombée à %s %%, monsieur. Puis-je suggérer un peu de retenue ?", "Boss, we're at %s%% power.", "Patron, plus que %s %% d'énergie.", "Warning. Power at %s%%.", "Alerte. Énergie à %s %%.", "Careful, only %s%% power left!", "Attention, il ne reste que %s %% d'énergie !");
@@ -178,5 +180,16 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
 		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
 				"Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
+		McuTranslations.add("settings.mcu.players", "Players…", "Joueurs…");
+
+		McuTranslations.add("screen.mcu.player_names", "Names of the players", "Noms des joueurs");
+		McuTranslations.add("screen.mcu.player_names_say", "Say this name to %s to talk about somebody.", "Dites ce nom à %s pour parler de quelqu'un.");
+		McuTranslations.add("screen.mcu.player_names_known", "recognised", "reconnu");
+		McuTranslations.add("screen.mcu.player_names_unknown", "needs a nickname", "à surnommer");
+		McuTranslations.add("screen.mcu.player_names_away", "away", "absent");
+		McuTranslations.add("screen.mcu.player_names_nickname", "Nickname", "Surnom");
+		McuTranslations.add("screen.mcu.player_names_clear", "Clear", "Effacer");
+		McuTranslations.add("screen.mcu.player_names_used", "“%s” already means %s", "« %s » désigne déjà %s");
+		McuTranslations.add("screen.mcu.player_names_alone", "You are alone here.", "Vous êtes seul ici.");
 	}
 }

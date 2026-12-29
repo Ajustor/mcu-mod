@@ -1,6 +1,7 @@
 package com.mcumod.client.assistant.voice;
 
 import com.mcumod.assistant.BaseUnderstanding;
+import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.SpokenName;
 import com.mcumod.assistant.Understanding;
 import com.mcumod.client.assistant.Assistant;
@@ -71,6 +72,9 @@ public final class Listener {
 	private static volatile boolean loading;
 	private static boolean testing;
 	private static volatile List<String> names = List.of(), baseNames = List.of();
+	private static final Expected EXPECTED = new Expected();
+	/** Who may be spoken about: another list when the ear has to know other words. */
+	private static volatile List<Someone> players = List.of();
 
 	// Only on the worker.
 	private static Model model;
@@ -96,6 +100,12 @@ public final class Listener {
 		WORKER.execute(() -> run(next));
 	}
 
+	/** Every few ticks. The microphone stays open: only the ear at the end of it is changed, between two sentences. @param here those who can be named now */
+	public static void expect(List<Someone> here, int ticks) {
+		EXPECTED.tick(here, ModLanguage.french(), ticks);
+		players = EXPECTED.players();
+	}
+
 	private static String setting() {
 		ClientSettings settings = ClientSettings.get();
 		return ModLanguage.french() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs
@@ -108,7 +118,8 @@ public final class Listener {
 		Ear ear = null;
 		try {
 			Path path = ListeningModel.of(mine.french).installed();
-			if (path != null) ear = ear(path, mine.french, mine.near);
+			List<Someone> known = players;
+			if (path != null) ear = ear(path, mine.french, mine.near, known);
 			if (mine.stopped) return;
 			line = line(mine.microphone);
 			line.open(FORMAT, 8192);
@@ -125,6 +136,12 @@ public final class Listener {
 				int read = line.read(buffer, 0, buffer.length);
 				mine.level = loudness(buffer, read);
 				if (ear == null || !mine.test && Speaker.busy()) continue;
+				if (known != players && ear.isIdle()) {
+					known = players;
+					Ear other = ear(path, mine.french, mine.near, known);
+					ear.close();
+					ear = other;
+				}
 				String said = ear.hear(buffer, read);
 				if (said == null || said.isBlank() || mine.stopped) continue;
 				if (mine.test) mine.heard = said.replace("[unk]", "...");
@@ -148,8 +165,8 @@ public final class Listener {
 		}
 	}
 
-	/** @param near what may be said in the base they are in, null away from any */
-	private static Ear ear(Path path, boolean french, BaseTalking.Near near) throws IOException {
+	/** @param near what may be said in the base they are in, null away from any; players: those who may be named */
+	private static Ear ear(Path path, boolean french, BaseTalking.Near near, List<Someone> players) throws IOException {
 		if (!path.equals(modelPath)) {
 			loading = true;
 			try {
@@ -172,6 +189,7 @@ public final class Listener {
 			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
 		}
 		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+		for (Someone one : players) one.spoken(french, words::knows).stream().filter(words::knows).forEach(expected::add);
 		(french ? FRENCH_OTHERS : ENGLISH_OTHERS).stream().filter(words::knowsAll).forEach(expected::add);
 		return Ear.open(model, RATE, expected);
 	}

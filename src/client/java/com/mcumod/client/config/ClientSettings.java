@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -20,7 +21,6 @@ public final class ClientSettings {
 	public static final int MAX_NAME = 24;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("mcu-client.json");
 	private static ClientSettings current;
 
 	/** One of ours ({@code fr_fr}), or empty for that of the game. */
@@ -35,6 +35,7 @@ public final class ClientSettings {
 	/** Empty for that of the system. */
 	public String microphone = "";
 	private Map<Assistant, Own> assistants = new EnumMap<>(Assistant.class);
+	private Map<String, Nicknames.Entry> nicknames = new LinkedHashMap<>();
 
 	/** What is set for each assistant apart. */
 	public static final class Own {
@@ -44,6 +45,10 @@ public final class ClientSettings {
 		public String heardAs = "";
 		/** Empty: the one that suits it best. */
 		public String voice = "";
+	}
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("mcu-client.json");
 	}
 
 	public static synchronized ClientSettings get() {
@@ -69,22 +74,40 @@ public final class ClientSettings {
 		return own(who).name.isBlank() ? who.title : own(who).name;
 	}
 
+	/** What other players are called here. What is done to them is only written by {@link #save}. */
+	public Nicknames nicknames() {
+		return new Nicknames(nicknames);
+	}
+
 	public void save() {
+		Path file = file();
 		try {
-			Files.createDirectories(FILE.getParent());
-			Files.writeString(FILE, GSON.toJson(this) + "\n");
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, written());
 		} catch (IOException e) {
-			McuMod.LOGGER.warn("{} cannot be written: {}", FILE, e.toString());
+			McuMod.LOGGER.warn("{} cannot be written: {}", file, e.toString());
 		}
 	}
 
+	/** What the file holds. */
+	String written() {
+		return GSON.toJson(this) + "\n";
+	}
+
+	/** Null for nothing. */
+	static ClientSettings read(String written) throws JsonParseException {
+		ClientSettings read = GSON.fromJson(written, ClientSettings.class);
+		return read == null ? null : read.mended();
+	}
+
 	private static ClientSettings load() {
-		if (Files.exists(FILE)) {
+		Path file = file();
+		if (Files.exists(file)) {
 			try {
-				ClientSettings read = GSON.fromJson(Files.readString(FILE), ClientSettings.class);
-				if (read != null) return read.mended();
+				ClientSettings read = read(Files.readString(file));
+				if (read != null) return read;
 			} catch (IOException | JsonParseException e) {
-				McuMod.LOGGER.warn("{} cannot be read, default settings used: {}", FILE, e.toString());
+				McuMod.LOGGER.warn("{} cannot be read, default settings used: {}", file, e.toString());
 			}
 		}
 		return new ClientSettings();
@@ -106,6 +129,7 @@ public final class ClientSettings {
 			kept.put(who, own);
 		});
 		assistants = kept;
+		nicknames = Nicknames.mended(nicknames);
 		return this;
 	}
 }

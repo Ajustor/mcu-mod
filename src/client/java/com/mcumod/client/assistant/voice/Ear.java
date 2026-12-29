@@ -49,6 +49,11 @@ public final class Ear implements AutoCloseable {
 		return recognizer.acceptWaveForm(sound, length) ? text(recognizer.getResult()) : null;
 	}
 
+	/** Nothing is being said: nothing would be lost by giving the rest to another ear. */
+	boolean isIdle() {
+		return JsonParser.parseString(fromNative(recognizer.getPartialResult())).getAsJsonObject().get("partial").getAsString().isEmpty();
+	}
+
 	/** What was being said, over or not. */
 	String rest() {
 		return text(recognizer.getFinalResult());
