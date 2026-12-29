@@ -1,0 +1,168 @@
+"""The scenes of tools/scenes/list.txt on GitHub (.github/workflows/scenes.yml).
+  scenes.py plan <scene[:part] | group>...     what to play, as JSON for the workflow
+  scenes.py play <scene[:part]> <folder>       plays one on Linux, without a screen or a sound device; the verdict and the log go to that folder
+  scenes.py judge <scene[:part]> <log> [exit]  the verdict on a log already there
+  scenes.py table <plan> <folder>              one table of every verdict in that folder; exit code 1 if anything is wrong"""
+import glob
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+RUN = ROOT / 'build/run/clientGameTest'
+DUO = ROOT / 'build/run/duo'
+
+
+def scenes():
+    known = {}
+    for line in (ROOT / 'tools/scenes/list.txt').read_text(encoding='utf-8').splitlines():
+        cells = line.split('#')[0].split()
+        if not cells:
+            continue
+        name, limit, checks, end, groups, extra = cells
+        if name in known:
+            sys.exit(f'{name} is twice in the list')
+        known[name] = {'name': name, 'id': name.replace(':', '_'), 'groups': groups.split(','), 'local': 'local' in groups.split(','), 'mods': [] if extra == '-' else extra.split(','),
+                       'limit': 0 if limit == '-' else int(limit), 'checks': 0 if checks == '-' else int(checks), 'finished': end == 'finished',
+                       'why': line.partition('#')[2].strip()}
+    return known
+
+
+def plan(words):
+    known, chosen = scenes(), {}
+    for word in words:
+        if word in known:
+            if known[word]['local']:
+                sys.exit(f'{word} stays local: {known[word]["why"]}')
+            chosen[word] = known[word]
+            continue
+        group = [s for s in known.values() if not s['local'] and (word == 'all' or word in s['groups'])]
+        if not group:
+            sys.exit(f'neither a scene nor a group of tools/scenes/list.txt: {word}')
+        chosen.update({s['name']: s for s in group})
+    if not chosen:
+        sys.exit('nothing to play')
+    # The longest first: the last machine is then not left alone with one of them.
+    return [{'name': s['name'], 'id': s['id'], 'minutes': s['limit'] // 60 + (12 if s['name'].startswith('duo:') else 6)} for s in sorted(chosen.values(), key=lambda s: -s['limit'])]
+
+
+def judge(scene, log, code, seconds):
+    said = re.findall(r'\[check\] (ok|FAIL) ?(.*)', log)
+    # Silence says it at every start: a proof of nothing.
+    good = [what for verdict, what in said if verdict == 'ok' and not what.startswith('muted, volume')]
+    bad = [what.strip() for verdict, what in said if verdict == 'FAIL']
+    wrong = [f'FAIL {what}' for what in bad]
+    if code == 124:
+        wrong.append(f'not over after {scene["limit"]} s; last seen: {(good + bad or ["no check"])[-1].strip() if said else "no check"}')
+    elif code:
+        cause = re.findall(r'^.*?((?:Caused by: |java\.lang\.AssertionError|Exception in ).*)$', log, re.M)
+        wrong.append(f'the game or its start went wrong (exit code {code}): {(cause or ["see the log"])[0].strip()}')
+    if not good:
+        wrong.append('not a single check')
+    elif len(good) + len(bad) < scene['checks']:
+        wrong.append(f'only {len(good) + len(bad)} checks, there are {scene["checks"]}')
+    if scene['finished'] and not re.search(r'\[check\] finished, \d+ failure', log):
+        wrong.append('ended early: it never said that it was finished')
+    return {'name': scene['name'], 'ok': len(good), 'failures': len(bad), 'seconds': seconds, 'wrong': [w[:300] for w in wrong]}
+
+
+def run(command, limit, env, log):
+    """Its exit code, 124 when it took too long; nothing it started is left behind."""
+    with open(log, 'w', encoding='utf-8') as out:
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            return process.wait(limit)
+        except subprocess.TimeoutExpired:
+            return 124
+        finally:
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+                time.sleep(3)
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+
+def play(name, folder):
+    scene, folder = scenes()[name], pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    showcase, _, part = name.partition(':')
+    env = dict(os.environ, ALSOFT_DRIVERS='null', LIBGL_ALWAYS_SOFTWARE='1', MCU_GRAPHICS='opengl', MCU_SHOWCASE=showcase, MCU_PART=part)
+    if scene['mods']:
+        jars = [j for mod in scene['mods'] for j in glob.glob(os.path.expanduser(f'~/.gradle/caches/modules-2/files-2.1/maven.modrinth/{mod}/*/*/*.jar')) if not j.endswith('-sources.jar')]
+        env['MCU_EXTRA_MODS'] = os.pathsep.join(jars)
+    screen = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24']
+    shutil.rmtree(RUN, ignore_errors=True)
+    log, start = folder / 'game.log', time.time()
+    if showcase == 'duo':
+        code = run(screen + ['bash', 'tools/duo/run.sh', '0.075', part], scene['limit'] + 400, dict(env, DUO_LIMIT=str(scene['limit'])), log)
+        # What each of the three said, whole.
+        said = ''.join((DUO / f'{who}.log').read_text(encoding='utf-8', errors='replace') for who in ('tony', 'steve') if (DUO / f'{who}.log').exists())
+        for who in ('tony', 'steve', 'server'):
+            if (DUO / f'{who}.log').exists():
+                shutil.copy(DUO / f'{who}.log', folder)
+    else:
+        code = run(screen + ['bash', './gradlew', 'runClientGameTest', '--console=plain'], scene['limit'], env, log)
+        said = log.read_text(encoding='utf-8', errors='replace')
+    verdict = judge(scene, said, code, round(time.time() - start))
+    (folder / 'verdict.json').write_text(json.dumps(verdict), encoding='utf-8')
+    for report in glob.glob(str(ROOT / 'build/run/**/crash-reports/*'), recursive=True) + glob.glob(str(ROOT / 'build/run/**/hs_err_*.log'), recursive=True):
+        shutil.copy(report, folder)
+    if verdict['wrong']:
+        for picture in glob.glob(str(ROOT / 'build/run/**/screenshots/**/*.png'), recursive=True):
+            (folder / 'pictures').mkdir(exist_ok=True)
+            shutil.copy(picture, folder / 'pictures')
+    return verdict
+
+
+def line(verdict):
+    state = 'FAIL' if verdict['wrong'] else 'ok  '
+    lines = [f'{state} {verdict["name"]:<26} {verdict["ok"]:>4} ok {verdict["failures"]:>3} wrong {verdict["seconds"]:>5} s']
+    return '\n'.join(lines + ['       ' + w for w in verdict['wrong']])
+
+
+def table(plan_file, folder):
+    """Writes table.txt, and the summary of the run on GitHub."""
+    planned = json.loads(pathlib.Path(plan_file).read_text(encoding='utf-8'))
+    found = {}
+    for file in pathlib.Path(folder).rglob('verdict.json'):
+        verdict = json.loads(file.read_text(encoding='utf-8'))
+        found[verdict['name']] = verdict
+    all_of_them = [found.get(s['name'], {'name': s['name'], 'ok': 0, 'failures': 0, 'seconds': 0, 'wrong': ['no verdict: its machine was stopped before the end']}) for s in planned]
+    wrong = [v for v in all_of_them if v['wrong']]
+    total = f'{len(all_of_them) - len(wrong)} of {len(all_of_them)} scenes pass, {sum(v["ok"] for v in all_of_them)} checks, {sum(v["seconds"] for v in all_of_them) // 60} minutes of play'
+    ordered = wrong + sorted((v for v in all_of_them if not v['wrong']), key=lambda v: v['name'])
+    pathlib.Path('table.txt').write_text('\n'.join([line(v) for v in ordered] + [total]) + '\n', encoding='utf-8')
+    pathlib.Path('verdicts.json').write_text(json.dumps(all_of_them), encoding='utf-8')
+    cell = lambda text: text.replace('|', '\\|').replace('<', '&lt;')
+    rows = [f'| {"**FAIL**" if v["wrong"] else "ok"} | {v["name"]} | {v["ok"]} | {v["failures"]} | {v["seconds"]} s | {cell(v["wrong"][0]) if v["wrong"] else ""} |' for v in ordered]
+    with open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a', encoding='utf-8') as summary:
+        summary.write('\n'.join([f'**{total}**', '', '| | Scene | ok | Failures | Time | What went wrong first |', '|---|---|--:|--:|--:|---|'] + rows) + '\n')
+    return pathlib.Path('table.txt').read_text(encoding='utf-8'), bool(wrong)
+
+
+if __name__ == '__main__':
+    what, rest = (sys.argv + [''])[1], sys.argv[2:]
+    sys.stdout.reconfigure(encoding='utf-8')
+    if what == 'plan':
+        print(json.dumps(plan(' '.join(rest).split())))
+    elif what == 'play':
+        done = play(*rest)
+        print(line(done))
+        sys.exit(1 if done['wrong'] else 0)
+    elif what == 'judge':
+        done = judge(scenes()[rest[0]], pathlib.Path(rest[1]).read_text(encoding='utf-8', errors='replace'), int(rest[2]) if len(rest) > 2 else 0, 0)
+        print(line(done))
+        sys.exit(1 if done['wrong'] else 0)
+    elif what == 'table':
+        text, failed = table(*rest)
+        print(text, end='')
+        sys.exit(1 if failed else 0)
+    else:
+        sys.exit(__doc__)

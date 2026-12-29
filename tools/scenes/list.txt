@@ -1,0 +1,259 @@
+# The scenes of the test game: tools/work/remote.sh plays them on GitHub, tools/work/series.sh here.
+# scene[:part]  seconds it may take there  checks it makes at least  the last line it prints ("finished", or - when it has none)  groups  mods it needs
+# "all" is everything but the group "local". A scene of that group stays on this computer, for the reason given after it.
+
+
+suitreactor:bag             900    1  finished  iron     -
+suitreactor:standing        900    1  finished  iron     -
+suitreactor:moves           900    1  finished  iron     -
+suitreactor:battery         900    1  finished  iron     -
+suitreactor:best            900    1  finished  iron     -
+suitreactor:path            900    1  finished  iron     -
+suitreactor:lent            900    1  finished  iron     -
+suitreactor:save            900    1  finished  iron     -
+autonomous:steps            900    1  finished  iron     -
+autonomous:guard            900    1  finished  iron     -
+autonomous:flight           900    1  finished  iron     -
+autonomous:narrow           900    1  finished  iron     -
+autonomous:fight            900    1  finished  iron     -
+autonomous:empty            900    1  finished  iron     -
+autonomous:save             900    1  finished  iron     -
+guard:attack                900    1  finished  iron     -
+guard:drone                 900    1  finished  iron     -
+guard:wear                  900    1  finished  iron     -
+guard:pieces                900    1  finished  iron     -
+guard:mishaps               900    1  finished  iron     -
+guard:locks                 900    1  finished  iron     -
+guard:orders                900    1  finished  iron     -
+guard:save                  900    1  finished  iron     -
+station:block               900    1  finished  iron     -
+station:calls               900    1  finished  iron     -
+station:trouble             900    1  finished  iron     -
+station:apart               900    1  finished  iron     -
+station:mishaps             900    1  finished  iron     -
+station:save                900    1  finished  iron     -
+branches:iron               900    1  finished  iron     -
+branches:iron_left          900    1  finished  iron     -
+branches:legion_rules       900    1  finished  iron     -
+branches:legion_help        900    1  finished  iron     -
+branches:legion_mishaps     900    1  finished  iron     -
+branches:legion_eight       900    1  finished  iron     -
+branches:legion_left        900    1  finished  iron     -
+carriers                    900    1  finished  iron     -
+carriers:case               900    1  finished  iron     -
+carriers:save               900    1  finished  iron     -
+suitup:checks               900    1  finished  iron     -
+nano:more                   900    1  finished  iron     -
+nano:parts                  900    1  finished  iron     -
+nano:rest                   900    1  finished  iron     -
+mark45                      900    1  finished  iron     -
+mark85                      900    1  finished  iron     -
+hulkbuster                  900    1  finished  iron     -
+parts                       900    1  finished  iron     -
+stations                    900    1  finished  iron     -
+walkin                      900    1  finished  iron     -
+marks                       900    1  finished  iron     -
+gantry                      900    1  -         iron     -
+arsenal:weapons             900    1  finished  iron     -
+arsenal:defences            900    1  finished  iron     -
+arsenal:flight              900    1  finished  iron     -
+arsenal:late                900    1  finished  iron     -
+helmet                      900    1  finished  iron     -
+helmet:fr                   900    1  finished  iron     -
+jarvis                      900    1  finished  iron     -
+
+energy                      900    1  finished  stark    -
+accelerator                 900    1  finished  stark    -
+reactors                    900    1  finished  stark    -
+basedome:use                900    1  finished  stark    -
+motor                       900    1  finished  stark    create
+
+heroes                      900    1  finished  heroes   -
+conflicts                   900    1  finished  heroes   -
+branches:hulk               900    1  finished  heroes   -
+branches:soldier            900    1  finished  heroes   -
+branches:agent              900    1  finished  heroes   -
+branches:thor               900    1  finished  heroes   -
+branches:mystic             900    1  finished  heroes   -
+skills:map                  900    1  finished  heroes   -
+gear                        900    1  finished  heroes   -
+hammer                      900    1  finished  heroes   -
+gear2                       900    1  finished  heroes   -
+sounds                      900    1  finished  heroes   -
+spider:gadgets              900    1  finished  heroes   -
+spider:iron                 900    1  finished  heroes   -
+spider                      900    1  finished  heroes   -
+ant:wasp                    900    1  finished  heroes   -
+ant                         900    1  finished  heroes   -
+panther                     900    1  finished  heroes   -
+start                       900    1  -         heroes   -
+skills                      900    1  -         heroes   -
+assign                      900    1  -         heroes   -
+storm                       900    1  -         heroes   -
+villagers                   900    1  -         heroes   -
+
+mystic                      900    1  finished  mystic   -
+astral                      900    1  finished  mystic   -
+stones                      900    1  finished  mystic   -
+synth                       900    1  finished  mystic   -
+gauntlet                    900    1  finished  mystic   -
+flat                        900    1  finished  mystic   -
+unique                      900    1  finished  mystic   -
+vormir:short                900    1  finished  mystic   -
+spells                      900    1  -         mystic   -
+distant                     900    1  -         mystic   -
+nether                      900    1  -         mystic   -
+places                      900    1  -         mystic   -
+portal                      900    1  -         mystic   -
+ravine                      900    1  -         mystic   -
+
+story                       900    1  finished  story    -
+story:rest                  900    1  finished  story    -
+story:early                 900    1  finished  story    -
+story:walk                  900    1  finished  story    -
+story:world                 900    1  finished  story    -
+hydra:helmet                900    1  finished  story    -
+hydra:kinds                 900    1  finished  story    -
+hydra:boss                  900    1  finished  story    -
+loki                        900    1  finished  story    -
+loki:boss                   900    1  finished  story    -
+loki:walk                   900    1  finished  story    -
+loki:gear                   900    1  finished  story    -
+loki:world                  900    1  finished  story    -
+invasion                    900    1  finished  story    -
+invasion:cast               900    1  finished  story    -
+invasion:save               900    1  finished  story    -
+invasion:break              900    1  finished  story    -
+ultron                      900    1  finished  story    -
+ultron:kinds                900    1  finished  story    -
+ultron:walk                 900    1  finished  story    -
+ultron:event                900    1  finished  story    -
+ultron:boss                 900    1  finished  story    -
+ultron:world                900    1  finished  story    -
+hela                        900    1  finished  story    -
+hela:event                  900    1  finished  story    -
+hela:boss                   900    1  finished  story    -
+hela:rewards                900    1  finished  story    -
+dormammu:breach             900    1  finished  story    -
+dormammu:kaecilius          900    1  finished  story    -
+dormammu:loop               900    1  finished  story    -
+dormammu:rewards            900    1  finished  story    -
+dormammu:reload             900    1  finished  story    -
+dormammu:bodies             900    1  finished  story    -
+dormammu:story              900    1  finished  story    -
+dormammu:strays             900    1  finished  story    -
+dormammu:spirit             900    1  finished  story    -
+dormammu:face               900    1  finished  story    -
+outriders                   900    1  finished  story    -
+outriders:look              900    1  finished  story    -
+outriders:event             900    1  finished  story    -
+outriders:lieutenants       900    1  finished  story    -
+outriders:rewards           900    1  finished  story    -
+outriders:amplifier         900    1  finished  story    -
+outriders:crowd             900    1  finished  story    -
+thanos                      900    1  finished  story    -
+thanos:call                 900    1  finished  story    -
+thanos:fight                900    1  finished  story    -
+thanos:act                  900    1  finished  story    -
+thanos:snap                 900    1  finished  story    -
+thanos:rewards              900    1  finished  story    -
+wakanda:city                900    1  finished  story    -
+wakanda:threats             900    1  finished  story    -
+wakanda:people              900    1  finished  story    -
+wakanda:patience            900    1  finished  story    -
+wakanda:ritual              900    1  finished  story    -
+wakanda:world               900    1  finished  story    -
+
+asgard                      900    1  finished  space    -
+nidavellir                  900    1  finished  space    -
+ship                        900    1  finished  space    -
+planets:vormir              900    1  finished  space    -
+planets:nidavellir          900    1  finished  space    -
+planets:titan               900    1  finished  space    -
+titan                       900    1  finished  space    -
+vacuum                      900    1  finished  space    -
+bifrost                     900    1  -         space    -
+space                       900    1  -         space    -
+voyage                      900    1  -         space    -
+wrecks                      900    1  -         space    -
+
+worldgen                    900    1  -         world    -
+ruins                       900    1  -         world    -
+pack                        900    1  -         world    -
+
+duo:portals                 600    1  -         duo      -
+duo:fight                   600    1  -         duo      -
+duo:heroes                  600    1  -         duo      -
+duo:arsenal                 600    1  -         duo      -
+duo:motion                  600    1  -         duo      -
+duo:suitup                  600    1  -         duo      -
+duo:health                  600    1  -         duo      -
+duo:phase3                  600    1  -         duo      -
+duo:nano                    600    1  -         duo      -
+duo:suits                   600    1  -         duo      -
+duo:mark85                  600    1  -         duo      -
+duo:bifrost                 600    1  -         duo      -
+duo:asgard                  600    1  -         duo      -
+duo:snap                    600    1  -         duo      -
+duo:ship                    600    1  -         duo      -
+duo:space                   600    1  -         duo      -
+duo:void                    600    1  -         duo      -
+duo:story                   600    1  -         duo      -
+duo:astral                  600    1  -         duo      -
+duo:wakanda                 600    1  -         duo      -
+duo:basedome                600    1  -         duo      -
+duo:station                 600    1  -         duo      -
+duo:guard                   600    1  -         duo      -
+duo:invasion                600    1  -         duo      -
+duo:legion                 1200    1  -         duo      -
+duo:loki                   1200    1  -         duo      -
+duo:ultron                 1200    1  -         duo      -
+duo:hela                   1200    1  -         duo      -
+duo:dormammu               1200    1  -         duo      -
+duo:outriders              1200    1  -         duo      -
+duo:thanos                 1200    1  -         duo      -
+duo:reactor                1200    1  -         duo      -
+
+shield                        -    -  -         local    -  # pictures only, to be looked at
+lineup                        -    -  -         local    -  # pictures only, to be looked at
+legion                        -    -  -         local    -  # pictures only, to be looked at
+mark3                         -    -  -         local    -  # pictures only, to be looked at
+landscapes                    -    -  -         local    -  # pictures only, to be looked at
+portraits                     -    -  -         local    -  # pictures only, to be looked at
+portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
+portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
+portraits:story               -    -  -         local    -  # pictures only, to be looked at
+portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
+suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
+station:look                  -    -  -         local    -  # pictures only, to be looked at
+mark85:look                   -    -  -         local    -  # pictures only, to be looked at
+dormammu                      -    -  -         local    -  # pictures only, to be looked at
+ultron:look                   -    -  -         local    -  # pictures only, to be looked at
+hela:look                     -    -  -         local    -  # pictures only, to be looked at
+hela:sky                      -    -  -         local    -  # pictures only, to be looked at
+thanos:look                   -    -  -         local    -  # pictures only, to be looked at
+thanos:poses                  -    -  -         local    -  # pictures only, to be looked at
+energy:looks                  -    -  -         local    -  # pictures only, to be looked at
+motor:looks                   -    -  -         local    -  # pictures only, to be looked at
+accelerator:pictures          -    -  -         local    -  # pictures only, to be looked at
+asgard:views                  -    -  -         local    -  # pictures only, to be looked at
+invasion:views                -    -  -         local    -  # pictures only, to be looked at
+titan:views                   -    -  -         local    -  # pictures only, to be looked at
+wakanda:veil                  -    -  -         local    -  # pictures only, to be looked at
+basedome                      -    -  -         local    -  # pictures only, to be looked at
+basedome:inside               -    -  -         local    -  # pictures only, to be looked at
+basedome:many                 -    -  -         local    -  # pictures only, to be looked at
+basedome:forest               -    -  -         local    -  # pictures only, to be looked at
+basedome:snow                 -    -  -         local    -  # pictures only, to be looked at
+basedome:desert               -    -  -         local    -  # pictures only, to be looked at
+basedome:shore                -    -  -         local    -  # pictures only, to be looked at
+basedome:slope                -    -  -         local    -  # pictures only, to be looked at
+basedome:badlands             -    -  -         local    -  # pictures only, to be looked at
+basedome:jungle               -    -  -         local    -  # pictures only, to be looked at
+suitreactor:films             -    -  -         local    -  # makes films
+autonomous:films              -    -  -         local    -  # makes films
+guard:films                   -    -  -         local    -  # makes films
+station:films                 -    -  -         local    -  # makes films
+suitup:films                  -    -  -         local    -  # makes films
+branches:legion_films         -    -  -         local    -  # makes films
+jarvis:fetch                  -    -  -         local    -  # downloads a listening model of 40 MB from its author at every run
