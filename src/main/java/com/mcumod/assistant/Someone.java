@@ -17,6 +17,16 @@ public record Someone(String name, String nickname) {
 		return SpokenName.words(nickname.isEmpty() ? SpokenName.apart(name) : nickname, french, known);
 	}
 
+	/** Whether nobody could tell one of these names from the other once said: "Tony 2", "Tony deux" and "Tony2". */
+	public static boolean isSame(String one, String other, boolean french) {
+		String said = together(one, french);
+		return !said.isEmpty() && said.equals(together(other, french));
+	}
+
+	private static String together(String name, boolean french) {
+		return Sound.plain(String.join("", SpokenName.words(name, french, word -> false))).replaceAll("[^\\p{L}\\p{N}]", "");
+	}
+
 	/** What they may be called, each as {@link Understanding#words} leaves it, without what nobody can say. */
 	List<List<String>> calls(boolean french) {
 		List<List<String>> all = new ArrayList<>();

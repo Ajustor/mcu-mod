@@ -1,6 +1,7 @@
 package com.mcumod.client.assistant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mcumod.assistant.Someone;
@@ -28,5 +29,22 @@ class PlayerNamesTest {
 		java.util.Collections.reverse(here);
 		assertEquals(before, PlayerNames.spoken(here, nicknames), "whatever the order of the list");
 		assertTrue(PlayerNames.spoken(List.of(), nicknames).isEmpty());
+	}
+
+	@Test
+	void refusesWhatAlreadyMeansSomebodyElse() {
+		UUID steve = new UUID(0, 1), tony = new UUID(0, 2), away = new UUID(0, 3);
+		List<Online> here = List.of(new Online(steve, "Steve"), new Online(tony, "Tony2"));
+		Nicknames nicknames = new ClientSettings().nicknames();
+		nicknames.put(steve, "Steve", "Le patron", 0);
+		nicknames.put(away, "Bruce", "Docteur", 0);
+		assertEquals("Steve", PlayerNames.meant("le PATRON", tony, true, here, nicknames));
+		assertEquals("Steve", PlayerNames.meant("steve", tony, true, here, nicknames));
+		assertEquals("Bruce", PlayerNames.meant("Docteur", tony, true, here, nicknames), "somebody who is away");
+		assertNull(PlayerNames.meant("Bruce", tony, true, here, nicknames), "the real name of somebody who is away is free");
+		for (String same : List.of("Tony 2", "tony deux", "Tony-2")) assertEquals("Tony2", PlayerNames.meant(same, steve, true, here, nicknames), same);
+		// One's own.
+		assertNull(PlayerNames.meant("Le patron", steve, true, here, nicknames));
+		assertNull(PlayerNames.meant("Steve", steve, true, here, nicknames));
 	}
 }

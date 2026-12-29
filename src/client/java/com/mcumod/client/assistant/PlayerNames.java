@@ -47,6 +47,17 @@ public final class PlayerNames {
 				.sorted(Comparator.comparing((Someone one) -> one.nickname().isEmpty()).thenComparing(Someone::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Someone::name)).limit(MOST).toList();
 	}
 
+	/**
+	 * Whom somebody else hears about when that is said, by their real name; null for nobody. It would mean two players.
+	 *
+	 * @param whose who is to be called that
+	 */
+	public static String meant(String nickname, UUID whose, boolean french, List<Online> others, Nicknames nicknames) {
+		for (Online one : others) if (!one.id.equals(whose) && Someone.isSame(nickname, one.name, french)) return one.name;
+		for (Nicknames.Nicknamed one : nicknames.all()) if (!one.id().equals(whose) && Someone.isSame(nickname, one.nickname(), french)) return one.name();
+		return null;
+	}
+
 	/** Those who can be named in writing: everybody. */
 	static List<Someone> written() {
 		Minecraft mc = Minecraft.getInstance();
