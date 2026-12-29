@@ -30,7 +30,8 @@ public record KnownStation(BlockPos pos, UUID owner, String suit, int mask, long
 			Codec.LONG.optionalFieldOf("charge", 0L).forGetter(KnownStation::charge),
 			Codec.INT.optionalFieldOf("state", 0).forGetter(KnownStation::state)).apply(i, KnownStation::new));
 
-	static KnownStation of(SuitStationBlockEntity station) {
+	/** As it is now. */
+	public static KnownStation of(SuitStationBlockEntity station) {
 		SuitDefinition suit = station.suit();
 		int state = 100;
 		for (SuitPiece piece : SuitPiece.values()) {

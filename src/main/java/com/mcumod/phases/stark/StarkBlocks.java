@@ -2,6 +2,14 @@ package com.mcumod.phases.stark;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.item.ItemHints;
+import com.mcumod.phases.stark.jarvis.JarvisRelayBlock;
+import com.mcumod.phases.stark.jarvis.JarvisRelayBlockEntity;
+import com.mcumod.phases.stark.jarvis.JarvisSensorBlock;
+import com.mcumod.phases.stark.jarvis.JarvisSensorBlockEntity;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
+import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlock;
+import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlockEntity;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.List;
@@ -44,11 +52,30 @@ public final class StarkBlocks {
 	public static final BlockEntityType<SuitStationBlockEntity> STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			McuMod.id("suit_station"), FabricBlockEntityTypeBuilder.create(SuitStationBlockEntity::new, STATION).build());
 
+	public static final Block JARVIS_SERVER = block("jarvis_server", JarvisServerBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().pushReaction(PushReaction.IMMOVEABLE), "jarvis_server");
+	public static final BlockEntityType<JarvisServerBlockEntity> JARVIS_SERVER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("jarvis_server"), FabricBlockEntityTypeBuilder.create(JarvisServerBlockEntity::new, JARVIS_SERVER).build());
+	public static final Block JARVIS_SPEAKER = block("jarvis_speaker", JarvisSpeakerBlock::new, device(), "jarvis_speaker");
+	public static final BlockEntityType<JarvisSpeakerBlockEntity> JARVIS_SPEAKER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("jarvis_speaker"), FabricBlockEntityTypeBuilder.create(JarvisSpeakerBlockEntity::new, JARVIS_SPEAKER).build());
+	public static final Block JARVIS_RELAY = block("jarvis_relay", JarvisRelayBlock::new, device(), "jarvis_relay");
+	public static final BlockEntityType<JarvisRelayBlockEntity> JARVIS_RELAY_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("jarvis_relay"), FabricBlockEntityTypeBuilder.create(JarvisRelayBlockEntity::new, JARVIS_RELAY).build());
+	public static final Block JARVIS_SENSOR = block("jarvis_sensor", JarvisSensorBlock::new, device(), "jarvis_sensor");
+	public static final BlockEntityType<JarvisSensorBlockEntity> JARVIS_SENSOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("jarvis_sensor"), FabricBlockEntityTypeBuilder.create(JarvisSensorBlockEntity::new, JARVIS_SENSOR).build());
+
 	private StarkBlocks() {
 	}
 
+	/** Small things fixed to a wall. */
+	private static BlockBehaviour.Properties device() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5f, 6f).sound(SoundType.COPPER).noOcclusion();
+	}
+
 	public static List<Block> all() {
-		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION);
+		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

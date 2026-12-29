@@ -24,8 +24,8 @@ public enum Order {
 	ENERGY(say("énergie|batterie|réacteur|puissance|charge", "reste énergie|batterie|puissance|charge"),
 			say("energy|battery|reactor|power|charge", "energy|battery|reactor|power|charge left|remaining"),
 			"combien d'énergie", "how much power"),
-	ARMOR(say("état|comment|dégâts|intégrité|abîmée|diagnostic|réparer armure|mark", "dégâts|intégrité"),
-			say("status|state|how|damage|damaged|integrity|condition|repair suit|mark|armor", "damage|integrity"),
+	ARMOR(say("état|comment|dégâts|intégrité|abîmée|diagnostic armure|mark", "dégâts|intégrité"),
+			say("status|state|how|damage|damaged|integrity|condition suit|mark|armor", "damage|integrity"),
 			"état de l'armure", "armor status"),
 	OXYGEN(say("oxygène|air|respirer|respire"), say("oxygen|air|breathe|breath"), "combien d'oxygène", "how much oxygen"),
 	POSITION(say("position|coordonnées", "où suis|sommes|est"), say("position|coordinates|location", "where am|are"), "où suis je", "where am i"),
@@ -68,7 +68,11 @@ public enum Order {
 	/** A suit closes on somebody. */
 	WEAR(say("mets|mettre|enferme|enfermer|place|glisse|installe|protège|protéger dans armure|mark", "enfile|mets|passe|donne lui armure|mark", "habille|équipe le|lui", "habille|équipe le|lui avec|de|dans armure|mark", "enferme|enfermer", "referme|refermer sur|autour"),
 			say("put|place|lock|seal|wrap|encase|protect in|into|inside suit|mark|armor", "give|lend him|her|them suit|mark|armor", "suit him|her|them up", "close|wrap around|on|over", "encase"),
-			"mets le dans la mark sept", "put him in the mark seven");
+			"mets le dans la mark sept", "put him in the mark seven"),
+	/** The suits in the stations, or one that has to come back first: see {@link Repairs}. */
+	REPAIR(say("répare|réparer armure|armures|mark", "répare|réparer la|les|mon|mes armure|armures|mark", "répare|réparer", "envoie|renvoie|ramène réparer armure|armures|mark"),
+			say("repair|fix|mend suit|suits|mark|armor", "repair|mend", "send|get|bring suit|suits|mark|armor repaired|fixed|repair"),
+			"répare la mark sept", "repair the mark seven");
 
 	/** The words of {@link #REMOTE} that are also said of any other suit. */
 	private static final Set<String> BLOWS = Set.of("attaque", "attaquer", "tire", "tirer", "frappe", "frapper", "attack", "shoot", "fire", "strike");

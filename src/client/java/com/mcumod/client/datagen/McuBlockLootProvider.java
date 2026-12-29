@@ -15,6 +15,8 @@ import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.stark.jarvis.JarvisDeviceBlock;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -22,6 +24,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** The gantry drops itself; its rack contents are dropped by the block entity, not by the loot table. */
 public class McuBlockLootProvider extends FabricBlockLootSubProvider {
@@ -41,8 +44,11 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);
-		StarkBlocks.all().stream().filter(block -> block != StarkBlocks.STATION).forEach(this::dropSelf);
+		StarkBlocks.all().stream().filter(block -> block != StarkBlocks.STATION && block != StarkBlocks.JARVIS_SERVER && !(block instanceof JarvisDeviceBlock)).forEach(this::dropSelf);
 		add(StarkBlocks.STATION, createSinglePropConditionTable(StarkBlocks.STATION, SuitStationBlock.HALF, SuitStationBlock.Half.LOWER)); // once for both halves
+		add(StarkBlocks.JARVIS_SERVER, createSinglePropConditionTable(StarkBlocks.JARVIS_SERVER, JarvisServerBlock.HALF, DoubleBlockHalf.LOWER));
+		dropSelf(StarkBlocks.JARVIS_SPEAKER);
+		for (Block named : List.of(StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR)) add(named, createNameableBlockEntityTable(named)); // with its name
 		McuVillagers.all().forEach(job -> dropSelf(job.block()));
 		for (Block ore : List.of(Phase1Blocks.PALLADIUM_ORE, Phase1Blocks.DEEPSLATE_PALLADIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_PALLADIUM));
 		for (Block ore : List.of(Phase1Blocks.TITANIUM_ORE, Phase1Blocks.DEEPSLATE_TITANIUM_ORE)) add(ore, createOreDrop(ore, Phase1Items.RAW_TITANIUM));

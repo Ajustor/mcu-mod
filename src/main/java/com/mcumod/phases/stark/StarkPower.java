@@ -67,6 +67,10 @@ public final class StarkPower {
 	/** For one new element. */
 	public static final long ACCELERATOR_TOTAL = 200_000;
 
+	/** A JARVIS server, each tick; then what it holds, besides the reserve it lives on without current. */
+	public static final long JARVIS_RATE = 10;
+	public static final long JARVIS_CAPACITY = 400;
+
 	public static final long STATION_CAPACITY = 20_000;
 	/** Into the suit, each tick at most. */
 	public static final long STATION_RATE = 400;

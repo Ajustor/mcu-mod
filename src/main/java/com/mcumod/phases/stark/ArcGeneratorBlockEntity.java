@@ -76,8 +76,22 @@ public class ArcGeneratorBlockEntity extends BlockEntity implements ContainerSin
 	}
 
 	/** Null without a reactor. */
-	private StarkPower.Output output() {
+	public StarkPower.Output output() {
 		return StarkPower.of(ReactorBay.reactor(getBlockState()));
+	}
+
+	/** FE a tick taken from it, over the last second. */
+	public long rate() {
+		return rate;
+	}
+
+	/** It can give current, whether somebody takes it or not. */
+	public boolean isRunning() {
+		return getBlockState().getValue(ArcGeneratorBlock.LIT);
+	}
+
+	public ReactorBay bay() {
+		return bay;
 	}
 
 	void tick() {
