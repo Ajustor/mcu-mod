@@ -636,6 +636,18 @@ final class McuTranslations {
 		add("screen.mcu.mastery", "Mastery: cooldown -%s%%", "Maîtrise : recharge −%s %%");
 		add("message.mcu.body_dead", "Your own body is dead: you live on in this one. A neural link can still take you into another synthetic body", "Votre vrai corps est mort : vous continuez dans celui-ci. Un lien neuronal peut encore vous mener dans un autre corps synthétique");
 		add("message.mcu.body_lost", "Your own body is no more", "Votre vrai corps n'existe plus");
+		add("message.mcu.disguise_on", "Everyone now sees %s", "Tout le monde voit maintenant %s");
+		add("message.mcu.disguise_off", "You look like Vision again", "Vous avez de nouveau l'apparence de Vision");
+		add("message.mcu.disguise_searching", "Looking for %s...", "Recherche de %s...");
+		add("message.mcu.disguise_unknown", "%s not found: check the name, or your connection", "%s introuvable : vérifiez le pseudo, ou la connexion");
+		add("message.mcu.disguise_bad_name", "No player can have that name", "Aucun joueur ne peut porter ce pseudo");
+		add("message.mcu.disguise_wait", "Wait a moment before another name", "Patientez un instant avant un autre pseudo");
+		add("screen.mcu.disguise", "Appearance", "Apparence");
+		add("screen.mcu.disguise_name", "Player name", "Pseudo du joueur");
+		add("screen.mcu.disguise_take", "Take", "Revêtir");
+		add("screen.mcu.disguise_drop", "Be Vision", "Redevenir Vision");
+		add("screen.mcu.disguise_worn", "Seen as %s", "On voit %s");
+		add("screen.mcu.disguise_hint", "Others see their skin and read their name: above you, in the chat and in the player list.", "Les autres voient son skin et lisent son pseudo : au-dessus de vous, dans le chat et dans la liste des joueurs.");
 		add("message.mcu.no_wall", "No wall to go through there", "Pas de mur à traverser par là");
 		item("reality_stone", "Reality Stone", "Pierre de Réalité");
 		item("aether_vessel", "Contained Aether", "Éther confiné");
@@ -930,6 +942,7 @@ final class McuTranslations {
 		skill("mind_beam", "Mind Beam", "Rayon de l'Esprit", "Vision's beam, from his forehead", "Le rayon que Vision tire de son front");
 		skill("density", "Density", "Densité", "Hold: light as air, nothing touches you (8 s)", "Maintenir : léger comme l'air, plus rien ne vous touche (8 s)");
 		skill("phase_walk", "Through the Wall", "Passe-muraille", "Go through the wall you look at", "Traverse le mur visé");
+		skill("disguise", "Appearance", "Apparence", "Take the looks and the name of any player, or your own again", "Prenez l'apparence et le pseudo de n'importe quel joueur, ou retrouvez la vôtre");
 		skill("mind_return", "Back to My Body", "Retour au corps", "Hold: your mind goes home, the synthetic body stays here", "Maintenir : votre esprit rentre, le corps synthétique reste ici");
 		skill("ultron_beam", "Ultron's Beam", "Rayon d'Ultron", "A red beam from the palm", "Un rayon rouge tiré de la paume");
 		skill("magnetism", "Magnetism", "Magnétisme", "Pulls enemies and items to you; armour crushes its wearer", "Attire ennemis et objets ; l'armure écrase celui qui la porte");

@@ -144,6 +144,7 @@ public final class SynthMind {
 	/** The player becomes that body, where it stands. */
 	private static void possess(ServerPlayer player, Synthezoid synth) {
 		player.setAttached(McuAttachments.SYNTHETIC, synth.kind());
+		Disguise.drop(player);
 		player.removeAllEffects();
 		player.setHealth(Math.max(1f, player.getMaxHealth() * synth.getHealth() / synth.getMaxHealth())); // the bar keeps its proportion when it grows
 		ItemStack hammer = synth.getMainHandItem().copy();
@@ -216,6 +217,7 @@ public final class SynthMind {
 		if (own != null) paths.addAll(own.profile().paths());
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, false, now.valor()));
 		player.removeAttached(McuAttachments.SYNTHETIC);
+		Disguise.drop(player);
 		player.removeAttached(McuAttachments.OWN_BODY);
 		WAITING.remove(player.getUUID());
 	}

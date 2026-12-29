@@ -9,6 +9,7 @@ import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.astral.AstralState;
+import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
@@ -61,7 +62,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.HULK, bulk >= HulkLayer.SKIN);
 		if (bulk > 0f && bulk < 1f) state.scale = 1f + HulkAbilities.SIZE * bulk; // smoother than what the server tells each tick
 		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity) || entity instanceof Player weightless && SynthAbilities.isWeightless(weightless));
-		state.setData(McuRenderData.SYNTHETIC, SyntheticBody.of(entity));
+		state.setData(McuRenderData.SYNTHETIC, entity instanceof Player masked && Disguise.of(masked) != null ? SyntheticBody.HUMAN : SyntheticBody.of(entity));
 		boolean astral = entity instanceof Player spirit && Astral.is(spirit);
 		state.setData(McuRenderData.ASTRAL, astral);
 		// One's own body, seen from outside: outlined in gold, through any wall.
@@ -152,7 +153,7 @@ public abstract class AvatarRendererMixin {
 	private Identifier mcu$hulkFist(Identifier skin) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player != null && mcu$hasHisArms(player)) return UltronBody.NO_SKIN;
-		if (player != null && SyntheticBody.is(player)) return SynthezoidRenderer.skin(SyntheticBody.of(player));
+		if (player != null && SyntheticBody.is(player) && Disguise.of(player) == null) return SynthezoidRenderer.skin(SyntheticBody.of(player));
 		return player != null && mcu$isGreen(player) ? McuRenderData.HULK_SKIN : skin;
 	}
 

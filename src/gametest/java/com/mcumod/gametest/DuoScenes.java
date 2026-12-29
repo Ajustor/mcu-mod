@@ -1564,10 +1564,29 @@ final class DuoScenes {
 		check("his own body asleep, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
 		shot("t_vision");
 		meet("vision_seen");
+		if (host) ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("jeb_")));
+		check("he takes the name and the skin of a real player, for both", until(300, () -> ctx.computeOnClient(mc -> {
+			var one = (net.minecraft.client.player.AbstractClientPlayer) (host ? mc.player : other(mc));
+			return one != null && one.getDisplayName().getString().equals("jeb_") && one.getSkin().body().texturePath().getPath().startsWith("skins/");
+		})));
+		pause(20);
+		if (host) ctx.runOnClient(mc -> mc.getConnection().sendChat("it is really me"));
+		check("the player list has their name and their face, for both", until(100, () -> ctx.computeOnClient(mc -> {
+			var info = mc.getConnection().getPlayerInfo((host ? mc.player : other(mc)).getUUID());
+			return info.getTabListDisplayName() != null && info.getTabListDisplayName().getString().equals("jeb_") && info.getSkin().body().texturePath().getPath().startsWith("skins/");
+		})));
+		pause(20);
+		ctx.getInput().holdKey(options -> options.keyPlayerList);
+		pause(3);
+		shot("t_disguised");
+		ctx.getInput().releaseKey(options -> options.keyPlayerList);
+		meet("disguise_seen");
 		if (host) keep(InputConstants.KEY_Z, 40);
 		check("back in his own body, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& !ctx.computeOnClient(mc -> com.mcumod.core.progression.SyntheticBody.is(host ? mc.player : other(mc)))));
 		if (host) release(InputConstants.KEY_Z);
+		check("and his own name in the player list, for both", until(100, () -> ctx.computeOnClient(mc ->
+				mc.getConnection().getPlayerInfo((host ? mc.player : other(mc)).getUUID()).getTabListDisplayName() == null)));
 		boolean gone = false, spared = false;
 		for (int i = 0; i < 9 && !(gone && spared); i++) {
 			round("snap" + i, "gauntlet", "none");

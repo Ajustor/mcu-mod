@@ -9,6 +9,7 @@ import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.stark.ward.Ward;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.component.ResolvableProfile;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.progression.HeroProgress;
@@ -233,6 +234,10 @@ public final class McuAttachments {
 	/** The body a player's mind is in, see {@code SyntheticBody}. Synced to everyone, who must see it. Gone with that body. */
 	public static final AttachmentType<Integer> SYNTHETIC = AttachmentRegistry.create(McuMod.id("synthetic"),
 			b -> b.persistent(Codec.INT).initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
+	/** Whose looks Vision has, see {@code Disguise}. Synced to everyone, who must be fooled. Gone with that body. */
+	public static final AttachmentType<ResolvableProfile> DISGUISE = AttachmentRegistry.create(McuMod.id("disguise"),
+			b -> b.persistent(ResolvableProfile.CODEC).syncWith(ResolvableProfile.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
 	/** Where one's own body sleeps. Server only, kept after death: whoever dies in the machine is given their life back. */
 	public static final AttachmentType<com.mcumod.phases.phase2.synth.OwnBody> OWN_BODY = AttachmentRegistry.create(McuMod.id("own_body"),

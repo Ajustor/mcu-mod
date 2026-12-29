@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Vacuum;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** One's arm goes through portals: blocks near the other end are within reach. */
+/** One's arm goes through portals: blocks near the other end are within reach. And the name one reads on a disguised Vision. */
 @Mixin(Player.class)
 public class PlayerMixin {
 
@@ -23,6 +24,13 @@ public class PlayerMixin {
 		if (!self.isShiftKeyDown() || !Benatar.carries(self) || !Vacuum.isAirless(self.level()) || Vacuum.canGoOut(self)) return;
 		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.ship_no_air"));
 		cir.setReturnValue(false);
+	}
+
+	/** Above the head, and in all the server says. */
+	@Inject(method = "getDisplayName", at = @At("HEAD"), cancellable = true)
+	private void mcu$disguise(CallbackInfoReturnable<Component> cir) {
+		Component name = Disguise.name((Player) (Object) this);
+		if (name != null) cir.setReturnValue(name);
 	}
 
 	@Inject(method = "isWithinBlockInteractionRange", at = @At("RETURN"), cancellable = true)

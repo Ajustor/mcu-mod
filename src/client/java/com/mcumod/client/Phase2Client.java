@@ -15,6 +15,9 @@ import com.mcumod.client.render.SuitSentryRenderer;
 import com.mcumod.client.render.station.SuitFlightRenderer;
 import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.gui.DestinationScreen;
+import com.mcumod.client.gui.DisguiseScreen;
+import com.mcumod.client.render.DisguisedFaces;
+import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.core.network.OpenDestinationsPayload;
@@ -95,5 +98,8 @@ final class Phase2Client {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new DestinationScreen()));
+		ClientPlayNetworking.registerGlobalReceiver(Disguise.Open.TYPE, (payload, context) -> context.client().setScreenAndShow(new DisguiseScreen()));
+		ClientPlayNetworking.registerGlobalReceiver(Disguise.Faces.TYPE, (payload, context) -> DisguisedFaces.set(payload.worn()));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DisguisedFaces.set(java.util.Map.of()));
 	}
 }

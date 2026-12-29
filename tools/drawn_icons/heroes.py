@@ -490,6 +490,17 @@ def draw():
         d.path(at((-5, 0), (0, -2.4), (5, 0)), .8 * s, dark, flat=True, outline=0)
     helmet(21.6, 19, .82, "#1F7A45", "#0F3D24")
     helmet(12, 20.4, 1, "#F0C24A", "#7A5716")
+    # ---- Vision: the face of anybody, held before a head of metal
+    d = new("disguise")
+    d.poly([(9, 30), (12, 26), (18, 24), (24, 24), (29, 26), (31, 30)], "#2F5A54", round_=1)
+    d.path([(20.6, 20), (20.6, 25)], 6, "#7A2430")
+    d.oval(20.4, 13, 8.4, 10.4, "#A3303C", round_=2)
+    d.oval(23.4, 6.6, 1.8, 1.8, "#FFD23F", flat=True)
+    d.poly([(4, 7), (11.4, 5), (18.8, 7), (18.8, 16), (15.6, 23), (11.4, 26), (7.2, 23), (4, 16)], "#E9B58E", round_=1.8)
+    d.poly([(4, 10.6), (4, 6), (7, 3.4), (15.8, 3.4), (18.8, 6), (18.8, 10.6), (15.4, 8.4), (7.4, 8.4)], "#5A3820", round_=1)
+    for m in (-1, 1):
+        d.oval(11.4 + m * 3.4, 13.6, 1.7, 1.3, "#2A1810", flat=True, outline=0)
+    d.path([(8.8, 20), (11.4, 21), (14, 20)], 1.2, "#9A5A40", flat=True, outline=0)
     # ---- Mark 45: darts bursting out in every direction; two beams that meet
     d = new("swarm_darts")
     for a in (-160, -125, -90, -55, -20):
