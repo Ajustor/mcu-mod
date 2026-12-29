@@ -1500,9 +1500,9 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		use();
 		boolean tried = false;
-		for (int i = 0; i < 8; i++) {
-			ctx.waitTicks(11);
-			shot("38b" + i + "_drop");
+		for (int i = 0; i < 88; i++) {
+			ctx.waitTicks(1);
+			if (i % 11 == 10) shot("38b" + i / 11 + "_drop");
 			boolean half = test(p -> {
 				int on = 0;
 				for (SuitPiece piece : SuitPiece.values()) if (p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase2Suits.HULKBUSTER, piece))) on++;

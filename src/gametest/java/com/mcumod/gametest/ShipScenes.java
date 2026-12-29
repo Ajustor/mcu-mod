@@ -71,6 +71,9 @@ final class ShipScenes extends HeroScenes {
 		private static double then, lastLasted;
 		/** What a tick covered lately, up to the frame before the last. */
 		private static double pace;
+		/** For whoever is only carried: where the server said the ship was in the last ticks, the latest first. What is shown runs after it, and says too little of a ship that gathers speed. */
+		private static final java.util.ArrayDeque<Vec3> TOLD = new java.util.ArrayDeque<>();
+		private static net.minecraft.world.level.Level toldIn;
 		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
@@ -103,7 +106,15 @@ final class ShipScenes extends HeroScenes {
 		}
 
 		static void register() {
-			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> ticks++);
+			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+				ticks++;
+				boolean carried = mc.player != null && mc.player.getVehicle() instanceof Benatar ship && ship.getControllingPassenger() != mc.player;
+				if (!carried || toldIn != mc.level) TOLD.clear();
+				toldIn = mc.level;
+				if (!carried) return;
+				TOLD.addFirst(mc.player.getVehicle().getInterpolation().target().position());
+				if (TOLD.size() > 5) TOLD.removeLast();
+			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
 				var mc = net.minecraft.client.Minecraft.getInstance();
 				if (!on || mc.level == null || mc.player == null) return;
@@ -124,11 +135,12 @@ final class ShipScenes extends HeroScenes {
 					double lasted = moment - then, longer = Math.max(1, lasted);
 					double most = crossed && lastStep != null ? Math.max(lastStep.length() * Math.max(1, lasted / Math.max(lastLasted, 0.05)) * 2 + 0.5, 2.3 * longer) : 5 * longer;
 					// Somebody else steers, and word of it came late: this frame makes up for what the one before it lacked, and for no more.
-					if (lastStep != null) most += Math.max(0, pace * lastLasted - lastStep.length());
+					double told = TOLD.size() < 2 ? 0 : TOLD.getFirst().distanceTo(TOLD.getLast()) / (TOLD.size() - 1);
+					if (lastStep != null) most += Math.max(0, Math.max(pace, told) * lastLasted - lastStep.length());
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
-						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f%s", step, lasted, lastStep, lastLasted, crossed ? " at the crossing" : "");
+						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick, told %.1f%s", step, lasted, lastStep, lastLasted, pace, told, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
 					if (crossed) {
