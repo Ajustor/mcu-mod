@@ -178,7 +178,7 @@ voyage                      300   16  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
-ruins                       720   14  -         world    -
+ruins                       720   14  enough    world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
