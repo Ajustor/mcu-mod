@@ -50,7 +50,13 @@ Règle de l'auteur : **tout ce qui doit logiquement avoir des circuits en a dans
 - **1.10.5** : sections 1 à 3, et la réparation. **1.10.6** : la chaîne de production, avec ses animations. Les branches de Black Panther, Spider-Man et Ant-Man viennent après.
 - Les personnes autorisées commandent la base et demandent son état ; elles n'appellent ni n'envoient les armures du propriétaire.
 
-## 7. Chantiers en parallèle (1.10.5)
+## 7. Vu par ses propres yeux, et la Mark 50 (1.10.5)
+Demandé par l'auteur le 29 décembre 2026.
+- **Première personne** : quand on tire des deux bras, on voit les deux. Une arme sortie autour de soi (épaules, dos, nanites, lames, essaim) se voit aussi, si elle est devant les yeux ; ce qui est derrière ou caché par le casque ne se voit pas. Les tirs partent de l'arme que l'on voit. À passer en revue arme par arme, dans toutes les armures, avec le champ de vision et la main gauche en main principale.
+- **Armures de nanites (50 et 85)** : pour s'équiper, la main principale tape deux fois sur le réacteur de la poitrine, comme dans Infinity War ; il s'éclaire à chaque coup, et au second les nanites partent de là. C'est l'animation de l'appel, avec la même touche qu'aujourd'hui. En première et en troisième personne, vue par les autres.
+- GIFs des deux.
+
+## 8. Chantiers en parallèle (1.10.5)
 Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
 
 | Chantier | Dépend de |
@@ -63,5 +69,7 @@ Chacun dans sa copie de travail, avec sa scène, pour avancer en même temps.
 | F. Parler dans la base : ordres, noms, routines, alertes | B |
 | G. Écran du serveur | B |
 | H. Create : tr/min, charge, lien de redstone | B |
+| I. Bras et armes en première personne | rien |
+| J. Les deux coups sur le réacteur | rien |
 
 B fixe d'abord ses interfaces (ce qu'est un appareil, un nom, un ordre, un droit), pour que F, G et H partent sans attendre qu'il soit fini.
