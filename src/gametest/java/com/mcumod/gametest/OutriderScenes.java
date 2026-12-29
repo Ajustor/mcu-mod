@@ -361,8 +361,20 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(3);
 	}
 
+	/** Nobody wounds them for a while: what they do is looked at, not who wins against the guards. */
+	private void steel(EntityType<?> type) {
+		act(l -> l.getEntities(type, Entity::isAlive).forEach(e -> ((net.minecraft.world.entity.LivingEntity) e).addEffect(
+				new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 40, 4, false, false))));
+	}
+
+	private boolean cling() {
+		steel(OutriderEntities.OUTRIDER);
+		return clinging() >= 3;
+	}
+
 	private void slay(int most) {
 		server(p -> p.level().getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().limit(most).toList().forEach(o -> {
+			o.removeAllEffects();
 			o.damageCooldownTime = 0;
 			o.hurtServer(p.level(), p.damageSources().playerAttack(p), 500);
 		}));
@@ -504,7 +516,7 @@ final class OutriderScenes extends HydraFights {
 		hud(true);
 		check("the first wave", stage(200, Stage.WAVES));
 		check("they jump down", until(300, () -> count(OutriderEntities.OUTRIDER) > 0));
-		check("and throw themselves at the dome", until(500, () -> clinging() >= 3));
+		check("and throw themselves at the dome", until(1000, this::cling));
 		float shield = state().shield();
 		check("which feels it (" + shield + ")", until(100, () -> state().shield() < OutriderRules.SHIELD));
 		for (int i = 0; i < 3; i++) {
@@ -533,7 +545,10 @@ final class OutriderScenes extends HydraFights {
 		command("effect clear @a minecraft:resistance");
 		server(p -> p.setHealth(p.getMaxHealth()));
 		check("some of them are left, guards or not (" + count(OutriderEntities.OUTRIDER) + ")", count(OutriderEntities.OUTRIDER) >= 5);
-		check("they come for whoever is outside", within(300, p -> p.getHealth() < p.getMaxHealth()));
+		check("they come for whoever is outside", until(600, () -> {
+			steel(OutriderEntities.OUTRIDER);
+			return test(p -> p.getHealth() < p.getMaxHealth());
+		}));
 		toward(e -> e instanceof Outrider);
 		shot("e1_struck");
 		command("effect give @a minecraft:resistance infinite 4 true");
@@ -582,7 +597,10 @@ final class OutriderScenes extends HydraFights {
 		}
 		check("one sees that it is open", ctx.computeOnClient(mc -> mc.level.getAttached(DomeGaps.GAP) != null));
 		check("and the last of them come", stage(20, Stage.LAST));
-		check("they go in", until(900, () -> level(l -> l.getEntities(OutriderEntities.OUTRIDER, o -> Math.hypot(o.getX(), o.getZ()) < 66).size() > 0)));
+		check("they go in", until(900, () -> {
+			steel(OutriderEntities.OUTRIDER);
+			return level(l -> l.getEntities(OutriderEntities.OUTRIDER, o -> Math.hypot(o.getX(), o.getZ()) < 66).size() > 0);
+		}));
 		shot("g3_the_city_seen");
 		fly(4, 3, 52, 0, 4, 76);
 		shot("g3_from_inside");
@@ -657,9 +675,14 @@ final class OutriderScenes extends HydraFights {
 	private void attacks(EntityType<? extends Lieutenant> type, String who, int[] actions, String[] names, int[] after) {
 		boolean[] seen = new boolean[actions.length];
 		int left = actions.length;
+		String gone = "";
 		for (int i = 0; i < 2400 && left > 0; i++) {
+			if (i % 10 == 0) steel(type);
 			int now = action(type);
-			if (now < 0) break;
+			if (now < 0) {
+				gone = ", gone after " + i;
+				break;
+			}
 			for (int k = 0; k < actions.length; k++) if (now == actions[k] && !seen[k]) {
 				seen[k] = true;
 				left--;
@@ -678,7 +701,8 @@ final class OutriderScenes extends HydraFights {
 			}
 			ctx.waitTick();
 		}
-		check(who + " does all of it: " + String.join(", ", names) + " " + java.util.Arrays.toString(seen), left == 0);
+		check(who + " does all of it: " + String.join(", ", names) + " " + java.util.Arrays.toString(seen) + gone, left == 0);
+		act(l -> l.getEntities(type, Entity::isAlive).forEach(e -> e.removeAllEffects()));
 	}
 
 	private void wound(EntityType<? extends Lieutenant> type, float amount) {

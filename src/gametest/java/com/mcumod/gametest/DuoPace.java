@@ -50,7 +50,14 @@ final class DuoPace {
 		long[] behind = {Long.MIN_VALUE, Long.MIN_VALUE}, lost = {0, 0};
 		ServerTickEvents.START_SERVER_TICK.register(server -> {
 			long now = server.getTickCount();
+			// Told to hurry ("tick sprint"): nobody could follow. The count starts again after that.
+			boolean hurries = server.tickRateManager().isSprinting();
 			for (int who = 0; who < 2; who++) {
+				if (hurries) {
+					behind[who] = Long.MIN_VALUE;
+					pace.set(2 + who, 0);
+					continue;
+				}
 				long since = System.nanoTime();
 				while (true) {
 					long theirs = pace.get(who);

@@ -371,6 +371,10 @@ final class ShipScenes extends HeroScenes {
 		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
+			if (!out && Watch.crossings == 0) { // nobody is seated before the first image
+				ctx.waitTicks(1);
+				continue;
+			}
 			double dx = goal.x - v.x, dz = goal.z - v.z;
 			if (out) {
 				float yaw = yawTo(dx, dz), pitch = open ? (float) Math.clamp((v.y - goal.y - 25) * 0.4, -30, 30) : Math.hypot(dx, dz) > 60 ? 5 : 70;
@@ -509,8 +513,8 @@ final class ShipScenes extends HeroScenes {
 		Watch.start();
 		int shot = 0;
 		double[] down = {600, 420, 340, 260, 180, 120};
-		for (int t = 0; t < 1400 && (inSpace() || mine().y > 68); t++) {
-			if (!inSpace() && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
+		for (int t = 0; t < 1400 && (inSpace() || Watch.crossings == 0 || mine().y > 68); t++) { // nobody is seated before the first image
+			if (!inSpace() && Watch.crossings > 0 && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
 			ctx.waitTicks(1);
 		}
 		ctx.getInput().releaseKey(options -> options.keyUp);
