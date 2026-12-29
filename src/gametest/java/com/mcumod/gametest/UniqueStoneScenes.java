@@ -39,7 +39,7 @@ final class UniqueStoneScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(McuShowcaseClientGameTest.seed(null))).create()) {
 			sp.getConnection().waitForChunksRender();
 			new UniqueStoneScenes(ctx, sp).all();
 		}
@@ -55,10 +55,17 @@ final class UniqueStoneScenes {
 	}
 
 	private int loot(String table, Item item) {
+		return count(loot(table), item);
+	}
+
+	private static int count(List<ItemStack> all, Item item) {
+		return all.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	private List<ItemStack> loot(String table) {
 		return on(p -> {
 			LootParams params = new LootParams.Builder(p.level()).withParameter(LootContextParams.ORIGIN, p.position()).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
-			List<ItemStack> all = p.level().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, McuMod.id(table))).getRandomItems(params);
-			return all.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+			return p.level().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, McuMod.id(table))).getRandomItems(params);
 		});
 	}
 
@@ -83,8 +90,9 @@ final class UniqueStoneScenes {
 		check("Power once, then an orb", loot("chests/morag_vault", Phase2Items.POWER_ORB) == 1 && loot("chests/morag_vault", Phase2Items.CONTAINMENT_ORB) == 1);
 		int eyes = 0, empty = 0;
 		for (int i = 0; i < 30; i++) {
-			eyes += loot("chests/sanctum", Phase2Items.EYE_OF_AGAMOTTO);
-			empty += loot("chests/sanctum", Phase2Items.EYE_EMPTY);
+			List<ItemStack> chest = loot("chests/sanctum"); // both looked for in the same one
+			eyes += count(chest, Phase2Items.EYE_OF_AGAMOTTO);
+			empty += count(chest, Phase2Items.EYE_EMPTY);
 		}
 		check("one Eye with its stone (" + eyes + ", " + empty + " without)", eyes == 1 && empty > 0);
 

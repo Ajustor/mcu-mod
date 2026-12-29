@@ -338,7 +338,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			}
 			BodyAnim.Tool tool = right ? suit.own(BodyAnim.tool(me, partial)) : null;
 			if (right) SuitLimbsLayer.renderHand(SuitLimbs.extract(me, partial), pose, collector, light, arm);
-			if (tool != null) flowHand(suit.toolLooks.get(tool.weapon()), suit.tools.get(tool.weapon()), tool.grown(), pose, collector, light, arm, true);
+			if (tool != null && suit.tools.containsKey(tool.weapon())) flowHand(suit.toolLooks.get(tool.weapon()), suit.tools.get(tool.weapon()), tool.grown(), pose, collector, light, arm, true);
 			return;
 		}
 		SuitPlates plates = !suit.plated ? null : BodyAnim.plates(me, partial);
@@ -699,9 +699,10 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			HumanoidModel<HumanoidRenderState> wearer) {
 		float[] all = state.getData(McuRenderData.NANO);
 		BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? own(state.getData(McuRenderData.NANO_TOOL)) : null;
-		if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
+		// What another suit has just made may still be out when this one takes its place.
+		if (tool != null && tools.containsKey(tool.weapon())) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
 		float thrust = slot == EquipmentSlot.CHEST ? state.getDataOrDefault(McuRenderData.NANO_BOOST, 0f) : 0f;
-		if (thrust > 0f) flow(boosterLook, booster, thrust, pose, collector, state, light, wearer);
+		if (thrust > 0f && booster != null) flow(boosterLook, booster, thrust, pose, collector, state, light, wearer);
 		EnumMap<SuitPart, Float> covered = new EnumMap<>(SuitPart.class);
 		for (SuitPart part : SuitPart.values()) {
 			if (ArmorGantryBlockEntity.slotOf(part.piece()) == slot) covered.put(part, !SuitParts.of(stack).contains(part) ? 0f : all == null ? 1f : all[part.ordinal()]);

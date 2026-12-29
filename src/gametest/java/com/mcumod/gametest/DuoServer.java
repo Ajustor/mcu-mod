@@ -43,11 +43,22 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
 
+	/** Where each ship with somebody aboard is, tick by tick: what the games show is measured against it. */
+	private static void ships() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (var level : server.getAllLevels()) for (var ship : level.getEntities(com.mcumod.phases.phase3.entity.Phase3Entities.BENATAR, one -> !one.getPassengers().isEmpty()))
+				com.mcumod.McuMod.LOGGER.info("[ship] server {} {} {} {} aboard {}", server.getTickCount(), level.dimension().identifier().getPath(), ship.getY(), ship.getZ(), ship.getPassengers().size());
+		});
+	}
+
 	@Override
 	public void onInitializeServer() {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
 		com.mcumod.core.McuConfig.setStartingPower("asgard".equals(System.getenv("MCU_DUO_STORY"))
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
+		SteadyServer.register();
+		DuoPace.server();
+		if ("space".equals(System.getenv("MCU_DUO_STORY"))) ships();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);

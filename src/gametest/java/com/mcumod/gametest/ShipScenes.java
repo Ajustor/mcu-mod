@@ -67,6 +67,33 @@ final class ShipScenes extends HeroScenes {
 		static net.minecraft.world.level.Level level;
 		static CameraType view;
 		static double jump, turn;
+		/** In ticks of the game: when the last frame was, and how long it lasted. */
+		private static double then, lastLasted;
+		/** What a tick covered lately, up to the frame before the last. */
+		private static double pace;
+		/** Ticks in which the ship is followed after it has changed worlds: whoever flies it does not slow down before that. */
+		private static final int FOLLOWED = 10;
+		/** What the ship covered in each tick: the last ones before it changes worlds, then the first ones after. */
+		private static final java.util.ArrayDeque<Vec3> MOVES = new java.util.ArrayDeque<>();
+		/** Where it was at the end of the last tick; nothing as long as no image has shown it in the new world: it is put in its place just before the first one. */
+		private static Vec3 shipAt;
+		private static net.minecraft.world.level.Level shipIn;
+		private static int followed;
+		/** The way it went just before. */
+		private static Vec3 way;
+		private static int slow;
+		/**
+		 * How fast it went just before, the most ticks in a row around the change in which it all but stood still, how many went backwards, and what
+		 * it covered in each. One slow tick is allowed: a passenger's ship goes on by itself until the server says where it is, and when it went a little further
+		 * than that, it waits for the server to catch up. Two in a row are a ship that stops, and leaps afterwards.
+		 */
+		static double fast;
+		static int still, back;
+		static String moves = "";
+		/** The last frames, written down when the worst step is found, and a few after it. */
+		private static final java.util.ArrayDeque<String> FRAMES = new java.util.ArrayDeque<>();
+		private static int after;
+		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
 		static long slowest, atCrossing;
@@ -98,6 +125,14 @@ final class ShipScenes extends HeroScenes {
 		}
 
 		static void register() {
+			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+				ticks++;
+				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar own) {
+					var told = own.getInterpolation().target();
+					McuMod.LOGGER.info("[ship] game {} {} {} {} told {} {}{}", ticks, mc.level.dimension().identifier().getPath(), own.getY(), own.getZ(), told == null ? "-" : told.position().y, told == null ? "-" : told.position().z, own.isStandIn() ? " standing in" : "");
+				}
+				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
+			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
 				var mc = net.minecraft.client.Minecraft.getInstance();
 				if (!on || mc.level == null || mc.player == null) return;
@@ -106,17 +141,31 @@ final class ShipScenes extends HeroScenes {
 				var camera = context.levelState().cameraRenderState;
 				Vec3 now = com.mcumod.client.render.SpaceView.from(mc.level, camera.pos);
 				long clock = System.nanoTime();
+				double moment = ticks + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 				boolean crossed = level != null && level != mc.level;
+				if (mc.player.getVehicle() instanceof Benatar ship) {
+					var target = ship.getInterpolation().target();
+					FRAMES.addLast(String.format(java.util.Locale.ROOT, "%.2f %s world %d seen %.2f %.2f ship %.2f %.2f told %s frame %d ms", moment, mc.level.dimension().identifier().getPath(), mc.level.getGameTime(), now.y, now.z,
+							ship.getY(), ship.getZ(), target == null ? "nothing" : String.format(java.util.Locale.ROOT, "%.2f %.2f", target.position().y, target.position().z), (clock - time) / 1000000));
+					if (FRAMES.size() > 24) FRAMES.removeFirst();
+					if (after > 0 && --after == 0) FRAMES.forEach(line -> McuMod.LOGGER.info("[frame] {}", line));
+				}
 				// Another view, chosen by the test itself.
 				if (view != mc.options.getCameraType() && !crossed) last = lastStep = null;
 				view = mc.options.getCameraType();
 				if (last != null) {
 					Vec3 step = now.subtract(last);
 					// Frames do not last the same: what counts is a step far beyond the ones around it, and beyond one tick of flight.
-					double off = step.length() - (crossed ? lastStep == null ? 5 : Math.max(lastStep.length() * 2 + 0.5, 2.3) : 5);
+					// A frame that lasted several ticks shows as many of them at once.
+					double lasted = moment - then, longer = Math.max(1, lasted);
+					double most = crossed && lastStep != null ? Math.max(lastStep.length() * Math.max(1, lasted / Math.max(lastLasted, 0.05)) * 2 + 0.5, 2.3 * longer) : 5 * longer;
+					// Somebody else steers, and word of it came late: this frame makes up for what the one before it lacked, and for no more.
+					if (lastStep != null) most += Math.max(0, pace * lastLasted - lastStep.length());
+					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
-						worst = String.format(java.util.Locale.ROOT, "%s after %s%s", step, lastStep, crossed ? " at the crossing" : "");
+						after = 8;
+						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick%s", step, lasted, lastStep, lastLasted, pace, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
 					if (crossed) {
@@ -125,7 +174,9 @@ final class ShipScenes extends HeroScenes {
 						McuMod.LOGGER.info("[crossing] step {} after {}, turned {} {}, {} ms", step, lastStep, camera.yRot - yaw, camera.xRot - pitch, (clock - time) / 1000000);
 					}
 					slowest = Math.max(slowest, clock - time);
+					if (lastStep != null && lastLasted > 0.05) pace += (lastStep.length() / lastLasted - pace) * 0.2;
 					lastStep = step;
+					lastLasted = lasted;
 				}
 				frames++;
 				if (mc.player.getVehicle() instanceof Benatar ship) {
@@ -141,6 +192,7 @@ final class ShipScenes extends HeroScenes {
 						mc.level.hasChunkAt(mc.player.blockPosition()));
 				if (mc.gui.screen() != null) screens++;
 				last = now;
+				then = moment;
 				yaw = camera.yRot;
 				pitch = camera.xRot;
 				level = mc.level;
@@ -148,10 +200,55 @@ final class ShipScenes extends HeroScenes {
 			});
 		}
 
+		/** Once a tick: whether the ship goes on while it changes worlds, for whoever is aboard. */
+		private static void follow(Benatar ship) {
+			boolean changed = shipIn != null && shipIn != ship.level();
+			if (changed) {
+				// What it did just before counts too: it may have stopped before it left.
+				for (Vec3 one : MOVES) if (one.length() > fast) {
+					fast = one.length();
+					way = one;
+				}
+				for (Vec3 one : MOVES) stood(one);
+				moves += " |";
+				followed = FOLLOWED;
+			} else if (shipAt != null) {
+				Vec3 moved = ship.position().subtract(shipAt);
+				if (followed > 0) {
+					followed--;
+					stood(moved);
+				}
+				MOVES.addLast(moved);
+				if (MOVES.size() > 4) MOVES.removeFirst();
+			}
+			shipIn = ship.level();
+			shipAt = level == null || level == shipIn ? ship.position() : null;
+		}
+
+		private static void stood(Vec3 moved) {
+			boolean backwards = way != null && moved.dot(way) < 0;
+			slow = moved.length() < fast * 0.1 ? slow + 1 : 0;
+			still = Math.max(still, slow);
+			if (backwards) back++;
+			moves += String.format(java.util.Locale.ROOT, " %.1f", backwards ? -moved.length() : moved.length());
+		}
+
+		/** Whether it went on through the change of world, and was going fast enough for that to mean something. */
+		static boolean wentOn() {
+			return fast > 1 && still < 2 && back == 0;
+		}
+
 		static void start() {
+			MOVES.clear();
+			shipAt = null;
+			shipIn = null;
+			way = null;
+			followed = still = slow = back = 0;
+			fast = 0;
+			moves = "";
 			last = lastStep = null;
 			level = null;
-			jump = turn = 0;
+			jump = turn = pace = 0;
 			frames = alone = loose = screens = crossings = 0;
 			slowest = atCrossing = time = 0;
 			worst = "";
@@ -175,6 +272,7 @@ final class ShipScenes extends HeroScenes {
 		check(which + ": one world change, no screen (" + Watch.crossings + ", " + Watch.screens + " frames with one)", Watch.crossings == 1 && Watch.screens == 0);
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
+		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
 		Watch.on = false;
@@ -224,6 +322,7 @@ final class ShipScenes extends HeroScenes {
 		}
 		check("in space", inSpace());
 		ctx.waitTicks(2); // nobody is seated before the first image
+		for (int t = 0; t < 20 && Watch.crossings == 0; t++) ctx.waitTick(); // which takes longer where the processor draws
 		double after = speed();
 		shot("b2_space_0");
 		check("as fast as before (" + before + ", " + after + ")", after > before * 0.9);
@@ -255,7 +354,11 @@ final class ShipScenes extends HeroScenes {
 		double[] down = {690, 640, 580, 520, 430, 400, 370, 330, 260};
 		double was = 0, landReady = -1, lowest = -1;
 		Vec3 arrived = null;
-		for (int t = 0; t < 1500 && (inSpace() || mine().y > 200); t++) {
+		for (int t = 0; t < 1500 && (inSpace() || Watch.crossings == 0 || mine().y > 200); t++) {
+			if (!inSpace() && Watch.crossings == 0) { // nobody is seated before the first image
+				ctx.waitTicks(1);
+				continue;
+			}
 			Vec3 v = mine();
 			boolean out = inSpace();
 			if (out) {
@@ -351,6 +454,10 @@ final class ShipScenes extends HeroScenes {
 		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
+			if (!out && Watch.crossings == 0) { // nobody is seated before the first image
+				ctx.waitTicks(1);
+				continue;
+			}
 			double dx = goal.x - v.x, dz = goal.z - v.z;
 			if (out) {
 				float yaw = yawTo(dx, dz), pitch = open ? (float) Math.clamp((v.y - goal.y - 25) * 0.4, -30, 30) : Math.hypot(dx, dz) > 60 ? 5 : 70;
@@ -480,6 +587,8 @@ final class ShipScenes extends HeroScenes {
 		command("tp @a 60.5 " + y + " 0.5 180 0");
 		highAtHome = jump();
 		fallAtHome = fall(EARTH, 60.5, y, 0.5);
+		command("kill @e[type=minecraft:item]"); // the pig did not live through it
+		command("clear @a");
 		server(p -> p.setHealth(p.getMaxHealth()));
 		camera(CameraType.THIRD_PERSON_BACK);
 		aloft(new Vec3(goal.x + 20, 175, goal.z + 20), 135, 40);
@@ -489,8 +598,8 @@ final class ShipScenes extends HeroScenes {
 		Watch.start();
 		int shot = 0;
 		double[] down = {600, 420, 340, 260, 180, 120};
-		for (int t = 0; t < 1400 && (inSpace() || mine().y > 68); t++) {
-			if (!inSpace() && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
+		for (int t = 0; t < 1400 && (inSpace() || Watch.crossings == 0 || mine().y > 68); t++) { // nobody is seated before the first image
+			if (!inSpace() && Watch.crossings > 0 && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
 			ctx.waitTicks(1);
 		}
 		ctx.getInput().releaseKey(options -> options.keyUp);

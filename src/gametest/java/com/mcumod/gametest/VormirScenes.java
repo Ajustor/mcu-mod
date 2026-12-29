@@ -70,9 +70,12 @@ final class VormirScenes extends HeroScenes {
 		});
 		settle();
 		refill();
-		command("summon minecraft:wolf 61.5 " + y + " 0.5");
+		command("execute at @p run summon minecraft:wolf ~1 ~ ~"); // within reach of the column
 		ctx.waitTicks(5);
-		server(p -> p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> w.tame(p)));
+		server(p -> p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> {
+			w.tame(p);
+			w.setNoAi(true); // it stays near him until they leave
+		}));
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(DestinationPayload.realm(McuMod.id("vormir"))));
 		ctx.waitTicks(5);
 		ctx.getInput().holdKey(InputConstants.KEY_N);
@@ -81,6 +84,7 @@ final class VormirScenes extends HeroScenes {
 		ctx.waitTicks(130);
 		check("on firm ground, unhurt (" + playerZ() + ")", test(p -> p.onGround() && Math.abs(p.getY() - VormirPlan.FOOT) < 1.6 && p.getHealth() >= p.getMaxHealth() - 1));
 		check("the wolf came along", test(p -> p.level().getEntities(EntityTypes.WOLF, w -> w.isAlive()).size() == 1));
+		server(p -> p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> w.setNoAi(false)));
 		check("the keeper is there, alone", test(p -> p.level().getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.KEEPER).size() == 1));
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		shot("w1_arrival");
