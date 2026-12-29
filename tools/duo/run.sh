@@ -60,6 +60,8 @@ grep -q "Done (" "$R/server.log" || { echo "the server did not start"; tail -20 
 # And a folder each: both games unpack the same libraries at the same time, and one of them crashed on a half-written one.
 screen() { if [ -n "$DUO_SCREENS" ]; then mkdir -p "$ROOT/$R/tmp$1"; JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$ROOT/$R/tmp$1" xvfb-run -n "$1" -s "-screen 0 1920x1080x24" "${@:2}"; else "${@:2}"; fi; }
 MCU_DUO_ADDRESS=127.0.0.1:25599 screen 101 timeout ${DUO_LIMIT:-200} ./gradlew runDuoTony --console=plain > "$R/tony.log" 2>&1 < /dev/null & TONY=$!
+# The other one after it has read the project: both ask for the same lock there, and one of them once waited for it to the end.
+for _ in $(seq 90); do grep -q "^> Task :" "$R/tony.log" && break; sleep 1; done
 MCU_DUO_ADDRESS=127.0.0.1:25598 screen 102 timeout ${DUO_LIMIT:-200} ./gradlew runDuoSteve --console=plain > "$R/steve.log" 2>&1 < /dev/null & STEVE=$!
 wait $TONY; T=$?
 wait $STEVE; U=$?
