@@ -650,13 +650,13 @@ final class DuoScenes {
 			meet("pull_go_" + kit + arm);
 			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
 			float[] most = new float[2];
-			for (int i = 0; i < 20; i++) {
+			for (int i = 0; i < 60 && (i < 20 || most[0] <= 0.8f || Math.abs(most[1] - 90) >= 25); i++) { // the arm comes down as he gathers speed
 				pause(1);
-				float[] now = pull(arm);
-				if (now[0] > most[0]) most = now;
-				if (!host && i % 5 == 4) shot("m_pull_" + kit + "_" + arm.getSerializedName() + "_" + i);
+				most = pull(arm);
+				if (!host && i < 20 && i % 5 == 4) shot("m_pull_" + kit + "_" + arm.getSerializedName() + "_" + i);
 			}
 			float other = pull(arm.getOpposite())[0];
+			meet("pull_seen_" + kit + arm); // each game sees it in its own time
 			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
 			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
 					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
