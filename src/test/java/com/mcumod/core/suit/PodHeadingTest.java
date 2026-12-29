@@ -34,7 +34,7 @@ class PodHeadingTest {
 		PodHeading heading = new PodHeading(0f);
 		for (int t = 1; t <= PodSequence.PRESS; t++) heading.tick(90f, t);
 		assertEquals(0f, heading.behind(90f, 1f), 1f, "somebody who stopped turning");
-		for (float t = PodSequence.BACK; t <= PodSequence.LENGTH; t += 0.5f) {
+		for (float t = PodSequence.BACK; t <= PodSequence.LEAVES; t += 0.5f) {
 			Load late = new Load(EnumSet.allOf(SuitPiece.class), new Vector3f(0f, -1f, 0f), 2f);
 			for (Group group : Group.values()) assertTrue(PodRig.place(group, t, BODY, late).equals(PodRig.place(group, t, BODY, Load.WHOLE), 1e-5f), "whoever goes on turning");
 			for (Shell shell : Shell.values()) assertTrue(PodRig.place(shell, t, BODY.apply(Limb.BODY), late).equals(PodRig.place(shell, t, BODY.apply(Limb.BODY), Load.WHOLE), 1e-5f));

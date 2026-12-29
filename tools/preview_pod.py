@@ -4,7 +4,7 @@ First, the faces:  MCU_POD_PICTURES=1 ./gradlew test --tests '*PodPlatesTest'   
 Usage: python tools/preview_pod.py                 -> build/mark7/sheet.png, and each picture by itself
        python tools/preview_pod.py --strip 0 60 2  -> build/mark7/strip.png, moments that frames.json has, small
        python tools/preview_pod.py --film [chute|sol] [tick...]  -> build/mark7/mark7-chute.gif and mark7-sol.gif, at the pace of the game;
-                                                    with ticks, a sheet of those instead (all from 0 to 60 have to be in frames.json)
+                                                    with ticks, a sheet of those instead (all from 0 to 80 have to be in frames.json)
 """
 import json
 import sys
@@ -24,23 +24,23 @@ SKY, GROUND = (126, 142, 164), (104, 112, 108)
 LIGHT = np.array([-0.35, -0.85, -0.4]) / np.linalg.norm([-0.35, -0.85, -0.4])
 # moment, prone, yaw, pitch, pixels per unit, middle of the picture in the space of the body, title
 FILM, STILL, FINER = (480, 540), 20, 2          # its size, ticks on the shut suit at the end, pixels drawn for one
-EYES, THRUST, UNFOLD, PRESS, BACK = 53.0, 54.0, 16.0, 27.0, 31.0                       # see PodSequence
+MATCH, THERE, SHUTS, LEAVES, EYES, THRUST, GONE = 9.0, 14.0, 55.5, 59.5, 59.0, 60.0, 80.0          # see PodSequence
 # tick, yaw, pitch, pixels per unit, middle of the picture in the space of the body; the camera glides from one to the next
 SHOTS = {
-    "chute": (True, [(0, 118, -16, 1.75, (0, -20, 98)), (7, 120, -12, 2.5, (0, -8, 60)), (15, 128, 4, 5.4, (0, 5, 16)), (26, 138, 26, 7.2, (0, 6, 10)),
-                     (35, 128, 28, 8.2, (0, 7, 3)), (43, 88, 6, 8.6, (0, 4, 1)), (50, 46, -30, 9.2, (0, 5, 0)), (58, 32, -48, 9.8, (0, 6, 0)), (62, 28, -51, 10.2, (0, 6, 0))]),
-    "sol": (False, [(0, 98, 6, 1.35, (0, -26, 108)), (7, 108, 8, 2.3, (0, -12, 58)), (15, 132, 12, 6.0, (0, 6, 14)), (27, 146, 14, 8.0, (0, 7, 7)),
-                    (34, 128, 13, 8.6, (0, 6, 3)), (47, 48, 9, 9.6, (0, 5, 0)), (56, 24, 5, 11.0, (0, 5, 0)), (62, 18, 4, 11.6, (0, 5, 0))]),
+    "chute": (True, [(0, 112, -16, 1.6, (0, -20, 102)), (7, 108, -16, 2.4, (0, -8, 64)), (14, 92, -32, 4.4, (0, 3, 24)), (20, 88, -34, 4.9, (0, 4, 22)), (28, 86, -12, 5.3, (0, 5, 19)),
+                     (36, 80, 4, 5.4, (0, 6, 17)), (44, 66, 12, 5.4, (0, 6, 16)), (52, 50, -6, 5.2, (0, 4, 17)), (60, 36, -30, 5.2, (0, 2, 18)), (70, 28, -42, 8.4, (0, 5, 3))]),
+    "sol": (False, [(0, 98, 6, 1.2, (0, -26, 126)), (7, 94, 8, 2.3, (0, -12, 62)), (14, 70, 8, 5.0, (0, 3, 21)), (19, 68, 9, 5.4, (0, 2, 20)), (27, 82, 9, 5.8, (0, 3, 17)),
+                    (36, 78, 9, 5.8, (0, 3, 16)), (48, 52, 8, 6.2, (0, 3, 12)), (58, 32, 5, 6.6, (0, 0, 9)), (70, 20, 4, 8.4, (0, 4, 2))]),
 }
 SHEET = [
-    (10.0, True, 118, 14, 7, (0, 5, 18), "1. le pod plonge"),
-    (16.0, False, 142, 14, 11.5, (0, 7, 9), "2. plié, dans le dos"),
-    (21.5, False, 150, 16, 9, (0, 3, 12), "3. il se déplie"),
-    (26.5, False, 0, 0, 8.2, (0, -0.5, 10), "4. déplié, de face"),
-    (26.5, False, 180, 0, 8.2, (0, -0.5, 10), "5. déplié, de dos"),
-    (26.5, False, 90, 0, 8.2, (0, -0.5, 8), "6. déplié, de côté"),
-    (38.0, True, 128, 28, 9.5, (0, 5, 2), "7. à moitié refermé, en chute"),
-    (60.0, False, 35, 10, 11.5, (0, 8, 0), "8. fermé : l'armure portée"),
+    (8.0, True, 118, 14, 4.4, (0, -4, 34), "1. le pod plonge"),
+    (14.0, False, 105, 8, 7.6, (0, 5, 18), "2. à sa place, fermé"),
+    (17.0, False, 38, 8, 7.6, (0, 3, 24), "3. ouvert, l'armure debout dedans"),
+    (22.0, False, 60, 10, 7.0, (0, 3, 20), "4. les bras la sortent"),
+    (30.0, False, 0, 0, 7.6, (0, 2, 10), "5. sortie, de face"),
+    (30.0, False, 90, 0, 7.0, (0, 4, 20), "6. sortie, de côté"),
+    (46.0, True, 112, 12, 7.0, (0, 5, 18), "7. elle se referme, en chute"),
+    (62.0, False, 45, 8, 7.0, (0, 0, 14), "8. fermée, le pod s'en va"),
 ]
 
 
@@ -251,10 +251,10 @@ def film_picture(what):
     name, tick, frame = what
     prone, keys = SHOTS[name]
     yaw, pitch, scale, middle = shot(keys, tick)
-    size, scale, eye, t = (FILM[0] * FINER, FILM[1] * FINER), scale * FINER, 210, min(tick, 60)
+    size, scale, eye, t = (FILM[0] * FINER, FILM[1] * FINER), scale * FINER, 230, tick
     look, lie = camera(False, yaw, pitch), camera(prone, 0, 0)
     view = look @ lie
-    arts = textures(tick >= EYES and flicker(tick - EYES) > 0.5)
+    arts = textures(flicker(tick - EYES) > 0.5)
     back = scenery(look, eye, scale, size, lie @ middle + look.T @ np.array([0, 0, -eye]), tick, prone)
     img, depth, _ = draw(frame, arts, view, middle, scale, size, back=back, eye=eye)
     img = img.astype(float)
@@ -266,19 +266,21 @@ def film_picture(what):
 
     def flame(p, way, long, wide, light):
         """A white core and its halo, thinner and thinner."""
-        long *= 0.9 + 0.2 * noise(min(tick, 68), p[0] // 1, 9)
-        for k in np.linspace(0, 1, 14):
+        long *= 0.9 + 0.2 * noise(min(tick, 74), p[0] // 1, 9)
+        steps = max(14, int(long * 1.3))
+        light = light * 14 / steps
+        for k in np.linspace(0, 1, steps):
             x, y, z, one = seen(np.asarray(p) + np.asarray(way) * (0.4 + long * k))
             blob(img, depth, x, y, z, wide * 2.4 * (1 - 0.6 * k) * one, np.array([0.14, 0.42, 0.62]) * light * (1 - k))
             blob(img, depth, x, y, z, wide * (1 - 0.7 * k) * one, np.array([0.7, 0.9, 1.0]) * light * (1 - 0.8 * k))
 
     glow = np.asarray(Image.open(ENTITY / "mark7_pod_emissive.png").convert("RGBA"))[..., 3] > 0
-    push = 1 - ease(t, PRESS, BACK)
-    for skin, normal, flat in frame["faces"] if push > 0 else []:
+    push = 1 - 0.5 * ease(t, MATCH, THERE + 2) * (1 - ease(t, SHUTS + 1, LEAVES + 1))
+    for skin, normal, flat in frame["faces"]:
         at = np.array(flat).reshape(-1, 5)
         (u0, v0), (u1, v1) = np.round(at[:, 3:].min(0) * glow.shape[::-1]).astype(int), np.round(at[:, 3:].max(0) * glow.shape[::-1]).astype(int)
         if skin == 2 and u1 > u0 and v1 > v0 and glow[v0:v1, u0:u1].mean() > 0.3:
-            flame(at[:, :3].mean(0), normal, 5 + 17 * (1 - ease(t, 8, UNFOLD + 2)), 1.3, push * 0.9)
+            flame(at[:, :3].mean(0), normal, 34 * push - 14, 1.9, 0.9 * push)
     light = flicker(t - THRUST)
     for limb, x, y in (("right_arm", -1, 10.4), ("left_arm", 1, 10.4), ("right_leg", 0, 12.2), ("left_leg", 0, 12.2)) if light else ():
         m = np.array(frame["limbs"][limb]).reshape(4, 4).T
@@ -311,8 +313,8 @@ def film(frames, args):
     names, ticks = [a for a in args if a in SHOTS] or list(SHOTS), [float(a) for a in args if a not in SHOTS]
     with ProcessPoolExecutor(4) as pool:
         for name in names:
-            times = ticks or [float(t) for t in range(60 + STILL)]
-            pictures, shown = zip(*pool.map(film_picture, [(name, t, frames[min(t, 60.0)]) for t in times]))
+            times = ticks or [float(t) for t in range(60 + STILL + 4)]
+            pictures, shown = zip(*pool.map(film_picture, [(name, t, frames[min(t, GONE)]) for t in times]))
             if ticks:
                 cells = [np.asarray(titled(picture, f"{t:g}")) for t, picture in zip(times, pictures)]
                 cells += [np.zeros_like(cells[0])] * (-len(cells) % 6)
@@ -334,11 +336,11 @@ def main():
     arts = textures()
     if "--strip" in sys.argv:
         first, last, step = (float(v) for v in sys.argv[sys.argv.index("--strip") + 1:][:3])
-        views = [(False, 140, 15, (0, 9, 8)), (True, 120, 20, (0, 9, 8))]
+        views = [(False, 60, 10, (0, 4, 18)), (True, 105, 0, (0, 5, 18))]
         times = [t for t in np.arange(first, last + 1e-3, step) if t in frames]
         rows = []
         for prone, yaw, pitch, middle in views:
-            cells = [np.asarray(titled(draw(frames[t], arts, camera(prone, yaw, pitch), middle, 5, (250, 230))[0], f"{t:g}")) for t in times]
+            cells = [np.asarray(titled(draw(frames[t], arts, camera(prone, yaw, pitch), middle, 3.7, (250, 230))[0], f"{t:g}")) for t in times]
             blank = np.zeros_like(cells[0])
             cells += [blank] * (-len(cells) % 8)
             rows += [np.concatenate(cells[i:i + 8], 1) for i in range(0, len(cells), 8)]

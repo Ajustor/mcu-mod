@@ -21,8 +21,8 @@ import org.joml.Matrix4f;
 
 /**
  * Everything the Mark VII pod is made of, ready to be drawn where {@link PodRig} has it: the closed model of the suit cut along its hinges, as
- * for the suits one steps into ({@link SuitCut}, {@link OpenSuitModel}), and the hull and the arms of tools/gen_pod.py. Once all of it has
- * shut there is no telling it from the armour as it is worn, since those are its very faces.
+ * for the suits one steps into ({@link SuitCut}, {@link OpenSuitModel}), and the pod and its arms of tools/gen_pod.py. In the hold, and once
+ * all of it has shut, there is no telling it from the armour as it is worn, since those are its very faces.
  */
 final class PodPlates {
 
@@ -41,12 +41,12 @@ final class PodPlates {
 
 	private final Map<SuitPiece, OpenSuitModel> suit = new EnumMap<>(SuitPiece.class);
 	private final OpenSuitModel lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false), true);
-	private final Map<Shell, ModelPart> hull = new EnumMap<>(Shell.class);
+	private final Map<Shell, ModelPart> shells = new EnumMap<>(Shell.class);
 	private final ModelPart bone = load("bone"), fore = load("fore"), joint = load("joint"), claw = load("claw"), rail = load("rail");
 
 	PodPlates() {
 		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load("mark7", slot).bakeRoot(), piece == SuitPiece.BOOTS, false), false)));
-		for (Shell shell : Shell.values()) hull.put(shell, load(shell.name().toLowerCase(Locale.ROOT)));
+		for (Shell shell : Shell.values()) shells.put(shell, load(shell.name().toLowerCase(Locale.ROOT)));
 	}
 
 	private static ModelPart load(String group) {
@@ -56,7 +56,7 @@ final class PodPlates {
 	/** @param limb where each limb of its owner is, in pixels */
 	void draw(float t, PodRig.Load load, Function<Limb, Matrix4f> limb, Out out) {
 		Set<SuitPiece> pieces = load.pieces();
-		if (PodRig.isSuitSeen(t)) {
+		if (t > PodSequence.DOORS && t <= PodSequence.LENGTH) {
 			float[] open = PodSequence.open(t), belt = open.clone();
 			// What is around the hips shuts with the torso, which is over it.
 			belt[Plate.RIGHT_LEG.ordinal()] = open[Plate.RIGHT_DOOR.ordinal()];
@@ -72,17 +72,16 @@ final class PodPlates {
 				if (t < PodSequence.LENGTH) suit(Skin.LINING, piece, lining, open, load, EnumSet.allOf(Group.class), t, limb, out);
 			}
 			if (PodRig.isRailSeen(t, load)) draw(rail, PodRig.rail(t, limb, load), out);
-			for (Holder holder : Holder.values()) {
-				if (!PodRig.isSeen(holder, t, load)) continue;
-				PodRig.Arm arm = PodRig.arm(holder, t, limb, load);
-				draw(bone, arm.bone(), out);
-				draw(fore, arm.fore(), out);
-				draw(joint, arm.shoulder(), out);
-				draw(joint, arm.elbow(), out);
-				draw(claw, arm.claw(), out);
-			}
 		}
-		for (Shell shell : Shell.values()) if (PodRig.isSeen(shell, t, load)) draw(hull.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
+		if (PodRig.isOpen(t)) for (Holder holder : Holder.values()) {
+			PodRig.Arm arm = PodRig.arm(holder, t, limb, load);
+			draw(bone, arm.bone(), out);
+			draw(fore, arm.fore(), out);
+			draw(joint, arm.shoulder(), out);
+			draw(joint, arm.elbow(), out);
+			draw(claw, arm.claw(), out);
+		}
+		if (t < PodSequence.GONE) for (Shell shell : Shell.values()) draw(shells.get(shell), PodRig.place(shell, t, limb.apply(Limb.BODY), load), out);
 	}
 
 	private static void draw(ModelPart part, Matrix4f at, Out out) {

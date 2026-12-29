@@ -3,7 +3,7 @@ package com.mcumod.core.suit;
 /**
  * How the Mark VII pod follows whoever turns while it comes: it is far behind them then, and a glance over the shoulder would throw it from
  * one side of the sky to the other. It turns with them, but late; the closer it is, the less so. {@link PodRig} leaves out what is left of
- * it as the open suit goes for the back: from the moment it touches them, it is exactly where they are. No Minecraft types, unit-tested.
+ * it as the open suit goes for the back: from the moment it touches them, it is exactly where they are. As it leaves it goes its own way. No Minecraft types, unit-tested.
  */
 public final class PodHeading {
 
@@ -20,7 +20,9 @@ public final class PodHeading {
 	/** One tick. @param t of {@link PodSequence} */
 	public void tick(float body, float t) {
 		before = yaw;
-		yaw += wrap(body - yaw) * (FAR + (NEAR - FAR) * PodSequence.ease(t, PodSequence.MATCH, PodSequence.PRESS));
+		if (t > PodSequence.LEAVES) return;
+		if (t > PodSequence.BACK) yaw = body;
+		yaw += wrap(body - yaw) * (FAR + (NEAR - FAR) * PodSequence.ease(t, PodSequence.MATCH, PodSequence.THERE));
 	}
 
 	/** How far it is still behind, degrees. @param body the yaw of the body at that instant */

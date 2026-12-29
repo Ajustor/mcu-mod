@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mcumod.client.render.PodPictures.Face;
 import com.mcumod.client.render.PodPlates.Skin;
 import com.mcumod.core.suit.CaseRig.Limb;
+import com.mcumod.core.suit.PodRig;
+import com.mcumod.core.suit.PodRig.Shell;
 import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitPiece;
 import java.io.IOException;
@@ -76,56 +78,80 @@ class PodPlatesTest {
 			}
 			// On its own, a pair of leggings has its shins as well.
 			List<Face> drawn = faces(end, EnumSet.of(piece));
+			drawn.removeIf(face -> face.skin() == Skin.POD); // which goes on its own
 			assertTrue(drawn.stream().allMatch(face -> face.skin() == Skin.SUIT), "nothing but the suit");
 			assertEquals(area(closed), area(drawn), area(closed) * 1e-3f, piece + ": all of it");
 			for (Face face : drawn) for (float[] v : face.at()) assertTrue(closed.stream().anyMatch(one -> isOn(v, face, one)), piece + ": a corner that the worn suit does not have there");
 		}
 	}
 
-	/** The hull, the arms and the rails go when they cannot be seen any more: all of them is in the torso, or in the helmet above it. */
+	/** The pod is a container: shut, it has the whole suit at its full size in its hold, and its arms, and nothing sticks out of it. */
 	@Test
-	void whatIsLeftOfThePodIsInsideTheSuitWhenItGoes() {
-		for (float t = 0f; t < PodSequence.LENGTH; t += 0.02f) {
-			Matrix4f back = PodPictures.limb(Limb.BODY, t).invert();
-			List<Face> now = pod(t), then = pod(t + 0.02f);
-			if (then.size() >= now.size()) continue;
-			for (Face face : now) {
-				if (then.stream().anyMatch(one -> corner(one.at()[0]).distance(corner(face.at()[0])) < 0.5f && one.at()[0][3] == face.at()[0][3] && one.at()[0][4] == face.at()[0][4])) continue;
-				for (float[] v : face.at()) assertTrue(isInside(back.transformPosition(corner(v))), "gone at " + t + " while still seen at " + corner(v));
+	void theShutPodHoldsTheWholeSuit() {
+		for (Set<SuitPiece> pieces : SOME) for (float t : new float[]{PodSequence.DOORS + 0.01f, PodSequence.LEAVES - 0.01f}) {
+			Matrix4f pod = PodRig.place(Shell.HULL, t, PodPictures.limb(Limb.BODY, t), PodPictures.load(pieces)).invert();
+			List<Face> shut = faces(0f, pieces), now = faces(t, pieces);
+			int inside = 0;
+			for (Face face : now.subList(0, now.size() - shut.size())) {
+				if (t > PodSequence.THERE && face.skin() != Skin.POD) continue; // the suit is on its owner
+				inside++;
+				for (float[] v : face.at()) {
+					Vector3f p = pod.transformPosition(corner(v));
+					assertTrue(isInHold(p), face.skin() + " sticks out of the pod at " + t + ": " + p);
+				}
+			}
+			assertTrue(inside > 20, "all of it is there");
+		}
+		assertTrue(faces(PodSequence.DOORS, EnumSet.allOf(SuitPiece.class)).stream().allMatch(face -> face.skin() == Skin.POD), "nothing of it is drawn before the doors move");
+	}
+
+	/** Between the walls of tools/gen_pod.py: straight sides, then bevels, the front and the back. */
+	private static boolean isInHold(Vector3f p) {
+		float x = Math.abs(p.x), bevel = p.z < 0f ? -p.z : p.z + 0.5f;
+		return x < 10.5f && x + bevel < 16.35f && bevel < 9.5f && p.y > PodRig.TOP - 0.5f && p.y < 25f;
+	}
+
+	/** Neither the suit on its way out, nor the arms, goes through the walls. */
+	@Test
+	void nothingGoesThroughTheWalls() {
+		for (float t = PodSequence.DOORS + 0.1f; t < PodSequence.LEAVES; t += 0.1f) {
+			Matrix4f pod = PodRig.place(Shell.HULL, t, PodPictures.limb(Limb.BODY, t), PodRig.Load.WHOLE).invert();
+			List<Face> all = faces(t, EnumSet.allOf(SuitPiece.class));
+			for (Face face : all.subList(0, all.size() - faces(0f, EnumSet.allOf(SuitPiece.class)).size())) for (float[] v : face.at()) {
+				Vector3f p = pod.transformPosition(corner(v));
+				if (p.z > -PodRig.HINGE + 0.2f) assertTrue(isInHold(p), face.skin() + " goes through the hull at " + t + ": " + p);
 			}
 		}
 	}
+
+	private static final List<Set<SuitPiece>> SOME = List.of(EnumSet.allOf(SuitPiece.class), EnumSet.of(SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS), EnumSet.of(SuitPiece.CHEST), EnumSet.of(SuitPiece.BOOTS));
 
 	/** In the torso of the closed suit, or in its helmet. */
 	private static boolean isInside(Vector3f p) {
 		return Math.abs(p.x) < 4.45f && p.y > -0.3f && p.y < 12.3f && Math.abs(p.z) < 2.5f || Math.abs(p.x) < 4.4f && p.y > -8f && p.y < 0.5f && Math.abs(p.z) < 4.4f;
 	}
 
-	private List<Face> pod(float t) {
-		return faces(t, EnumSet.allOf(SuitPiece.class)).stream().filter(face -> face.skin() == Skin.POD).toList();
-	}
-
 	/** On somebody who stands, whose feet are 24 pixels below their neck: nothing goes through the ground. */
 	@Test
 	void itStaysAboveTheGround() {
-		for (Set<SuitPiece> pieces : List.of(EnumSet.allOf(SuitPiece.class), EnumSet.of(SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS))) {
-			for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, pieces)) for (float[] v : face.at()) {
+		for (Set<SuitPiece> pieces : SOME) {
+			for (float t = 0f; t <= PodSequence.GONE; t += 0.25f) for (Face face : faces(t, pieces)) for (float[] v : face.at()) {
 				assertTrue(v[1] < 24.6f, face.skin() + " at " + t + ": " + v[1]);
 			}
 		}
 	}
 
-	/** Without a breastplate there is no back to go into: nothing of the pod is ever in the body, it takes its arms back and goes, far. */
+	/** Never a part of the pod: it keeps its distance, is whole again as it leaves, and ends far up. */
 	@Test
-	void withoutABreastplateTheHullStaysBehindThenGoes() {
-		Set<SuitPiece> pieces = EnumSet.of(SuitPiece.HELMET, SuitPiece.LEGS, SuitPiece.BOOTS);
-		for (float t = PodSequence.BACK; t < PodSequence.LENGTH; t += 0.25f) for (Face face : faces(t, pieces)) {
-			if (face.skin() != Skin.POD) continue;
-			for (float[] v : face.at()) assertTrue(!isInside(corner(v).add(0f, 0f, 0.3f)), "in the body at " + t + ": " + corner(v));
+	void thePodStaysApartThenGoes() {
+		int whole = faces(0f, EnumSet.allOf(SuitPiece.class)).size();
+		for (float t = 0f; t < PodSequence.GONE; t += 0.25f) {
+			List<Face> all = faces(t, EnumSet.allOf(SuitPiece.class));
+			for (Face face : all.subList(all.size() - whole, all.size())) for (float[] v : face.at()) assertTrue(v[2] > 10f, "the pod itself comes no closer than half a block, at " + t + ": " + v[2]);
+			if (t > PodSequence.LENGTH) assertEquals(whole, all.size(), "the armour is worn like any other");
 		}
-		List<Face> last = faces(PodSequence.LENGTH - 0.05f, pieces).stream().filter(face -> face.skin() == Skin.POD).toList();
-		assertTrue(!last.isEmpty() && last.stream().allMatch(face -> face.at()[0][1] < -250f), "the whole of it is some fifteen blocks up as it is last seen");
-		assertTrue(faces(PodSequence.LENGTH, pieces).stream().allMatch(face -> face.skin() == Skin.SUIT));
+		assertTrue(faces(PodSequence.GONE - 0.01f, EnumSet.allOf(SuitPiece.class)).stream().allMatch(face -> face.at()[0][1] < -450f), "some thirty blocks up as it is last seen");
+		assertTrue(faces(PodSequence.GONE, EnumSet.allOf(SuitPiece.class)).isEmpty());
 	}
 
 	/**
@@ -134,9 +160,10 @@ class PodPlatesTest {
 	 */
 	@Test
 	void thePodFightsWithNothing() {
+		List<String> fights = new ArrayList<>();
 		Set<Long> before = Set.of();
 		int count = 0;
-		for (float t = 0f; t <= PodSequence.LENGTH; t += 0.25f) {
+		for (float t = 0f; t < PodSequence.GONE; t += 0.25f) {
 			List<Face> all = faces(t, EnumSet.allOf(SuitPiece.class));
 			Set<Long> now = new HashSet<>();
 			for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < all.size(); j++) {
@@ -145,11 +172,12 @@ class PodPlatesTest {
 				if (Math.abs(corner(a.at()[0]).sub(corner(b.at()[0])).dot(a.normal())) > 0.004f || apart(a, b)) continue;
 				if (t > PodSequence.BACK && (isHidden(a) || isHidden(b))) continue;
 				now.add((long) i << 32 | j);
-				assertTrue(all.size() != count || !before.contains((long) i << 32 | j), "at " + t + ", around " + corner(a.at()[0]) + " and " + corner(b.at()[0]));
+				if (all.size() == count && before.contains((long) i << 32 | j)) fights.add("at " + t + ", " + a.skin() + " and " + b.skin() + " facing " + a.normal() + " around " + corner(a.at()[0]) + " and " + corner(b.at()[0]));
 			}
 			before = now;
 			count = all.size();
 		}
+		assertTrue(fights.isEmpty(), fights.size() + "\n" + String.join("\n", fights.subList(0, Math.min(20, fights.size()))));
 	}
 
 	private static boolean isHidden(Face face) {
@@ -178,14 +206,12 @@ class PodPlatesTest {
 		return new float[]{low, high};
 	}
 
-	/** Not a check: what tools/preview_pod.py draws, every tick and the moments of its sheet. */
+	/** Not a check: what tools/preview_pod.py draws, every tick. */
 	@Test
 	@EnabledIfEnvironmentVariable(named = "MCU_POD_PICTURES", matches = "1")
 	void pictures() throws IOException {
-		float[] all = new float[PodSequence.LENGTH + 3];
-		for (int i = 0; i < all.length - 2; i++) all[i] = i;
-		all[all.length - 2] = 21.5f;
-		all[all.length - 1] = 26.5f;
+		float[] all = new float[PodSequence.GONE + 1];
+		for (int i = 0; i < all.length; i++) all[i] = i;
 		PodPictures.write(Path.of("build", "mark7"), all);
 	}
 }
