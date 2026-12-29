@@ -2,6 +2,15 @@
 
 Plan écrit le 28 décembre 2026, d'après les choix de l'auteur. Branche `feat/energie-et-armures`, version 1.10.2. Les nombres sont à régler en jeu et regroupés dans une seule classe, `StarkPower`.
 
+**Fait dans la 1.10.2**, tâches 1 à 10 ; restent les deux sections « Plus tard » (réacteur dans l'armure, 1.10.3, et plafonds). Le code est décrit dans le [blueprint](../02-blueprint.md) (§4, §7 et §8). Ce qui diffère du plan :
+- Sous 5 % de charge, une armure seule se pose et ne redécolle plus, avant d'être à zéro ; sous 20 %, elle se bat à pied.
+- Moins de dix blocs de plat se font à pied, sans décoller.
+- En trajet autonome, les morceaux de la Mark 42 ne sont que dessinés : les vraies pièces restent dans l'armure, rien ne peut se perdre. Entre une station et un joueur, chacun est une vraie pièce.
+- « Attaque » sans autre précision reste au pilotage à distance quand on pilote la Mark 42.
+- La valise dure 62 tics, un peu plus de trois secondes.
+- Un ordre donné sans station libre laisse l'armure en garde là où elle finit.
+- Films : scènes `station:films`, `suitup:films`, `autonomous:films`, `guard:films`, `branches:iron` et `branches:legion_films`, avec `MCU_GIF=1`.
+
 ## Décidé avec l'auteur
 - Le nouvel élément se fait dans un **accélérateur** alimenté en courant, plus sur un établi.
 - Les armures **dès la Mark VII** se rangent en station de charge, s'appellent à distance et partent seules : VII, VIII, IX, X, 39, 42, 43, 45, 46, 47. La Hulkbuster (Veronica) et les nanites (50, 85) gardent leur fonctionnement.

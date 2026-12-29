@@ -580,6 +580,7 @@ final class SuitUpScenes extends HeroScenes {
 
 	private void eyes() {
 		cut();
+		language("fr_fr");
 		command("gamemode adventure @a");
 		command("tp @a[name=!" + Doll.NAME + "] " + (X + 5) + " " + y + " " + (Z + 5) + " 150 6");
 		server(p -> {
@@ -600,5 +601,15 @@ final class SuitUpScenes extends HeroScenes {
 			for (EquipmentSlot slot : EquipmentSlot.values()) p.setItemSlot(slot, ItemStack.EMPTY);
 		});
 		command("gamemode spectator @a[name=!" + Doll.NAME + "]");
+		language("en_us");
+	}
+
+	/** Of what is written on the screen, which goes with those pictures. */
+	private void language(String code) {
+		var loading = ctx.computeOnClient(mc -> {
+			mc.getLanguageManager().setSelected(code);
+			return mc.reloadResourcePacks();
+		});
+		ctx.waitFor(mc -> loading.isDone() && mc.gui.overlay() == null, 1200);
 	}
 }

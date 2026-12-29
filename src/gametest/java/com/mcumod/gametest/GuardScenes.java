@@ -891,6 +891,7 @@ final class GuardScenes extends HeroScenes {
 			Wards.detach(p, Wards.Why.QUIT);
 			reset(p);
 			p.getAbilities().flying = false;
+			p.getInventory().clearContent();
 		});
 		command("kill @e[type=!minecraft:player]");
 		command("tp @a[name=!" + Doll.NAME + "] 80.5 " + y + " 10.5 180 5");
@@ -964,8 +965,8 @@ final class GuardScenes extends HeroScenes {
 			set(60.5, 0.5, 180);
 			post(me(), Phase2Suits.MARK_43, 150_000, at(63.5, 0, -1.5), 180);
 			level(l -> SuitOrders.give(l, me(), at(60.5, 0, 0.5), Phase2Suits.MARK_43, Kind.FOLLOW, l.getServer().getPlayerList().getPlayerByName(Doll.NAME)));
-			film(66.5, 2.6, 6.5, 60.5, 1.6, -5, 62);
-			Mob husk = mob(EntityTypes.HUSK, 58.5, -14.5, 30);
+			film(79, 4, -7.5, 60.5, 3, -7.5, 48);
+			Mob husk = mob(EntityTypes.HUSK, 60, -9.5, 30);
 			ctx.waitTicks(10);
 			Film.start(ctx, "proteger_drone").until(170, () -> level(l -> !husk.isAlive())).roll(24).stop();
 		});
@@ -980,7 +981,8 @@ final class GuardScenes extends HeroScenes {
 		film("proteger_morceaux", () -> {
 			set(60.5, 0.5, 180);
 			post(me(), Phase2Suits.MARK_42, 150_000, at(57.5, 0, -10.5), 0);
-			film(64.2, 1.7, -3.4, 60.2, 1.1, 0.2, 62);
+			film(64.2, 1.7, -3.4, 60.4, 1.15, 0.2, 50);
+			ctx.waitTicks(20); // the smoke of what was there
 			Film film = Film.start(ctx, "proteger_morceaux").roll(8);
 			level(l -> SuitOrders.give(l, me(), at(60.5, 0, 0.5), Phase2Suits.MARK_42, Kind.WEAR, l.getServer().getPlayerList().getPlayerByName(Doll.NAME)));
 			film.until(200, () -> isIn(Phase2Suits.MARK_42)).roll(30).stop();
@@ -1010,7 +1012,7 @@ final class GuardScenes extends HeroScenes {
 				husk.setYBodyRot(0);
 				return 0;
 			});
-			film(57.6, 2.4, 5, 61, 1.6, -5, 58);
+			film(77, 3.6, -6, 60.5, 2.8, -6, 52);
 			Film film = Film.start(ctx, "attaquer").roll(8);
 			level(l -> SuitOrders.give(l, doll, at(60.5, 0, 0.5), Phase2Suits.MARK_43, Kind.ATTACK, husk));
 			film.until(170, () -> level(l -> !husk.isAlive())).roll(24).stop();

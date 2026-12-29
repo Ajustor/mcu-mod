@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 28 décembre 2026, après la version **1.10.0** (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 29 décembre 2026, version **1.10.2** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -34,12 +34,21 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; Iron Man **attend la refonte de son système** ([document](plans/2026-12-28-iron-man-branches.md)), ne pas toucher à son arbre ; reste 1.10.2 (Black Panther, Spider-Man, Ant-Man). Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.4 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
+| Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `gantry`, `motor` avec Create) | fait (1.10.2) |
+| Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
+| Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
+| Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
+| Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
+| Réacteur dans l'armure (« Plus tard » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md)) | prochaine version, 1.10.3 ; rien de codé |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
 
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
+
+### Tout de suite
+La **1.10.3** : un réacteur Arc dans le plastron des armures. Les pistes et ce que l'auteur a déjà décidé sont à la fin du [plan de l'énergie](plans/2026-12-28-energie-et-armures-autonomes.md). Ensuite, les branches de Black Panther, Spider-Man et Ant-Man (1.10.4 au plus tôt). À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
@@ -69,7 +78,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Armures** : celles qui s'ouvrent dans les films s'ouvrent vraiment pour laisser entrer et sortir.
 - **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
 - **Armures** : `tools/gen_suit_models.py` peint à 2 pixels par unité, `tools/suit_finish.py` double la résolution et ajoute biseaux et reflets. Un peintre marqué `@fine` dessine directement à 4 pixels par unité (masques, toiles, étoile). Les icônes d'armures en découlent.
-- **Icônes de capacités et objets** : planches dessinées par IA dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
+- **Icônes de capacités et objets** : planches dessinées dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
 - **HYDRA** : fusilier, lourd, officier et Crâne Rouge ont un corps modelé comme les armures (`tools/hydra_bodies.py`, `suit_models/`, scène `portraits` avec `MCU_PART=hydra`). L'agent du S.H.I.E.L.D., Nick Fury, l'agent envoûté et le Loki de l'acte 2 gardent l'ancien corps en basse définition (`gen_hydra.py`, `gen_loki.py`).
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
@@ -97,6 +106,8 @@ Ne sont pas dans Git : `references/` (photos des films) et `build/captures` (ima
 bash tools/work/lock.sh main bash tools/work/series.sh mark45 ant:wasp        # des scènes, « scène:partie »
 DUO_LIMIT=500 LIMIT=700 bash tools/work/lock.sh main bash tools/work/duos.sh thanos   # à deux joueurs
 bash tools/work/release.sh 1.10.0 notes.md "1.10 : …" image1.png image2.png   # construit, pousse, étiquette, publie
+MCU_GIF=1 MCU_FILM=visiere_mark3 bash tools/work/lock.sh main bash tools/work/series.sh suitup:films   # des films, une image par tic
+bash tools/work/gifs.sh build/scenes/suitup_films <dossier> visiere_mark3=visiere-mark3               # puis leurs GIF
 ```
 `lock.sh` laisse tourner jusqu'à trois jeux, un seul par copie de travail (`main` est le nom de la copie). Ne pas modifier `src` pendant ce temps. `ALONE=1` devant : rien d'autre en même temps, utile si un test échoue par manque de vitesse. Les notes de version et les captures restent hors du dépôt, sinon `release.sh` refuse de partir.
 

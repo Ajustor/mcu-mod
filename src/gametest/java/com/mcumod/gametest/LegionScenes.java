@@ -848,7 +848,7 @@ final class LegionScenes extends HeroScenes {
 			for (int i = 0; i < 3; i++) stand(SUITS.get(i), at(56.5 + 4 * i, 0, 3 + 2 * i), SuitTask.idle(at(56.5 + 4 * i, 0, 3 + 2 * i)));
 			ctx.waitTicks(80);
 			ctx.runOnClient(mc -> mc.options.bobView().set(false)); // the steps of the player would shake that camera
-			FixedCamera.place(ctx, new Vec3(72, y + 4.6, -7), new Vec3(60, y + 1.6, -6.4), 74);
+			FixedCamera.place(ctx, new Vec3(73, y + 3.4, -14), new Vec3(60.5, y + 2.2, -6.8), 62);
 			Film film = Film.start(ctx, "escorte").roll(8);
 			ctx.getInput().holdKey(InputConstants.KEY_W);
 			film.roll(58);

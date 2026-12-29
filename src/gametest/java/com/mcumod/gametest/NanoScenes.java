@@ -239,6 +239,14 @@ final class NanoScenes extends HeroScenes {
 		shot("55_fast_flight");
 		ctx.getInput().releaseKey(InputConstants.KEY_W);
 		ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+		// The rest starts from the ground, with the first weapon.
+		server(p -> {
+			p.getAbilities().flying = false;
+			p.onUpdateAbilities();
+			p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.BLADE.ordinal());
+		});
+		command("tp @a 60.5 " + y + " -1.5 180 0");
+		ctx.waitTicks(10);
 	}
 
 	private void weaponOut(String name, double y, String foe) {

@@ -1,6 +1,14 @@
 # Iron Man : les deux branches de l'arbre
 
-Document de passation, écrit le 28 décembre 2026. **Rien de ce qui suit n'est codé** : tout le système d'Iron Man est en cours de refonte, et ces branches sont à reprendre dans le nouveau. La 1.10.1 ne touche ni à son arbre ni à ses pouvoirs.
+**Fait dans la 1.10.2.** Ce document est le point de départ, écrit le 28 décembre 2026 avant les armures autonomes ; l'arbre retenu est dans le [plan de l'énergie](2026-12-28-energie-et-armures-autonomes.md) (« Arbre validé par l'auteur ») et le code est décrit dans le [blueprint](../02-blueprint.md) (§7).
+
+Ce qui diffère de ce qui suit :
+- Iron Man monte au **niveau 35** et chaque branche a une cinquième compétence, au niveau 30, pour 5 points : **Feu à volonté** (`full_salvo`) et **Iron Legion** (`iron_legion`), sur accroupi + **Z**. Tronc 18 + branche 17 = 35.
+- **Renforts** envoie les vraies armures depuis leurs stations de charge, avec leur batterie, d'où qu'elles soient dans la dimension : ni copies, ni limite de 48 blocs, ni portique. Deux armures dès le début, pour 30 s au lieu de 20. Les pièges 1, 2 et 5 tombent.
+- `twin_suits` devient **Escadrille** : quatre armures au lieu de deux, pour les ordres comme pour Renforts.
+- **Protocole Légion** donne aussi deux armures aux ordres à la fois ; **Blindage de garde** économise en plus 10 % de batterie par rang.
+- Une armure postée exprès reste où elle est ; les autres suivent dès 40 blocs.
+- Contre un joueur : un huitième des dégâts pour un missile du Barrage, un quart pour Feu à volonté, la moitié pour l'unibeam perforant.
 
 La première partie (les règles du jeu) ne dépend pas du code. La seconde décrit le code de la 1.10 : à adapter si la refonte change ces classes.
 

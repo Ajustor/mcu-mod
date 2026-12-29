@@ -1296,6 +1296,7 @@ final class StationScenes extends HeroScenes {
 		String only = System.getenv().getOrDefault("MCU_FILM", "");
 		if (only.isEmpty() || only.contains("whole")) whole();
 		if (only.isEmpty() || only.contains("apart")) inParts();
+		if (only.isEmpty() || only.contains("steps")) onFoot();
 	}
 
 	private static final double[] AT_STATION = {57.2, 0.9, 1.6, -147, -17, 58};
@@ -1314,8 +1315,8 @@ final class StationScenes extends HeroScenes {
 		cut();
 		until(200, this::stands);
 		backHome();
-		// It lands three blocks in front of its owner.
-		film(101.7, 1, 3.2, 180, -20, 65);
+		// It lands three blocks in front of its owner, and faces them.
+		film(106.2, 1, 0.8, 139, -18, 65);
 		server(p -> Stations.of(p.level()).call(p, Phase2Suits.MARK_43));
 		until(200, () -> coming(105.5) > 11);
 		film = Film.start(ctx, "atterrissage").until(100, this::stands).roll(14);
@@ -1326,11 +1327,11 @@ final class StationScenes extends HeroScenes {
 		until(100, () -> level(l -> suit.getDeltaMovement().horizontalDistance() < 0.01));
 		ctx.waitTicks(20);
 		Vec3 at = level(l -> suit.position());
-		film(at.x - 2.2, 0.9, at.z + 5.6, -159, -20, 65);
+		film(at.x + 3.6, 0.9, at.z + 4.4, 141, -20, 65);
 		watch();
 		film = Film.start(ctx, "depart_du_sol").roll(8);
 		level(l -> Stations.of(l).sendBack(l, suit));
-		film.roll(26).stop();
+		film.roll(20).stop();
 		smooth("sent back");
 		cut();
 		until(300, () -> holds(near, true));
@@ -1346,6 +1347,33 @@ final class StationScenes extends HeroScenes {
 		smooth("parked");
 		whole("filmed", 1);
 		cut();
+		clean();
+	}
+
+	/** Its owner gets into the suit where it is parked, then backs onto the platform to leave it there. */
+	private void onFoot() {
+		clean();
+		place(near);
+		fill(near, Phase2Suits.MARK_43, 150_000);
+		count(1);
+		stand(60.5, -0.6, 180, 5);
+		ctx.runOnClient(mc -> mc.options.bobView().set(false)); // their steps would shake that camera
+		Vec3 eye = new Vec3(64.3, y + 1.9, 0.6), middle = new Vec3(60.3, y + 1.2, -2.9);
+		FixedCamera.place(ctx, eye, middle, 52);
+		Film film = Film.start(ctx, "entrer").roll(8);
+		use(near, ItemStack.EMPTY, false);
+		film.until(100, () -> worn(Phase2Suits.MARK_43)).roll(24).stop();
+		whole("stepped in, filmed", 1);
+
+		stand(60.5, -0.6, 0, 5);
+		film = Film.start(ctx, "sortir").roll(6);
+		ctx.getInput().holdKey(InputConstants.KEY_S);
+		film.until(40, () -> playerZ() < -3.35);
+		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		film.until(60, this::stands).until(80, () -> holds(near, true)).roll(20).stop();
+		whole("stepped out, filmed", 1);
+		FixedCamera.leave(ctx);
+		ctx.runOnClient(mc -> mc.options.bobView().set(true));
 		clean();
 	}
 

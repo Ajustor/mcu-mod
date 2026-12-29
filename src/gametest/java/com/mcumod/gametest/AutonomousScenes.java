@@ -862,23 +862,24 @@ final class AutonomousScenes extends HeroScenes {
 		watch();
 		Film film = Film.start(ctx, "decollage").roll(8);
 		level(l -> suit.goTo(at(60.5, 0, -44.5)));
-		film.roll(40).stop();
+		film.roll(32).stop();
 		smooth("taking off");
 		cut();
 		until(300, () -> settled(suit));
 
-		// Between two walls, one way then the other.
-		fill(58, 0, -33, 76, 14, -32, "deepslate_bricks");
-		fill(45, 0, -19, 62, 14, -18, "deepslate_bricks");
-		film(67.2, 3.2, -9.5, 155, -2, 58, true);
+		// Told to turn back while it is at full speed: all the way round the camera, with nothing in between.
+		clean();
+		hide();
+		SuitSentry round = post(Phase2Suits.MARK_43, 150_000, at(48.5, 0, 7.5), 180);
+		film(61.5, 21, -20, 60, 20, 30, true);
 		watch();
-		level(l -> suit.goTo(at(60.5, 0, -4.5)));
-		until(100, () -> level(l -> suit.getZ() > -20));
-		film = Film.start(ctx, "virage").until(160, () -> level(l -> suit.getZ() > -7)).roll(12);
-		film.stop();
-		smooth("round two walls");
+		level(l -> round.goTo(at(48.5, 0, -90.5)));
+		until(200, () -> level(l -> round.getZ() < -12));
+		film = Film.start(ctx, "virage").until(60, () -> level(l -> round.getZ() < -33));
+		level(l -> round.goTo(at(78.5, 0, 30.5)));
+		film.until(100, () -> level(l -> round.getZ() > -6)).stop();
+		smooth("turning back at full speed");
 		cut();
-		until(300, () -> settled(suit));
 
 		clean();
 		hide();
@@ -933,7 +934,7 @@ final class AutonomousScenes extends HeroScenes {
 
 	private void emptying() {
 		clean();
-		command("time set 13200");
+		command("time set 12700");
 		hide();
 		SuitSentry suit = post(Phase2Suits.MARK_43, 150_000, at(60.5, 0, -30.5), 0);
 		level(l -> suit.goTo(at(60.5, 0, -4.5)));

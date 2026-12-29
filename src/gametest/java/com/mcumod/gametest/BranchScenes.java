@@ -1188,7 +1188,8 @@ class BranchScenes extends HeroScenes {
 	private void films() {
 		String only = System.getenv().getOrDefault("MCU_FILM", "");
 		ctx.getInput().resizeWindow(1280, 720);
-		command("time set 12800");
+		command("time set 12300");
+		language("fr_fr"); // the visor is in one of them
 		command("kill @e[type=minecraft:item]");
 		command("gamerule advance_time false");
 		wear(Phase1Suits.MARK_VII);
@@ -1228,6 +1229,7 @@ class BranchScenes extends HeroScenes {
 			salvoFilm("salvo", false);
 			salvoFilm("salvo_yeux", true);
 		}
+		language("en_us");
 	}
 
 	private void salvoFilm(String name, boolean own) {

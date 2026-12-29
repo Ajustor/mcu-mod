@@ -15,7 +15,11 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.7.2 | Générateur de dôme portable, pour cacher et protéger sa base ([plan](2026-12-27-dome-de-base.md)) ; l'arbre des compétences devient une carte à déplacer ([plan](2026-12-27-carte-des-competences.md)) (faite) |
 | 1.8 | Acte 4 : Dormammu et la Dimension Noire, Hela à Asgard ([plan](2026-12-27-acte-4.md)) (faite) |
 | 1.9 | Acte 5 : Outriders au Wakanda et Thanos sur Titan (place ronde, 0, 0) ([plan](2026-12-27-acte-5.md)) (faite) |
-| 1.10 | Devenir un héros : niveau 30, branches exclusives, Hulk, Captain America et l'agent étoffés, sons ([plan](2026-12-28-devenir-un-heros.md)), **en cours** |
+| 1.10 | Devenir un héros : niveau 30, branches exclusives, Hulk, Captain America et l'agent étoffés, sons ([plan](2026-12-28-devenir-un-heros.md)) (faite) |
+| 1.10.1 | Branches de Thor et des arts mystiques (faite, même plan) |
+| 1.10.2 | Courant Stark et nouvel élément, stations de charge, armures autonomes, ordres à JARVIS, pièces qui s'ouvrent, valise de la Mark V, les deux branches d'Iron Man jusqu'au niveau 35 ([plan](2026-12-28-energie-et-armures-autonomes.md)) (faite) |
+| 1.10.3 | Un réacteur dans l'armure (section « Plus tard » du même plan) |
+| 1.10.4 au plus tôt | Branches de Black Panther, Spider-Man et Ant-Man |
 | 1.11 (proposé) | Combos d'équipe et contrats de Fury |
 | 1.12 (proposé) | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
 | À placer | War Machine et le Faucon ([notes](2026-12-28-war-machine-faucon.md)), prévus d'abord en 1.10 |
