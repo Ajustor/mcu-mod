@@ -22,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -153,7 +154,7 @@ public final class Probes {
 		for (int i = 0; i < container.getContainerSize(); i++) {
 			ItemStack stack = container.getItem(i);
 			there += stack.getCount();
-			most += stack.isEmpty() ? container.getMaxStackSize() : container.getMaxStackSize(stack);
+			most += stack.isEmpty() ? Math.min(Item.DEFAULT_MAX_STACK_SIZE, container.getMaxStackSize()) : container.getMaxStackSize(stack);
 		}
 		return Measure.amount(ITEMS, there, most);
 	}
