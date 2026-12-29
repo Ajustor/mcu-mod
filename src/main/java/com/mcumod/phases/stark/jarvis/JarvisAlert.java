@@ -20,6 +20,8 @@ public record JarvisAlert(Identifier what, BlockPos source, Device device, Readi
 	public static final Identifier STORAGE_EMPTY = McuMod.id("storage_empty");
 	/** The suit that is now in a station is worn down. */
 	public static final Identifier SUIT_DAMAGED = McuMod.id("suit_damaged");
+	/** What turns there with Create asks for more than what turns it can give, and it has all stopped. */
+	public static final Identifier OVERSTRESSED = McuMod.id("overstressed");
 	/** The server has no current any more and goes out in a minute. */
 	public static final Identifier ON_RESERVE = McuMod.id("on_reserve");
 }
