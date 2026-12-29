@@ -200,6 +200,17 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				String[] kit = words[1].split(" ");
 				kit(server.getPlayerList().getPlayerByName(kit[0]), kit[1]);
 			}
+			case "wear" -> {
+				// wear <player> <share of every piece> <nanites in the store>
+				String[] w = words[1].split(" ");
+				ServerPlayer player = server.getPlayerList().getPlayerByName(w[0]);
+				for (SuitPiece piece : SuitPiece.values()) {
+					ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+					worn.setDamageValue(Math.round(worn.getMaxDamage() * Float.parseFloat(w[1])));
+				}
+				player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES)
+						.with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, Float.parseFloat(w[2])));
+			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");

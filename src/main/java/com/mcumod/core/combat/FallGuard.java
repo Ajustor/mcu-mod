@@ -52,7 +52,8 @@ public final class FallGuard {
 		return FALLING.contains(player.getUUID());
 	}
 
-	private static boolean isProtected(ServerPlayer player) {
+	/** The fall that ends now costs them nothing. */
+	public static boolean isProtected(ServerPlayer player) {
 		if (isFalling(player)) return true;
 		Long until = UNTIL.get(player.getUUID());
 		if (until != null) {

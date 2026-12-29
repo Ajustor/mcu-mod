@@ -5,6 +5,8 @@ Outputs, per suit:
     assets/mcu/suit_models/<suit>.json                 boxes by slot and part, read by client SuitModelLoader
     assets/mcu/textures/entity/suit/<suit>.png         packed texture, 4 texels per model unit (see suit_finish.py)
     assets/mcu/textures/entity/suit/<suit>_emissive.png  what glows in the dark (eyes, repulsors)
+    assets/mcu/textures/entity/suit/<suit>_mask.png, _swarm.png, _holes.png, _rim.png, _circuits.png, _circuits_lit.png  for those made of nanites,
+                                                       see nanites(), holes() and circuits()
 
 Units are model pixels (1/16 block), relative to the part's pivot: -y is up, -z is the front, -x the wearer's right.
 Base boxes keep the vanilla limb sizes and reuse the painters of gen_suit_textures.py.
@@ -2534,6 +2536,214 @@ def nanites(name, boxes, height, tex):
     write_png(tex / f"{name}_swarm.png", ATLAS_W * PX, height * PX, swarm)
 
 
+def patches(a, b, cell, seed):
+    """Noise in [-1, 1] without edges: spots about that many units wide."""
+    x, y = np.asarray(a) / cell, np.asarray(b) / cell
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, v = (t * t * (3 - 2 * t) for t in (x - x0, y - y0))
+    corner = lambda i, j: np.vectorize(lambda x, y: noise(int(x), int(y), seed))(x0 + i, y0 + j)
+    return (corner(0, 0) * (1 - u) + corner(1, 0) * u) * (1 - v) + (corner(0, 1) * (1 - u) + corner(1, 1) * u) * v
+
+
+# Where the holes of the nanites open, on the surface of each limb, and how big that one is next to the others. A left limb has its own,
+# given as if it were the right one: it is that one mirrored.
+OPENS = {
+    "head": [(2.2, -8, 1.4, 1.1), (-4, -4.4, 1.6, 1.2), (1.2, -3.6, 4, 1.3), (4, -5.6, 1.8, 0.8), (3.6, -1.2, -4, 0.7), (-2.6, -7.6, -1.6, 0.6)],
+    "body": [(-2.4, 8.9, -2, 1.2), (3.9, 2, -1.4, 0.8), (2.9, 7.6, -2, 0.9), (1.6, 3.2, 2, 1.3), (-2.3, 8.4, 2, 1.1), (-4, 2.6, 1.2, 0.7)],
+    "arm": [(-3, 0.6, -1.2, 1.1), (-0.6, 2.4, 2, 1), (-3, 6.4, 0.8, 1.2), (0.2, 5.2, -2, 0.8), (-1.6, 9, -2, 0.6)],
+    "left arm": [(-1.2, 2.2, -2, 1.1), (-3, 1.4, 1.4, 0.8), (-0.8, 6, 2, 1.1), (-3, 7.6, -1.2, 1.1), (0.6, 8.6, -1.6, 0.6)],
+    "leg": [(-0.9, 2.4, -2, 1.2), (-2, 5, 1.4, 0.8), (0.6, 2.6, 2, 1), (-0.5, 8.7, -2, 1), (-1.2, 9.4, 2, 0.9)],
+    "left leg": [(-2, 2.2, 0.4, 1.1), (0.1, 4.8, -2, 1), (0.4, 4.2, 2, 0.9), (-1.5, 9.3, -1.6, 0.9), (0.4, 8.6, 2, 0.8)],
+}
+LIMBS = {"head": ((-4, -8, -4), (8, 8, 8)), "body": ((-4, 0, -2), (8, 12, 4)), "arm": ((-3, -2, -2), (4, 12, 4)), "leg": ((-2, 0, -2), (4, 12, 4))}
+SIDED = ("arm", "leg")
+
+
+def is_limb(b):
+    """The limb itself, not a plate over it."""
+    return (tuple(b.pos), tuple(b.size)) == LIMBS[b.part]
+
+
+def both_sides(slots):
+    """Every box, then those of the left limbs."""
+    all_ = [(slot, b) for slot, boxes in slots.items() for b in boxes]
+    return [(slot, b, False) for slot, b in all_] + [(slot, b, True) for slot, b in all_ if b.part in SIDED]
+
+
+def texels(b):
+    """Face -> where the middle of each of its texels is on the limb, 4 per unit."""
+    size, res, out = np.array(b.size, float), PX * SCALE, {}
+    for face, (_, _, fw, fh) in b.faces().items():
+        rows, cols = int(fh * res), int(fw * res)
+        v, u = np.meshgrid((np.arange(rows) + 0.5) / max(rows, 1), (np.arange(cols) + 0.5) / max(cols, 1), indexing="ij")
+        zero, one = np.zeros_like(u), np.ones_like(u)
+        at = {"front": (u, v, zero), "back": (1 - u, v, one), "right": (zero, v, 1 - u), "left": (one, v, u), "top": (u, zero, 1 - v), "bottom": (u, one, 1 - v)}[face]
+        p = (np.stack(at, -1) - 0.5) * (size + 2 * np.array(b.grow))
+        for angle, (i, j) in zip(b.rot or (), ((1, 2), (2, 0), (0, 1))):    # around x, then y, then z, as the game does
+            c, d = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+            p[..., i], p[..., j] = p[..., i] * c - p[..., j] * d, p[..., i] * d + p[..., j] * c
+        out[face] = p + np.array(b.pos) + size / 2
+    return out
+
+
+def opens(part, slot, points, left=False):
+    """How late a hole gets there, 0 in the middle of one: that of the limb itself under a plate, which goes with what it stands on. Also
+    how far out it is: the further, the sooner it goes, and nothing is left hanging over the edge of a hole."""
+    low, size = (np.array(v, float) for v in LIMBS[part])
+    on = np.clip(points, low, low + size)
+    depth = np.stack([on - low, low + size - on], -1).reshape(*on.shape[:-1], 6)    # x, x', y, y', z, z'
+    inner = depth.min(-1) > 0
+    side = depth.argmin(-1)
+    for i in range(6):
+        on[..., i // 2] = np.where(inner & (side == i), (low + size * (i % 2))[i // 2], on[..., i // 2])
+    # Between the nearest two: rounded, and there is always some metal left between them.
+    far = np.sort([np.linalg.norm(on - np.array(c[:3]), axis=-1) / c[3] for c in OPENS["left " * (left and part in SIDED) + part]], axis=0)
+    out = np.clip(np.linalg.norm(points - on, axis=-1) - 0.5, 0, 1.6)   # what covers the limb itself is about that thick
+    key = far[0] / far[1] * (1 - 0.4 * out) + 0.07 * patches(on[..., 0] + on[..., 2], on[..., 1] - on[..., 2] * 0.5, 1.5, 7)
+    if part == "body" and slot == "chest":
+        key += 1.4 * np.clip(1.25 - np.linalg.norm((on - (0, 3.5, -2)) * (1, 1, 1.6), axis=-1) / 3.2, 0, 1)
+    if part == "head":
+        key += 0.7 * np.clip(1.2 - np.linalg.norm((on - (0, -3.8, -4)) * (0.8, 1, 1), axis=-1) / 4.6, 0, 1)
+    return key, out
+
+
+def late(boxes, slot, left=False):
+    """For each of those boxes, face -> how late a hole gets to each of its texels. A plate that stands out is only cut at first: once almost
+    half of what it stands on is gone, so is the rest of it. Those of a limb that rest on each other, like a shoulder, go together."""
+    keys, ends = [], []
+    for b in boxes:
+        faces = {face: opens(b.part, slot, at, left) for face, at in texels(b).items()}
+        keys.append({face: key for face, (key, _) in faces.items()})
+        stands = not is_limb(b) and max(far.max() for _, far in faces.values() if far.size) > 0.25
+        ends.append(np.quantile(np.concatenate([key.ravel() for key in keys[-1].values()]), 0.45) if stands else 9)
+
+    def touch(b, c):
+        return b.part == c.part and b.part in SIDED and all(p < q + e and q < p + d for p, d, q, e in zip(b.pos, b.size, c.pos, c.size))
+    for _ in boxes:
+        ends = [end if end == 9 else min(other for c, other in zip(boxes, ends) if c is b or touch(b, c)) for b, end in zip(boxes, ends)]
+    return [{face: np.where(key > end, end + 0.1 * (key - end), key) for face, key in faces.items()} for faces, end in zip(keys, ends)]
+
+
+def holes(slots, height, path):
+    """Second mask of the nanites: opacity = share of the limb that has to be covered for this pixel to be, so that one covered at 40 %
+    shows 40 % of its surface. A few round holes, that always open at the same places and close the way they came. The same picture
+    says where what is under the metal ends. In _rim the metal goes one pixel further: that pixel is the dark edge of the holes.
+    Both are twice as high as the suit: the lower half is for the left limbs."""
+    of, kept = {}, {}
+    for left in (False, True):
+        for slot, boxes in slots.items():
+            of.update({(id(b), left): keys for b, keys in zip(boxes, late(boxes, slot, left))})
+    for slot, b, left in both_sides(slots):
+        keys = of[id(b), left]
+        if is_limb(b):      # as much of it as can be seen
+            kept.setdefault((b.part, slot == "chest", left), []).extend(keys[f][b.tex[f][..., 3] > 0] for f in ("front", "back", "right", "left"))
+    shares = {limb: np.sort(np.concatenate(keys)) for limb, keys in kept.items()}
+    mask = np.zeros((2 * height * PX * SCALE, ATLAS_W * PX * SCALE), int)
+    rim = mask.copy()
+    for slot, b, left in both_sides(slots):
+        sample = shares[b.part, slot == "chest", left]
+        for face, area in b.faces().items():
+            key = of[id(b), left][face]
+            rank = 1 - np.searchsorted(sample, key) / len(sample)
+            rank = np.where(b.tex[face][..., 3] > 0, 2 + np.round(248 * rank).astype(int), 255)
+            if not rank.size:
+                continue
+            around = np.pad(rank, 1, mode="edge")
+            edge = np.min([around[1:-1, 1:-1], around[:-2, 1:-1], around[2:, 1:-1], around[1:-1, :-2], around[1:-1, 2:]], 0)
+            u, v = (int((area[k] + b.uv[k] + k * left * height) * PX * SCALE) for k in (0, 1))
+            mask[v:v + rank.shape[0], u:u + rank.shape[1]] = rank
+            rim[v:v + rank.shape[0], u:u + rank.shape[1]] = np.where(rank == 255, 255, edge)
+    for picture, to in ((mask, path), (rim, path.with_name(path.name.replace("_holes", "_rim")))):
+        rows = picture.tolist()
+        write_png(to, mask.shape[1], mask.shape[0], lambda x, y: (255, 255, 255, rows[y][x]) if rows[y][x] else CLEAR)
+
+
+GRAPHITE, CHIP = hexc("#1E2229"), hexc("#0D0F13")
+# Tracks that carry nothing, their pads, and what runs in the others.
+CIRCUITS = {"mark50": (hexc("#4C5B69"), hexc("#93A4B3"), [CYAN]), "mark85": (hexc("#6E5836"), hexc("#B79A62"), [hexc("#FFC861"), hexc("#FFC861"), CYAN])}
+
+
+def board(name, w, h, seed):
+    """Fine tracks at right angles between chips and pads, one texel wide and two apart. Returns the colours, and which of them are lit."""
+    track, pad, lit = CIRCUITS[name]
+    rng = np.random.RandomState(seed)
+    art, shines = np.full((h, w, 4), GRAPHITE, float), np.zeros((h, w), bool)
+    cols, rows = (w - 1) // 3, (h - 1) // 3
+    if cols < 1 or rows < 1:
+        return art, shines
+    at = lambda n: 1 + 3 * n
+    used, starts = np.zeros((rows, cols), bool), []
+    for _ in range(max(1, cols * rows // 45)):
+        cw, ch = rng.randint(2, 4), rng.randint(2, 4)
+        if cw + 2 > cols or ch + 2 > rows:
+            continue
+        c, r = rng.randint(1, cols - cw), rng.randint(1, rows - ch)
+        if used[r - 1:r + ch + 1, c - 1:c + cw + 1].any():
+            continue
+        used[r:r + ch, c:c + cw] = True
+        x0, y0, x1, y1 = at(c) - 1, at(r) - 1, at(c + cw - 1) + 2, at(r + ch - 1) + 2
+        art[y0:y1, x0:x1] = CHIP
+        art[y0 + 1, x0 + 1] = pad
+        starts += [(r + k, c + s, 0, d) for k in range(ch) for s, d in ((-1, -1), (cw, 1))] + [(r + s, c + k, d, 0) for k in range(cw) for s, d in ((-1, -1), (ch, 1))]
+    order = [(r, c, 0, 0) for r in range(rows) for c in range(cols)]
+    rng.shuffle(order)
+    rng.shuffle(starts)
+    count = 0
+    for r, c, dr, dc in [*starts, *order]:
+        if used[r, c]:
+            continue
+        leg = bool(dr or dc)
+        way = [(r, c)]
+        used[r, c] = True
+        if not leg:
+            dr, dc = [(1, 0), (-1, 0), (1, 0), (-1, 0), (0, 1), (0, -1)][rng.randint(6)]
+        length, straight = rng.randint(4, 14), 0
+        while len(way) < length:
+            ahead = [(dr, dc)] if straight < 2 or rng.rand() < 0.72 else []
+            turns = [(dc, dr), (-dc, -dr)]
+            rng.shuffle(turns)
+            for a, b in [*ahead, *turns]:
+                r2, c2 = way[-1][0] + a, way[-1][1] + b
+                if 0 <= r2 < rows and 0 <= c2 < cols and not used[r2, c2]:
+                    straight = straight + 1 if (a, b) == (dr, dc) else 0
+                    (dr, dc) = a, b
+                    used[r2, c2] = True
+                    way.append((r2, c2))
+                    break
+            else:
+                break
+        if len(way) < 3:
+            art[at(r), at(c)] = track
+            continue
+        count += 1
+        glows = count % 3 == 1
+        colour = lit[count // 3 % len(lit)] if glows else track
+        for (r1, c1), (r2, c2) in zip(way, way[1:]):
+            y0, y1, x0, x1 = at(min(r1, r2)), at(max(r1, r2)) + 1, at(min(c1, c2)), at(max(c1, c2)) + 1
+            art[y0:y1, x0:x1] = colour
+            shines[y0:y1, x0:x1] |= glows
+        for r1, c1 in way[-1:] if leg else (way[0], way[-1]):
+            art[at(r1):at(r1) + 2, at(c1):at(c1) + 2] = colour if glows else pad
+            shines[at(r1):at(r1) + 2, at(c1):at(c1) + 2] |= glows
+    return art, shines
+
+
+def circuits(name, slots, height, path):
+    """What is under the nanites, seen through their holes before the body is: on the limbs only, flat, where their metal is."""
+    res = PX * SCALE
+    art, lit = np.zeros((2 * height * res, ATLAS_W * res, 4)), np.zeros((2 * height * res, ATLAS_W * res), bool)
+    for slot, b, left in both_sides(slots):
+        for i, (face, area) in enumerate(b.faces().items() if is_limb(b) else ()):
+            w, h, u, v = int(area[2] * res), int(area[3] * res), int((area[0] + b.uv[0]) * res), int((area[1] + b.uv[1] + left * height) * res)
+            drawn, shines = board(name, w, h, 1000 * list(CIRCUITS).index(name) + 500 * left + 100 * list(slots).index(slot) + 10 * list(LIMBS).index(b.part) + i)
+            there = b.tex[face][..., 3] > 0
+            art[v:v + h, u:u + w] = np.where(there[..., None], drawn, 0)
+            lit[v:v + h, u:u + w] = there & shines
+    rows, shine = art.astype(int).tolist(), lit.tolist()
+    write_png(path, art.shape[1], art.shape[0], lambda x, y: tuple(rows[y][x]))
+    write_png(path.with_name(path.name.replace("_circuits", "_circuits_lit")), art.shape[1], art.shape[0], lambda x, y: tuple(rows[y][x]) if shine[y][x] else CLEAR)
+
+
 def paint_boxes(name, boxes):
     """Fills b.tex: face -> pixels, 4 per unit."""
     for b in boxes:
@@ -2585,6 +2795,9 @@ def main():
                   lambda x, y: px[y][x] if px[y][x] in GLOWING else GLOWS_AS.get(px[y][x], CLEAR))
         if name in ("mark50", "mark85", "iron_spider") or name in TOOLS:
             nanites(name, boxes, height, tex)
+        if name in ("mark50", "mark85"):
+            holes(slots, height, tex / f"{name}_holes.png")
+            circuits(name, slots, height, tex / f"{name}_circuits.png")
         model = {"texture_size": [ATLAS_W, height], "slots": {}}
         for slot, bs in slots.items():
             parts = model["slots"].setdefault(slot, {})
