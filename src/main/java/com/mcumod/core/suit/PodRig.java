@@ -236,11 +236,12 @@ public final class PodRig {
 	 *
 	 * @param s     -1 for the right one
 	 * @param from  where it comes from
+	 * @param pole  where its elbow goes
 	 * @param back  how far it has let go, 0 to 1
 	 */
-	public static Arm reach(float s, Vector3f from, Matrix4f sleeve, float back) {
-		Vector3f grip = sleeve.transformPosition(new Vector3f(s * 4.2f, 7f, 0f)).lerp(from, 0.95f * back);
-		return bent(from, grip, new Vector3f(s, -0.5f, 0f), new Matrix4f(sleeve).rotateY(s * (float) Math.PI / 2f).getNormalizedRotation(new Quaternionf()));
+	public static Arm reach(float s, Vector3f from, Matrix4f sleeve, Vector3f pole, float back) {
+		Vector3f grip = sleeve.transformPosition(new Vector3f(s * 3.6f, 9.2f, -1.2f)).lerp(from, 0.95f * back);
+		return bent(from, grip, pole, new Matrix4f(sleeve).rotateY(s * (float) Math.PI / 2f).getNormalizedRotation(new Quaternionf()));
 	}
 
 	private static Arm bent(Vector3f from, Vector3f to, Vector3f pole, Quaternionf held) {

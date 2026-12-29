@@ -99,7 +99,7 @@ public final class ThrusterFx {
 		TRAILS.remove(player);
 		Vec3 moved = player.position().subtract(player.xo, player.yo, player.zo);
 		// Whoever stops a fall with them would go through all of it with their own eyes.
-		if (moved.y < -0.4 && PodStep.isAround(player) && player == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
+		if (moved.y < -0.05 && PodStep.isAround(player) && player == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
 		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
 			Vec3 v = up.scale(-0.22).add(moved.scale(0.4));
 			level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, v.x, v.y, v.z);

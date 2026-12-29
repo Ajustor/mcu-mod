@@ -14,8 +14,8 @@ public final class PodFall {
 	public static final double DEEP = 160;
 	/** What the air leaves of a speed each tick. */
 	private static final double DRAG = 0.98;
-	/** Ticks kept between the end of it and the ground. */
-	private static final int SPARE = 2;
+	/** Ticks kept between the end of it and the ground: the suit takes that long to stop them. */
+	private static final int SPARE = 8;
 
 	private PodFall() {
 	}

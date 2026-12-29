@@ -79,19 +79,19 @@ public final class OwnPod {
 			case HEAD -> new Matrix4f(view);
 			default -> PodPose.rest(limb, t);
 		};
-		boolean near = t > COMES_NEAR && t < PodSequence.MASK + 1f && frame.pieces().contains(SuitPiece.CHEST);
+		boolean near = t > COMES_NEAR && t < PodSequence.LOCK && frame.pieces().contains(SuitPiece.CHEST);
 		PodLayer.draw(frame, base.lean(), limbs, (skin, piece) -> skin == Skin.POD ? frame.base() == null : piece == SuitPiece.CHEST ? t <= COMES_NEAR : isSeen(piece, t), false, pose, collector, light);
 		Function<Limb, Matrix4f> arms = limb -> new Matrix4f(view).mul(arm(Math.signum(limb.x), t));
 		if (near) {
-			float away = 1f - Mth.smoothstep(Mth.clamp((t - COMES_NEAR) / (PodSequence.BACK - COMES_NEAR), 0f, 1f)), back = Mth.smoothstep(Mth.clamp((t - LETS) / GOES, 0f, 1f));
+			float left = 1f - Mth.clamp((t - COMES_NEAR) / (PodSequence.BACK - COMES_NEAR), 0f, 1f), away = left * left, back = Mth.smoothstep(Mth.clamp((t - LETS) / GOES, 0f, 1f));
 			Function<Limb, Matrix4f> sleeves = limb -> {
 				float s = Math.signum(limb.x);
-				return s == 0f ? limbs.apply(limb).translate(0f, 0f, 20f * away) : new Matrix4f(view).translate(s * 13f * away, 3f * away, 9f * away).mul(arm(s, t));
+				return s == 0f ? limbs.apply(limb).translate(0f, 1.5f, 4.5f + 20f * away) : new Matrix4f(view).translate(s * 12f * away, -2f * away, 0f).mul(arm(s, t));
 			};
 			PodLayer.draw(frame.at(Math.max(t, PodSequence.BACK)), base.lean(), sleeves, (skin, piece) -> skin != Skin.POD && piece == SuitPiece.CHEST, false, pose, collector, light);
 			if (back < 1f) for (Limb limb : new Limb[]{Limb.RIGHT_ARM, Limb.LEFT_ARM}) {
 				float s = Math.signum(limb.x);
-				PodLayer.arm(PodRig.reach(s, view.transformPosition(new Vector3f(s * 23f, -7f, 5f)), sleeves.apply(limb), back), pose, collector, light);
+				PodLayer.arm(PodRig.reach(s, view.transformPosition(new Vector3f(s * 27f, -10f, -4f)), sleeves.apply(limb), view.transformDirection(new Vector3f(0.3f * s, -1f, 0f)), back), pose, collector, light);
 			}
 		}
 		if (raised(t) > 0f) {

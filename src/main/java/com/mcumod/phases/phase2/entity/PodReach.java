@@ -27,9 +27,9 @@ final class PodReach {
 		return !player.isPassenger() && !player.isSleeping() && !player.isFallFlying() && !player.isVisuallySwimming() && !player.isVisuallyCrawling() && !player.isSpectator() && !WallCrawl.holds(player);
 	}
 
-	/** Nothing is in the way behind them, or above their back in a fall. */
+	/** Nothing is in the way behind them, or above their back in a fall. The server only knows for sure where they look. */
 	static boolean hasRoom(Player player, boolean falling) {
-		Vec3 back = falling ? new Vec3(0, 1, 0) : Vec3.directionFromRotation(0f, player.yBodyRot).scale(-1), middle = player.position().add(0, falling ? 0.9 : 0.35 + TALL / 2, 0);
+		Vec3 back = falling ? new Vec3(0, 1, 0) : Vec3.directionFromRotation(0f, player.getYRot()).scale(-1), middle = player.position().add(0, falling ? 0.9 : 0.35 + TALL / 2, 0);
 		for (double away : new double[]{SUIT, POD}) {
 			if (!player.level().noCollision(player, AABB.ofSize(middle.add(back.scale(away)), WIDE, falling ? WIDE : TALL, WIDE))) return false;
 		}
