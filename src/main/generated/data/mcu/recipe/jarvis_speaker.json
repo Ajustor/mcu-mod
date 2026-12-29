@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:circuit",
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:note_block"
+  },
+  "pattern": [
+    "INI",
+    "C#C"
+  ],
+  "result": {
+    "id": "mcu:jarvis_speaker"
+  }
+}

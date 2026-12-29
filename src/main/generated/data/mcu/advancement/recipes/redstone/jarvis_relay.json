@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_server": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:jarvis_server"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "mcu:jarvis_relay"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_server"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mcu:jarvis_relay"
+    ]
+  }
+}
