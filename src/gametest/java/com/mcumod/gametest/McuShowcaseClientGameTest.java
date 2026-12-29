@@ -314,6 +314,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new JarvisScenes(ctx, sp, ground).run();
 				return;
 			}
+			if ("voices".equals(System.getenv("MCU_SHOWCASE"))) { // also with Simple Voice Chat
+				new VoiceScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("nano".equals(System.getenv("MCU_SHOWCASE"))) {
 				new NanoScenes(ctx, sp, ground).run();
 				return;
