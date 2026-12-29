@@ -26,4 +26,10 @@ public enum Assistant {
 	public String id() {
 		return name().toLowerCase(Locale.ROOT);
 	}
+
+	/** The first of them for an id that is none. */
+	public static Assistant byId(String id) {
+		for (Assistant one : values()) if (one.id().equals(id)) return one;
+		return JARVIS;
+	}
 }

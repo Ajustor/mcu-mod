@@ -52,12 +52,21 @@ public final class ClientSettings {
 	}
 
 	public Own own() {
-		return assistants.computeIfAbsent(assistant, a -> new Own());
+		return own(assistant);
+	}
+
+	/** Also of one that is not in their own equipment: a base has its own. */
+	public Own own(Assistant who) {
+		return assistants.computeIfAbsent(who, a -> new Own());
 	}
 
 	/** What the assistant is called. */
 	public String name() {
-		return own().name.isBlank() ? assistant.title : own().name;
+		return name(assistant);
+	}
+
+	public String name(Assistant who) {
+		return own(who).name.isBlank() ? who.title : own(who).name;
 	}
 
 	public void save() {

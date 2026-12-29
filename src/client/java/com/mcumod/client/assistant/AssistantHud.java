@@ -36,10 +36,19 @@ public final class AssistantHud {
 	}
 
 	public static void show(String name, String words) {
+		show(name, words, ClientSettings.get().assistant.color);
+	}
+
+	/** @param who theirs, or that of a base */
+	static void show(Assistant who, String words) {
+		show(ClientSettings.get().name(who), words, who.color);
+	}
+
+	private static void show(String name, String words, int color) {
 		last = words;
 		if (WAITING.size() >= 3) WAITING.removeLast();
 		if (WAITING.isEmpty()) since = System.nanoTime();
-		WAITING.add(new Subtitle(name, words, ClientSettings.get().assistant.color));
+		WAITING.add(new Subtitle(name, words, color));
 	}
 
 	/** Said without being written. */

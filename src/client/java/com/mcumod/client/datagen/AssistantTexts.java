@@ -76,6 +76,50 @@ final class AssistantTexts {
 		line(Line.ORDER_WEAK, "%s is not fit to go, sir: %s of charge.", "%s n'est pas en état de partir, monsieur : %s de charge.", "%s is too low, boss: %s.", "%s est trop à plat, patron : %s.", "%s: charge insufficient, %s.", "%s : charge insuffisante, %s.", "%s is too tired for that: only %s of charge!", "%s est trop fatiguée pour cela : %s de charge seulement !");
 		line(Line.ORDER_PARTIAL, "%s is missing a piece, sir.", "%s est incomplète, monsieur.", "%s isn't whole, boss.", "%s n'est pas entière, patron.", "%s: incomplete.", "%s : incomplète.", "%s cannot go, a piece of it is missing!", "%s ne peut pas y aller, il lui manque une pièce !");
 
+		// The base, by its speakers.
+		line(Line.BASE_DONE, "Done, sir: %s.", "C'est fait, monsieur : %s.", "Done, boss: %s.", "C'est fait, patron : %s.", "%s: done.", "%s : exécuté.", "There you go: %s!", "Et voilà : %s !");
+		line(Line.BASE_FAILED, "%s: I am afraid not, sir. %s.", "%s : je crains que non, monsieur. %s.", "%s: no go, boss. %s.", "%s : impossible, patron. %s.", "%s: failed. %s.", "%s : échec. %s.", "%s: that did not work, sorry. %s.", "%s : cela n'a pas marché, désolée. %s.");
+		line(Line.BASE_WHICH, "Which of these, sir: %s?", "Lequel de ceux-ci, monsieur : %s ?", "Which one, boss: %s?", "Lequel, patron : %s ?", "Specify: %s.", "Précisez : %s.", "Which of them do you mean: %s?", "Duquel parlez-vous : %s ?");
+		line(Line.BASE_HOW_MUCH, "%s: how far, sir? From 0 to 15, or a percentage.", "%s : à combien, monsieur ? De 0 à 15, ou en pour cent.", "%s: how much, boss? 0 to 15, or a percentage.", "%s : à combien, patron ? De 0 à 15, ou en pour cent.", "%s: level required, 0 to 15 or a percentage.", "%s : niveau requis, de 0 à 15 ou en pour cent.", "%s: how much would you like? 0 to 15, or a percentage.", "%s : combien voulez-vous ? De 0 à 15, ou en pour cent.");
+		line(Line.BASE_NOWHERE, "Nothing here goes by that name, sir.", "Rien ne porte ce nom ici, monsieur.", "Nothing by that name here, boss.", "Rien de ce nom ici, patron.", "No such device.", "Appareil inconnu.", "I do not know anything by that name here.", "Je ne connais rien de ce nom ici.");
+		line(Line.BASE_NOWHERE_NAMED, "I know of nothing called “%s” here, sir.", "Je ne connais rien ici qui s'appelle « %s », monsieur.", "No “%s” around here, boss.", "Pas de « %s » ici, patron.", "“%s”: unknown device.", "« %s » : appareil inconnu.", "I cannot find “%s” here. Has anything been given that name?", "Je ne trouve pas « %s » ici. Ce nom a-t-il été donné ?");
+		line(Line.BASE_NOT_RELAY, "%s: I can read that, sir, not command it. It takes a relay.", "%s : je peux le lire, monsieur, pas le commander. Il faut un relais.", "%s: I can only read that, boss. It needs a relay.", "%s : je peux seulement le lire, patron. Il faut un relais.", "%s: sensor only. Relay required.", "%s : simple capteur. Relais requis.", "%s: I can look at it, but not move it. It needs a relay!", "%s : je peux le regarder, pas le faire bouger. Il lui faut un relais !");
+		line(Line.BASE_TELLS, "%s: %s.", "%s : %s.", "%s: %s.", "%s : %s.", "%s: %s.", "%s : %s.", "%s: %s.", "%s : %s.");
+		line(Line.BASE_MORE, "And %s more, sir.", "Et %s de plus, monsieur.", "Plus %s more, boss.", "Et encore %s, patron.", "%s more.", "%s de plus.", "And %s more!", "Et encore %s !");
+		line(Line.BASE_UNSEEN, "Devices out of my sight: %s.", "Appareils hors de ma vue : %s.", "Devices out of sight: %s.", "Appareils hors de vue : %s.", "Devices out of range: %s.", "Appareils hors de portée : %s.", "Devices I cannot see from here: %s.", "Appareils que je ne vois pas d'ici : %s.");
+		line(Line.BASE_FINE, "All is well at the base, sir.", "Tout va bien à la base, monsieur.", "Base is all good, boss.", "Tout roule à la base, patron.", "Base: no fault.", "Base : aucune anomalie.", "Everything is fine here!", "Tout va bien ici !");
+		line(Line.BASE_RESERVE, "The base has no current, sir. I can last another %s seconds.", "La base n'a plus de courant, monsieur. Je tiens encore %s secondes.", "No power, boss. I'm good for %s seconds.", "Plus de courant, patron. Je tiens %s secondes.", "No current. Reserve: %s s.", "Pas de courant. Réserve : %s s.", "There is no current! I can hold on for %s seconds.", "Il n'y a plus de courant ! Je peux tenir %s secondes.");
+		line(Line.BASE_COUNT, "Relays on: %s of %s. Sensors: %s. Suits: %s.", "Relais actifs : %s sur %s. Capteurs : %s. Armures : %s.", "Relays on: %s of %s. Sensors: %s. Suits: %s.", "Relais actifs : %s sur %s. Capteurs : %s. Armures : %s.", "Relays on: %s/%s. Sensors: %s. Suits: %s.", "Relais actifs : %s/%s. Capteurs : %s. Armures : %s.", "Relays on: %s of %s. Sensors: %s. Suits: %s.", "Relais actifs : %s sur %s. Capteurs : %s. Armures : %s.");
+		line(Line.BASE_NO_SENSOR, "No sensor of mine looks at that, sir: %s.", "Aucun de mes capteurs ne regarde cela, monsieur : %s.", "No sensor on that, boss: %s.", "Aucun capteur là-dessus, patron : %s.", "%s: no sensor.", "%s : aucun capteur.", "There is no sensor on that yet: %s.", "Il n'y a pas encore de capteur pour cela : %s.");
+		line(Line.BASE_NO_SUIT, "No suit is at home, sir.", "Aucune armure n'est ici, monsieur.", "No suits here, boss.", "Aucune armure ici, patron.", "Suits present: none.", "Armures présentes : aucune.", "There is no suit here.", "Il n'y a aucune armure ici.");
+		line(Line.BASE_SUITS_AWAY, "Out at the moment: %s.", "En déplacement : %s.", "Out and about: %s.", "De sortie : %s.", "Deployed: %s.", "En mission : %s.", "Out right now: %s.", "En balade : %s.");
+		line(Line.BASE_GUEST, "The suits answer to %s alone. My apologies.", "Les armures n'obéissent qu'à %s. Veuillez m'en excuser.", "Sorry, the suits only take orders from %s.", "Désolée, les armures n'écoutent que %s.", "Suits: reserved for %s.", "Armures : réservées à %s.", "I would love to, but the suits only listen to %s.", "J'aimerais bien, mais les armures n'écoutent que %s.");
+		line(Line.ROUTINE_DONE, "%s: all is done, sir.", "%s : tout est fait, monsieur.", "%s: all set, boss.", "%s : tout est en place, patron.", "%s: complete.", "%s : terminé.", "%s: all done!", "%s : tout est fait !");
+		line(Line.ROUTINE_PARTLY, "%s: done in part only, sir, %s of %s.", "%s : fait en partie seulement, monsieur, %s sur %s.", "%s: only %s out of %s, boss.", "%s : seulement %s sur %s, patron.", "%s: partial, %s/%s.", "%s : partiel, %s/%s.", "%s: I could only do %s of %s.", "%s : je n'ai pu faire que %s sur %s.");
+		line(Line.ROUTINE_EMPTY, "%s: there is nothing in it yet, sir.", "%s : il n'y a encore rien dedans, monsieur.", "%s: nothing in it, boss.", "%s : rien dedans, patron.", "%s: empty.", "%s : vide.", "%s: there is nothing to do in it yet.", "%s : il n'y a encore rien à faire.");
+
+		line(Line.ALERT_PALLADIUM, "Sir, a reactor is running dry: %s, palladium for %s min.", "Monsieur, un réacteur va s'éteindre : %s, du palladium pour %s min.", "Boss, palladium's low: %s, %s min left.", "Patron, le palladium s'épuise : %s, encore %s min.", "Warning. Palladium low: %s, %s min.", "Alerte. Palladium bas : %s, %s min.", "Careful, the palladium is nearly gone: %s, %s min left!", "Attention, bientôt plus de palladium : %s, encore %s min !");
+		line(Line.ALERT_OVERSTRESSED, "Sir, a shaft was asked for too much and has stopped: %s.", "Monsieur, un arbre est en surcharge et s'est arrêté : %s.", "Boss, too much load, it all stopped: %s.", "Patron, trop de charge, tout s'est arrêté : %s.", "Warning. Overstressed: %s.", "Alerte. Surcharge mécanique : %s.", "Oh no, too much stress, it all stopped: %s!", "Oh non, trop de charge, tout s'est arrêté : %s !");
+		line(Line.ALERT_SUIT, "%s has come home rather battered, sir: %s%%.", "%s est rentrée bien abîmée, monsieur : %s %%.", "%s is back, boss, and it took a beating: %s%%.", "%s est de retour, patron, et elle a pris cher : %s %%.", "%s: returned damaged, %s%%.", "%s : rentrée endommagée, %s %%.", "%s is home, but badly hurt: %s%%!", "%s est rentrée, mais bien mal en point : %s %% !");
+		line(Line.ALERT_RESERVE, "The current has gone, sir. I can last %s seconds on my own.", "Le courant est coupé, monsieur. Je tiens encore %s secondes.", "We lost power, boss. I've got %s seconds.", "Plus de courant, patron. Il me reste %s secondes.", "Power lost. Shutdown in %s s.", "Courant perdu. Arrêt dans %s s.", "The power is out! I will go to sleep in %s seconds.", "Le courant est coupé ! Je m'endors dans %s secondes.");
+
+		McuTranslations.add("assistant.mcu.base.several", "%s and %s more", "%s et %s de plus");
+		McuTranslations.add("assistant.mcu.base.relay.on", "on", "actif");
+		McuTranslations.add("assistant.mcu.base.relay.off", "off", "inactif");
+		McuTranslations.add("assistant.mcu.base.relay.level", "level %s out of 15", "niveau %s sur 15");
+		McuTranslations.add("assistant.mcu.base.unseen", "out of my sight", "hors de ma vue");
+		McuTranslations.add("assistant.mcu.base.nothing", "nothing there to read", "rien à lire");
+		McuTranslations.add("assistant.mcu.base.off", "off", "éteint");
+		McuTranslations.add("assistant.mcu.base.worn", "on you", "sur vous");
+		McuTranslations.add("assistant.mcu.base.trouble.palladium_low", "palladium running low", "bientôt à court de palladium");
+		McuTranslations.add("assistant.mcu.base.trouble.storage_empty", "empty", "vide");
+		McuTranslations.add("assistant.mcu.base.trouble.suit_damaged", "damaged", "endommagée");
+		McuTranslations.add("assistant.mcu.base.trouble.overstressed", "overstressed", "en surcharge");
+		McuTranslations.add("assistant.mcu.base.machine.generator", "Arc Generator", "générateur Arc");
+		McuTranslations.add("assistant.mcu.base.machine.motor", "Arc Motor", "moteur Arc");
+		McuTranslations.add("assistant.mcu.base.machine.container", "container", "coffre");
+		McuTranslations.add("assistant.mcu.base.machine.energy_storage", "energy storage", "réserve de courant");
+
 		McuTranslations.add("assistant.mcu.the_suit", "Your suit", "Votre armure");
 		McuTranslations.add("assistant.mcu.piece.helmet", "helmet", "casque");
 		McuTranslations.add("assistant.mcu.piece.chest", "chestplate", "plastron");
@@ -84,7 +128,7 @@ final class AssistantTexts {
 		McuTranslations.add("dimension.mcu.mcu.space", "Space", "Espace");
 		McuTranslations.add("dimension.mcu.mcu.mirror_world", "Mirror Dimension", "Dimension Miroir");
 
-		McuTranslations.add("message.mcu.assistant_away", "Nobody to talk to: wear a closed suit helmet, or smart glasses", "Personne à qui parler : il faut un casque d'armure fermé, ou des lunettes connectées");
+		McuTranslations.add("message.mcu.assistant_away", "Nobody hears you: it takes a closed suit helmet, smart glasses, or a JARVIS speaker", "Personne ne vous entend : il faut un casque fermé, des lunettes ou une enceinte JARVIS");
 		McuTranslations.add("message.mcu.assistant_no_answer", "This server has no assistant", "Ce serveur n'a pas d'assistant");
 
 		McuTranslations.add("screen.mcu.settings", "Settings", "Réglages");
@@ -124,7 +168,7 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.microphone_stop", "Stop", "Arrêter");
 		McuTranslations.add("settings.mcu.microphone_error", "This microphone does not open", "Ce micro ne s'ouvre pas");
 		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
-		McuTranslations.add("settings.mcu.privacy", "The microphone is only open with a closed suit helmet or smart glasses on, or during the test here. What you say stays on this computer.",
-				"Le micro n'est ouvert que casque d'armure fermé ou lunettes connectées sur le nez, ou pendant le test ici. Ce que vous dites reste sur cet ordinateur.");
+		McuTranslations.add("settings.mcu.privacy", "The microphone is only open with a closed suit helmet or smart glasses on, near the speakers of a base that listens to you, or during the test here. What you say stays on this computer.",
+				"Le micro n'est ouvert que casque d'armure fermé ou lunettes connectées sur le nez, près des enceintes d'une base qui vous écoute, ou pendant le test ici. Ce que vous dites reste sur cet ordinateur.");
 	}
 }

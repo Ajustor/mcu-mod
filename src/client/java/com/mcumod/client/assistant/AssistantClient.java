@@ -2,6 +2,8 @@ package com.mcumod.client.assistant;
 
 import com.mcumod.McuMod;
 import com.mcumod.assistant.Alarm;
+import com.mcumod.assistant.BaseRequest;
+import com.mcumod.assistant.BaseUnderstanding;
 import com.mcumod.assistant.Line;
 import com.mcumod.assistant.Order;
 import com.mcumod.assistant.OrderPayload;
@@ -9,6 +11,7 @@ import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.assistant.Suits;
 import com.mcumod.assistant.Understanding;
 import com.mcumod.client.assistant.voice.Listener;
+import com.mcumod.client.assistant.voice.Place;
 import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
@@ -16,13 +19,16 @@ import com.mcumod.client.hud.AlertBanner;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.assist.Scan;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.stark.jarvis.Hearing;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -50,13 +56,15 @@ public final class AssistantClient {
 	private static final Alarm ENERGY = new Alarm(0.2f, 0.4f), OXYGEN = new Alarm(0.25f, 0.5f);
 	private static final Map<SuitPiece, Alarm> ARMOR = new EnumMap<>(SuitPiece.class);
 	private static int ticks, attentive, examples;
+	/** Whoever is attentive is in the server of a base, and not in what the player wears. */
+	private static boolean there;
 
 	private AssistantClient() {
 	}
 
 	public static void register() {
 		for (SuitPiece piece : SuitPiece.values()) ARMOR.put(piece, new Alarm(0.12f, 0.25f));
-		ClientPlayNetworking.registerGlobalReceiver(ReplyPayload.TYPE, (payload, context) -> say(payload.said()));
+		ClientPlayNetworking.registerGlobalReceiver(ReplyPayload.TYPE, (payload, context) -> say(payload.said(), false));
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> dispatcher.register(ClientCommands.literal("jarvis")
 				.executes(context -> typed(""))
 				.then(ClientCommands.argument("sentence", StringArgumentType.greedyString()).executes(context -> typed(StringArgumentType.getString(context, "sentence"))))));
@@ -69,9 +77,10 @@ public final class AssistantClient {
 		AssistantHud.register();
 		JarvisBase.register();
 		BaseRoutines.register();
+		BaseTalking.register();
 		AlertBanner.listen(alert -> {
 			LocalPlayer player = Minecraft.getInstance().player;
-			if (player == null || !Assistants.available(player)) return;
+			if (player == null || !Assistants.shows(player)) return; // a base has better things to say
 			// Out loud only: the banner has it in writing already.
 			String words = alert.title().getString() + ". " + alert.text().getString();
 			AssistantHud.spoken(words);
@@ -84,6 +93,7 @@ public final class AssistantClient {
 		OXYGEN.reset();
 		ARMOR.values().forEach(Alarm::reset);
 		attentive = 0;
+		BaseTalking.reset();
 		AssistantHud.clear();
 		Speaker.silence();
 	}
@@ -91,10 +101,11 @@ public final class AssistantClient {
 	private static void tick(Minecraft mc) {
 		LocalPlayer player = mc.player;
 		boolean here = player != null && mc.level != null && Assistants.available(player);
+		BaseTalking.tick();
 		Listener.tick(here);
 		Speaker.tick(mc);
 		if (attentive > 0 && !Speaker.busy()) attentive--;
-		if (here && !mc.isPaused() && ++ticks % 10 == 0) watch(player);
+		if (here && Assistants.shows(player) && !mc.isPaused() && ++ticks % 10 == 0) watch(player);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what it hears
@@ -108,8 +119,8 @@ public final class AssistantClient {
 				player.sendOverlayMessage(Component.translatable("message.mcu.assistant_away"));
 				return;
 			}
-			String rest = Understanding.addressed(sentence, List.of(ClientSettings.get().name()));
-			answer(player, rest == null ? sentence : rest);
+			Assistant base = BaseTalking.who();
+			answer(player, sentence, List.of(ClientSettings.get().name()), base == null ? List.of() : List.of(ClientSettings.get().name(base)));
 		});
 		return 1;
 	}
@@ -118,46 +129,65 @@ public final class AssistantClient {
 	public static void heard(String sentence) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || !Assistants.available(player)) return;
-		String rest = Understanding.addressed(sentence, Listener.names());
-		if (rest != null) {
-			answer(player, rest);
-		} else if (attentive > 0 && Understanding.read(sentence, ModLanguage.french()) instanceof Understanding.Request request && request.order() != Order.HELLO) {
-			ask(player, request);
+		if (Understanding.addressed(sentence, both(Listener.names(), Listener.baseNames())) != null) {
+			answer(player, sentence, Listener.names(), Listener.baseNames());
+		} else if (attentive > 0) {
+			boolean meant = there && JarvisBase.hearing() != null || !Assistants.shows(player);
+			if (BaseTalking.takes(sentence, meant, true)) attentive = 0;
+			else if (Understanding.read(sentence, ModLanguage.french()) instanceof Understanding.Request request && request.order() != Order.HELLO) ask(player, request, meant);
 		}
 	}
 
-	private static void answer(LocalPlayer player, String sentence) {
-		boolean french = ModLanguage.french();
+	/** The base that has just asked something listens to what follows. */
+	static void attend() {
+		attentive = ATTENTION;
+		there = true;
+	}
+
+	private static List<String> both(List<String> own, List<String> base) {
+		return Stream.concat(own.stream(), base.stream()).distinct().toList();
+	}
+
+	/** @param own what the assistant they wear is called; base: the one of the base that hears them */
+	private static void answer(LocalPlayer player, String whole, List<String> own, List<String> base) {
+		boolean french = ModLanguage.french(), meant = BaseTalking.isMeant(player, whole, own, base);
+		if (BaseTalking.takes(BaseUnderstanding.without(whole, both(own, base)), meant, false)) {
+			attentive = 0;
+			return;
+		}
+		String rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
 		// The microphone knows no player by name: whatever it makes of one is only looked for among those who play.
 		Understanding.Request request = Understanding.read(sentence, french, player.connection.getOnlinePlayers().stream().map(p -> p.getProfile().name()).toList());
 		if (request != null) {
-			ask(player, request);
+			ask(player, request, meant);
 			return;
 		}
 		if (conversation != null) {
 			Minecraft mc = Minecraft.getInstance();
-			conversation.answer(sentence, ClientSettings.get().assistant, french).whenComplete((words, error) -> mc.execute(() -> {
+			conversation.answer(sentence, voice(meant), french).whenComplete((words, error) -> mc.execute(() -> {
 				if (mc.player == null) return;
-				if (error != null || words == null || words.isBlank()) say(Line.UNKNOWN.with());
-				else say(Component.literal(words));
+				if (error != null || words == null || words.isBlank()) say(List.of(Line.UNKNOWN.with()), meant);
+				else say(voice(meant), meant ? BaseTalking.from() : null, Component.literal(words));
 			}));
 			return;
 		}
-		say(Line.UNKNOWN.with());
+		if (!meant || !BaseTalking.send(BaseRequest.unknown())) say(List.of(Line.UNKNOWN.with()), meant);
 	}
 
-	private static void ask(LocalPlayer player, Understanding.Request request) {
+	/** @param meant for the base that hears them, whose assistant then answers what needs no server */
+	private static void ask(LocalPlayer player, Understanding.Request request, boolean meant) {
 		attentive = 0;
 		switch (request.order()) {
 			case HELLO -> {
 				attentive = ATTENTION;
-				say(Line.HELLO.with());
+				there = meant;
+				if (!meant || !BaseTalking.send(BaseRequest.hello())) say(List.of(Line.HELLO.with()), meant);
 			}
-			case HELP -> say(Line.HELP.with(examples()));
+			case HELP -> say(List.of(Line.HELP.with(examples(meant))), meant);
 			case STOP_LISTENING -> {
 				ClientSettings.get().listening = false;
 				ClientSettings.get().save();
-				say(Line.SILENT.with());
+				say(List.of(Line.SILENT.with()), meant);
 			}
 			default -> {
 				if (ClientPlayNetworking.canSend(OrderPayload.TYPE)) ClientPlayNetworking.send(new OrderPayload(request.order().id(), request.suit(), request.who(), seen(player)));
@@ -172,37 +202,49 @@ public final class AssistantClient {
 	}
 
 	/** A few at a time, others the next time. */
-	private static String examples() {
-		List<Order> all = Arrays.stream(Order.values()).filter(o -> !o.isLocal()).toList();
+	private static String examples(boolean meant) {
 		boolean french = ModLanguage.french();
-		int from = examples;
-		examples = (examples + EXAMPLES) % all.size();
-		return java.util.stream.IntStream.range(0, EXAMPLES).mapToObj(i -> all.get((from + i) % all.size()).example(french)).collect(Collectors.joining(", ")) + ".";
+		List<String> all = new ArrayList<>();
+		if (BaseTalking.near() instanceof BaseTalking.Near near) all.addAll(BaseUnderstanding.examples(french, near.names(), near.routines()));
+		// A guest is only heard about the base.
+		if (!meant || all.isEmpty() || JarvisBase.hearing() instanceof Hearing hearing && hearing.suits()) Arrays.stream(Order.values()).filter(o -> !o.isLocal()).map(o -> o.example(french)).forEach(all::add);
+		int from = examples % all.size();
+		examples = (from + EXAMPLES) % all.size();
+		return java.util.stream.IntStream.range(0, Math.min(EXAMPLES, all.size())).mapToObj(i -> all.get((from + i) % all.size())).collect(Collectors.joining(", ")) + ".";
 	}
 
 	// ------------------------------------------------------------------------------------------------ what it says
 
 	private static void say(Line.Said said) {
-		say(List.of(said));
+		say(List.of(said), false);
 	}
 
-	private static void say(List<Line.Said> all) {
+	/** @param there the one in the base says it, by its speaker; or else the one they wear, in their ear */
+	private static void say(List<Line.Said> all, boolean there) {
+		say(voice(there), there ? BaseTalking.from() : null, all);
+	}
+
+	private static Assistant voice(boolean there) {
+		return there && BaseTalking.who() instanceof Assistant base ? base : ClientSettings.get().assistant;
+	}
+
+	static void say(Assistant who, Place from, List<Line.Said> all) {
 		if (all.isEmpty()) return;
 		MutableComponent text = Component.empty();
 		for (Line.Said said : all) {
 			if (!text.getSiblings().isEmpty()) text.append(" ");
-			text.append(Component.translatable("assistant.mcu." + ClientSettings.get().assistant.id() + "." + said.line().id(), said.values().toArray()));
+			text.append(Component.translatable("assistant.mcu." + who.id() + "." + said.line().id(), said.values().toArray()));
 		}
-		say(text);
+		say(who, from, text);
 	}
 
-	private static void say(Component text) {
+	private static void say(Assistant who, Place from, Component text) {
 		// One line, whatever a creature is called.
 		String words = text.getString().replaceAll("[\\p{Cntrl}\\s]+", " ").strip();
 		if (words.length() > 400) words = words.substring(0, 400);
 		McuMod.LOGGER.debug("Assistant: {}", words);
-		AssistantHud.show(ClientSettings.get().name(), words);
-		Speaker.say(words);
+		AssistantHud.show(who, words);
+		Speaker.say(words, who, from);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what it notices
