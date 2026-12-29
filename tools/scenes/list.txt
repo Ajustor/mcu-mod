@@ -44,11 +44,11 @@ carriers                    360   19  finished  iron     -
 carriers:case               360   52  finished  iron     -
 carriers:save               300    8  finished  iron     -
 suitup:checks               300   19  finished  iron     -
-nano:more                   300    6  finished  iron     -
+nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
-nano:rest                   300   26  finished  iron     -
+nano:rest                   300   27  finished  iron     -
 mark45                      300    8  finished  iron     -
-mark85                      360   53  finished  iron     -
+mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
 parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -

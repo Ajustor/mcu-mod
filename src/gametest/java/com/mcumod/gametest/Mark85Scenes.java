@@ -504,5 +504,6 @@ final class Mark85Scenes extends HydraFights {
 		check("and it works", test(EnergyShields::up));
 		release(SHIELD);
 		shot("12_opened_again");
+		replaced(ActionSlot.SECONDARY, "weapon is", CameraType.FIRST_PERSON);
 	}
 }

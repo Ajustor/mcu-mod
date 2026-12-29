@@ -995,6 +995,39 @@ class HeroScenes {
 		ctx.waitTicks(3);
 	}
 
+	/** What the Mark 50 has just made is still out when a Mark 85 takes its place: there is nothing to draw it with, and the game goes on. */
+	void replaced(ActionSlot slot, String what, CameraType camera) {
+		java.util.function.BooleanSupplier out = () -> ctx.computeOnClient(mc -> slot == ActionSlot.SLOT_8
+				? com.mcumod.client.anim.BodyAnim.thrusters(mc.player, 1f) > 0.01f : com.mcumod.client.anim.BodyAnim.tool(mc.player, 1f) != null);
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, IronManAbilities.PATH);
+			maxOut(p, IronManAbilities.PATH);
+			p.setAttached(McuAttachments.ARC_REACTOR, com.mcumod.core.progression.ArcReactor.NANOTECH.ordinal());
+			p.setAttached(McuAttachments.NANO_WEAPON, com.mcumod.phases.phase3.ability.NanoSuit.Weapon.BLADE.ordinal());
+			dress(p, com.mcumod.phases.phase3.item.Phase3Suits.MARK_50);
+		});
+		view(camera, 180, 5);
+		ctx.waitTicks(40);
+		refill();
+		server(p -> {
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, 100));
+		});
+		ctx.waitTicks(2);
+		press(key(slot), 1);
+		boolean made = until(40, out);
+		ItemStack chest = new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85, SuitPiece.CHEST));
+		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest.copy()));
+		int both = 0;
+		for (int i = 0; i < 20; i++) {
+			ctx.waitTicks(1);
+			if (out.getAsBoolean() && ctx.computeOnClient(mc -> mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(chest.getItem()))) both++;
+		}
+		check("a Mark 85 takes the place of a Mark 50 whose " + what + " out, in " + camera.name().toLowerCase(java.util.Locale.ROOT) + ": the game goes on (" + both + " ticks with both)",
+				made && both > 0 && !out.getAsBoolean() && test(p -> p.isAlive() && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(chest.getItem())));
+	}
+
 	/** Sneak + left click, as a player throws a weapon. */
 	void throwHeld(int waitAfter) {
 		ctx.getInput().holdKey(options -> options.keyShift);
