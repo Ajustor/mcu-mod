@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.client.input.ShortKey;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -54,8 +55,8 @@ final class ReboundScenes extends HeroScenes {
 		put(Keys.ULTIMATE, InputConstants.KEY_F7);
 		put(Keys.SLOT_5, InputConstants.KEY_F9);
 		put(Keys.SLOT_6, InputConstants.KEY_F10);
-		put(Keys.SLOT_7, InputConstants.KEY_F16);
-		put(Keys.SLOT_8, InputConstants.KEY_F17);
+		put(Keys.SLOT_7, InputConstants.KEY_NUMPAD1);
+		put(Keys.SLOT_8, InputConstants.KEY_NUMPAD2);
 		put(Keys.SKILLS, InputConstants.KEY_F8);
 		put(Keys.GEAR, InputConstants.KEY_PAGEUP);
 		put(Keys.HELMET, InputConstants.KEY_PAGEDOWN);
@@ -155,7 +156,7 @@ final class ReboundScenes extends HeroScenes {
 
 	/** Cut where the place is narrow. */
 	private static boolean names(List<String> words, String key) {
-		return words.stream().anyMatch(word -> word.length() >= Math.min(5, key.length()) && key.startsWith(word));
+		return words.stream().anyMatch(word -> word.equals(key) || word.equals(ShortKey.of(key)));
 	}
 
 	private static String named(ActionSlot slot) {
@@ -274,7 +275,7 @@ final class ReboundScenes extends HeroScenes {
 		if (slots) {
 			List<String> words = written();
 			shot("rb_skills");
-			List<String> missing = Stream.of(ActionSlot.values()).filter(slot -> words.contains(old(slot)) || words.stream().noneMatch(word -> word.length() > 1 && named(slot).startsWith(word) || word.equals(named(slot))))
+			List<String> missing = Stream.of(ActionSlot.values()).filter(slot -> words.contains(old(slot)) || !names(words, named(slot)))
 					.map(ActionSlot::name).toList();
 			check("each slot is under its new key, but " + missing, missing.isEmpty());
 		}
