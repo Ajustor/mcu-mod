@@ -107,6 +107,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			RepairScenes.play(ctx);
 			return;
 		}
+		if ("jarvisbase".equals(System.getenv("MCU_SHOWCASE"))) {
+			JarvisBaseScenes.play(ctx);
+			return;
+		}
+		if ("basecreate".equals(System.getenv("MCU_SHOWCASE"))) { // along with Create, and without it
+			BaseCreateScenes.play(ctx);
+			return;
+		}
 		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
 			ControlScenes.play(ctx);
 			return;

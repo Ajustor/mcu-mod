@@ -1,12 +1,14 @@
 package com.mcumod.phases.stark.power;
 
 import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.stark.StarkCableBlock;
 import com.mcumod.phases.stark.StarkPower;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
@@ -30,9 +32,32 @@ public final class CableNetworks {
 		/** Those it reaches, and whether they were loaded: it stops where they were not. */
 		final Map<Long, Boolean> chunks = new HashMap<>();
 		PowerFlow<BlockPos> flow;
+		Reach reach;
 		boolean stale;
 		/** Tick its chunks were last looked at. */
 		int checked;
+	}
+
+	/** What a network leads to. It is the same one, not only an equal one, for as long as nothing about it changes. */
+	public static final class Reach {
+
+		private final Set<BlockPos> machines;
+		private final boolean open;
+
+		private Reach(Set<BlockPos> machines, boolean open) {
+			this.machines = Set.copyOf(machines);
+			this.open = open;
+		}
+
+		/** Whatever takes or gives current next to its cables. */
+		public Set<BlockPos> machines() {
+			return machines;
+		}
+
+		/** It goes on where the land is not loaded: there may be more of it. */
+		public boolean open() {
+			return open;
+		}
 	}
 
 	/** What a cable shows on each side. */
@@ -69,6 +94,7 @@ public final class CableNetworks {
 
 	private final ServerLevel level;
 	private final Map<BlockPos, Network> byCable = new HashMap<>();
+	private int changes;
 
 	private CableNetworks(ServerLevel level) {
 		this.level = level;
@@ -101,6 +127,7 @@ public final class CableNetworks {
 	/** A cable came, or has other connections. */
 	public static void changed(ServerLevel level, BlockPos pos) {
 		CableNetworks networks = of(level);
+		networks.changes++;
 		networks.outdate(pos);
 		for (Direction side : Direction.values()) networks.outdate(pos.relative(side));
 	}
@@ -108,6 +135,17 @@ public final class CableNetworks {
 	public static void removed(ServerLevel level, BlockPos pos) {
 		changed(level, pos);
 		of(level).byCable.remove(pos);
+	}
+
+	/** How many times a cable of that level came, went or joined something else: for those who only look again after that. */
+	public static int changes(ServerLevel level) {
+		return of(level).changes;
+	}
+
+	/** Where the network of that cable leads; null if there is no cable, or if it is not loaded. */
+	public static Reach reach(ServerLevel level, BlockPos cable) {
+		CableNetworks networks = of(level);
+		return networks.isCable(cable) ? networks.at(cable).reach : null;
 	}
 
 	private void outdate(BlockPos pos) {
@@ -163,11 +201,23 @@ public final class CableNetworks {
 		List<PowerReceiver> receivers = new ArrayList<>();
 		graph.machines().forEach((machine, cables) -> receivers.add(new PowerReceiver(level, machine, cables.stream().map(next -> side(machine, next)).toList())));
 		network.flow = new PowerFlow<>(StarkPower.CABLE_LIMIT, receivers);
+		network.reach = new Reach(graph.machines().keySet(), graph.cables().stream().anyMatch(one -> goesOn(network, one)));
 		for (BlockPos one : graph.cables()) {
 			Network before = byCable.put(one, network);
 			if (before != null) network.flow.follow(before.flow);
 		}
 		return network;
+	}
+
+	/** Whether that cable is joined to something that is not loaded. */
+	private boolean goesOn(Network network, BlockPos cable) {
+		BlockState state = null;
+		for (Direction side : Direction.values()) {
+			if (network.chunks.getOrDefault(ChunkPos.pack(cable.relative(side)), true)) continue;
+			if (state == null) state = level.getBlockState(cable);
+			if (state.getValue(StarkCableBlock.PROPERTY_BY_DIRECTION.get(side))) return true;
+		}
+		return false;
 	}
 
 	/** The side of the first that touches the second. */

@@ -64,8 +64,8 @@ public final class HeroHud {
 	}
 
 	public static void register() {
-		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p) && Assistants.available(p) && !HelmetHud.on()));
-		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p) && Assistants.available(p) && !HelmetHud.on()));
+		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p) && Assistants.shows(p) && !HelmetHud.on()));
+		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p) && Assistants.shows(p) && !HelmetHud.on()));
 		gauge(new Gauge(ResourceType.STAMINA, 0xFF7BE36A, 0xFFFF6A3D, 0.2f, (p, pool) -> pool.ratio(ResourceType.STAMINA) < 1f
 				|| p.isHolding(Phase1Items.VIBRANIUM_SHIELD) || p.isHolding(ThorWeaponItem::is)));
 		gauge(new Gauge(HulkAbilities.RAGE, 0xFFD4FF3A, 0xFF7A8A2A, 0.5f, (p, pool) -> true));

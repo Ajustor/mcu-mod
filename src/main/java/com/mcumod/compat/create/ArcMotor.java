@@ -4,11 +4,13 @@ import com.mcumod.McuMod;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.CrouchClick;
+import com.mcumod.phases.stark.jarvis.Probes;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -48,11 +50,17 @@ public final class ArcMotor {
 	public static final BlockEntityType<ArcMotorBlockEntity> ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("arc_motor"),
 			FabricBlockEntityTypeBuilder.create(ArcMotorBlockEntity::new, BLOCK).build());
 
+	/** What a sensor calls it, and the turns a minute it makes. */
+	static final Identifier KIND = McuMod.id("arc_motor"), SPEED = McuMod.id("speed");
+
 	private ArcMotor() {
 	}
 
 	public static void register() {
 		CrouchClick.register(BLOCK, ArcGeneratorBlock::takes);
+		Probes.register((level, pos, state, entity, side) -> entity instanceof ArcMotorBlockEntity motor ? motor.read() : null);
+		ShaftProbe.register();
+		RelayLink.register();
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, McuMod.id("arc_motor"));
 		Item item = Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(BLOCK, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
