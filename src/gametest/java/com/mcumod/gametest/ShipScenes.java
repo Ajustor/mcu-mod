@@ -69,6 +69,8 @@ final class ShipScenes extends HeroScenes {
 		static double jump, turn;
 		/** In ticks of the game: when the last frame was, and how long it lasted. */
 		private static double then, lastLasted;
+		/** What a tick covered lately, up to the frame before the last. */
+		private static double pace;
 		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
@@ -121,6 +123,8 @@ final class ShipScenes extends HeroScenes {
 					// A frame that lasted several ticks shows as many of them at once.
 					double lasted = moment - then, longer = Math.max(1, lasted);
 					double most = crossed && lastStep != null ? Math.max(lastStep.length() * Math.max(1, lasted / Math.max(lastLasted, 0.05)) * 2 + 0.5, 2.3 * longer) : 5 * longer;
+					// Somebody else steers, and word of it came late: this frame makes up for what the one before it lacked, and for no more.
+					if (lastStep != null) most += Math.max(0, pace * lastLasted - lastStep.length());
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
@@ -133,6 +137,7 @@ final class ShipScenes extends HeroScenes {
 						McuMod.LOGGER.info("[crossing] step {} after {}, turned {} {}, {} ms", step, lastStep, camera.yRot - yaw, camera.xRot - pitch, (clock - time) / 1000000);
 					}
 					slowest = Math.max(slowest, clock - time);
+					if (lastStep != null && lastLasted > 0.05) pace += (lastStep.length() / lastLasted - pace) * 0.2;
 					lastStep = step;
 					lastLasted = lasted;
 				}
@@ -161,7 +166,7 @@ final class ShipScenes extends HeroScenes {
 		static void start() {
 			last = lastStep = null;
 			level = null;
-			jump = turn = 0;
+			jump = turn = pace = 0;
 			frames = alone = loose = screens = crossings = 0;
 			slowest = atCrossing = time = 0;
 			worst = "";

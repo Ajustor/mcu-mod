@@ -682,20 +682,17 @@ final class DuoScenes {
 
 		round("remote", "worn42", "none");
 		if (host) {
-			server("sentries");
-			tap(InputConstants.KEY_J);
-			pause(25);
-			server("sentries");
-			tap(InputConstants.KEY_J);
-			server("sentries");
+			net.minecraft.client.KeyMapping eighth = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
+			ctx.getInput().pressKey(eighth);
+			// It lets them out and shuts first, and hears nothing meanwhile.
+			until(200, () -> ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+					.anyMatch(e -> e instanceof com.mcumod.phases.phase2.entity.SuitSentry suit && suit.isRemote() && !suit.isBusy())));
+			ctx.getInput().pressKey(eighth);
 			pause(10);
 			shot("w_remote");
-			for (int i = 0; i < 4; i++) {
-				pause(25);
-				server("sentries");
-			}
+			pause(100);
 		} else {
-			check("the remote suit shoots another player (" + health() + ")", until(140, () -> health() < pendingHealth));
+			check("the remote suit shoots another player (" + health() + ")", until(300, () -> health() < pendingHealth));
 			pause(160);
 			check("one order leaves them standing (" + health() + ")", health() > 8);
 		}

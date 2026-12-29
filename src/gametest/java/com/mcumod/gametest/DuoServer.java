@@ -525,15 +525,6 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], LegionScenes.report(home));
 				}
 			}
-			case "sentries" -> {
-				for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-					com.mcumod.McuMod.LOGGER.info("[sentries] {} at {} looks {} {}: away {}, wears {}, energy {}, ready {}", p.getGameProfile().name(), p.position(), p.getYRot(), p.getXRot(), p.getAttached(McuAttachments.REMOTE_SUIT), p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),
-							p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY), p.getAttachedOrElse(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY).isReady("mcu:remote_suit", server.overworld().getGameTime()));
-				}
-				for (var suit : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, e -> true)) {
-					com.mcumod.McuMod.LOGGER.info("[sentries] {} ticks old, at {}, {} {}, told {}, target {}, {} shots at players, dark {}", suit.tickCount, suit.position(), suit.phase(), suit.mode(), suit.task(), suit.getTarget(), suit.shotsAtPlayers(), suit.isDark());
-				}
-			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {

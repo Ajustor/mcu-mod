@@ -39,7 +39,7 @@ final class UniqueStoneScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(McuShowcaseClientGameTest.seed(null))).create()) {
 			sp.getConnection().waitForChunksRender();
 			new UniqueStoneScenes(ctx, sp).all();
 		}
