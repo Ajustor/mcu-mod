@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Avatar;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.anim.PlatformStep;
 import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.client.anim.OwnSight;
 import com.mcumod.client.anim.OwnWeapons;
@@ -109,6 +110,8 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
 		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set
+		state.setData(McuRenderData.PLATFORM, seen ? PlatformStep.frame((Player) entity, partialTick) : null);
+		if (state.getData(McuRenderData.PLATFORM) != null) state.isCrouching = false; // they stand straight between the arms
 		CasePose.Frame suitcase = seen ? CaseStep.frame((Player) entity, partialTick) : null;
 		state.setData(McuRenderData.SUITCASE, suitcase);
 		if (suitcase != null) {

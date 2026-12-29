@@ -6,8 +6,10 @@ import com.mcumod.core.suit.PlatformRig.Load;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.geom.ModelPart;
@@ -35,8 +37,14 @@ final class PlatformPlates {
 	private final Map<SuitPiece, OpenSuitModel> suit = new EnumMap<>(SuitPiece.class);
 	private final OpenSuitModel lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false), true);
 
+	/** The boxes that turn with the mask. */
+	private final Set<ModelPart> visors = Collections.newSetFromMap(new IdentityHashMap<>());
+
 	PlatformPlates(String id) {
 		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load(id, slot).bakeRoot(), piece == SuitPiece.BOOTS, false), false)));
+		OpenSuitModel.eachGroup(suit.get(SuitPiece.HELMET).root().getChild("head"), new PoseStack(), (hung, visor) -> {
+			for (int i = 0; visor && i < 64; i++) if (hung.hasChild("box" + i)) visors.add(hung.getChild("box" + i));
+		});
 	}
 
 	static String slot(SuitPiece piece) {
@@ -51,6 +59,15 @@ final class PlatformPlates {
 
 	/** @param pieces those there are: of the others nothing is drawn */
 	void draw(Load load, float t, Set<SuitPiece> pieces, Out out) {
+		draw(load, t, pieces, false, out);
+	}
+
+	/** @param ownEyes seen by whoever puts it on: of a helmet around their head, only the mask that comes down */
+	void draw(Load load, float t, Set<SuitPiece> pieces, boolean ownEyes, Out out) {
+		if (ownEyes && load == Load.HELMET && t > load.there - 1f) {
+			if (pieces.contains(SuitPiece.HELMET) && t < load.shut) mask(t, out);
+			return;
+		}
 		float[] open = open(load, t);
 		switch (load) {
 			case LEGS -> {
@@ -65,6 +82,13 @@ final class PlatformPlates {
 				if (pieces.contains(SuitPiece.HELMET)) limb(load, SuitPiece.HELMET, "head", open, false, t, out);
 			}
 		}
+	}
+
+	private void mask(float t, Out out) {
+		Out masks = (piece, lining, part, at) -> {
+			if (visors.contains(part)) out.draw(piece, lining, part, at);
+		};
+		limb(suit.get(SuitPiece.HELMET), false, Load.HELMET, SuitPiece.HELMET, "head", open(Load.HELMET, t), false, t, masks);
 	}
 
 	private void chest(Load load, String limb, float[] open, Set<SuitPiece> pieces, float t, Out out) {

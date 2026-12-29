@@ -2,6 +2,7 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
+import com.mcumod.client.anim.PlatformStep;
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.station.SuitPose;
 import net.minecraft.client.model.HumanoidModel;
@@ -21,6 +22,8 @@ public abstract class HumanoidModelMixin {
 		if (state instanceof AvatarRenderState avatar) BodyAnim.apply((HumanoidModel<?>) (Object) this, avatar);
 		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
 		if (suitcase != null && state instanceof AvatarRenderState avatar) CasePose.apply((HumanoidModel<?>) (Object) this, avatar, suitcase);
+		PlatformStep.Frame platform = state.getData(McuRenderData.PLATFORM);
+		if (platform != null) platform.apply((HumanoidModel<?>) (Object) this);
 		SuitPose held = state.getData(McuRenderData.SUIT_POSE);
 		if (held != null) held.apply((HumanoidModel<?>) (Object) this);
 	}

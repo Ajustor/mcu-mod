@@ -557,7 +557,7 @@ public final class BodyAnim {
 			if (first || stepping || folding) continue; // the plates themselves were seen closing
 			if (item instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // see nano()
 			if (old instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) continue; // it was seen leaving
-			boolean handled = GantryFx.isHandled(level, player);
+			boolean handled = PlatformStep.isHandled(player);
 			if (gone) off.add(new Off(before, piece, time, piece == SuitPiece.HELMET ? lifted(time) : 0f));
 			if (goesOver(old) && item instanceof MarkSuitPieceItem) continue;
 			if (item instanceof MarkSuitPieceItem put && spreads(put.suit())) {
@@ -603,7 +603,7 @@ public final class BodyAnim {
 		if (worn == null || SuitStep.isStepping(player) || CaseStep.isPlaying(player) || !player.isAlive()) return false;
 		Item on = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getItem();
 		return on != worn[piece.ordinal()] && worn[piece.ordinal()] instanceof MarkSuitPieceItem old && old.equipMode().isPlated() && !goesOver(on)
-				&& !(on instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) && !(player.level() instanceof ClientLevel level && GantryFx.isHandled(level, player));
+				&& !(on instanceof MarkSuitPieceItem nano && nano.equipMode() == SuitEquipMode.NANOTECH) && !(PlatformStep.isHandled(player));
 	}
 
 	private float lifted(long time) {
@@ -693,7 +693,7 @@ public final class BodyAnim {
 	}
 
 	private static float begins(Player player, SuitPart part) {
-		if (player.level() instanceof ClientLevel level && GantryFx.isHandled(level, player)) return PlateSequence.shut(part.piece());
+		if (PlatformStep.isHandled(player)) return PlateSequence.shut(part.piece());
 		return came(player, part) ? 0f : -PlateSequence.COMES;
 	}
 

@@ -307,6 +307,18 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		return new ModelLayerLocation(McuMod.id("suit_" + suitId), "chest_" + part.id());
 	}
 
+	/** What is seen inside a suit that is open. */
+	static final RenderType LINED = RenderTypes.entityCutout(LINING_TEXTURE);
+
+	/** What that suit is drawn with, or null if it has no model. */
+	static RenderType shell(String suitId) {
+		return CURRENT.containsKey(suitId) ? RenderTypes.entityCutout(CURRENT.get(suitId).texture) : null;
+	}
+
+	static RenderType lamps(String suitId) {
+		return CURRENT.containsKey(suitId) ? CURRENT.get(suitId).emissive : null;
+	}
+
 	private static SuitArmorRenderer of(ItemStack stack) {
 		return stack.getItem() instanceof MarkSuitPieceItem piece ? CURRENT.get(piece.suit().id()) : null;
 	}
