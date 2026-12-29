@@ -3,6 +3,7 @@ package com.mcumod.phases.phase2.item;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
+import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.core.progression.HeroPowers;
@@ -43,7 +44,11 @@ public class SuitCarrierItem extends Item {
 	private static final int COOLDOWN = 40;
 
 	private int cooldown() {
-		return suit.equipMode() == SuitEquipMode.SUITCASE ? CaseSequence.LENGTH : COOLDOWN;
+		return switch (suit.equipMode()) {
+			case SUITCASE -> CaseSequence.LENGTH;
+			case POD -> PodSequence.LENGTH;
+			default -> COOLDOWN;
+		};
 	}
 
 	private final SuitDefinition suit;
@@ -159,15 +164,16 @@ public class SuitCarrierItem extends Item {
 		}
 		SuitSentry standing = pieces.isEmpty() ? SuitSentry.left(player, suit) : null;
 		if (standing != null && (suit == Phase2Suits.HULKBUSTER || !standing.isBusy())) {
-			SuitCarrier.takeAway(player.level(), player, suit, standing.position());
-			carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(standing.takeApart()));
+			List<ItemStack> apart = standing.takeApart();
+			SuitCarrier.takeAway(player.level(), player, suit, standing, apart);
+			carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(apart));
 			return true;
 		}
 		if (pieces.isEmpty()) return refuse(player, "message.mcu.carrier_empty");
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 		UnderSuit.update(player);
 		if (suit == Phase2Suits.HULKBUSTER) wearAgain(player, Phase2Suits.MARK_43);
-		if (suit.equipMode() == SuitEquipMode.SUITCASE) SuitCarrier.fold(player.level(), player, suit, off);
+		if (suit.equipMode() == SuitEquipMode.SUITCASE || suit.equipMode() == SuitEquipMode.POD) SuitCarrier.fold(player.level(), player, suit, off);
 		else if (suit.equipMode() != SuitEquipMode.NANOTECH) SuitCarrier.takeAway(player.level(), player, suit);
 		return true;
 	}

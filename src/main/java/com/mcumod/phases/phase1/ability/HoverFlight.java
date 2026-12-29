@@ -128,6 +128,16 @@ public final class HoverFlight {
 		tell(player);
 	}
 
+	/** The suit that has just shut on somebody who falls holds them up. @return whether it can */
+	public static boolean takeOff(ServerPlayer player) {
+		update(player, 0);
+		if (!player.getAbilities().mayfly) return false;
+		player.getAbilities().flying = true;
+		player.onUpdateAbilities();
+		update(player, 0);
+		return true;
+	}
+
 	/** Out of the air at once, without the slow fall. */
 	static void stop(ServerPlayer player) {
 		if (player.isSpectator() || !player.getAbilities().flying) return;
