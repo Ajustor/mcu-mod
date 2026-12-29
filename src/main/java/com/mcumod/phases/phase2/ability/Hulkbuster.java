@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import com.mcumod.core.abilities.AbilityRegistry;
@@ -103,6 +104,7 @@ public final class Hulkbuster {
 	}
 
 	static void register(AbilityRegistry registry) {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> GRIPPED.clear());
 		registry.register(new Jackhammer());
 		registry.register(new Grip());
 		registry.register(new Cage());
