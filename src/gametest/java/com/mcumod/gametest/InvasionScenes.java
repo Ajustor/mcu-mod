@@ -244,6 +244,22 @@ final class InvasionScenes extends HeroScenes {
 		return false;
 	}
 
+	/** Until the ground is simulated all around, as far as one that nobody called may come down. Without it none can, and the check that follows says so. */
+	private void alive() {
+		for (int i = 0; i < 1200; i++) {
+			if (sp.getServer().computeOnServer(s -> {
+				Vec3 at = s.getPlayerList().getPlayers().getFirst().position();
+				for (int turn = 0; turn < 32; turn++) {
+					double angle = turn * Math.PI / 16;
+					if (!s.overworld().isPositionEntityTicking(BlockPos.containing(at.x + Math.cos(angle) * 130, at.y, at.z + Math.sin(angle) * 130))) return false;
+				}
+				return true;
+			})) return;
+			ctx.waitTick();
+		}
+		McuMod.LOGGER.info("[alive] the ground far away never was");
+	}
+
 	private int invaders() {
 		return level(l -> l.getEntities(EntityTypeTest.forClass(LivingEntity.class), e -> Invader.isOne(e) && e.isAlive()).size());
 	}
@@ -571,7 +587,7 @@ final class InvasionScenes extends HeroScenes {
 		// Nobody asked for that one.
 		command("setworldspawn 3000 " + y + " 3000");
 		command("tp @a 20.5 " + y + " 70.5");
-		ctx.waitTicks(40);
+		alive();
 		check("one comes by itself", sp.getServer().computeOnServer(s -> Invasions.unbidden(s.overworld(), s.getPlayerList().getPlayers().getFirst())));
 		InvasionState far = state();
 		check("a hundred blocks away at least", far != null && sp.getServer().computeOnServer(s -> Math.sqrt(s.getPlayerList().getPlayers().getFirst().distanceToSqr(Vec3.atCenterOf(far.device())))) >= 99);

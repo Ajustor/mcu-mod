@@ -2733,6 +2733,7 @@ final class DuoScenes {
 		if (!host) {
 			check("Tony's victory is not Steve's: " + deed(fall), deed(fall) == 0);
 			place(STEVE, "minecraft:overworld", (t + 3) + ".5 " + high + " 24.5 180 0");
+			server("effect give Steve minecraft:resistance infinite 4 true"); // he was not there yet when Tony got his
 			server("gamemode survival Steve");
 			pause(60);
 			String[] manned = base("tower_steve", t, high);
