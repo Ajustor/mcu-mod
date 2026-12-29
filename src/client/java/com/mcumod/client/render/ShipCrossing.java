@@ -43,7 +43,6 @@ public final class ShipCrossing {
 			before = context.player();
 			places = trail(before);
 			ship = left;
-			com.mcumod.McuMod.LOGGER.info("[ship] told to leave, {} at tick {}", left.getDeltaMovement(), left.tickCount);
 			moored = trail(left);
 			// As it was last drawn, and not where it is at the end of the tick.
 			drawn = left.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
@@ -71,7 +70,6 @@ public final class ShipCrossing {
 		ClientLevel level = (ClientLevel) player.level();
 		boolean first = before != null;
 		Benatar now = player.getVehicle() instanceof Benatar own ? own : null;
-		if (first) com.mcumod.McuMod.LOGGER.info("[ship] over there, the old one: {} at tick {}, passengers {}, own {}, moved {}; the new one: {}", ship.getDeltaMovement(), ship.tickCount, ship.getPassengers().size(), ship.isLocalInstanceAuthoritative(), ship.getY() - ship.yo, now);
 		if (first) land(!Space.isSpace(level));
 		if (now == null) {
 			// The real one may be there before those in it.
