@@ -11,6 +11,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
@@ -20,6 +21,7 @@ import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -50,6 +52,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenStartPayload.TYPE, OpenStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
@@ -80,7 +83,8 @@ public final class McuNetworking {
 			}
 			ServerPlayerCaster caster = new ServerPlayerCaster(player);
 			CastResult result = McuCore.PIPELINE.castSlot(caster, payload.slot());
-			if (result == CastResult.UNKNOWN_ABILITY && caster.assigned(payload.slot()).isPresent()) {
+			// A weapon that is already there does not have to be called: nothing to say.
+			if (result == CastResult.UNKNOWN_ABILITY && caster.assigned(payload.slot()).filter(ability -> !ability.equals(ThorAbilities.CALL)).isPresent()) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.cast.no_gear",
 						Component.translatable("skill.mcu." + caster.assigned(payload.slot()).get().path())));
 			}
@@ -105,6 +109,9 @@ public final class McuNetworking {
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
 			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {
+			if (!Astral.is(context.player())) ThrowableWeapon.launch(context.player());
 		});
 		ServerPlayNetworking.registerGlobalReceiver(OrderPayload.TYPE, (payload, context) -> Orders.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(GripPayload.TYPE, (payload, context) -> WallCrawl.ask(context.player(), payload.surface()));
@@ -152,7 +159,7 @@ public final class McuNetworking {
 		ServerPlayerCaster caster = new ServerPlayerCaster(player);
 		if (McuCore.INPUT_ROUTER.offers(caster).stream().anyMatch(offered -> offered.toString().equals(abilityId))) return true;
 		for (SkillNode node : SkillTree.all()) {
-			AbilityId ability = node.ability();
+			AbilityId ability = SkillTree.onKey(node);
 			if (ability != null && ability.toString().equals(abilityId)) return HeroPowers.rank(player, node.id()) > 0;
 		}
 		return false;

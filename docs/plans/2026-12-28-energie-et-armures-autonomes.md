@@ -117,7 +117,7 @@ Aujourd'hui `SuitCarrier` ouvre la valise au sol et quatre pièces en sautent (`
 ## Avec les autres versions
 Ce travail est la **1.10.2**, posé sur la 1.10.0. La 1.10.1 (Thor, arts mystiques) avance à part : `src/main/generated` se régénère après la fusion au lieu de se corriger à la main.
 
-Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (Artilleur et Protocole Légion, [plan](2026-12-28-devenir-un-heros.md)) sortent de la 1.10.1 et se font **ici, une fois la 1.10.1 terminée**. Le Protocole Légion se pose sur `SuitSentry`, la batterie et les stations de ce plan : armures en garde qui suivent, renforts, deux armures à la fois. Le numéro de version des branches de Black Panther, Spider-Man et Ant-Man, prévues en 1.10.2, est à revoir : la 1.10.3 est prise par le réacteur dans l'armure, donc 1.10.4 au plus tôt.
+Décidé avec l'auteur le 28 décembre 2026 : les **deux branches d'Iron Man** (Artilleur et Protocole Légion, [plan](2026-12-28-devenir-un-heros.md)) sortent de la 1.10.1 et se font **ici, une fois la 1.10.1 terminée**. Le Protocole Légion se pose sur `SuitSentry`, la batterie et les stations de ce plan : armures en garde qui suivent, renforts, deux armures à la fois. Le numéro de version des branches de Black Panther, Spider-Man et Ant-Man, prévues en 1.10.2, est à revoir : la 1.10.3 est prise par le réacteur dans l'armure et la 1.10.4 par les gestes de vol et de lancer, donc 1.10.5 au plus tôt.
 
 ## Tâches
 1. Bibliothèque, `StarkPower`, câbles, générateur (modèle provisoire). Tests : réseau, boucle, limite.

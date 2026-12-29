@@ -28,17 +28,17 @@ public final class Phase2Suits {
 
 	private static final Set<SuitPiece> FULL = EnumSet.allOf(SuitPiece.class);
 
-	public static final SuitDefinition MARK_42 = new SuitDefinition("mark42", SuitEquipMode.MODULAR_ASSEMBLY, FULL, Phase1Suits.suit(Map.of(
-			ActionSlot.SLOT_8, Phase2SuitWeapons.REMOTE)));
-	public static final SuitDefinition MARK_43 = new SuitDefinition("mark43", SuitEquipMode.WALK_IN, FULL, Phase1Suits.suit(Map.of(
+	public static final SuitDefinition MARK_42 = Phase1Suits.full("mark42", SuitEquipMode.MODULAR_ASSEMBLY, Map.of(
+			ActionSlot.SLOT_8, Phase2SuitWeapons.REMOTE));
+	public static final SuitDefinition MARK_43 = Phase1Suits.full("mark43", SuitEquipMode.WALK_IN, Map.of(
 			ActionSlot.SECONDARY, Phase2SuitWeapons.SHOULDER_MUNITIONS,
 			ActionSlot.SLOT_6, Phase2SuitWeapons.INFRARED,
-			ActionSlot.SLOT_7, Phase2SuitWeapons.BUNKER_BUSTER)));
-	public static final SuitDefinition HULKBUSTER = new SuitDefinition("mark44", SuitEquipMode.ORBITAL, FULL, Phase1Suits.suit(Map.of(
+			ActionSlot.SLOT_7, Phase2SuitWeapons.BUNKER_BUSTER));
+	public static final SuitDefinition HULKBUSTER = Phase1Suits.full("mark44", SuitEquipMode.ORBITAL, Map.of(
 			ActionSlot.SECONDARY, Hulkbuster.JACKHAMMER,
 			ActionSlot.SLOT_6, Phase2SuitWeapons.SPARE_MODULE,
 			ActionSlot.SLOT_7, Phase2SuitWeapons.SLEEPING_GAS,
-			ActionSlot.SLOT_8, Hulkbuster.GRIP)));
+			ActionSlot.SLOT_8, Hulkbuster.GRIP));
 	public static final SuitDefinition CLOAK = new SuitDefinition("cloak_of_levitation", SuitEquipMode.MANUAL,
 			EnumSet.of(SuitPiece.CHEST), Map.of());
 }

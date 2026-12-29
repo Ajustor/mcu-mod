@@ -82,7 +82,7 @@ final class AsgardScenes extends HeroScenes {
 		golem(58, -12);
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		tap(InputConstants.KEY_G, 3);
+		throwHeld(3);
 		shot("60d_thrown");
 		ctx.waitTicks(3);
 		shot("60e_from_enemy_to_enemy");
@@ -95,7 +95,7 @@ final class AsgardScenes extends HeroScenes {
 		for (int i = 0; i < 3; i++) command("summon minecraft:husk " + (57.5 + 3 * i) + " " + y + " -9 {NoAI:1b,Tags:[t],Health:200f,attributes:[{id:\"minecraft:max_health\",base:200.0}]}");
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		tap(InputConstants.KEY_G, 60);
+		throwHeld(60);
 		float lost = sp.getServer().computeOnServer(s -> (float) s.overworld().getEntities(EntityTypes.HUSK, h -> true).stream().mapToDouble(h -> 200 - h.getHealth()).sum());
 		// One blow and its lightning make 35 at most.
 		check("three blows in one throw (" + lost + ")", lost > 45 && holds(Phase3Items.STORMBREAKER));
@@ -103,7 +103,7 @@ final class AsgardScenes extends HeroScenes {
 		command("fill 55 " + y + " -6 66 " + (y + 5) + " -6 minecraft:stone");
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		tap(InputConstants.KEY_G, 14);
+		throwHeld(14);
 		check("off a wall, straight back", holds(Phase3Items.STORMBREAKER));
 		command("fill 55 " + y + " -6 66 " + (y + 5) + " -6 minecraft:air");
 
@@ -124,7 +124,9 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		select(1);
 		refill();
-		tap(InputConstants.KEY_G, 45);
+		tap(InputConstants.KEY_G, 15);
+		check("Mjolnir in hand, the key does nothing", holds(Phase1Items.MJOLNIR) && resting() == 1);
+		throwHeld(45);
 		check("Mjolnir in hand is thrown, not the other called", holds(Phase1Items.MJOLNIR) && resting() == 1);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(45);

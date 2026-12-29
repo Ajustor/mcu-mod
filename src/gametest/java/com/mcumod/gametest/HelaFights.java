@@ -890,7 +890,7 @@ final class HelaFights extends HydraFights {
 	/** Thrown the way players do. */
 	private boolean caught() {
 		refill();
-		tap(InputConstants.KEY_G, 2);
+		throwHeld(2);
 		return within(40, p -> !KeptWeapons.of(p).isEmpty());
 	}
 
@@ -926,7 +926,7 @@ final class HelaFights extends HydraFights {
 		check("still one", copies(hammer) == 1 && kept() == 0);
 		check("her hand is empty", test(p -> all(p.level(), HelaEntities.HELA).getFirst().caught().isEmpty()));
 		refill();
-		tap(InputConstants.KEY_G, 3);
+		throwHeld(3);
 		check("not another right after", !within(40, p -> !KeptWeapons.of(p).isEmpty()));
 		check("it hits her instead, and comes back", within(60, p -> p.getInventory().countItem(hammer) == 1 && all(p.level(), HelaEntities.HELA).getFirst().getHealth() < HelaRules.HEALTH) && copies(hammer) == 1);
 

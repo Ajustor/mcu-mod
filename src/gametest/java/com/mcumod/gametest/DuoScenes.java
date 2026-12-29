@@ -12,6 +12,7 @@ import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
+import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -282,15 +283,11 @@ final class DuoScenes {
 
 		round("throw", "none", "soldier");
 		if (host) {
+			check("the shield is seen flying", until(60, () -> beyond(here(), Phase1Entities.THROWN_SHIELD) == 1));
 			hurt("a thrown shield hurts another player", true);
 			shot("b_shield");
 		} else {
-			ctx.getInput().holdKey(options -> options.keyShift);
-			pause(4);
-			ctx.getInput().holdKey(options -> options.keyUse);
-			pause(2);
-			ctx.getInput().releaseKey(options -> options.keyUse);
-			ctx.getInput().releaseKey(options -> options.keyShift);
+			throwHeld();
 			check("the shield leaves the hand", until(20, () -> !holdsShield()));
 			check("the shield comes back", until(100, this::holdsShield));
 		}
@@ -1130,7 +1127,7 @@ final class DuoScenes {
 		meet("landed");
 		// And what the axe does to another player.
 		round("axe", null, null);
-		if (host) tap(InputConstants.KEY_G);
+		if (host) throwHeld();
 		else {
 			hurt("Stormbreaker hurts another player", true);
 			pause(20);
@@ -1775,7 +1772,7 @@ final class DuoScenes {
 		round("hammer", "thor", "none");
 		if (host) {
 			check("Mjolnir is held", ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
-			tap(InputConstants.KEY_G);
+			throwHeld();
 			check("Mjolnir leaves the hand", until(20, () -> !ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
 			check("Mjolnir comes back", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
 		} else {
@@ -3305,6 +3302,16 @@ final class DuoScenes {
 		pause(2);
 	}
 
+	/** Sneak + left click. */
+	private void throwHeld() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		pause(4);
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		pause(2);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+	}
+
 	private void keep(int key, int ticks) {
 		ctx.getInput().holdKey(key);
 		pause(ticks);
@@ -3440,7 +3447,8 @@ final class DuoScenes {
 			int[] after = lent("after");
 			check("it fires on its own battery, " + (before[6] - after[6]) + " FE", after[6] < before[6] - 2000);
 			check("he may fly", until(20, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly)));
-			tap(InputConstants.KEY_V);
+			tap(InputConstants.KEY_SPACE);
+			tap(InputConstants.KEY_SPACE);
 			keep(InputConstants.KEY_SPACE, 40);
 			release(InputConstants.KEY_SPACE);
 			pause(30); // still going up for a while

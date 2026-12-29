@@ -25,7 +25,7 @@ PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#2
          "loki": "#1C3324"}
 SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
-PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "hover_assist"): 1, ("gui/ability", "nano_switch"): 1,
+PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "nano_switch"): 1,
         ("gui/ability", "quick_gestures"): 1, ("gui/ability", "suit_call"): 1, ("gui/ability", "wrist_missile"): 1,
         **{("item", name): 1 for name in ("eye_of_agamotto", "gamma_serum", "grapple_gun", "groot_branch",
                                           "repulsor_emitter", "sling_ring")}}
@@ -44,7 +44,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           **{name: "iron" for name in ("artillery", "barrage", "fast_cooling", "piercing_unibeam", "full_salvo",
                                        "legion_protocol", "suit_reinforcements", "guard_plating", "twin_suits", "iron_legion")},
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
-          "hammer_flight": "thor", "mjolnir_throw": "thor",
+          "hammer_flight": "thor", "mjolnir_throw": "thor", "mjolnir_call": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",
           "astral_form": "mystic", "illusion": "loki", "disguise": "vision",
           "swarm_darts": "iron", "converging_beam": "iron", "wasp_sting": "ant", "wasp_dive": "ant",
@@ -132,6 +132,8 @@ def candidates():
     for n, sheet in enumerate(SHEETS, 1):
         image = Image.open(HERE / "drawn_icons" / f"sheet{n}.png").convert("RGB")
         for i, (name, path, _) in enumerate(sheet):
+            if name is None:
+                continue
             seen[name] = seen.get(name, -1) + 1
             yield "gui/ability", name, seen[name], lambda d=cell(image, i), p=path: ability(d, p)
     for name, drawing in heroes.draw().items():
