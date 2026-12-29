@@ -133,6 +133,20 @@ class UnderstandingTest {
 	}
 
 	@Test
+	void repairsASuit() {
+		french(Order.REPAIR, "mark43", "répare la Mark 43", "réparer la mark quarante-trois", "tu peux réparer la mark 43", "envoie la mark 43 se faire réparer");
+		french(Order.REPAIR, "mark7", "Répare la Mark VII");
+		french(Order.REPAIR, "", "répare mes armures", "répare mon armure", "répare toutes les armures", "répare");
+		english(Order.REPAIR, "mark43", "repair the Mark 43", "fix the mark forty-three", "get the mark 43 repaired");
+		english(Order.REPAIR, "", "repair my suits", "repair my armor", "fix my suit");
+		assertNull(Understanding.read("ne répare pas la mark 43", true));
+		// How it fares is still another question, and so is getting it ready.
+		french(Order.ARMOR, "mark43", "état de la mark 43");
+		french(Order.CALL_SUIT, "mark43", "prépare la mark 43");
+		english(Order.ARMOR, "", "how is the armor");
+	}
+
+	@Test
 	void hearsWhoIsNamed() {
 		List<String> here = List.of("Steve", "Alex_42", "Mark", "Le_Roi", "hulk");
 		String[][] french = {{"protège Steve", "PROTECT", "", "Steve"}, {"envoie la Mark 7 protéger Steve", "PROTECT", "mark7", "Steve"}, {"enferme Steve dans la Mark 46", "WEAR", "mark46", "Steve"},

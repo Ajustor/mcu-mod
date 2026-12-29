@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class BaseDomeBlockEntity extends BlockEntity {
 
-	private static final Codec<Friend> FRIEND = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(Friend::id), Codec.STRING.fieldOf("name").forGetter(Friend::name)).apply(i, Friend::new));
+	public static final Codec<Friend> FRIEND = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(Friend::id), Codec.STRING.fieldOf("name").forGetter(Friend::name)).apply(i, Friend::new));
 	/** Nobody's. */
 	private static final UUID NOBODY = new UUID(0, 0);
 	private static final int ROUND = 40;

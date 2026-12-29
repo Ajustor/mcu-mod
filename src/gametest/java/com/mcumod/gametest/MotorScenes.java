@@ -58,6 +58,11 @@ final class MotorScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		check("one ingot in", held().getCount() == 4);
 		check("it turns (" + speed() + ")", Math.abs(speed()) == 32);
+		check("a sensor would read it", test(p -> {
+			var reading = com.mcumod.phases.stark.jarvis.Probes.read(p.level(), motor, null);
+			return reading.kind().equals(McuMod.id("arc_motor")) && reading.measure(com.mcumod.phases.stark.jarvis.Probes.RUNNING).isOn() && reading.measure(McuMod.id("speed")).value() == 32
+					&& reading.measure(com.mcumod.phases.stark.jarvis.Probes.PALLADIUM) != null;
+		}));
 		shot("a2_palladium");
 		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 64), true);
 		check("no more than sixteen, crouching", held().getCount() == 48);

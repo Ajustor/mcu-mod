@@ -1,0 +1,35 @@
+package com.mcumod.phases.stark.jarvis;
+
+import io.netty.buffer.ByteBuf;
+import java.util.Locale;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.StringRepresentable;
+
+/** What a JARVIS server knows on its network. */
+public enum DeviceKind implements StringRepresentable {
+
+	/** Another server: only the oldest of them works. */
+	SERVER,
+	SPEAKER, RELAY, SENSOR,
+	/** A suit charging station plugged into the network: it is read as it is, without a sensor. */
+	STATION;
+
+	public static final com.mojang.serialization.Codec<DeviceKind> CODEC = StringRepresentable.fromEnum(DeviceKind::values);
+	public static final StreamCodec<ByteBuf, DeviceKind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.clamp(i, 0, values().length - 1)], DeviceKind::ordinal);
+
+	/** Its owner gives it a name, and it counts among the {@link JarvisRules#DEVICES} of a server. */
+	public boolean isNamed() {
+		return this == RELAY || this == SENSOR;
+	}
+
+	/** It has something to say when it is asked. */
+	public boolean isRead() {
+		return this == SENSOR || this == STATION;
+	}
+
+	@Override
+	public String getSerializedName() {
+		return name().toLowerCase(Locale.ROOT);
+	}
+}

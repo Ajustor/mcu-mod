@@ -38,12 +38,15 @@
 | Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `gantry`, `motor` avec Create) | fait (1.10.2) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
+| JARVIS dans la base, règles seules : serveur, enceinte, relais, capteur (scène `jarvisbase`, duo `jarvisbase`, **jamais joués**) ; restent l’écran, les ordres, les recettes, Create | en cours (1.10.5) |
+| Écran du serveur JARVIS : appareils, routines, accès (scène `serverscreen`) | en cours (1.10.5) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
 | Vol et lancers sans touche : double espace pour voler, accroupi + clic gauche pour lancer, une touche seulement pour rappeler l'arme (scène `controls`, `MCU_PART` : `flight`, `shield`, `hammer`, `keys`) | fait (1.10.4) |
 | Mjolnir tourné au clic droit, qui charge son lancer (scène `hammerspin`, `MCU_PART` : `rules`, `throws`, `look`, `films`) | fait (1.10.4) |
 | Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `both` (marteau tourné en vol), `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
+| Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | Nanites : deux coups sur le réacteur, trous d'une armure abîmée, partage selon ce que l'on fait (scène `nanites`, `MCU_PART` : `rules`, `look`, `films` ; duo `nanites`) | codé (1.10.5), **pas encore joué** |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 

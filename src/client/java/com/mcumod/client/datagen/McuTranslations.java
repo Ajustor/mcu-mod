@@ -71,6 +71,7 @@ final class McuTranslations {
 		OutriderTexts.write();
 		ThanosTexts.write();
 		StarkTexts.write();
+		JarvisScreenTexts.write();
 	}
 
 	/** The Mark 45, the gadgets of Spider-Man, the Iron Spider and the Wasp. */
@@ -812,6 +813,10 @@ final class McuTranslations {
 		add("message.mcu.arc_motor.fuel", "palladium %s min (%s)", "palladium %s min (%s)");
 		add("message.mcu.arc_motor.hungry", "no palladium", "plus de palladium");
 		add("message.mcu.arc_motor.held", "stopped by redstone", "arrêté par la redstone");
+		add("measure.mcu.stress", "Stress: %1$s su out of %2$s", "Charge mécanique : %1$s su sur %2$s");
+		add("message.mcu.relay_link.none", "No redstone link frequency: right click a half of the relay with an item", "Aucune fréquence de lien de redstone : clic droit avec un objet sur une moitié du relais");
+		add("message.mcu.relay_link.set", "Redstone link: %s · %s (empty hand: clear a half)", "Lien de redstone : %s · %s (main vide : effacer une moitié)");
+		add("message.mcu.relay_link.empty", "empty", "vide");
 		block("asteroid_rock", "Asteroid Rock", "Roche d'astéroïde");
 		block("asteroid_crust", "Asteroid Dust", "Poussière d'astéroïde");
 		block("asteroid_palladium_ore", "Asteroid Palladium Ore", "Minerai de palladium d'astéroïde");
