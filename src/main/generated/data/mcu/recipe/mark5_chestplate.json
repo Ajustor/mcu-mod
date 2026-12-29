@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "E": "mcu:repulsor_emitter",
     "H": "minecraft:piston",
     "T": "mcu:titanium_ingot"
@@ -9,7 +10,7 @@
   "pattern": [
     "T T",
     "HEH",
-    "TTT"
+    "T#T"
   ],
   "result": {
     "id": "mcu:mark5_chestplate"

@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:circuit",
     "M": "mcu:gold_titanium_ingot",
     "P": "mcu:repulsor_emitter",
     "X": "minecraft:red_dye"
@@ -9,7 +10,7 @@
   "pattern": [
     "M M",
     "MPM",
-    "XMX"
+    "#MX"
   ],
   "result": {
     "id": "mcu:mark3_chestplate"

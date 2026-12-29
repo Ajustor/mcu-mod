@@ -16,6 +16,9 @@ final class StarkTexts {
 		// What runs on it, and the new element.
 		McuTranslations.block("particle_accelerator", "Particle Accelerator", "Accélérateur de particules");
 		McuTranslations.item("new_element", "New Element", "Nouvel élément");
+		McuTranslations.item("circuit", "Electronic Circuit", "Circuit électronique");
+		McuTranslations.item("advanced_circuit", "Advanced Circuit", "Circuit avancé");
+		McuTranslations.item("stark_circuit", "Stark Circuit", "Circuit Stark");
 		McuTranslations.advancement("new_element", "Howard's Legacy", "L'héritage de Howard", "Make a new element in a particle accelerator", "Créez un nouvel élément dans un accélérateur de particules");
 		add("tooltip.mcu.arc_reactor_mark2", "Next: the new element, made in a particle accelerator", "La suite : le nouvel élément, créé dans un accélérateur de particules");
 		add("tooltip.mcu.particle_accelerator", "A vibranium ingot, four diamonds and current: the new element", "Un lingot de vibranium, quatre diamants et du courant : le nouvel élément");

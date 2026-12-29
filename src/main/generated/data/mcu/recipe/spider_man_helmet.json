@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "B": "minecraft:blue_dye",
     "P": "minecraft:leather_helmet",
     "R": "minecraft:red_dye",
-    "S": "minecraft:string",
-    "T": "mcu:titanium_ingot"
+    "S": "minecraft:string"
   },
   "pattern": [
     "RSR",
     "BPB",
-    "STS"
+    "S#S"
   ],
   "result": {
     "id": "mcu:spider_man_helmet"

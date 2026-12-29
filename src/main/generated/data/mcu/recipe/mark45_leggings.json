@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:stark_circuit",
     "A": "minecraft:amethyst_shard",
-    "D": "minecraft:diamond",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
     "P": "minecraft:diamond_leggings",
@@ -12,7 +12,7 @@
   "pattern": [
     "RAR",
     "EPE",
-    "MDM"
+    "M#M"
   ],
   "result": {
     "id": "mcu:mark45_leggings"

@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:stark_circuit",
     "B": "minecraft:blue_dye",
     "M": "mcu:gold_titanium_ingot",
     "P": "minecraft:diamond_helmet",
     "R": "minecraft:red_dye",
-    "S": "minecraft:redstone_block",
     "V": "mcu:vibranium_ingot"
   },
   "pattern": [
     "RMB",
     "VPV",
-    "MSM"
+    "M#M"
   ],
   "result": {
     "id": "mcu:iron_spider_helmet"

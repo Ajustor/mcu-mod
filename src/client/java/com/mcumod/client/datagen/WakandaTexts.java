@@ -58,7 +58,8 @@ final class WakandaTexts {
 		add("message.mcu.base_dome_unknown", "Nobody called %s is online", "Personne du nom de %s n'est en ligne");
 		add("message.mcu.base_dome_known", "%s may already use it", "%s peut déjà l'utiliser");
 		add("message.mcu.base_dome_full", "The list is full", "La liste est pleine");
-		add("message.mcu.bench_dome", "With an arc reactor in hand and %s vibranium ingots on you, the bench makes a dome generator", "Avec un réacteur arc en main et %s lingots de vibranium sur vous, l'établi fabrique un générateur de dôme");
+		add("message.mcu.bench_dome", "With an arc reactor in hand, a Stark circuit and %s vibranium ingots on you, the bench makes a dome generator", "Avec un réacteur arc en main, un circuit Stark et %s lingots de vibranium sur vous, l'établi fabrique un générateur de dôme");
+		add("message.mcu.bench_dome_missing", "That takes %s vibranium ingots and a Stark circuit", "Il faut %s lingots de vibranium et un circuit Stark");
 		add("message.mcu.bench_dome_done", "A dome generator. It takes another reactor to feed it", "Un générateur de dôme. Il faut un autre réacteur pour l'alimenter");
 		add("screen.mcu.dome_up", "The dome is up", "Le dôme est actif");
 		add("screen.mcu.dome_off", "The dome is off", "Le dôme est éteint");
@@ -111,7 +112,7 @@ final class WakandaTexts {
 		line("tchalla.angry", "Not while my guards are looking for you. Let their anger pass, then come back.", "Pas tant que mes gardes vous cherchent. Laissez passer leur colère, puis revenez.");
 		line("tchalla.dome.0", "You won in the circle, before everyone. My father used to say that such a guest leaves with more than an herb.", "Vous avez gagné dans le cercle, devant tous. Mon père disait qu'un tel invité ne repart pas qu'avec une herbe.");
 		line("tchalla.dome.1", "Take this. It hides a home as ours hides the city. It needs one of your reactors, and an honest reason.", "Prenez ceci. Il cache une maison comme le nôtre cache la cité. Il lui faut un de vos réacteurs, et une bonne raison.");
-		line("tchalla.dome.2", "If you want another one, my sister can make it at her bench: bring a lot of vibranium.", "S'il vous en faut un autre, ma sœur peut le faire à son établi : apportez beaucoup de vibranium.");
+		line("tchalla.dome.2", "If you want another one, my sister can make it at her bench: bring a lot of vibranium and a Stark circuit.", "S'il vous en faut un autre, ma sœur peut le faire à son établi : apportez beaucoup de vibranium et un circuit Stark.");
 		line("shuri.first.0", "Do not touch the crystal. Everybody touches the crystal.", "Ne touchez pas au cristal. Tout le monde touche au cristal.");
 		line("shuri.first.1", "It feeds the dome: arrows, blasts, monsters, it all stops outside. People walk through, I insisted on that.", "Il nourrit le dôme : flèches, explosions, monstres, tout s'arrête dehors. Les gens passent, j'y ai tenu.");
 		line("shuri.first.2", "The bench next to me is for vibranium suits. Bring ingots, I will not lend you mine.", "L'établi à côté sert aux combinaisons de vibranium. Apportez vos lingots, je ne prête pas les miens.");

@@ -2,11 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "H": "minecraft:piston",
+    "#": "mcu:circuit",
     "T": "mcu:titanium_ingot"
   },
   "pattern": [
-    "THT",
+    "T#T",
     "T T",
     "T T"
   ],

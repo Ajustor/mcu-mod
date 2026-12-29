@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "#": "mcu:advanced_circuit",
     "E": "mcu:repulsor_emitter",
     "M": "mcu:gold_titanium_ingot",
     "P": "minecraft:diamond_chestplate",
@@ -10,7 +11,7 @@
   "pattern": [
     "MEM",
     "TPT",
-    "MEM"
+    "M#M"
   ],
   "result": {
     "id": "mcu:mark7_chestplate"

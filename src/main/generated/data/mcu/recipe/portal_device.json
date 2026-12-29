@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "C": "minecraft:comparator",
+    "#": "mcu:stark_circuit",
     "G": "minecraft:glass",
     "I": "minecraft:iron_block",
     "M": "mcu:chitauri_metal",
@@ -9,7 +9,7 @@
   },
   "pattern": [
     "MGM",
-    "TCT",
+    "T#T",
     "MIM"
   ],
   "result": {
