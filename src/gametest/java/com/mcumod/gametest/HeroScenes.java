@@ -918,6 +918,73 @@ class HeroScenes {
 		ctx.waitTicks(waitAfter);
 	}
 
+	/** The key the player has for that: a scene presses what a key does, never a letter, for players put their keys elsewhere. */
+	static net.minecraft.client.KeyMapping key(com.mcumod.core.abilities.ActionSlot slot) {
+		return com.mcumod.client.input.McuKeyMappings.key(slot);
+	}
+
+	void press(net.minecraft.client.KeyMapping key, int waitAfter) {
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(key);
+		ctx.waitTicks(waitAfter);
+	}
+
+	/** Holds it, crouching, until {@link #stand}. */
+	void crouch(net.minecraft.client.KeyMapping key) {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		until(20, () -> test(net.minecraft.world.entity.player.Player::isShiftKeyDown));
+		ctx.getInput().holdKey(key);
+		ctx.waitTicks(1);
+	}
+
+	void stand(net.minecraft.client.KeyMapping key) {
+		ctx.getInput().releaseKey(key);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		until(20, () -> !test(net.minecraft.world.entity.player.Player::isShiftKeyDown));
+	}
+
+	// The Mark 42 that is away
+
+	com.mcumod.phases.phase2.entity.SuitSentry mark42Away() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved() && e.isRemote()).stream().findFirst().orElse(null));
+	}
+
+	/** Wearing it: the key of slot 8 sends it off, then steers it, whatever else has been learnt for that key. */
+	void sendAway(String learnt) {
+		view(CameraType.FIRST_PERSON, 90, 12); // west
+		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
+		check("the key of slot 8 sends the Mark 42 off, " + learnt + " learnt", until(40, () -> mark42Away() != null && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty())));
+		until(200, () -> sp.getServer().computeOnServer(s -> !mark42Away().isBusy()));
+		steers("the same key steers it");
+	}
+
+	/** To the west, wherever it is. */
+	private void steers(String what) {
+		view(CameraType.FIRST_PERSON, 90, 12);
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		double x = sp.getServer().computeOnServer(s -> mark42Away().getX());
+		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
+		check(what, until(200, () -> x - sp.getServer().computeOnServer(s -> mark42Away().getX()) > 3));
+	}
+
+	/** Out of any suit, the key of the call brings it back onto them. */
+	void comesBack() {
+		undress();
+		refill();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		ctx.waitTicks(2);
+		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_5), 2);
+		check("called, the Mark 42 is back", until(400, () -> mark42Away() == null && test(p -> !p.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false))));
+	}
+
+	void undress() {
+		server(p -> {
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+		});
+		ctx.waitTicks(3);
+	}
+
 	void view(CameraType camera, float yaw, float pitch) {
 		view(camera, 60.5, yaw, pitch);
 	}

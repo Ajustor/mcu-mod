@@ -775,6 +775,39 @@ class BranchScenes extends HeroScenes {
 		barrage();
 		piercing();
 		salvo();
+		remote();
+	}
+
+	/** The Mark 42 away keeps its key, whatever its owner has learnt: meanwhile the barrage asks to crouch. */
+	private void remote() {
+		net.minecraft.client.KeyMapping eighth = key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
+		clear();
+		become("iron_man", Artillery.GUNNER);
+		wear(com.mcumod.phases.phase2.item.Phase2Suits.MARK_42);
+		sendAway("the barrage");
+		check("and nothing is aimed", !channelling() && cooldown(Artillery.BARRAGE) == 0);
+		wear(Phase1Suits.MARK_VII);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		husk(-10, 500);
+		rest();
+		press(eighth, 2);
+		check("in another suit it is still for the Mark 42", !channels(Artillery.BARRAGE) && until(100, () -> sp.getServer().computeOnServer(s -> mark42Away().getTarget() != null)));
+		rest();
+		crouch(eighth);
+		check("crouching, it is the barrage", until(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
+		stand(eighth);
+		check("which leaves", until(20, () -> cooldown(Artillery.BARRAGE) > 0));
+		clear();
+		comesBack();
+		wear(Phase1Suits.MARK_VII);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		husk(-10, 500);
+		rest();
+		ctx.getInput().holdKey(eighth);
+		check("then the key alone is the barrage again", until(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
+		ctx.getInput().releaseKey(eighth);
+		until(40, () -> !channelling());
+		clear();
 	}
 
 	private static final boolean GIF = "1".equals(System.getenv("MCU_GIF"));

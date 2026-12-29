@@ -33,10 +33,10 @@ station:trouble             480   23  finished  iron     -
 station:apart               420   33  finished  iron     -
 station:mishaps             540   27  finished  iron     -
 station:save                300    8  finished  iron     -
-branches:iron               660   52  finished  iron     -
+branches:iron               900   60  finished  iron     -
 branches:iron_left          300    4  finished  iron     -
 branches:legion_rules       540   31  finished  iron     -
-branches:legion_help        600   26  finished  iron     -
+branches:legion_help        960   33  finished  iron     -
 branches:legion_mishaps    1080   38  finished  iron     -
 branches:legion_eight       480   20  finished  iron     -
 branches:legion_left        300    8  finished  iron     -

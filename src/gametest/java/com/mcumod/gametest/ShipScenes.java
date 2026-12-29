@@ -67,6 +67,9 @@ final class ShipScenes extends HeroScenes {
 		static net.minecraft.world.level.Level level;
 		static CameraType view;
 		static double jump, turn;
+		/** In ticks of the game: when the last frame was, and how long it lasted. */
+		private static double then, lastLasted;
+		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
 		static long slowest, atCrossing;
@@ -98,6 +101,7 @@ final class ShipScenes extends HeroScenes {
 		}
 
 		static void register() {
+			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> ticks++);
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
 				var mc = net.minecraft.client.Minecraft.getInstance();
 				if (!on || mc.level == null || mc.player == null) return;
@@ -106,6 +110,7 @@ final class ShipScenes extends HeroScenes {
 				var camera = context.levelState().cameraRenderState;
 				Vec3 now = com.mcumod.client.render.SpaceView.from(mc.level, camera.pos);
 				long clock = System.nanoTime();
+				double moment = ticks + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 				boolean crossed = level != null && level != mc.level;
 				// Another view, chosen by the test itself.
 				if (view != mc.options.getCameraType() && !crossed) last = lastStep = null;
@@ -113,13 +118,13 @@ final class ShipScenes extends HeroScenes {
 				if (last != null) {
 					Vec3 step = now.subtract(last);
 					// Frames do not last the same: what counts is a step far beyond the ones around it, and beyond one tick of flight.
-					double most = crossed && lastStep != null ? Math.max(lastStep.length() * 2 + 0.5, 2.3) : 5;
 					// A frame that lasted several ticks shows as many of them at once.
-					if (clock - time > 60_000_000L && mc.player.getVehicle() != null) most = Math.max(most, mc.player.getVehicle().getDeltaMovement().length() * Math.ceil((clock - time) / 5e7) * 1.2);
+					double lasted = moment - then, longer = Math.max(1, lasted);
+					double most = crossed && lastStep != null ? Math.max(lastStep.length() * Math.max(1, lasted / Math.max(lastLasted, 0.05)) * 2 + 0.5, 2.3 * longer) : 5 * longer;
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
-						worst = String.format(java.util.Locale.ROOT, "%s after %s%s", step, lastStep, crossed ? " at the crossing" : "");
+						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f%s", step, lasted, lastStep, lastLasted, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
 					if (crossed) {
@@ -129,6 +134,7 @@ final class ShipScenes extends HeroScenes {
 					}
 					slowest = Math.max(slowest, clock - time);
 					lastStep = step;
+					lastLasted = lasted;
 				}
 				frames++;
 				if (mc.player.getVehicle() instanceof Benatar ship) {
@@ -144,6 +150,7 @@ final class ShipScenes extends HeroScenes {
 						mc.level.hasChunkAt(mc.player.blockPosition()));
 				if (mc.gui.screen() != null) screens++;
 				last = now;
+				then = moment;
 				yaw = camera.yRot;
 				pitch = camera.xRot;
 				level = mc.level;
