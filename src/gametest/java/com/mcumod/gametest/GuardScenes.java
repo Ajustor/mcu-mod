@@ -1,12 +1,12 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.assistant.Order;
+import com.mcumod.assistant.OrderPayload;
+import com.mcumod.assistant.Orders;
 import com.mcumod.client.assistant.AssistantHud;
-import com.mcumod.core.McuCore;
-import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourceType;
-import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -96,13 +96,18 @@ final class GuardScenes extends HeroScenes {
 		places = List.of(near, second);
 	}
 
+	/** What the assistant in the helmet does of an order given aloud. */
+	private static void told(ServerPlayer player, Order order) {
+		Orders.handle(player, new OrderPayload(order.id(), ""));
+	}
+
 	static void play(ClientGameTestContext ctx) {
 		if (!counting) ServerTickEvents.END_SERVER_TICK.register(server -> {
 			int n = parts(server.overworld());
 			if (n < least || n > most) odd += (odd.isEmpty() ? "" : ", ") + n + " at " + server.getTickCount();
 			least = Math.min(least, n);
 			most = Math.max(most, n);
-			if (takeOff) McuCore.PIPELINE.castSlot(new ServerPlayerCaster(server.getPlayerList().getPlayers().getFirst()), ActionSlot.UTILITY);
+			if (takeOff) told(server.getPlayerList().getPlayers().getFirst(), Order.TAKE_OFF);
 			takeOff = false;
 		});
 		counting = true;
@@ -482,9 +487,10 @@ final class GuardScenes extends HeroScenes {
 		takeOff = true;
 		ctx.waitTicks(15);
 		check("off the ground without a jump, even asked for at the end of a tick", test(p -> p.getAbilities().flying && !p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
-		tap(InputConstants.KEY_V, 40);
+		server(p -> told(p, Order.LAND));
+		ctx.waitTicks(40);
 		check("down again when asked", test(p -> !p.getAbilities().flying && p.onGround()));
-		tap(InputConstants.KEY_V, 20);
+		jumpTwice();
 		ctx.getInput().holdKey(options -> options.keyJump);
 		ctx.waitTicks(25);
 		ctx.getInput().releaseKey(options -> options.keyJump);

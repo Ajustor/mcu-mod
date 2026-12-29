@@ -58,7 +58,6 @@ public final class Phase1Abilities {
 		});
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player -> !ThorAbilities.wields(player) ? null : switch (slot) {
 			case PRIMARY -> ThorAbilities.STRIKE;
-			case SECONDARY -> ThorAbilities.THROW;
 			case UTILITY -> ThorAbilities.FLIGHT;
 			case ULTIMATE -> ThorAbilities.STORM;
 			case SLOT_7 -> learnt(player, ThorTactics.STORM_CALL) != null ? ThorTactics.STORM_CALL : learnt(player, ThorTactics.WHIRL);
@@ -85,7 +84,7 @@ public final class Phase1Abilities {
 		});
 		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, slot -> player -> slot == ActionSlot.SLOT_8 ? learnt(player, Legion.REINFORCEMENTS) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
-			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.THROW : null;
+			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.CALL : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;
 			case SLOT_5 -> learnt(player, SoldierTactics.RALLY);
 			case SLOT_6 -> learnt(player, SoldierTactics.HOLD) != null ? SoldierTactics.HOLD : learnt(player, SoldierTactics.RECALL);
@@ -130,15 +129,14 @@ public final class Phase1Abilities {
 	static void skillTrees() {
 		String iron = HeroPath.register(new HeroPath(IronManAbilities.PATH, 0xFFE4C078, 35)).id();
 		add(SkillNode.ability(IronManAbilities.REPULSOR, iron, 0, 0, 0, 1));
-		add(SkillNode.ability(IronManAbilities.HOVER, iron, 0, 1, 0, 1));
 		add(SkillNode.ability(IronManAbilities.FLAMETHROWER, iron, 0, 2, 0, 1));
 		add(SkillNode.passive("repulsor_power", iron, 1, 0, 2, 3, Passive.DAMAGE, 0.15f, "repulsor_shot"));
-		add(SkillNode.passive("suit_cooling", iron, 1, 1, 2, 3, Passive.HEAT, 0.15f, "hover_assist"));
+		add(SkillNode.passive("suit_cooling", iron, 0, 1, 2, 3, Passive.HEAT, 0.15f));
 		add(SkillNode.ability(IronManAbilities.ROCKET_JUMP, iron, 1, 2, 1, 2, "flamethrower"));
 		add(SkillNode.ability(IronManAbilities.MISSILES, iron, 2, 0, 1, 3, "repulsor_power"));
-		add(SkillNode.passive("arc_efficiency", iron, 2, 1, 4, 3, Passive.COST, 0.1f, "suit_cooling"));
+		add(SkillNode.passive("arc_efficiency", iron, 1, 1, 4, 3, Passive.COST, 0.1f, "suit_cooling"));
 		add(SkillNode.ability(IronManAbilities.UNIBEAM, iron, 3, 0, 2, 5, "micro_missiles"));
-		add(SkillNode.passive("combat_systems", iron, 3, 1, 6, 3, Passive.COOLDOWN, 0.1f, "arc_efficiency"));
+		add(SkillNode.passive("combat_systems", iron, 2, 1, 6, 3, Passive.COOLDOWN, 0.1f, "arc_efficiency"));
 		SkillTree.branch(iron, Artillery.GUNNER, 3, Artillery.BARRAGE, SkillNode.passive(Artillery.COOLING, iron, 2, 3, 14, 3, Passive.SPECIAL, 1f, "barrage"), Artillery.PIERCING);
 		SkillTree.summit(Artillery.SALVO, Artillery.PIERCING);
 		SkillTree.branch(iron, Legion.PROTOCOL, 4, Legion.REINFORCEMENTS, SkillNode.passive(Legion.PLATING, iron, 2, 4, 14, 3, Passive.SPECIAL, 1f, "suit_reinforcements"), Legion.TWINS);
@@ -146,6 +144,7 @@ public final class Phase1Abilities {
 
 		String soldier = HeroPath.register(new HeroPath(SoldierAbilities.PATH, 0xFF5B86C9)).id();
 		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1));
+		SkillTree.gesture(SoldierAbilities.SHIELD_THROW, null);
 		add(SkillNode.ability(SoldierAbilities.CHARGE, soldier, 0, 1, 1, 1));
 		add(SkillNode.passive(SoldierAbilities.RICOCHET, soldier, 1, 0, 2, 3, Passive.SPECIAL, 1f, "shield_throw_basic"));
 		add(SkillNode.passive("soldier_endurance", soldier, 1, 1, 3, 3, Passive.COST, 0.1f, "soldier_charge"));
@@ -158,6 +157,7 @@ public final class Phase1Abilities {
 
 		String thor = HeroPath.register(new HeroPath(ThorAbilities.PATH, 0xFFBFD8FF)).id();
 		add(SkillNode.ability(ThorAbilities.THROW, thor, 0, 0, 0, 1));
+		SkillTree.gesture(ThorAbilities.THROW, ThorAbilities.CALL);
 		add(SkillNode.ability(ThorAbilities.STRIKE, thor, 0, 1, 0, 1));
 		add(SkillNode.ability(ThorAbilities.FLIGHT, thor, 1, 0, 1, 2, "mjolnir_throw"));
 		add(SkillNode.passive(ThorAbilities.CHAIN, thor, 1, 1, 2, 3, Passive.SPECIAL, 1f, "lightning_strike"));

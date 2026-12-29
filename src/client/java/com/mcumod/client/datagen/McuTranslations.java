@@ -344,7 +344,6 @@ final class McuTranslations {
 		path("hulk", "Hulk", "Hulk");
 
 		skill("repulsor_shot", "Repulsor", "Répulseur", "Instant beam from the palm", "Rayon instantané tiré de la paume");
-		skill("hover_assist", "Hover", "Vol stationnaire", "Boots hold you in the air", "Les bottes vous maintiennent en l'air");
 		skill("flamethrower", "Flamethrower", "Lance-flammes", "Hold: burns everything in front of you", "Maintenir : brûle tout devant vous");
 		skill("repulsor_power", "Repulsor Power", "Puissance des répulseurs", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("suit_cooling", "Suit Cooling", "Refroidissement", "-15% heat per rank", "-15 % de chaleur par rang");
@@ -364,7 +363,7 @@ final class McuTranslations {
 		skill("iron_legion", "Iron Legion", "Iron Legion", "Every charged suit leaves its station, eight at most, and fights with you for 45 seconds", "Toutes les armures chargées quittent leur station, huit au plus, et se battent avec vous 45 secondes");
 		skill("combat_systems", "Combat Systems", "Systèmes de combat", "-10% cooldowns per rank", "-10 % de temps de recharge par rang");
 
-		skill("shield_throw_basic", "Shield Throw", "Lancer de bouclier", "Throws the shield; it comes back", "Lance le bouclier, qui revient");
+		skill("shield_throw_basic", "Shield Throw", "Lancer de bouclier", "Sneak and left click: throws the shield, which comes back", "Accroupi, clic gauche : lance le bouclier, qui revient");
 		skill("soldier_charge", "Charge", "Charge", "Hold: rush forward and knock enemies aside", "Maintenir : foncez et renversez les ennemis");
 		skill("shield_ricochet", "Ricochet", "Ricochet", "+1 bounce per rank", "+1 rebond par rang");
 		skill("soldier_endurance", "Endurance", "Endurance", "-10% stamina cost per rank", "-10 % de coût en endurance par rang");
@@ -381,7 +380,8 @@ final class McuTranslations {
 		skill("more_bounces", "Angles", "Angles", "+1 bounce per rank", "+1 rebond par rang");
 		skill("slam_volley", "Volley", "Volée", "Shield Slam sends the shield at three enemies", "Frappe au sol relance le bouclier sur trois ennemis");
 
-		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Throws Mjolnir or Stormbreaker. With empty hands, calls it from wherever it is", "Lance Mjolnir ou Stormbreaker. Les mains vides, les appelle d'où qu'ils soient");
+		skill("mjolnir_throw", "Hammer Throw", "Lancer du marteau", "Sneak and left click: throws Mjolnir or Stormbreaker. Its key only calls it back, from wherever it is", "Accroupi, clic gauche : lance Mjolnir ou Stormbreaker. Sa touche ne fait que rappeler l'arme, d'où qu'elle soit");
+		skill("mjolnir_call", "Hammer Call", "Appel du marteau", "Calls Mjolnir or Stormbreaker back from wherever it is, for free", "Rappelle Mjolnir ou Stormbreaker d'où que ce soit, sans rien coûter");
 		skill("lightning_strike", "Lightning", "Foudre", "Calls lightning where you look", "Abat la foudre où vous regardez");
 		skill("hammer_flight", "Hammer Flight", "Vol au marteau", "The weapon pulls you along. With Stormbreaker, look down from the sky: it strikes the ground, harder from higher", "L'arme vous entraîne. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut");
 		skill("chain_lightning", "Chain Lightning", "Éclair en chaîne", "+1 extra target per rank", "+1 cible supplémentaire par rang");

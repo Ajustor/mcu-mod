@@ -224,7 +224,7 @@ class HeroScenes {
 		ctx.waitTicks(5);
 		check("with a Mark I it works", does(ActionSlot.SLOT_6, "flamethrower"));
 
-		// A bought skill of another hero takes a key of the suit, which finds room on the side.
+		// A bought skill of another hero takes a key of the suit, which gets its own in return, or finds room on the side.
 		server(p -> {
 			reset(p);
 			HeroPowers.grantPath(p, "soldier");
@@ -251,11 +251,21 @@ class HeroScenes {
 		click(s -> s.centre("soldier_charge"), InputConstants.MOUSE_BUTTON_LEFT);
 		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
-		hover(s -> s.centre(ActionSlot.PRIMARY));
-		shot("50g_repulsor_without_a_key");
 		check("a soldier's skill on a key of the suit", does(ActionSlot.PRIMARY, "soldier_charge"));
-		check("the repulsor waits for a key", test(p -> com.mcumod.core.McuCore.INPUT_ROUTER.withoutKey(new com.mcumod.core.abilities.PlayerCaster(p))
-				.toString().contains("repulsor_shot")));
+		check("the repulsor takes the key it had, that the suit leaves free", does(ActionSlot.UTILITY, "repulsor_shot"));
+		server(p -> {
+			dress(p, Phase1Suits.MARK_I); // V is its own
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.PRIMARY, "").assign(ActionSlot.UTILITY, ""));
+		});
+		ctx.waitTicks(4);
+		click(s -> s.centre("soldier_charge"), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		hover(s -> s.centre(ActionSlot.PRIMARY));
+		shot("50g_flamethrower_without_a_key");
+		check("on a suit without a free key too", does(ActionSlot.PRIMARY, "soldier_charge") && does(ActionSlot.UTILITY, "rocket_jump"));
+		check("whose flamethrower waits for one", test(p -> com.mcumod.core.McuCore.INPUT_ROUTER.withoutKey(new com.mcumod.core.abilities.PlayerCaster(p))
+				.toString().contains("flamethrower")));
 		ctx.setScreen(() -> null);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -393,7 +403,7 @@ class HeroScenes {
 		check("lightning hurts", health() < hp);
 		refill();
 		hp = health();
-		tap(InputConstants.KEY_G, 4);
+		throwHeld(4);
 		ctx.runOnClient(mc -> mc.player.setYRot(150f));
 		ctx.waitTicks(1);
 		shot("13c_hammer_throw");
@@ -477,7 +487,7 @@ class HeroScenes {
 		check("for free", stamina() >= stamina);
 
 		refill();
-		tap(InputConstants.KEY_G, 4);
+		throwHeld(4);
 		tap(InputConstants.KEY_G, 14);
 		check("called in mid-flight, it turns back at once", holds(Phase1Items.MJOLNIR));
 
@@ -916,6 +926,22 @@ class HeroScenes {
 		ctx.waitTicks(1);
 		ctx.getInput().releaseKey(key);
 		ctx.waitTicks(waitAfter);
+	}
+
+	/** Sneak + left click, as a player throws a weapon. */
+	void throwHeld(int waitAfter) {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(waitAfter);
+	}
+
+	/** To take off or to land. Each press must last a tick, or the game never sees the key down. */
+	void jumpTwice() {
+		for (int i = 0; i < 2; i++) tap(InputConstants.KEY_SPACE, 1);
 	}
 
 	void view(CameraType camera, float yaw, float pitch) {
