@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,6 +40,8 @@ import net.minecraft.world.level.storage.ServerLevelData;
 final class OldWorldScenes extends HeroScenes {
 
 	private static final long OLD = 1_000_000;
+	/** A set made of a map does not tell which: OldWorldTest reads in the code those that are not made of a weak one. */
+	private static final Class<?> WEAK = Collections.newSetFromMap(new WeakHashMap<>()).getClass();
 
 	private OldWorldScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -162,7 +165,7 @@ final class OldWorldScenes extends HeroScenes {
 		if (field.getType().isPrimitive()) return;
 		field.setAccessible(true);
 		Object kept = field.get(keeper);
-		if (kept instanceof WeakHashMap) return;
+		if (kept instanceof WeakHashMap || WEAK.isInstance(kept)) return;
 		Stream<?> things = kept instanceof Map<?, ?> map ? Stream.concat(map.keySet().stream(), map.values().stream()) : kept instanceof Collection<?> all ? all.stream() : Stream.of();
 		// A place that is written in the mod is not one that was kept.
 		boolean constant = Modifier.isFinal(field.getModifiers());
