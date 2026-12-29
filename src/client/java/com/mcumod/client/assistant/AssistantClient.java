@@ -15,6 +15,7 @@ import com.mcumod.client.assistant.voice.Place;
 import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.gui.jarvis.JarvisServerScreen;
 import com.mcumod.client.hud.AlertBanner;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.assist.Scan;
@@ -78,6 +79,7 @@ public final class AssistantClient {
 		JarvisBase.register();
 		BaseRoutines.register();
 		BaseTalking.register();
+		JarvisServerScreen.register();
 		AlertBanner.listen(alert -> {
 			LocalPlayer player = Minecraft.getInstance().player;
 			if (player == null || !Assistants.shows(player)) return; // a base has better things to say
