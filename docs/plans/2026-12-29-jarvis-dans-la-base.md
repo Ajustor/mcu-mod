@@ -5,7 +5,7 @@ Demandé par l'auteur le 29 décembre 2026 pour la 1.10.5. Plan validé par lui 
 Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond à son propriétaire et aux personnes autorisées ; déclencher des éléments de la base sans équipement ; avec Create, régler des relais de redstone, connaître l'état des réacteurs et les tr/min, par des capteurs à brancher ; demander l'état des armures ; si possible, un système de production et de réparation des armures ; avec le mod de chat vocal, moduler la voix, par exemple en armure.
 
 ## 1. Les blocs
-- **Serveur JARVIS** : un par base. Il a un propriétaire, une liste d'autorisés, son assistant (JARVIS, FRIDAY, EDITH, KAREN) et un écran qui montre tout ce qui est branché. Il consomme du courant Stark.
+- **Serveur JARVIS** : un par base. Il a un propriétaire, une liste d'autorisés, son assistant (JARVIS, FRIDAY, EDITH, KAREN) et un écran qui montre tout ce qui est branché. Il lui faut du courant Stark : branché à un générateur par câble. Sans courant, il s'éteint, et avec lui les enceintes et les capteurs ; les relais gardent leur dernier état. Il a une petite réserve, et prévient avant de s'éteindre.
 - **Enceinte murale** : son oreille et sa voix dans une pièce, 12 blocs autour. Le serveur en contient une.
 - **Relais** : sort un signal de redstone, 0 à 15. Mode levier, impulsion ou niveau. Avec Create, il peut aussi émettre sur la fréquence d'un lien de redstone.
 - **Capteur** : posé contre une machine, il dit ce qu'elle fait. Générateur Arc, moteur Arc, station, réserve de courant, coffre, comparateur ; avec Create, tr/min et charge d'un axe.
@@ -27,7 +27,21 @@ Ses mots : un bloc pour parler à JARVIS dans la base sans lunettes ; il répond
 - **Réparation** : une station de charge avec un coffre branché répare l'armure garée, avec des lingots et du courant ; « répare la Mark 43 ».
 - **Production** : une chaîne d'assemblage fabrique une armure complète pièce par pièce à partir des coffres de la base, bras animés ; mêmes ingrédients que l'établi, plus du courant. JARVIS annonce ce qui manque et la fin.
 
-## 5. Décidé avec l'auteur le 29 décembre 2026
+## 5. Circuits électroniques (1.10.5)
+Trois niveaux, chacun fabriqué à partir du précédent. Demandé par l'auteur : ils améliorent les recettes, et **les armures en ont besoin pour être assemblées**.
+
+| Circuit | Fabriqué avec | Sert à |
+|---|---|---|
+| Simple | cuivre, redstone, quartz | station d'enfilage, station de charge, compresseur, enceinte, relais, capteur, lunettes connectées ; prototype, Mark II à V |
+| Avancé | deux simples, or, comparateur | accélérateur, serveur JARVIS ; Mark VI à X, 39, 42, 43, Hulkbuster |
+| Stark | deux avancés, diamant, vibranium | Mark 45, 46, 47, 50 et 85, boîtiers de nanites |
+
+- Un circuit par pièce d'armure. Il **remplace** un ingrédient (comparateur, quartz, diamant, redstone) plutôt que de s'ajouter, pour que les armures ne coûtent pas beaucoup plus.
+- La Mark I n'en demande pas : elle est faite de ferraille, dans une grotte. Générateur et câbles non plus : on commence par eux.
+- Rien ne change pour ce qui est déjà fabriqué. La chaîne de production (1.10.6) les prendra dans les coffres, et la réparation n'en demande pas.
+- Les trois icônes se distinguent d'un coup d'œil ; à montrer à l'auteur avant de les garder.
+
+## 6. Décidé avec l'auteur le 29 décembre 2026
 - Ordre : la 1.10.4 (commandes et vol de Thor) d'abord, puis ce plan.
 - **1.10.5** : sections 1 à 3, et la réparation. **1.10.6** : la chaîne de production, avec ses animations. Les branches de Black Panther, Spider-Man et Ant-Man viennent après.
 - Les personnes autorisées commandent la base et demandent son état ; elles n'appellent ni n'envoient les armures du propriétaire.
