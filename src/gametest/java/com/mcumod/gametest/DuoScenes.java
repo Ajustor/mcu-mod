@@ -41,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -539,6 +540,8 @@ final class DuoScenes {
 		gesture("portal", "mystic", InputConstants.KEY_V, 12);
 		gesture("bolt", "mystic", InputConstants.KEY_R, 1);
 		gesture("smash", "soldier", InputConstants.KEY_G, 1);
+		pulled("thor");
+		pulled("stormbreaker");
 		for (String suit : new String[]{"mark3", "mark10"}) {
 			onStage("fly_" + suit, suit);
 			if (host) {
@@ -606,6 +609,55 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** Behind the hammer: the arm that holds it, one then the other, as the one who flies and the one who looks see it. */
+	private void pulled(String kit) {
+		onStage("pull_" + kit, kit);
+		for (int i = 0; host && i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+			pause(12);
+			tap(InputConstants.KEY_SPACE);
+			pause(2);
+			tap(InputConstants.KEY_SPACE);
+		}
+		meet("pull_hover_" + kit);
+		check(kit + ": flying behind it, for both", until(40, () -> ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			return com.mcumod.client.anim.BodyAnim.flies(tony) && com.mcumod.phases.phase1.ability.HoverFlight.isPulled(tony);
+		})));
+		pause(12);
+		check(kit + ": upright while hanging there", pull(HumanoidArm.RIGHT)[0] < 0.05f);
+		if (!host) shot("m_pull_" + kit + "_hover");
+		for (HumanoidArm arm : new HumanoidArm[]{HumanoidArm.RIGHT, HumanoidArm.LEFT}) {
+			meet("pull_" + kit + arm);
+			if (host) {
+				if (arm == HumanoidArm.LEFT) ctx.getInput().pressKey(options -> options.keySwapOffhand);
+				place(TONY, "minecraft:overworld", "69.5 -59 -4.5 90 0");
+				pause(8);
+			}
+			meet("pull_go_" + kit + arm);
+			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
+			float[] most = new float[2];
+			for (int i = 0; i < 20; i++) {
+				pause(1);
+				float[] now = pull(arm);
+				if (now[0] > most[0]) most = now;
+				if (!host && i % 5 == 4) shot("m_pull_" + kit + "_" + arm.getSerializedName() + "_" + i);
+			}
+			float other = pull(arm.getOpposite())[0];
+			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
+			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
+					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
+		}
+	}
+
+	/** How much the weapon in that arm pulls Tony, and where the arm points in degrees from straight up, on this screen. */
+	private float[] pull(HumanoidArm arm) {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			float turn = com.mcumod.client.anim.BodyAnim.standing(tony, 1f)[arm == HumanoidArm.RIGHT ? 2 : 5];
+			return new float[]{com.mcumod.client.anim.BodyAnim.pull(tony, arm, 1f), (float) Math.toDegrees(turn) + 180 + com.mcumod.client.anim.BodyAnim.lean(tony, 1f)};
+		});
 	}
 
 	private void suitUp() {
@@ -1777,6 +1829,25 @@ final class DuoScenes {
 			check("Mjolnir comes back", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
 		} else {
 			hurt("the hammer hurts another player", true);
+		}
+
+		round("hammer_air", "thor", "none");
+		if (host) {
+			for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+				pause(12);
+				tap(InputConstants.KEY_SPACE);
+				pause(2);
+				tap(InputConstants.KEY_SPACE);
+			}
+			place(TONY, "minecraft:overworld", "60.5 -55 0.5 180 38");
+			pause(8);
+			check("Tony flies", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+			throwHeld();
+			check("throwing it ends his flight", until(20, () -> ctx.computeOnClient(mc -> !mc.player.getAbilities().flying && !mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+			check("and it comes back to him", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+		} else {
+			until(100, () -> health() < pendingHealth); // he has to take off first
+			hurt("thrown from the air, it hurts another player", true);
 		}
 
 		round("hulk", "hulk", "none");

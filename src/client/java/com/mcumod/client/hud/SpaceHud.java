@@ -2,7 +2,7 @@ package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.Sheet;
-import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Planet;
@@ -34,7 +34,7 @@ public final class SpaceHud {
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			LocalPlayer player = mc.player;
 			if (player == null || mc.isPaused() || !Vacuum.floats(player) || !player.isAlive()) return;
-			if (player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0) == 2) return; // a suit flies by its own means
+			if (HoverFlight.isUp(player)) return; // a suit flies by its own means
 			boolean keys = mc.gui.screen() == null;
 			player.setDeltaMovement(Vacuum.thrust(player, keys && mc.options.keyJump.isDown(), keys && mc.options.keyShift.isDown()));
 		});

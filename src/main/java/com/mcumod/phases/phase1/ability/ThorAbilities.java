@@ -58,6 +58,7 @@ public final class ThorAbilities {
 		registry.register(new Flight());
 		registry.register(new Storm());
 		ThorTactics.register(registry);
+		ThorFlight.register();
 	}
 
 	public static boolean wields(Player player) {
