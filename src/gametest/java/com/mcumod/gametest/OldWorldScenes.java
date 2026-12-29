@@ -164,7 +164,9 @@ final class OldWorldScenes extends HeroScenes {
 		Object kept = field.get(keeper);
 		if (kept instanceof WeakHashMap) return;
 		Stream<?> things = kept instanceof Map<?, ?> map ? Stream.concat(map.keySet().stream(), map.values().stream()) : kept instanceof Collection<?> all ? all.stream() : Stream.of();
-		if (isAlive(kept) || things.anyMatch(OldWorldScenes::isAlive)) found.add(name + "." + field.getName());
+		// A place that is written in the mod is not one that was kept.
+		boolean constant = Modifier.isFinal(field.getModifiers());
+		if (!constant && isAlive(kept) || things.anyMatch(OldWorldScenes::isAlive)) found.add(name + "." + field.getName());
 	}
 
 	private static boolean isAlive(Object thing) {
