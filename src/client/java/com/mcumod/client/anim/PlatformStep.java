@@ -25,6 +25,8 @@ public final class PlatformStep {
 	/** Ticks the view takes to turn to the entrance, and degrees a tick the body does. */
 	private static final int LOOKS = 10;
 	private static final float TURNS = 18f;
+	/** How far down one looks then, to see the racks and what the arms do at the height of one's hands. */
+	private static final float DOWN = 20f;
 
 	private static final Set<SuitPlatformBlockEntity> ALL = new HashSet<>();
 
@@ -113,7 +115,7 @@ public final class PlatformStep {
 		if (ticks < LOOKS) {
 			float part = 1f / (LOOKS - ticks);
 			me.setYRot(me.getYRot() + part * Mth.wrapDegrees(yaw - me.getYRot()));
-			me.setXRot(me.getXRot() * (1f - part));
+			me.setXRot(Mth.lerp(part, me.getXRot(), DOWN));
 		}
 		if (me.input.getMoveVector().lengthSquared() > 0f || me.input.keyPresses.jump() || !me.onGround()) return;
 		Vec3 off = platform.middle().subtract(me.position()), speed = me.getDeltaMovement();

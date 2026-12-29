@@ -848,6 +848,8 @@ final class PlatformScenes extends HeroScenes {
 
 	/** Through the eyes of whoever stands there, with what is on their screen. */
 	private void ownEyes() {
+		cut();
+		sp.getServer().runOnServer(s -> Doll.with(s, s.getPlayerList()::remove));
 		clean();
 		command("fill 48 " + (y - 1) + " -14 82 " + (y - 1) + " 14 minecraft:light_gray_concrete");
 		command("gamemode survival @a");
