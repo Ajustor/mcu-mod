@@ -322,7 +322,10 @@ final class ReboundScenes extends HeroScenes {
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -24.5");
 		ctx.waitTicks(25);
 		check("the call is on the second key", Optional.ofNullable(on(ActionSlot.SECONDARY)).map(AbilityId::path).filter("mjolnir_call"::equals).isPresent());
-		check("and the screen says " + named(ActionSlot.SECONDARY), names(written(), named(ActionSlot.SECONDARY)));
+		List<String> words = written();
+		shot("rb_call");
+		McuMod.LOGGER.info("[check] note: on the screen, {}", words);
+		check("and the screen says " + named(ActionSlot.SECONDARY), names(words, named(ActionSlot.SECONDARY)));
 		again();
 		ctx.getInput().pressKey(Keys.SECONDARY.getDefaultKey());
 		ctx.waitTicks(30);
