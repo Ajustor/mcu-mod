@@ -246,8 +246,13 @@ public final class SuitOrders {
 			Wards.detach(one.ward, Wards.Why.RECALLED);
 			return Reply.of(Answer.DONE, one.suit);
 		}
-		if (one.sentry.isBusy()) return Reply.of(Answer.BUSY, one.suit);
-		if (one.sentry.isDark()) return Reply.of(Answer.NO_CHARGE, one.suit);
-		return Reply.of(one.sentry.goHome() ? Answer.DONE : Answer.NO_STATION, one.suit);
+		return home(one.sentry);
+	}
+
+	/** That very one, which stands somewhere. */
+	public static Reply home(SuitSentry suit) {
+		if (suit.isBusy()) return Reply.of(Answer.BUSY, suit.suit());
+		if (suit.isDark()) return Reply.of(Answer.NO_CHARGE, suit.suit());
+		return Reply.of(suit.goHome() ? Answer.DONE : Answer.NO_STATION, suit.suit());
 	}
 }

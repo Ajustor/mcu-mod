@@ -57,7 +57,7 @@ public final class Orders {
 	private static final Set<Order> QUESTIONS = EnumSet.of(Order.STATUS, Order.ENERGY, Order.ARMOR, Order.OXYGEN, Order.POSITION, Order.ANALYSE);
 
 	/** Those for suits that are not on whoever speaks. */
-	private static final Set<Order> SUITS = EnumSet.of(Order.CALL_SUIT, Order.SEND_SUIT, Order.STATION, Order.ATTACK, Order.PROTECT, Order.WEAR, Order.REMOTE);
+	private static final Set<Order> SUITS = EnumSet.of(Order.CALL_SUIT, Order.SEND_SUIT, Order.STATION, Order.ATTACK, Order.PROTECT, Order.WEAR, Order.REMOTE, Order.REPAIR);
 
 	private static final Set<Line> DONE = EnumSet.of(Line.ALREADY, Line.SUIT_COMING, Line.SUIT_LEAVING, Line.ORDER_HOME, Line.ORDER_PROTECT, Line.ORDER_DRONE);
 
@@ -103,6 +103,7 @@ public final class Orders {
 			case OPEN_HELMET -> List.of(helmet(player, true));
 			case CLOSE_HELMET -> List.of(helmet(player, false));
 			case STATION -> home(player, suit);
+			case REPAIR -> Repairs.answer(player, suit);
 			case ATTACK, PROTECT, WEAR -> about(player, order, asked);
 			case STOP_LISTENING, HELP, HELLO -> List.of();
 		};
@@ -192,7 +193,7 @@ public final class Orders {
 		return reply.before() == null ? List.of(done) : List.of(done, Line.ORDER_BEFORE.with(Suits.name(reply.before().id())));
 	}
 
-	private static Line.Said whyNot(SuitOrders.Reply reply, LivingEntity whom, String asked) {
+	static Line.Said whyNot(SuitOrders.Reply reply, LivingEntity whom, String asked) {
 		Component suit = Suits.name(reply.suit() == null ? asked : reply.suit().id());
 		return switch (reply.answer()) {
 			case DONE, AS_DRONE -> Line.ORDER_HOME.with(suit);

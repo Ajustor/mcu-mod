@@ -9,6 +9,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase2.entity.SuitFlight;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.station.RepairLight;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,11 +38,11 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 
 	private static final RenderType LIGHT = RenderTypes.entityTranslucentEmissive(McuMod.id("textures/block/suit_station_light.png"));
 	private static final int CYAN = 0x66EBFF, AMBER = 0xFFA02E;
-	private static final int LAMPS = 5, RING = 14;
+	private static final int LAMPS = 5, RING = 14, REPAIR = 28;
 	/** Degrees a holder turns to let a suit through. */
 	private static final float SWING = 78;
 	/** Ticks of one breath. */
-	private static final float BREATH = 60;
+	private static final float BREATH = RepairLight.PERIOD;
 
 	private final EntityRenderDispatcher entities;
 
@@ -54,6 +55,8 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 		HumanoidRenderState suit;
 		float yaw, charge, time;
 		boolean live, charging, battery;
+		/** Around the piece that is being repaired, or null. */
+		RepairLight repair;
 		/** The two holders, and how far they are open. */
 		final MovingBlockRenderState[] holders = {new MovingBlockRenderState(), new MovingBlockRenderState()};
 		float open;
@@ -89,6 +92,7 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 		state.charge = SuitCharge.ratio(station.chest());
 		state.live = station.isLive();
 		state.charging = station.isCharging();
+		state.repair = station.repairing() == null ? null : RepairLight.of(station.repairing());
 		state.time = station.getLevel() == null ? 0 : station.getLevel().getGameTime() % (int) BREATH + partialTick;
 	}
 
@@ -136,6 +140,7 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 			int ring = argb(state.battery ? 0.95f * breath : 0.45f, colour);
 			for (int i = 0; i < RING; i++) GeometryUtil.beam(at, vc, ring(i), ring(i + 1), 0.42, 0.42, ring, LightCoordsUtil.FULL_BRIGHT);
 			for (float x : new float[]{-1.2f, 17.2f}) GeometryUtil.box(at, vc, x - 0.3f, 19.75f, 6.72f, x + 0.3f, 20.65f, 7.7f, ring, LightCoordsUtil.FULL_BRIGHT);
+			if (state.repair != null) for (int i = 0; i < REPAIR; i++) GeometryUtil.beam(at, vc, around(state.repair, i, state.time), around(state.repair, i + 1, state.time), 0.09, 0.09, argb(0.9f, pale(CYAN)), LightCoordsUtil.FULL_BRIGHT);
 			GeometryUtil.box(at, vc, 6.77f, 28.57f, 12.46f, 9.23f, 29.13f, 12.6f, ring, LightCoordsUtil.FULL_BRIGHT);
 		});
 		pose.popPose();
@@ -144,6 +149,12 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	private static Vec3 ring(int i) {
 		double angle = Math.PI * ((double) i / RING - 0.5);
 		return new Vec3(8 + 9.2 * Math.sin(angle), 20.2, 7.6 + 5.2 * Math.cos(angle));
+	}
+
+	/** One corner of the thin light that goes up and down what is being repaired: the front is to the north here. */
+	private static Vec3 around(RepairLight light, int i, float time) {
+		double angle = 2 * Math.PI * i / REPAIR;
+		return new Vec3(8 + 16 * light.side(angle), 16 * (SuitStationBlock.FLOOR + light.height(time)), 8 - 16 * light.front(angle));
 	}
 
 	/** The heart of a lamp. */
