@@ -3,6 +3,8 @@
 	"package": "com.mcumod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractClientPlayerMixin",
+		"PlayerInfoMixin",
 		"AvatarRendererMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
 		"LivingEntityRendererMixin",

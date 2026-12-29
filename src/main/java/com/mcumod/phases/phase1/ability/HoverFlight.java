@@ -44,8 +44,16 @@ public final class HoverFlight {
 	private static final int FROST_PER_TICK = 6;
 	private static final Set<UUID> ICED = new HashSet<>();
 
-	/** Another way to fly (Cloak of Levitation): who may, and what a tick in the air costs. */
+	/** Another way to fly (Cloak of Levitation): who may, and what a tick in the air costs. No resource: nothing, ever. */
 	public record Source(Predicate<ServerPlayer> allowed, ResourceType resource, float perTick) {
+
+		public static Source free(Predicate<ServerPlayer> allowed) {
+			return new Source(allowed, null, 0f);
+		}
+
+		private boolean lifts(ServerPlayer player, ResourcePool pool) {
+			return allowed.test(player) && (resource == null || pool.isEnabled(resource) && pool.get(resource) > 0f);
+		}
 	}
 
 	private static final List<Source> OTHERS = new ArrayList<>();
@@ -56,7 +64,7 @@ public final class HoverFlight {
 
 	private static Source otherSource(ServerPlayer player, ResourcePool pool) {
 		for (Source s : OTHERS) {
-			if (s.allowed().test(player) && pool.isEnabled(s.resource()) && pool.get(s.resource()) > 0f) return s;
+			if (s.lifts(player, pool)) return s;
 		}
 		return null;
 	}
@@ -88,7 +96,7 @@ public final class HoverFlight {
 		boolean suit = canFly(player, pool);
 		Source other = suit ? null : otherSource(player, pool);
 		if (abilities.flying && other != null) {
-			pool = pool.add(other.resource(), -other.perTick() * period);
+			if (other.resource() != null) pool = pool.add(other.resource(), -other.perTick() * period);
 			caster.setResources(pool);
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
