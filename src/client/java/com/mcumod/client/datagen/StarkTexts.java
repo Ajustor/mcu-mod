@@ -23,11 +23,12 @@ final class StarkTexts {
 		add("tooltip.mcu.arc_reactor_mark2", "Next: the new element, made in a particle accelerator", "La suite : le nouvel élément, créé dans un accélérateur de particules");
 		add("tooltip.mcu.particle_accelerator", "A vibranium ingot, four diamonds and current: the new element", "Un lingot de vibranium, quatre diamants et du courant : le nouvel élément");
 		add("tooltip.mcu.new_element", "The heart of the New Element Arc Reactor", "Le cœur du réacteur Arc au nouvel élément");
-		add("tooltip.mcu.armor_gantry", "Needs current to put a suit on, none to take it off", "Demande du courant pour enfiler une armure, pas pour la retirer");
+		add("tooltip.mcu.armor_gantry", "Replaced by the suit-up platform: it only gives back the armour left in it", "Remplacée par la plateforme d'enfilage : elle ne fait plus que rendre l'armure laissée dedans");
 		add("tooltip.mcu.oxygen_compressor", "Needs current to fill bottles", "Demande du courant pour remplir les bouteilles");
 		add("message.mcu.no_current", "No current: plug in an Arc Generator", "Pas de courant : branchez un générateur Arc");
-		add("message.mcu.gantry_lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
-		add("message.mcu.gantry_undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
+		add("message.mcu.gantry_replaced", "The suit-up platform has replaced it", "La plateforme d'enfilage l'a remplacée");
+		platform("lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
+		platform("undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
 		add("message.mcu.accelerator.needs", "Vibranium: %s/1 · Diamonds: %s/4", "Vibranium : %s/1 · Diamants : %s/4");
 		add("message.mcu.accelerator.progress", "New element: %s%%", "Nouvel élément : %s %%");
 		add("message.mcu.accelerator.rate", "%s FE/t", "%s FE/tic");

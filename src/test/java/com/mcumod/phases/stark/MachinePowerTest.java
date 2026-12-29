@@ -10,16 +10,16 @@ class MachinePowerTest {
 
 	@Test
 	void aGantrySaysWhatItLacks() {
-		assertEquals(4 * StarkPower.GANTRY_PIECE, StarkPower.gantryLacks(4, 0));
-		assertEquals(1, StarkPower.gantryLacks(4, 4 * StarkPower.GANTRY_PIECE - 1));
-		assertEquals(0, StarkPower.gantryLacks(4, 4 * StarkPower.GANTRY_PIECE));
-		assertEquals(0, StarkPower.gantryLacks(2, StarkPower.GANTRY_CAPACITY));
-		assertEquals(0, StarkPower.gantryLacks(0, 0));
+		assertEquals(4 * StarkPower.PLATFORM_PIECE, StarkPower.platformLacks(4, 0));
+		assertEquals(1, StarkPower.platformLacks(4, 4 * StarkPower.PLATFORM_PIECE - 1));
+		assertEquals(0, StarkPower.platformLacks(4, 4 * StarkPower.PLATFORM_PIECE));
+		assertEquals(0, StarkPower.platformLacks(2, StarkPower.PLATFORM_CAPACITY));
+		assertEquals(0, StarkPower.platformLacks(0, 0));
 	}
 
 	@Test
 	void aFullGantryDressesTwice() {
-		assertTrue(StarkPower.GANTRY_CAPACITY >= 2 * 4 * StarkPower.GANTRY_PIECE);
+		assertTrue(StarkPower.PLATFORM_CAPACITY >= 2 * 4 * StarkPower.PLATFORM_PIECE);
 	}
 
 	@Test

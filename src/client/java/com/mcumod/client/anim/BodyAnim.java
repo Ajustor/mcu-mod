@@ -1,6 +1,5 @@
 package com.mcumod.client.anim;
 
-import com.mcumod.client.fx.GantryFx;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.client.fx.NanoFx;
@@ -164,7 +163,6 @@ public final class BodyAnim {
 			for (Entity e : level.entitiesForRendering()) {
 				if (e instanceof FlyingSuitPiece piece && piece.wearerId() >= 0) awaiting.add(piece.wearerId());
 			}
-			for (Player player : level.players()) if (GantryFx.tick(level, player)) awaiting.add(player.getId());
 			for (Player player : level.players()) of(player).tick(level, player, awaiting.contains(player.getId()));
 		});
 	}

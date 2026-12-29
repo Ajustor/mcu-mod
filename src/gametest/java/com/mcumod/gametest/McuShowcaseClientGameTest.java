@@ -7,7 +7,6 @@ import com.mcumod.core.attachment.SuitLock;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import java.nio.file.Path;
@@ -16,7 +15,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -321,10 +319,6 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new Phase2Scenes(ctx, sp, ground).places();
 				return;
 			}
-			if ("gantry".equals(System.getenv("MCU_SHOWCASE"))) {
-				gantryArms(ctx, sp, ground);
-				return;
-			}
 			if ("flat".equals(System.getenv("MCU_SHOWCASE"))) {
 				new Phase2Scenes(ctx, sp, ground).flatPortals();
 				return;
@@ -470,7 +464,6 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			if ("lineup".equals(System.getenv("MCU_SHOWCASE"))) {
 				suitsLineup(ctx, sp, ground);
 				suitTurnaround(ctx, sp, ground, Phase1Suits.MARK_I);
-				gantrySequence(ctx, sp, ground);
 				return;
 			}
 
@@ -512,7 +505,6 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			suitTurnaround(ctx, sp, ground, Phase1Suits.MARK_III);
 			reactorCloseUp(ctx, sp, ground);
 			hudAndRepulsor(ctx, sp, ground);
-			gantrySequence(ctx, sp, ground);
 			flight(ctx, sp, ground);
 			shield(ctx, sp, ground);
 			inventory(ctx, sp);
@@ -657,91 +649,6 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		shot(ctx, "03b_repulsor_shot_third_person");
 	}
 
-	// ------------------------------------------------------------------ 4. armor gantry sequence
-
-	private void gantrySequence(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
-		BlockPos gantry = new BlockPos(20, y, 0);
-		sp.getServer().runOnServer(server -> {
-			ServerLevel level = server.overworld();
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			clearArmor(p);
-			level.setBlockAndUpdate(gantry, Phase1Blocks.ARMOR_GANTRY.defaultBlockState());
-		});
-		sp.getServer().runCommand("tp @a 20.5 " + (y + 1) + " 0.5 180 0");
-		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-		settle(ctx, sp);
-		shot(ctx, "04a_gantry_idle_empty");
-
-		sp.getServer().runOnServer(server -> {
-			if (server.overworld().getBlockEntity(gantry) instanceof ArmorGantryBlockEntity be) {
-				for (SuitPiece piece : SuitPiece.values()) {
-					be.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
-				}
-				TestPower.fill(server.overworld(), gantry);
-			}
-		});
-		settle(ctx, sp);
-		shot(ctx, "04b_gantry_loaded_mark3");
-
-		boolean started = sp.getServer().computeOnServer(server ->
-				server.overworld().getBlockEntity(gantry) instanceof ArmorGantryBlockEntity be
-						&& be.tryStart(server.getPlayerList().getPlayers().getFirst()));
-		McuMod.LOGGER.info("[showcase] gantry sequence started: {}", started);
-		int all = com.mcumod.core.suit.GantrySequence.LEAD_IN_TICKS + 4 * com.mcumod.core.suit.GantrySequence.TICKS_PER_PIECE;
-		for (int t = 0; t < all + 24; t += 8) {
-			ctx.waitTicks(8);
-			shot(ctx, "04c_gantry_" + (100 + t + 8));
-		}
-		shot(ctx, "04g_gantry_done_suited");
-	}
-
-	/** Dressed, seen from outside and through one's own eyes, turned aside; undressed; interrupted. */
-	private void gantryArms(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
-		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().setAttached(McuAttachments.HERO_PROFILE,
-				server.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.HERO_PROFILE).with(com.mcumod.core.attachment.HeroProfile.IRON_MAN)));
-		gantrySequence(ctx, sp, y);
-		BlockPos gantry = new BlockPos(20, y, 0);
-		McuMod.LOGGER.info("[check] {} dressed by the arms", worn(sp) == 4 ? "ok" : "FAIL");
-		film(ctx, sp, gantry, CameraType.THIRD_PERSON_FRONT, 180, "05_off_", 200);
-		McuMod.LOGGER.info("[check] {} undressed by the arms", worn(sp) == 0 ? "ok" : "FAIL");
-		film(ctx, sp, gantry, CameraType.FIRST_PERSON, 180, "06_eyes_", 190);
-		film(ctx, sp, gantry, CameraType.THIRD_PERSON_BACK, 180, "07_back_off_", 190);
-		film(ctx, sp, gantry, CameraType.THIRD_PERSON_FRONT, 120, "08_aside_", 80);
-		sp.getServer().runCommand("tp @a 24.5 " + y + " -3.5 60 0");
-		ctx.waitTicks(3);
-		shot(ctx, "09a_interrupted");
-		ctx.waitTicks(40);
-		shot(ctx, "09b_folded");
-		int kept = sp.getServer().computeOnServer(server -> {
-			int n = 0;
-			if (server.overworld().getBlockEntity(gantry) instanceof ArmorGantryBlockEntity be) for (SuitPiece piece : SuitPiece.values()) if (!be.rackPiece(piece).isEmpty()) n++;
-			return n;
-		});
-		McuMod.LOGGER.info("[check] {} nothing lost when interrupted ({} on the rack, {} worn)", kept + worn(sp) == 4 ? "ok" : "FAIL", kept, worn(sp));
-	}
-
-	private static int worn(TestSingleplayerContext sp) {
-		return sp.getServer().computeOnServer(server -> {
-			int n = 0;
-			for (SuitPiece piece : SuitPiece.values()) if (server.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase1Suits.MARK_III, piece))) n++;
-			return n;
-		});
-	}
-
-	private void film(ClientGameTestContext ctx, TestSingleplayerContext sp, BlockPos gantry, CameraType camera, int yaw, String name, int ticks) {
-		sp.getServer().runCommand("tp @a 20.5 " + (gantry.getY() + 1) + " 0.5 " + yaw + " 0");
-		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
-		settle(ctx, sp);
-		sp.getServer().runOnServer(server -> {
-			TestPower.fill(server.overworld(), gantry);
-			if (server.overworld().getBlockEntity(gantry) instanceof ArmorGantryBlockEntity be) be.tryStart(server.getPlayerList().getPlayers().getFirst());
-		});
-		for (int t = 0; t < ticks; t += 10) {
-			ctx.waitTicks(10);
-			shot(ctx, name + (110 + t));
-		}
-	}
-
 	// ------------------------------------------------------------------ 5. suit flight (double jump, creative-style)
 
 	private void flight(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -868,7 +775,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 			p.getInventory().clearContent();
 			p.getInventory().add(new ItemStack(Phase1Items.ARC_REACTOR));
-			p.getInventory().add(new ItemStack(Phase1Blocks.ARMOR_GANTRY_ITEM));
+			p.getInventory().add(new ItemStack(com.mcumod.phases.stark.StarkBlocks.PLATFORM));
 			p.getInventory().add(new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
 			for (var item : Phase1Items.allSuitPieces()) p.getInventory().add(new ItemStack(item));
 			wearSuit(p, Phase1Suits.MARK_III);
@@ -883,7 +790,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 
 	// ------------------------------------------------------------------ helpers
 
-	/** Equips a whole suit as the gantry would: slots sealed first, otherwise the STATION_ONLY rule ejects it. */
+	/** Equips a whole suit as the suit-up platform would: slots sealed first, otherwise the STATION_ONLY rule ejects it. */
 	private static void wearSuit(ServerPlayer p, SuitDefinition suit) {
 		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with(HeroProfile.IRON_MAN));
 		p.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));

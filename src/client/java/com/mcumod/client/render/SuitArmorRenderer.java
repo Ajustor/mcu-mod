@@ -7,7 +7,6 @@ import com.mcumod.client.anim.MatterView;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
-import com.mcumod.core.suit.GantrySequence;
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
@@ -38,7 +37,6 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -57,7 +55,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ItemLike;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -438,7 +435,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		collector.order(1).submitModel(model, state, pose, mask.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 	}
 
-	/** An empty suit piece standing upright, feet at the origin (gantry rack). */
+	/** An empty suit piece standing upright, feet at the origin. */
 	public static void renderEmpty(ItemStack stack, EquipmentSlot slot, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(stack);
 		if (suit == null) return;
@@ -454,73 +451,6 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		pose.translate(0f, -1.501f, 0f);
 		ArcReactorLayer.onSuit(pose, collector, light, 0, reactor, 0f, ArcReactorLayer.pulseColor(0f, 1f, 0f));
 		pose.popPose();
-	}
-
-	/** A piece on its way from the gantry's rack to the wearer, plate by plate. Origin: the middle of the platform. */
-	static void renderPlates(ItemStack stack, SuitPiece piece, float part, ArmorGantryRenderState state, PoseStack pose, SubmitNodeCollector collector) {
-		SuitArmorRenderer suit = of(stack);
-		if (suit == null || suit.models.get(ArmorGantryBlockEntity.slotOf(piece)) == null) return;
-		float[] l = state.limbs;
-		suit.plates(GantryArms.Limb.HEAD, false, l[0], l[1], 0f, piece, part, state, pose, collector);
-		suit.plates(GantryArms.Limb.BODY, false, 0f, 0f, 0f, piece, part, state, pose, collector);
-		suit.plates(GantryArms.Limb.ARMS, false, l[2], l[3], l[4], piece, part, state, pose, collector);
-		suit.plates(GantryArms.Limb.ARMS, true, l[5], l[6], l[7], piece, part, state, pose, collector);
-		suit.plates(GantryArms.Limb.LEGS, false, 0f, 0f, l[8], piece, part, state, pose, collector);
-		suit.plates(GantryArms.Limb.LEGS, true, 0f, 0f, -l[8], piece, part, state, pose, collector);
-	}
-
-	/** One limb of it: the shell opens on its hinges as it leaves the rack, then shuts on the body, and the plates it carries fan out from it. */
-	private void plates(GantryArms.Limb which, boolean left, float xRot, float yRot, float zRot, SuitPiece piece, float part,
-			ArmorGantryRenderState state, PoseStack pose, SubmitNodeCollector collector) {
-		int trip = GantryArms.tripOf(piece.ordinal(), which), count = 0;
-		ModelPart closed = OpenSuitModel.limb(models.get(ArmorGantryBlockEntity.slotOf(piece)), which, left);
-		while (closed.hasChild("box" + count)) count++;
-		if (trip < 0 || count == 0) return;
-		float fitted = GantryArms.fitted(piece.ordinal(), trip, part) * (1f - state.giveUp), loose = smooth(fitted / 0.55f);
-		float first = loose * GantryArms.door(piece.ordinal(), trip, part, false), last = loose * GantryArms.door(piece.ordinal(), trip, part, true);
-		pose.pushPose();
-		pose.translate(state.wearer.x * fitted, state.wearer.y * fitted, Mth.lerp(fitted, GantryArms.RACK_Z, state.wearer.z));
-		pose.rotateDegrees(Axis.YP, Mth.wrapDegrees(state.wearerYaw) * fitted);
-		float size = Mth.lerp(fitted, 1f, state.wearerSize);
-		pose.scale(-size, -size, size);
-		pose.translate(0f, -1.501f, 0f);
-		PartPose joint = closed.getInitialPose(); // the part itself keeps the pose of whoever was drawn last
-		pose.translate(joint.x() / 16f, joint.y() / 16f, joint.z() / 16f);
-		pose.rotate(new Quaternionf().rotationZYX(zRot * fitted, yRot * fitted, xRot * fitted));
-		boolean blind = state.ownEyes && which == GantryArms.Limb.HEAD;
-		// Out while it is open. Once it is on, whoever wears it has them flicker, see BodyAnim.
-		float lamps = state.phase == GantrySequence.Phase.ASSEMBLING && fitted >= 1f ? 0f : Math.max(1f - 4f * fitted, (part - 0.9f) * 10f);
-		int lit = veins ? 0 : Math.round(255 * Mth.clamp(lamps, 0f, 1f)), side = which != GantryArms.Limb.ARMS ? 0 : left ? 1 : -1, all = count;
-		OpenSuitModel.eachGroup(opened(ArmorGantryBlockEntity.slotOf(piece)).held(piece, which, left, first, last), pose, (group, visor) -> {
-			for (int i = 0; i < all; i++) {
-				if (!group.hasChild("box" + i)) continue;
-				float shut = GantryArms.shut(piece.ordinal(), trip, part, i, all), open = fitted * (1f - shut) * (state.ownEyes ? 0.4f : 1f);
-				// Through the wearer's eyes, the face plates come down but nothing stays in front of them.
-				if (blind && (i == 0 || fitted < 1f || (visor ? last <= 0f : shut >= 1f))) continue;
-				ModelPart box = group.getChild("box" + i);
-				pose.pushPose();
-				PartPose at = box.getInitialPose(), hinge = group.getInitialPose();
-				float x = at.x() / 16f, y = at.y() / 16f, z = at.z() / 16f, outX = x + (hinge.x() - side) / 16f, outZ = z + hinge.z() / 16f, far = (float) Math.sqrt(outX * outX + outZ * outZ);
-				if (open > 0f && far > 0.04f) { // straight out of the body, turned like a shutter
-					pose.translate(outX / far * 0.3f * open, (i % 3 - 1) * 0.07f * open, outZ / far * 0.3f * open);
-					pose.rotateAround(new Quaternionf().rotationAxis(0.9f * open, outZ / far, 0f, -outX / far), x, y, z);
-				}
-				float hot = shut > 0f && fitted >= 1f ? Mth.clamp(1.6f - 1.6f * GantryArms.shut(piece.ordinal(), trip, part - 0.09f, i, all), 0f, 1f) : 0f;
-				int overlay = hot > 0f ? flash(hot * 0.8f) : OverlayTexture.NO_OVERLAY;
-				collector.submitModelPart(box, pose, RenderTypes.entityCutout(texture), state.lightCoords, overlay, null);
-				if (lit > 0) collector.order(1).submitModelPart(box, pose, emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, lit << 24 | 0xFFFFFF);
-				pose.popPose();
-			}
-		});
-		if (first > 0f && !blind || last > 0f && !blind) OpenSuitModel.eachGroup(lining.held(piece, which, left, first, last), pose, (group, visor) -> {
-			for (int i = 0; group.hasChild("box" + i) || i < 4; i++) if (group.hasChild("box" + i)) collector.submitModelPart(group.getChild("box" + i), pose, RenderTypes.entityCutout(LINING_TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, null);
-		});
-		pose.popPose();
-	}
-
-	private static float smooth(float x) {
-		x = Mth.clamp(x, 0f, 1f);
-		return x * x * (3f - 2f * x);
 	}
 
 	private void empty(HumanoidModel<HumanoidRenderState> model, PoseStack pose, SubmitNodeCollector collector, int light) {
@@ -793,7 +723,4 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		return Math.max(1, Math.round(255 * Math.min(1f, 0.25f + 0.75f * charge) * beat)) << 24 | 0xFFFFFF;
 	}
 
-	private static int flash(float strength) {
-		return OverlayTexture.pack(OverlayTexture.u(strength * 0.9f), OverlayTexture.v(false));
-	}
 }

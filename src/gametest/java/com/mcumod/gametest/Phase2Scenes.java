@@ -20,12 +20,15 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.SuitPlatformItem;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -1381,14 +1384,14 @@ final class Phase2Scenes extends HeroScenes {
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
-	/** The armour station with the newer suits, and carriers in awkward places. */
+	/** The suit-up platform with the newer suits, and carriers in awkward places. */
 	void stations() {
 		start();
 		command("execute in minecraft:the_nether run forceload add 184 24 216 56");
 		underARoof();
 		intoTheNether();
-		gantry(Phase1Suits.MARK_IV);
-		gantry(Phase1Suits.MARK_VI);
+		platform(Phase1Suits.MARK_IV);
+		platform(Phase1Suits.MARK_VI);
 		newCartridges();
 		notOverAnotherSuit();
 		command("execute in minecraft:the_nether run forceload remove all");
@@ -1776,43 +1779,46 @@ final class Phase2Scenes extends HeroScenes {
 	}
 
 	/** The only way into these suits outside of creative mode. */
-	private void gantry(SuitDefinition suit) {
+	private void platform(SuitDefinition suit) {
 		loadedBracelets(suit);
-		BlockPos at = new BlockPos(60, y, 8);
+		BlockPos at = new BlockPos(60, y - 1, 8);
 		server(p -> {
 			reset(p);
 			HeroPowers.grantPath(p, "iron_man");
-			p.level().setBlockAndUpdate(at, com.mcumod.phases.phase1.block.Phase1Blocks.ARMOR_GANTRY.defaultBlockState());
+			if (!(p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity)) SuitPlatformItem.set(p.level(), at, Direction.NORTH);
 		});
-		command("tp @a 60.5 " + (y + 1) + " 8.5 180 0");
+		command("tp @a 60.5 " + y + " 8.5 180 0");
 		ctx.waitTicks(10);
-		check(suit.id() + ": the station takes it", test(p -> {
-			if (!(p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station)) return false;
-			for (SuitPiece piece : SuitPiece.values()) station.hang(new ItemStack(Phase1Items.piece(suit, piece)));
+		check(suit.id() + ": the platform takes it", test(p -> {
+			if (!(p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform)) return false;
+			for (SuitPiece piece : SuitPiece.values()) platform.hang(new ItemStack(Phase1Items.piece(suit, piece)));
 			TestPower.fill(p.level(), at);
-			return station.tryStart(p);
+			return platform.tryStart(p);
 		}));
 		waitFor(suit);
 		ctx.waitTicks(40);
-		check(suit.id() + ": put on by the station, and it stays on", wears(suit));
-		shot("37_" + suit.id() + "_station");
+		check(suit.id() + ": put on by the platform, and it stays on", wears(suit));
+		shot("37_" + suit.id() + "_platform");
 	}
 
-	/** The Mark VI fires its lasers once; taking it off at the station reloads them. */
+	/** The Mark VI fires its lasers once; taking it off on the platform reloads them. */
 	private void newCartridges() {
-		BlockPos at = new BlockPos(60, y, 8);
+		BlockPos at = new BlockPos(60, y - 1, 8);
 		server(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(Phase1Items.SPENT_LASERS, true));
-		check("the station takes the suit off", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
-		for (int i = 0; i < 260 && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()); i++) ctx.waitTicks(1);
-		ctx.waitTicks(130); // the chest leaves first, the arms still have the rest to take apart
+		check("the platform takes the suit off", until(100, () -> !dresses(at)) && test(p -> p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform && platform.tryStart(p)));
+		check("all of it", until(260, () -> !dresses(at)) && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()));
 		server(p -> TestPower.fill(p.level(), at));
-		check("and puts it back on", test(p -> p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity station && station.tryStart(p)));
+		check("and puts it back on", test(p -> p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform && platform.tryStart(p)));
 		waitFor(Phase1Suits.MARK_VI);
 		ctx.waitTicks(40);
 		check("with new cartridges", wears(Phase1Suits.MARK_VI) && test(p -> !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).has(Phase1Items.SPENT_LASERS)));
 	}
 
-	/** Straight after {@link #gantry}: that suit is still on. */
+	private boolean dresses(BlockPos at) {
+		return test(p -> p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform && platform.sequence().isRunning());
+	}
+
+	/** Straight after {@link #platform}: that suit is still on. */
 	private void notOverAnotherSuit() {
 		server(p -> {
 			ItemStack bracelets = new ItemStack(Phase2Items.MARK_7_BRACELETS);
@@ -1823,7 +1829,7 @@ final class Phase2Scenes extends HeroScenes {
 		command("tp @a 60.5 " + y + " 0.5 180 0");
 		ctx.waitTicks(45);
 		use();
-		check("refused over a suit from the station", wears(Phase1Suits.MARK_VI) && loaded() == 1 && count(Phase2Entities.SUIT_CARRIER) == 0);
+		check("refused over a suit from the platform", wears(Phase1Suits.MARK_VI) && loaded() == 1 && count(Phase2Entities.SUIT_CARRIER) == 0);
 	}
 
 	/** Pieces waiting under the Hulkbuster. */

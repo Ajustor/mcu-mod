@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Clock of the suit-up platform (no Minecraft types, unit-tested). Like that of the gantry it never copies a piece: each one is moved once,
+ * Clock of the suit-up platform (no Minecraft types, unit-tested). It never copies a piece: each one is moved once,
  * when its last plate has shut, or before its first one opens when it is taken off. {@link PlatformRig} says what is seen at a beat; a manner
  * only says how many ticks the beats take, so the server and every client agree on both.
  */

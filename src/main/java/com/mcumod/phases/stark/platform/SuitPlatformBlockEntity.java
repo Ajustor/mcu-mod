@@ -96,7 +96,7 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	private final NonNullList<ItemStack> pieces = NonNullList.withSize(SuitPiece.values().length, ItemStack.EMPTY);
 	private final PlatformSequence sequence = new PlatformSequence();
 	/** Only putting a suit on uses it: nobody is ever kept in one for want of current. */
-	private final MachineBuffer power = new MachineBuffer(StarkPower.GANTRY_CAPACITY, this::setChanged);
+	private final MachineBuffer power = new MachineBuffer(StarkPower.PLATFORM_CAPACITY, this::setChanged);
 	private final BlockState[] floor = new BlockState[PlatformCells.COUNT];
 	private UUID wearer;
 	/** Whoever asked JARVIS for the suit, and the ticks left for them to come. */
@@ -227,7 +227,7 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	private long lacks(int pieces) {
-		return StarkPower.gantryLacks(pieces, power.amount);
+		return StarkPower.platformLacks(pieces, power.amount);
 	}
 
 	/** What it needs to put on all it has, 0 if it has enough. */
@@ -282,7 +282,7 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	private static Component lacking(long much, boolean undress) {
-		return Component.translatable(undress ? "message.mcu.gantry_undresses" : "message.mcu.gantry_lacks", much).withStyle(ChatFormatting.RED);
+		return Component.translatable(undress ? "message.mcu.platform.undresses" : "message.mcu.platform.lacks", much).withStyle(ChatFormatting.RED);
 	}
 
 	/** Takes the arc reactor out of the chest of whoever stands there, unless what they wear lives on it. */
@@ -353,7 +353,7 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		if (sequence.phase() == Phase.ASSEMBLING) {
 			ItemStack stack = pieces.get(i);
 			if (stack.isEmpty() || !player.getItemBySlot(slot).isEmpty()) return true;
-			if (!power.use(StarkPower.GANTRY_PIECE)) { // it had enough when it started: somebody meddled with it
+			if (!power.use(StarkPower.PLATFORM_PIECE)) { // it had enough when it started: somebody meddled with it
 				player.sendOverlayMessage(lacking(lacks(1), false));
 				return false;
 			}

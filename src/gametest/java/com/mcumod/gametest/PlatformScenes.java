@@ -115,6 +115,7 @@ final class PlatformScenes extends HeroScenes {
 				scenes.troubles();
 				scenes.unloaded();
 			}
+			if (part.isEmpty() || part.equals("gantry")) scenes.gantry();
 			if (part.isEmpty() || part.equals("jarvis")) scenes.jarvis();
 			if (part.equals("look")) scenes.look();
 			if (part.equals("film")) scenes.films();
@@ -359,8 +360,9 @@ final class PlatformScenes extends HeroScenes {
 		return until(400, () -> !runs(at));
 	}
 
-	/** As they do it: they look down, and use what is under their feet. */
+	/** As they do it: they look down, for the platform has turned their eyes to the entrance, and use what is under their feet. */
 	private void press() {
+		ctx.runOnClient(mc -> mc.player.setXRot(90f));
 		ctx.waitTicks(2);
 		tap(Keys.USE, 1);
 	}
@@ -476,6 +478,47 @@ final class PlatformScenes extends HeroScenes {
 		clean();
 	}
 
+	// ------------------------------------------------------------------------------------------------ the machine before it
+
+	/** One that was saved in the middle of its work by a version that had it: two pieces were on whoever stood there, two were not. */
+	private void gantry() {
+		BlockPos at = near.above();
+		for (String how : List.of("used", "broken", "blown up")) {
+			clean();
+			command("setblock " + at(at) + " mcu:armor_gantry{phase:\"ASSEMBLING\",ticks:70,operator:[I;1,2,3,4],Energy:4000L,Items:[{Slot:2b,id:\"mcu:mark3_chestplate\",count:1},{Slot:3b,id:\"mcu:mark3_helmet\",count:1}]}");
+			int there = level(l -> {
+				ArmorGantryBlockEntity old = (ArmorGantryBlockEntity) l.getBlockEntity(at);
+				return (int) java.util.stream.Stream.of(SuitPiece.values()).filter(piece -> !old.rackPiece(piece).isEmpty()).count();
+			});
+			check("it still has them: " + there, there == 2);
+			ctx.waitTicks(20);
+			if (how.equals("used")) {
+				shot("gantry_left");
+				check("no current goes in any more", level(l -> EnergyStorage.SIDED.find(l, at, Direction.DOWN) == null));
+				server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK)));
+				use(at, new ItemStack(Items.STICK), false);
+				told("it says what has replaced it", "gantry_replaced");
+				check("into the inventory of whoever uses it", test(p -> p.getInventory().hasAnyMatching(stack -> stack.is(Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.CHEST)))
+						&& p.getInventory().hasAnyMatching(stack -> stack.is(Phase1Items.piece(Phase1Suits.MARK_III, SuitPiece.HELMET)))));
+				use(at, new ItemStack(Items.STICK), false);
+			} else if (how.equals("broken")) {
+				server(p -> {
+					p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+					p.gameMode.destroyBlock(at);
+				});
+			} else {
+				level(l -> {
+					l.explode(null, at.getX() + 0.5, y + 2, at.getZ() + 0.5, 3f, false, Level.ExplosionInteraction.TNT);
+					return 0;
+				});
+				until(20, () -> level(l -> l.getBlockEntity(at)) == null);
+			}
+			check(how + ": two pieces, once", level(PlatformScenes::pieces) == 2);
+			check(how + ": none left in it", level(l -> !(l.getBlockEntity(at) instanceof ArmorGantryBlockEntity left) || left.rackIsEmpty()));
+		}
+		clean();
+	}
+
 	// ------------------------------------------------------------------------------------------------ JARVIS
 
 	private <T> T base(Function<JarvisServerBlockEntity, T> what) {
@@ -521,6 +564,8 @@ final class PlatformScenes extends HeroScenes {
 		check("empty", base(b -> b.read(near).isKnown() && b.read(near).measure(Probes.CONDITION) == null && b.read(near).measure(Probes.ENERGY) != null));
 		check("and hears them", until(100, this::heard));
 		ask("prepare the mark 3", "suit-up platform"); // nothing under the glass
+		level(l -> there(l, near).power().amount = 0);
+		check("the generator charges it by the cables", until(200, () -> platform(near, platform -> platform.power().amount) == StarkPower.PLATFORM_CAPACITY));
 
 		ready(near, Phase1Suits.MARK_III, SuitPiece.values());
 		check("it reads the suit: " + base(b -> b.read(near)), base(b -> b.read(near).measure(Probes.SUIT).words().getString().equals(name[0]) && b.read(near).measure(Probes.CONDITION).value() < 100));
@@ -625,7 +670,7 @@ final class PlatformScenes extends HeroScenes {
 		told("from its edge", "platform.away");
 		inTheMiddle(near);
 		use(near, ItemStack.EMPTY, false);
-		told("without current", "gantry_lacks", (long) SUIT * StarkPower.GANTRY_PIECE);
+		told("without current", "platform.lacks", (long) SUIT * StarkPower.PLATFORM_PIECE);
 		level(l -> {
 			TestPower.fill(l, near);
 			return 0;
@@ -657,7 +702,7 @@ final class PlatformScenes extends HeroScenes {
 		check("the suit is on, as it was", wears(Phase1Suits.MARK_III, SuitPiece.values()) && platform(near, SuitPlatformBlockEntity::isEmpty));
 		counted("put on", SUIT, 1);
 		check("each piece just when its last plate shuts " + early, early.isEmpty());
-		check("it has taken its current (" + platform(near, platform -> platform.power().amount) + ")", platform(near, platform -> platform.power().amount) == StarkPower.GANTRY_CAPACITY - SUIT * StarkPower.GANTRY_PIECE);
+		check("it has taken its current (" + platform(near, platform -> platform.power().amount) + ")", platform(near, platform -> platform.power().amount) == StarkPower.PLATFORM_CAPACITY - SUIT * StarkPower.PLATFORM_PIECE);
 		check("one fell into each of its hatches (" + deepest[0] + ", " + deepest[1] + ", " + deepest[2] + ", " + deepest[3] + ")", java.util.Arrays.stream(deepest).allMatch(up -> up < y - 0.85));
 		check("and is back up", until(40, () -> level(l -> l.getEntities(EntityTypes.ARMOR_STAND, e -> e.getY() >= y - 0.01).size() == 4)) && platformIs(near, Direction.SOUTH));
 		command("kill @e[type=minecraft:armor_stand]");
@@ -669,6 +714,9 @@ final class PlatformScenes extends HeroScenes {
 		check("each in its place", rests(near) && has(near, Phase1Suits.MARK_III, SuitPiece.values()) && wears(Phase1Suits.MARK_III));
 		counted("taken off", SUIT, 1);
 		check("each piece just before its first plate opens " + early, early.isEmpty());
+		use(near, ItemStack.EMPTY, true);
+		check("crouching in the middle, without any current either: the reactor comes out, and no piece", test(p -> !p.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()
+				&& p.getInventory().hasAnyMatching(stack -> stack.is(Phase1Items.ARC_REACTOR))) && has(near, Phase1Suits.MARK_III, SuitPiece.values()));
 
 		// Part of a suit, and Mark I in its own way.
 		clean();
@@ -736,9 +784,10 @@ final class PlatformScenes extends HeroScenes {
 		halfway(false);
 		level(l -> platform(l).power().amount = 0);
 		check("no more current: it stops there", until(100, () -> level(l -> platform(l).sequence().phase() == Phase.RETREATING)) && rests(near));
-		told("and says so", "gantry_lacks", (long) StarkPower.GANTRY_PIECE);
+		told("and says so", "platform.lacks", (long) StarkPower.PLATFORM_PIECE);
 		counted("no more current", SUIT, 1);
 		press();
+		told("the rest cannot follow", "platform.undresses", 2L * StarkPower.PLATFORM_PIECE);
 		check("what is on comes off without any", until(20, () -> runs(near)) && rests(near) && has(near, Phase1Suits.MARK_III, SuitPiece.values()));
 		counted("and comes off", SUIT, 1);
 
@@ -784,8 +833,9 @@ final class PlatformScenes extends HeroScenes {
 		sp.getConnection().waitForChunksRender();
 		BlockPos beyond = new BlockPos(edge, y - 1, 8), before = new BlockPos(edge - 1, y - 1, 24);
 		places = List.of(near, next, beyond, before);
-		command("fill " + at(beyond.offset(-4, -1, -4)) + " " + at(before.offset(4, -1, 4)) + " minecraft:stone");
 		level(l -> {
+			// A note block takes its sound from what is under it. Not by a command, which does nothing where the land is not there yet.
+			for (BlockPos pos : BlockPos.betweenClosed(beyond.offset(-4, -1, -4), before.offset(4, -1, 4))) l.setBlock(pos, Blocks.STONE.defaultBlockState(), 2 | 16);
 			for (BlockPos at : List.of(beyond, before)) {
 				lay(l, at);
 				SuitPlatformItem.set(l, at, Direction.NORTH);

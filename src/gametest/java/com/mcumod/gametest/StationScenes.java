@@ -435,7 +435,7 @@ final class StationScenes extends HeroScenes {
 
 		count(0);
 		use(near, new ItemStack(Phase1Items.piece(Phase1Suits.MARK_II, SuitPiece.HELMET)), false);
-		check("a suit that needs a gantry is refused: " + overlay(), holds(near, false) && test(p -> !p.getMainHandItem().isEmpty()));
+		check("a suit that needs a platform is refused: " + overlay(), holds(near, false) && test(p -> !p.getMainHandItem().isEmpty()));
 		server(p -> p.getInventory().clearContent());
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (piece == SuitPiece.HELMET) {

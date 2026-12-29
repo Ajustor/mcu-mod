@@ -85,7 +85,7 @@ public final class McuAttachments {
 	public static final AttachmentType<java.util.List<Integer>> LOCKED_ON = AttachmentRegistry.create(McuMod.id("locked_on"),
 			b -> b.initializer(java.util.List::of).syncWith(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.all()));
 
-	/** Which armour slots were sealed by a gantry. Server-only. */
+	/** Which armour slots were sealed by a suit-up platform. Server-only. */
 	public static final AttachmentType<SuitLock> SUIT_LOCK = AttachmentRegistry.create(McuMod.id("suit_lock"),
 			b -> b
 					.persistent(SuitLock.CODEC)

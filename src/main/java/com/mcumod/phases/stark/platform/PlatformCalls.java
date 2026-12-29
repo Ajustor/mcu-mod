@@ -39,9 +39,9 @@ public final class PlatformCalls {
 		Ready ready = platform.call(player);
 		return switch (ready) {
 			case DRESS -> (platform.isAwaiting() ? Line.SUIT_READY : Line.SUIT_CLOSES).with(name);
-			case LACKS -> Line.BASE_FAILED.with(name, Component.translatable("message.mcu.gantry_lacks", lacks));
+			case LACKS -> Line.BASE_FAILED.with(name, Component.translatable("message.mcu.platform.lacks", lacks));
 			// Part of it is on them already, and the rest cannot follow.
-			case UNDRESS -> Line.BASE_FAILED.with(name, lacks > 0 ? Component.translatable("message.mcu.gantry_lacks", lacks) : SuitPlatformBlockEntity.why(Ready.WORN));
+			case UNDRESS -> Line.BASE_FAILED.with(name, lacks > 0 ? Component.translatable("message.mcu.platform.lacks", lacks) : SuitPlatformBlockEntity.why(Ready.WORN));
 			case BUSY, AWAY, REACTOR, EMPTY, WORN -> Line.BASE_FAILED.with(name, SuitPlatformBlockEntity.why(ready));
 		};
 	}

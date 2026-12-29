@@ -38,6 +38,8 @@ import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.SuitReactor;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.SuitPlatformItem;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
@@ -179,7 +181,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		for (BlockPos at : places) {
 			if (overworld.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null) continue;
 			if (overworld.getBlockEntity(at) instanceof SuitStationBlockEntity station) for (SuitPiece piece : SuitPiece.values()) n += in(station.piece(piece));
-			if (overworld.getBlockEntity(at) instanceof ArmorGantryBlockEntity gantry) for (SuitPiece piece : SuitPiece.values()) n += in(gantry.rackPiece(piece));
+			if (overworld.getBlockEntity(at.below()) instanceof SuitPlatformBlockEntity platform) for (SuitPiece piece : SuitPiece.values()) n += in(platform.piece(piece));
 			if (overworld.getBlockEntity(at) instanceof ChestBlockEntity chest) for (int i = 0; i < chest.getContainerSize(); i++) n += in(chest.getItem(i));
 		}
 		return n;
@@ -813,7 +815,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		dead();
 		wornOut();
 		eaten();
-		gantry();
+		platform();
 	}
 
 	private void steeredFromOutside() {
@@ -938,38 +940,38 @@ final class ReactorSuitScenes extends HeroScenes {
 		});
 	}
 
-	private ArmorGantryBlockEntity gantryAt(ServerLevel level) {
-		return (ArmorGantryBlockEntity) level.getBlockEntity(other);
+	private SuitPlatformBlockEntity platformAt(ServerLevel level) {
+		return (SuitPlatformBlockEntity) level.getBlockEntity(other.below());
 	}
 
-	private void gantry() {
-		command("setblock " + other.getX() + " " + other.getY() + " " + other.getZ() + " mcu:armor_gantry");
+	private void platform() {
+		server(p -> SuitPlatformItem.set(p.level(), other.below(), Direction.NORTH));
 		for (boolean followed : new boolean[]{false, true}) {
 			if (followed) iron(null);
 			server(p -> {
-				if (gantryAt(p.level()).rackIsEmpty()) for (ItemStack piece : pieces(Phase1Suits.MARK_III, ArcReactor.REFINED, 0)) gantryAt(p.level()).hang(piece);
-				gantryAt(p.level()).power().amount = StarkPower.GANTRY_CAPACITY;
+				if (platformAt(p.level()).isEmpty()) for (ItemStack piece : pieces(Phase1Suits.MARK_III, ArcReactor.REFINED, 0)) platformAt(p.level()).hang(piece);
+				platformAt(p.level()).power().amount = StarkPower.PLATFORM_CAPACITY;
 			});
 			count(ArcReactor.REFINED);
-			command("tp @a " + (other.getX() + 0.5) + " " + (y + 1) + " " + (other.getZ() + 0.5) + " 180 0");
+			command("tp @a " + (other.getX() + 0.5) + " " + y + " " + (other.getZ() + 0.5) + " 180 0");
 			ctx.waitTicks(10);
-			boolean starts = player(p -> gantryAt(p.level()).tryStart(p));
-			check("a gantry dresses " + (followed ? "whoever had the path once" : "nobody who never had it"), starts == followed);
+			boolean starts = player(p -> platformAt(p.level()).tryStart(p));
+			check("a platform dresses " + (followed ? "whoever had the path once" : "nobody who never had it"), starts == followed);
 			if (!followed) continue;
-			until(400, () -> level(l -> !gantryAt(l).sequence().isRunning()));
-			check("out of the gantry, with the path", wears(Phase1Suits.MARK_III) && opened(true));
-			whole("dressed by the gantry");
+			until(400, () -> level(l -> !platformAt(l).sequence().isRunning()));
+			check("out of the platform, with the path", wears(Phase1Suits.MARK_III) && opened(true));
+			whole("dressed by the platform");
 			server(p -> SuitReactor.takeOut(p.getItemBySlot(EquipmentSlot.CHEST)));
 			count();
 			check("its reactor gone, and with it the path", opened(false));
-			check("one still gets out of it", player(p -> gantryAt(p.level()).tryStart(p)) && until(400, () -> level(l -> !gantryAt(l).sequence().isRunning())) && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
+			check("one still gets out of it", player(p -> platformAt(p.level()).tryStart(p)) && until(400, () -> level(l -> !platformAt(l).sequence().isRunning())) && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
 			level(l -> {
-				SuitReactor.set(gantryAt(l).rackPiece(SuitPiece.CHEST), ArcReactor.REFINED);
+				SuitReactor.set(platformAt(l).piece(SuitPiece.CHEST), ArcReactor.REFINED);
 				return 0;
 			});
 			count(ArcReactor.REFINED);
-			level(l -> l.destroyBlock(other, true));
-			whole("a gantry broken with the suit on it");
+			level(l -> l.destroyBlock(other.below(), true));
+			whole("a platform broken with the suit on it");
 		}
 		clean();
 	}
@@ -1475,11 +1477,6 @@ final class ReactorSuitScenes extends HeroScenes {
 		clean();
 		station(other, me(), Phase2Suits.MARK_43, ArcReactor.NEW_ELEMENT, 50_000);
 		near("g_station", 67.2, 1.7, 6.6, 66.5, 1.4, 4.5, 50);
-		clean();
-		command("setblock " + other.getX() + " " + other.getY() + " " + other.getZ() + " mcu:armor_gantry");
-		server(p -> pieces(Phase1Suits.MARK_III, ArcReactor.NEW_ELEMENT, 0).forEach(gantryAt(p.level())::hang));
-		near("h_gantry", 67.8, 2.9, 8.2, 66.5, 2.3, 4.5, 45);
-		near("h_gantry_back", 65.2, 2.9, 0.8, 66.5, 2.3, 4.5, 45);
 		clean();
 		tap(Keys.HIDE_HUD, 2);
 		McuMod.LOGGER.info("[check] pictures taken");
