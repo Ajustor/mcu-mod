@@ -2,7 +2,11 @@ package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.HammerSpinView;
+import com.mcumod.client.anim.MatterView;
+import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.LivePortals;
@@ -22,6 +26,8 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.phase3.ability.NanoMatter;
+import com.mcumod.phases.phase3.ability.NanoSharing;
 import com.mcumod.phases.stark.jarvis.Answer;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads.Act;
 import com.mcumod.phases.stark.jarvis.Right;
@@ -41,6 +47,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -91,6 +98,7 @@ final class DuoScenes {
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
+		else if ("nanites".equals(System.getenv("MCU_DUO_STORY"))) nanites();
 		else if ("suits".equals(System.getenv("MCU_DUO_STORY"))) newSuits();
 		else if ("mark85".equals(System.getenv("MCU_DUO_STORY"))) {
 			if (host) prepare();
@@ -280,14 +288,14 @@ final class DuoScenes {
 		check("both players see each other", players(here()) == 2);
 
 		round("repulsor", "iron_man", "none");
-		if (host) tap(InputConstants.KEY_R);
+		if (host) tap(Keys.PRIMARY);
 		else hurt("a repulsor hurts another player", true);
 		shot("a_repulsor");
 
 		round("guard", "iron_man", "soldier");
 		if (host) {
 			await("steve_guards");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			pause(20);
 			signal("tony_shot", "");
 		} else {
@@ -314,19 +322,19 @@ final class DuoScenes {
 		round("mandala", "mystic", "mystic");
 		if (host) {
 			await("steve_shielded");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			pause(20);
 			signal("tony_cast", "");
 			await("steve_open");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 		} else {
-			ctx.getInput().holdKey(InputConstants.KEY_G);
+			ctx.getInput().holdKey(Keys.SECONDARY);
 			pause(12);
 			float before = health();
 			signal("steve_shielded", "");
 			await("tony_cast");
 			check("a mandala stops a bolt (" + before + " -> " + health() + ")", health() >= before);
-			ctx.getInput().releaseKey(InputConstants.KEY_G);
+			ctx.getInput().releaseKey(Keys.SECONDARY);
 			pause(12);
 			signal("steve_open", "");
 			hurt("without it, the bolt hurts", true);
@@ -334,7 +342,7 @@ final class DuoScenes {
 
 		round("time", "mystic", "none");
 		if (host) {
-			tap(InputConstants.KEY_Z);
+			tap(Keys.ULTIMATE);
 			pause(10);
 			server("summon minecraft:arrow 58.5 -58 -2.5 {Motion:[0.0,0.2,-1.0],pickup:0b}");
 		}
@@ -368,10 +376,10 @@ final class DuoScenes {
 			signal("tony_saw", "");
 		} else {
 			await("tony_looks");
-			tap(InputConstants.KEY_H);
+			tap(Keys.SLOT_7);
 			await("tony_checked");
 			pause(20);
-			tap(InputConstants.KEY_H);
+			tap(Keys.SLOT_7);
 			await("tony_saw");
 		}
 
@@ -387,7 +395,7 @@ final class DuoScenes {
 			check("and gives Steve away", until(40, () -> !hidden(STEVE)));
 		} else {
 			await("tony_waits");
-			tap(InputConstants.KEY_H);
+			tap(Keys.SLOT_7);
 			await("tony_blind");
 			pause(5);
 			ctx.getInput().pressKey(options -> options.keyAttack);
@@ -405,7 +413,7 @@ final class DuoScenes {
 			check("not even slowed or pushed", ctx.computeOnClient(mc -> mc.player.getActiveEffects().isEmpty()) && me().distanceTo(before) < 0.05);
 		} else {
 			await("tony_calm");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			pause(15);
 			signal("steve_bit", "");
 		}
@@ -419,7 +427,7 @@ final class DuoScenes {
 			check("and slows down", until(20, () -> !ctx.computeOnClient(mc -> mc.player.getActiveEffects().isEmpty())));
 		} else {
 			await("tony_ready_to_fight");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 		}
 
 		round("mirror", "mystic", "none");
@@ -428,9 +436,9 @@ final class DuoScenes {
 		pause(10);
 		if (host) {
 			await("steve_crouches");
-			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			ctx.getInput().holdKey(Keys.ULTIMATE);
 			until(80, () -> in(MirrorDimension.KEY));
-			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+			ctx.getInput().releaseKey(Keys.ULTIMATE);
 		} else {
 			ctx.getInput().holdKey(options -> options.keyShift);
 			pause(5);
@@ -477,7 +485,7 @@ final class DuoScenes {
 		if (host) {
 			server("health Steve 1");
 			await("steve_weak");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			await("steve_back");
 			check("Steve came back once", until(100, () -> players(here()) == 2));
 		} else {
@@ -518,7 +526,7 @@ final class DuoScenes {
 		});
 	}
 
-	private void gesture(String name, String kit, int key, int hold) {
+	private void gesture(String name, String kit, KeyMapping key, int hold) {
 		onStage(name, kit);
 		if (host) ctx.getInput().holdKey(key);
 		float arms = 0;
@@ -549,15 +557,15 @@ final class DuoScenes {
 	private void motion() {
 		quiet();
 		round("start", null, null);
-		gesture("repulsor", "mark3", InputConstants.KEY_R, 1);
-		gesture("unibeam", "mark3", InputConstants.KEY_Z, 34);
-		gesture("lasers", "mark6", InputConstants.KEY_H, 1);
-		gesture("grenades", "mark6", InputConstants.KEY_N, 1);
-		gesture("flank", "mark10", InputConstants.KEY_N, 1);
-		gesture("lightning", "thor", InputConstants.KEY_R, 1);
-		gesture("portal", "mystic", InputConstants.KEY_V, 12);
-		gesture("bolt", "mystic", InputConstants.KEY_R, 1);
-		gesture("smash", "soldier", InputConstants.KEY_G, 1);
+		gesture("repulsor", "mark3", Keys.PRIMARY, 1);
+		gesture("unibeam", "mark3", Keys.ULTIMATE, 34);
+		gesture("lasers", "mark6", Keys.SLOT_7, 1);
+		gesture("grenades", "mark6", Keys.SLOT_6, 1);
+		gesture("flank", "mark10", Keys.SLOT_6, 1);
+		gesture("lightning", "thor", Keys.PRIMARY, 1);
+		gesture("portal", "mystic", Keys.UTILITY, 12);
+		gesture("bolt", "mystic", Keys.PRIMARY, 1);
+		gesture("smash", "soldier", Keys.SECONDARY, 1);
 		pulled("thor");
 		pulled("stormbreaker");
 		for (String suit : new String[]{"mark3", "mark10"}) {
@@ -566,9 +574,9 @@ final class DuoScenes {
 				place(TONY, "minecraft:overworld", "61.5 -60 -4.5 90 0");
 				for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
 					pause(12);
-					tap(InputConstants.KEY_SPACE);
+					tap(Keys.JUMP);
 					pause(2);
-					tap(InputConstants.KEY_SPACE);
+					tap(Keys.JUMP);
 				}
 			}
 			meet("hover_" + suit);
@@ -581,14 +589,14 @@ final class DuoScenes {
 				pause(6);
 			}
 			meet("go_" + suit);
-			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
+			if (host) ctx.getInput().holdKey(Keys.FORWARD);
 			float lean = 0;
 			for (int i = 0; i < 16; i++) {
 				pause(1);
 				lean = Math.max(lean, body()[1]);
 				if (!host && i % 3 == 2) shot("m_fly_" + suit + "_" + i);
 			}
-			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
+			if (host) ctx.getInput().releaseKey(Keys.FORWARD);
 			check(suit + ": leans into the flight (" + lean + ")", lean > 20f);
 			for (String way : new String[]{"level", "climb", "dive", "turn"}) {
 				meet("fast_" + suit + way);
@@ -601,8 +609,8 @@ final class DuoScenes {
 				double y = 0;
 				if (host) {
 					y = ctx.computeOnClient(mc -> mc.player.getY());
-					ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
-					ctx.getInput().holdKey(InputConstants.KEY_W);
+					ctx.getInput().holdKey(Keys.SPRINT);
+					ctx.getInput().holdKey(Keys.FORWARD);
 				}
 				lean = 0;
 				float roll = 0;
@@ -615,8 +623,8 @@ final class DuoScenes {
 					if (i > 5 && i % 2 == 0) shot((host ? "h_" : "m_") + "fast_" + suit + "_" + way + "_" + i);
 				}
 				if (host) {
-					ctx.getInput().releaseKey(InputConstants.KEY_W);
-					ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+					ctx.getInput().releaseKey(Keys.FORWARD);
+					ctx.getInput().releaseKey(Keys.SPRINT);
 					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
 					check(suit + " " + way + ": goes where one looks (" + up + " blocks up)", way.equals("climb") ? up > 3 : way.equals("dive") ? up < -3 : Math.abs(up) < 0.5);
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
@@ -634,9 +642,9 @@ final class DuoScenes {
 		onStage("pull_" + kit, kit);
 		for (int i = 0; host && i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
 			pause(12);
-			tap(InputConstants.KEY_SPACE);
+			tap(Keys.JUMP);
 			pause(2);
-			tap(InputConstants.KEY_SPACE);
+			tap(Keys.JUMP);
 		}
 		meet("pull_hover_" + kit);
 		check(kit + ": flying behind it, for both", until(40, () -> ctx.computeOnClient(mc -> {
@@ -654,7 +662,7 @@ final class DuoScenes {
 				pause(8);
 			}
 			meet("pull_go_" + kit + arm);
-			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
+			if (host) ctx.getInput().holdKey(Keys.FORWARD);
 			float[] most = new float[2];
 			for (int i = 0; i < 60 && (i < 20 || most[0] <= 0.8f || Math.abs(most[1] - 90) >= 25); i++) { // the arm comes down as he gathers speed
 				pause(1);
@@ -663,7 +671,7 @@ final class DuoScenes {
 			}
 			float other = pull(arm.getOpposite())[0];
 			meet("pull_seen_" + kit + arm); // each game sees it in its own time
-			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
+			if (host) ctx.getInput().releaseKey(Keys.FORWARD);
 			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
 					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
 			if (kit.equals("thor")) spunInFlight(arm);
@@ -720,7 +728,7 @@ final class DuoScenes {
 			onStage("up_" + id, id);
 			SuitDefinition suit = id.equals("mark42") ? Phase2Suits.MARK_42 : id.equals("mark7") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_VII
 					: id.equals("mark5") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_V : Phase2Suits.HULKBUSTER;
-			if (host) tap(InputConstants.KEY_B);
+			if (host) tap(Keys.SLOT_5);
 			// The pods take a while to come down.
 			boolean suitcase = id.equals("mark5"), pod = id.equals("mark7"); // nothing flies then, it unfolds on him, or shuts on him
 			until(120, () -> beyond(here(), suitcase || pod ? Phase2Entities.SUIT_CARRIER : Phase2Entities.FLYING_SUIT_PIECE) > 0);
@@ -828,18 +836,18 @@ final class DuoScenes {
 			server("kill @e[type=minecraft:slime]");
 		}
 		round("start", null, null);
-		weapon("scrap_rocket", "mark1", InputConstants.KEY_G, 1);
-		weapon("shoulder_guns", "mark3", InputConstants.KEY_G, 64);
-		weapon("wrist_missile", "mark3", InputConstants.KEY_H, 1);
-		weapon("grenades", "mark6", InputConstants.KEY_N, 1);
-		weapon("wrist_lasers", "mark6", InputConstants.KEY_H, 1);
-		weapon("hand_lasers", "iron_man", InputConstants.KEY_H, 1);
-		weapon("flank_repulsors", "mark10", InputConstants.KEY_N, 1);
-		weapon("shoulder_munitions", "mark43", InputConstants.KEY_G, 1);
-		weapon("bunker_buster", "mark43", InputConstants.KEY_H, 1);
+		weapon("scrap_rocket", "mark1", Keys.SECONDARY, 1);
+		weapon("shoulder_guns", "mark3", Keys.SECONDARY, 64);
+		weapon("wrist_missile", "mark3", Keys.SLOT_7, 1);
+		weapon("grenades", "mark6", Keys.SLOT_6, 1);
+		weapon("wrist_lasers", "mark6", Keys.SLOT_7, 1);
+		weapon("hand_lasers", "iron_man", Keys.SLOT_7, 1);
+		weapon("flank_repulsors", "mark10", Keys.SLOT_6, 1);
+		weapon("shoulder_munitions", "mark43", Keys.SECONDARY, 1);
+		weapon("bunker_buster", "mark43", Keys.SLOT_7, 1);
 
 		round("gas", "worn44", "none");
-		if (host) tap(InputConstants.KEY_H);
+		if (host) tap(Keys.SLOT_7);
 		else {
 			check("the gas slows another player, without harm", until(40, () -> ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)))
 					&& health() == pendingHealth);
@@ -849,7 +857,7 @@ final class DuoScenes {
 
 		round("remote", "worn42", "none");
 		if (host) {
-			net.minecraft.client.KeyMapping eighth = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
+			net.minecraft.client.KeyMapping eighth = Keys.of(com.mcumod.core.abilities.ActionSlot.SLOT_8);
 			ctx.getInput().pressKey(eighth);
 			// It lets them out and shuts first, and hears nothing meanwhile.
 			until(200, () -> ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
@@ -866,7 +874,7 @@ final class DuoScenes {
 
 		round("helmet", "mark4", "none");
 		meet("helmet_on");
-		if (host) tap(InputConstants.KEY_J);
+		if (host) tap(Keys.SLOT_8);
 		check("the helmet comes off, for both", until(40, () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)).getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.HELMET_OPEN, false))));
 		pause(5);
 		shot("w_helmet");
@@ -874,7 +882,7 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
-	private void weapon(String name, String suit, int key, int ticks) {
+	private void weapon(String name, String suit, KeyMapping key, int ticks) {
 		round(name, suit, "none");
 		if (host) {
 			ctx.getInput().holdKey(key);
@@ -890,12 +898,95 @@ final class DuoScenes {
 		}
 	}
 
+	/** Where the nanites of the one are, both games work it out on their own: the same, part by part, whatever he does. */
+	private void nanites() {
+		if (host) prepare();
+		round("taps", "mark50", "none");
+		meet("ready"); // they last less than half a second: the other one is looking already
+		if (host) act(ActionSlot.SLOT_5, 2);
+		check("two taps on the reactor first, for both", until(60, () -> tapping() >= 1f && covered() == 0f));
+		if (!host) shot("m_taps");
+		check("then all of it on, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_50) == SuitPiece.values().length && covered() >= 1f && tapping() < 0f));
+		meet("on");
+		check("as good as new: not a hole, for both", covers() == null);
+		meet("whole");
+		if (host) server("wear Tony 0.65 60");
+		check("worn: holes, for both", until(60, () -> covers() != null));
+		alike("rest", null);
+		if (host) act(ActionSlot.SECONDARY, 2);
+		alike("armed", NanoSharing.Need.RIGHT_ARM);
+		check("the weapon is put away, for both", until(200, () -> ctx.computeOnClient(mc -> NanoMatter.of(wearer(mc)).needs() == 0)));
+		meet("put_away");
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyJump);
+			pause(1);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+			pause(2);
+			ctx.getInput().holdKey(options -> options.keyJump);
+			pause(10);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+		}
+		alike("flight", NanoSharing.Need.FLIGHT);
+		if (host) server("wear Tony 0 60");
+		check("mended: not a hole, for both", until(60, () -> covers() == null));
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Once nothing flows any more. @param need what the server must have told, null for nothing at all */
+	private void alike(String what, NanoSharing.Need need) {
+		check(what + ": told and settled", until(200, () -> ctx.computeOnClient(mc -> {
+			Player wearer = wearer(mc);
+			int needs = NanoMatter.of(wearer).needs();
+			return (need == null ? needs == 0 : (needs & need.bit()) != 0) && java.util.Arrays.equals(MatterView.covers(wearer, 0f), MatterView.covers(wearer, 1f));
+		})));
+		pause(12);
+		String mine = ctx.computeOnClient(mc -> {
+			StringBuilder all = new StringBuilder().append(NanoMatter.of(wearer(mc)).needs());
+			float[] covers = MatterView.covers(wearer(mc), 1f);
+			if (covers != null) for (float cover : covers) all.append(' ').append(Math.round(cover * 100));
+			return all.toString();
+		});
+		if (!host) shot("m_" + what);
+		signal((host ? "tony_" : "steve_") + what + "_covers", mine);
+		await((host ? "steve_" : "tony_") + what + "_covers");
+		String theirs = read((host ? "steve_" : "tony_") + what + "_covers");
+		check(what + ": the same on both screens (" + mine + " and " + theirs + ")", same(mine.split(" "), theirs.split(" ")));
+		meet(what + "_compared");
+	}
+
+	/** The first number is what he does. The others are hundredths: the suit mends itself a little between the two looks. */
+	private static boolean same(String[] a, String[] b) {
+		if (a.length < 2 || a.length != b.length || !a[0].equals(b[0])) return false;
+		for (int i = 1; i < a.length; i++) if (Math.abs(Integer.parseInt(a[i]) - Integer.parseInt(b[i])) > 3) return false;
+		return true;
+	}
+
+	private Player wearer(Minecraft mc) {
+		return host ? mc.player : other(mc);
+	}
+
+	private float[] covers() {
+		return ctx.computeOnClient(mc -> MatterView.covers(wearer(mc), 1f));
+	}
+
+	private float tapping() {
+		return ctx.computeOnClient(mc -> wearer(mc) == null ? -1f : BodyAnim.taps(wearer(mc), 0f));
+	}
+
+	/** By the key of that action, whichever it is. */
+	private void act(ActionSlot slot, int ticks) {
+		ctx.getInput().holdKey(McuKeyMappings.key(slot));
+		pause(ticks);
+		ctx.getInput().releaseKey(McuKeyMappings.key(slot));
+	}
+
 	/** The Mark 50 as the other player sees it and feels it. */
 	private void nano() {
 		if (host) prepare();
 		round("start", null, null);
 		round("form", "mark50", "none");
-		if (host) tap(InputConstants.KEY_B);
+		if (host) tap(Keys.SLOT_5);
 		else {
 			check("the other one is seen being covered", until(60, () -> covered() > 0.2f && covered() < 0.8f));
 			shot("n_forming");
@@ -908,7 +999,7 @@ final class DuoScenes {
 			int wanted = i;
 			round(name, null, null);
 			place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
-			if (host && i > 0) tap(InputConstants.KEY_N);
+			if (host && i > 0) tap(Keys.SLOT_6);
 			check(name + ": chosen, for both", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream()
 					.anyMatch(p -> p.getAttachedOrElse(McuAttachments.NANO_WEAPON, 0) == wanted && com.mcumod.phases.phase3.ability.NanoSuit.wears(p, SuitPiece.CHEST)))));
 			pause(15);
@@ -916,24 +1007,24 @@ final class DuoScenes {
 			meet(name + "_aimed");
 			if (i == 1) {
 				if (host) {
-					ctx.getInput().holdKey(InputConstants.KEY_G);
+					ctx.getInput().holdKey(Keys.SECONDARY);
 					pause(12);
 					signal("tony_guards", "");
 					await("steve_struck");
 					pause(10);
 					check("the shield stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
-					ctx.getInput().releaseKey(InputConstants.KEY_G);
+					ctx.getInput().releaseKey(Keys.SECONDARY);
 				} else {
 					await("tony_guards");
 					pause(10);
 					check("the shield is seen", tool() == 1);
 					shot("n_shield");
-					ctx.getInput().pressMouse(1);
+					ctx.getInput().pressKey(Keys.ATTACK);
 					pause(10);
 					signal("steve_struck", "");
 				}
 			} else if (host) {
-				tap(InputConstants.KEY_G);
+				tap(Keys.SECONDARY);
 			} else {
 				hurt("nano " + name + " hurts another player", true);
 				pause(4);
@@ -944,7 +1035,7 @@ final class DuoScenes {
 			meet(name + "_done");
 		}
 		round("fold", null, null);
-		if (host) tap(InputConstants.KEY_B);
+		if (host) tap(Keys.SLOT_5);
 		else {
 			check("the other one is seen losing it", until(60, () -> covered() > 0.2f && covered() < 0.8f));
 			shot("n_folding");
@@ -974,14 +1065,14 @@ final class DuoScenes {
 		energySuit();
 		round("mark45", "mark45", "none");
 		if (host) {
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 			await("darts_felt");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the blows pushed them about
 			place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");
 			pause(10);
-			ctx.getInput().holdKey(InputConstants.KEY_H);
+			ctx.getInput().holdKey(Keys.SLOT_7);
 			await("beam_felt");
-			ctx.getInput().releaseKey(InputConstants.KEY_H);
+			ctx.getInput().releaseKey(Keys.SLOT_7);
 		} else {
 			hurt("darts hurt another player", true);
 			pause(30);
@@ -999,12 +1090,12 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "60.5 -60 -2.2 0 0");
 		meet("legs_near");
 		if (host) {
-			tap(InputConstants.KEY_J);
+			tap(Keys.SLOT_8);
 			await("legs_felt");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the blows pushed them about
 			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0");
 			pause(10);
-			ctx.getInput().holdKey(InputConstants.KEY_J);
+			ctx.getInput().holdKey(Keys.SLOT_8);
 			pause(12);
 			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0"); // the legs struck before they crossed
 			pause(5);
@@ -1013,7 +1104,7 @@ final class DuoScenes {
 			await("steve_hit");
 			pause(10);
 			check("parries another player (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
-			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			ctx.getInput().releaseKey(Keys.SLOT_8);
 			pause(10);
 			signal("tony_lowers", "");
 			check("the same blow lands once they are lowered", until(60, () -> health() < pendingHealth));
@@ -1028,22 +1119,22 @@ final class DuoScenes {
 			await("tony_parries");
 			pause(10);
 			shot("s_guard");
-			ctx.getInput().pressMouse(1);
+			ctx.getInput().pressKey(Keys.ATTACK);
 			pause(8);
 			signal("steve_hit", "");
 			await("tony_lowers");
-			ctx.getInput().pressMouse(1);
+			ctx.getInput().pressKey(Keys.ATTACK);
 			await("tony_hit");
 		}
 		round("current", "spider_man", "none");
 		if (host) {
-			tap(InputConstants.KEY_H);
+			tap(Keys.SLOT_7);
 			await("current_felt");
 			// Over the other one's head, on the web wings.
 			place(STEVE, "minecraft:overworld", "60.5 -60 -14 0 -30");
 			place(TONY, "minecraft:overworld", "60.5 -44 6 180 5");
 			pause(8);
-			tap(InputConstants.KEY_SPACE);
+			tap(Keys.JUMP);
 			signal("wings_open", "");
 			await("wings_seen");
 		} else {
@@ -1067,18 +1158,18 @@ final class DuoScenes {
 		}
 		round("wasp", "wasp", "none");
 		if (host) {
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			await("wasp_small");
-			tap(InputConstants.KEY_SPACE);
-			tap(InputConstants.KEY_SPACE);
-			ctx.getInput().holdKey(InputConstants.KEY_SPACE);
+			tap(Keys.JUMP);
+			tap(Keys.JUMP);
+			ctx.getInput().holdKey(Keys.JUMP);
 			pause(8);
-			ctx.getInput().releaseKey(InputConstants.KEY_SPACE);
+			ctx.getInput().releaseKey(Keys.JUMP);
 			signal("wasp_flies", "");
 			await("wasp_seen");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 -10");
 			pause(10);
-			tap(InputConstants.KEY_V);
+			tap(Keys.UTILITY);
 			await("wasp_felt");
 		} else {
 			place(STEVE, "minecraft:overworld", "60.5 -60 -2 0 0");
@@ -1101,7 +1192,7 @@ final class DuoScenes {
 	private void energySuit() {
 		if (host) server("gamerule pvp true");
 		round("energy", "mark85", "none");
-		if (host) tap(InputConstants.KEY_B);
+		if (host) tap(Keys.SLOT_5);
 		check("the Mark 85 is on, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85) == SuitPiece.values().length && covered() >= 1f));
 		if (!host) check("its segments are seen, folded", limbs() != null && limbs().fins() >= 1f && limbs().fan() == 0f);
 
@@ -1110,13 +1201,13 @@ final class DuoScenes {
 		meet("light_near");
 		if (host) {
 			pendingHealth = health();
-			ctx.getInput().holdKey(InputConstants.KEY_N);
+			ctx.getInput().holdKey(Keys.SLOT_6);
 			pause(10);
 			signal("tony_glows", "");
 			await("steve_punched");
 			pause(10);
 			check("the light stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
-			ctx.getInput().releaseKey(InputConstants.KEY_N);
+			ctx.getInput().releaseKey(Keys.SLOT_6);
 			pause(12);
 			signal("tony_dark", "");
 			check("the same blow lands once it is lowered", until(60, () -> health() < pendingHealth));
@@ -1125,12 +1216,12 @@ final class DuoScenes {
 			await("tony_glows");
 			check("the shield is seen", until(20, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyShields.up(other(mc)))));
 			shot("e_shield");
-			ctx.getInput().pressMouse(1);
+			ctx.getInput().pressKey(Keys.ATTACK);
 			pause(8);
 			signal("steve_punched", "");
 			await("tony_dark");
 			check("and seen gone", until(20, () -> !ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyShields.up(other(mc)))));
-			ctx.getInput().pressMouse(1);
+			ctx.getInput().pressKey(Keys.ATTACK);
 			await("tony_punched");
 		}
 
@@ -1138,7 +1229,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "60.5 -60 -2.4 0 0");
 		meet("blade_near");
 		if (host) {
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 			await("blade_felt");
 		} else {
 			hurt("the blade of light cuts another player", true);
@@ -1151,9 +1242,9 @@ final class DuoScenes {
 
 		round("collector", null, null);
 		if (host) {
-			ctx.getInput().holdKey(InputConstants.KEY_J);
+			ctx.getInput().holdKey(Keys.SLOT_8);
 			await("collector_felt");
-			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			ctx.getInput().releaseKey(Keys.SLOT_8);
 		} else {
 			check("the segments are seen opening", until(40, () -> limbs() != null && limbs().fan() >= 1f));
 			shot("e_collector_gathers");
@@ -1167,7 +1258,7 @@ final class DuoScenes {
 		// Friends: Thor cannot hurt anybody, yet his lightning is of use.
 		if (host) server("gamerule pvp false");
 		round("thunder", "mark85", "stormbreaker");
-		if (host) tap(InputConstants.KEY_B);
+		if (host) tap(Keys.SLOT_5);
 		check("on again, for both", until(80, () -> wears(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85) == SuitPiece.values().length && covered() >= 1f));
 		meet("thunder_ready");
 		if (host) {
@@ -1183,12 +1274,12 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			pause(20);
 			signal("tony_answers", "");
-			ctx.getInput().holdKey(InputConstants.KEY_J);
+			ctx.getInput().holdKey(Keys.SLOT_8);
 			await("answer_felt");
-			ctx.getInput().releaseKey(InputConstants.KEY_J);
+			ctx.getInput().releaseKey(Keys.SLOT_8);
 			check("spent", until(20, () -> !crackles()));
 		} else {
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			check("he sees them full of it", until(80, this::crackles));
 			await("tony_struck");
 			shot("e_struck");
@@ -1254,8 +1345,8 @@ final class DuoScenes {
 		pause(20);
 		meet("watching");
 		if (host) {
-			keep(InputConstants.KEY_N, 60);
-			release(InputConstants.KEY_N);
+			keep(Keys.SLOT_6, 60);
+			release(Keys.SLOT_6);
 			check("carried away", until(80, () -> me().x > 390));
 		} else {
 			check("the axe is seen raised", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p ->
@@ -1279,8 +1370,8 @@ final class DuoScenes {
 		pause(10);
 		meet("side_by_side");
 		if (host) {
-			keep(InputConstants.KEY_N, 60);
-			release(InputConstants.KEY_N);
+			keep(Keys.SLOT_6, 60);
+			release(Keys.SLOT_6);
 		}
 		check("both carried", until(140, () -> me().x > 390 && players(here()) == 2));
 		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
@@ -1293,8 +1384,8 @@ final class DuoScenes {
 		pause(40);
 		meet("in_the_way");
 		if (host) {
-			keep(InputConstants.KEY_N, 60);
-			release(InputConstants.KEY_N);
+			keep(Keys.SLOT_6, 60);
+			release(Keys.SLOT_6);
 			until(80, () -> me().x > 390);
 		} else {
 			Vec3 stood = me();
@@ -1315,7 +1406,7 @@ final class DuoScenes {
 		place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
 		if (host) {
 			pause(6);
-			tap(InputConstants.KEY_V);
+			tap(Keys.UTILITY);
 		} else {
 			hurt("so does the dive", true);
 			pause(20);
@@ -1339,9 +1430,9 @@ final class DuoScenes {
 		pause(20);
 		meet("side_by_side");
 		if (host) {
-			ctx.getInput().holdKey(InputConstants.KEY_N);
+			ctx.getInput().holdKey(Keys.SLOT_6);
 			until(300, () -> in(Asgard.KEY));
-			ctx.getInput().releaseKey(InputConstants.KEY_N);
+			ctx.getInput().releaseKey(Keys.SLOT_6);
 		}
 		check("both carried to Asgard", until(300, () -> in(Asgard.KEY) && players(here()) == 2));
 		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
@@ -1608,7 +1699,7 @@ final class DuoScenes {
 		round("spirit", "mystic", "none");
 		check("each sees the other", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null)));
 		meet("together");
-		if (host) tap(InputConstants.KEY_H);
+		if (host) tap(Keys.SLOT_7);
 		check("the body stays there, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
 		if (host) check("out", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase2.astral.Astral.is(mc.player))));
 		else check("Steve's game is not even told of the spirit", until(40, () -> ctx.computeOnClient(mc -> other(mc) == null)));
@@ -1626,7 +1717,7 @@ final class DuoScenes {
 		if (host) server("kit Steve none");
 		if (!host) check("and no more without the arts", until(80, () -> ctx.computeOnClient(mc -> other(mc) == null)));
 		meet("forgotten");
-		if (host) tap(InputConstants.KEY_H);
+		if (host) tap(Keys.SLOT_7);
 		check("back, for both", until(80, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& ctx.computeOnClient(mc -> other(mc) != null && !com.mcumod.phases.phase2.astral.Astral.is(host ? mc.player : other(mc)))));
 		meet("back");
@@ -1657,10 +1748,10 @@ final class DuoScenes {
 		shot("t_disguised");
 		ctx.getInput().releaseKey(options -> options.keyPlayerList);
 		meet("disguise_seen");
-		if (host) keep(InputConstants.KEY_Z, 40);
+		if (host) keep(Keys.ULTIMATE, 40);
 		check("back in his own body, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& !ctx.computeOnClient(mc -> com.mcumod.core.progression.SyntheticBody.is(host ? mc.player : other(mc)))));
-		if (host) release(InputConstants.KEY_Z);
+		if (host) release(Keys.ULTIMATE);
 		check("and his own name in the player list, for both", until(100, () -> ctx.computeOnClient(mc ->
 				mc.getConnection().getPlayerInfo((host ? mc.player : other(mc)).getUUID()).getTabListDisplayName() == null)));
 		boolean gone = false, spared = false;
@@ -1669,8 +1760,8 @@ final class DuoScenes {
 			if (host) {
 				server("summon minecraft:cow 64 -60 -8");
 				pause(5);
-				keep(InputConstants.KEY_Z, 75);
-				release(InputConstants.KEY_Z);
+				keep(Keys.ULTIMATE, 75);
+				release(Keys.ULTIMATE);
 				check("the bearer lives, barely (" + health() + ")", until(20, () -> health() > 0 && health() <= 4));
 			}
 			meet("snapped" + i);
@@ -1729,12 +1820,12 @@ final class DuoScenes {
 			hurt("the claws hurt another player", true);
 		} else {
 			await("tony_ready");
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 			await("tony_burst");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0"); // the burst threw them away
 			place(STEVE, "minecraft:overworld", "60.5 -60 -1.5 0 0");
 			pause(15);
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 		}
 		// Spider-Man, on a server that shows out whoever floats for more than four seconds.
 		if (host) {
@@ -1782,30 +1873,30 @@ final class DuoScenes {
 			shot("s_wrapped");
 			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 			double z = ctx.computeOnClient(mc -> mc.player.getZ());
-			keep(InputConstants.KEY_W, 20);
-			release(InputConstants.KEY_W);
+			keep(Keys.FORWARD, 20);
+			release(Keys.FORWARD);
 			double walked = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - z);
 			check("cannot walk out of them (" + walked + ")", walked < 0.6);
 			signal("web_done", "");
 		} else {
 			await("spider_ready");
-			keep(InputConstants.KEY_V, 5);
-			keep(InputConstants.KEY_SPACE, 30);
-			release(InputConstants.KEY_SPACE);
+			keep(Keys.UTILITY, 5);
+			keep(Keys.JUMP, 30);
+			release(Keys.JUMP);
 			signal("hanging", "");
 			pause(130);
 			check("still hanging, still connected", ctx.computeOnClient(mc -> mc.player != null && mc.player.hasAttached(com.mcumod.core.attachment.McuAttachments.WEB_LINE) && mc.player.getY() > -57));
 			await("seen_hanging");
-			keep(InputConstants.KEY_LSHIFT, 10);
-			release(InputConstants.KEY_LSHIFT);
+			keep(Keys.SNEAK, 10);
+			release(Keys.SNEAK);
 			signal("head_down", "");
 			await("seen_head_down");
-			release(InputConstants.KEY_V);
+			release(Keys.UTILITY);
 			pause(30);
 			// A wide, fast swing, as the server judges it.
 			float before = health();
 			place(STEVE, "minecraft:overworld", "60.5 -46 7.5 180 0");
-			keep(InputConstants.KEY_V, 1);
+			keep(Keys.UTILITY, 1);
 			signal("swinging", "");
 			double furthest = 99, fastest = 0;
 			for (int i = 0; i < 70; i++) {
@@ -1813,18 +1904,18 @@ final class DuoScenes {
 				furthest = Math.min(furthest, ctx.computeOnClient(mc -> mc.player.getZ()));
 				fastest = Math.max(fastest, ctx.computeOnClient(mc -> mc.player.getDeltaMovement().length()));
 			}
-			release(InputConstants.KEY_V);
+			release(Keys.UTILITY);
 			pause(50);
 			check("a wide swing on a server (to " + furthest + ", " + fastest + " a tick)", furthest < -20);
 			check("and landed unhurt", health() >= before);
 			pause(20);
 			place(STEVE, "minecraft:overworld", "60.5 -60 13.2 0 0");
 			pause(10);
-			keep(InputConstants.KEY_W, 2);
-			keep(InputConstants.KEY_SPACE, 2);
-			release(InputConstants.KEY_SPACE);
+			keep(Keys.FORWARD, 2);
+			keep(Keys.JUMP, 2);
+			release(Keys.JUMP);
 			pause(20);
-			release(InputConstants.KEY_W);
+			release(Keys.FORWARD);
 			signal("on_the_wall", "");
 			pause(130);
 			check("still on the wall, still connected", ctx.computeOnClient(mc -> mc.player != null && com.mcumod.phases.phase3.ability.WallCrawl.own == 1 && mc.player.getY() > -58));
@@ -1833,7 +1924,7 @@ final class DuoScenes {
 			pause(10);
 			signal("web_ready", "");
 			await("web_go");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			await("web_done");
 		}
 		// Ant-Man: seen, struck, and striking at every size.
@@ -1873,7 +1964,7 @@ final class DuoScenes {
 			signal("over", "");
 		} else {
 			await("ant_ready");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			pause(14);
 			float before = health();
 			signal("small", "");
@@ -1882,24 +1973,24 @@ final class DuoScenes {
 			pause(25);
 			place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
 			pause(10);
-			tap(InputConstants.KEY_V);
+			tap(Keys.UTILITY);
 			pause(25);
 			signal("giant", "");
 			await("seen_giant");
 			double z = ctx.computeOnClient(mc -> mc.player.getZ());
 			ctx.runOnClient(mc -> mc.player.setYRot(180f));
-			keep(InputConstants.KEY_W, 40);
-			release(InputConstants.KEY_W);
+			keep(Keys.FORWARD, 40);
+			release(Keys.FORWARD);
 			check("a giant walks far on a server", ctx.computeOnClient(mc -> mc.player.getZ()) < z - 8);
 			pause(45);
-			tap(InputConstants.KEY_V);
+			tap(Keys.UTILITY);
 			pause(30);
 			check("and comes back to size", ctx.computeOnClient(mc -> mc.player.getScale() == 1f));
 			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 0 0");
 			pause(10);
 			signal("disc_ready", "");
 			await("disc_go");
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 			await("disc_done");
 			await("over");
 		}
@@ -1912,7 +2003,7 @@ final class DuoScenes {
 		round("start", null, null);
 
 		round("missiles", "iron_man", "none");
-		if (host) tap(InputConstants.KEY_G);
+		if (host) tap(Keys.SECONDARY);
 		else {
 			hurt("missiles hurt another player", true);
 			pause(60);
@@ -1921,26 +2012,26 @@ final class DuoScenes {
 
 		round("unibeam", "iron_man", "none");
 		if (host) {
-			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			ctx.getInput().holdKey(Keys.ULTIMATE);
 			pause(45);
 			shot("a_unibeam");
-			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+			ctx.getInput().releaseKey(Keys.ULTIMATE);
 		} else {
 			hurt("the unibeam hurts another player", true);
 			shot("a_unibeam");
 		}
 
 		round("lightning", "thor", "none");
-		if (host) tap(InputConstants.KEY_R);
+		if (host) tap(Keys.PRIMARY);
 		else hurt("lightning hurts another player", true);
 
 		round("storm", "thor", "none");
 		if (host) {
 			signal("tony_storm", "");
-			ctx.getInput().holdKey(InputConstants.KEY_Z);
+			ctx.getInput().holdKey(Keys.ULTIMATE);
 			pause(60);
 			shot("a_storm");
-			ctx.getInput().releaseKey(InputConstants.KEY_Z);
+			ctx.getInput().releaseKey(Keys.ULTIMATE);
 			signal("tony_calm", "");
 		} else {
 			await("tony_calm");
@@ -1962,9 +2053,9 @@ final class DuoScenes {
 		if (host) {
 			for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
 				pause(12);
-				tap(InputConstants.KEY_SPACE);
+				tap(Keys.JUMP);
 				pause(2);
-				tap(InputConstants.KEY_SPACE);
+				tap(Keys.JUMP);
 			}
 			place(TONY, "minecraft:overworld", "60.5 -56 0.5 180 29");
 			pause(8);
@@ -1979,9 +2070,9 @@ final class DuoScenes {
 
 		round("hulk", "hulk", "none");
 		if (host) {
-			tap(InputConstants.KEY_Z);
+			tap(Keys.ULTIMATE);
 			await("steve_saw_hulk");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 		} else {
 			check("Steve sees the Hulk", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && HulkAbilities.isHulk(other(mc)))));
 			pause(20);
@@ -2001,7 +2092,7 @@ final class DuoScenes {
 			pause(10);
 			signal("tony_power", "");
 			await("steve_stands");
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 		} else {
 			await("tony_power");
 			check("Steve is tougher", until(40, () -> health() == 40));
@@ -2011,7 +2102,7 @@ final class DuoScenes {
 		}
 
 		round("reality", "reality", "none");
-		if (host) tap(InputConstants.KEY_G);
+		if (host) tap(Keys.SECONDARY);
 		else check("the Reality Stone lifts another player", until(60, () -> me().y > -59));
 
 		round("truce", "power", "none");
@@ -2020,7 +2111,7 @@ final class DuoScenes {
 			pause(10);
 			signal("tony_truce", "");
 			await("steve_still");
-			tap(InputConstants.KEY_G);
+			tap(Keys.SECONDARY);
 			pause(15);
 			signal("tony_blasted", "");
 		} else {
@@ -2035,7 +2126,7 @@ final class DuoScenes {
 		round("mark42", "mark42", "none");
 		if (host) {
 			server("gamerule pvp true");
-			tap(InputConstants.KEY_B);
+			tap(Keys.SLOT_5);
 		} else {
 			check("Steve sees pieces of armour fly", until(60, () -> beyond(here(), Phase2Entities.FLYING_SUIT_PIECE) > 0));
 			shot("c_mark42_pieces");
@@ -2062,11 +2153,11 @@ final class DuoScenes {
 				pendingHealth = health();
 				meet("fists");
 				if (host) {
-					ctx.getInput().holdKey(InputConstants.KEY_G);
+					ctx.getInput().holdKey(Keys.SECONDARY);
 					pause(30);
 					shot("d_jackhammer");
 					pause(30);
-					ctx.getInput().releaseKey(InputConstants.KEY_G);
+					ctx.getInput().releaseKey(Keys.SECONDARY);
 				} else {
 					hurt("the Hulkbuster's fists hurt another player", true);
 					pause(12);
@@ -2082,7 +2173,7 @@ final class DuoScenes {
 
 		round("mark43", "mark43", "none");
 		meet("sentry");
-		if (host) tap(InputConstants.KEY_B);
+		if (host) tap(Keys.SLOT_5);
 		check("the suit stands guard, for both", until(60, () -> beyond(here(), Phase2Entities.SUIT_SENTRY) == 1 && wears(Phase2Suits.MARK_43) == 0));
 		shot("e_sentry");
 		if (host) {
@@ -2481,7 +2572,7 @@ final class DuoScenes {
 	}
 
 	private void useIt() {
-		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		ctx.getInput().pressKey(Keys.USE);
 		pause(12);
 	}
 
@@ -2849,16 +2940,16 @@ final class DuoScenes {
 			pause(30);
 			check("a stranger cannot open it", !dialled());
 			shot("b_steve_refused");
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().holdKey(Keys.ATTACK);
 			pause(80);
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().releaseKey(Keys.ATTACK);
 			for (var act : acts) wish(act, act == com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act.RADIUS ? 16 : 0, "Steve");
 			pause(30);
 			check("nor by any other way", !dialled());
 			signal("steve_tried", "");
 			await("steve_creative");
 			pause(10);
-			ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().pressKey(Keys.ATTACK);
 			pause(20);
 			check("it is still there for Steve", ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).is(com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR)));
 			signal("steve_tried_creative", "");
@@ -2918,9 +3009,9 @@ final class DuoScenes {
 			pause(60);
 			String[] now = base("tell");
 			check("the dome stands without its owner", now[0].equals("true") && now[1].equals("true") && domed(true));
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().holdKey(Keys.ATTACK);
 			check("a friend can take it away", until(120, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).isAir())));
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().releaseKey(Keys.ATTACK);
 			check("and its dome with it", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyDomes.all(mc.level).isEmpty())));
 			leave();
 		}
@@ -3768,11 +3859,11 @@ final class DuoScenes {
 		round("half_spun_hammer", "thor", "none");
 		toughen("half_spun_hammer");
 		if (host) {
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().holdKey(Keys.USE);
 			pause(20);
-			click(InputConstants.MOUSE_BUTTON_LEFT);
+			click(Keys.ATTACK);
 			pause(2);
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().releaseKey(Keys.USE);
 		} else {
 			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
 			until(120, () -> {
@@ -3789,13 +3880,13 @@ final class DuoScenes {
 		round("spun_hammer", "thor", "none");
 		toughen("spun_hammer");
 		if (host) {
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().holdKey(Keys.USE);
 			await("steve_saw_spin");
 			shot("a_spin");
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			ctx.getInput().holdKey(Keys.ATTACK);
 			pause(2);
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().releaseKey(Keys.ATTACK);
+			ctx.getInput().releaseKey(Keys.USE);
 			check("spun, Mjolnir comes back", until(120, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
 		} else {
 			check("Steve sees it turn, up to full speed", until(120, () -> ctx.computeOnClient(mc -> other(mc) != null
@@ -3846,17 +3937,17 @@ final class DuoScenes {
 			inReach(n);
 			flown.clear();
 			fists.set(0);
-			ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().holdKey(Keys.USE);
 			pause(what.contains("short") ? 1 : 45);
 			if (what.contains("four")) {
 				for (int i = 0; i < 4; i++) {
-					click(InputConstants.MOUSE_BUTTON_LEFT);
+					click(Keys.ATTACK);
 					if (i % 2 == 1) pause(1);
 				}
 			}
-			ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().releaseKey(Keys.USE);
 			if (what.contains("slows")) pause(5);
-			if (!what.contains("four")) click(InputConstants.MOUSE_BUTTON_LEFT);
+			if (!what.contains("four")) click(Keys.ATTACK);
 			pause(20);
 			boolean back = until(160, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
 			pause(40);
@@ -3865,7 +3956,7 @@ final class DuoScenes {
 			signal("steve_laggy_" + n++, "");
 		}
 		inReach(n);
-		click(InputConstants.MOUSE_BUTTON_LEFT);
+		click(Keys.ATTACK);
 		pause(5);
 		check("and a click alone is a blow (" + fists.get() + ")", fists.get() == 1);
 		signal("steve_laggy_" + n, "");
@@ -3877,9 +3968,9 @@ final class DuoScenes {
 		pause(10);
 	}
 
-	private void click(int button) {
-		ctx.getInput().holdMouse(button);
-		ctx.getInput().releaseMouse(button);
+	private void click(KeyMapping button) {
+		ctx.getInput().holdKey(button);
+		ctx.getInput().releaseKey(button);
 	}
 
 	/** Steve with health to spare: what takes it can be measured. */
@@ -3959,7 +4050,7 @@ final class DuoScenes {
 		await((host ? "steve_" : "tony_") + name);
 	}
 
-	private void tap(int key) {
+	private void tap(KeyMapping key) {
 		ctx.getInput().holdKey(key);
 		pause(2);
 		ctx.getInput().releaseKey(key);
@@ -3976,12 +4067,12 @@ final class DuoScenes {
 		ctx.getInput().releaseKey(options -> options.keyShift);
 	}
 
-	private void keep(int key, int ticks) {
+	private void keep(KeyMapping key, int ticks) {
 		ctx.getInput().holdKey(key);
 		pause(ticks);
 	}
 
-	private void release(int key) {
+	private void release(KeyMapping key) {
 		ctx.getInput().releaseKey(key);
 		pause(1);
 	}
@@ -4040,14 +4131,14 @@ final class DuoScenes {
 		pause(20);
 		if (!host) {
 			shot("s_station_of_another");
-			ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			ctx.getInput().pressKey(Keys.USE);
 			pause(20);
 			check("it does not open for another: " + told(), told().contains(TONY) && parked() == 4);
 			shot("s_refused");
 		}
 		meet("called");
 		if (host) {
-			tap(InputConstants.KEY_B);
+			tap(Keys.SLOT_5);
 			check("it leaves", suit("left")[1] == 8);
 			signal("on_its_way", "");
 			leave();
@@ -4057,7 +4148,7 @@ final class DuoScenes {
 			check("its owner gone, it went back to its station: " + java.util.Arrays.toString(now), now[0] == 8 && now[1] == 0 && now[2] == 0);
 			server("heal");
 			pause(10);
-			tap(InputConstants.KEY_B);
+			tap(Keys.SLOT_5);
 			check("it leaves again", suit("left_again")[1] == 8);
 			leave();
 			connect();
@@ -4106,15 +4197,15 @@ final class DuoScenes {
 		meet("in");
 		if (!host) {
 			int[] before = lent("before");
-			tap(InputConstants.KEY_R);
+			tap(Keys.PRIMARY);
 			pause(20);
 			int[] after = lent("after");
 			check("it fires on its own battery, " + (before[6] - after[6]) + " FE", after[6] < before[6] - 2000);
 			check("he may fly", until(20, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly)));
-			tap(InputConstants.KEY_SPACE);
-			tap(InputConstants.KEY_SPACE);
-			keep(InputConstants.KEY_SPACE, 40);
-			release(InputConstants.KEY_SPACE);
+			tap(Keys.JUMP);
+			tap(Keys.JUMP);
+			keep(Keys.JUMP, 40);
+			release(Keys.JUMP);
 			pause(30); // still going up for a while
 			check("in the air, " + (int) (me().y + 60) + " blocks up", me().y > -56 && agrees(STEVE));
 			signal("steve_flies", "");
@@ -4131,7 +4222,7 @@ final class DuoScenes {
 			check("he cannot take it off by hand: " + java.util.Arrays.toString(after = lent("kept")), after[5] == 8 && lentTo() == 4);
 			String said = ask("send the mark 46 back to its station");
 			check("nor send it anywhere: " + said, lent("still")[5] == 8);
-			tap(InputConstants.KEY_B);
+			tap(Keys.SLOT_5);
 			check("out of it", until(40, () -> lentTo() == 0));
 			shot("g_out");
 			signal("steve_left_it", "");
@@ -4298,7 +4389,7 @@ final class DuoScenes {
 		meet("put");
 
 		// Steve is in the middle of it.
-		if (host) tap(InputConstants.KEY_J);
+		if (host) tap(Keys.SLOT_8);
 		check("four suits are seen", until(300, () -> suits() == 4));
 		pause(20);
 		shot("l_four");
@@ -4348,10 +4439,10 @@ final class DuoScenes {
 		if (host) {
 			server("heal");
 			pause(5);
-			ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+			ctx.getInput().holdKey(Keys.SNEAK);
 			pause(3);
-			tap(InputConstants.KEY_Z);
-			release(InputConstants.KEY_LSHIFT);
+			tap(Keys.ULTIMATE);
+			release(Keys.SNEAK);
 		}
 		check("eight suits are seen", until(400, () -> suits() == 8));
 		pause(30);

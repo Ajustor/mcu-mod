@@ -18,7 +18,6 @@ import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -147,8 +146,8 @@ final class HelmetScenes extends HeroScenes {
 		crowded();
 
 		command("kill @e[type=husk]");
-		tap(InputConstants.KEY_SPACE, 2);
-		tap(InputConstants.KEY_SPACE, 2);
+		tap(Keys.JUMP, 2);
+		tap(Keys.JUMP, 2);
 		ctx.getInput().holdKey(o -> o.keyJump);
 		ctx.waitTicks(20);
 		ctx.getInput().releaseKey(o -> o.keyJump);

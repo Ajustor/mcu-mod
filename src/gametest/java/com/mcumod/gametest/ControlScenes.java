@@ -96,13 +96,13 @@ final class ControlScenes extends HeroScenes {
 		target(-6);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		ctx.waitTicks(25);
-		check("no skill to fly any more, and V is free", now(ActionSlot.UTILITY).isEmpty());
+		check("no skill to fly any more, and utility is free", now(ActionSlot.UTILITY).isEmpty());
 		double from = playerY();
-		tap(InputConstants.KEY_V, 12);
-		check("V does nothing in a suit", !flying() && Math.abs(playerY() - from) < 0.01);
+		tap(Keys.UTILITY, 12);
+		check("utility does nothing in a suit", !flying() && Math.abs(playerY() - from) < 0.01);
 		float hp = health();
-		tap(InputConstants.KEY_R, 8);
-		check("while R fires", health() < hp);
+		tap(Keys.PRIMARY, 8);
+		check("while primary fires", health() < hp);
 		clearTargets();
 
 		jumpTwice();
@@ -113,8 +113,8 @@ final class ControlScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		ctx.waitTicks(4);
 		check("jumping twice takes off", flying() && playerY() > from + 2);
-		tap(InputConstants.KEY_V, 12);
-		check("V does not land either", flying());
+		tap(Keys.UTILITY, 12);
+		check("utility does not land either", flying());
 		jumpTwice();
 		ctx.waitTicks(4);
 		check("jumping twice again stops it", !flying());
@@ -125,7 +125,7 @@ final class ControlScenes extends HeroScenes {
 				Phase3Suits.MARK_46, Phase3Suits.MARK_47, Phase3Suits.MARK_50, Phase3Suits.MARK_85)) check("the boots of " + suit.id() + " fly", boots(suit));
 		for (SuitDefinition suit : List.of(Phase1Suits.MARK_I, Phase1Suits.MARK_V, Phase3Suits.IRON_SPIDER)) check("those of " + suit.id() + " do not", !boots(suit));
 
-		// The one V that is left to a suit is no flight.
+		// The one jump that is left to the key of a suit is no flight.
 		server(p -> {
 			maxOut(p, "iron_man");
 			dress(p, Phase1Suits.MARK_I);
@@ -133,8 +133,8 @@ final class ControlScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(25);
 		from = playerY();
-		tap(InputConstants.KEY_V, 6);
-		check("the Mark I still jumps with V", playerY() > from + 1);
+		tap(Keys.UTILITY, 6);
+		check("the Mark I still jumps with utility", playerY() > from + 1);
 		check("and does not fly", test(p -> !p.getAbilities().mayfly));
 		ctx.waitTicks(60);
 	}
@@ -265,8 +265,8 @@ final class ControlScenes extends HeroScenes {
 		hands(hammer, null);
 		target(-8);
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		check("G is free, the hammer in hand", now(ActionSlot.SECONDARY).isEmpty());
-		tap(InputConstants.KEY_G, 12);
+		check("secondary is free, the hammer in hand", now(ActionSlot.SECONDARY).isEmpty());
+		tap(Keys.SECONDARY, 12);
 		check("the key does not throw it", flew(0) && holds(hammer));
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(3);
@@ -286,11 +286,11 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -24.5");
 		ctx.waitTicks(25);
-		check("G calls it", now(ActionSlot.SECONDARY).equals("mjolnir_call"));
+		check("secondary calls it", now(ActionSlot.SECONDARY).equals("mjolnir_call"));
 		refill();
 		float stamina = stamina();
 		flew(0);
-		tap(InputConstants.KEY_G, 2);
+		tap(Keys.SECONDARY, 2);
 		shot("ct_called");
 		check("it comes from far away, for free", until(100, () -> holds(hammer)) && resting() == 0 && stamina() >= stamina);
 
@@ -311,7 +311,7 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		check("the unworthy do not throw it: their click stays a blow", flew(0) && BLOWS.get() == blows + 1);
 		ctx.waitTicks(30);
-		tap(InputConstants.KEY_G, 20);
+		tap(Keys.SECONDARY, 20);
 		check("nor does it come to them", flew(0) && !holds(hammer) && resting() == 1);
 		command("kill @e[type=mcu:resting_mjolnir]");
 		clearTargets();
@@ -329,18 +329,18 @@ final class ControlScenes extends HeroScenes {
 				 "loadout": ["", "", "", "", "", "mcu:hover_assist", "mcu:shield_throw_basic", "mcu:mjolnir_throw"]}""")).getOrThrow()));
 		hands(hammer, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		check("no dead key left of an old save: N is back to what comes with it (" + now(ActionSlot.SLOT_6) + ")", now(ActionSlot.SLOT_6).equals("heimdall_call") && now(ActionSlot.SLOT_7).isEmpty()
+		check("no dead key left of an old save: slot 6 is back to what comes with it (" + now(ActionSlot.SLOT_6) + ")", now(ActionSlot.SLOT_6).equals("heimdall_call") && now(ActionSlot.SLOT_7).isEmpty()
 				&& test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_6).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.SLOT_7).isEmpty()));
-		tap(InputConstants.KEY_N, 4);
-		tap(InputConstants.KEY_H, 4);
-		tap(InputConstants.KEY_J, 12);
+		tap(Keys.SLOT_6, 4);
+		tap(Keys.SLOT_7, 4);
+		tap(Keys.SLOT_8, 12);
 		check("the key that threw the hammer throws nothing", flew(0) && holds(hammer));
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(20);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -14.5");
 		ctx.waitTicks(25);
 		check("it is the one that calls it", now(ActionSlot.SLOT_8).equals("mjolnir_call") && now(ActionSlot.SECONDARY).isEmpty());
-		tap(InputConstants.KEY_J, 2);
+		tap(Keys.SLOT_8, 2);
 		check("and it comes", until(100, () -> holds(hammer)));
 
 		// The screen offers the call, and never a throw.
@@ -362,7 +362,7 @@ final class ControlScenes extends HeroScenes {
 		shot("ct_screen_shield");
 		click(s -> s.centre(ActionSlot.SLOT_7), InputConstants.MOUSE_BUTTON_LEFT);
 		hover(s -> s.centre("shield_throw_basic"));
-		tap(InputConstants.KEY_J, 4);
+		tap(Keys.SLOT_8, 4);
 		check("but not the shield", test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_7).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.SLOT_8).isEmpty()));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);

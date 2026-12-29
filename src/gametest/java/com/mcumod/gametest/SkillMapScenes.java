@@ -127,7 +127,7 @@ class SkillMapScenes extends HeroScenes {
 		int[] hidden = at(bolt);
 		check("the first skill is out of the frame", !on(s -> s.view().shows(bolt)));
 		pointAt(hidden);
-		tap(InputConstants.KEY_J, 4);
+		tap(Keys.SLOT_8, 4);
 		check("a hidden skill cannot be put on a key", !on(ActionSlot.SLOT_8, "eldritch_bolt"));
 
 		// Held while the map moves; a mere click lets go.

@@ -59,7 +59,7 @@ Demandé par l'auteur le 29 décembre 2026.
 ## 8. Des nanites qui se déplacent (1.10.5)
 Demandé par l'auteur le 29 décembre 2026, pour la Mark 50 et la Mark 85. Les deux coups sur le réacteur (section 7) sont une animation, pas une touche à presser deux fois : confirmé.
 
-- **Plus l'armure est abîmée, plus elle a de trous.** On voit dessous la peau ou ce qui est porté. Les trous se referment quand elle se répare.
+- **Plus l'armure est abîmée, plus elle a de trous.** On voit dessous les circuits, puis le corps au cœur des plus grands. Au repos, ils ne bougent pas. Les trous se referment quand elle se répare.
 - **Une quantité de matière à répartir** entre les huit parties : elle dépend de l'usure des pièces et de la réserve de nanites. Intacte, tout est couvert et rien ne change.
 - **Répartition selon ce que l'on fait**, quand il n'y en a pas assez pour tout couvrir :
 

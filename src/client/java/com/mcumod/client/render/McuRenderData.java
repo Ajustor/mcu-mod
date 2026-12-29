@@ -57,6 +57,12 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<com.mcumod.client.render.station.SuitPose> SUIT_POSE = RenderStateDataKey.create(() -> "mcu:suit_pose");
 	/** How far the Mark 50 is over each {@code SuitPart}, 0 to 1. */
 	public static final RenderStateDataKey<float[]> NANO = RenderStateDataKey.create(() -> "mcu:nano");
+	/** How much of each {@code SuitPart} the nanites left can cover, 0 to 1; null for all of it. */
+	public static final RenderStateDataKey<float[]> NANO_COVER = RenderStateDataKey.create(() -> "mcu:nano_cover");
+	/** How much the nanites of each part are seen to move, or null for a suit without a hole. */
+	public static final RenderStateDataKey<float[]> NANO_STIRS = RenderStateDataKey.create(() -> "mcu:nano_stirs");
+	/** Ticks since they left to tap the reactor of their chest, less than 0 the rest of the time. */
+	public static final RenderStateDataKey<Float> REACTOR_TAPS = RenderStateDataKey.create(() -> "mcu:reactor_taps");
 	/** What its right arm has become, and how far. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
 	/** The Mark V suitcase becoming the armour on them, or the armour the suitcase; null the rest of the time. */

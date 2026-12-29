@@ -6,7 +6,6 @@ import com.mcumod.client.anim.OwnSight.Mount;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.client.fx.BeamRenderer;
-import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -157,7 +156,7 @@ final class FirstPersonScenes extends HeroScenes {
 			p.getInventory().setItem(5, stack);
 		});
 		rest();
-		ctx.getInput().pressKey(McuKeyMappings.key(ActionSlot.SLOT_5));
+		ctx.getInput().pressKey(Keys.of(ActionSlot.SLOT_5));
 		// It has to be seen spreading first: on the tick it comes, its parts still count from the last time.
 		check(suit.id() + " is out", soon(LONG * 3, () -> covered(suit) == 1) && soon(LONG, () -> covered(suit) == 2)
 				&& soon(LONG, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(NanoSuit.NANITES))));
@@ -181,7 +180,7 @@ final class FirstPersonScenes extends HeroScenes {
 			slot = slot(ability);
 		}
 		check("a key for " + ability.path(), slot != null);
-		return McuKeyMappings.key(slot == null ? ActionSlot.UTILITY : slot);
+		return Keys.of(slot == null ? ActionSlot.UTILITY : slot);
 	}
 
 	private ActionSlot slot(AbilityId ability) {
@@ -223,6 +222,7 @@ final class FirstPersonScenes extends HeroScenes {
 			fill(p);
 			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 100));
 			p.setHealth(p.getMaxHealth());
+			p.getItemBySlot(EquipmentSlot.CHEST).remove(Phase1Items.SPENT_LASERS); // those of the Mark VI fire once, and are looked at twice
 		});
 	}
 

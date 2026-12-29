@@ -333,7 +333,7 @@ final class StationScenes extends HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 	}
 
 	private Stations.Answer answers(SuitDefinition suit) {
@@ -964,10 +964,10 @@ final class StationScenes extends HeroScenes {
 	/** Crouches, opens the panel, and clicks on that part. */
 	private void click(SuitPart part) {
 		refill();
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_B, 3);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		tap(Keys.SLOT_5, 3);
+		ctx.getInput().releaseKey(Keys.SNEAK);
 		if (!ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.SuitPartsScreen)) {
 			check("the panel opens", false);
 			return;
@@ -984,7 +984,7 @@ final class StationScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		if (panel != null) shot(panel);
 		panel = null;
-		tap(InputConstants.KEY_B, 1);
+		tap(Keys.SLOT_5, 1);
 	}
 
 	private Set<SuitPart> on() {
@@ -1367,9 +1367,9 @@ final class StationScenes extends HeroScenes {
 
 		stand(60.5, -0.6, 0, 5);
 		film = Film.start(ctx, "sortir").roll(6);
-		ctx.getInput().holdKey(InputConstants.KEY_S);
+		ctx.getInput().holdKey(Keys.BACK);
 		film.until(40, () -> playerZ() < -3.35);
-		ctx.getInput().releaseKey(InputConstants.KEY_S);
+		ctx.getInput().releaseKey(Keys.BACK);
 		film.until(60, this::stands).until(80, () -> holds(near, true)).roll(20).stop();
 		whole("stepped out, filmed", 1);
 		FixedCamera.leave(ctx);

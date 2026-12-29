@@ -29,7 +29,6 @@ import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import com.mcumod.phases.stark.ward.Legion;
 import com.mcumod.phases.stark.ward.SuitOrders;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -43,6 +42,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -351,18 +351,18 @@ final class LegionScenes extends HeroScenes {
 	}
 
 	private void help(boolean crouching) {
-		press(InputConstants.KEY_J, crouching);
+		press(Keys.SLOT_8, crouching);
 	}
 
 	private void legion() {
-		press(InputConstants.KEY_Z, true);
+		press(Keys.ULTIMATE, true);
 	}
 
-	private void press(int key, boolean crouching) {
-		if (crouching) ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+	private void press(KeyMapping key, boolean crouching) {
+		if (crouching) ctx.getInput().holdKey(Keys.SNEAK);
 		if (crouching) ctx.waitTicks(3);
 		tap(key, 2);
-		if (crouching) ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		if (crouching) ctx.getInput().releaseKey(Keys.SNEAK);
 		ctx.waitTicks(1);
 	}
 
@@ -605,7 +605,7 @@ final class LegionScenes extends HeroScenes {
 		}));
 		check("home", until(1000, () -> homes() == 8));
 		ready();
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 		check("there it works: " + cooldown(Legion.REINFORCEMENTS), cooldown(Legion.REINFORCEMENTS) > 0 && until(300, () -> called() == 4));
 		check("home again", until(1000, () -> homes() == 8));
 		whole("four", 9);
@@ -872,9 +872,9 @@ final class LegionScenes extends HeroScenes {
 			ctx.runOnClient(mc -> mc.options.bobView().set(false)); // the steps of the player would shake that camera
 			FixedCamera.place(ctx, new Vec3(73, y + 3.4, -14), new Vec3(60.5, y + 2.2, -6.8), 62);
 			Film film = Film.start(ctx, "escorte").roll(8);
-			ctx.getInput().holdKey(InputConstants.KEY_W);
+			ctx.getInput().holdKey(Keys.FORWARD);
 			film.roll(58);
-			ctx.getInput().releaseKey(InputConstants.KEY_W);
+			ctx.getInput().releaseKey(Keys.FORWARD);
 			film.roll(70).stop();
 			McuMod.LOGGER.info("[check] note: {}", states());
 		});

@@ -38,7 +38,6 @@ import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.stark.ward.SuitOrders;
 import com.mcumod.phases.stark.ward.Ward;
 import com.mcumod.phases.stark.ward.Wards;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -312,7 +311,7 @@ final class GuardScenes extends HeroScenes {
 	private void press() {
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
-		tap(InputConstants.KEY_B, 2);
+		tap(Keys.SLOT_5, 2);
 	}
 
 	private String told(SuitSentry suit) {
@@ -475,11 +474,11 @@ final class GuardScenes extends HeroScenes {
 		});
 		view(CameraType.FIRST_PERSON, 180, 5);
 		long before = charge();
-		tap(InputConstants.KEY_R, 25);
+		tap(Keys.PRIMARY, 25);
 		check("the repulsor fires, " + (before - charge()) + " FE", level(l -> husk.getHealth() < 60) && before - charge() > 2500);
 		check("their own energy is as it was", player(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY)) == reactor);
 		int health = level(l -> (int) husk.getHealth());
-		tap(InputConstants.KEY_G, 40);
+		tap(Keys.SECONDARY, 40);
 		check("the second weapon too", level(l -> husk.getHealth() < health || !husk.isAlive()));
 		shot("w_fires");
 		// Its flight.

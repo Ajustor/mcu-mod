@@ -43,14 +43,6 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
 
-	/** Where each ship with somebody aboard is, tick by tick: what the games show is measured against it. */
-	private static void ships() {
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
-			for (var level : server.getAllLevels()) for (var ship : level.getEntities(com.mcumod.phases.phase3.entity.Phase3Entities.BENATAR, one -> !one.getPassengers().isEmpty()))
-				com.mcumod.McuMod.LOGGER.info("[ship] server {} {} {} {} aboard {}", server.getTickCount(), level.dimension().identifier().getPath(), ship.getY(), ship.getZ(), ship.getPassengers().size());
-		});
-	}
-
 	@Override
 	public void onInitializeServer() {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
@@ -58,7 +50,6 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
 		SteadyServer.register();
 		DuoPace.server();
-		if ("space".equals(System.getenv("MCU_DUO_STORY"))) ships();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
@@ -199,6 +190,17 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "kit" -> {
 				String[] kit = words[1].split(" ");
 				kit(server.getPlayerList().getPlayerByName(kit[0]), kit[1]);
+			}
+			case "wear" -> {
+				// wear <player> <share of every piece> <nanites in the store>
+				String[] w = words[1].split(" ");
+				ServerPlayer player = server.getPlayerList().getPlayerByName(w[0]);
+				for (SuitPiece piece : SuitPiece.values()) {
+					ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+					worn.setDamageValue(Math.round(worn.getMaxDamage() * Float.parseFloat(w[1])));
+				}
+				player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES)
+						.with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, Float.parseFloat(w[2])));
 			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {

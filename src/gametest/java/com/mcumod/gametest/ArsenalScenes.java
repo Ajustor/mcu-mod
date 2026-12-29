@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.server.level.ServerPlayer;
 import com.mcumod.McuMod;
 import com.mcumod.client.fx.InfraredScan;
@@ -17,7 +18,6 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase3.item.Phase3Suits;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -72,7 +72,7 @@ final class ArsenalScenes extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	private void fires(SuitDefinition suit, String name, int key, int hold, double golem, double atLeast) {
+	private void fires(SuitDefinition suit, String name, KeyMapping key, int hold, double golem, double atLeast) {
 		wear(suit, golem, CameraType.THIRD_PERSON_BACK);
 		float hp = health();
 		ctx.getInput().holdKey(key);
@@ -88,26 +88,26 @@ final class ArsenalScenes extends HeroScenes {
 	}
 
 	private void weapons() {
-		fires(Phase1Suits.MARK_I, "scrap_rocket", InputConstants.KEY_G, 1, -9, 10);
-		fires(Phase1Suits.MARK_III, "shoulder_guns", InputConstants.KEY_G, 40, -9, 15);
-		fires(Phase1Suits.MARK_III, "wrist_missile", InputConstants.KEY_H, 1, -9, 15);
-		fires(Phase1Suits.MARK_VI, "grenades", InputConstants.KEY_N, 1, -8, 6);
-		fires(Phase1Suits.MARK_VII, "hand_lasers", InputConstants.KEY_H, 1, -9, 12);
-		fires(Phase1Suits.MARK_X, "flank_repulsors", InputConstants.KEY_N, 1, 5, 6);
-		fires(Phase2Suits.MARK_43, "bunker_buster", InputConstants.KEY_H, 1, -9, 20);
+		fires(Phase1Suits.MARK_I, "scrap_rocket", Keys.SECONDARY, 1, -9, 10);
+		fires(Phase1Suits.MARK_III, "shoulder_guns", Keys.SECONDARY, 40, -9, 15);
+		fires(Phase1Suits.MARK_III, "wrist_missile", Keys.SLOT_7, 1, -9, 15);
+		fires(Phase1Suits.MARK_VI, "grenades", Keys.SLOT_6, 1, -8, 6);
+		fires(Phase1Suits.MARK_VII, "hand_lasers", Keys.SLOT_7, 1, -9, 12);
+		fires(Phase1Suits.MARK_X, "flank_repulsors", Keys.SLOT_6, 1, 5, 6);
+		fires(Phase2Suits.MARK_43, "bunker_buster", Keys.SLOT_7, 1, -9, 20);
 
-		fires(Phase1Suits.MARK_VI, "wrist_lasers", InputConstants.KEY_H, 1, -9, 25);
+		fires(Phase1Suits.MARK_VI, "wrist_lasers", Keys.SLOT_7, 1, -9, 25);
 		check("the cartridges are spent", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).has(Phase1Items.SPENT_LASERS)));
 		refill();
 		float hp = health();
-		tap(InputConstants.KEY_H, 10);
+		tap(Keys.SLOT_7, 10);
 		check("they only fire once", health() == hp);
 
 		// Twelve targets in one go.
 		wear(Phase2Suits.MARK_43, 0, CameraType.THIRD_PERSON_BACK);
 		for (int i = 0; i < 12; i++) golem(60.5 + (i % 6 - 2.5) * 3, i < 6 ? -10 : -15);
 		ctx.waitTicks(10);
-		tap(InputConstants.KEY_G, 3);
+		tap(Keys.SECONDARY, 3);
 		shot("41_twelve_targets");
 		int hit = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, g -> g.getHealth() < g.getMaxHealth()).size());
 		check("shoulder munitions reach many targets at once (" + hit + " of 12)", hit >= 9);
@@ -117,7 +117,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:stone");
 		ctx.waitTicks(5);
 		hp = health();
-		tap(InputConstants.KEY_H, 50);
+		tap(Keys.SLOT_7, 50);
 		check("the bunker buster goes through two blocks of stone (" + (hp - health()) + ")", health() < hp - 15);
 		check("and leaves the wall alone", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(60, y + 1, -4)).is(net.minecraft.world.level.block.Blocks.STONE)));
 		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:air");
@@ -185,7 +185,7 @@ final class ArsenalScenes extends HeroScenes {
 			s.overworld().addFreshEntity(missile);
 		});
 		float before = ownHealth();
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 		shot("42_flares");
 		check("flares: it loses them", !hunted());
 		ctx.waitTicks(45);
@@ -199,23 +199,23 @@ final class ArsenalScenes extends HeroScenes {
 		wear(Phase1Suits.MARK_IV, 0, CameraType.THIRD_PERSON_FRONT);
 		int armour = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
 		shot("43a_helmet_on");
-		tap(InputConstants.KEY_J, 15);
+		tap(Keys.SLOT_8, 15);
 		shot("43b_helmet_off");
 		check("helmet off: less armour", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour - 3));
-		tap(InputConstants.KEY_J, 15);
+		tap(Keys.SLOT_8, 15);
 		check("helmet back on", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour));
-		tap(InputConstants.KEY_J, 15);
+		tap(Keys.SLOT_8, 15);
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		ctx.waitTicks(15);
 		check("another suit always has its helmet", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
 		int whole = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
-		tap(InputConstants.KEY_U, 4);
+		tap(Keys.HELMET, 4);
 		shot("43c_helmet_opening");
 		ctx.waitTicks(10);
 		shot("43d_helmet_open");
 		check("its own key opens any helmet", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() < whole
 				&& p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.mcumod.phases.phase1.item.Phase1Items.piece(Phase1Suits.MARK_III, com.mcumod.core.suit.SuitPiece.HELMET))));
-		tap(InputConstants.KEY_U, 12);
+		tap(Keys.HELMET, 12);
 		check("and closes it", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == whole));
 
 		// Mark VI: under water.
@@ -246,10 +246,10 @@ final class ArsenalScenes extends HeroScenes {
 		server(p -> p.setAirSupply(100));
 		ctx.waitTicks(80);
 		check("Mark VII, closed: breath comes back", test(p -> p.isUnderWater() && p.getAirSupply() > 250));
-		tap(InputConstants.KEY_U, 5);
+		tap(Keys.HELMET, 5);
 		ctx.waitTicks(100);
 		check("open: it goes (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
-		tap(InputConstants.KEY_U, 5);
+		tap(Keys.HELMET, 5);
 		ctx.waitTicks(60);
 		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.item.ItemStack.EMPTY));
 		ctx.waitTicks(100);
@@ -291,7 +291,7 @@ final class ArsenalScenes extends HeroScenes {
 			eat(45);
 			check(suit.id() + ", closed: nothing to eat", apples() == 3);
 			shot("44_open_to_eat_" + suit.id());
-			tap(InputConstants.KEY_U, 15);
+			tap(Keys.HELMET, 15);
 			eat(45);
 			check("open: one apple less", apples() == 2);
 			ctx.getInput().holdKey(options -> options.keyUse);
@@ -309,10 +309,10 @@ final class ArsenalScenes extends HeroScenes {
 			ctx.waitTicks(5);
 			eat(45);
 			check(drink + ", closed: still full", test(p -> p.getMainHandItem().is(drink)));
-			tap(InputConstants.KEY_U, 15);
+			tap(Keys.HELMET, 15);
 			eat(45);
 			check("open: drunk", test(p -> !p.getMainHandItem().is(drink)));
-			tap(InputConstants.KEY_U, 15);
+			tap(Keys.HELMET, 15);
 		}
 		// A cake, too.
 		command("setblock 60 " + y + " -1 minecraft:cake");
@@ -324,7 +324,7 @@ final class ArsenalScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		eat(2);
 		check("nor cake", bites() == 0);
-		tap(InputConstants.KEY_U, 15);
+		tap(Keys.HELMET, 15);
 		eat(2);
 		check("unless it is open (" + bites() + ")", bites() >= 1);
 		command("setblock 60 " + y + " -1 air");
@@ -375,12 +375,12 @@ final class ArsenalScenes extends HeroScenes {
 	/** Blocks covered in a second and a half of flight, forward key held. */
 	private double range(SuitDefinition suit) {
 		fly(suit, y + 30);
-		ctx.getInput().holdKey(InputConstants.KEY_W);
+		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(20);
 		double from = playerZ();
 		ctx.waitTicks(30);
 		double covered = from - playerZ();
-		ctx.getInput().releaseKey(InputConstants.KEY_W);
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		return covered;
 	}
 
@@ -388,7 +388,7 @@ final class ArsenalScenes extends HeroScenes {
 	private double recoil(SuitDefinition suit) {
 		fly(suit, y + 30);
 		double from = playerZ();
-		tap(InputConstants.KEY_R, 15);
+		tap(Keys.PRIMARY, 15);
 		return playerZ() - from;
 	}
 
@@ -398,9 +398,9 @@ final class ArsenalScenes extends HeroScenes {
 		check("in the air", test(p -> p.getAbilities().flying));
 		wear(Phase1Suits.MARK_V, 0, CameraType.THIRD_PERSON_BACK);
 		ctx.waitTicks(15);
-		tap(InputConstants.KEY_V, 5);
-		tap(InputConstants.KEY_SPACE, 2);
-		tap(InputConstants.KEY_SPACE, 5);
+		tap(Keys.UTILITY, 5);
+		tap(Keys.JUMP, 2);
+		tap(Keys.JUMP, 5);
 		check("the suitcase does not fly", test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly));
 		server(p -> reset(p));
 		ctx.waitTicks(15);
@@ -410,12 +410,12 @@ final class ArsenalScenes extends HeroScenes {
 
 		fly(Phase1Suits.MARK_IX, y + 30);
 		double from = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getX());
-		ctx.getInput().holdKey(InputConstants.KEY_D);
+		ctx.getInput().holdKey(Keys.RIGHT);
 		ctx.waitTicks(2);
-		tap(InputConstants.KEY_N, 2);
+		tap(Keys.SLOT_6, 2);
 		shot("44_side_thrusters");
 		ctx.waitTicks(6);
-		ctx.getInput().releaseKey(InputConstants.KEY_D);
+		ctx.getInput().releaseKey(Keys.RIGHT);
 		double side = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getX()) - from;
 		check("Mark IX dodges to the right (" + side + ")", side > 3); // facing north, right is east
 
@@ -438,24 +438,24 @@ final class ArsenalScenes extends HeroScenes {
 
 	private void mark42() {
 		wear(Phase2Suits.MARK_42, 0, CameraType.THIRD_PERSON_BACK);
-		tap(InputConstants.KEY_J, 10);
+		tap(Keys.SLOT_8, 10);
 		check("Mark 42 walks off on its own", sentry() != null && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
 		shot("46a_remote_out");
 		ctx.waitTicks(40); // it shuts first
 		view(CameraType.FIRST_PERSON, 90, 12); // west
 		double x = sentry().getX();
-		tap(InputConstants.KEY_J, 50);
+		tap(Keys.SLOT_8, 50);
 		shot("46b_remote_sent");
 		check("it goes where they look (" + (x - sentry().getX()) + ")", x - sentry().getX() > 3);
 		view(CameraType.FIRST_PERSON, 0, 2);
 		golem(60.5, 12);
 		ctx.waitTicks(5);
 		float hp = health();
-		tap(InputConstants.KEY_J, 80);
+		tap(Keys.SLOT_8, 80);
 		shot("46c_remote_shoots");
 		check("it shoots who they look at (" + (hp - health()) + ")", health() < hp);
 		clearTargets();
-		tap(InputConstants.KEY_B, 120);
+		tap(Keys.SLOT_5, 120);
 		check("called, it comes back onto them", sentry() == null && test(p -> {
 			for (SuitPiece piece : SuitPiece.values()) if (!p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase2Suits.MARK_42, piece))) return false;
 			return !p.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false);
@@ -467,7 +467,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:stone");
 		ctx.waitTicks(10);
 		check("nothing shows before the scan", !scanned());
-		tap(InputConstants.KEY_N, 8);
+		tap(Keys.SLOT_6, 8);
 		shot("47_infrared");
 		check("the scan finds the golem behind the wall", scanned());
 		check("the server knows nothing of it", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).stream().noneMatch(g -> g.isCurrentlyGlowing())));
@@ -492,7 +492,7 @@ final class ArsenalScenes extends HeroScenes {
 			}
 		});
 		ctx.waitTicks(3);
-		tap(InputConstants.KEY_N, 4);
+		tap(Keys.SLOT_6, 4);
 		shot("48_spare_module");
 		check("the spare module replaces the worst part only", test(p -> {
 			var legs = p.getItemBySlot(EquipmentSlot.LEGS);
@@ -502,7 +502,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("time set midnight");
 		command("summon minecraft:zombie 60.5 " + y + " -5 {PersistenceRequired:1b}");
 		for (int i = 0; i < 40 && !hunted(); i++) ctx.waitTicks(1);
-		tap(InputConstants.KEY_H, 6);
+		tap(Keys.SLOT_7, 6);
 		shot("49_sleeping_gas");
 		List<Double> from = where();
 		ctx.waitTicks(60);

@@ -3,6 +3,7 @@ package com.mcumod.client.hud;
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.Sheet;
 import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.client.input.ShortKey;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.Ability;
 import com.mcumod.core.abilities.AbilityContext;
@@ -141,8 +142,7 @@ public final class HeroHud {
 			float charge = Math.min(1f, (caster.gameTime() - channel.start()) / (float) held.chargeTicks());
 			g.fill(x + 1, y + CELL - 3, x + 1 + Math.round((CELL - 2) * charge), y + CELL - 1, 0xFFFFFFFF);
 		}
-		String key = McuKeyMappings.key(slot).getTranslatedKeyMessage().getString();
-		if (key.length() > 5) key = key.substring(0, 5);
+		String key = ShortKey.of(McuKeyMappings.key(slot).getTranslatedKeyMessage().getString());
 		g.text(font, key, x - font.width(key) - 3, y + 6, usable ? Sheet.WHITE : Sheet.SOFT);
 	}
 
