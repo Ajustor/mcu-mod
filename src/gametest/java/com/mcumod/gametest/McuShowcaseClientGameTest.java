@@ -149,6 +149,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			NaniteScenes.play(ctx);
 			return;
 		}
+		if ("oldworld".equals(Played.scene())) {
+			OldWorldScenes.play(ctx);
+			return;
+		}
 		if ("firstperson".equals(Played.scene())) {
 			FirstPersonScenes.play(ctx);
 			return;
