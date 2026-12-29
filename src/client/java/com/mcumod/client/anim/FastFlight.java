@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,6 +41,8 @@ public final class FastFlight {
 			climb = player.getDeltaMovement().y;
 			return;
 		}
+		// Thrown up or down by the hammer: what it gives fades like the rest, instead of being taken back at once.
+		if (HoverFlight.isPulled(player) && Math.abs(player.getDeltaMovement().y) > Math.abs(climb)) climb = player.getDeltaMovement().y;
 		double up = player.getLookAngle().y;
 		up = Math.signum(up) * Math.max(0, Math.abs(up) - LEVEL) / (1 - LEVEL);
 		double full = player.getAbilities().getFlyingSpeed() * 2 * 0.98 / (1 - DRAG);
