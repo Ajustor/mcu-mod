@@ -44,7 +44,8 @@ final class BaseAlerts {
 
 	static void tick(ServerLevel level) {
 		if (level.getGameTime() % PERIOD != 0) return;
-		for (JarvisServerBlockEntity base : JarvisBases.servers(level)) if (!base.alerts().isEmpty()) tell(base);
+		// One that does not work neither sees nor says anything: what waits goes on waiting.
+		for (JarvisServerBlockEntity base : JarvisBases.servers(level)) if (!base.alerts().isEmpty() && base.works()) tell(base);
 	}
 
 	private static void tell(JarvisServerBlockEntity base) {
@@ -61,7 +62,7 @@ final class BaseAlerts {
 		BlockPos device = alert.device().get();
 		if (base.device(device) == null) return Now.OVER; // taken away, or cut off
 		Reading now = base.read(device);
-		if (now.state() == Reading.State.UNKNOWN || now.state() == Reading.State.OFF) return Now.UNSEEN;
+		if (now.state() == Reading.State.UNKNOWN) return Now.UNSEEN;
 		if (now.troubles().contains(alert.what())) return Now.WRONG;
 		return alert.what().equals(JarvisAlert.PALLADIUM_LOW) && now.measure(Probes.PALLADIUM) instanceof Measure left && left.value() < PLENTY ? Now.BETTER : Now.OVER;
 	}

@@ -9,6 +9,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.StarkBlocks;
@@ -145,9 +146,13 @@ final class BaseVoiceScenes extends HeroScenes {
 
 	/** Not faster than a mouth would: the base makes whoever is faster wait, see {@link #fast}. */
 	private void say(String sentence) {
+		breathe();
+		ctx.runOnClient(mc -> mc.player.connection.sendCommand(sentence.isEmpty() ? "jarvis" : "jarvis " + sentence));
+	}
+
+	private void breathe() {
 		until(60, () -> level(ServerLevel::getGameTime) - answered >= 10);
 		forget();
-		ctx.runOnClient(mc -> mc.player.connection.sendCommand(sentence.isEmpty() ? "jarvis" : "jarvis " + sentence));
 	}
 
 	private void expect(String sentence, String part) {
@@ -191,6 +196,11 @@ final class BaseVoiceScenes extends HeroScenes {
 
 	private boolean saved(String part) {
 		return base((b, p) -> b.saveWithFullMetadata(p.registryAccess()).toString().contains(part));
+	}
+
+	/** Whether what is saved of the alerts has that in it: "told" is only written of those that are. */
+	private boolean alerts(String part) {
+		return base((b, p) -> String.valueOf(b.saveWithFullMetadata(p.registryAccess()).get("alerts")).contains(part));
 	}
 
 	private void unpark() {
@@ -271,7 +281,7 @@ final class BaseVoiceScenes extends HeroScenes {
 
 	/** Two sentences in the same tick: the second one waits for its turn. */
 	private void fast() {
-		forget();
+		breathe();
 		ctx.runOnClient(mc -> {
 			mc.player.connection.sendCommand("jarvis open the hangar door");
 			mc.player.connection.sendCommand("jarvis open the cell door");
@@ -418,15 +428,21 @@ final class BaseVoiceScenes extends HeroScenes {
 		check("they are away", until(100, () -> !heard()));
 		forget();
 		park(20);
-		check("the base has seen it", until(100, () -> saved("suit_damaged")));
+		check("the base has seen it", until(100, () -> alerts("suit_damaged")));
 		silent("nobody is told", 60);
+		check("it is saved as something still to be told", alerts("suit_damaged") && !alerts("told"));
 		JarvisServerBlockEntity before = base((b, p) -> b);
 		stand(2000.5, 4.5);
-		check("its land is not loaded any more", until(1200, () -> level(l -> before.isRemoved())));
+		check("its land is not loaded any more", until(1200, () -> level(l -> {
+			if (l.isLoaded(server)) return false;
+			if (!before.isRemoved()) l.getServer().saveEverything(true, true, true); // the game only lets go of it when it has time to spare
+			return before.isRemoved();
+		})));
 		stand(96.5, 5.5);
 		check("and is again", until(1200, () -> base((b, p) -> b != before && b.state() == ServerState.ON) == Boolean.TRUE));
 		said = hear("Mark 43");
 		check("until they are back: " + said, said != null && said.contains("rather battered"));
+		check("it is saved as told", alerts("suit_damaged") && alerts("told"));
 		silent("once", 60);
 
 		beside();
@@ -467,7 +483,7 @@ final class BaseVoiceScenes extends HeroScenes {
 		expect("battle", "Battle: all is done, sir.");
 		are("the door too", 0, 0, 0);
 		check("the suit leaves its station", until(200, () -> level(l -> l.getBlockEntity(station) instanceof SuitStationBlockEntity there && there.isEmpty())));
-		check("and closes around its owner", until(1200, () -> test(Assistants::shows)));
+		check("and stands before its owner", until(1200, () -> level(l -> l.getEntities(Phase2Entities.SUIT_SENTRY, one -> one.distanceTo(l.players().getFirst()) < 7).size()) == 1));
 		expect("send the mark 43 back to its station", "Mark 43");
 		check("and goes home", until(1200, () -> level(l -> l.getBlockEntity(station) instanceof SuitStationBlockEntity there && there.isWhole())));
 	}

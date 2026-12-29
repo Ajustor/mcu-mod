@@ -55,7 +55,7 @@ public final class AlertBook {
 		BETTER,
 		/** The next time is news. */
 		OVER,
-		/** Nobody knows: its land is not loaded, or there is no current. */
+		/** Nobody knows: its land is not loaded. */
 		UNSEEN
 	}
 
