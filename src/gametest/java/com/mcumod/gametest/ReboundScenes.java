@@ -30,7 +30,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
@@ -50,7 +49,7 @@ final class ReboundScenes extends HeroScenes {
 
 	static {
 		MOVED.put(Keys.PRIMARY, InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_4));
-		put(Keys.SECONDARY, InputConstants.KEY_O);
+		put(Keys.SECONDARY, InputConstants.KEY_COMMA);
 		put(Keys.UTILITY, InputConstants.KEY_M);
 		put(Keys.ULTIMATE, InputConstants.KEY_F7);
 		put(Keys.SLOT_5, InputConstants.KEY_F9);
@@ -126,13 +125,11 @@ final class ReboundScenes extends HeroScenes {
 		return ctx.computeOnClient(mc -> screen == null ? mc.gui.screen() == null : screen.isInstance(mc.gui.screen()));
 	}
 
-	/** All there is to read on the screen, asked of what draws it: the hud, or the screen that is open. */
+	/** All there is to read on the screen: what the game is about to draw. */
 	private List<String> written() {
 		return ctx.computeOnClient(mc -> {
-			GuiRenderState drawn = new GuiRenderState();
-			GuiGraphicsExtractor g = new GuiGraphicsExtractor(mc, drawn, 0, 0);
-			if (mc.gui.screen() instanceof Screen open) open.extractRenderState(g, 0, 0, 1f);
-			else mc.gui.hud.extractRenderState(g, DeltaTracker.ONE);
+			mc.gui.extractRenderState(DeltaTracker.ONE, true, true);
+			GuiRenderState drawn = mc.gameRenderer.gameRenderState().guiRenderState;
 			List<String> words = new ArrayList<>();
 			drawn.forEachText(text -> {
 				StringBuilder said = new StringBuilder();
@@ -205,6 +202,7 @@ final class ReboundScenes extends HeroScenes {
 		check("its powers are on " + used, used.contains(ActionSlot.PRIMARY) && used.contains(ActionSlot.ULTIMATE) && used.contains(ActionSlot.SLOT_8));
 		List<String> words = written();
 		shot("rb_hud");
+		McuMod.LOGGER.info("[check] note: on the screen, {}", words);
 		for (ActionSlot slot : used) check("next to " + on(slot).path() + " stands " + named(slot) + ", not " + old(slot), names(words, named(slot)) && !words.contains(old(slot)));
 
 		oldOnes(used);
