@@ -22,9 +22,9 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.10.4 | Vol par double espace, lancers sans touche, vol de Thor, Mjolnir qui tourne |
 | 1.10.5 | JARVIS dans la base, circuits électroniques, réparation des armures, voix filtrée, bras et armes en première personne, nanites qui se déplacent ([plan](2026-12-29-jarvis-dans-la-base.md)) |
 | 1.10.6 | L'atelier Stark : plateforme d'enfilage des premières armures, station de pod de la Mark VII, chaîne de production ([plan](2026-12-29-atelier-stark.md)) |
-| Après la 1.10.6 | Branches de Black Panther, Spider-Man et Ant-Man |
-| 1.11 (proposé) | Combos d'équipe et contrats de Fury |
-| 1.12 (proposé) | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
+| 1.10.7 | Branches de Black Panther, Spider-Man et Ant-Man ([plan](2026-12-28-devenir-un-heros.md)) |
+| 1.11 | Combos d'équipe et contrats de Fury |
+| 1.12 | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
 | À placer | War Machine et le Faucon ([notes](2026-12-28-war-machine-faucon.md)), prévus d'abord en 1.10 |
 | Suivantes | Autres héros absents : Soldat de l'hiver et Hawkeye, Wanda, Captain Marvel, Gardiens |
 | Ensuite | Autres événements |
