@@ -1791,7 +1791,12 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", "60.5 -60 6 180 0");
 			pause(12);
 			signal("disc_go", "");
-			check("a disc shrinks another player", until(60, () -> ctx.computeOnClient(mc -> mc.player.getScale() < 0.3f)));
+			int[] discs = new int[1];
+			boolean shrunk = until(60, () -> {
+				if (discs() > 0) discs[0]++;
+				return ctx.computeOnClient(mc -> mc.player.getScale() < 0.3f);
+			});
+			check("a disc shrinks another player (one in the air for " + discs[0] + " ticks, he is at " + me() + ")", shrunk);
 			signal("disc_done", "");
 			check("and it wears off", until(260, () -> ctx.computeOnClient(mc -> mc.player.getScale() == 1f)));
 			signal("over", "");
@@ -1823,12 +1828,28 @@ final class DuoScenes {
 			pause(10);
 			signal("disc_ready", "");
 			await("disc_go");
+			thrower("before");
 			tap(InputConstants.KEY_G);
+			thrower("after");
 			await("disc_done");
 			await("over");
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	private int discs() {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.phase3.entity.PymDisc) n++;
+			return n;
+		});
+	}
+
+	private void thrower(String when) {
+		int seen = discs();
+		ctx.runOnClient(mc -> McuMod.LOGGER.info("[disc] {}: at {}, looks {} {}, {} discs, screen {}, left {}, waits {}", when, mc.player.position(), mc.player.getYRot(), mc.player.getXRot(), seen, mc.gui.screen(),
+				mc.player.getAttached(com.mcumod.core.attachment.McuAttachments.RESOURCES), mc.player.getAttached(com.mcumod.core.attachment.McuAttachments.COOLDOWNS)));
 	}
 
 	private void heroes() {
