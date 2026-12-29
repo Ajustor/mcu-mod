@@ -112,7 +112,8 @@ final class ShipScenes extends HeroScenes {
 				if (!carried || toldIn != mc.level) TOLD.clear();
 				toldIn = mc.level;
 				if (!carried) return;
-				TOLD.addFirst(mc.player.getVehicle().getInterpolation().target().position());
+				var target = mc.player.getVehicle().getInterpolation().target(); // none before the first word of the server
+				TOLD.addFirst(target == null ? mc.player.getVehicle().position() : target.position());
 				if (TOLD.size() > 5) TOLD.removeLast();
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {

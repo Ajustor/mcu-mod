@@ -70,7 +70,7 @@ final class VormirScenes extends HeroScenes {
 		});
 		settle();
 		refill();
-		command("summon minecraft:wolf 61.5 " + y + " 0.5");
+		command("execute at @p run summon minecraft:wolf ~1 ~ ~"); // within reach of the column
 		ctx.waitTicks(5);
 		server(p -> p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> {
 			w.tame(p);

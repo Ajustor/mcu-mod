@@ -1682,9 +1682,11 @@ final class Phase2Scenes extends HeroScenes {
 		tap(InputConstants.KEY_B, 4);
 		check("called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0 && count(Phase2Entities.SUIT_SENTRY) == 0);
 		waitFor(Phase2Suits.HULKBUSTER);
+		String before = "worn " + wears(Phase2Suits.HULKBUSTER) + ", underneath " + under() + ", carriers " + count(Phase2Entities.SUIT_CARRIER);
 		command("kill @a");
 		ctx.waitTicks(20);
-		check("dying drops both suits", dropped(Phase2Suits.HULKBUSTER) == 4 && dropped(Phase2Suits.MARK_43) == 4);
+		int over = dropped(Phase2Suits.HULKBUSTER), below = dropped(Phase2Suits.MARK_43);
+		check("dying drops both suits (" + over + " and " + below + "; before: " + before + "; on the ground: " + onGround() + ")", over == 4 && below == 4);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(30);
 		check("human again after death", test(p -> p.getBbHeight() < 1.9f));
