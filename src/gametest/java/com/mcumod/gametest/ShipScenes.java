@@ -74,6 +74,9 @@ final class ShipScenes extends HeroScenes {
 		/** For whoever is only carried: where the server said the ship was in the last ticks, the latest first. What is shown runs after it, and says too little of a ship that gathers speed. */
 		private static final java.util.ArrayDeque<Vec3> TOLD = new java.util.ArrayDeque<>();
 		private static net.minecraft.world.level.Level toldIn;
+		/** The last frames, written down when the worst step is found, and a few after it. */
+		private static final java.util.ArrayDeque<String> FRAMES = new java.util.ArrayDeque<>();
+		private static int after;
 		private static int ticks;
 		static int frames, alone, loose, screens, crossings;
 		static volatile long time;
@@ -126,6 +129,13 @@ final class ShipScenes extends HeroScenes {
 				long clock = System.nanoTime();
 				double moment = ticks + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 				boolean crossed = level != null && level != mc.level;
+				if (mc.player.getVehicle() instanceof Benatar ship) {
+					var target = ship.getInterpolation().target();
+					FRAMES.addLast(String.format(java.util.Locale.ROOT, "%.2f %s world %d seen %.2f %.2f ship %.2f %.2f told %s frame %d ms", moment, mc.level.dimension().identifier().getPath(), mc.level.getGameTime(), now.y, now.z,
+							ship.getY(), ship.getZ(), target == null ? "nothing" : String.format(java.util.Locale.ROOT, "%.2f %.2f", target.position().y, target.position().z), (clock - time) / 1000000));
+					if (FRAMES.size() > 24) FRAMES.removeFirst();
+					if (after > 0 && --after == 0) FRAMES.forEach(line -> McuMod.LOGGER.info("[frame] {}", line));
+				}
 				// Another view, chosen by the test itself.
 				if (view != mc.options.getCameraType() && !crossed) last = lastStep = null;
 				view = mc.options.getCameraType();
@@ -141,6 +151,7 @@ final class ShipScenes extends HeroScenes {
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
+						after = 8;
 						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick, told %.1f%s", step, lasted, lastStep, lastLasted, pace, told, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
