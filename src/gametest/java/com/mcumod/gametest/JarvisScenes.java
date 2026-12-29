@@ -323,6 +323,8 @@ final class JarvisScenes extends HeroScenes {
 		command("fill" + block + "minecraft:water");
 		server(p -> p.setAirSupply(60));
 		String said = warned(20);
+		McuMod.LOGGER.info("[check] note: at {}, {}", ctx.computeOnClient(mc -> mc.player.position() + " with " + mc.player.getAirSupply() + (mc.player.isUnderWater() ? " under water" : " in the air")),
+				sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()).position());
 		check("short of air under water: " + said, said != null && said.contains("of oxygen"));
 		command("fill" + block + "minecraft:air");
 		ctx.waitTicks(120);
