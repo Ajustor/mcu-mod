@@ -43,7 +43,6 @@ public final class CastFxHandler {
 
 	public static void register() {
 		add(IronManAbilities.REPULSOR, CastFxHandler::repulsor);
-		add(IronManAbilities.HOVER, (level, p) -> thrusters(level, p, 12));
 		add(IronManAbilities.ROCKET_JUMP, (level, p) -> {
 			thrusters(level, p, 40);
 			ring(level, p, ParticleTypes.CAMPFIRE_COSY_SMOKE, 14, 0.12);
@@ -154,7 +153,7 @@ public final class CastFxHandler {
 		DynamicLights.flash(at, 12, 5);
 	}
 
-	private static void thrusters(ClientLevel level, Entity caster, int count) {
+	static void thrusters(ClientLevel level, Entity caster, int count) {
 		for (int i = 0; i < count; i++) {
 			double a = i * Math.PI * 2 / 12;
 			level.addParticle(ParticleTypes.FLAME, caster.getX() + Math.cos(a) * 0.3, caster.getY(), caster.getZ() + Math.sin(a) * 0.3,

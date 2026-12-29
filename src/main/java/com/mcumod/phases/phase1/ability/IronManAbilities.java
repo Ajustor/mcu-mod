@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +33,7 @@ public final class IronManAbilities {
 	public static final String PATH = HeroProfile.IRON_MAN;
 
 	public static final AbilityId REPULSOR = AbilityId.mcu("repulsor_shot");
-	/** Suit flight: double-tap jump (creative-style) or the UTILITY key. See {@link HoverFlight}. */
+	/** Taking off or landing because the assistant was told to: on no key and in no tree, since one flies by jumping twice ({@link HoverFlight}). */
 	public static final AbilityId HOVER = AbilityId.mcu("hover_assist");
 	public static final AbilityId FLAMETHROWER = AbilityId.mcu("flamethrower");
 	public static final AbilityId ROCKET_JUMP = AbilityId.mcu("rocket_jump");
@@ -46,9 +47,20 @@ public final class IronManAbilities {
 	private IronManAbilities() {
 	}
 
+	/** Reactor installed and the boots of a suit that flies, whatever the rest: a suit in parts flies by them alone. */
+	public static boolean canHover(Player player) {
+		return isPowered(player) && player.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.BOOTS)).getItem() instanceof MarkSuitPieceItem boots
+				&& boots.piece() == SuitPiece.BOOTS && boots.suit().flies();
+	}
+
+	/** By their own reactor, or by the suit they were lent. */
+	private static boolean isPowered(Player player) {
+		return HeroPowers.has(player, PATH) || Lent.wears(player);
+	}
+
 	/** Reactor installed and a worn piece of a suit offering this ability. */
 	public static boolean suitOffers(Player player, AbilityId ability) {
-		if (!HeroPowers.has(player, PATH) && !Lent.wears(player)) return false;
+		if (!isPowered(player)) return false;
 		for (SuitPiece piece : SuitPiece.values()) {
 			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
 			for (ActionSlot slot : ActionSlot.values()) {
@@ -106,7 +118,7 @@ public final class IronManAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return suitOffers(player, HOVER) && player.getAbilities().mayfly;
+			return canHover(player) && player.getAbilities().mayfly;
 		}
 
 		@Override

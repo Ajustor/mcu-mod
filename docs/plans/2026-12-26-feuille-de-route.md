@@ -19,7 +19,7 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.10.1 | Branches de Thor et des arts mystiques (faite, même plan) |
 | 1.10.2 | Courant Stark et nouvel élément, stations de charge, armures autonomes, ordres à JARVIS, pièces qui s'ouvrent, valise de la Mark V, les deux branches d'Iron Man jusqu'au niveau 35 ([plan](2026-12-28-energie-et-armures-autonomes.md)) (faite) |
 | 1.10.3 | Un réacteur dans l'armure (section « Un réacteur dans l’armure » du même plan) |
-| 1.10.4 au plus tôt | Branches de Black Panther, Spider-Man et Ant-Man |
+| 1.10.5 au plus tôt | Branches de Black Panther, Spider-Man et Ant-Man |
 | 1.11 (proposé) | Combos d'équipe et contrats de Fury |
 | 1.12 (proposé) | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
 | À placer | War Machine et le Faucon ([notes](2026-12-28-war-machine-faucon.md)), prévus d'abord en 1.10 |

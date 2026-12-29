@@ -40,7 +40,12 @@ public final class ThrusterFx {
 	}
 
 	private static boolean burns(Player player) {
-		return BodyAnim.flies(player) && IronManAbilities.suitOffers(player, IronManAbilities.HOVER);
+		return BodyAnim.flies(player) && IronManAbilities.canHover(player);
+	}
+
+	/** The boots light up, however one was told to fly. */
+	public static void takeOff(ClientLevel level, Player player) {
+		if (burns(player) && !ForeignWorlds.isActing()) CastFxHandler.thrusters(level, player, 12);
 	}
 
 	private interface Nozzle {

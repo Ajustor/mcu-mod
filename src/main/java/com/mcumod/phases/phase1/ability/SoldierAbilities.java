@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.entity.ThrownShield;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -54,7 +55,7 @@ public final class SoldierAbilities {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
 	}
 
-	/** Sneak + right-click: flies straight, hits, ricochets if learned, then comes back. */
+	/** Sneak + left click ({@link ThrowableWeapon}): flies straight, hits, ricochets if learned, then comes back. */
 	private static final class ShieldThrow extends PlayerAbility {
 		ShieldThrow() {
 			super(SHIELD_THROW, PATH, stamina(25f, 20));
@@ -62,12 +63,13 @@ public final class SoldierAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return handHolding(player, Phase1Items.VIBRANIUM_SHIELD) != null && !player.isBlocking();
+			InteractionHand hand = ThrowableWeapon.hand(player);
+			return hand != null && player.getItemInHand(hand).is(Phase1Items.VIBRANIUM_SHIELD) && !player.isBlocking();
 		}
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			InteractionHand hand = handHolding(player, Phase1Items.VIBRANIUM_SHIELD);
+			InteractionHand hand = ThrowableWeapon.hand(player);
 			ItemStack shield = player.getItemInHand(hand);
 			if (player.getCooldowns().isOnCooldown(shield)) return false;
 			ThrownShield thrown = new ThrownShield(level, player, shield.copy());

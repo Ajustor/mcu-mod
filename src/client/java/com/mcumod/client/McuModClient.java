@@ -89,6 +89,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		McuKeyMappings.register();
+		com.mcumod.client.input.ThrowClick.register();
 		CastFxHandler.register();
 		ChannelFx.register();
 		BeamRenderer.register();

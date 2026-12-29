@@ -1,6 +1,7 @@
 """What each sheet of ability icons shows: 6 sheets of 4 x 4 cells, read row by row, as (icon, hero path, drawing).
 
 An icon listed twice has two candidates; PICK in gen_drawn_icons.py says which one is used.
+None: a drawing no longer used, whose cell is still on the sheet.
 Not here, as the image service refuses protected characters: the star shield, Thor's hammer, Hulk and Spider-Man himself.
 heroes.py draws those icons in code.
 """
@@ -19,7 +20,7 @@ SHEETS = [
         ("flank_repulsors", "iron", "red armored torso with cyan energy rays bursting in every direction around it"),
         ("flares", "iron", "five bright orange-white burning flares falling in a fan with golden smoke trails"),
         ("hand_lasers", "iron", "open red armored palm firing three thin bright red laser beams to the right"),
-        ("hover_assist", "iron", "one single red and gold armored boot seen from the side, standing upright, a big cyan flame straight down under its sole"),
+        (None, "iron", "one single red and gold armored boot seen from the side, standing upright, a big cyan flame straight down under its sole"),
         ("infrared_scan", "iron", "human silhouette in thermal camera colours, yellow heart, orange body, blue edges"),
         ("jackhammer", "iron", "huge red armored fist punching to the right with yellow impact lines"),
         ("micro_missiles", "iron", "three small white missiles with red tips flying diagonally up right with orange flames"),
@@ -113,7 +114,7 @@ SHEETS = [
         ("crimson_bands", "mystic", "three thick glowing crimson ribbons crossing around a light grey human figure standing"),
         ("shoulder_munitions", "iron", "six small white rockets with orange flames spreading upward in a wide fan"),
         ("nano_switch", "iron", "four golden tiles in a diamond layout: sword, shield, cannon, hammer"),
-        ("hover_assist", "iron", "pair of red and gold armored boots seen from the front with two cyan flames below"),
+        (None, "iron", "pair of red and gold armored boots seen from the front with two cyan flames below"),
         ("giant", "ant", "huge red and silver boot stepping down next to a tiny house"),
         ("quick_gestures", "mystic", "one glowing golden hand with two fingers raised, orange speed arcs around"),
         ("suit_call", "iron", "red and gold armor glove with a cyan homing beacon ring above its open palm"),

@@ -15,7 +15,7 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.Level;
 
 /**
- * The vibranium shield: right-click held = guard (gated by STAMINA), sneak + right-click = throw.
+ * The vibranium shield: right-click held = guard (gated by STAMINA), sneak + left click = throw.
  * Extends ShieldItem because the first-person renderer only leaves the guard pose to the item model for that class.
  */
 public class VibraniumShieldItem extends ShieldItem implements ThrowableWeapon {
@@ -31,8 +31,6 @@ public class VibraniumShieldItem extends ShieldItem implements ThrowableWeapon {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		InteractionResult thrown = useThrow(player);
-		if (thrown != null) return thrown;
 		// Resources are synced to the client, so both sides agree and the guard animation is not predicted wrongly.
 		if (!player.isCreative()
 				&& player.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.STAMINA) < ShieldGuard.MIN_TO_RAISE) {

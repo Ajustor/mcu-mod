@@ -99,6 +99,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			DomeScenes.play(ctx);
 			return;
 		}
+		if ("controls".equals(System.getenv("MCU_SHOWCASE"))) {
+			ControlScenes.play(ctx);
+			return;
+		}
 		if ("unique".equals(System.getenv("MCU_SHOWCASE"))) {
 			UniqueStoneScenes.play(ctx);
 			return;
@@ -772,13 +776,13 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		settle(ctx, sp);
 		float golemHp = sp.getServer().computeOnServer(server -> golemHealth(server));
-		// Sneak + right-click (right-click driven directly: the background window ignores mouse buttons).
+		// Sneak + left click.
 		ctx.getInput().holdShift();
 		ctx.getInput().holdKey(o -> o.keyShift);
 		ctx.waitTicks(2);
-		holdUse(ctx, true);
+		ctx.getInput().holdKey(o -> o.keyAttack);
 		ctx.waitTicks(1);
-		holdUse(ctx, false);
+		ctx.getInput().releaseKey(o -> o.keyAttack);
 		ctx.getInput().releaseKey(o -> o.keyShift);
 		ctx.getInput().releaseShift();
 		// Turn away from the throw axis, otherwise the shield stays hidden behind the player's head.

@@ -345,13 +345,7 @@ class BranchScenes extends HeroScenes {
 		server(p -> husks(p).forEach(e -> e.snapTo(62.2, y, -3)));
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		hp = zombies();
-		ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
-		ctx.waitTicks(3);
-		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		ctx.waitTicks(1);
-		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
-		ctx.waitTicks(6);
+		throwHeld(6);
 		check("the shield is on its way", !holds(Phase1Items.VIBRANIUM_SHIELD) && zombies() == hp);
 		server(p -> husks(p).forEach(e -> e.snapTo(60.5, y, -3)));
 		tap(InputConstants.KEY_N, 2);
@@ -546,7 +540,7 @@ class BranchScenes extends HeroScenes {
 		refill();
 		clear();
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
-		tap(InputConstants.KEY_G, 2);
+		throwHeld(2);
 		boolean back = until(60, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.THROWN_MJOLNIR, e -> e.isReturning()).size() == 1));
 		summonHusk(60.5, -3, 500);
 		ctx.waitTicks(30);

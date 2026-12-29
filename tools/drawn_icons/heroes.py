@@ -434,6 +434,7 @@ def draw():
     d.hammer(13.4, 12.4, 45, .92)
     for pts in ([(25, 3), (22, 8), (26, 8), (23, 13)], [(4, 22), (8, 23), (6, 27), (10, 28)]):
         d.path(pts, 1.3, YELLOW, flat=True)
+    out["mjolnir_call"] = d                         # one skill, two gestures
 
     # ---- Spider-Man
     d = new("spider_sense")

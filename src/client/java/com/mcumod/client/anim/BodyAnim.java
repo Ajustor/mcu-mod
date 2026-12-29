@@ -251,6 +251,9 @@ public final class BodyAnim {
 	private long thrust = Long.MIN_VALUE / 2;
 	private float thrustNow, thrustBefore;
 
+	/** In the air a tick ago. Null for somebody who only comes into sight: they took off long before. */
+	private Boolean flew;
+
 	/** A power was just used. */
 	public static void cast(Player player, String ability) {
 		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
@@ -291,6 +294,9 @@ public final class BodyAnim {
 		suit(level, player, time);
 		hulk(level, player, time);
 		nano(level, player, time);
+		boolean flying = flies(player);
+		if (flying && Boolean.FALSE.equals(flew)) ThrusterFx.takeOff(level, player);
+		flew = flying;
 		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 		if (open != null && open != opened) visor(opened, time);
 		open = opened;
