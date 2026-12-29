@@ -3,6 +3,7 @@ package com.mcumod.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.VoxyBridge;
 import com.mcumod.phases.phase3.space.Benatar;
@@ -70,6 +71,13 @@ public abstract class ClientPacketListenerMixin {
 			target = "Lnet/minecraft/client/gui/Hud;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
 	private boolean mcu$quietShip(Hud hud, Component message, boolean animated) {
 		return Minecraft.getInstance().player == null || !Benatar.carries(Minecraft.getInstance().player);
+	}
+
+	/** Nobody is out of a ship that is about to be in another world. */
+	@Inject(method = "handleSetEntityPassengersPacket", at = @At("HEAD"), cancellable = true)
+	private void mcu$keepSeats(ClientboundSetPassengersPacket packet, CallbackInfo ci) {
+		// Called a first time by the network, which only passes it on.
+		if (Minecraft.getInstance().isSameThread() && ShipCrossing.keepsSeats(packet)) ci.cancel();
 	}
 
 	@Inject(method = "handleSetEntityPassengersPacket", at = @At("TAIL"))
