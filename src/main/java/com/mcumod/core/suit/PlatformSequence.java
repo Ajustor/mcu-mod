@@ -10,7 +10,11 @@ import java.util.List;
  */
 public final class PlatformSequence {
 
-	public enum Phase { IDLE, ASSEMBLING, DISASSEMBLING }
+	public enum Phase {
+		IDLE, ASSEMBLING, DISASSEMBLING,
+		/** Given up: all goes back to its place at once, and nothing changes hands any more. */
+		RETREATING
+	}
 
 	/** How a suit is put on. */
 	public enum Manner {
@@ -42,10 +46,14 @@ public final class PlatformSequence {
 
 	/** Length of the film. */
 	public static final float BEATS = 160f;
+	/** Beats a tick, when all goes back. */
+	private static final float RETREAT = 4f;
 
 	private Phase phase = Phase.IDLE;
 	private Manner manner = Manner.FINE;
 	private int ticks;
+	/** The beat it was given up at. */
+	private float from;
 
 	public Phase phase() {
 		return phase;
@@ -60,11 +68,29 @@ public final class PlatformSequence {
 	}
 
 	public int totalTicks() {
-		return manner.ticks();
+		return phase == Phase.RETREATING ? (int) Math.ceil(Math.abs(end() - from) / RETREAT) : manner.ticks();
+	}
+
+	public float from() {
+		return from;
+	}
+
+	/** Once the mask is shut there is nothing left to take back: the film just ends, sooner. */
+	private float end() {
+		return from >= PlatformRig.DONE ? BEATS : 0f;
 	}
 
 	public boolean isRunning() {
 		return phase != Phase.IDLE;
+	}
+
+	/** Whether there is still somebody between the arms. */
+	public boolean holdsWearer() {
+		return switch (phase) {
+			case ASSEMBLING -> beat(0f) < PlatformRig.DONE;
+			case DISASSEMBLING -> beat(0f) > PlatformRig.Load.LEGS.there;
+			default -> false;
+		};
 	}
 
 	public boolean isComplete() {
@@ -72,7 +98,7 @@ public final class PlatformSequence {
 	}
 
 	public boolean start(Phase target, Manner manner) {
-		if (isRunning() || target == Phase.IDLE) return false;
+		if (isRunning() || target != Phase.ASSEMBLING && target != Phase.DISASSEMBLING) return false;
 		phase = target;
 		this.manner = manner;
 		ticks = 0;
@@ -97,17 +123,33 @@ public final class PlatformSequence {
 		ticks = 0;
 	}
 
+	/** Safe at any time too: what has been moved stays where it is, only the arms go back. */
+	public void giveUp() {
+		if (!isRunning() || phase == Phase.RETREATING) return;
+		from = beat(0f);
+		phase = Phase.RETREATING;
+		ticks = 0;
+	}
+
 	/** As it was saved or sent. */
-	public void restore(Phase phase, Manner manner, int ticks) {
+	public void restore(Phase phase, Manner manner, int ticks, float from) {
 		this.phase = phase;
 		this.manner = manner;
+		this.from = Math.max(0f, Math.min(BEATS, from));
 		this.ticks = phase == Phase.IDLE ? 0 : Math.max(0, Math.min(ticks, totalTicks()));
+	}
+
+	/** Where in the film it is, that far into the next tick. */
+	public float beat(float partial) {
+		if (phase != Phase.RETREATING) return beat(phase, manner, Math.min(ticks + partial, totalTicks()));
+		float gone = RETREAT * (ticks + partial);
+		return end() > from ? Math.min(BEATS, from + gone) : Math.max(0f, from - gone);
 	}
 
 	/** Where in the film it is then: taking off is the same one backwards. */
 	public static float beat(Phase phase, Manner manner, float time) {
 		return switch (phase) {
-			case IDLE -> 0f;
+			case IDLE, RETREATING -> 0f;
 			case ASSEMBLING -> manner.beat(time);
 			case DISASSEMBLING -> manner.beat(manner.ticks() - time);
 		};
