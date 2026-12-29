@@ -75,14 +75,14 @@ public final class Phase1Abilities {
 			case SLOT_8 -> isTaken(player, slot) ? gunner(player, Artillery.BARRAGE) : null;
 			default -> null;
 		});
-		provide(INNATE_PRIORITY - 1, AbilitySource.SUIT, slot -> player -> slot == ActionSlot.SLOT_8 ? gunner(player, Artillery.BARRAGE) : null);
+		provide(INNATE_PRIORITY - 1, AbilitySource.SUIT, slot -> player -> slot == ActionSlot.SLOT_8 && !isTaken(player, slot) ? gunner(player, Artillery.BARRAGE) : null);
 		// The same two keys for whoever leads their suits: they need not wear one.
 		provide(SUIT_PRIORITY + 1, AbilitySource.INNATE, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
 			case ULTIMATE -> learnt(player, Legion.IRON_LEGION);
 			case SLOT_8 -> isTaken(player, slot) ? learnt(player, Legion.REINFORCEMENTS) : null;
 			default -> null;
 		});
-		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, slot -> player -> slot == ActionSlot.SLOT_8 ? learnt(player, Legion.REINFORCEMENTS) : null);
+		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, slot -> player -> slot == ActionSlot.SLOT_8 && !isTaken(player, slot) ? learnt(player, Legion.REINFORCEMENTS) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, slot -> player -> switch (slot) {
 			case SECONDARY -> HammerCall.canCall(player) ? ThorAbilities.CALL : null;
 			case UTILITY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.CHARGE : null;

@@ -1669,7 +1669,7 @@
   "skill.mcu.guard_plating": "Blindage de garde",
   "skill.mcu.guard_plating.desc": "Vos armures subissent 15 % de dégâts et dépensent 10 % de charge en moins par rang",
   "skill.mcu.hammer_flight": "Vol au marteau",
-  "skill.mcu.hammer_flight.desc": "L'arme vous entraîne. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut",
+  "skill.mcu.hammer_flight.desc": "Sautez deux fois, Mjolnir ou Stormbreaker en main, pour voler : cela use l'endurance. Sa touche vous lance où vous regardez. Avec Stormbreaker, regardez le sol depuis le ciel : elle le frappe, plus fort de plus haut",
   "skill.mcu.hammer_whirl": "Tourbillon",
   "skill.mcu.hammer_whirl.desc": "Maintenir : fait tourner le marteau autour de vous",
   "skill.mcu.hand_lasers": "Lasers de main",
