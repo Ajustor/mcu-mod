@@ -274,8 +274,8 @@ final class BaseCreateScenes extends HeroScenes {
 	}
 
 	private void link() {
-		for (BlockPos at : List.of(heard, swapped, blank)) set(at, "create:redstone_link[facing=up,receiver=true,powered=false]");
-		until(200, () -> level(l -> CreateSide.isLink(l, heard) && CreateSide.isLink(l, swapped) && CreateSide.isLink(l, blank)));
+		// With what it saves: Create only makes a link of it once it has read that.
+		for (BlockPos at : List.of(heard, swapped, blank)) set(at, "create:redstone_link[facing=up,receiver=true,powered=false]{Transmitter:0b}");
 		ItemStack first = new ItemStack(Items.DIAMOND), last = new ItemStack(Items.BONE);
 		act(l -> {
 			CreateSide.frequency(l, heard, first, last);
