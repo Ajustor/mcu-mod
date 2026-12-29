@@ -345,7 +345,8 @@ final class OutriderScenes extends HydraFights {
 				&& now.dome.powered() && now.left >= before.left - 0.01f && now.left <= Math.min(1, before.left + 0.2f));
 		check(when + ": its generator is on", now.fed == before.fed);
 		check(when + ": everybody is at a post (" + now.guards + "/" + before.guards + ")", now.posts == before.posts && now.guards == before.guards);
-		check(when + ": nobody is wounded", level(l -> people(l).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
+		String wounded = level(l -> people(l).stream().filter(w -> w.getHealth() != w.getMaxHealth()).map(w -> w + " " + w.getHealth() + "/" + w.getMaxHealth() + " at " + w.position() + ", " + w.getLastDamageSource()).toList()).toString();
+		check(when + ": nobody is wounded" + (wounded.equals("[]") ? "" : " " + wounded), wounded.equals("[]"));
 		check(when + ": no section is open", level(l -> !l.hasAttached(DomeGaps.GAP)));
 		check(when + ": nothing of them is left", count(OutriderEntities.OUTRIDER) + count(OutriderEntities.CULL_OBSIDIAN) + count(OutriderEntities.PROXIMA) + count(OutriderEntities.SHIP) + count(OutriderEntities.HAMMER) == 0);
 		check(when + ": the sky is clear", level(l -> !l.hasAttached(OutriderModule.DUSK)));
@@ -361,8 +362,28 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(3);
 	}
 
+	/** Nobody wounds them for a while: what they do is looked at, not who wins against the guards. */
+	private void steel(EntityType<?> type) {
+		act(l -> l.getEntities(type, Entity::isAlive).forEach(e -> ((net.minecraft.world.entity.LivingEntity) e).addEffect(
+				new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 40, 4, false, false))));
+	}
+
+	/** Four blocks from one of them, on the side away from the dome. */
+	private void near() {
+		Vec3 at = level(l -> l.getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().map(Entity::position).findFirst().orElse(null));
+		if (at == null) return;
+		double far = Math.hypot(at.x, at.z);
+		put(at.x * (far + 4) / far, high, at.z * (far + 4) / far);
+	}
+
+	private boolean cling() {
+		steel(OutriderEntities.OUTRIDER);
+		return clinging() >= 3;
+	}
+
 	private void slay(int most) {
 		server(p -> p.level().getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().limit(most).toList().forEach(o -> {
+			o.removeAllEffects();
 			o.damageCooldownTime = 0;
 			o.hurtServer(p.level(), p.damageSources().playerAttack(p), 500);
 		}));
@@ -504,7 +525,7 @@ final class OutriderScenes extends HydraFights {
 		hud(true);
 		check("the first wave", stage(200, Stage.WAVES));
 		check("they jump down", until(300, () -> count(OutriderEntities.OUTRIDER) > 0));
-		check("and throw themselves at the dome", until(500, () -> clinging() >= 3));
+		check("and throw themselves at the dome", until(1000, this::cling));
 		float shield = state().shield();
 		check("which feels it (" + shield + ")", until(100, () -> state().shield() < OutriderRules.SHIELD));
 		for (int i = 0; i < 3; i++) {
@@ -533,7 +554,12 @@ final class OutriderScenes extends HydraFights {
 		command("effect clear @a minecraft:resistance");
 		server(p -> p.setHealth(p.getMaxHealth()));
 		check("some of them are left, guards or not (" + count(OutriderEntities.OUTRIDER) + ")", count(OutriderEntities.OUTRIDER) >= 5);
-		check("they come for whoever is outside", within(300, p -> p.getHealth() < p.getMaxHealth()));
+		int[] polls = {0};
+		check("they come for whoever is outside", until(600, () -> {
+			if (polls[0]++ % 20 == 0) near(); // they only see twelve blocks far, and hang all around the dome
+			steel(OutriderEntities.OUTRIDER);
+			return test(p -> p.getHealth() < p.getMaxHealth());
+		}));
 		toward(e -> e instanceof Outrider);
 		shot("e1_struck");
 		command("effect give @a minecraft:resistance infinite 4 true");
@@ -582,11 +608,15 @@ final class OutriderScenes extends HydraFights {
 		}
 		check("one sees that it is open", ctx.computeOnClient(mc -> mc.level.getAttached(DomeGaps.GAP) != null));
 		check("and the last of them come", stage(20, Stage.LAST));
-		check("they go in", until(900, () -> level(l -> l.getEntities(OutriderEntities.OUTRIDER, o -> Math.hypot(o.getX(), o.getZ()) < 66).size() > 0)));
+		check("they go in", until(2400, () -> {
+			steel(OutriderEntities.OUTRIDER);
+			return level(l -> l.getEntities(OutriderEntities.OUTRIDER, o -> Math.hypot(o.getX(), o.getZ()) < 66).size() > 0);
+		}));
 		shot("g3_the_city_seen");
 		fly(4, 3, 52, 0, 4, 76);
 		shot("g3_from_inside");
 		check("one gets to the generator", until(1800, () -> {
+			steel(OutriderEntities.OUTRIDER); // left to the guards, some nights there would be none to get there
 			if (level(ServerLevel::getGameTime) % 100 == 0) {
 				String where = level(l -> l.getEntities(OutriderEntities.OUTRIDER, Entity::isAlive).stream().map(o -> (int) o.getX() + "," + (int) (o.getY() - high) + "," + (int) o.getZ() + ":" + o.action())
 						.collect(java.util.stream.Collectors.joining(" ")));
@@ -599,7 +629,10 @@ final class OutriderScenes extends HydraFights {
 		toward(e -> e instanceof Outrider);
 		shot("g4_at_the_generator");
 		// Let it be lost.
-		check("left alone, they win", until(4000, () -> state() == null || state().stage() == Stage.SETTLING));
+		check("left alone, they win", until(4000, () -> {
+			steel(OutriderEntities.OUTRIDER);
+			return state() == null || state().stage() == Stage.SETTLING;
+		}));
 		hud(true);
 		ctx.waitTicks(10);
 		shot("g5_lost");
@@ -653,13 +686,18 @@ final class OutriderScenes extends HydraFights {
 		return level(l -> chief(l, type) == null ? -1 : chief(l, type).action());
 	}
 
-	/** Every attack of that one, from near and from afar. */
-	private void attacks(EntityType<? extends Lieutenant> type, String who, int[] actions, String[] names, int[] after) {
+	/** Every attack of that one, each from as far as it is made from. */
+	private void attacks(EntityType<? extends Lieutenant> type, String who, int[] actions, String[] names, int[] after, double[] from) {
 		boolean[] seen = new boolean[actions.length];
 		int left = actions.length;
+		String gone = "";
 		for (int i = 0; i < 2400 && left > 0; i++) {
+			if (i % 10 == 0) steel(type);
 			int now = action(type);
-			if (now < 0) break;
+			if (now < 0) {
+				gone = ", gone after " + i;
+				break;
+			}
 			for (int k = 0; k < actions.length; k++) if (now == actions[k] && !seen[k]) {
 				seen[k] = true;
 				left--;
@@ -669,8 +707,10 @@ final class OutriderScenes extends HydraFights {
 				ctx.waitTicks(8);
 				shot(who + "_" + names[k] + "_1");
 			}
-			if (i % 50 == 0) {
-				double far = i % 150 == 0 ? 15 : i % 150 == 50 ? 3.5 : 8;
+			if (i % 25 == 0 && left > 0) {
+				int wanted = 0;
+				while (seen[wanted]) wanted++;
+				double far = from[wanted];
 				act(l -> {
 					Lieutenant one = chief(l, type);
 					if (one != null) l.players().getFirst().teleportTo(one.getX() + far * 0.6, high, Math.min(one.getZ() + far * 0.8, 122));
@@ -678,7 +718,8 @@ final class OutriderScenes extends HydraFights {
 			}
 			ctx.waitTick();
 		}
-		check(who + " does all of it: " + String.join(", ", names) + " " + java.util.Arrays.toString(seen), left == 0);
+		check(who + " does all of it: " + String.join(", ", names) + " " + java.util.Arrays.toString(seen) + gone, left == 0);
+		act(l -> l.getEntities(type, Entity::isAlive).forEach(e -> e.removeAllEffects()));
 	}
 
 	private void wound(EntityType<? extends Lieutenant> type, float amount) {
@@ -705,7 +746,21 @@ final class OutriderScenes extends HydraFights {
 		check(who + " falls", action(type) < 0);
 	}
 
+	/** Written down for whoever reads why one of the city is hurt, or where a lieutenant went. */
+	private static void diary() {
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, source, before, taken, blocked) -> {
+			if (!(who instanceof Wakandan) || !(who.level() instanceof ServerLevel l)) return;
+			AssaultState now = l.getAttached(OutriderModule.ASSAULT);
+			if (now == null || now.stage() == Stage.SETTLING) McuMod.LOGGER.info("Hurt after the battle: {} at {} by {}, {} from {}", who, who.position(), source, taken, source.getEntity());
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((who, l) -> {
+			if (who instanceof Lieutenant one) McuMod.LOGGER.info("Gone: {} at {}, {}, {} left, last hurt by {}", one, one.position(), one.getRemovalReason(), one.getHealth(), one.getLastDamageSource());
+			if (who instanceof Wakandan one && one.getRemovalReason() != null) McuMod.LOGGER.info("Gone: {} of post {} at {}, {}, {} left, last hurt by {}", one, one.post(), one.position(), one.getRemovalReason(), one.getHealth(), one.getLastDamageSource());
+		});
+	}
+
 	private void lieutenants() {
+		diary();
 		found();
 		hud(true);
 		command("gamemode survival @a");
@@ -725,8 +780,8 @@ final class OutriderScenes extends HydraFights {
 			ctx.waitTicks(14);
 		}
 		slay(100);
-		attacks(OutriderEntities.CULL_OBSIDIAN, "cull", new int[]{CullObsidian.SLAM, CullObsidian.SWEEP, CullObsidian.HURL}, new String[]{"slam", "sweep", "hurl"}, new int[]{24, 12, 26});
-		attacks(OutriderEntities.PROXIMA, "proxima", new int[]{Proxima.BOLTS, Proxima.THRUST, Proxima.DIVE}, new String[]{"bolts", "thrust", "dive"}, new int[]{17, 12, 16});
+		attacks(OutriderEntities.CULL_OBSIDIAN, "cull", new int[]{CullObsidian.SLAM, CullObsidian.SWEEP, CullObsidian.HURL}, new String[]{"slam", "sweep", "hurl"}, new int[]{24, 12, 26}, new double[]{6, 3, 12});
+		attacks(OutriderEntities.PROXIMA, "proxima", new int[]{Proxima.BOLTS, Proxima.THRUST, Proxima.DIVE}, new String[]{"bolts", "thrust", "dive"}, new int[]{17, 12, 16}, new double[]{16, 4, 10});
 		fell(OutriderEntities.CULL_OBSIDIAN, "cull");
 		shot("p0_one_left");
 		check("one alone does not end it", state() != null && state().stage() == Stage.LAST && test(p -> p.getInventory().countItem(OutriderItems.SPEAR) == 0));
@@ -740,6 +795,7 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(60);
 		shot("p2_the_dome_closes");
 		check("it is over", until(300, () -> state() == null));
+		put(0.5, high, 86.5); // nobody takes a post that is too far from everybody for its land to live
 		ctx.waitTicks(300);
 		same("won", before);
 		// Won twice: nothing more.
@@ -1008,6 +1064,8 @@ final class OutriderScenes extends HydraFights {
 		int them = count(OutriderEntities.OUTRIDER);
 		check("with those who were there (" + left.alive().size() + ", " + them + ")", them > 0 && them <= left.size());
 		fly(20, 7, 100, 0, 5, 74);
+		// Whoever is busy with a guard is not at the dome: how the fight goes is not what is asked here.
+		for (String guard : new String[]{"spear", "shield"}) command("kill @e[type=mcu:wakandan_" + guard + "_guard]");
 		check("they go back to the dome", until(700, () -> clinging() >= 2));
 		shot("b0_after");
 		command("mcu outriders stop");

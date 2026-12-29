@@ -11,6 +11,7 @@ import com.mcumod.client.config.ModLanguage;
 import com.mcumod.client.config.Nicknames;
 import com.mcumod.client.gui.Sheet;
 import com.mcumod.client.gui.jarvis.NameRows.Row;
+import com.mcumod.client.render.DisguisedFaces;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 /** Whether the assistant can hear the name of each player, and what to call those whose name nobody can say. Kept on this computer. */
 public final class PlayerNamesScreen extends Screen {
@@ -271,10 +273,11 @@ public final class PlayerNamesScreen extends Screen {
 		clear.extractRenderState(g, mouseX, mouseY, delta);
 	}
 
-	/** As the player list draws it. */
+	/** As the player list draws it. Somebody who seems to be away may be there in disguise: their face would be the one they took. */
 	private void face(GuiGraphicsExtractor g, Row row, int x, int y) {
-		PlayerInfo info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(row.id());
-		var skin = info == null ? DefaultPlayerSkin.get(row.id()) : info.getSkin();
+		PlayerInfo info = !row.here() || minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(row.id());
+		PlayerSkin skin = row.here() ? DisguisedFaces.borrowed(row.id()) : null;
+		if (skin == null) skin = info == null ? DefaultPlayerSkin.get(row.id()) : info.getSkin();
 		PlayerFaceExtractor.extractRenderState(g, skin.body().texturePath(), x, y, FACE, info == null || info.showHat(), false, row.here() ? 0xFFFFFFFF : 0xFF606060);
 	}
 

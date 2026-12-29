@@ -1,0 +1,196 @@
+# Plays the scenes of tools/scenes/list.txt, each in a game of its own, on as many machines as there may be.
+# Started by hand, on the branch to try:  tools/work/remote.sh <scene[:part] | group>...
+# changes.yml, on a push, and night.yml play theirs through this one too.
+name: scenes
+run-name: "scenes ${{ inputs.mark }}: ${{ inputs.scenes }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: "Scenes (scene or scene:part) and groups of tools/scenes/list.txt, separated by spaces"
+        required: true
+        default: all
+      repeat:
+        description: "How many times each, on as many machines: a scene that passes now and then is not a good one"
+        required: false
+        default: "1"
+      mark:
+        description: "Only for tools/work/remote.sh, to find this run again"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      scenes:
+        description: "As above; none: only the unit tests"
+        type: string
+        required: true
+      repeat:
+        type: string
+        default: "1"
+      tests:
+        description: "The unit tests too"
+        type: boolean
+        default: false
+      ref:
+        description: "The commit to play, when it is not the one that started all this"
+        type: string
+        default: ""
+      prefix:
+        description: "Before the name of every artifact, for a run that plays two commits"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  PACKAGES: xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxi6 libxrandr2 libxss1 libxkbcommon0
+
+jobs:
+  tests:
+    name: unit tests
+    if: inputs.tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: scenes-2-${{ hashFiles('build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Compile and run the unit tests
+        run: bash ./gradlew test gametestClasses --console=plain
+
+  build:
+    if: inputs.scenes != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: What to play
+        id: plan
+        env:
+          SCENES: ${{ inputs.scenes }}
+          TIMES: ${{ inputs.repeat }}
+        run: |
+          python3 tools/scenes/scenes.py plan "$TIMES" "$SCENES" > plan.json
+          echo "plan=$(cat plan.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      # Gradle, the game, its resources and the libraries: the same for every branch until these files change.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: scenes-2-${{ hashFiles('build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Compile, and prepare everything the game needs
+        run: |
+          bash ./gradlew gametestClasses configureClientLaunch downloadAssets --console=plain
+          bash ./gradlew --stop
+      # Fetched once: twenty machines asking at the same time were made to wait for minutes.
+      - name: A screen that nobody sees, and a processor that draws
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends --download-only $PACKAGES > /dev/null
+          mkdir debs; cp /var/cache/apt/archives/*.deb debs
+      - name: Pack what was built
+        run: tar czf built.tgz --exclude=.gradle/configuration-cache .gradle build debs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.prefix }}built
+          path: |
+            built.tgz
+            plan.json
+          retention-days: 1
+          compression-level: 0
+
+  scene:
+    needs: build
+    name: ${{ matrix.scene.title }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.scene.minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        scene: ${{ fromJSON(needs.build.outputs.plan) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: scenes-2-${{ hashFiles('build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.prefix }}built
+      - name: Unpack
+        run: |
+          tar xzf built.tgz; chmod +x gradlew
+          sudo dpkg -i debs/*.deb > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends $PACKAGES > /dev/null; }
+      - name: Play
+        env:
+          SCENE: ${{ matrix.scene.name }}
+        run: python3 tools/scenes/scenes.py play "$SCENE" result
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.prefix }}scene-${{ matrix.scene.id }}
+          path: result
+          retention-days: 3
+
+  table:
+    needs: [build, scene]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.prefix }}built
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ inputs.prefix }}scene-*
+          path: results
+      - name: One table
+        run: python3 tools/scenes/scenes.py table plan.json results "$PREFIX"
+        env:
+          PREFIX: ${{ inputs.prefix }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.prefix }}table
+          path: |
+            table.txt
+            verdicts.json
+          retention-days: 3

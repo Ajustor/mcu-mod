@@ -24,12 +24,14 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Vacuum;
 import com.mcumod.phases.stark.jarvis.talk.BaseOrders;
 import com.mcumod.phases.stark.ward.SuitOrders;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -165,13 +167,18 @@ public final class Orders {
 	private static LivingEntity whom(ServerPlayer player, OrderPayload asked, boolean hostile) {
 		if (asked.who().equals(Understanding.ME)) return player;
 		if (!asked.who().isEmpty()) {
-			ServerPlayer named = player.level().getServer().getPlayerList().getPlayerByName(asked.who());
-			return named != null && named.level() == player.level() && named.isAlive() && !named.isSpectator() && !(hostile && isHidden(player, named)) ? named : null;
+			return player.level().players().stream().filter(one -> isCalled(one, asked.who()) || one == player && player.getGameProfile().name().equalsIgnoreCase(asked.who()))
+					.filter(one -> one.isAlive() && !one.isSpectator() && !(hostile && isHidden(player, one))).min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 		}
 		// Their own suits hover right there: whoever is behind them is meant.
 		if (player.level().getEntity(asked.seen()) instanceof SuitSentry suit && suit.belongsTo(player)) return Scan.past(player, e -> e instanceof SuitSentry own && own.belongsTo(player)) instanceof Scan scan && player.hasLineOfSight(scan.seen()) ? scan.seen() : null;
 		return player.level().getEntity(asked.seen()) instanceof LivingEntity seen && seen != player && seen.isAlive() && !seen.isSpectator() && !isHidden(player, seen)
 				&& seen.distanceTo(player) <= Scan.RANGE && player.hasLineOfSight(seen) ? seen : null;
+	}
+
+	/** By the name everybody reads: a suit that flew to somebody asked for by their real name would show who hides behind another. */
+	private static boolean isCalled(ServerPlayer one, String name) {
+		return (Disguise.of(one) == null ? one.getGameProfile().name() : Disguise.name(one).getString()).equalsIgnoreCase(name);
 	}
 
 	private static boolean isHidden(ServerPlayer player, LivingEntity one) {

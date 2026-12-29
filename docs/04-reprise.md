@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 29 décembre 2026, version **1.10.3** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 29 décembre 2026, version **1.10.4** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -38,8 +38,8 @@
 | Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `gantry`, `motor` avec Create) | fait (1.10.2) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
-| JARVIS dans la base, règles seules : serveur, enceinte, relais, capteur (scène `jarvisbase`, duo `jarvisbase`, **jamais joués**) ; restent l’écran, les ordres, les recettes, Create | en cours (1.10.5) |
-| Écran du serveur JARVIS : appareils, routines, accès (scène `serverscreen`) | en cours (1.10.5) |
+| JARVIS dans la base : serveur, enceinte, relais, capteur, circuits, Create, ordres à la voix (scènes `jarvisbase`, `circuits`, `basecreate`, `basevoice` ; duos `jarvisbase`, `basevoice`) | fait (1.10.5) |
+| Écran du serveur JARVIS : appareils, routines, accès (scène `serverscreen`) | fait (1.10.5) |
 | Pièces qui s'ouvrent pour s'enfiler, valise de la Mark V (scènes `suitup`, `carriers:case`, duo `suitup`) | fait (1.10.2) |
 | Iron Man jusqu'au niveau 35, Artilleur et Protocole Légion ([document](plans/2026-12-28-iron-man-branches.md) ; scène `branches`, `MCU_PART` : `iron`, `iron_left`, `iron_legion` avec `LIMIT=1500` ; duo `legion`) | fait (1.10.2) |
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
@@ -55,12 +55,17 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-**La 1.10.5** : JARVIS dans la base, circuits, nanites. Tout est décidé et consigné, rien n'est codé : commencer par « Reprendre ici » du [plan](plans/2026-12-29-jarvis-dans-la-base.md). Puis la 1.10.6 (chaîne de production des armures), puis les branches de Black Panther, Spider-Man et Ant-Man. À trancher aussi : les armures seules traversent les plafonds.
+**La 1.10.5** : JARVIS dans la base, circuits et écran sont faits, sur `feat/jarvis-dans-la-base`. Restent, chacun sur sa branche : les nanites (`wip/nanites`), les noms de joueurs à la voix (`wip/ordres`), l'arrivée de la Mark VII (`wip/mark7`, section L du [plan](plans/2026-12-29-jarvis-dans-la-base.md)). Puis la 1.10.6 (chaîne de production des armures), puis les branches de Black Panther, Spider-Man et Ant-Man. À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
 - Refaire les modèles 3D un par un d'après des photos, dans `references/` (dossier ignoré par Git). Les Mark (I à X, 42, 43, 46, 47, 50) et la Hulkbuster sont faites : I, III, V, VII, 42 et Hulkbuster d'après photos (Wikimedia Commons), les autres sans photo en pied. Les costumes des autres héros aussi (1.2.0). Aperçu sans lancer le jeu : `python tools/preview_suits.py mark3 mark7`.
 - Hulkbuster qui s'ouvre : faite. B l'ouvre et on en descend en Mark 43 ; elle reste debout, ouverte. Clic droit pour remonter ; accroupi + B, ou la balise, la renvoie à Veronica.
+- Disque de Pym : environ 2 lancers sur 100 traversent la cible sans la toucher, à presque toute distance. C'est la règle du jeu pour tout projectile (sa marge grandit pendant les premiers ticks, et un tick qui commence dans la cible ne compte pas). Le mod pourrait vérifier lui-même la trajectoire. La scène duo `phase3` lance d'assez près pour ne pas en dépendre.
+- Benatar vu par un passager : en montant vers l'espace, une fois sur trente, le vaisseau va jusqu'à 5 blocs par tick au lieu de 3 pendant quelques ticks, le temps de rattraper les positions du serveur. Ce n'est pas un saut ; la cause n'a pas été cherchée. De même à l'arrivée dans l'autre monde : 3 passages sur 60 rattrapent à plus de 4 blocs par tick pendant un à trois ticks (blocs par tick, avant | après l'arrivée). Connu et accepté, le pilote n'est pas concerné :
+  - en descente : `2.4 2.5 3.5 3.5 | 1.8 1.8 4.7 4.7 4.7 1.6 1.9`
+  - en descente : `1.7 2.0 2.3 2.4 | 1.3 1.3 4.2 3.6 3.3 3.3 1.9`
+  - en montée : `2.3 1.5 1.8 1.9 | 1.1 2.7 2.7 2.7 4.6 4.1 4.1 2.4`
 
 ### Voyage spatial, Titan, Thanos
 Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
@@ -143,14 +148,41 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 
+### Tests en jeu sur GitHub
+Les scènes qui vérifient des règles se jouent sur les machines de GitHub, jusqu'à vingt à la fois, sans rien ouvrir ici ; cet ordinateur ne garde que les films et les images à regarder. La branche doit être enregistrée et poussée.
+
+```bash
+bash tools/work/remote.sh suitreactor:best conflicts    # des scènes, « scène:partie »
+bash tools/work/remote.sh iron                          # un groupe ; « all » : tout
+bash tools/work/remote.sh changed                       # ce que concernent les changements de la branche
+REPEAT=5 bash tools/work/remote.sh loki:boss            # cinq fois chacune : passe-t-elle toujours ?
+gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et les images si elle a échoué (gardés 3 jours)
+```
+`tools/scenes/list.txt` donne les groupes, le temps accordé à chaque scène, le nombre de vérifications attendu et, sous `local`, ce qui reste ici et pourquoi. **Une nouvelle scène s'y inscrit**, sinon elle est refusée. Le jeu y est dessiné par le processeur, avec Vulkan : une image fausse seulement avec OpenGL ou une vraie carte graphique ne s'y verra pas.
+
+- **À chaque poussée** sur `feat/**`, `fix/**` ou `wip/**` (`changes.yml`) : compilation, tests unitaires, et seulement les scènes concernées par les fichiers changés depuis le dernier passage réussi de la branche ; une scène ratée est donc rejouée jusqu'à ce qu'elle passe. `tools/scenes/paths.txt` dit quel dossier mène à quelles scènes, et une scène est aussi jouée si sa classe nomme la classe changée. Le résumé du lancement dit pourquoi chacune est choisie et lesquelles sont laissées. Un nouveau dossier ou une nouvelle scène y reçoit sa ligne (`python tools/scenes/changed.py check`) ; un fichier inconnu fait tout jouer.
+- **Chaque nuit** vers 3 h (`night.yml`) : tout, sur `master` puis sur la branche `feat/**` au dernier commit le plus récent si elle est en avance. Le résultat est un commentaire dans le ticket « Essais de la nuit ». Un matin sans commentaire : rien n'a tourné, ce n'est pas un succès. GitHub suspend ces lancements après 60 jours sans activité sur le dépôt.
+
+**Écrire une scène stable** : elle passe à chaque fois ou elle signale un vrai défaut ; on ne relance pas pour obtenir du vert.
+- Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien.
+- Une armure qui s'ouvre, une arme qui recharge ou un joueur projeté n'entend pas la touche : attendre qu'il soit prêt et bien placé avant d'appuyer.
+- Monde plat ou graine fixe (`McuShowcaseClientGameTest.seed`), météo, heure et apparitions fixées ; ce qui traîne d'une partie est enlevé avant la suivante.
+- `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
+- Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
+- Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.
+- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_8)`, `options.keyShift`), pas sur une lettre.
+- Avant de l'inscrire : `REPEAT=5`, cinq sur cinq.
+
 ### Avant une version
-1. Les scènes touchées, en solo et à deux joueurs.
+1. Les scènes touchées, en solo et à deux joueurs (`tools/work/remote.sh`).
 2. `pack` avec le modpack utilisé en jeu (environ 150 mods, dont Sodium, Voxy et Lithium).
 3. `./gradlew test build`, README, blueprint et ce fichier à jour.
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Jamais essayé
 Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+
+Portails vers un autre monde, lu dans le code et jamais vu en jeu : avec un mur juste derrière l'anneau, on peut ressortir sans son élan (le jeu copie la vitesse d'après l'attente) ; et sur une monture, on peut se voir à pied le temps d'une image, comme autrefois dans le vaisseau (`ShipCrossing`).
 
 ### Pièges connus
 - Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».

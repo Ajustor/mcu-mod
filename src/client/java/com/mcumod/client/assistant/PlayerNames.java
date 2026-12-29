@@ -4,23 +4,30 @@ import com.mcumod.assistant.Someone;
 import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.Nicknames;
+import com.mcumod.client.render.DisguisedFaces;
+import com.mojang.authlib.GameProfile;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
-/** Those who play here and may be named to an assistant, by their real name or by what this player calls them. */
+/**
+ * Those who play here and may be named to an assistant, by their name or by what this player calls them. Whoever is disguised is who they look like, as
+ * in the player list, down to the nickname: under their own name, they are away.
+ */
 public final class PlayerNames {
 
 	/** Out loud: with more words to choose from, the microphone mistakes one for another. */
 	public static final int MOST = 40;
 	private static final int EVERY = 10;
 
-	/** Somebody of the player list, by their real name. */
+	/** Somebody of the player list. */
 	public record Online(UUID id, String name) {
 	}
 
@@ -33,8 +40,17 @@ public final class PlayerNames {
 
 	private static List<Online> listed() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return List.of();
-		return mc.player.connection.getListedOnlinePlayers().stream().map(PlayerInfo::getProfile).filter(one -> !one.id().equals(mc.player.getUUID())).map(one -> new Online(one.id(), one.name())).toList();
+		return mc.player == null ? List.of() : seen(profiles(mc.player.connection.getListedOnlinePlayers()), DisguisedFaces::looks, mc.player.getUUID());
+	}
+
+	private static List<Online> profiles(Collection<PlayerInfo> infos) {
+		return infos.stream().map(PlayerInfo::getProfile).map(one -> new Online(one.id(), one.name())).toList();
+	}
+
+	/** @param looks whom they are disguised as, or null; self: left out, and whoever takes their looks too */
+	static List<Online> seen(List<Online> there, Function<UUID, GameProfile> looks, UUID self) {
+		return there.stream().filter(one -> !one.id.equals(self)).map(one -> looks.apply(one.id) instanceof GameProfile worn ? new Online(worn.id(), worn.name()) : one)
+				.filter(one -> !one.id.equals(self)).distinct().toList();
 	}
 
 	/** Those who can be named out loud: never oneself. */
@@ -59,10 +75,11 @@ public final class PlayerNames {
 		return null;
 	}
 
-	/** Those who can be named in writing: everybody, listed or not. */
+	/** Those who can be named in writing: everybody, listed or not, and oneself. */
 	static List<Someone> written() {
-		Stream<Online> all = Minecraft.getInstance().player.connection.getOnlinePlayers().stream().map(PlayerInfo::getProfile).map(one -> new Online(one.id(), one.name()));
-		return Stream.concat(all, others.get().stream()).distinct().map(one -> new Someone(one.name, ClientSettings.get().nicknames().of(one.id))).toList();
+		var player = Minecraft.getInstance().player;
+		Online self = new Online(player.getUUID(), player.getGameProfile().name());
+		return Stream.of(List.of(self), seen(profiles(player.connection.getOnlinePlayers()), DisguisedFaces::looks, self.id), others.get()).flatMap(List::stream).distinct().map(one -> new Someone(one.name, ClientSettings.get().nicknames().of(one.id))).toList();
 	}
 
 	static void tick() {

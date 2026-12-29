@@ -82,6 +82,7 @@ final class DuoScenes {
 	// ------------------------------------------------------------------ the two stories
 
 	void run() {
+		DuoPace.client(host);
 		connect();
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
 		else if ("motion".equals(System.getenv("MCU_DUO_STORY"))) motion();
@@ -231,8 +232,10 @@ final class DuoScenes {
 			Vec3 at = where(Level.NETHER, TONY);
 			return at != null && at.distanceTo(new Vec3(206.5, 80, 42.5)) < 0.1;
 		}));
+		server("nether"); // the first lasts thirty seconds: too short for two slow games on one computer
 		place(STEVE, "minecraft:overworld", "60.5 -60 2 180 0");
 		pause(15);
+		until(140, this::live);
 		walkTo(Level.NETHER);
 		pause(20);
 		check("followed without a loading screen, " + held + " ticks on the threshold", in(Level.NETHER) && !loading);
@@ -652,13 +655,13 @@ final class DuoScenes {
 			meet("pull_go_" + kit + arm);
 			if (host) ctx.getInput().holdKey(InputConstants.KEY_W);
 			float[] most = new float[2];
-			for (int i = 0; i < 20; i++) {
+			for (int i = 0; i < 60 && (i < 20 || most[0] <= 0.8f || Math.abs(most[1] - 90) >= 25); i++) { // the arm comes down as he gathers speed
 				pause(1);
-				float[] now = pull(arm);
-				if (now[0] > most[0]) most = now;
-				if (!host && i % 5 == 4) shot("m_pull_" + kit + "_" + arm.getSerializedName() + "_" + i);
+				most = pull(arm);
+				if (!host && i < 20 && i % 5 == 4) shot("m_pull_" + kit + "_" + arm.getSerializedName() + "_" + i);
 			}
 			float other = pull(arm.getOpposite())[0];
+			meet("pull_seen_" + kit + arm); // each game sees it in its own time
 			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
 			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
 					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
@@ -776,13 +779,17 @@ final class DuoScenes {
 
 		round("remote", "worn42", "none");
 		if (host) {
-			tap(InputConstants.KEY_J);
-			pause(25);
-			tap(InputConstants.KEY_J);
+			net.minecraft.client.KeyMapping eighth = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
+			ctx.getInput().pressKey(eighth);
+			// It lets them out and shuts first, and hears nothing meanwhile.
+			until(200, () -> ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+					.anyMatch(e -> e instanceof com.mcumod.phases.phase2.entity.SuitSentry suit && suit.isRemote() && !suit.isBusy())));
+			ctx.getInput().pressKey(eighth);
 			pause(10);
 			shot("w_remote");
+			pause(100);
 		} else {
-			check("the remote suit shoots another player (" + health() + ")", until(140, () -> health() < pendingHealth));
+			check("the remote suit shoots another player (" + health() + ")", until(300, () -> health() < pendingHealth));
 			pause(160);
 			check("one order leaves them standing (" + health() + ")", health() > 8);
 		}
@@ -1394,6 +1401,7 @@ final class DuoScenes {
 		check(way + ": " + ShipScenes.Watch.crossings + " world change, " + ShipScenes.Watch.screens + " frames with a screen", ShipScenes.Watch.crossings == 1 && ShipScenes.Watch.screens == 0);
 		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
 		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
+		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
 		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
 	}
@@ -1562,10 +1570,29 @@ final class DuoScenes {
 		check("his own body asleep, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
 		shot("t_vision");
 		meet("vision_seen");
+		if (host) ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("jeb_")));
+		check("he takes the name and the skin of a real player, for both", until(300, () -> ctx.computeOnClient(mc -> {
+			var one = (net.minecraft.client.player.AbstractClientPlayer) (host ? mc.player : other(mc));
+			return one != null && one.getDisplayName().getString().equals("jeb_") && one.getSkin().body().texturePath().getPath().startsWith("skins/");
+		})));
+		pause(20);
+		if (host) ctx.runOnClient(mc -> mc.getConnection().sendChat("it is really me"));
+		check("the player list has their name and their face, for both", until(100, () -> ctx.computeOnClient(mc -> {
+			var info = mc.getConnection().getPlayerInfo((host ? mc.player : other(mc)).getUUID());
+			return info.getTabListDisplayName() != null && info.getTabListDisplayName().getString().equals("jeb_") && info.getSkin().body().texturePath().getPath().startsWith("skins/");
+		})));
+		pause(20);
+		ctx.getInput().holdKey(options -> options.keyPlayerList);
+		pause(3);
+		shot("t_disguised");
+		ctx.getInput().releaseKey(options -> options.keyPlayerList);
+		meet("disguise_seen");
 		if (host) keep(InputConstants.KEY_Z, 40);
 		check("back in his own body, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& !ctx.computeOnClient(mc -> com.mcumod.core.progression.SyntheticBody.is(host ? mc.player : other(mc)))));
 		if (host) release(InputConstants.KEY_Z);
+		check("and his own name in the player list, for both", until(100, () -> ctx.computeOnClient(mc ->
+				mc.getConnection().getPlayerInfo((host ? mc.player : other(mc)).getUUID()).getTabListDisplayName() == null)));
 		boolean gone = false, spared = false;
 		for (int i = 0; i < 9 && !(gone && spared); i++) {
 			round("snap" + i, "gauntlet", "none");
@@ -1743,7 +1770,7 @@ final class DuoScenes {
 		if (host) server("fill 56 -60 14 65 -50 14 minecraft:air");
 		round("ant", "none", "ant_man");
 		place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
-		place(TONY, "minecraft:overworld", "60.5 -60 3 180 35");
+		place(TONY, "minecraft:overworld", "60.5 -60 2.9 180 35"); // a whole number is the middle of its block: 3.5, out of reach
 		pause(20);
 		if (host) {
 			signal("ant_ready", "");
@@ -1767,7 +1794,7 @@ final class DuoScenes {
 			shot("a_giant");
 			signal("seen_giant", "");
 			await("disc_ready");
-			place(TONY, "minecraft:overworld", "60.5 -60 6 180 0");
+			place(TONY, "minecraft:overworld", "60.5 -60 5.5 180 0"); // at 6.5 one throw in seven goes through him: the game misses whoever a projectile ends its step a hair away from
 			pause(12);
 			signal("disc_go", "");
 			check("a disc shrinks another player", until(60, () -> ctx.computeOnClient(mc -> mc.player.getScale() < 0.3f)));
@@ -2321,10 +2348,24 @@ final class DuoScenes {
 
 	/** The second act, for one who is there and one who has not begun the first. */
 	/** The invasion that goes on, up to when the scepter can end it. */
+	/** Tony puts the scepter to the machine on the roof. Those who are left would throw him about, and his click would miss it. */
+	private void scepter(int t, int top) {
+		invade("slay");
+		server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
+		place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
+		pause(5);
+		until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+				&& mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof com.mcumod.phases.invasion.PortalDeviceBlock));
+		ctx.getInput().pressKey(options -> options.keyUse);
+	}
+
 	private void throughTheWaves() {
 		check("the machine starts", invaded(200, s -> !s[0].equals("none")));
+		String[] coming = {""};
 		check("all the waves are through", invaded(6000, s -> {
-			if (Integer.parseInt(s[1]) < 4 && s[2].equals("0")) invade("slay");
+			// All of a wave have come, or no more can: there are only so many at once.
+			if (Integer.parseInt(s[1]) < 4 && (s[2].equals("0") || s[2].equals(coming[0]))) invade("slay");
+			coming[0] = s[2];
 			return s[0].equals("HOLD") || s[1].equals("4") && s[2].equals("0");
 		}));
 	}
@@ -2603,6 +2644,40 @@ final class DuoScenes {
 			check("it is there", until(700, () -> parked() == 4));
 		}
 		meet("at_home");
+		disguised(steve.id());
+	}
+
+	/** Steve looks like Banner, who does not play here: nothing that Tony can say or read tells that it is him. */
+	private void disguised(java.util.UUID steve) {
+		if (host) {
+			server("disguise Steve Banner");
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve, "Steve", "Captain", 0));
+			check("Tony can name Banner, and nobody else", until(100, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others.get().stream().map(one -> one.name()).toList()).equals(List.of("Banner"))));
+			for (String sentence : List.of("jarvis protect steve", "jarvis attack steve", "jarvis protect captain", "jarvis attack captain")) {
+				String said = hear(sentence);
+				check("\"" + sentence + "\" means nobody: " + said, said != null && said.contains("I do not know who that is"));
+			}
+			for (String sentence : List.of("protect Steve", "attack Steve", "put Steve in the mark 43")) {
+				String said = ask(sentence);
+				check("\"" + sentence + "\", in writing, finds nobody: " + said, said != null && said.toLowerCase(java.util.Locale.ROOT).contains("steve is nowhere to be found") && !said.contains("Banner"));
+			}
+			check("no suit shows who it is", suit("disguised")[0] == 8);
+			ctx.runOnClient(mc -> mc.setScreenAndShow(new com.mcumod.client.gui.jarvis.PlayerNamesScreen(null)));
+			pause(10);
+			shot("voice_disguised_names");
+			ctx.runOnClient(mc -> mc.setScreenAndShow(null));
+			String said = hear("jarvis protect banner");
+			check("whoever is seen as Banner is Banner: " + said, said != null && said.contains("Mark 43") && said.contains("Banner") && !said.contains("Steve"));
+			check("a suit leaves", until(200, () -> parked() == 0));
+			said = hear("jarvis send the mark 43 back to its station");
+			check("and comes home: " + said, said != null && said.contains("going home") && until(700, () -> parked() == 4));
+			ctx.runOnClient(mc -> com.mcumod.client.config.ClientSettings.get().nicknames().put(steve, "Steve", "", 0));
+		}
+		meet("fooled");
+		if (!host) ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
+		if (host) check("Steve again", until(100, () -> ctx.computeOnClient(mc -> com.mcumod.client.assistant.PlayerNames.others.get().stream().map(one -> one.name()).toList()).equals(List.of("Steve"))));
+		meet("himself");
+		if (host) server("disguise Steve none");
 	}
 
 	/** Neither game has anything left to say from before. */
@@ -2952,10 +3027,7 @@ final class DuoScenes {
 			server("damage @e[type=mcu:loki,limit=1] 10 minecraft:player_attack by Tony");
 			check("Tony beats him alone", until(100, () -> deed(fall) == 1));
 			throughTheWaves();
-			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
-			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
-			pause(20);
-			ctx.getInput().pressKey(options -> options.keyUse);
+			scepter(t, top);
 			check("and closes the portal", until(100, () -> deed("use:mcu:portal_device") == 1));
 			server("item replace entity Tony weapon.mainhand with minecraft:netherite_sword");
 			check("the hole shuts", invaded(400, s -> s[0].equals("none")));
@@ -2971,6 +3043,7 @@ final class DuoScenes {
 		if (!host) {
 			check("Tony's victory is not Steve's: " + deed(fall), deed(fall) == 0);
 			place(STEVE, "minecraft:overworld", (t + 3) + ".5 " + high + " 24.5 180 0");
+			server("effect give Steve minecraft:resistance infinite 4 true"); // he was not there yet when Tony got his
 			server("gamemode survival Steve");
 			pause(60);
 			String[] manned = base("tower_steve", t, high);
@@ -3017,10 +3090,7 @@ final class DuoScenes {
 		if (host) throughTheWaves();
 		meet("through");
 		if (host) {
-			server("item replace entity Tony weapon.mainhand with mcu:loki_scepter");
-			place(TONY, "minecraft:overworld", t + ".5 " + top + " -6.6 180 0");
-			pause(20);
-			ctx.getInput().pressKey(options -> options.keyUse);
+			scepter(t, top);
 		}
 		check("closed for both: " + deed("use:mcu:portal_device"), until(100, () -> deed("use:mcu:portal_device") == (host ? 2 : 1)));
 		meet("end");
@@ -3251,8 +3321,12 @@ final class DuoScenes {
 		check("the last part, for both", until(600, () -> seesThanos(he -> he.phase() == 3)));
 		meet("third");
 		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
-		shot("c_fingers");
-		if (!host) for (int i = 0; i < 3; i++) square("blow Steve 1");
+		if (host) shot("c_fingers");
+		else {
+			// Wherever the fight threw him, back in the arena: a blow from further away is worth nothing.
+			place(STEVE, "mcu:titan", "3.5 64 8.5 180 0");
+			for (int i = 0; i < 3; i++) square("blow Steve 1");
+		}
 		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
 		meet("stopped");
 		if (host) {
