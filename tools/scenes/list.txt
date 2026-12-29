@@ -63,12 +63,28 @@ arsenal:late                300   10  finished  iron     -
 helmet                      300   21  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   63  finished  iron     -
+voices                      300    -  finished  iron     -
+firstperson:hands           420    -  finished  iron     -
+firstperson:body            420    -  finished  iron     -
+firstperson:nano            420    -  finished  iron     -
+firstperson:others          420    -  finished  iron     -
+firstperson:settings        420    -  finished  iron     -
+firstperson:early           900    -  finished  iron     -
+firstperson:middle          900    -  finished  iron     -
+firstperson:late            900    -  finished  iron     -
 
 energy                      300   36  finished  stark    -
 accelerator                 420   54  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   74  finished  stark    -
 motor                       300   35  finished  stark    create-fly
+circuits                    300    -  finished  stark    -
+repair                      480    -  finished  stark    -
+jarvisbase                  600    -  finished  stark    -
+basevoice                   600    -  finished  stark    -
+serverscreen                600    -  finished  stark    -
+basecreate                  480    -  finished  stark    create-fly
+basecreate:without          420    -  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
@@ -224,6 +240,8 @@ duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
+duo:jarvisbase              600    -  -         duo      -
+duo:basevoice               600    -  -         duo      -
 
 shield                        -    -  -         local    -  # pictures only, to be looked at
 lineup                        -    -  -         local    -  # pictures only, to be looked at
@@ -237,6 +255,7 @@ portraits:story               -    -  -         local    -  # pictures only, to 
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
 station:look                  -    -  -         local    -  # pictures only, to be looked at
+repair:look                   -    -  -         local    -  # pictures only, to be looked at
 mark85:look                   -    -  -         local    -  # pictures only, to be looked at
 dormammu                      -    -  -         local    -  # pictures only, to be looked at
 ultron:look                   -    -  -         local    -  # pictures only, to be looked at
@@ -266,6 +285,8 @@ suitreactor:films             -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
+repair:films                  -    -  -         local    -  # makes films
+firstperson:films             -    -  -         local    -  # makes films
 suitup:films                  -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
