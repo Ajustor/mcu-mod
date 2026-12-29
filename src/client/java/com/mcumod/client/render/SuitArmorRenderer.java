@@ -287,6 +287,22 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 	}
 
+	/** What the nanites make beside the body and not on the arm, through one's own eyes. @param pose that of the body, in front of the camera */
+	static void renderOwn(LocalPlayer me, BodyAnim.Tool tool, PoseStack pose, SubmitNodeCollector collector, int light) {
+		SuitArmorRenderer suit = of(me.getItemBySlot(EquipmentSlot.CHEST));
+		if (suit == null || tool == null || !suit.tools.containsKey(tool.weapon())) return;
+		ModelPart floats = suit.tools.get(tool.weapon()).body;
+		Nano look = suit.toolLooks.get(tool.weapon());
+		floats.resetPose();
+		if (tool.grown() >= 1f) {
+			collector.submitModelPart(floats, pose, look.solid, light, OverlayTexture.NO_OVERLAY, null);
+			collector.order(1).submitModelPart(floats, pose, look.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+			return;
+		}
+		collector.submitModelPart(floats, pose, look.swarm, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, Nano.reach(tool.grown()));
+		collector.order(1).submitModelPart(floats, pose, look.metal, light, OverlayTexture.NO_OVERLAY, null, Nano.reach(tool.grown() * 1.12f - 0.12f));
+	}
+
 	/** Ticks a sleeve takes to slide along the arm in first person, from out of the screen. */
 	public static final float REACH = 7f;
 

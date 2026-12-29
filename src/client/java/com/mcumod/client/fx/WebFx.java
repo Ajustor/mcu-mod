@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
@@ -57,7 +58,7 @@ public final class WebFx {
 		Vec3 end = Combat.lookEnd(p, range);
 		List<LivingEntity> hit = Combat.alongBeam(p, end, 0.6);
 		if (!hit.isEmpty()) end = hit.getFirst().getBoundingBox().getCenter();
-		BeamRenderer.add(ChannelFx.hand(p, 0.6), end, WHITE, 0.035f, 8);
+		BeamRenderer.add(OwnWeapons.hand(p, ChannelFx.hand(p, 0.6)), end, WHITE, 0.035f, 8);
 		return end;
 	}
 
@@ -78,7 +79,7 @@ public final class WebFx {
 			// At the instant the bodies are drawn: a swing covers more than a block per tick.
 			Vec3 moved = player.getPosition(own ? partial : BodyAnim.framePartial()).subtract(player.position());
 			Vec3 from = own
-					? ChannelFx.hand(player, 0.5).add(moved)
+					? OwnWeapons.hand(player, ChannelFx.hand(player, 0.5).add(moved))
 					: held(player, line, moved);
 			pen.beam(from, line.anchor(), WHITE, 0.03f);
 		}

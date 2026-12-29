@@ -1,5 +1,7 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.anim.OwnSight.Mount;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.client.render.portal.ForeignWorlds;
@@ -85,8 +87,9 @@ public final class ChannelFx {
 
 	private static void flames(ClientLevel level, Player player, int tick) {
 		RandomSource random = level.getRandom();
-		Vec3 from = hand(player, 0.7);
-		Vec3 look = player.getLookAngle();
+		Vec3 usual = hand(player, 0.7), from = OwnWeapons.hand(player, usual);
+		// From an arm at the edge of the screen it still goes where one looks.
+		Vec3 look = from == usual ? player.getLookAngle() : player.getEyePosition().add(player.getLookAngle().scale(6)).subtract(from).normalize();
 		for (int i = 0; i < 10; i++) {
 			Vec3 v = look.add((random.nextDouble() - 0.5) * 0.45, (random.nextDouble() - 0.5) * 0.4, (random.nextDouble() - 0.5) * 0.45)
 					.scale(0.35 + random.nextDouble() * 0.25);
@@ -109,7 +112,7 @@ public final class ChannelFx {
 			return;
 		}
 		Vec3 end = Artillery.beamEnd(player);
-		BeamRenderer.add(chest, end, 0x5FE6FF, 0.42f, 3);
+		BeamRenderer.add(OwnWeapons.from(player, Mount.CHEST, chest), end, 0x5FE6FF, 0.42f, 3);
 		if (Artillery.pierces(player)) {
 			pierced(level, player.getEyePosition(), end, tick);
 			return;

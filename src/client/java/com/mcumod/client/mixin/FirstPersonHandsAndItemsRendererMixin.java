@@ -6,8 +6,10 @@ import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.HammerSpinView;
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.anim.PulledFlight;
 import com.mcumod.client.render.OwnCase;
+import com.mcumod.client.render.OwnWeaponsView;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -46,6 +48,12 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		return me != null && (CaseStep.isWorn(me, held) || held.is(Phase2Items.MARK_5_CASE) && CaseStep.isStillWorn(me, partial)) ? ItemStack.EMPTY : held;
 	}
 
+	/** And what is held in an arm that fires leaves the screen to it. */
+	@ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
+	private float mcu$lowered(float lowered, PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, float partial, float pitch, InteractionHand hand, float swing, ItemStack held) {
+		return OwnWeapons.lowered(lowered, hand, held, partial);
+	}
+
 	/** Mjolnir spun by its strap, at arm's length: the arm itself has to be seen, which nobody sees behind an ordinary item. */
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", ordinal = 1,
 			target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
@@ -59,6 +67,10 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 
 	@Shadow
 	private void renderPlayerHand(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidArm arm, PlayerRenderState player) {
+	}
+
+	@Shadow
+	private void renderPlayerArm(PoseStack pose, SubmitNodeCollector collector, int light, float lowered, float swing, HumanoidArm arm, PlayerRenderState player) {
 	}
 
 	/** The hammer goes first, a little ahead of the hand that holds on to it. */
@@ -87,7 +99,9 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		if (hidden < 1f) {
 			pose.pushPose();
 			pose.translate(0f, -0.9f * hidden, 0f);
+			OwnWeapons.begin(pose, partial);
 			original.call(partial, pose, collector, player, hands);
+			OwnWeaponsView.submit(pose, collector, player, hands, partial, (at, to, light, lowered, swing, arm, who) -> renderPlayerArm(at, to, light, lowered, swing, arm, who));
 			pose.popPose();
 		}
 		if (frame != null) OwnCase.submit(player.avatarRenderState, frame, pose, collector, player.avatarRenderState.lightCoords);

@@ -1,5 +1,6 @@
 package com.mcumod.client.render.energy;
 
+import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.gui.BaseDomeScreen;
 import com.mcumod.client.light.DynamicLights;
@@ -29,7 +30,8 @@ public final class EnergyClient {
 		EntityRendererRegistry.register(StoryEntities.ENERGY_BOLT, NoopRenderer::new);
 		EnergyShot.trail = (shot, from) -> {
 			if (DomeVeil.hides(shot.getX(), shot.getY(), shot.getZ())) return;
-			Vec3 to = shot.position(), tail = to.subtract(shot.getDeltaMovement().normalize().scale(Math.min(1.6, to.distanceTo(from) + 0.3)));
+			from = from.add(OwnWeapons.stray(shot, -1f));
+			Vec3 to = shot.position().add(OwnWeapons.stray(shot, 0f)), tail = to.subtract(shot.getDeltaMovement().normalize().scale(Math.min(1.6, to.distanceTo(from) + 0.3)));
 			float width = shot.blast() > 0 ? 0.2f : 0.09f;
 			BeamRenderer.add(tail, to, shot.colour(), width, 2);
 			if (shot.blast() > 0) BeamRenderer.glow(to, shot.colour(), 0.55f, 2);
