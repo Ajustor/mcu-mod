@@ -36,7 +36,7 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", ordinal = 0, shift = At.Shift.AFTER))
 	private void mcu$pulls(S state, ItemStackRenderState item, ItemStack held, HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		if (!(state instanceof AvatarRenderState avatar) || !ThorWeaponItem.is(held)) return;
-		float pull = BodyAnim.pullOf(avatar, arm);
+		float pull = HammerSpinView.pullLeft(state.getData(McuRenderData.HAMMER_SPIN), arm, BodyAnim.pullOf(avatar, arm));
 		if (pull <= 0.01f) return;
 		pose.translate(0f, -0.19f * pull, 0f); // turned, its handle would run along the top of the fist instead of through it
 		pose.rotateDegrees(Axis.XP, -PulledFlight.TURNS * pull);

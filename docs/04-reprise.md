@@ -43,7 +43,7 @@
 | Réacteur dans l'armure (« Un réacteur dans l’armure » du [plan](plans/2026-12-28-energie-et-armures-autonomes.md) ; scène `suitreactor`, duo `reactor`) | fait (1.10.3) |
 | Vol et lancers sans touche : double espace pour voler, accroupi + clic gauche pour lancer, une touche seulement pour rappeler l'arme (scène `controls`, `MCU_PART` : `flight`, `shield`, `hammer`, `keys`) | fait (1.10.4) |
 | Mjolnir tourné au clic droit, qui charge son lancer (scène `hammerspin`, `MCU_PART` : `rules`, `throws`, `look`, `films`) | fait (1.10.4) |
-| Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
+| Vol de Thor : double espace, le marteau ou la hache en main (scène `thorflight`, `MCU_PART` : `rules`, `look`, `both` (marteau tourné en vol), `films` ; duo `motion` et `heroes`) | fait (1.10.4) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes

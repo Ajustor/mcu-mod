@@ -59,6 +59,11 @@ public final class HammerSpin {
 			return motion.rises() == SpinMotion.HELD;
 		}
 
+		/** Only shown: nothing is held, and no throw has anything to gain from it. */
+		public boolean isGesture() {
+			return !isHeld() && charge <= 0f;
+		}
+
 		/** Rises with the time spent holding it, falls with the speed; one that is only shown has none. */
 		private float chargeAt(long time) {
 			long age = Math.max(0, time - since);

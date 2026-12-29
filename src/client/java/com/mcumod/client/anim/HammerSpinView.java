@@ -49,6 +49,8 @@ public final class HammerSpinView {
 	/** The fist in the frame of the model of the arm, and the way from there to the shoulder. */
 	private static final Vector3f FIST = new Vector3f(-0.4308f, 0.6784f, 0f), TO_SHOULDER = new Vector3f(0.1f, -0.995f, 0f), OWN_TO_SHOULDER = new Vector3f(-0.1f, -0.6f, 0.9f);
 	private static final float RAISES = 0.2f;
+	/** Ticks of a gesture that are seen whatever happens: one turn, with the end of it. */
+	private static final int AT_LEAST = 8;
 
 	private static final Map<Player, HammerSpinView> ALL = new WeakHashMap<>();
 
@@ -58,6 +60,9 @@ public final class HammerSpinView {
 	private boolean offHand;
 	/** How far the arm is raised, 0 to 1. */
 	private float now, before;
+	/** A mere gesture gives way to the flight it began: how far the arm was raised then, and where the hammer was. */
+	private boolean yields;
+	private float raisedThen, angleThen;
 
 	/**
 	 * What to draw on one frame.
@@ -98,11 +103,17 @@ public final class HammerSpinView {
 				motion = spin.motion();
 				age = Math.max(0, level.getGameTime() - spin.since()); // already turning when this player came into sight
 			} else {
-				motion = motion.then(age, spin.motion().rises());
+				motion = yields ? new SpinMotion(0f, angle(1f), spin.motion().rises()) : motion.then(age, spin.motion().rises());
 				age = 0;
 			}
 			known = spin;
 			offHand = spin.offHand();
+			yields = false;
+		}
+		if (!yields && isTurning() && known.isGesture() && age >= AT_LEAST && PulledFlight.goes(player)) {
+			angleThen = angle(0f);
+			raisedThen = Math.max(now, RAISES);
+			yields = true;
 		}
 		boolean turns = isTurning();
 		now += Mth.clamp((turns ? 1f : 0f) - now, -RAISES, RAISES);
@@ -111,7 +122,12 @@ public final class HammerSpinView {
 	}
 
 	private boolean isTurning() {
-		return known != null && !motion.isOver(age);
+		return known != null && !yields && !motion.isOver(age);
+	}
+
+	/** Degrees from hanging down, less than a turn. One that gives way rolls on to there while the arm leaves. */
+	private float angle(float partial) {
+		return yields ? Mth.lerp(Mth.clamp(Mth.lerp(partial, before, now) / raisedThen, 0f, 1f), 360f, angleThen) : (float) (motion.angleAt(age + partial) % 360);
 	}
 
 	/** Null when that player holds it like anything else. */
@@ -121,7 +137,12 @@ public final class HammerSpinView {
 		float raised = Mth.smoothstep(Mth.clamp(Mth.lerp(partial, view.before, view.now), 0f, 1f));
 		InteractionHand hand = view.offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 		if (raised <= 0f || !player.getItemInHand(hand).is(Phase1Items.MJOLNIR)) return null;
-		return new Frame(hand.asArm(player.getMainArm()), raised, (float) (view.motion.angleAt(view.age + partial) % 360), view.motion.speedAt(view.age + partial));
+		return new Frame(hand.asArm(player.getMainArm()), raised, view.angle(partial), view.motion.speedAt(view.age + partial));
+	}
+
+	/** What is left of the pull of the weapon in that arm: the one that spins it does not follow, though the body flies on. */
+	public static float pullLeft(Frame frame, HumanoidArm arm, float pull) {
+		return frame == null || frame.arm != arm ? pull : pull * (1f - frame.raised);
 	}
 
 	/** Whatever else the body does, that arm stays where the hammer turns. */
@@ -207,11 +228,17 @@ public final class HammerSpinView {
 	private Vec3 centre(Player player) {
 		Vec3 ahead = Vec3.directionFromRotation(0f, player.yBodyRot);
 		double side = (player.getMainArm() == HumanoidArm.RIGHT) != offHand ? 0.85 : -0.85, scale = player.getScale();
-		return player.position().add(new Vec3(-ahead.z * side, player.getBbHeight() / scale * 0.58, ahead.x * side).add(ahead.scale(0.1)).scale(scale));
+		return player.position().add(new Vec3(-ahead.z * side, BodyAnim.HIPS, ahead.x * side).add(leaning(player, 0.1, player.getBbHeight() / scale * 0.58 - BodyAnim.HIPS)).scale(scale));
+	}
+
+	/** From the hips, along a body that lies down in flight. */
+	private static Vec3 leaning(Player player, double ahead, double up) {
+		double lean = Math.toRadians(BodyAnim.lean(player, 1f));
+		return Vec3.directionFromRotation(0f, player.yBodyRot).scale(ahead * Math.cos(lean) + up * Math.sin(lean)).add(0, up * Math.cos(lean) - ahead * Math.sin(lean), 0);
 	}
 
 	private Vec3 head(Player player) {
 		double angle = Math.toRadians(motion.angleAt(age)), far = 0.78 * player.getScale();
-		return centre(player).add(Vec3.directionFromRotation(0f, player.yBodyRot).scale(-Math.sin(angle) * far)).add(0, -Math.cos(angle) * far, 0);
+		return centre(player).add(leaning(player, -Math.sin(angle) * far, -Math.cos(angle) * far));
 	}
 }

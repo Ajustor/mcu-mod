@@ -2,20 +2,25 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.phases.phase1.ability.HammerSpin;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
+import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -60,6 +65,8 @@ final class ThorFlightScenes extends HeroScenes {
 			if (part.equals("powers")) scenes.powers();
 			if (part.equals("thrown")) scenes.thrown();
 			if (part.isEmpty() || part.equals("look")) scenes.look();
+			if (part.isEmpty() || part.equals("both")) scenes.both();
+			if (part.isEmpty() || part.equals("both") || part.equals("both_look")) scenes.bothLook();
 			if (part.equals("films")) scenes.films();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
@@ -325,6 +332,7 @@ final class ThorFlightScenes extends HeroScenes {
 			view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 			takeOff();
 			command("tp @a 60.5 " + (y + 4) + " 0.5 180 5");
+			until(80, () -> spin() == null); // the turns of the take-off
 			ctx.waitTicks(20);
 			float[] body = body(HumanoidArm.RIGHT);
 			check(name + ": upright while hanging there (lean " + body[2] + ")", body[0] < 0.05f && Math.abs(body[2]) < 3);
@@ -356,6 +364,7 @@ final class ThorFlightScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		takeOff();
 		command("tp @a 60.5 " + (y + 4) + " 0.5 180 5");
+		until(80, () -> spin() == null); // the turns of the take-off
 		ctx.waitTicks(20);
 		shot("tf_cape_hover");
 		passing("cape_level", 0, false, 90);
@@ -371,6 +380,7 @@ final class ThorFlightScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		takeOff();
 		command("tp @a 60.5 " + (y + 4) + " 0.5 180 5");
+		until(80, () -> spin() == null); // the turns of the take-off
 		ctx.waitTicks(20);
 		shot("tf_costume_hover");
 		passing("costume_level", 0, false, 90);
@@ -383,6 +393,7 @@ final class ThorFlightScenes extends HeroScenes {
 			view(CameraType.FIRST_PERSON, 180, 5);
 			takeOff();
 			command("tp @a 60.5 " + (y + 4) + " 0.5 180 5");
+			until(80, () -> spin() == null); // the turns of the take-off
 			ctx.waitTicks(20);
 			String name = off ? "tf_eyes_off_hand" : "tf_eyes";
 			shot(name + "_hover");
@@ -473,6 +484,295 @@ final class ThorFlightScenes extends HeroScenes {
 		});
 	}
 
+	// ---------------------------------------------------------------------------------------------- spun in flight
+
+	/** Mjolnir turning while it carries its owner: at the take-off on its own, then as long as the button is held. */
+	private void both() {
+		turnsAtTakeOff();
+		for (boolean off : new boolean[]{false, true}) {
+			spunInFlight(off);
+			thrownSpun(off);
+		}
+	}
+
+	private void turnsAtTakeOff() {
+		for (boolean off : new boolean[]{false, true}) {
+			String hand = off ? "off hand" : "main hand";
+			thor(true);
+			hands(off ? null : MJOLNIR, off ? MJOLNIR : null);
+			view(CameraType.THIRD_PERSON_BACK, 180, 5);
+			boolean up = takeOff();
+			check(hand + ": it turns as he leaves the ground, for the game and for the server", up && gesture()
+					&& test(p -> p.getAttached(HammerSpin.SPIN) instanceof HammerSpin.Spin spin && spin.offHand() == off));
+			check(hand + ": it charges nothing", !test(p -> HammerSpin.isCharged(p, off ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)));
+			double turned = 0;
+			float last = 0;
+			int ticks = 0;
+			for (; ticks < 80 && spin() != null; ticks++) {
+				float now = spin().angle();
+				turned += (now - last + 360) % 360;
+				last = now;
+				ctx.waitTicks(1);
+			}
+			check(hand + ": a few turns (" + turned / 360 + "), then it hangs (after " + ticks + " ticks)", turned > 700 && turned < 1300 && ticks > 20 && ticks < 60 && flying());
+			land();
+		}
+
+		// Heading off at once, with the turns and without them: tapped again before a while, it does not turn.
+		thor(true);
+		hands(MJOLNIR, null);
+		int[] waits = new int[2];
+		for (int i = 0; i < 2; i++) {
+			view(CameraType.THIRD_PERSON_BACK, 180, 5);
+			for (int k = 0; i == 1 && k < 4; k++) {
+				jumpTwice();
+				ctx.waitTicks(8);
+			}
+			until(60, () -> spin() == null);
+			jumpTwice();
+			ctx.waitTicks(4);
+			check(i == 0 ? "heading off with the turns" : "and without them", flying() && gesture() == (i == 0));
+			keys(true, true);
+			while (waits[i] < 60 && pullLeft(HumanoidArm.RIGHT) < 0.9f) {
+				ctx.waitTicks(1);
+				waits[i]++;
+			}
+			keys(true, false);
+			land();
+			ctx.waitTicks(70);
+		}
+		check("it pulls him after " + waits[0] + " ticks, " + waits[1] + " without the turns", waits[0] < 24 && waits[0] - waits[1] <= 10);
+
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		refill();
+		Set<Long> starts = new HashSet<>();
+		int flights = 0;
+		boolean before = false;
+		for (int i = 0; i < 6; i++) {
+			jumpTwice();
+			for (int t = 0; t < 8; t++) { // a press right after would count with it
+				ctx.waitTicks(1);
+				HammerSpin.Spin spin = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttached(HammerSpin.SPIN));
+				if (spin != null) starts.add(spin.since());
+				boolean flies = test(HoverFlight::isUp);
+				if (flies && !before) flights++;
+				before = flies;
+			}
+		}
+		check("taking off " + flights + " times in a row, it turns " + starts.size() + " time(s)", flights >= 3 && starts.size() == 1);
+		land();
+
+		hands(Phase3Items.STORMBREAKER, null);
+		ctx.waitTicks(60);
+		check("Stormbreaker does not turn", takeOff() && pulled() && !gesture());
+		land();
+
+		// By hand already: it goes on gathering strength, and what it had is not lost.
+		hands(MJOLNIR, null);
+		ctx.waitTicks(60);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(42);
+		boolean up = takeOff();
+		float held = throwSpun(false);
+		check("spun by hand on the ground, it takes off with its strength (" + held + ")", up && held > 0.95f);
+		check("back, unhurt", landed(400) && unhurt() && until(200, () -> holds(MJOLNIR)));
+		ctx.waitTicks(60);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		boolean turns = takeOff() && gesture();
+		float shown = throwSpun(true);
+		check("thrown during the turns of the take-off, it goes as if it did not turn (" + shown + ")", turns && shown == 0f);
+		check("back again, unhurt", landed(400) && unhurt() && until(200, () -> holds(MJOLNIR)));
+
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("thor").with("iron_man").withValor(1000));
+			maxOut(p, "thor");
+		});
+		hands(MJOLNIR, null);
+		server(p -> dress(p, Phase1Suits.MARK_III));
+		refill();
+		ctx.waitTicks(60);
+		check("nor does it for a suit", takeOff() && !pulled() && !gesture());
+		land();
+		thor(true);
+	}
+
+	/** The arm and the hammer are those of the spin, the body is that of the flight; then the pull comes back. */
+	private void spunInFlight(boolean off) {
+		String hand = off ? "off hand" : "main hand";
+		HumanoidArm arm = off ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
+		aloft(off, CameraType.THIRD_PERSON_BACK);
+		keys(true, true);
+		ctx.waitTicks(45);
+		double pace = pace();
+		float[] pulled = body(arm);
+		check(hand + ": pulled to begin with", pullLeft(arm) > 0.9f);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(25);
+		double spunPace = pace();
+		float[] spun = body(arm), pose = ctx.computeOnClient(mc -> BodyAnim.standing(mc.player, 1f));
+		int first = off ? 5 : 2;
+		check(hand + ": spun, its arm stays out to the side (" + pose[first] + ", " + pose[first + 2] + ")", Math.abs(pose[first] + 0.25f) < 0.1f && Math.abs(Math.abs(pose[first + 2]) - 1.15f) < 0.1f);
+		check(hand + ": the hammer only turns (" + pullLeft(arm) + ")", spin() != null && spin().raised() == 1f && pullLeft(arm) == 0f);
+		check(hand + ": the body flies on, leaning " + spun[2] + " (" + pulled[2] + "), at " + spunPace + " (" + pace + ")",
+				flying() && pulled() && spun[0] > 0.9f && Math.abs(spun[2] - pulled[2]) < 5 && Math.abs(spunPace - pace) < 0.05 * pace);
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		float most = 0, turn = 0, left = 0, from = pose[first];
+		int ticks = 0;
+		for (int t = 0; t < 50; t++) {
+			ctx.waitTicks(1);
+			float now = pullLeft(arm), at = ctx.computeOnClient(mc -> BodyAnim.standing(mc.player, 1f))[first];
+			most = Math.max(most, Math.abs(now - left));
+			turn = Math.max(turn, Math.abs(at - from));
+			left = now;
+			from = at;
+			if (now < 0.9f) ticks++;
+		}
+		check(hand + ": the pull is back in " + ticks + " ticks, " + most + " and " + turn + " rad in one of them at most", left > 0.9f && ticks > 10 && ticks < 40 && most < 0.4f && turn < 0.6f);
+		check(hand + ": still in the air", flying());
+		still();
+		command("tp @a 60.5 " + y + " 0.5 180 5");
+		land();
+	}
+
+	private void thrownSpun(boolean off) {
+		String hand = off ? "off hand" : "main hand";
+		aloft(off, CameraType.THIRD_PERSON_BACK);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(45);
+		boolean up = flying();
+		float spun = throwSpun(false);
+		check(hand + ": thrown in flight, it leaves with all its strength (" + spun + ")", up && spun > 0.95f);
+		check(hand + ": and that ends the flight", !flying() && !test(p -> p.getAbilities().flying) && test(p -> p.hasEffect(MobEffects.SLOW_FALLING)));
+		boolean back = until(300, () -> test(p -> p.getInventory().countItem(MJOLNIR) == 1));
+		check(hand + ": it comes back, and he comes down unhurt", back && landed(500) && unhurt());
+	}
+
+	/** In flight, away from everything, with no turn left of the take-off. */
+	private void aloft(boolean off, CameraType camera) {
+		thor(true);
+		hands(off ? null : MJOLNIR, off ? MJOLNIR : null);
+		view(camera, 180, 5);
+		takeOff();
+		command("tp @a 60.5 " + (y + 30) + " 0.5 180 0");
+		until(80, () -> spin() == null);
+		ctx.waitTicks(10);
+	}
+
+	/** Lets go of both buttons, and says how strongly it left; -1 when it did not. */
+	private float throwSpun(boolean sneaks) {
+		if (sneaks) ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(sneaks ? 2 : 0);
+		ctx.getInput().holdKey(options -> options.keyAttack);
+		ctx.waitTicks(1);
+		ctx.getInput().releaseKey(options -> options.keyAttack);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		float[] spun = {-1f};
+		for (int t = 0; t < 5 && spun[0] < 0; t++) {
+			ctx.waitTicks(1);
+			spun[0] = sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.THROWN_MJOLNIR, e -> true).stream().findFirst().map(ThrownMjolnir::spun).orElse(-1f));
+		}
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		ctx.waitTicks(2);
+		return spun[0];
+	}
+
+	private HammerSpinView.Frame spin() {
+		return ctx.computeOnClient(mc -> HammerSpinView.frame(mc.player, 1f));
+	}
+
+	/** Turning by itself, for both sides. */
+	private boolean gesture() {
+		return test(p -> p.getAttached(HammerSpin.SPIN) instanceof HammerSpin.Spin spin && spin.isGesture())
+				&& ctx.computeOnClient(mc -> mc.player.getAttached(HammerSpin.SPIN) instanceof HammerSpin.Spin spin && spin.isGesture());
+	}
+
+	/** How much the weapon in that arm is seen pulling. */
+	private float pullLeft(HumanoidArm arm) {
+		return ctx.computeOnClient(mc -> HammerSpinView.pullLeft(HammerSpinView.frame(mc.player, 1f), arm, BodyAnim.pull(mc.player, arm, 1f)));
+	}
+
+	/** Blocks a tick, over ten of them. */
+	private double pace() {
+		double from = ctx.computeOnClient(mc -> mc.player.getZ());
+		ctx.waitTicks(10);
+		return (from - ctx.computeOnClient(mc -> mc.player.getZ())) / 10;
+	}
+
+	private void bothLook() {
+		for (boolean off : new boolean[]{false, true}) {
+			String name = off ? "both_off_hand" : "both";
+			for (boolean fast : new boolean[]{false, true}) {
+				aloft(off, CameraType.THIRD_PERSON_BACK);
+				server(p -> dress(p, Costumes.ASGARDIAN));
+				String how = name + (fast ? "_fast" : "_hover");
+				if (fast) keys(true, true);
+				follow(off, 25);
+				ctx.getInput().holdKey(options -> options.keyUse);
+				for (int i = 0; i < 4; i++) {
+					follow(off, i == 0 ? 3 : 12);
+					shot(how + "_spun_" + i);
+				}
+				ctx.getInput().releaseKey(options -> options.keyUse);
+				for (int i = 0; i < 6; i++) {
+					follow(off, 5);
+					shot(how + "_after_" + i);
+				}
+				FixedCamera.leave(ctx);
+				keys(true, false);
+
+				aloft(off, CameraType.FIRST_PERSON);
+				if (fast) keys(true, true);
+				ctx.waitTicks(25);
+				shot(how + "_own_before");
+				ctx.getInput().holdKey(options -> options.keyUse);
+				for (int i = 0; i < 4; i++) {
+					ctx.waitTicks(i == 0 ? 3 : 12);
+					shot(how + "_own_" + i);
+				}
+				ctx.getInput().releaseKey(options -> options.keyUse);
+				for (int i = 0; i < 6; i++) {
+					ctx.waitTicks(5);
+					shot(how + "_own_after_" + i);
+				}
+				keys(true, false);
+				ctx.waitTicks(20);
+				command("tp @a 60.5 " + y + " 0.5 180 5");
+				land();
+			}
+		}
+		for (CameraType camera : new CameraType[]{CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
+			thor(true);
+			hands(MJOLNIR, null);
+			ctx.waitTicks(40);
+			view(camera, 180, 5);
+			String name = camera.isFirstPerson() ? "both_leaves_own_" : "both_leaves_";
+			jumpTwice();
+			for (int i = 0; i < 12; i++) {
+				if (i == 5) keys(true, true);
+				if (camera.isFirstPerson()) ctx.waitTicks(3);
+				else follow(false, 3);
+				shot(name + String.format("%02d", i));
+			}
+			keys(true, false);
+			if (!camera.isFirstPerson()) FixedCamera.leave(ctx);
+			land();
+		}
+	}
+
+	private void follow(boolean off, int ticks) {
+		for (int t = 0; t < ticks; t++) {
+			alongside(off); // a camera sees nothing before its first tick
+			ctx.waitTicks(1);
+		}
+	}
+
+	/** From the side of the hammer, a little ahead. */
+	private void alongside(boolean off) {
+		watched(p -> p.add(off ? -3.4 : 3.4, 0.9, -2.6));
+	}
+
 	// ---------------------------------------------------------------------------------------------- films
 
 	private static boolean films(String name) {
@@ -509,6 +809,7 @@ final class ThorFlightScenes extends HeroScenes {
 			view(CameraType.THIRD_PERSON_BACK, 180, 0);
 			takeOff();
 			command("tp @a 60.5 " + (y + 9) + " 0.5 180 0");
+			until(80, () -> spin() == null); // the turns of the take-off
 			ctx.waitTicks(15);
 			beside();
 			Film film = Film.start(ctx, "vol-thor-croisiere");
@@ -608,6 +909,17 @@ final class ThorFlightScenes extends HeroScenes {
 		});
 		refill();
 		ctx.waitTicks(25);
+	}
+
+	/** Whatever key it is bound to. */
+	@Override
+	void jumpTwice() {
+		for (int i = 0; i < 2; i++) {
+			ctx.getInput().holdKey(options -> options.keyJump);
+			ctx.waitTicks(1);
+			ctx.getInput().releaseKey(options -> options.keyJump);
+			ctx.waitTicks(1);
+		}
 	}
 
 	/** Full of strength, by the keys. */

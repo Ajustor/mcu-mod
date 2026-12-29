@@ -657,7 +657,41 @@ final class DuoScenes {
 			if (host) ctx.getInput().releaseKey(InputConstants.KEY_W);
 			check(kit + ": the " + arm.getSerializedName() + " arm is pulled (" + most[0] + ", at " + most[1] + " degrees), not the other (" + other + ")",
 					most[0] > 0.8f && Math.abs(most[1] - 90) < 25 && other == 0f);
+			if (kit.equals("thor")) spunInFlight(arm);
 		}
+	}
+
+	/** Turned while it pulls him: on both screens it only turns, then pulls again. */
+	private void spunInFlight(HumanoidArm arm) {
+		String hand = arm.getSerializedName();
+		meet("spin_" + hand);
+		if (host) {
+			place(TONY, "minecraft:overworld", "75.5 -59 -4.5 90 0");
+			pause(8);
+		}
+		meet("spin_go_" + hand);
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			ctx.getInput().holdKey(options -> options.keyUse);
+		}
+		boolean turns = until(60, () -> pull(arm)[0] > 0.9f && pullLeft(arm) == 0f);
+		if (!host) for (int i = 0; i < 3; i++) shot("m_spin_" + hand + "_" + i);
+		check("the " + hand + " arm turns the hammer while he flies on", turns);
+		meet("spin_end_" + hand);
+		if (host) ctx.getInput().releaseKey(options -> options.keyUse);
+		boolean pulls = until(80, () -> pullLeft(arm) > 0.9f);
+		if (!host) shot("m_spin_" + hand + "_after");
+		check("then the " + hand + " arm is pulled again", pulls);
+		meet("spin_over_" + hand);
+		if (host) ctx.getInput().releaseKey(options -> options.keyUp);
+	}
+
+	/** The same as {@link #pull}, as the hammer is seen. */
+	private float pullLeft(HumanoidArm arm) {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			return com.mcumod.client.anim.HammerSpinView.pullLeft(com.mcumod.client.anim.HammerSpinView.frame(tony, 1f), arm, com.mcumod.client.anim.BodyAnim.pull(tony, arm, 1f));
+		});
 	}
 
 	/** How much the weapon in that arm pulls Tony, and where the arm points in degrees from straight up, on this screen. */

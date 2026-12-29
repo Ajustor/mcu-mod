@@ -350,6 +350,7 @@ public final class BodyAnim {
 		}
 
 		HumanoidArm puller = PulledFlight.arm(player);
+		HammerSpinView.Frame spin = HammerSpinView.frame(player, 1f);
 		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) || puller == HumanoidArm.LEFT ? target.mirrored() : target;
 
 		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
@@ -395,11 +396,11 @@ public final class BodyAnim {
 		if (puller != null) {
 			Vec3 moves = new Vec3(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo).yRot(player.yBodyRot * Mth.DEG_TO_RAD);
 			glide(PULL, PulledFlight.pull(moves) * PulledFlight.side(puller), SLOW_GLIDE);
-			PulledFlight.stretch(puller, puller == HumanoidArm.RIGHT ? right : left, moves, now[LEAN], now[PULL]);
+			PulledFlight.stretch(puller, puller == HumanoidArm.RIGHT ? right : left, moves, now[LEAN], HammerSpinView.pullLeft(spin, puller, now[PULL]));
 		} else {
 			glide(PULL, 0f, SLOW_GLIDE);
 		}
-		float speed = puller != null ? SLOW_GLIDE * 1.4f : GLIDE; // it swings from one way to another with the weight of what it holds
+		float speed = puller == null ? GLIDE : spin != null ? SLOW_GLIDE : SLOW_GLIDE * 1.4f; // it swings from one way to another with the weight of what it holds
 		arm(RX, RIGHT, target.right, target.rightWeight, right, speed);
 		arm(LX, LEFT, target.left, target.leftWeight, left, speed);
 		glide(AIM, target.aim, GLIDE);

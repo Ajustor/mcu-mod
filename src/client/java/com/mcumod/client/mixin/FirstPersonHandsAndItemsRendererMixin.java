@@ -67,7 +67,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 			float equip, PoseStack pose, SubmitNodeCollector collector, int light, Operation<Void> original) {
 		LocalPlayer me = Minecraft.getInstance().player;
 		HumanoidArm arm = me == null || hand == InteractionHand.MAIN_HAND ? me == null ? HumanoidArm.RIGHT : me.getMainArm() : me.getMainArm().getOpposite();
-		float pull = me == null || !ThorWeaponItem.is(held) ? 0f : BodyAnim.pull(me, arm, partial);
+		float pull = me == null || !ThorWeaponItem.is(held) ? 0f : HammerSpinView.pullLeft(HammerSpinView.frame(me, partial), arm, BodyAnim.pull(me, arm, partial));
 		if (pull < 0.01f) {
 			original.call(player, hands, partial, pitch, hand, attack, held, equip, pose, collector, light);
 			return;
