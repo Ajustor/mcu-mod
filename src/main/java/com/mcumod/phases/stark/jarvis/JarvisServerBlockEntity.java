@@ -29,7 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -509,17 +508,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 			player.sendOverlayMessage(Component.translatable("message.mcu.jarvis_server.theirs", ownerName));
 			return;
 		}
-		player.sendOverlayMessage(words());
 		show(player, true, null);
-	}
-
-	/** In a few words, over the hotbar. */
-	private Component words() {
-		look();
-		if (older != null) return Component.translatable("message.mcu.jarvis_server.second", older.getX(), older.getY(), older.getZ());
-		MutableComponent words = state().words().copy();
-		if (state() == ServerState.RESERVE) words.append(" · ").append(Component.translatable("message.mcu.jarvis_server.left", Math.ceilDiv(reserve.left(), 20)));
-		return words.append(" · ").append(Component.translatable("message.mcu.jarvis_server.devices", devices().size()));
 	}
 
 	/** Everything its screen shows, for whoever may command. */

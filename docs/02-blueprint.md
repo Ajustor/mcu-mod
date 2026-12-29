@@ -460,6 +460,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 	- *Extensions* : `Probes.register` ajoute une machine lisible, `RelayOutputs` une sortie de relais ; `compat/create` ajoute ainsi le moteur Arc, sans que le cœur connaisse Create.
 	- *Écoute* : `Assistants.available` demande aussi à `JarvisBases` ; `Assistants.shows` reste réservé au casque et aux lunettes. `JarvisBases.ALERT` annonce chaque panne une fois (`Troubles`).
 	- *Écran* : `JarvisPayloads` (`Wish`, `View`), côté client `JarvisBase`.
+	- *Écran du serveur* (`client/gui/jarvis`) : `JarvisServerScreen` et un `JarvisPage` par onglet. Il ne montre que ce que le serveur a dit et lui demande tout. Ses champs ne sont créés qu'une fois ; à chaque `View`, `arrange` remet les mêmes à l'écran, donc rien de ce qui est tapé n'est perdu. Purs et testés : `DeviceRows` (ordre, hauteurs), `Pane` (défilement), `Setting` (valeur qu'on fait glisser), `NameDraft`, `RoutineDraft`. Textes : `JarvisScreenTexts`. Essai : `MCU_SHOWCASE=serverscreen`.
 	- Essai : `MCU_SHOWCASE=jarvisbase`, à deux : `tools/duo/run.sh 0.075 jarvisbase`.
 - Modèles : `tools/gen_arc_motor.py`, `gen_accelerator.py`, `gen_station.py`. Scènes `energy`, `accelerator`, `station` (`MCU_PART` : `block`, `calls`, `trouble`, `apart`, `mishaps`, `save`, `look` ou `films` ; `LIMIT=900`), à deux : `tools/duo/run.sh station`.
 
