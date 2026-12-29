@@ -178,13 +178,13 @@ wakanda:world               540   12  finished  story    -
 asgard                      660   32  finished  space    -
 nidavellir                  360   19  finished  space    -
 ship                        300   26  finished  space    -
-planets:vormir              300   11  finished  space    -
-planets:nidavellir          300   11  finished  space    -
-planets:titan               300   11  finished  space    -
-titan                       540   25  finished  space    -
+planets:vormir              300   13  finished  space    -
+planets:nidavellir          300   13  finished  space    -
+planets:titan               300   13  finished  space    -
+titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
-space                       300   17  -         space    -
+space                       300   19  -         space    -
 voyage                      300   17  -         space    -
 wrecks                      300    8  -         space    -
 
@@ -207,7 +207,7 @@ duo:bifrost                 480   16  -         duo      -
 duo:asgard                  360   17  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
-duo:space                   480   34  -         duo      -
+duo:space                   480   38  -         duo      -
 duo:void                    420   20  -         duo      -
 duo:story                   480   35  -         duo      -
 duo:astral                  300   15  -         duo      -

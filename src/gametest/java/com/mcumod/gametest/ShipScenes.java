@@ -71,9 +71,17 @@ final class ShipScenes extends HeroScenes {
 		private static double then, lastLasted;
 		/** What a tick covered lately, up to the frame before the last. */
 		private static double pace;
-		/** For whoever is only carried: where the server said the ship was in the last ticks, the latest first. What is shown runs after it, and says too little of a ship that gathers speed. */
-		private static final java.util.ArrayDeque<Vec3> TOLD = new java.util.ArrayDeque<>();
-		private static net.minecraft.world.level.Level toldIn;
+		/** Ticks in which the ship is followed after it has changed worlds: whoever flies it does not slow down before that. */
+		private static final int FOLLOWED = 10;
+		/** What the ship covered in each tick: the last ones before it changes worlds, then the first ones after. */
+		private static final java.util.ArrayDeque<Double> MOVES = new java.util.ArrayDeque<>();
+		private static Vec3 shipAt;
+		private static net.minecraft.world.level.Level shipIn;
+		private static int followed;
+		/** How fast it went just before, in how many ticks around the change it all but stood still, and what it covered in each. */
+		static double fast;
+		static int still;
+		static String moves = "";
 		/** The last frames, written down when the worst step is found, and a few after it. */
 		private static final java.util.ArrayDeque<String> FRAMES = new java.util.ArrayDeque<>();
 		private static int after;
@@ -115,13 +123,7 @@ final class ShipScenes extends HeroScenes {
 					var told = own.getInterpolation().target();
 					McuMod.LOGGER.info("[ship] game {} {} {} {} told {} {}{}", ticks, mc.level.dimension().identifier().getPath(), own.getY(), own.getZ(), told == null ? "-" : told.position().y, told == null ? "-" : told.position().z, own.isStandIn() ? " standing in" : "");
 				}
-				boolean carried = mc.player != null && mc.player.getVehicle() instanceof Benatar ship && ship.getControllingPassenger() != mc.player;
-				if (!carried || toldIn != mc.level) TOLD.clear();
-				toldIn = mc.level;
-				if (!carried) return;
-				var target = mc.player.getVehicle().getInterpolation().target(); // none before the first word of the server
-				TOLD.addFirst(target == null ? mc.player.getVehicle().position() : target.position());
-				if (TOLD.size() > 5) TOLD.removeLast();
+				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
 				var mc = net.minecraft.client.Minecraft.getInstance();
@@ -150,13 +152,12 @@ final class ShipScenes extends HeroScenes {
 					double lasted = moment - then, longer = Math.max(1, lasted);
 					double most = crossed && lastStep != null ? Math.max(lastStep.length() * Math.max(1, lasted / Math.max(lastLasted, 0.05)) * 2 + 0.5, 2.3 * longer) : 5 * longer;
 					// Somebody else steers, and word of it came late: this frame makes up for what the one before it lacked, and for no more.
-					double told = TOLD.size() < 2 ? 0 : TOLD.getFirst().distanceTo(TOLD.getLast()) / (TOLD.size() - 1);
-					if (lastStep != null) most += Math.max(0, Math.max(pace, told) * lastLasted - lastStep.length());
+					if (lastStep != null) most += Math.max(0, pace * lastLasted - lastStep.length());
 					double off = step.length() - most;
 					if (off > jump) {
 						jump = off;
 						after = 8;
-						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick, told %.1f%s", step, lasted, lastStep, lastLasted, pace, told, crossed ? " at the crossing" : "");
+						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick%s", step, lasted, lastStep, lastLasted, pace, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
 					if (crossed) {
@@ -191,7 +192,45 @@ final class ShipScenes extends HeroScenes {
 			});
 		}
 
+		/** Once a tick: whether the ship goes on while it changes worlds, for whoever is aboard. */
+		private static void follow(Benatar ship) {
+			boolean changed = shipIn != null && shipIn != ship.level();
+			if (changed) {
+				// What it did just before counts too: it may have stopped before it left.
+				for (double one : MOVES) fast = Math.max(fast, one);
+				for (double one : MOVES) stood(one);
+				moves += " |";
+				followed = FOLLOWED;
+			} else if (shipAt != null) {
+				double moved = ship.position().distanceTo(shipAt);
+				if (followed > 0) {
+					followed--;
+					stood(moved);
+				}
+				MOVES.addLast(moved);
+				if (MOVES.size() > 4) MOVES.removeFirst();
+			}
+			shipAt = ship.position();
+			shipIn = ship.level();
+		}
+
+		private static void stood(double moved) {
+			if (moved < fast * 0.1) still++;
+			moves += String.format(java.util.Locale.ROOT, " %.1f", moved);
+		}
+
+		/** Whether it went on through the change of world, and was going fast enough for that to mean something. */
+		static boolean wentOn() {
+			return fast > 1 && still == 0;
+		}
+
 		static void start() {
+			MOVES.clear();
+			shipAt = null;
+			shipIn = null;
+			followed = still = 0;
+			fast = 0;
+			moves = "";
 			last = lastStep = null;
 			level = null;
 			jump = turn = pace = 0;
@@ -218,6 +257,7 @@ final class ShipScenes extends HeroScenes {
 		check(which + ": one world change, no screen (" + Watch.crossings + ", " + Watch.screens + " frames with one)", Watch.crossings == 1 && Watch.screens == 0);
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
+		check(which + ": the ship never stands still (" + Watch.still + " ticks;" + Watch.moves + ")", Watch.wentOn());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
 		Watch.on = false;
