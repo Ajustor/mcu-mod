@@ -1,13 +1,16 @@
 package com.mcumod.client.assistant.voice;
 
+import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.SpokenName;
+import com.mcumod.assistant.Understanding;
 import com.mcumod.client.config.ModLanguage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 import org.slf4j.LoggerFactory;
 
-/** Whether a relay, a sensor or a routine can be called that, by voice: the microphone only hears the words of its dictionary, in the language of the mod. */
+/** Whether a relay, a sensor, a routine or a player can be called that, by voice: the microphone only hears the words of its dictionary, in the language of the mod. */
 public final class NameCheck {
 
 	public enum State {
@@ -47,6 +50,16 @@ public final class NameCheck {
 	public static Verdict of(String name) {
 		boolean french = ModLanguage.french();
 		if (SpokenName.isTaken(name, french)) return new Verdict(State.TAKEN);
+		return of(french, words -> of(name, french, words));
+	}
+
+	/** The same of a player, by the nickname they have, or else by their name. */
+	public static Verdict of(Someone who) {
+		boolean french = ModLanguage.french();
+		return of(french, words -> of(who, french, words));
+	}
+
+	private static Verdict of(boolean french, Function<Dictionary, Verdict> judge) {
 		Path path = ListeningModel.of(french).installed();
 		if (path == null || path.equals(unreadable)) return new Verdict(State.NO_MODEL);
 		Dictionary words = Listener.known(path);
@@ -54,11 +67,20 @@ public final class NameCheck {
 			read(path);
 			return new Verdict(State.READING);
 		}
-		return of(name, french, words);
+		return judge.apply(words);
 	}
 
 	static Verdict of(String name, boolean french, Dictionary words) {
-		List<String> parts = SpokenName.words(name, french, words::knows), unknown = parts.stream().filter(part -> !words.knows(part)).toList();
+		return of(SpokenName.words(name, french, words::knows), words);
+	}
+
+	static Verdict of(Someone who, boolean french, Dictionary words) {
+		Verdict verdict = of(who.spoken(french, words::knows), words);
+		return verdict.state == State.HEARD && !Understanding.canBeSaid(who, french) ? new Verdict(State.TAKEN) : verdict;
+	}
+
+	private static Verdict of(List<String> parts, Dictionary words) {
+		List<String> unknown = parts.stream().filter(part -> !words.knows(part)).toList();
 		if (!parts.isEmpty() && unknown.isEmpty()) return new Verdict(State.HEARD);
 		return new Verdict(State.UNHEARD, unknown, parts.isEmpty() ? null : words.closest(String.join(" ", parts)));
 	}

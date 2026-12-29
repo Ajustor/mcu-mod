@@ -14,7 +14,12 @@ public final class DeviceNames {
 
 	/** Without formatting codes or anything that does not show, on one line, and not too long. Empty if nothing that can be said is left. */
 	public static String clean(String asked) {
-		String name = cut(asked.replaceAll("[\\s\\p{Z}]+", " ").replaceAll("\\p{C}", "").replaceAll("§.?", "").replaceAll(" +", " ").strip(), LENGTH);
+		return clean(asked, LENGTH);
+	}
+
+	/** @param length characters, at most */
+	public static String clean(String asked, int length) {
+		String name = cut(asked.replaceAll("[\\s\\p{Z}]+", " ").replaceAll("\\p{C}", "").replaceAll("§.?", "").replaceAll(" +", " ").strip(), length);
 		return key(name).isEmpty() ? "" : name;
 	}
 

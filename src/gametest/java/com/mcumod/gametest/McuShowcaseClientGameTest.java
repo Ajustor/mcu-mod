@@ -33,8 +33,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 public class McuShowcaseClientGameTest implements FabricClientGameTest {
 
+	/** Always the same land, unless another is asked for: a scene that depends on where the villages are would pass one day in two. */
+	static String seed(String asked) {
+		return asked == null || asked.isEmpty() ? "story" : asked;
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		SteadyServer.register();
 		if (System.getenv("MCU_DUO_ADDRESS") != null) {
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;
@@ -47,14 +53,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		// Wrecks apart: the ruins leave hundreds of region files to write, and on a hard disk each new place waits for them.
 		boolean wrecks = "wrecks".equals(System.getenv("MCU_SHOWCASE"));
 		if (wrecks || "ruins".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(System.getenv("MCU_PART")))).create()) {
 				if (wrecks) ShipScenes.found(ctx, sp);
 				else HeroScenes.ruins(sp);
 			}
 			return;
 		}
 		if ("voyage".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_PART", ""))).create()) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(System.getenv("MCU_PART")))).create()) {
 				new ShipScenes(ctx, sp, 150).space();
 			}
 			return;
@@ -119,6 +125,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ServerScreenScenes.play(ctx);
 			return;
 		}
+		if ("playernames".equals(System.getenv("MCU_SHOWCASE"))) {
+			PlayerNamesScenes.play(ctx);
+			return;
+		}
 		if ("basecreate".equals(System.getenv("MCU_SHOWCASE"))) { // along with Create, and without it
 			BaseCreateScenes.play(ctx);
 			return;
@@ -176,13 +186,13 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		if ("worldgen".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				HeroScenes.worldgen(ctx, sp);
 			}
 			return;
 		}
 		if ("landscapes".equals(System.getenv("MCU_SHOWCASE"))) {
-			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).create()) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				new LandscapeScenes(ctx, sp).play();
 			}
 			return;

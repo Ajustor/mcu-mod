@@ -17,6 +17,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,7 +43,9 @@ public final class SpaceHud {
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null || player.isSpectator() || !Space.isSpace(player.level())) return;
+		if (player == null || player.isSpectator()) return;
+		boolean diving = player.isEyeInFluid(FluidTags.WATER) && Oxygen.suited(player);
+		if (!Space.isSpace(player.level()) && !diving) return;
 		if (player.getVehicle() instanceof Benatar ship) planet(g, mc.font, player, ship);
 		ItemStack from = Oxygen.source(player);
 		if (Oxygen.room(from) > 0) oxygen(g, mc.font, from);

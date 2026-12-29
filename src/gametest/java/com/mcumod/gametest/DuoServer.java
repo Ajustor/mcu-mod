@@ -43,11 +43,22 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
 
+	/** Where each ship with somebody aboard is, tick by tick: what the games show is measured against it. */
+	private static void ships() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (var level : server.getAllLevels()) for (var ship : level.getEntities(com.mcumod.phases.phase3.entity.Phase3Entities.BENATAR, one -> !one.getPassengers().isEmpty()))
+				com.mcumod.McuMod.LOGGER.info("[ship] server {} {} {} {} aboard {}", server.getTickCount(), level.dimension().identifier().getPath(), ship.getY(), ship.getZ(), ship.getPassengers().size());
+		});
+	}
+
 	@Override
 	public void onInitializeServer() {
 		if (System.getenv("MCU_DUO_DIR") == null) return;
 		com.mcumod.core.McuConfig.setStartingPower("asgard".equals(System.getenv("MCU_DUO_STORY"))
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
+		SteadyServer.register();
+		DuoPace.server();
+		if ("space".equals(System.getenv("MCU_DUO_STORY"))) ships();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
@@ -447,6 +458,16 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					now = base.state() + " " + one.signal().strength() + " " + (one.name().isEmpty() ? "none" : one.name()) + " " + base.friends().stream().anyMatch(friend -> friend.name().equals("Steve"));
 				}
 				DuoScenes.signal(w[0], now);
+			}
+			case "disguise" -> {
+				// disguise <player> <name>|none: in the body of Vision, with the looks of somebody who does not play here
+				String[] w = words[1].split(" ");
+				ServerPlayer one = server.getPlayerList().getPlayerByName(w[0]);
+				if (w[1].equals("none")) one.removeAttached(McuAttachments.SYNTHETIC);
+				else {
+					one.setAttached(McuAttachments.SYNTHETIC, com.mcumod.core.progression.SyntheticBody.VISION);
+					com.mcumod.phases.phase2.synth.Disguise.wear(one, new com.mojang.authlib.GameProfile(new java.util.UUID(7, 7), w[1]));
+				}
 			}
 			case "station" -> {
 				// station put|<signal>: Tony's, with a Mark 43; then what is in it, on its way, standing somewhere, and the fewest and the most parts since

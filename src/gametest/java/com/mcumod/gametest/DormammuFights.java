@@ -838,6 +838,8 @@ final class DormammuFights extends HydraFights {
 		check("the Sanctum is safe: mission done", within(200, p -> Stories.progress(p).isDone("mcu:darkness/sanctum")));
 
 		check("a rift into the mirror", rift(DarkRift.Kind.MIRROR, 300));
+		// Back to the Sanctum: the last anchor may stand further from it than where the way opens again.
+		put(0.5, high, 0.5);
 		check("gone, it opens again", again(DarkRift.Kind.MIRROR));
 		through(DarkRift.Kind.MIRROR);
 		check("in the mirror", within(120, p -> MirrorDimension.isMirror(p.level())));

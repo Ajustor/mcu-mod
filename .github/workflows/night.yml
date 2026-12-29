@@ -1,0 +1,101 @@
+# Every night: the unit tests and all the scenes, on master, then on the feat/** branch with the latest commit if it is ahead of master.
+# The last job says in an issue, "Essais de la nuit", how it went. No comment in the morning means that nothing ran: that is not a success.
+name: night
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # UTC: a quarter past three in winter in Paris, past four in summer
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: "Scenes and groups, as for tools/work/remote.sh"
+        default: all
+      branch:
+        description: "Instead of master and the latest branch: this one only"
+        default: ""
+      trial:
+        description: "Nobody is mentioned, in an issue of its own that is closed at once"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Never stopped by a push, nor by the next night.
+concurrency:
+  group: night
+  cancel-in-progress: false
+
+jobs:
+  what:
+    name: what to play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      first: ${{ steps.refs.outputs.first }}
+      second: ${{ steps.refs.outputs.second }}
+      refs: ${{ steps.refs.outputs.refs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: refs
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: python3 tools/scenes/night.py refs "$BRANCH"
+
+  first:
+    needs: what
+    if: needs.what.outputs.first != ''
+    uses: ./.github/workflows/scenes.yml
+    with:
+      scenes: ${{ inputs.scenes || 'all' }}
+      ref: ${{ needs.what.outputs.first }}
+      prefix: first-
+      tests: true
+
+  second:
+    needs: [what, first]
+    if: ${{ !cancelled() && needs.what.outputs.second != '' }}
+    uses: ./.github/workflows/scenes.yml
+    with:
+      scenes: ${{ inputs.scenes || 'all' }}
+      ref: ${{ needs.what.outputs.second }}
+      prefix: second-
+      tests: true
+
+  tell:
+    name: tell the author
+    needs: [what, first, second]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
+        with:
+          name: first-table
+          path: tables/first
+      - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
+        with:
+          name: second-table
+          path: tables/second
+      - name: One comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REFS: ${{ needs.what.outputs.refs }}
+          TRIAL: ${{ inputs.trial }}
+        run: python3 tools/scenes/night.py tell tables

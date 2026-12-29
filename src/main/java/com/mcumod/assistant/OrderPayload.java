@@ -16,11 +16,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record OrderPayload(String order, String suit, String who, int seen) implements CustomPacketPayload {
 
+	/** Characters, at most: any word may have been typed instead of a name. */
+	public static final int MAX_WHO = 32;
 	public static final Type<OrderPayload> TYPE = new Type<>(McuMod.id("assistant_order"));
 	public static final StreamCodec<ByteBuf, OrderPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(32), OrderPayload::order,
 			ByteBufCodecs.stringUtf8(16), OrderPayload::suit,
-			ByteBufCodecs.stringUtf8(32), OrderPayload::who,
+			ByteBufCodecs.stringUtf8(MAX_WHO), OrderPayload::who,
 			ByteBufCodecs.VAR_INT, OrderPayload::seen,
 			OrderPayload::new);
 

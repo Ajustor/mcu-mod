@@ -398,15 +398,14 @@ final class Mark85Scenes extends HydraFights {
 		camera(CameraType.FIRST_PERSON, 180, 3);
 		tap(BLADE, 6);
 		check("lit", test(Mark85Weapons::isBladeLit));
-		drain();
-		ctx.waitTicks(8);
+		for (int i = 0; i < 40 && test(Mark85Weapons::isBladeLit); i++) drained(1); // that is looked at once in a while
 		check("the blade goes out with the energy", !test(Mark85Weapons::isBladeLit));
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		float whole = health();
 		for (int key : new int[]{FIRE, BLADE, SHIELD, COLLECTOR}) {
 			drain();
-			hold(key, 5);
-			drain();
+			ctx.getInput().holdKey(key);
+			drained(5);
 			check("nothing without energy, key " + (char) key, !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
 			release(key);
 		}
@@ -415,12 +414,17 @@ final class Mark85Scenes extends HydraFights {
 		rested();
 		hold(SHIELD, 8);
 		check("up again with energy", test(EnergyShields::up));
-		drain();
-		ctx.waitTicks(4);
-		drain();
-		ctx.waitTicks(6);
+		drained(10);
 		check("falls when there is none left", !test(EnergyShields::up));
 		release(SHIELD);
+	}
+
+	/** So long with nothing at all: the reactor goes on giving some back. */
+	private void drained(int ticks) {
+		for (int i = 0; i < ticks; i++) {
+			drain();
+			ctx.waitTicks(1);
+		}
 	}
 
 	private void drain() {
@@ -501,5 +505,6 @@ final class Mark85Scenes extends HydraFights {
 		check("and it works", test(EnergyShields::up));
 		release(SHIELD);
 		shot("12_opened_again");
+		replaced(ActionSlot.SECONDARY, "weapon is", CameraType.FIRST_PERSON);
 	}
 }

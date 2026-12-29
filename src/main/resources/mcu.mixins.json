@@ -11,6 +11,7 @@
 		"SpectatorPacketMixin",
 		"SpiritMixin",
 		"BreathMixin",
+		"ConsumableMixin",
 		"AboardMixin",
 		"EntityUnloadMixin",
 		"MobMixin",

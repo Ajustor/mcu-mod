@@ -786,8 +786,11 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(5);
 		openRemote("51d_to_the_nether");
 		check("a portal to the Nether opens", count(Phase2Entities.SLING_PORTAL) == 2);
+		// The ring is drawn in its own time, and once the other side is there: walked through before, it is no way in.
+		for (int i = 0; i < 1200 && !ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(com.mcumod.phases.phase2.entity.SlingPortal.class, mc.player.getBoundingBox().inflate(12)).stream()
+				.anyMatch(com.mcumod.client.render.portal.PortalOpening::isPassable)); i++) ctx.waitTicks(1);
 		ctx.getInput().holdKey(options -> options.keyUp);
-		for (int i = 0; i < 60 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
+		for (int i = 0; i < 400 && !test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER); i++) ctx.waitTicks(1);
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		check("walked into the Nether", test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
 		settle();
@@ -1347,6 +1350,9 @@ final class Phase2Scenes extends HeroScenes {
 		check("the cage holds it (" + z + " to " + foe().getZ() + ")", count(Phase2Entities.RESTRAINT) == 1 && Math.abs(foe().getZ() - z) < 1.1);
 		float before = foe().getHealth();
 		refill();
+		// It took a step or two before the cage came down: it is aimed at where it stands.
+		command("execute as @a at @s anchored eyes facing entity @e[tag=foe,limit=1] eyes run tp @s ~ ~ ~ ~ ~");
+		ctx.waitTicks(4);
 		tap(InputConstants.KEY_R, 6);
 		check("one shoots between the bars", foe().getHealth() < before);
 		ctx.waitTicks(60);
@@ -1497,9 +1503,9 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		use();
 		boolean tried = false;
-		for (int i = 0; i < 8; i++) {
-			ctx.waitTicks(11);
-			shot("38b" + i + "_drop");
+		for (int i = 0; i < 88; i++) {
+			ctx.waitTicks(1);
+			if (i % 11 == 10) shot("38b" + i / 11 + "_drop");
 			boolean half = test(p -> {
 				int on = 0;
 				for (SuitPiece piece : SuitPiece.values()) if (p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase2Suits.HULKBUSTER, piece))) on++;
@@ -1679,9 +1685,12 @@ final class Phase2Scenes extends HeroScenes {
 		tap(InputConstants.KEY_B, 4);
 		check("called with the key", count(Phase2Entities.SUIT_CARRIER) == 1 && loaded() == 0 && count(Phase2Entities.SUIT_SENTRY) == 0);
 		waitFor(Phase2Suits.HULKBUSTER);
+		String before = "worn " + wears(Phase2Suits.HULKBUSTER) + ", underneath " + under() + ", carriers " + count(Phase2Entities.SUIT_CARRIER);
 		command("kill @a");
-		ctx.waitTicks(20);
-		check("dying drops both suits", dropped(Phase2Suits.HULKBUSTER) == 4 && dropped(Phase2Suits.MARK_43) == 4);
+		ctx.waitTicks(10); // twenty after a death the game takes the player away, and what they kept loaded with them: nothing on the ground is found any more
+		int over = dropped(Phase2Suits.HULKBUSTER), below = dropped(Phase2Suits.MARK_43);
+		check("dying drops both suits (" + over + " and " + below + "; before: " + before + "; on the ground: " + onGround() + ")", over == 4 && below == 4);
+		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(30);
 		check("human again after death", test(p -> p.getBbHeight() < 1.9f));

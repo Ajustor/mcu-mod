@@ -94,6 +94,22 @@ public final class Vacuum {
 		return isAirless(player.level()) && !player.isPassenger() && !player.isSpectator() && !player.getAbilities().flying;
 	}
 
+	/** Called for each tick out of breath under water: a whole space suit gives some from its bottles. Known by both sides. */
+	public static boolean breathesBottled(Player player) {
+		int left = Oxygen.suited(player) ? Oxygen.left(Oxygen.source(player)) : 0;
+		if (left > 0 && player instanceof ServerPlayer diver) spend(diver, left);
+		return left > 0;
+	}
+
+	/** A second of oxygen each second, and a word when it runs low. */
+	private static void spend(ServerPlayer player, int left) {
+		if (player.tickCount % 20 != 0) return;
+		Oxygen.change(player, -20);
+		int now = left - 20;
+		if (now <= 0) player.sendOverlayMessage(Component.translatable("message.mcu.oxygen_out"));
+		else if (now <= 1200 && (now / 20) % 20 == 0) player.sendOverlayMessage(Component.translatable("message.mcu.oxygen_low", now / 20));
+	}
+
 	private static void tick(ServerPlayer player) {
 		boolean out = isAirless(player.level());
 		weigh(player, out && floats(player));
@@ -114,11 +130,7 @@ public final class Vacuum {
 		if (safe(player)) return;
 		int left = Oxygen.left(Oxygen.source(player));
 		if (left > 0) {
-			if (player.tickCount % 20 != 0) return;
-			Oxygen.change(player, -20);
-			int now = left - 20;
-			if (now <= 0) player.sendOverlayMessage(Component.translatable("message.mcu.oxygen_out"));
-			else if (now <= 1200 && (now / 20) % 20 == 0) player.sendOverlayMessage(Component.translatable("message.mcu.oxygen_low", now / 20));
+			spend(player, left);
 			return;
 		}
 		boolean asgardian = HeroPowers.has(player, ThorAbilities.PATH);

@@ -27,15 +27,25 @@ public final class NameField {
 	final Field field;
 	/** Fills the field with a name it can hear, when there is one. */
 	final Key instead;
+	/** What is wrong with a name, whether or not it can be heard; null for nothing. */
+	Function<String, Component> refused = name -> null;
 	private final int width;
+	private final Function<String, Verdict> ears;
 	private String judged;
 	private Verdict verdict;
+	private Component refusal;
 	private int wait;
 
 	/** @param width of all of it; side: what is left free at the right of the field */
 	NameField(Pane pane, int width, int side, Runnable enter) {
+		this(pane, width, side, DeviceNames.LENGTH, Component.translatable("screen.mcu.jarvis_name"), name -> judge.apply(name), enter);
+	}
+
+	/** @param most characters; ears: what says whether that name can be heard */
+	NameField(Pane pane, int width, int side, int most, Component hint, Function<String, Verdict> ears, Runnable enter) {
 		this.width = width;
-		field = new Field(pane, width - side, DeviceNames.LENGTH, Component.translatable("screen.mcu.jarvis_name"), enter);
+		this.ears = ears;
+		field = new Field(pane, width - side, most, hint, enter);
 		instead = new Key(BESIDE, KEY, Component.empty(), this::fill).in(pane);
 		instead.visible = false;
 	}
@@ -58,7 +68,8 @@ public final class NameField {
 		if (same && (verdict == null || verdict.state() != State.READING && verdict.state() != State.NO_MODEL || --wait > 0)) return;
 		wait = AGAIN;
 		judged = name;
-		verdict = name.isEmpty() ? null : judge.apply(name);
+		refusal = name.isEmpty() ? null : refused.apply(name);
+		verdict = name.isEmpty() || refusal != null ? null : ears.apply(name);
 		instead.visible = verdict != null && verdict.instead() != null && !verdict.instead().equals(name);
 		if (!instead.visible) return;
 		instead.setMessage(Component.translatable("screen.mcu.jarvis_instead", NameDraft.changed(name, verdict.instead())));
@@ -79,8 +90,9 @@ public final class NameField {
 	void draw(GuiGraphicsExtractor g, String assistant, int mouseX, int mouseY, float delta) {
 		field.extractRenderState(g, mouseX, mouseY, delta);
 		instead.extractRenderState(g, mouseX, mouseY, delta);
-		if (verdict == null) return;
 		Font font = Minecraft.getInstance().font;
+		if (refusal != null) Sheet.paragraph(g, font, refusal, field.getX() - 5, field.getY() + Field.TALL, width, UNDER - 2, Sheet.REFUSED);
+		if (verdict == null) return;
 		Component words = switch (verdict.state()) {
 			case HEARD -> Component.translatable("screen.mcu.jarvis_heard", assistant);
 			case UNHEARD -> Component.translatable("screen.mcu.jarvis_unheard", assistant, verdict.unknown().isEmpty() ? judged : String.join(", ", verdict.unknown()));
