@@ -4,6 +4,7 @@ import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
+import com.mcumod.phases.stark.jarvis.talk.BaseTalk;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import com.mcumod.phases.stark.station.Stations;
@@ -34,5 +35,6 @@ public final class StarkModule {
 		Wards.register();
 		JarvisServerBlockEntity.register();
 		JarvisBases.register();
+		BaseTalk.register();
 	}
 }
