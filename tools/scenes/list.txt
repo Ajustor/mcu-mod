@@ -6,7 +6,7 @@
 
 suitreactor:bag             300   30  finished  iron     -
 suitreactor:standing        300   22  finished  iron     -
-suitreactor:moves           360   51  finished  iron     -
+suitreactor:moves           420   51  finished  iron     -
 suitreactor:battery        1020   35  finished  iron     -
 suitreactor:best            300   12  finished  iron     -
 suitreactor:path            300   33  finished  iron     -
@@ -33,9 +33,9 @@ station:trouble             480   23  finished  iron     -
 station:apart               420   33  finished  iron     -
 station:mishaps             540   27  finished  iron     -
 station:save                300    8  finished  iron     -
-branches:iron               540   52  finished  iron     -
+branches:iron               660   52  finished  iron     -
 branches:iron_left          300    4  finished  iron     -
-branches:legion_rules       480   31  finished  iron     -
+branches:legion_rules       540   31  finished  iron     -
 branches:legion_help        600   26  finished  iron     -
 branches:legion_mishaps    1080   38  finished  iron     -
 branches:legion_eight       480   20  finished  iron     -
@@ -75,7 +75,7 @@ branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
-branches:mystic             300   19  finished  heroes   -
+branches:mystic             360   19  finished  heroes   -
 skills:map                  300   28  finished  heroes   -
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
@@ -85,7 +85,7 @@ spider:gadgets              300   21  finished  heroes   -
 spider:iron                 300   13  finished  heroes   -
 spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
-ant                         360   21  -         heroes   -
+ant                         420   21  -         heroes   -
 panther                     300   25  finished  heroes   -
 start                       300   34  -         heroes   -
 skills                      300    6  -         heroes   -
@@ -109,7 +109,7 @@ portal                      300   20  -         mystic   -
 ravine                      420   29  -         mystic   -
 
 story                       300   32  finished  story    -
-story:rest                  300   35  finished  story    -
+story:rest                  360   35  finished  story    -
 story:early                 300   18  finished  story    -
 story:walk                  600   11  finished  story    -
 story:world                 300   10  finished  story    -
@@ -122,13 +122,13 @@ loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
 invasion                    900   44  finished  story    -
-invasion:save               540   17  finished  story    -
+invasion:save               600   17  finished  story    -
 invasion:break              300    1  finished  story    -
 ultron                      540   32  finished  story    -
 ultron:kinds                300   17  finished  story    -
 ultron:walk                 360    4  finished  story    -
 ultron:event                480   33  finished  story    -
-ultron:boss                 480   25  finished  story    -
+ultron:boss                 540   25  finished  story    -
 ultron:world                360   14  finished  story    -
 hela                        300   44  finished  story    -
 hela:event                  480   37  finished  story    -
@@ -140,20 +140,20 @@ dormammu:loop               300   23  finished  story    -
 dormammu:rewards            300   28  finished  story    -
 dormammu:reload             300    9  finished  story    -
 dormammu:bodies             300   15  finished  story    -
-dormammu:story              300   28  finished  story    -
+dormammu:story              360   28  finished  story    -
 dormammu:strays             300    7  finished  story    -
 dormammu:spirit             300    5  finished  story    -
 dormammu:face               300    3  finished  story    -
-outriders                  1020   49  finished  story    -
+outriders                  1200   49  finished  story    -
 outriders:look              300    3  finished  story    -
-outriders:event             900   50  finished  story    -
-outriders:lieutenants       540   25  finished  story    -
+outriders:event            1140   50  finished  story    -
+outriders:lieutenants       780   25  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
 outriders:crowd             360    2  finished  story    -
 thanos                      300    8  finished  story    -
 thanos:call                 300   14  finished  story    -
-thanos:fight                360   14  finished  story    -
+thanos:fight                420   14  finished  story    -
 thanos:act                  300    7  finished  story    -
 thanos:snap                 360    9  finished  story    -
 thanos:rewards              300   19  finished  story    -
@@ -162,7 +162,7 @@ wakanda:threats             300   14  finished  story    -
 wakanda:people              300   15  finished  story    -
 wakanda:patience            600    3  finished  story    -
 wakanda:ritual              300   10  finished  story    -
-wakanda:world               420   12  finished  story    -
+wakanda:world               540   12  finished  story    -
 
 asgard                      660   32  finished  space    -
 nidavellir                  360   19  finished  space    -
@@ -171,47 +171,47 @@ planets:vormir              300   11  finished  space    -
 planets:nidavellir          300   11  finished  space    -
 planets:titan               300   11  finished  space    -
 titan                       540   25  finished  space    -
-vacuum                      420   28  finished  space    -
+vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   16  -         space    -
 voyage                      300   16  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
-ruins                       720   14  enough    world    -
+ruins                       900   14  enough    world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  480   45  -         duo      -
+duo:heroes                  600   45  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  480   76  -         duo      -
 duo:suitup                  480   28  -         duo      -
-duo:health                  360   18  -         duo      -
+duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
 duo:nano                    420   35  -         duo      -
-duo:suits                   420   42  -         duo      -
+duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
-duo:bifrost                 420   16  -         duo      -
+duo:bifrost                 480   16  -         duo      -
 duo:asgard                  360   17  -         duo      -
-duo:snap                    360   14  -         duo      -
+duo:snap                    600   14  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   360   34  -         duo      -
 duo:void                    420   20  -         duo      -
-duo:story                   360   35  -         duo      -
+duo:story                   480   35  -         duo      -
 duo:astral                  300   15  -         duo      -
-duo:wakanda                 420   24  -         duo      -
+duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 360   18  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                600   40  -         duo      -
 duo:legion                  480   22  -         duo      -
-duo:loki                    720   43  -         duo      -
-duo:ultron                  600   35  -         duo      -
+duo:loki                    780   43  -         duo      -
+duo:ultron                  660   35  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
-duo:outriders               660   46  -         duo      -
-duo:thanos                  480   36  -         duo      -
+duo:outriders               720   46  -         duo      -
+duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
 
 shield                        -    -  -         local    -  # pictures only, to be looked at
