@@ -15,6 +15,8 @@ import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase1.ability.SuitTraits;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -38,6 +40,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("gamemode survival @a");
 		if (part("weapons")) weapons();
 		if (part("defences")) defences();
+		if (part("helmet")) helmet();
 		if (part("flight")) flight();
 		if (part("late")) {
 			mark42();
@@ -225,6 +228,133 @@ final class ArsenalScenes extends HeroScenes {
 		ctx.waitTicks(110);
 		check("Mark III does not", test(p -> p.isUnderWater() && p.getAirSupply() < p.getMaxAirSupply()));
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:air");
+	}
+
+	/** What a closed helmet keeps out: water, and food. */
+	private void helmet() {
+		SuitDefinition[] dry = {Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER,
+				Phase3Suits.MARK_39, Phase3Suits.MARK_45, Phase3Suits.MARK_46, Phase3Suits.MARK_47, Phase3Suits.MARK_50, Phase3Suits.MARK_85, Phase3Suits.IRON_SPIDER};
+		for (SuitDefinition suit : dry) {
+			wear(suit, 0, CameraType.THIRD_PERSON_BACK);
+			check(suit.id() + " keeps the water out", test(SuitTraits::isWatertight));
+		}
+		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase1Suits.MARK_IV, Phase1Suits.MARK_V}) {
+			wear(suit, 0, CameraType.THIRD_PERSON_BACK);
+			check(suit.id() + " does not", test(p -> !SuitTraits.isWatertight(p) && SuitTraits.isFaceShut(p)));
+		}
+		wear(Phase1Suits.MARK_VII, 0, CameraType.THIRD_PERSON_BACK);
+		command("fill 58 " + y + " -2 63 " + (y + 7) + " 3 minecraft:water");
+		server(p -> p.setAirSupply(100));
+		ctx.waitTicks(80);
+		check("Mark VII, closed: breath comes back", test(p -> p.isUnderWater() && p.getAirSupply() > 250));
+		tap(InputConstants.KEY_U, 5);
+		ctx.waitTicks(100);
+		check("open: it goes (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		tap(InputConstants.KEY_U, 5);
+		ctx.waitTicks(60);
+		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.item.ItemStack.EMPTY));
+		ctx.waitTicks(100);
+		check("without its boots: it goes too (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		wear(Phase3Suits.IRON_SPIDER, 0, CameraType.THIRD_PERSON_BACK);
+		server(p -> p.setAirSupply(100));
+		ctx.waitTicks(80);
+		check("Iron Spider: breath comes back (" + air() + ")", test(p -> p.isUnderWater()) && air() > 250);
+		wear(Phase3Suits.SPACE_SUIT, 0, CameraType.FIRST_PERSON);
+		ctx.waitTicks(80);
+		check("a space suit without bottles: it goes (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		server(p -> {
+			p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(com.mcumod.phases.phase3.space.Oxygen.TANKS, java.util.List.of(100, 6000));
+			p.setAirSupply(100);
+		});
+		ctx.waitTicks(100);
+		check("with bottles: it comes back (" + air() + "), out of them (" + bottles() + ")", air() > 250 && bottles() <= 6020 && bottles() >= 5960);
+		shot("43e_bottles_under_water");
+		server(p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 200)));
+		ctx.waitTicks(3);
+		int kept = bottles();
+		ctx.waitTicks(50);
+		check("which a potion spares", bottles() == kept);
+		server(p -> {
+			p.removeAllEffects();
+			p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(com.mcumod.phases.phase3.space.Oxygen.TANKS, java.util.List.of(20));
+		});
+		ctx.waitTicks(100);
+		check("empty: it goes again (" + air() + ")", bottles() == 0 && air() < 280);
+		command("fill 58 " + y + " -2 63 " + (y + 7) + " 3 minecraft:air");
+
+		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_III, Phase3Suits.MARK_85}) {
+			wear(suit, 0, CameraType.FIRST_PERSON);
+			server(p -> {
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 3));
+				p.getFoodData().setFoodLevel(10);
+			});
+			ctx.waitTicks(5);
+			eat(45);
+			check(suit.id() + ", closed: nothing to eat", apples() == 3);
+			shot("44_open_to_eat_" + suit.id());
+			tap(InputConstants.KEY_U, 15);
+			eat(45);
+			check("open: one apple less", apples() == 2);
+			ctx.getInput().holdKey(options -> options.keyUse);
+			ctx.waitTicks(8);
+			check("eating again", test(net.minecraft.world.entity.player.Player::isUsingItem));
+			server(SuitTraits::toggleHelmet);
+			ctx.waitTicks(40);
+			ctx.getInput().releaseKey(options -> options.keyUse);
+			ctx.waitTicks(3);
+			check("the helmet closed on it: not swallowed", apples() == 2 && test(p -> !p.isUsingItem()));
+		}
+		// Drinks: still in the Mark 85, closed.
+		for (net.minecraft.world.item.Item drink : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.POTION, net.minecraft.world.item.Items.MILK_BUCKET}) {
+			server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(drink)));
+			ctx.waitTicks(5);
+			eat(45);
+			check(drink + ", closed: still full", test(p -> p.getMainHandItem().is(drink)));
+			tap(InputConstants.KEY_U, 15);
+			eat(45);
+			check("open: drunk", test(p -> !p.getMainHandItem().is(drink)));
+			tap(InputConstants.KEY_U, 15);
+		}
+		// A cake, too.
+		command("setblock 60 " + y + " -1 minecraft:cake");
+		view(CameraType.FIRST_PERSON, 180, 50);
+		server(p -> {
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+			p.getFoodData().setFoodLevel(10);
+		});
+		ctx.waitTicks(3);
+		eat(2);
+		check("nor cake", bites() == 0);
+		tap(InputConstants.KEY_U, 15);
+		eat(2);
+		check("unless it is open (" + bites() + ")", bites() >= 1);
+		command("setblock 60 " + y + " -1 air");
+	}
+
+	private int air() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAirSupply());
+	}
+
+	private int bottles() {
+		return sp.getServer().computeOnServer(s -> com.mcumod.phases.phase3.space.Oxygen.left(s.getPlayerList().getPlayers().getFirst().getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
+	}
+
+	private int apples() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getMainHandItem().getCount());
+	}
+
+	private int bites() {
+		return sp.getServer().computeOnServer(s -> {
+			var cake = s.overworld().getBlockState(new net.minecraft.core.BlockPos(60, y, -1));
+			return cake.is(net.minecraft.world.level.block.Blocks.CAKE) ? cake.getValue(net.minecraft.world.level.block.CakeBlock.BITES) : -1;
+		});
+	}
+
+	private void eat(int ticks) {
+		ctx.getInput().holdKey(options -> options.keyUse);
+		ctx.waitTicks(ticks);
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		ctx.waitTicks(3);
 	}
 
 	private boolean hunted() {

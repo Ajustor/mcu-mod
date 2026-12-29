@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase1.ability;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -8,12 +11,16 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.core.component.DataComponents;
 import java.util.WeakHashMap;
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase1.item.SuitParts;
+import com.mcumod.phases.phase3.space.Oxygen;
+import com.mcumod.phases.phase3.space.Vacuum;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * @param steady   thrusters of its own keep it still: firing in the air does not push it back
  * @param walk     bonus to walking speed
  * @param ices     freezes up at high altitude (Mark II)
- * @param aquatic  made for deep water (Mark VI)
+ * @param aquatic  made to walk and work in deep water (Mark VI)
  * @param openBack hits from behind hurt more (Mark I)
  */
 public record SuitTraits(float flySpeed, float drain, boolean steady, double walk, boolean ices, boolean aquatic, boolean openBack) {
@@ -46,6 +53,8 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 	/** The helmet each player opened. */
 	private static final Map<ServerPlayer, Item> OPENED = new WeakHashMap<>();
 	private static final float FROM_BEHIND = 1.5f;
+	/** Those of Iron Man that water still gets into: the Mark VI is the first to keep it out. */
+	private static final Set<String> LEAKS = Set.of("mark1", "mark2", "mark3", "mark4", "mark5");
 
 	static {
 		add("mark1", new SuitTraits(WALK_IN_THE_AIR, 1f, false, 0, false, false, true));
@@ -77,9 +86,34 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 		HeroStats.set(player, Attributes.MOVEMENT_SPEED, FRAME, suit.walk > 0, suit.walk, Operation.ADD_MULTIPLIED_BASE);
 		HeroStats.set(player, Attributes.WATER_MOVEMENT_EFFICIENCY, FRAME, suit.aquatic, 1, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.SUBMERGED_MINING_SPEED, FRAME, suit.aquatic, 0.8, Operation.ADD_VALUE);
-		if (suit.aquatic) player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 40, 0, true, false, false));
-
 		helmet(player);
+		// Short: water comes in soon after the helmet opens.
+		if (isWatertight(player)) player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 25, 0, true, false, false));
+		if (player.isUsingItem() && isSwallowed(player.getUseItem()) && isFaceShut(player)) player.stopUsingItem();
+	}
+
+	/** Behind the closed helmet of a suit of Iron Man: nothing gets to the mouth. */
+	public static boolean isFaceShut(Player player) {
+		ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+		return helmet.getItem() instanceof MarkSuitPieceItem worn && worn.suit().isPowered() && !SuitParts.isShare(helmet)
+				&& !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
+	}
+
+	/** Eaten or drunk. */
+	public static boolean isSwallowed(ItemStack stack) {
+		Consumable how = stack.get(DataComponents.CONSUMABLE);
+		return how != null && (how.animation() == ItemUseAnimation.EAT || how.animation() == ItemUseAnimation.DRINK);
+	}
+
+	/** Said by the server alone. */
+	public static void askToOpen(Player player) {
+		if (player instanceof ServerPlayer one) one.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat", Component.keybind("key.mcu.helmet")));
+	}
+
+	/** One breathes under water in it: whole and closed, from the Mark VI on, or airtight. */
+	public static boolean isWatertight(Player player) {
+		return Vacuum.airtight(player) || isFaceShut(player) && player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && !LEAKS.contains(worn.suit().id())
+				&& Oxygen.complete(player, worn.suit()) && player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) == 0;
 	}
 
 	/** Opens or closes the helmet, whatever the suit or costume; it stays worn. False without one. */
