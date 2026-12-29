@@ -198,6 +198,11 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		return new ModelLayerLocation(McuMod.id("suit_" + weapon.id.path()), "arm");
 	}
 
+	/** That weapon if this suit makes it: one that is put on right after another may still have, for a few ticks, what the other one held. */
+	private BodyAnim.Tool own(BodyAnim.Tool tool) {
+		return tool != null && tools.containsKey(tool.weapon()) ? tool : null;
+	}
+
 	/** Swarm first, metal a little behind it, lamps once it is done. */
 	private static void flow(Nano look, HumanoidModel<HumanoidRenderState> model, float part, PoseStack pose, SubmitNodeCollector collector,
 			HumanoidRenderState state, int light, HumanoidModel<HumanoidRenderState> wearer) {
@@ -269,7 +274,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				if (covered > 0f) flowHand(suit.nano, suit.parts.get(part), covered, pose, collector, light, arm, right);
 				if (covered < 1f && other != null && SuitParts.of(below).contains(part)) other.hand(other.parts.get(part), pose, collector, light, arm, right, 1f);
 			}
-			BodyAnim.Tool tool = right ? BodyAnim.tool(me, partial) : null;
+			BodyAnim.Tool tool = right ? suit.own(BodyAnim.tool(me, partial)) : null;
 			if (right) SuitLimbsLayer.renderHand(SuitLimbs.extract(me, partial), pose, collector, light, arm);
 			if (tool != null) flowHand(suit.toolLooks.get(tool.weapon()), suit.tools.get(tool.weapon()), tool.grown(), pose, collector, light, arm, true);
 			return;
@@ -290,7 +295,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	/** What the nanites make beside the body and not on the arm, through one's own eyes. @param pose that of the body, in front of the camera */
 	static void renderOwn(LocalPlayer me, BodyAnim.Tool tool, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(me.getItemBySlot(EquipmentSlot.CHEST));
-		if (suit == null || tool == null || !suit.tools.containsKey(tool.weapon())) return;
+		if (suit == null || suit.own(tool) == null) return;
 		ModelPart floats = suit.tools.get(tool.weapon()).body;
 		Nano look = suit.toolLooks.get(tool.weapon());
 		floats.resetPose();
@@ -619,7 +624,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	private void nanites(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state, EquipmentSlot slot, int light,
 			HumanoidModel<HumanoidRenderState> wearer) {
 		float[] all = state.getData(McuRenderData.NANO);
-		BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? state.getData(McuRenderData.NANO_TOOL) : null;
+		BodyAnim.Tool tool = slot == EquipmentSlot.CHEST ? own(state.getData(McuRenderData.NANO_TOOL)) : null;
 		if (tool != null) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
 		float thrust = slot == EquipmentSlot.CHEST ? state.getDataOrDefault(McuRenderData.NANO_BOOST, 0f) : 0f;
 		if (thrust > 0f) flow(boosterLook, booster, thrust, pose, collector, state, light, wearer);

@@ -12,9 +12,12 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.SuitLock;
+import com.mcumod.core.energy.EnergyShield;
+import com.mcumod.core.energy.EnergyShields;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
@@ -54,6 +57,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -144,6 +148,7 @@ final class FirstPersonScenes extends HeroScenes {
 	/** Out of its housing, as in the game. */
 	private void housed(SuitDefinition suit, Item housing) {
 		become(IronManAbilities.PATH);
+		soon(LONG, () -> ctx.computeOnClient(mc -> NanoSuit.suit(mc.player) == null)); // the one before is off, or its parts would count
 		server(p -> {
 			List<ItemStack> pieces = new ArrayList<>();
 			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(suit, piece)));
@@ -153,11 +158,18 @@ final class FirstPersonScenes extends HeroScenes {
 		});
 		rest();
 		ctx.getInput().pressKey(McuKeyMappings.key(ActionSlot.SLOT_5));
-		check(suit.id() + " is out", soon(LONG * 3, () -> ctx.computeOnClient(mc -> {
-			if (NanoSuit.suit(mc.player) != suit) return false;
-			for (SuitPart part : SuitPart.values()) if (BodyAnim.nano(mc.player, part, 0f) < 1f) return false;
-			return true;
-		})));
+		// It has to be seen spreading first: on the tick it comes, its parts still count from the last time.
+		check(suit.id() + " is out", soon(LONG * 3, () -> covered(suit) == 1) && soon(LONG, () -> covered(suit) == 2)
+				&& soon(LONG, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(NanoSuit.NANITES))));
+	}
+
+	/** 0 without it, 1 while it spreads, 2 once it is all there. */
+	private int covered(SuitDefinition suit) {
+		return ctx.computeOnClient(mc -> {
+			if (NanoSuit.suit(mc.player) != suit) return 0;
+			for (SuitPart part : SuitPart.values()) if (BodyAnim.nano(mc.player, part, 0f) < 1f) return 1;
+			return 2;
+		});
 	}
 
 	/** The key that does it; one is given to it if none does. */
@@ -173,11 +185,13 @@ final class FirstPersonScenes extends HeroScenes {
 	}
 
 	private ActionSlot slot(AbilityId ability) {
-		return sp.getServer().computeOnServer(s -> {
-			PlayerCaster caster = new PlayerCaster(s.getPlayerList().getPlayers().getFirst());
-			for (ActionSlot slot : ActionSlot.values()) if (McuCore.INPUT_ROUTER.resolve(caster, slot).filter(g -> g.ability().equals(ability)).isPresent()) return slot;
-			return null;
-		});
+		return sp.getServer().computeOnServer(s -> slot(s, ability));
+	}
+
+	private static ActionSlot slot(MinecraftServer server, AbilityId ability) {
+		PlayerCaster caster = new PlayerCaster(server.getPlayerList().getPlayers().getFirst());
+		for (ActionSlot slot : ActionSlot.values()) if (McuCore.INPUT_ROUTER.resolve(caster, slot).filter(g -> g.ability().equals(ability)).isPresent()) return slot;
+		return null;
 	}
 
 	/** Seen by this game too. */
@@ -187,10 +201,8 @@ final class FirstPersonScenes extends HeroScenes {
 
 	private void enemy(double z) {
 		target(z);
-		check("there is somebody to aim at", soon(LONG, () -> ctx.computeOnClient(mc -> {
-			for (var e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.IRON_GOLEM && e.isAlive()) return true;
-			return false;
-		})));
+		int who = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> e.isAlive()).getFirst().getId());
+		check("there is somebody to aim at", soon(LONG, () -> ctx.computeOnClient(mc -> mc.level.getEntity(who) != null)));
 	}
 
 	private int raised() {
@@ -202,6 +214,8 @@ final class FirstPersonScenes extends HeroScenes {
 	}
 
 	private void rest() {
+		ctx.waitTicks(1); // a key that was just let go is heard: pressed again in the same tick, it would be refused
+		soon(LONG * 2, () -> !channelling());
 		clearTargets();
 		command("tp @a 60.5 " + y + " 0.5 180 2"); // some of them throw one about
 		server(p -> {
@@ -255,10 +269,12 @@ final class FirstPersonScenes extends HeroScenes {
 			up[0] |= raised();
 			up[1] |= drawn();
 			for (Mount mount : from) if (ctx.computeOnClient(mc -> BeamRenderer.leaves(mount))) left.add(mount);
-			boolean seen = (up[1] & arms) == arms && left.size() == from.length;
+			boolean seen = (up[1] & arms) == arms && left.size() == from.length && made(ability);
 			return seen && (arms == NOBODY || ctx.computeOnClient(mc -> OwnWeapons.raised((arms & RIGHT) != 0 ? 1 : -1, 1f) >= 1f));
 		});
 		shot("fp_" + name);
+		if (!all) McuMod.LOGGER.info("[check] note {}: started {}, made {}, channel {}, again {}", name, started(ability), made(ability), channelling(),
+				sp.getServer().computeOnServer(s -> McuCore.PIPELINE.castSlot(new ServerPlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot(s, ability))));
 		check(name + ": the arms that fire are drawn, no other comes up (" + up[0] + ", drawn " + up[1] + ", for " + arms + ")", (up[1] & arms) == arms && up[0] == arms);
 		check(name + ": it leaves " + left + " of " + List.of(from), all && left.size() == from.length);
 		for (Mount mount : from) {
@@ -276,6 +292,7 @@ final class FirstPersonScenes extends HeroScenes {
 		KeyMapping key = key(ability);
 		enemy();
 		boolean[] seen = {false, true};
+		List<String> notes = new ArrayList<>();
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(1);
 		ctx.getInput().releaseKey(key);
@@ -292,12 +309,14 @@ final class FirstPersonScenes extends HeroScenes {
 						is = Math.min(is, held.distance(onScreen(mc, shot.position())));
 						looks = Math.min(looks, held.distance(onScreen(mc, shot.position().add(stray))));
 					}
+					if (looks > is + 0.02) notes.add(shot.getType().toShortString() + " on tick " + shot.tickCount + ": " + looks + " instead of " + is);
 					seen[0] |= looks < 100;
 					seen[1] &= looks <= is + 0.02;
 				}
 			});
 			return seen[0];
 		});
+		if (!seen[0] || !seen[1]) McuMod.LOGGER.info("[check] note {}: {}", name, notes);
 		check(name + ": what flies is seen leaving the weapon", seen[0] && seen[1]);
 	}
 
@@ -344,6 +363,19 @@ final class FirstPersonScenes extends HeroScenes {
 		check(name + ": it fires, from the arms that do (" + up + " for " + arms + ")", fired && up == arms);
 		ctx.getInput().releaseKey(key);
 		soon(LONG, () -> !channelling());
+	}
+
+	/** Whether what is made for it is there, all of it; most need nothing. */
+	private boolean made(AbilityId ability) {
+		if (ability.equals(Mark45Weapons.BEAM)) return health() < 100; // both palms gather before it leaves
+		if (ability.equals(Mark85Weapons.BLADE)) return ctx.computeOnClient(mc -> SuitLimbs.extract(mc.player, 0f) instanceof SuitLimbs.Frame limbs && limbs.blade() >= 1f);
+		if (ability.equals(Mark85Weapons.SHIELD)) {
+			return ctx.computeOnClient(mc -> mc.player.getAttached(EnergyShields.SHIELD) instanceof EnergyShield shield && shield.raised() && mc.level.getGameTime() - shield.since() >= EnergyShield.UNFOLDS);
+		}
+		for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) {
+			if (weapon.id.equals(ability)) return ctx.computeOnClient(mc -> BodyAnim.tool(mc.player, 0f) instanceof BodyAnim.Tool tool && tool.weapon() == weapon && tool.grown() >= 1f);
+		}
+		return true;
 	}
 
 	private boolean started(AbilityId ability) {
@@ -449,6 +481,9 @@ final class FirstPersonScenes extends HeroScenes {
 				default -> fires(name, weapon.id, weapon == NanoSuit.Weapon.SHIELD, RIGHT);
 			}
 		}
+		// Another suit while that weapon is still out: it has no such thing to draw.
+		wear(Phase3Suits.MARK_85);
+		check("a Mark 85 right after the sentries of the Mark 50", ctx.computeOnClient(mc -> NanoSuit.suit(mc.player)) == Phase3Suits.MARK_85);
 		housed(Phase3Suits.MARK_85, Phase3Items.MARK_85_HOUSING);
 		fires("mark85_bolts", Mark85Weapons.BOLTS, false, BOTH, Mount.RIGHT_HAND, Mount.LEFT_HAND);
 		fires("mark85_gathering", Mark85Weapons.BOLTS, true, BOTH, Mount.RIGHT_HAND, Mount.LEFT_HAND, Mount.BETWEEN);
@@ -536,7 +571,11 @@ final class FirstPersonScenes extends HeroScenes {
 			mc.options.broadcastOptions();
 		});
 		check("the main hand is the " + main, soon(LONG, () -> test(p -> p.getMainArm() == main) && ctx.computeOnClient(mc -> mc.player.getMainArm() == main)));
-		check("the field of view is there", soon(LONG, () -> ctx.computeOnClient(mc -> Math.abs(mc.gameRenderer.mainCamera().getFov() - fov) < 0.5f)));
+		check("the field of view is there", soon(LONG, () -> ctx.computeOnClient(mc -> {
+			// A suit makes one faster, which widens it: that much belongs to it.
+			float wide = fov * mc.player.getFieldOfViewModifier(true, mc.options.fovEffectScale().get().floatValue());
+			return Math.abs(mc.gameRenderer.mainCamera().getFov() - wide) < 0.1f;
+		})));
 	}
 
 	private void holding(Item main, Item off) {

@@ -362,8 +362,12 @@ public final class OwnWeapons {
 			case EnergyShot bolt when now[0] > 0f || now[1] > 0f -> Math.abs(aside) < 0.1 ? from(me, Mount.BETWEEN, at) : from(me, Mount.hand(side), at);
 			default -> at;
 		};
+		Vec3 eye = me.getEyePosition(), way = shot.getDeltaMovement().normalize();
+		// Not as far as the weapon yet: on the same spot of the screen, or it would start even further aside than it.
+		double gone = at.subtract(eye).dot(way), held = from.subtract(eye).dot(way);
+		if (gone > 0 && gone < held) from = eye.add(from.subtract(eye).scale(gone / held));
 		// Only to the side of its way: how far it already is on it is what everybody sees.
-		Vec3 stray = from.subtract(at), way = shot.getDeltaMovement().normalize();
+		Vec3 stray = from.subtract(at);
 		return stray.subtract(way.scale(stray.dot(way)));
 	}
 
