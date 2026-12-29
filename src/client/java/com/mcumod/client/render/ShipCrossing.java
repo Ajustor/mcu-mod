@@ -5,11 +5,15 @@ import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Orbit;
 import com.mcumod.phases.phase3.space.Planet;
 import com.mcumod.phases.phase3.space.ShipCrossingPayload;
+import com.mcumod.phases.phase3.space.ShipDeparture;
 import com.mcumod.phases.phase3.space.Space;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +33,10 @@ public final class ShipCrossing {
 	/** Where the ship was when told to leave: it may go on for a tick before the next frame, and whoever sits in it too. */
 	private static Vec3[] moored;
 	private static long left;
+	/** Between the announcement and the other world. */
+	private static final ShipDeparture DEPARTURE = new ShipDeparture();
+	/** Who is aboard, as the server said meanwhile: only of use if the ship does not leave. */
+	private static ClientboundSetPassengersPacket unseated;
 	/** Ticks spent in the stand-in the last time (test scenes). */
 	private static int waited;
 
@@ -43,11 +51,49 @@ public final class ShipCrossing {
 			before = context.player();
 			places = trail(before);
 			ship = left;
+			unseated = null;
+			DEPARTURE.announce(payload.ship(), left.speed());
 			moored = trail(left);
 			// As it was last drawn, and not where it is at the end of the tick.
-			drawn = left.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+			drawn = drawn(left);
 		});
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (DEPARTURE.isPending() && mc.player == before && (mc.player == null || ship.isRemoved() || mc.player.getVehicle() != ship) || DEPARTURE.tick()) stay();
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> mc.execute(ShipCrossing::forget));
 		SpaceView.register();
+	}
+
+	/**
+	 * The server takes everyone out before the change of world, and a tick or a frame may fall in between: the ship would stop and its passenger be
+	 * seen beside it. They stay where they are until the other world is there.
+	 */
+	public static boolean keepsSeats(ClientboundSetPassengersPacket packet) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (!DEPARTURE.isPending(packet.getVehicle()) || player == null || player != before || player.getVehicle() != ship) return false;
+		unseated = packet;
+		return true;
+	}
+
+	/** It did not leave after all: whoever was taken out gets out now. */
+	private static void stay() {
+		ClientboundSetPassengersPacket late = unseated;
+		LocalPlayer player = Minecraft.getInstance().player;
+		boolean here = player != null && player == before;
+		forget();
+		if (late != null && here) player.connection.handleSetEntityPassengersPacket(late);
+	}
+
+	private static void forget() {
+		DEPARTURE.forget();
+		crossing = null;
+		before = null;
+		ship = null;
+		unseated = null;
+	}
+
+	private static Vec3 drawn(Benatar ship) {
+		return ship.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 
 	private static Vec3[] trail(Entity one) {
@@ -66,25 +112,40 @@ public final class ShipCrossing {
 	/** Before each frame: whoever has just arrived is still in their seat. */
 	public static void beforeCamera() {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (crossing == null || player == null || player == before && player.level() == ship.level()) return;
+		if (crossing == null || player == null) return;
+		if (player == before && player.level() == ship.level()) {
+			drawn = drawn(ship);
+			return;
+		}
 		ClientLevel level = (ClientLevel) player.level();
 		boolean first = before != null;
+		if (first && Space.isSpace(level) == Space.isSpace(ship.level())) { // through a portal, or back from the dead: not aboard
+			forget();
+			return;
+		}
 		Benatar now = player.getVehicle() instanceof Benatar own ? own : null;
-		if (first) land(!Space.isSpace(level));
+		Vec3 speed = ship.speed();
+		if (first) {
+			land(!Space.isSpace(level));
+			Vec3 then = DEPARTURE.take(crossing.ship());
+			if (then != null && !ship.isLocalInstanceAuthoritative()) speed = then;
+		}
 		if (now == null) {
 			// The real one may be there before those in it.
 			boolean there = level.getEntity(crossing.ship()) instanceof Benatar;
 			now = there ? (Benatar) level.getEntity(crossing.ship()) : new Benatar(Phase3Entities.BENATAR, level);
 			now.setId(crossing.ship());
-			now.goOnFrom(ship, first ? shift : Vec3.ZERO);
+			now.goOnFrom(ship, first ? shift : Vec3.ZERO, speed);
 			now.standIn(crossing.seat());
 			if (!there) level.addEntity(now);
 			player.startRiding(now, true, false);
-		} else if (first) now.goOnFrom(ship, shift); // the real one is already there, but where the server had it
+		} else if (first) now.goOnFrom(ship, shift, speed); // the real one is already there, but where the server had it
 		if (first) {
 			look(player, before, shift);
 			waited = 0;
 			before = null;
+			unseated = null;
+			ship.ejectPassengers(); // the one left behind is empty
 		}
 		ship = now;
 		if (now.isStandIn()) waited = now.tickCount;
