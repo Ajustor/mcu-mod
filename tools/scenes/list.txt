@@ -192,7 +192,8 @@ contracts:extraction        720   27  finished  story    -
 contracts:bunker           1200   44  finished  story    -
 contracts:old_base          720   10  finished  story    -
 contracts:defence           900   29  finished  story    -
-contracts:rival             900   70  finished  story    -
+contracts:rival             900  105  finished  story    -
+contracts:world             900   68  finished  story    -
 journal:contracts           600   81  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
@@ -291,7 +292,10 @@ duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
 duo:void                    420   20  -         duo      -
 duo:story                   480   35  -         duo      -
-duo:rivals                  600   55  -         duo      -
+duo:rivals                  700   66  -         duo      -
+duo:sides                   700   41  -         duo      -
+duo:contracts               700   80  -         duo      -
+duo:restart                 700   60  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -

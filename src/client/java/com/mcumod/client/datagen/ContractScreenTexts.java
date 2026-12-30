@@ -54,6 +54,7 @@ final class ContractScreenTexts {
 
 		text("asks", "%s offers you this contract", "%s vous propose ce contrat");
 		text("join", "Join", "Rejoindre");
+		text("stop", "Stop them", "Les arrêter");
 		text("decline", "Decline", "Refuser");
 		text("asks.rival", "%s is on it for the other side. Stop them?", "%s s'en charge pour l'autre camp. Vous l'arrêtez\u00a0?");
 		text("against.shield", "against S.H.I.E.L.D.", "contre le S.H.I.E.L.D.");

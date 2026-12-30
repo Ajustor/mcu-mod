@@ -151,8 +151,8 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
-src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts duo:rivals
-src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story duo:rivals hydrabase:sides
+src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts duo:rivals duo:contracts duo:restart
+src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story duo:rivals hydrabase:sides duo:sides
 src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform

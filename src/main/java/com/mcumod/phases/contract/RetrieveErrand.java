@@ -115,7 +115,7 @@ final class RetrieveErrand extends Errand {
 		if (box != null) {
 			if (haul.carrier() == null) lie(box);
 			else carry(box);
-		}
+		} else if (haul.carrier() != null) recall();
 		if (haul.isTaken() && !haul.isBrought()) pursue();
 	}
 
@@ -137,12 +137,24 @@ final class RetrieveErrand extends Errand {
 	}
 
 	private void lie(Crate box) {
+		// Its land went away under it before anybody could tell it that it had fallen.
+		if (box.isCarried() && !haul.isBrought()) box.release();
 		at = box.blockPosition();
 		// Nobody would ever get it back from there.
 		if (at.getY() < job.level().getMinY() || job.level().getFluidState(at).is(FluidTags.LAVA)) {
 			box.setDeltaMovement(Vec3.ZERO);
 			box.snapTo(Vec3.atBottomCenterOf(safe));
 		}
+	}
+
+	/** Whoever has it went far away at once, and the land where they were with it, before it could follow: that land has to come back for it. */
+	private void recall() {
+		if (mayCarry(player(haul.carrier()))) hold(at);
+		else fall();
+	}
+
+	private void hold(BlockPos where) {
+		job.level().getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(where), 2);
 	}
 
 	private void carry(Crate box) {
@@ -155,11 +167,13 @@ final class RetrieveErrand extends Errand {
 		if (!stolen) haul.carry(); // nobody comes after it meanwhile
 		// Whoever has it may be far away at once, and the land there not ready for it: it is not to be left behind in what is no longer loaded.
 		if (!job.level().isPositionEntityTicking(carrier.blockPosition())) {
-			job.level().getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(box.blockPosition()), 2);
+			hold(box.blockPosition());
 			return;
 		}
+		if (!box.isCarried()) box.follow(carrier); // read again since, it does not know any more
 		box.snapTo(carrier.position());
 		at = carrier.blockPosition();
+		job.roster().seen(crate, at.asLong()); // or it would be missed where it was a second ago
 		if (carrier.onGround()) safe = at;
 		Meeting to = stolen ? theirs : meeting;
 		if (!to.isReached(carrier.position())) return;

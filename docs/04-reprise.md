@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 30 décembre 2026, version **1.10.5** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 30 décembre 2026, version **1.10.8** publiée, **1.11.0** codée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -52,6 +52,8 @@
 | Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | Nanites : deux coups sur le réacteur, trous d'une armure abîmée, partage selon ce que l'on fait (scène `nanites`, `MCU_PART` : `rules`, `look`, `films` ; duo `nanites`) | codé (1.10.5), scène jouée ; duo joué |
 | Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) | 1.10.8, en chantier |
+| Camps : S.H.I.E.L.D., HYDRA ou personne ; Strucker, Zemo et Crâne Rouge reçoivent les leurs, équipe envoyée après un traître ([plan](plans/2026-12-30-combos-contrats-vilains.md) ; scènes `sides`, `sides:betrayal`, `hydra:givers`, `hydra:story`, duo `sides`) | codé (1.11.0) |
+| Contrats, cinq espèces, seul, à plusieurs ou disputés par l'autre camp, onglet du journal (scènes `contracts:*`, `journal:contracts`, duos `contracts`, `rivals`, `restart`) | codé (1.11.0) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -63,11 +65,11 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 
 | Version | Branche | Où elle en est |
 |---|---|---|
-| 1.10.6, l'atelier Stark | `master` | Publiée le 30 décembre 2026 |
-| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Six branches jouables et finies, 1.10.6 fusionnée dedans. **Restent** : derniers essais, notes, publication |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2` | Cratère et chapelle faits, allure validée par l'auteur ; météorite et monolithe en cours (seconde branche, pas encore poussée) ; sanctuaire, Morag et HYDRA ensuite. Les lieux doivent rester aussi fréquents qu'avant |
+| 1.10.6, 1.10.7 et 1.10.8 | `master` | Publiées |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
-| 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
+| 1.11.0, une seule grosse version : camps et contrats, combos d'équipe, trois nouveaux pouvoirs ([plan](plans/2026-12-30-combos-contrats-vilains.md)) | `feat/1.11.0`, où tout est réuni avant la publication | Camps, contrats, onglet du journal et contrats disputés (`feat/combos-et-contrats`, partie de la 1.10.6) : codés. Combos d'équipe (`feat/combos`) et Docteur Octopus, Loki, sérum de Crâne Rouge (`feat/pouvoirs`) : à réunir. Brouillon des notes : [`notes/1.11.0.md`](notes/1.11.0.md), deux parties à remplir. **Restent** : ces réunions, ce que dit « Avant une version » (§4), puis la publication |
+
+`feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 
 ### À deux ordinateurs
 - **Un chantier, un ordinateur.** Celui qui a commencé la 1.10.6, la 1.10.7 et la 1.10.8 les termine et les publie. L'autre prend la suite, en commençant par la 1.11, dans une branche à lui : `feat/combos-et-contrats`, partie de `docs/reprise`, qui contient la 1.10.6 publiée.
@@ -172,6 +174,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 - Une seule série à la fois par copie de travail (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
 - `mystic`, `ravine`, `pack` et `voyage` avec d'autres mods demandent `LIMIT=420`.
 - `ruins` cherche douze structures très éloignées : sur un disque dur, la sauvegarde du monde peut dépasser la limite de temps après la fin des vérifications. Juger sur les lignes `[check]`. L’épave du Benatar a sa propre scène, `wrecks`.
+- **Longues** (dix minutes ou plus chacune) : `contracts:world` (vrai monde, toujours le même : temps de recherche d'une base, huit lieux, puis une caisse, un émetteur et une radio jusqu'au bout), `contracts:rival`, `contracts:target`, `contracts:defence`. À deux, avec `DUO_LIMIT=700 LIMIT=900` : `rivals` (contrat disputé, un joueur qui quitte le jeu avec la caisse), `sides` (une base de chaque camp, combat permis puis interdit, équipe du jeu, tirs à travers les camarades, trahison ; créatif, spectateur et Paisible), `contracts` (invitation, caisse, prisonnier, barre de l'émetteur, chacun payé une fois) et `restart` (le serveur s'arrête et repart en plein contrat : `tools/duo/run.sh` le relance quand la scène le demande).
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 
@@ -211,7 +214,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Jamais essayé
-Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux, un contrat dans une base d'un vrai serveur dont le terrain n'est pas encore créé. La difficulté de Thanos est réglée au calcul.
 
 Portails vers un autre monde, lu dans le code et jamais vu en jeu : avec un mur juste derrière l'anneau, on peut ressortir sans son élan (le jeu copie la vitesse d'après l'attente) ; et sur une monture, on peut se voir à pied le temps d'une image, comme autrefois dans le vaisseau (`ShipCrossing`).
 

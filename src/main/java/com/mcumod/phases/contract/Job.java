@@ -320,6 +320,7 @@ public final class Job {
 		disputed = level.getGameTime();
 		Contracts.save(level);
 		tell(rivals(), title(), Component.translatable(errand.rivalTask(), errand.count(), errand.total()), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
+		tell(online(), title(), Component.translatable("alert.mcu.contract.disputed"), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
 		refresh();
 	}
 

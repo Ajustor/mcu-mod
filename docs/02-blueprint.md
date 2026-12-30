@@ -45,6 +45,8 @@ mcu-mod/
     │   │   └── zone/        FrozenZones (temps arrêté)
     │   ├── core/alert/      Alert, Alerts (bandeau d'alerte), WorldEvent (ce qu'un événement devra dire)
     │   ├── phases/stark/    courant, machines, stations de charge (station/), ordres et armures prêtées (ward/) (§8, §8 bis)
+    │   ├── phases/side/     les camps : S.H.I.E.L.D., HYDRA, trahisons (§8 ter)
+    │   ├── phases/contract/ les contrats et leurs disputes (§8 ter)
     │   ├── phases/story/    l'histoire : actes, missions, HYDRA, S.H.I.E.L.D. (§8 ter)
     │   ├── phases/invasion/ l'invasion de New York : le trou dans le ciel, les vagues, les Chitauris (§8 quater)
     │   ├── phases/phase2/   Phase2Module + item/ entity/ ability/ world/
@@ -628,6 +630,28 @@ Module `phases/story`, scènes `story` (une mission de bout en bout, puis relect
 
 **Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements ; le premier est l'invasion (§8 quater).
 
+### Les camps
+
+Module `phases/side`, scènes `sides`, `sides:betrayal`, `hydra:givers`, `hydra:story`, duo `sides`.
+
+- `Side` (FREE, SHIELD, HYDRA), `Allegiance` (camp, confiance, date du dernier changement ; attachement synchronisé à tous, gardé à la mort), `SideRules` (purs et testés). `Sides.join` : de son propre choix, une fois par jour ; `Sides.place` : un opérateur, sans suite.
+- **Une seule question pour tout le mod** : `Sides.areComrades(soldat, joueur)` et `Sides.shoots(camp, joueur)`. Cibles, rayons, tourelles, armures de garde et animaux y passent par `Combat.canHit` et `isAlliedTo`. Un soldat sous contrôle mental n'est le camarade de personne. Entre joueurs, le camp n'autorise rien : c'est au serveur (`canHarmPlayer`) et aux équipes du jeu de le dire.
+- `Reprisals` : trois coups en dix secondes, ou une mort, et les siens se retournent contre lui trois minutes. `Vows` : entrer et sortir se dit deux fois en dix secondes. `Duels` : 60 points et un de confiance, une fois par jour et par adversaire, jamais en créatif ; dit une fois, avec le nom du battu.
+- `Squads` : quatre soldats de l'ancien camp, une à trois minutes après une trahison, à ciel ouvert, loin du point de départ, des lits et des événements. Ils n'arrivent ni en créatif, ni en spectateur, ni en Paisible : ils attendent.
+- HYDRA reçoit par `InsigniaItem`, `Baron` (Strucker, Zemo) et Crâne Rouge sur son trône ; ses missions sont l'acte `hydra_orders.json` (`side`), en pause comme ceux de Fury dès que l'on n'est plus du bon camp.
+
+### Les contrats
+
+Module `phases/contract`, scènes `contracts:*` et `journal:contracts`, duos `contracts`, `rivals`, `restart`. `contracts:world` se joue dans un vrai monde, toujours le même.
+
+- **Un fichier par contrat** : `data/<ns>/mcu/contract/<nom>.json` (registre synchronisé) : `side`, `giver`, `kind`, `rank`, `where` (`wild` ou une structure), `met` (qui, combien, `each` de plus par joueur, `wave`), `experience`, `rewards`. Textes : `ContractTexts`. Un contrat dont l'espèce ou le lieu n'existe pas n'est pas proposé.
+- `Contracts` : offres du jour (les mêmes à chaque fois qu'on les demande), acceptation, invitations. `Job` : un contrat en cours, enregistré avec le monde (`JobState`). Ses gens sont sur une liste (`Roster`) ; qui n'y est plus s'en va de lui-même (`Crew`), même réveillé plus tard.
+- `Errand` : ce qu'il y a à faire. `TargetErrand`, `RetrieveErrand`, `DefenceErrand` en pleine nature ; `SabotageErrand`, `ExtractionErrand` dans une base (`BaseErrand`). Règles pures et testées à part : `Haul`, `Hold`, `Waves`, `Captivity`, `ContractRules`, `SquadRules`.
+- **Personne n'apparaît sous les yeux de quelqu'un** : `Sites.unseen` et `Sites.hidden`. `Sites.wild` demande au générateur ce que sera le terrain sans le créer ; `Sites.ground` choisit le vrai sol une fois sur place : sec, assez plat, à ciel ouvert si possible, ni sur l'eau ni dans un arbre.
+- **La caisse** est la même entité du début à la fin. Si son porteur part très loin d'un coup, la terre où elle était peut disparaître avant qu'elle ait suivi : `RetrieveErrand.recall` la fait recharger. Sans cela, elle restait perdue tout en étant sur son dos, et ne pouvait plus être livrée. Si son porteur quitte le jeu, elle tombe là où il était : `Crate` ne disparaît avec quelqu'un que si on la lui a remise au rendez-vous.
+- **Les bases** : `Bases.find` prend d'abord celles que l'on connaît, puis la plus proche dans 6 régions (1 300 blocs environ), avec la recherche du jeu, sur le fil du serveur. Mesuré par `contracts:world` en trois parties, 132 recherches depuis onze endroits : 7 ms le plus souvent, moins de 30 neuf fois sur dix, 10 à 39 quand il n'y en a pas. Cinq ont dépassé 50 ms, surtout au début d'une partie, le temps que Java compile ; la pire, la toute première, 198 ms. Rien n'est donc étalé sur plusieurs ticks.
+- **Disputés** (`Job.dispute`) : dès qu'un rival est sur place, une seule fois ; les deux camps sont alors prévenus.
+
 ## 8 quater. L'invasion de New York
 
 Module `phases/invasion`, scène `invasion` (`MCU_PART=waves` : du premier clic à la fermeture ; `save` : sauvegarde en pleine vague, départ de tous, invasion spontanée ; `views` : le trou sous tous les angles ; `cast` : portraits).
@@ -755,5 +779,5 @@ Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à
 Les clients de test sont muets (`Silence`).
 `tools/work/remote.sh <scènes ou groupe>` joue ces scènes sur GitHub (`.github/workflows/scenes.yml`, liste dans `tools/scenes/list.txt`, verdict dans `tools/scenes/scenes.py`). `changes.yml` joue à chaque poussée celles que concernent les fichiers changés (`tools/scenes/paths.txt`), `night.yml` les joue toutes la nuit et le dit dans un ticket.
 
-`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu|outriders|thanos|station|guard|legion]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
+`tools/duo/run.sh [délai en secondes] [portals|fight|heroes|snap|ship|space|void|story|invasion|loki|astral|ultron|wakanda|basedome|hela|dormammu|outriders|thanos|station|guard|legion|rivals|sides|contracts|restart]` joue `DuoScenes` (portails, ou pouvoirs de l'un contre l'autre) : un serveur dédié et deux clients dans trois processus, Steve passant par un relais
 qui retarde sa connexion. Le serveur n'écoute que sur cette machine ; journaux et captures vont dans `build/run/duo`.

@@ -129,7 +129,7 @@ class ErrandScenes extends ContractScenes {
 			}
 			return Contracts.of(p) != null && all.test(p);
 		});
-		if (!came) McuMod.LOGGER.info("[note] still waiting: {} at {}, crew {}", view().current(), (Object) ask(p -> p.position().toString()), ask(p -> crew(p).stream().map(Entity::toString).toList().toString()));
+		if (!came) McuMod.LOGGER.info("[note] still waiting: {}, its land {}, at {}, crew {}", view().current(), ask(p -> Contracts.of(p) != null && p.level().isPositionEntityTicking(Contracts.of(p).place()) ? "is there" : "is not there"), (Object) ask(p -> p.position().toString()), ask(p -> crew(p).stream().map(Entity::toString).toList().toString()));
 		return came ? seen[0] : -1;
 	}
 
@@ -206,6 +206,8 @@ class ErrandScenes extends ContractScenes {
 		Vec3 at = ask(p -> one(p, Crate.class).position());
 		go(at.add(0, 0, 2));
 		face(at.add(0, 0.3, 0));
+		// It is not shown the moment one gets there, when the machine has a lot to do.
+		for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult on && on.getEntity() instanceof Crate); i++) ctx.waitTick();
 		use();
 	}
 
@@ -366,7 +368,7 @@ class ErrandScenes extends ContractScenes {
 	}
 
 	/** Those there first, then with it until the end: back to it when somebody pushes them away. */
-	private boolean turnOff(BlockPos radio) {
+	boolean turnOff(BlockPos radio) {
 		clearOut();
 		for (int i = 0; i < 120 && ask(p -> Contracts.of(p) != null); i++) {
 			if (ask(p -> p.position().distanceTo(Vec3.atBottomCenterOf(radio)) > 2.5)) go(radio.getX() + 0.5, radio.getY(), radio.getZ() + 1.5);
@@ -642,7 +644,7 @@ class ErrandScenes extends ContractScenes {
 
 	// ------------------------------------------------------------------------------------------------ the position
 
-	private FieldBeacon beacon(ServerPlayer p) {
+	FieldBeacon beacon(ServerPlayer p) {
 		return one(p, FieldBeacon.class);
 	}
 

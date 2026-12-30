@@ -90,6 +90,14 @@ final class JournalScenes extends HydraFights {
 		return words("screen.mcu.contracts." + name, with);
 	}
 
+	/** The first of the open offers that is a fight in the wild, or null. */
+	private String toFight() {
+		return view().offers().stream().filter(com.mcumod.phases.contract.ContractView.Offer::open).map(com.mcumod.phases.contract.ContractView.Offer::contract).filter(id -> test(p -> {
+			var contract = Contracts.get(p.registryAccess(), id);
+			return contract.kind() == com.mcumod.phases.contract.Contract.Kind.TARGET && contract.where().equals(com.mcumod.phases.contract.Contract.WILD);
+		})).findFirst().orElse(null);
+	}
+
 	private String title(String contract) {
 		return words(Contract.key(contract));
 	}
@@ -406,15 +414,22 @@ final class JournalScenes extends HydraFights {
 		server(p -> Contracts.met(p, "zemo"));
 		i("side trust 5");
 		check("HYDRA gives work too", sees(v -> v.offers().size() == 3 && v.offers().get(1).open()));
+		// What is offered is drawn: until there is somebody to fight, in the wild. There is no outpost in this world.
+		for (int day = 0; day < 30 && toFight() == null; day++) {
+			sp.getServer().runOnServer(s -> ((net.minecraft.world.level.storage.ServerLevelData) s.overworld().getLevelData()).setGameTime(s.overworld().getGameTime() + 24000));
+			ctx.waitTicks(25);
+		}
+		String fight = toFight();
+		check("somebody to fight, one day (" + fight + ")", fight != null);
 		open();
 		tap(InputConstants.KEY_RIGHT, 2);
-		press(title(view().offers().get(1).contract()));
+		press(title(fight));
 		picture("f08_hydra");
 		press(ours("accept"));
 		check("one of its contracts", sees(v -> v.current().isPresent()));
 		ctx.waitTicks(3);
 		picture("f09_hydra_under_way");
-		press(title(view().offers().getFirst().contract()));
+		press(title(view().offers().stream().filter(one -> one.open() && !one.contract().equals(fight)).findFirst().orElseThrow().contract()));
 		check("no other meanwhile, though it is open", isThere(ours("accept")) && !isActive(ours("accept")));
 		picture("f10_one_at_a_time");
 		close();

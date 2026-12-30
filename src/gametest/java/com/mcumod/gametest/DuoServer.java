@@ -39,6 +39,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 
 	static final String AND = " && ";
 	private static final UUID OWNER = new UUID(0, 42);
+	/** Those who were there for a contract: see "crew". */
+	private static final java.util.Set<UUID> CREW = new java.util.HashSet<>();
 	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
@@ -711,6 +713,54 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					for (ItemStack piece : pieces) com.mcumod.phases.stark.SuitReactor.set(piece, which);
 					station.accept(tony.getUUID(), pieces);
 				}
+			}
+			case "later" -> ((net.minecraft.world.level.storage.ServerLevelData) home.getLevelData()).setGameTime(home.getGameTime() + Integer.parseInt(words[1])); // as if that long had gone by
+			case "join" -> {
+				// join <signal> <player> <side>: by their own choice, not as an operator says
+				String[] w = words[1].split(" ");
+				DuoScenes.signal(w[0], String.valueOf(com.mcumod.phases.side.Sides.join(server.getPlayerList().getPlayerByName(w[1]), com.mcumod.phases.side.Side.of(w[2]))));
+			}
+			case "troops" -> {
+				// troops <signal>: how many of S.H.I.E.L.D., of HYDRA, how many are after Tony, after Steve, and what contracts brought besides
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				int[] n = new int[5];
+				StringBuilder who = new StringBuilder();
+				for (var e : home.getAllEntities()) {
+					if (!e.isAlive()) continue;
+					if (e instanceof com.mcumod.phases.story.entity.Trooper || e instanceof com.mcumod.phases.contract.entity.Crate || e instanceof com.mcumod.phases.contract.entity.FieldBeacon || e instanceof com.mcumod.phases.contract.entity.Captive)
+						who.append(' ').append(e.typeHolder().unwrapKey().orElseThrow().identifier().getPath()).append('@').append(e.blockPosition().toShortString().replace(" ", ""));
+					if (e instanceof com.mcumod.phases.contract.entity.Crate || e instanceof com.mcumod.phases.contract.entity.FieldBeacon || e instanceof com.mcumod.phases.contract.entity.Captive) n[4]++;
+					else if (e instanceof com.mcumod.phases.story.entity.Trooper one) {
+						n[one.side() == com.mcumod.phases.side.Side.HYDRA ? 1 : 0]++;
+						if (one.getTarget() != null && one.getTarget() == tony) n[2]++;
+						if (one.getTarget() != null && one.getTarget() == steve) n[3]++;
+					}
+				}
+				com.mcumod.McuMod.LOGGER.info("[check] note: troops{}", who);
+				DuoScenes.signal(words[1], n[0] + " " + n[1] + " " + n[2] + " " + n[3] + " " + n[4]);
+			}
+			case "crew" -> {
+				// crew <signal> remember|left: those who are there for Tony's contract, and how many of them are left once it is over
+				String[] w = words[1].split(" ");
+				var job = com.mcumod.phases.contract.Contracts.of(server.getPlayerList().getPlayerByName("Tony"));
+				if (w[1].equals("remember")) {
+					CREW.clear();
+					if (job != null) job.roster().people().forEach(one -> CREW.add(one.id()));
+					DuoScenes.signal(w[0], String.valueOf(CREW.size()));
+				} else DuoScenes.signal(w[0], String.valueOf(CREW.stream().filter(id -> home.getEntity(id) != null).count()));
+			}
+			case "foes" -> {
+				// foes <signal> count|slay: those who are there against Tony's contract, struck down by him
+				String[] w = words[1].split(" ");
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				var job = com.mcumod.phases.contract.Contracts.of(tony);
+				int foes = 0;
+				if (job != null) for (var person : java.util.List.copyOf(job.roster().people())) {
+					if (!(home.getEntity(person.id()) instanceof com.mcumod.phases.story.entity.Trooper one) || !one.isAlive() || one.side() == job.contract().side() || one.wasExperienceConsumed()) continue; // those who wait for the rivals are not after him
+					foes++;
+					if (w[1].equals("slay")) one.hurtServer(home, home.damageSources().playerAttack(tony), 1000);
+				}
+				DuoScenes.signal(w[0], String.valueOf(foes));
 			}
 			case "rivals" -> {
 				// rivals met: each has been to see somebody of their own side who gives work

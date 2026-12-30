@@ -149,9 +149,9 @@ public final class Squads {
 		}
 	}
 
-	/** Out in the open, far from where the world begins, from beds and from all that goes on. */
+	/** Out in the open, far from where the world begins, from beds and from all that goes on; and not after whoever builds: they wait for them to play again. */
 	private static boolean mayCome(ServerLevel level, ServerPlayer traitor) {
-		return level.getDifficulty() != Difficulty.PEACEFUL && level.canSeeSky(traitor.blockPosition()) && Sites.isClear(level, traitor.getX(), traitor.getZ());
+		return !traitor.isCreative() && level.getDifficulty() != Difficulty.PEACEFUL && level.canSeeSky(traitor.blockPosition()) && Sites.isClear(level, traitor.getX(), traitor.getZ());
 	}
 
 	private static EntityType<?> type(Squad squad) {

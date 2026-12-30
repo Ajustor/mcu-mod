@@ -213,3 +213,11 @@ Reste une proposition à confirmer en jouant : les chiffres (récompenses, bonus
 
 ## Hors de la 1.11
 Missions personnelles et rivaux (1.12), Faucon et Soldat de l'hiver (1.12), actes entiers racontés du côté des vilains.
+
+## Décisions de l'auteur ajoutées ensuite
+- **Une seule version** : camps, contrats, combos et les trois pouvoirs sortent ensemble en 1.11.0. La 1.11.1 qui suivra est autre chose : la planète Morag, et le monolithe dans le monde des Elfes noirs, avec leurs Pierres (Puissance et Réalité). Elle commence une fois la 1.11.0 publiée, par un plan à valider.
+- **Onglets créatifs** : deux, « MCU : héros » (armures, armes et objets rangés par héros, Pierres et Gant) et « MCU : monde » (machines, blocs, matériaux, histoire, contrats). Les objets quittent les onglets du jeu ; un test vérifie qu'aucun n'est oublié.
+- **Touches de capacités** : 5 emplacements au lieu de 8 (R G V Z B). Toutes les capacités restent plaçables, le joueur choisit. Les arbres de compétences ne changent pas. Une capacité qui était sur un emplacement supprimé passe sur un emplacement libre, sinon le joueur en est averti une fois.
+- **Écran de départ** : humain ordinaire, Iron Man, super soldat, arts mystiques, Hulk, Black Panther. Les autres se gagnent ou se trouvent dans le monde : Thor, agent du S.H.I.E.L.D., Spider-Man, Ant-Man, Docteur Octopus, Loki. Vérifier que chacun s'obtient vraiment en survie. Personne ne perd ce qu'il a déjà.
+- **Dimension Miroir vide** : rien n'y naît tout seul, ni créature, ni garde, ni boss d'une base recopiée. Kaecilius y reste. On n'y emmène des ennemis qu'avec la compétence *Prison miroir*.
+- **Renoncer à un pouvoir** : un bouton dans l'écran des compétences (K), avec confirmation. Les niveaux et compétences achetées sont gardés, les objets aussi ; le réacteur d'Iron Man est rendu. Pour ravoir le pouvoir, il faut le regagner par son moyen normal, qui doit donc marcher une seconde fois pour chacun. Les arbres ne changent pas.
