@@ -7,7 +7,7 @@
 | Asset | Fichier Blockbench | Texture(s) |
 |---|---|---|
 | Réacteur pectoral | `p1_arc_reactor_layer.bbmodel` | `textures/entity/p1_arc_reactor_layer_emissive.png` |
-| Station d'enfilage | `p1_armor_gantry.bbmodel` | `textures/block/armor_gantry.png`, `p1_armor_gantry_arm.png`, `p1_armor_gantry_emissive.png` |
+| Plateforme d'enfilage | aucun : modèles et textures écrits par `tools/gen_platform.py` | `models/block/platform/`, `textures/block/platform_*.png` |
 | Armures | — (toutes faites en code : `tools/gen_suit_models.py`) | `textures/entity/suit/<suit>.png` + `<suit>_emissive.png` (3D), `textures/entity/equipment/humanoid/<suit>.png` (à plat) |
 | Bouclier | — (fait en code : `tools/gen_shield_model.py`) | `textures/item/vibranium_shield_{front,back,strap}.png` |
 | Phase 2 | — (fait en code : `tools/gen_phase2_assets.py`) | `textures/entity/{mandala,portal_ring,portal_swirl}.png` |
@@ -19,14 +19,14 @@ Variantes d'état : suffixes `_off`, `_charged`, `_damaged` (ex. `mark3_emissive
 - **Armures portées** : projet *Minecraft Skin / Armor* 64×32 (layout vanilla humanoid). Inflate : casque/plastron/bottes `1.0`, jambières `0.5`. Ne pas déplacer les pivots vanilla (tête `0,24,0`, torse `0,24,0`, bras `±5,22,0`, jambes `±1.9,12,0`).
 - **Items 3D** : *Java Block/Item*, export JSON dans `assets/mcu/models/item/`. Puis remplacer `generateFlatItem` par une référence au modèle dans `McuModelProvider`.
 - **Station** : *Java Block* pour le socle statique ; **bras animés** = géométrie rendue par le BER. Si l'animation Blockbench devient nécessaire → GeckoLib/AzureLib (audit §3), à décider avant d'animer.
-- **Points d'attache à documenter dans le `.bbmodel`** (groupes nommés) : `chest_reactor` (centre torse, y = 3.5 px sous le cou, face avant z = −2 px), `palm_left/right`, `boot_left/right` (répulseurs), `back`, `gantry_arm_left/right`, `gantry_clamp`.
+- **Points d'attache à documenter dans le `.bbmodel`** (groupes nommés) : `chest_reactor` (centre torse, y = 3.5 px sous le cou, face avant z = −2 px), `palm_left/right`, `boot_left/right` (répulseurs), `back`.
 - Textures en **16×/32×**, aplats désaturés (`docs/palette.json`), **sans** pixel saturé hors calques émissifs.
 
 ## 3. Textures émissives
 
 - Un calque émissif = **même UV** que la texture de base, fond transparent, uniquement les pixels lumineux (visière, paumes, bottes, réacteur, voyants, runes).
 - Couleur maximale dans l'émissif ; la base garde une version sombre de la même zone (lisible si l'émissif est désactivé par un shader pack).
-- Rendu côté code : `RenderTypes.entityTranslucentEmissive(...)` + `LightCoordsUtil.FULL_BRIGHT` (voir `ArcReactorLayer`). Les textures blanches (`p1_armor_gantry_emissive.png`) sont teintées par le code (cyan/ambre).
+- Rendu côté code : `RenderTypes.entityTranslucentEmissive(...)` + `LightCoordsUtil.FULL_BRIGHT` (voir `ArcReactorLayer`).
 - Pulsation/variantes : pilotées par le render state (`ARC_RATIO`, `HEAT_RATIO`), **pas** par des textures animées `.mcmeta`, pour rester synchronisées avec le serveur.
 
 ## 4. Organisation `assets/` & `data/`

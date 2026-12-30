@@ -37,7 +37,7 @@ mcu-mod/
     │   │   ├── attachment/  McuAttachments, McuCodecs, HeroProfile, SuitLock
     │   │   ├── network/     McuNetworking, ActivateSlotPayload (C2S), CastEventPayload (S2C)
     │   │   ├── phase/       ModPhase, PhaseModule, ModPhases
-    │   │   ├── suit/        SuitDefinition, SuitEquipMode, SuitPiece, GantrySequence
+    │   │   ├── suit/        SuitDefinition, SuitEquipMode, SuitPiece, PlatformSequence, PlatformRig, PlatformCells
     │   │   ├── progression/ HeroPath, SkillTree, SkillNode, HeroProgress, HeroPowers, HeroExperience
     │   │   ├── combat/ entity/   Combat, FallGuard, ReturningWeapon (bouclier, Mjolnir)
     │   │   ├── portal/      PortalFrame (géométrie pure), PortalMark, Destinations, PortalSight
@@ -86,9 +86,10 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
 | `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark VIII à X, 39, 43, 45, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). `SuitDefinition.isAutonomous()` : `WALK_IN`, `POD` et `MODULAR_ASSEMBLY`, donc toutes à partir de la Mark VII sauf la Hulkbuster et les nanites. |
-| `GantrySequence` | Machine à états pure de la station (IDLE / ASSEMBLING / DISASSEMBLING), testée unitairement. |
-| `ArmorGantryBlockEntity` | Rack 4 emplacements + séquence + opérateur. Serveur autoritaire, client interpolé. |
-| `SuitController` *(brief)* | Réparti entre `ArmorGantryBlockEntity.transfer` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
+| `PlatformSequence` | Horloge pure de la plateforme d'enfilage (repos, pose, retrait, abandon), testée unitairement. `PlatformRig` en tire la pose de chaque bras, `PlatformCells` les 25 blocs. |
+| `SuitPlatformBlockEntity` | Au milieu des 25 blocs : le sol remplacé, les 4 pièces, l'horloge, le courant et le porteur. Serveur autoritaire, client interpolé. |
+| `ArmorGantryBlockEntity` | Ancienne station d'enfilage : ne fait plus que rendre l'armure laissée dans un ancien monde. |
+| `SuitController` *(brief)* | Réparti entre `SuitPlatformBlockEntity.move` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
 | `ArcReactorLayer` | `ArcReactorLayerRenderer` du brief : layer joueur émissive, ancrée au torse, décalée devant le plastron. |
 | `SlingPortal` / `PortalFrame` | Paire d'entités : franchissement, élan et projectiles, chunks chargés aux deux bouts. `PortalFrame` est le calcul pur partagé avec le client. |
 | `PortalView` | Vue à travers le portail, peinte par lancer de rayons dans une petite texture (voir §8). Tourbillon si la destination n'est pas visible. |
@@ -127,7 +128,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark III | canons d'épaule (3 cibles) | leurres | missile de poignet | | |
 | Mark IV | canons d'épaule | leurres | missile de poignet | casque | marche + 12 % |
 | Mark V | | | | | la plus fragile ; ne vole pas |
-| Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés au portique) | | marche et mine sous l'eau comme sur terre |
+| Mark VI | micro-missiles | grenades | lasers, une seule fois (rechargés par la plateforme d'enfilage) | | marche et mine sous l'eau comme sur terre |
 | Mark VII | micro-missiles | | lasers rechargeables | | stable quand elle tire en vol, vol 40 % moins coûteux |
 | Mark VIII | micro-missiles | leurres | lasers | canons d'épaule | VII + vol et marche plus rapides |
 | Mark IX | micro-missiles | propulseurs latéraux | lasers | leurres | |
@@ -178,7 +179,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 Tout ce qui est électronique contient un circuit (`mcu:circuit`, `mcu:advanced_circuit`, `mcu:stark_circuit`), un par pièce d'armure, à la place d'un ingrédient et toujours sous le signe `#` dans `McuRecipeProvider`. Rien dans la Mark I, le premier réacteur, ni ce qui est magique, forgé ou simple. `RecipesTest` tient la liste et vérifie que tout se fabrique en partant de rien. Scène `circuits`.
 Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier débloque la voie Iron Man, nécessaire pour la station et les répulseurs.
 
-**Station d'enfilage** (`ArmorGantryRenderer`, `GantryArms`) : l'armure attend accrochée derrière le portique. Deux bras porteurs vont chercher chaque partie (jambes, bassin, torse, bras, tête), plaques écartées ; une fois autour du corps, dans sa vraie pose, les plaques (`boxN` du modèle) se referment une à une pendant que deux bras outils, fixés au socle, les vissent. 36 ticks par pièce, 8 s en tout, puis tout se replie ; le retrait est le même film à l'envers : la pièce passe donc au râtelier avant d'être démontée. L'image ne dépend que de la phase et du temps, l'échange des pièces reste au serveur (`GantrySequence`).
+**Plateforme d'enfilage** (`SuitPlatformRenderer`, `PlatformParts`, `PlatformPlates`) : encastrée dans le sol, l'armure visible sous la vitre. Les trappes s'ouvrent, les râteliers montent, les bras (`WorkshopArm`) posent chaque plaque et les outils la vissent ; le casque descend en dernier. 160 tics pour les Mark II à VI, 240 pour la Mark I, à la manière rude ; le retrait est le même film à l'envers. L'image ne dépend que de l'horloge (`PlatformSequence`), que le serveur tient ; il ne change une pièce de place qu'une fois sa dernière plaque fermée. Interrompue, les bras se retirent et chaque pièce reste d'un côté ou de l'autre. Côté porteur, `PlatformStep` tient le corps et tourne le regard vers l'entrée.
 
 **Valise et bracelets** (`SuitCarrierItem`, paquet `phase2` car ils partagent les pièces volantes) : ils contiennent les vraies pièces, avec leur usure et leurs enchantements.
 - *Ranger* : utiliser l'objet vide, pièces portées ou dans l'inventaire. *Enfiler* : utiliser l'objet plein (réacteur Arc nécessaire). La touche `suit_call` (B) fait les deux.
@@ -219,7 +220,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 | Attachment `mcu:cooldowns` | S2C auto | `CooldownTracker` | Synchro **au propriétaire** seulement (HUD). |
 | Attachment `mcu:hero_profile` | S2C auto | `HeroProfile` | Synchro **à tous** (layer du réacteur). |
 | Attachment `mcu:suit_lock` | — | masque de slots scellés | Serveur seulement. |
-| BE `armor_gantry` | S2C | rack + phase + ticks | Paquet BE vanilla à chaque transfert et toutes les 5 ticks pendant une séquence ; le client interpole entre les deux. |
+| BE `suit_platform` | S2C | pièces + phase + tics + porteur | Paquet BE vanilla à chaque transfert et tous les 20 tics pendant une séquence ; le client fait tourner la même horloge entre les deux. |
 
 Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/network`, enregistré dans `McuNetworking`. Ne jamais réutiliser un id de canal pour un autre format.
 
@@ -448,7 +449,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 **Courant Stark** (`phases/stark`) : l'énergie est celle de Fabric (FE, `teamreborn:energy`, incluse dans le `.jar`) ; tout passe par `EnergyStorage.SIDED`, donc par les câbles et machines des autres mods aussi. Tous les nombres sont dans `StarkPower`.
 - **Générateur** (`ArcGeneratorBlock`) : réacteur et palladium par `ReactorBay`, partagé avec le Moteur Arc. 40, 120, 480 ou 1 920 FE par tic selon le réacteur ; il pousse son courant dans les cinq autres faces, et le palladium ne brûle que si on le prend.
 - **Câbles** (`CableNetworks`, `CableGraph`, `PowerFlow`) : ils ne gardent rien. Ce qu'on pousse est réparti aussitôt entre les receveurs, 2 000 FE par tic au plus par réseau. Le réseau est mis en cache, refait quand un câble ou un voisin change, et ne charge jamais de terrain.
-- **Machines** (`MachineBuffer`) : station d'enfilage (réserve 20 000, 2 000 par pièce posée, retrait gratuit), compresseur d'oxygène (20 par tic), accélérateur (`Acceleration`, pur et testé : 200 par tic au plus, 200 000 en tout ; les ingrédients restent des objets jusqu'à la fin, l'avance est sauvegardée).
+- **Machines** (`MachineBuffer`) : plateforme d'enfilage (réserve 20 000, 2 000 par pièce posée, retrait gratuit), compresseur d'oxygène (20 par tic), accélérateur (`Acceleration`, pur et testé : 200 par tic au plus, 200 000 en tout ; les ingrédients restent des objets jusqu'à la fin, l'avance est sauvegardée).
 - `CrouchClick` : le jeu ignore un bloc quand on est accroupi avec un objet en main ; pas ces machines.
 - **Station de charge** (`station/`) : `SuitStationBlockEntity` tient les pièces et sa réserve (20 000, 400 par tic vers l'armure, comparateur de 0 à 15). `Stations` (`SavedData` du niveau) connaît toutes les stations, terrain chargé ou non, et les `Trip` en cours : pendant un trajet, les pièces ne sont que là, et le monde n'en montre qu'une image (`SuitFlight`). Une armure n'est donc jamais ni perdue ni doublée. Appel : 1 000 FE et 10 par bloc.
 - **Réparation dans la station** : `RepairRules` (pur et testé : tous les nombres, partage du courant avec la batterie), `RepairMetal` (ce que l'enclume accepte, sinon le lingot principal de la recette ; un tiers des lingots de la recette, jamais de circuit), `StationRepair` (dans le bloc : choix de la pièce, coffres, reste du lingot entamé, sauvegarde, ce qu'elle dit), `RepairLight` (lumière et étincelles). Un lingot n'est pris qu'au moment de servir ; le reste est gardé avec le bloc, et passe dans l'armure si on casse la station. Les entonnoirs sont ignorés, et rien n'est chargé pour regarder. Un plastron de Mark 42 dont une partie est ailleurs n'est pas réparé : chaque partie garde son usure. Les nanites ne tiennent pas dans une station : leur propre réserve les répare, sur leur porteur seulement. Ordre `REPAIR` : `assistant/Repairs`.

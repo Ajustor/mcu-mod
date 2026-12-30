@@ -14,7 +14,7 @@
 | Phase 3 : Black Panther, Spider-Man, Ant-Man, Mark 46/47/50, Stormbreaker, Bifrost | faits |
 | Asgard | fait (alpha.13) |
 | Portails à plat (sol, plafond), minage à travers, « Dernier portail » | fait (alpha.14) |
-| Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15) |
+| Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15), remplacée par la plateforme d'enfilage (1.10.6, scènes `platform:*`, `duo:platform`) |
 | Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
 | Six pierres, base d'HYDRA, Vormir, Vision, Ultron, esprit transféré, Gant et claquement de doigts | fait (alpha.17) |
@@ -35,7 +35,7 @@
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
 | Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.5 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
-| Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `gantry`, `motor` avec Create) | fait (1.10.2) |
+| Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `motor` avec Create) | fait (1.10.2) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | JARVIS dans la base : serveur, enceinte, relais, capteur, circuits, Create, ordres à la voix (scènes `jarvisbase`, `circuits`, `basecreate`, `basevoice` ; duos `jarvisbase`, `basevoice`) | fait (1.10.5) |
