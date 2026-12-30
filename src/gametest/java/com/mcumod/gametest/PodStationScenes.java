@@ -141,7 +141,7 @@ final class PodStationScenes extends HeroScenes {
 		List<String> all = new ArrayList<>();
 		for (Phase phase : SEEN) all.add(phase.name());
 		all.addAll(WRONG);
-		if (gap > 2) all.add("unseen for " + gap);
+		if (gap > 0) all.add("unseen for " + gap);
 		McuMod.LOGGER.info("[check] the pod: {}", moves());
 		forget();
 		return all;
@@ -519,7 +519,7 @@ final class PodStationScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		List<Phase> seen = ctx.computeOnClient(mc -> List.copyOf(SEEN));
 		List<String> wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
-		check(what + ": " + seen + " " + wrong + ", " + ctx.computeOnClient(mc -> moves()) + ", " + least + " to " + most + " pieces", ok && wrong.isEmpty() && least == SUIT && most == SUIT && gap <= 2 && (way.length == 0 || seen.equals(List.of(way))));
+		check(what + ": " + seen + " " + wrong + ", " + ctx.computeOnClient(mc -> moves()) + ", " + least + " to " + most + " pieces", ok && wrong.isEmpty() && least == SUIT && most == SUIT && gap == 0 && (way.length == 0 || seen.equals(List.of(way))));
 		watch(SUIT);
 	}
 
@@ -1025,7 +1025,7 @@ final class PodStationScenes extends HeroScenes {
 			reaches(when, when == Phase.BRINGS ? 42 : 1);
 			breakIt();
 			check("broken in " + when + ": the suit is worn all the same, four pieces at every tick (" + least + " to " + most + ")", until(300, () -> worn() && carriers() == 0) && least == SUIT && most == SUIT);
-			if (when == Phase.BRINGS) check("by the same pod, from where it was: " + ctx.computeOnClient(mc -> SEEN + " " + WRONG + ", " + moves()), ctx.computeOnClient(mc -> WRONG.isEmpty() && gap <= 2));
+			if (when == Phase.BRINGS) check("by the same pod, from where it was: " + ctx.computeOnClient(mc -> SEEN + " " + WRONG + ", " + moves()), ctx.computeOnClient(mc -> WRONG.isEmpty() && gap == 0));
 			watch(SUIT);
 			call();
 			check("then goes in the bracelets, as without a station", until(300, () -> isInBracelets() && carriers() == 0) && least == SUIT && most == SUIT);
