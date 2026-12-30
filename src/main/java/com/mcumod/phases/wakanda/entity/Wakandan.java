@@ -89,9 +89,7 @@ public class Wakandan extends Trooper implements OwnableEntity {
 
 	/** Two guards at the sides of a king, one with a spear and one with a cape. Those he had called before go. */
 	public static void called(ServerLevel level, ServerPlayer king, int ticks) {
-		for (EntityType<Wakandan> type : List.of(WakandaEntities.SPEAR_GUARD, WakandaEntities.SHIELD_GUARD)) {
-			for (Wakandan old : level.getEntities(type, guard -> guard.getOwner() == king)) old.leave(level);
-		}
+		dismissed(level, king);
 		for (int side = -1; side <= 1; side += 2) {
 			Wakandan guard = of(level, side < 0 ? Who.SPEAR : Who.SHIELD);
 			Vec3 aside = Vec3.directionFromRotation(0, king.getYRot() + 90 * side).scale(1.6);
@@ -106,6 +104,13 @@ public class Wakandan extends Trooper implements OwnableEntity {
 			level.addFreshEntity(guard);
 			guard.flash(level);
 			level.playSound(null, guard.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.8f);
+		}
+	}
+
+	/** Those a king has called in that world leave at once: without him there it may no longer tick, and they would wait. */
+	public static void dismissed(ServerLevel level, ServerPlayer king) {
+		for (EntityType<Wakandan> type : List.of(WakandaEntities.SPEAR_GUARD, WakandaEntities.SHIELD_GUARD)) {
+			for (Wakandan guard : level.getEntities(type, guard -> guard.caller != null && guard.caller.getUUID().equals(king.getUUID()))) guard.leave(level);
 		}
 	}
 

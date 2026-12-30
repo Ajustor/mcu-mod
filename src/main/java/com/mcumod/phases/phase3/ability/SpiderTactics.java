@@ -16,8 +16,10 @@ import com.mcumod.phases.phase3.entity.WebTrap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +47,8 @@ public final class SpiderTactics {
 	private static final float FASTER_BLOWS = 0.5f, SHORTER_WEBS = 0.7f, CAUGHT = 1.2f, DEARER_DODGE = 1.3f, CHEAPER_DODGE = 0.1f;
 	/** Slower than that, letting go is only letting go. */
 	public static final double KICK_SPEED = 0.55;
+	/** The server sees him a little slower than his own game does, and must not refuse a kick that game has begun. */
+	private static final double LAG = 0.8;
 	/** What the air leaves him of his speed each tick once he let go: see SpiderMotion. */
 	private static final double COASTS = 0.985, COASTS_UP = 0.99, GRAVITY = 0.08;
 	private static final double KICK_AIM = 14, KICK_WIDE = Math.cos(Math.toRadians(35)), NEIGHBOURS = 5;
@@ -77,6 +81,8 @@ public final class SpiderTactics {
 			for (Projectile shot : List.copyOf(SLOWED.keySet())) hold(shot);
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (slows(player)) watch(player);
 		});
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> WebTrap.forsaken(player, from));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> WebTrap.forsaken(handler.player, handler.player.level()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			KICKING.clear();
 			SLOWED.clear();
@@ -157,7 +163,7 @@ public final class SpiderTactics {
 
 	/** The web is let go: fast enough, it becomes a kick. */
 	static void letGo(ServerPlayer player) {
-		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || player.onGround() || player.getKnownMovement().length() < KICK_SPEED) return;
+		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || player.onGround() || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
 		McuCore.PIPELINE.cast(KICK, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.UTILITY, AbilitySource.INNATE, 1));
 	}
 
@@ -168,7 +174,7 @@ public final class SpiderTactics {
 	/** The speed a web let go gives him when it becomes a kick: straight at whoever is ahead. Null when it is no kick, or there is nobody. For his own game, which alone knows where he is. */
 	public static Vec3 aims(Player player) {
 		double speed = player.getDeltaMovement().length();
-		if (HeroPowers.rank(player, KICK.path()) == 0 || player.onGround() || speed < KICK_SPEED) return null;
+		if (HeroPowers.rank(player, KICK.path()) == 0 || !SpiderAbilities.spider(player) || player.onGround() || speed < KICK_SPEED) return null;
 		LivingEntity target = ahead(player);
 		return target == null ? null : leap(target.getBoundingBox().getCenter().subtract(player.getBoundingBox().getCenter()), Math.max(1, speed));
 	}
@@ -228,7 +234,7 @@ public final class SpiderTactics {
 	/** Has no key of its own: it is the web swing let go in full flight. Straight at whoever is ahead, or straight on. */
 	private static final class SwingKick extends PlayerAbility {
 		SwingKick() {
-			super(KICK, SpiderAbilities.PATH, SpiderAbilities.stamina(0f, 10));
+			super(KICK, SpiderAbilities.PATH, SpiderAbilities.stamina(0f, 0));
 		}
 
 		@Override

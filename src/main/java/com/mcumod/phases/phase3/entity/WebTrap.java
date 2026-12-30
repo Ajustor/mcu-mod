@@ -90,6 +90,11 @@ public class WebTrap extends Entity {
 		for (int i = 0; i <= own.size() - MOST; i++) own.get(i).tear(level);
 	}
 
+	/** Without its owner that world may no longer tick, and the web would be there when he comes back. */
+	public static void forsaken(ServerPlayer player, ServerLevel level) {
+		for (WebTrap trap : level.getEntities(Phase3Entities.WEB_TRAP, trap -> player.getUUID().equals(trap.owner))) trap.tear(level);
+	}
+
 	public float width() {
 		return entityData.get(WIDTH);
 	}
@@ -114,7 +119,7 @@ public class WebTrap extends Entity {
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) return;
-		boolean owned = level.getEntity(owner) instanceof ServerPlayer by && by.isAlive() && HeroPowers.rank(by, SpiderTactics.TRAP.path()) > 0;
+		boolean owned = level.getEntity(owner) instanceof ServerPlayer by && by.isAlive() && SpiderAbilities.armed(by) && HeroPowers.rank(by, SpiderTactics.TRAP.path()) > 0;
 		if (!owned || tickCount > LIFE || !hangs(level)) {
 			tear(level);
 			return;
