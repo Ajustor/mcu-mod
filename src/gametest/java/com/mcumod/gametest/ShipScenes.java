@@ -189,7 +189,9 @@ final class ShipScenes extends HeroScenes {
 						covered += step.dot(heading);
 						during += lasted;
 						if (during >= 1) {
-							onward = covered / during / MOVES.stream().mapToDouble(one -> upright ? Math.abs(one.y) : one.length()).max().orElse(1);
+							double before = MOVES.stream().mapToDouble(one -> upright ? Math.abs(one.y) : one.length()).max().orElse(1);
+							// A ship that arrives all but level goes down by less than the camera sways: its height says nothing of a hitch.
+							onward = upright && before < 1 ? Double.NaN : covered / during / before;
 							McuMod.LOGGER.info("[crossing] the view goes on by {} in {} ticks, {} of the pace", covered, during, onward);
 							heading = null;
 						}
@@ -266,7 +268,7 @@ final class ShipScenes extends HeroScenes {
 			return fast > 1 && still < 2 && back == 0;
 		}
 
-		/** Whether the view did too. A passenger's ship may have stopped before that, on a bad line: there is no pace to compare with then. */
+		/** Whether the view did too. There may be no pace to compare with: a passenger's ship may have stopped before that, on a bad line, or its height hardly changes. */
 		static boolean carried() {
 			return moored == 0 && !(onward <= 0);
 		}
