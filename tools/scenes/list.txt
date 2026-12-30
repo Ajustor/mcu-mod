@@ -43,9 +43,9 @@ branches:legion_left        300    8  finished  iron     -
 carriers                    360   19  finished  iron     -
 carriers:case               360   52  finished  iron     -
 carriers:save               300    8  finished  iron     -
-mark7:rules                 600   95  finished  iron     -
-mark7:mishaps               420   31  finished  iron     -
-mark7:save                  300   10  finished  iron     -
+mark7:rules                 600   96  finished  iron     -
+mark7:mishaps               420   29  finished  iron     -
+mark7:save                  300    8  finished  iron     -
 suitup:checks               300   19  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
