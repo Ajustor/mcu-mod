@@ -202,7 +202,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		ShieldAgent near = all(StoryEntities.SHIELD_AGENT).stream().min(java.util.Comparator.comparingDouble(a -> a.position().distanceTo(place.at(4, 2, 0)))).orElseThrow();
 		// Right in front of one, long enough for him to make up his mind.
 		stand(near.position().add(place.at(-1.5, 0, 0).subtract(place.at(0, 0, 0))), near.getEyePosition());
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: he must not take aim, however long one stands there
 		check("nobody takes aim at a visitor", targets().equals("nobody"));
 
 		HEARD.clear();
@@ -221,7 +221,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		// He has no target the very moment the mode changes, and the game may have forgotten the blow by itself: leave him the time to think of it.
 		ctx.waitTicks(10);
 		command("gamemode survival @a");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: the grudge must not come back
 		check("not even once one could be hit again", targets().equals("nobody"));
 
 		loot("shield_camp", "shield_camp");
@@ -233,7 +233,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		away();
 		stand(deck, place.at(4, 3, 0));
 		until(2400, () -> on(level -> level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.containing(place.middle()).pack()) && level.isPositionEntityTicking(place.middle())));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: nobody must come back
 		check("those who are gone are not made again", all(StoryEntities.SHIELD_AGENT).isEmpty());
 	}
 
@@ -404,7 +404,7 @@ final class PlaceRulesScenes extends HeroScenes {
 			light.setNoAi(true);
 			light.snapTo(stone.x, stone.y, stone.z);
 		});
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the stone must not go down
 		check("the vermin is too light for the stones", lit());
 		act(level -> light.discard());
 
