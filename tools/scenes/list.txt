@@ -186,6 +186,7 @@ ultron:kinds                300   17  finished  story    -
 ultron:walk                 360    4  finished  story    -
 ultron:event                480   33  finished  story    -
 ultron:boss                 540   25  finished  story    -
+ultron:above                480   10  finished  story    -
 ultron:world                360   14  finished  story    -
 hela                        300   44  finished  story    -
 hela:event                  480   37  finished  story    -
