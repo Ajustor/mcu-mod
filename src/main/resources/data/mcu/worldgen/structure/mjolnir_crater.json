@@ -3,5 +3,7 @@
   "biomes": "#mcu:has_structure/mjolnir_crater",
   "feature": "mcu:mjolnir_crater",
   "spawn_overrides": {},
-  "step": "top_layer_modification"
+  "step": "top_layer_modification",
+  "spacing": 24,
+  "separation": 8
 }

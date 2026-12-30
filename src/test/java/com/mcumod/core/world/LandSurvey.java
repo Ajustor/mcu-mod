@@ -65,7 +65,7 @@ public final class LandSurvey {
 		biomes = generator.getBiomeSource().createResolver(random.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED));
 	}
 
-	private static JsonObject read(String path) {
+	static JsonObject read(String path) {
 		try (var in = LandSurvey.class.getClassLoader().getResourceAsStream(path)) {
 			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (IOException e) {
@@ -143,7 +143,7 @@ public final class LandSurvey {
 			if (!wanted.contains(biome(x, (int) land.about(x, z), z).getRegisteredName()) || !wanted.contains(biome(x, land.top(x, z), z).getRegisteredName())) continue;
 			drawn++;
 			long asked0 = asks, began = System.nanoTime();
-			Site.Spot spot = Site.find(asked.place, land, seed, x, z);
+			Site.Spot spot = Site.find(asked.place, land, Site.Room.of(chunk, spread.spacing(), spread.separation()), seed, x, z);
 			double ms = (System.nanoTime() - began) / 1e6;
 			all += ms;
 			heights += asks - asked0;

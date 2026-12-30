@@ -3,5 +3,7 @@
   "biomes": "#mcu:has_structure/dark_monolith",
   "feature": "mcu:dark_monolith",
   "spawn_overrides": {},
-  "step": "top_layer_modification"
+  "step": "top_layer_modification",
+  "spacing": 19,
+  "separation": 6
 }

@@ -1,6 +1,7 @@
 package com.mcumod.core.world;
 
 import com.mcumod.McuMod;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.lang.ref.SoftReference;
@@ -42,7 +43,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 public final class LaidStructure extends Structure {
 
 	public static final MapCodec<LaidStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(settingsCodec(i),
-			Identifier.CODEC.fieldOf("feature").forGetter(s -> s.feature)).apply(i, LaidStructure::new));
+			Identifier.CODEC.fieldOf("feature").forGetter(s -> s.feature),
+			// Those of its set, so that two of them never touch once they have moved. Without them, nothing holds it back.
+			Codec.INT.optionalFieldOf("spacing", 0).forGetter(s -> s.spacing), Codec.INT.optionalFieldOf("separation", 0).forGetter(s -> s.separation)).apply(i, LaidStructure::new));
 
 	private static final StructureType<LaidStructure> TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, McuMod.id("laid"), () -> CODEC);
 	private static final StructurePieceType PIECE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, McuMod.id("laid"), (StructurePieceType.ContextlessType) Piece::new);
@@ -51,10 +54,13 @@ public final class LaidStructure extends Structure {
 	private static final int ABOVE = 40, UNDER = 24;
 
 	private final Identifier feature;
+	private final int spacing, separation;
 
-	private LaidStructure(StructureSettings settings, Identifier feature) {
+	private LaidStructure(StructureSettings settings, Identifier feature, int spacing, int separation) {
 		super(settings);
 		this.feature = feature;
+		this.spacing = spacing;
+		this.separation = separation;
 	}
 
 	/** Forces class loading, thus registration. */
@@ -67,7 +73,7 @@ public final class LaidStructure extends Structure {
 		if (!context.couldValidBiomeExistOnTopOfChunkCenter()) return Optional.empty();
 		if (!(context.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(ResourceKey.create(Registries.FEATURE, feature)) instanceof Place place)) return Optional.empty();
 		Site.Land around = new Around(context);
-		Site.Spot spot = Site.find(place, around, context.seed(), context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ());
+		Site.Spot spot = Site.find(place, around, Site.Room.of(context.chunkPos(), spacing, separation), context.seed(), context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ());
 		if (spot == null) return Optional.empty();
 		int x = spot.x(), z = spot.z(), about = spot.base();
 		if (about + ABOVE + 4 > context.heightAccessor().getMaxY() || about - UNDER - 4 < context.heightAccessor().getMinY()) return Optional.empty();

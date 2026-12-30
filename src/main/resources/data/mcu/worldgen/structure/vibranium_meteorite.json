@@ -3,5 +3,7 @@
   "biomes": "#mcu:has_structure/vibranium_meteorite",
   "feature": "mcu:vibranium_meteorite",
   "spawn_overrides": {},
-  "step": "top_layer_modification"
+  "step": "top_layer_modification",
+  "spacing": 15,
+  "separation": 5
 }

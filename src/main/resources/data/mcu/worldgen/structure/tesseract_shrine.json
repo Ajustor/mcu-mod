@@ -3,5 +3,7 @@
   "biomes": "#mcu:has_structure/tesseract_shrine",
   "feature": "mcu:tesseract_shrine",
   "spawn_overrides": {},
-  "step": "top_layer_modification"
+  "step": "top_layer_modification",
+  "spacing": 26,
+  "separation": 8
 }

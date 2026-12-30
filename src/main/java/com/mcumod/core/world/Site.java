@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * Where a {@link Place} stands around the spot the world drew for it: there if the land allows it, else on the best land a few dozen
@@ -47,17 +48,37 @@ public final class Site {
 	public record Spot(int x, int z, int base) {
 	}
 
+	/** Where its middle may be, so that it never touches the next one of its kind, whatever way both of them move. */
+	public record Room(int x0, int z0, int x1, int z1) {
+
+		public static final Room ALL = new Room(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+
+		/** The game draws one in each square of that many chunks, and leaves so many of them free before the next: each side has half of what is left. */
+		public static Room of(ChunkPos drawn, int spacing, int separation) {
+			if (spacing <= separation) return ALL;
+			int spare = Math.max(0, ((separation + 1) * 16 - Ground.REACH * 2 - 1) / 2), wide = (spacing - separation - 1) * 16;
+			int x = Math.floorDiv(drawn.x(), spacing) * spacing * 16 + 8, z = Math.floorDiv(drawn.z(), spacing) * spacing * 16 + 8;
+			return new Room(x - spare, z - spare, x + wide + spare, z + wide + spare);
+		}
+
+		public boolean holds(int x, int z) {
+			return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+		}
+	}
+
 	private record Choice(int dx, int dz, double cost) {
 	}
 
 	private final Place place;
 	private final Land land;
+	private final Room room;
 	private final int x, z;
 	private final double[] about = new double[WIDE * WIDE];
 	private final Map<Long, Integer> heights = new HashMap<>();
 
-	private Site(Place place, Land land, int x, int z) {
+	private Site(Place place, Land land, Room room, int x, int z) {
 		this.place = place;
+		this.room = room;
 		this.land = land;
 		this.x = x;
 		this.z = z;
@@ -65,7 +86,12 @@ public final class Site {
 
 	/** @return null if nothing around holds it */
 	public static Spot find(Place place, Land land, long seed, int x, int z) {
-		return new Site(place, land, x, z).best(new Grain(seed).of(x * 31 + z));
+		return find(place, land, Room.ALL, seed, x, z);
+	}
+
+	/** @return null if nothing around holds it */
+	public static Spot find(Place place, Land land, Room room, long seed, int x, int z) {
+		return new Site(place, land, room, x, z).best(new Grain(seed).of(x * 31 + z));
 	}
 
 	private Spot best(Grain grain) {
@@ -73,7 +99,7 @@ public final class Site {
 		List<Choice> choices = new ArrayList<>();
 		for (int dx = -FAR; dx <= FAR; dx += STEP) for (int dz = -FAR; dz <= FAR; dz += STEP) {
 			double away = Math.hypot(dx, dz);
-			if (away > FAR || !place.wet() && drowned(dx, dz)) continue;
+			if (away > FAR || !room.holds(x + dx, z + dz) || !place.wet() && drowned(dx, dz)) continue;
 			Ground seen = looks(dx, dz, null);
 			// The spot drawn if it seems to do. Else as flat as can be, and not further than it takes.
 			choices.add(new Choice(dx, dz, away == 0 && place.suits(seen) ? -1 : cost(seen) + away / 16 + grain.at(dx, dz) * 0.5));
