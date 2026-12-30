@@ -91,7 +91,7 @@ def aether():
 
 # Slow: ten seconds from one breath to the next.
 vein("violet_vein", 14, 6, [rgb("231F2E"), rgb("2B2638"), rgb("1C1926"), rgb("322C40")], [rgb("2A1650"), rgb("5B2FC4"), rgb("9A5CFF"), rgb("E2C8FF")],
-     [0.95, 0.88, 0.74, 0.6, 0.5, 0.46, 0.5, 0.6, 0.74, 0.88], 20)
+     [1, 0.92, 0.75, 0.55, 0.4, 0.34, 0.4, 0.55, 0.75, 0.92], 20)
 # Two beats, then a rest.
 vein("red_vein", 23, 5, [rgb("1A1417"), rgb("221B1F"), rgb("150F12"), rgb("2A2226")], [rgb("3A0407"), rgb("9A0A10"), rgb("F02418"), rgb("FFA070")],
      [1, 0.72, 0.5, 0.86, 0.66, 0.5, 0.42, 0.38, 0.35, 0.34, 0.34, 0.5], 5)

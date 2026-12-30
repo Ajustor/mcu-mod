@@ -423,14 +423,13 @@ final class MonolithPlan {
 	/** What it tore off, and never let go of: around it like a ring that is not finished. */
 	private void stones() {
 		int top = (int) Math.min(kind.west, kind.east);
-		for (int i = 0; i < 9; i++) {
-			boolean moves = i % 2 == 0;
+		for (int i = 0; i < 9 && adrift.size() < 48; i++) {
 			double way = i * 2.4 + grain.at(3, 61) * 6.3, far = 5.8 + grain.at(i, 62) * 2.2, high = 6 + i * (top - 4) / 8.0;
 			// To the north and to the south there is nothing in the way.
 			double x0 = MIDDLE + Math.cos(way) * far * 0.8, z0 = Math.sin(way) * far + Math.signum(Math.sin(way)) * 1.5;
-			if (!room(x0, high, z0, moves)) continue;
+			if (!room(x0, high, z0)) continue;
 			// Splinters of a wall, each on its own slant.
-			double size = moves ? 1.35 + grain.at(i, 63) * 0.4 : 1.7 + grain.at(i, 63) * 0.7, turn = grain.at(i, 64) * Math.PI, tilt = 0.35 + grain.at(i, 65) * 0.6;
+			double size = (i % 2 == 0 ? 1.4 : 1.8) + grain.at(i, 63) * 0.5, turn = grain.at(i, 64) * Math.PI, tilt = 0.35 + grain.at(i, 65) * 0.6;
 			List<BlockPos> stone = new ArrayList<>();
 			for (int x = -3; x <= 3; x++) for (int y = -3; y <= 3; y++) for (int z = -3; z <= 3; z++) {
 				double a = x * Math.cos(turn) + z * Math.sin(turn), thin = z * Math.cos(turn) - x * Math.sin(turn), up = y * Math.cos(tilt) + a * Math.sin(tilt), along = a * Math.cos(tilt) - y * Math.sin(tilt);
@@ -439,19 +438,14 @@ final class MonolithPlan {
 			for (BlockPos pos : stone) {
 				double roll = grain.at(pos.getX(), pos.getY(), pos.getZ());
 				Block of = roll < 0.18 ? vein : roll < 0.65 ? Blocks.POLISHED_BLACKSTONE : Blocks.BLACKSTONE;
-				if (moves) adrift.add(new AetherLightBlockEntity.Stone(s.turned(pos.getX(), pos.getY(), pos.getZ()).subtract(s.turned(MIDDLE, HEART, 0)), of.defaultBlockState(), i / 2));
-				else {
-					s.put(pos.getX(), pos.getY(), pos.getZ(), of);
-					floating.add(pos);
-				}
+				adrift.add(new AetherLightBlockEntity.Stone(s.turned(pos.getX(), pos.getY(), pos.getZ()).subtract(s.turned(MIDDLE, HEART, 0)), of.defaultBlockState(), i));
 			}
 		}
 	}
 
-	/** Whether nothing is there already, nor just above and below for those that move. */
-	private boolean room(double x0, double y0, double z0, boolean moves) {
-		int up = moves ? 4 : 3;
-		for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = -up; y <= up; y++) {
+	/** Whether nothing is there already, nor just above and below where it goes. */
+	private boolean room(double x0, double y0, double z0) {
+		for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = -4; y <= 4; y++) {
 			if (s.get((int) Math.round(x0) + x, (int) Math.round(y0) + y, (int) Math.round(z0) + z) != null && Math.abs(x) + Math.abs(z) < 5) return false;
 		}
 		return true;

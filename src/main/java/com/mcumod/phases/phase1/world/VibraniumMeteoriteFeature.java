@@ -44,7 +44,7 @@ public record VibraniumMeteoriteFeature() implements Place {
 
 	@Override
 	public boolean suits(Ground ground) {
-		return ground.spread(14) <= 12 && ground.spread(26) <= 20;
+		return ground.spread(14) <= 18 && ground.spread(26) <= 30;
 	}
 
 	@Override

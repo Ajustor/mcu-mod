@@ -601,7 +601,8 @@ final class MeteoritePlan {
 	/** Crooked, and flowering like no other: its roots found the metal. */
 	private void tree(int x, int y, int z, int high, int which) {
 		Direction lean = Direction.from2DDataValue((int) (grain.at(which, 67) * 4));
-		for (int i = 0; i < high; i++) {
+		// From under the ground: on a slope, where it is exactly is only known once the land is there.
+		for (int i = -2; i < high; i++) {
 			s.put(x, y + i, z, Blocks.OAK_LOG);
 			if (i == high - 2) {
 				x += lean.getStepX();

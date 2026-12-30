@@ -25,7 +25,7 @@ public record PlaceChecks(String name, Sketch sketch, PlacePictures world) {
 
 	/** On four kinds of ground, each flat, sloping, and as steep as the place takes; one after the other, for a land is big. With what the drawing gave back. */
 	public static <T> void onEveryLand(String name, Place place, Function<Sketch, T> draw, BiConsumer<PlaceChecks, T> look) {
-		for (double slope : new double[] {0, 0.08, 0.16, 0.26}) for (int seed = 0; seed < 6; seed++) {
+		for (double slope : new double[] {0, 0.08, 0.16, 0.26, 0.38, 0.5}) for (int seed = 0; seed < 6; seed++) {
 			Grain hills = new Grain(seed + 70);
 			int middle = (int) Math.round((hills.patch(0, 0, 22) - 0.5) * 24 * slope);
 			Ground.Heights land = (x, z) -> (int) Math.round(x * slope + (hills.patch(x, z, 22) - 0.5) * 24 * slope) - middle;

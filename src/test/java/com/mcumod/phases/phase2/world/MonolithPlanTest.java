@@ -76,9 +76,10 @@ class MonolithPlanTest {
 				groups.add(stone.group());
 				BlockPos at = held.heart().offset(stone.at());
 				assertTrue(at.getY() > 3, "over whoever goes by, " + laid.name());
+				assertTrue(held.adrift().stream().noneMatch(other -> other.group() != stone.group() && other.at().getX() == stone.at().getX() && other.at().getZ() == stone.at().getZ() && Math.abs(other.at().getY() - stone.at().getY()) < 3), "no two of them meet, " + laid.name());
 				for (int up = -1; up <= 1; up++) assertTrue(laid.world().at(at.getX(), at.getY() + up, at.getZ()) == null, "nothing on its way at " + at + ", " + laid.name());
 			}
-			assertTrue(groups.size() >= 2 && groups.size() <= 5 && held.adrift().size() <= 45, groups.size() + " stones, " + held.adrift().size() + " blocks, " + laid.name());
+			assertTrue(groups.size() >= 2 && groups.size() <= 7 && held.adrift().size() <= 60, groups.size() + " stones, " + held.adrift().size() + " blocks, " + laid.name());
 		});
 	}
 }
