@@ -586,17 +586,30 @@ final class UltronFights extends HydraFights {
 
 	/** Until he does that; everything else he starts is let through. */
 	private boolean attack(int action, String shot, int after) {
-		for (int i = 0; i < 1600; i++) {
-			if (action(UltronEntities.ULTRON) == action) {
-				look(UltronEntities.ULTRON);
-				ctx.waitTicks(after);
-				shot(shot);
-				return true;
-			}
-			if (i % 20 == 0) server(p -> drones(p.level()).forEach(Entity::discard));
+		if (!begins(action)) return false;
+		look(UltronEntities.ULTRON);
+		ctx.waitTicks(after);
+		shot(shot);
+		return true;
+	}
+
+	/** Waits until he begins that one, on the square: blow after blow, whoever stands still ends up out of his arena, and he goes. */
+	private boolean begins(int action) {
+		Draws draws = new Draws(40, Trooper.NONE, Trooper.NONE, Trooper.AWAKEN, Ultron.BOUND, Ultron.HUSK);
+		for (int i = 0; ; i++) {
+			if (test(p -> ultron(p.level()) != null && ultron(p.level()).action() == action && ultron(p.level()).actionTime() <= 10)) return true;
+			if (!draws.goOn(action(UltronEntities.ULTRON))) return false;
+			if (i % 20 == 0) server(p -> {
+				drones(p.level()).forEach(Entity::discard);
+				Ultron he = ultron(p.level());
+				if (he == null || !he.hasHome()) return;
+				Vec3 home = Vec3.atBottomCenterOf(he.getHomePosition());
+				if (home.subtract(p.position()).horizontalDistance() < 18) return;
+				Vec3 at = com.mcumod.phases.story.world.Garrison.spot(p.level(), home, 5, 10, 60);
+				if (at != null) p.teleportTo(at.x, at.y, at.z);
+			});
 			ctx.waitTick();
 		}
-		return false;
 	}
 
 	/** Everything up to his coming down on the square. */
@@ -752,7 +765,7 @@ final class UltronFights extends HydraFights {
 				drones(p.level()).forEach(Entity::discard);
 				p.setHealth(p.getMaxHealth());
 			});
-			if (!does(UltronEntities.ULTRON, Ultron.SWEEP, 900)) break;
+			if (!begins(Ultron.SWEEP)) break;
 			server(p -> {
 				Ultron he = ultron(p.level());
 				Vec3 at = com.mcumod.phases.story.world.Garrison.spot(p.level(), he.position(), 5, 7, 60);
