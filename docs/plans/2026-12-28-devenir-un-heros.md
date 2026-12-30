@@ -150,7 +150,7 @@ Les deux branches servent avec les deux costumes, sauf ce qui dépend du géant 
 
 | | Colosse | Infime |
 |---|---|---|
-| Voie choisie | géant plus résistant, mais plus lent | petit, le premier coup porté compte double ; géant deux fois plus court |
+| Voie choisie | géant plus résistant, mais plus lent | petit, le premier coup porté compte double ; géant deux fois plus court, dards de la Guêpe 15 % moins forts |
 | Capacité | **Projection** : un disque agrandit un objet qui retombe sur l'ennemi | **Passage** : traverse un ennemi et ressort derrière lui |
 | Entraînement | recul des coups par rang | déplacement petit plus rapide par rang |
 | Aboutissement | grandir projette tout autour | changer de taille en plein coup ne coûte plus rien |
@@ -198,7 +198,7 @@ Trois versions plutôt qu'une seule : chacune se joue et se publie seule.
 
 **1.10.1** : branches d'Iron Man, de Thor et des arts mystiques.
 
-**1.10.2** : branches de Black Panther, de Spider-Man et d'Ant-Man.
+**1.10.2**, faite en 1.10.7 : branches de Black Panther, de Spider-Man et d'Ant-Man.
 
 En attendant leurs branches, les six autres voies montent jusqu'au niveau 30 et gardent leurs points.
 

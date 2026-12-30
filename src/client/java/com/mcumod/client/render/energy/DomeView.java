@@ -110,6 +110,7 @@ public final class DomeView {
 	}
 
 	public static void register() {
+		DomeVeil.register();
 		RenderPipelinesInvoker.mcu$register(NEAR);
 		RenderPipelinesInvoker.mcu$register(FAR);
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> prepare(context.levelState()));

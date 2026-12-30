@@ -122,6 +122,13 @@ branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
+branches:panther_king       360   23  finished  heroes   -
+branches:panther_hunter     360   19  finished  heroes   -
+branches:spider_acrobat     360   17  finished  heroes   -
+branches:spider_weaver      360   18  finished  heroes   -
+branches:ant_colossus       360   29  finished  heroes   -
+branches:ant_tiny           360   20  finished  heroes   -
+branches:boss_attack        360     8  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
@@ -186,6 +193,7 @@ ultron:kinds                300   17  finished  story    -
 ultron:walk                 360    4  finished  story    -
 ultron:event                480   33  finished  story    -
 ultron:boss                 540   25  finished  story    -
+ultron:above                480   10  finished  story    -
 ultron:world                360   14  finished  story    -
 hela                        300   44  finished  story    -
 hela:event                  480   37  finished  story    -
@@ -193,6 +201,7 @@ hela:boss                   420   29  finished  story    -
 hela:rewards                300   14  finished  story    -
 dormammu:breach             300   12  finished  story    -
 dormammu:kaecilius          300   17  finished  story    -
+dormammu:above              420    8  finished  story    -
 dormammu:loop               300   23  finished  story    -
 dormammu:rewards            300   28  finished  story    -
 dormammu:reload             300    9  finished  story    -
@@ -206,6 +215,7 @@ outriders                  1200   49  finished  story    -
 outriders:look              300    3  finished  story    -
 outriders:event            1140   50  finished  story    -
 outriders:lieutenants       780   25  finished  story    -
+outriders:above             780   30  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
 outriders:crowd             420    2  finished  story    -
@@ -269,6 +279,7 @@ duo:line                    480   30  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
+duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
 duo:ultron                  660   35  -         duo      -
 duo:hela                    600   41  -         duo      -
@@ -331,6 +342,7 @@ suitup:films                  -    -  -         local    -  # makes films
 mark7:films                   -    -  -         local    -  # makes films
 podstation:films              -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
+branches:last_films           -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
 thorflight:films              -    -  -         local    -  # makes films
 jarvis:fetch                  -    -  -         local    -  # downloads a listening model of 40 MB from its author at every run

@@ -366,6 +366,18 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 	}
 
+	/** What covers the right leg, through one's own eyes. {@code leg} is the vanilla leg, already posed. */
+	static void renderLeg(LocalPlayer me, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart leg) {
+		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+			SuitArmorRenderer suit = of(me.getItemBySlot(slot));
+			if (suit == null || suit.models.get(slot) == null) continue;
+			ModelPart worn = suit.models.get(slot).rightLeg;
+			worn.loadPose(leg.storePose());
+			collector.submitModelPart(worn, pose, RenderTypes.entityCutout(suit.texture), light, OverlayTexture.NO_OVERLAY, null);
+			if (!suit.veins) collector.order(1).submitModelPart(worn, pose, suit.emissive, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, -1);
+		}
+	}
+
 	/** What the nanites make beside the body and not on the arm, through one's own eyes. @param pose that of the body, in front of the camera */
 	static void renderOwn(LocalPlayer me, BodyAnim.Tool tool, PoseStack pose, SubmitNodeCollector collector, int light) {
 		SuitArmorRenderer suit = of(me.getItemBySlot(EquipmentSlot.CHEST));

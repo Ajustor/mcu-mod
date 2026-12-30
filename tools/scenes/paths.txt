@@ -52,7 +52,7 @@ src/gametest/resources/*                                    all
 
 src/client/java/com/mcumod/client/datagen/*                 compile
 src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
-src/client/java/com/mcumod/client/anim/Spider*              spider spider:* duo:phase3
+src/client/java/com/mcumod/client/anim/Spider*              spider spider:* branches:spider_acrobat duo:branches duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
 src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platform
 src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
@@ -166,7 +166,10 @@ src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asg
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
-src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3
+src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branches:panther_king branches:panther_hunter branches:boss_attack duo:branches
+src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branches:spider_acrobat branches:spider_weaver branches:boss_attack duo:branches
+src/main/java/com/mcumod/phases/phase3/ability/AntTactics.java ant branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
+src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3 branches:panther_king branches:panther_hunter branches:spider_acrobat branches:spider_weaver branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/*                           wide
 src/main/java/com/mcumod/*                                  wide
 src/main/resources/*                                        all

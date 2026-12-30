@@ -4,10 +4,12 @@ import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** What Phase 3 abilities look and sound like. */
@@ -85,8 +87,28 @@ public final class Phase3Fx {
 			CastFxHandler.sound(level, p, SoundEvents.MACE_SMASH_GROUND, 0.8f, 0.9f);
 		});
 		CastFxHandler.add(PantherAbilities.POUNCE, (level, p) -> {
-			CastFxHandler.ring(level, p, ParticleTypes.CLOUD, 14, 0.14);
+			if (p.onGround()) CastFxHandler.ring(level, p, ParticleTypes.CLOUD, 14, 0.14);
+			else MysticFx.shock(p.position(), p.getLookAngle(), VIOLET, 0.3, 1.5, 9); // it pushes on nothing but what the suit lets out
 			CastFxHandler.sound(level, p, SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.9f, 0.7f);
+		});
+		CastFxHandler.add(PantherTactics.ROYAL_GUARD, (level, p) -> {
+			MysticFx.shock(p.position().add(0, 0.12, 0), UP, VIOLET, 0.3, 2.6, 12);
+			BeamRenderer.glow(p.position().add(0, 1.3, 0), 0xD9BFFF, 1.6f, 10);
+			CastFxHandler.sound(level, p, SoundEvents.RAID_HORN.value(), 0.35f, 1.7f);
+		});
+		CastFxHandler.add(PantherTactics.HUNT, (level, p) -> {
+			// Three marks close on the prey.
+			LivingEntity prey = PantherTactics.aimed(p);
+			if (prey != null) {
+				Vec3 side = prey.position().subtract(p.position()).multiply(1, 0, 1).cross(UP).normalize();
+				Vec3 middle = prey.getBoundingBox().getCenter().subtract(p.getLookAngle().scale(prey.getBbWidth() * 0.6));
+				double half = prey.getBbHeight() * 0.45;
+				for (int i = -1; i <= 1; i++) {
+					Vec3 at = middle.add(side.scale(i * prey.getBbWidth() * 0.28));
+					BeamRenderer.later((i + 1) * 2, at.add(side.scale(half * 0.35)).add(0, half, 0), at.subtract(side.scale(half * 0.35)).add(0, -half, 0), VIOLET, 0.05f, 14);
+				}
+			}
+			CastFxHandler.sound(level, p, SoundEvents.OCELOT_AMBIENT, 1f, 0.45f);
 		});
 		CastFxHandler.add(PantherAbilities.SIGHT, (level, p) -> {
 			InfraredScan.start(p);

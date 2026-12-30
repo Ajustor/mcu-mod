@@ -229,6 +229,52 @@ class HydraFights extends HeroScenes {
 		return false;
 	}
 
+	/**
+	 * One of the masters of a place, in the open, against somebody who flies over him and shoots: he goes on fighting, and is hurt.
+	 *
+	 * @param reaches whether he has something for whoever is that high
+	 */
+	void hovers(EntityType<? extends com.mcumod.phases.story.entity.StoryBoss> type, String name, double height, boolean reaches) {
+		put(0.5, high + height, 0.5);
+		com.mcumod.phases.story.entity.StoryBoss one = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			p.getAbilities().mayfly = p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			var boss = type.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			boss.snapTo(0.5, high, 6.5, 180, 0);
+			boss.setHomeTo(new net.minecraft.core.BlockPos(0, high, 0), 16);
+			boss.awaken();
+			s.overworld().addFreshEntity(boss);
+			return boss;
+		});
+		check(name + " gets up", within(200, p -> one.action() != Trooper.AWAKEN));
+		int[] felt = {0};
+		boolean stays = true;
+		// Which attack comes is drawn by lot: whoever has one that goes up there is given the time to come to it.
+		for (int i = 0; i < 2400 && stays && (i < 400 || felt[0] == 0 && (reaches || i < 1000)); i++) {
+			if (i % 10 == 0) command("tp @a 0.5 " + (high + height) + " 0.5");
+			stays = test(p -> {
+				if (p.hurtTime > 0) felt[0]++;
+				p.setHealth(p.getMaxHealth());
+				return !one.isRemoved();
+			});
+			ctx.waitTick();
+		}
+		shot("up_" + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_') + "_" + (int) height);
+		check(name + " goes on fighting somebody " + (int) height + " blocks up", stays);
+		check(name + " can be shot from there", within(200, p -> {
+			if (one.action() == Trooper.AWAKEN) return false;
+			float had = one.getHealth();
+			one.damageCooldownTime = 0;
+			one.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
+			return one.getHealth() < had;
+		}));
+		McuMod.LOGGER.info("[check] {} and somebody {} blocks up: hurt for {} ticks", name, height, felt[0]);
+		if (reaches) check(name + " answers somebody " + (int) height + " blocks up", felt[0] > 0);
+		server(p -> p.level().getEntities((Entity) null, p.getBoundingBox().inflate(80), e -> e != p).forEach(Entity::discard));
+		ctx.waitTicks(5);
+	}
+
 	// ------------------------------------------------------------------------------------------------ a mission
 
 	private void mission() {
