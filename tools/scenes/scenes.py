@@ -153,6 +153,7 @@ def run(command, limits, env, log, enough=0):
                 except subprocess.TimeoutExpired:
                     pass
                 if past - since >= limits[now]:
+                    threads(log.with_name('threads.txt'))
                     return 124
                 if past % 10 or not enough and len(limits) == 1 and past != START:
                     continue
@@ -172,6 +173,19 @@ def run(command, limits, env, log, enough=0):
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+
+
+def threads(file):
+    """What a game that does not end is waiting for."""
+    try:
+        with open(file, 'w', encoding='utf-8') as out:
+            for game in subprocess.run(['jcmd', '-l'], stdout=subprocess.PIPE, encoding='utf-8', timeout=30).stdout.splitlines():
+                if 'gradle' in game.lower() or 'jcmd' in game.lower():
+                    continue
+                print(game, file=out, flush=True)
+                subprocess.run(['jcmd', game.split()[0], 'Thread.print', '-l'], stdout=out, stderr=subprocess.STDOUT, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f'its threads cannot be read: {e}', flush=True)
 
 
 def stumbled(verdict, folder):
