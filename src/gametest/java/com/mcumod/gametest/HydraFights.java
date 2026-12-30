@@ -116,6 +116,10 @@ class HydraFights extends HeroScenes {
 			twice(ctx, HydraFights::helmet, null);
 			return;
 		}
+		if (part.equals("givers") || part.equals("story")) {
+			HostScenes.play(ctx, part);
+			return;
+		}
 		if (!part.equals("boss")) twice(ctx, HydraFights::kinds, null);
 		if (!part.equals("kinds")) twice(ctx, HydraFights::boss, HydraFights::bossAgain);
 	}
@@ -582,7 +586,7 @@ class HydraFights extends HeroScenes {
 		arm();
 		put(LABORATORY + 0.5, high, 24.5);
 		command("gamemode survival @a");
-		check("the laboratory is guarded", within(100, p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).stream().filter(Entity::isAlive).count() == 6));
+		check("the laboratory is guarded, and Zemo is there", within(100, p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).stream().filter(Entity::isAlive).count() == 7));
 		check("the laboratory is found", within(60, p -> Stories.progress(p).deed("reach:mcu:hydra_laboratory") == 1));
 		check("its guards fall", slay(StoryEntities.HYDRA_OFFICER, 60) && slay(StoryEntities.HYDRA_HEAVY, 90) && slay(StoryEntities.HYDRA_RIFLEMAN, 90));
 		BlockPos radio = new BlockPos(LABORATORY, high, 0).offset(Post.HYDRA_LABORATORY.at);

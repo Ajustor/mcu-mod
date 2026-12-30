@@ -99,7 +99,7 @@ final class ContractTexts {
 		add("message.mcu.contract.left_side", "You changed sides: the contract goes on without you", "Vous avez changé de camp : le contrat continue sans vous");
 		add("message.mcu.contract.missed", "The contract ended without you", "Le contrat s'est achevé sans vous");
 		add("message.mcu.contract.asked", "%s asks you along: %s", "%s vous propose de l'accompagner : %s");
-		add("message.mcu.contract.asked.joins", "%s asks you along: %s. Accepting means joining S.H.I.E.L.D.", "%s vous propose de l'accompagner : %s. Accepter, c'est rejoindre le S.H.I.E.L.D.");
+		add("message.mcu.contract.asked.joins", "%s asks you along: %s (joins S.H.I.E.L.D.)", "%s vous invite : %s (entrée au S.H.I.E.L.D.)");
 		add("message.mcu.contract.offer", "%s (%s)", "%s (%s)");
 		add("message.mcu.contract.offer.locked", "%s (%s), once trusted: %s", "%s (%s), avec assez de confiance : %s");
 		add("message.mcu.contract.started", "Contract started: %s", "Contrat commencé : %s");

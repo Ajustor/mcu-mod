@@ -318,7 +318,7 @@ public class McuModelProvider extends FabricModelProvider {
 		// tools/gen_hydra.py
 		for (Item gun : List.of(StoryItems.HYDRA_RIFLE, StoryItems.HYDRA_CANNON, StoryItems.HYDRA_PISTOL, StoryItems.SHIELD_PISTOL, StoryItems.SKULL_PISTOL, StoryItems.LOKI_DAGGER)) items.itemModelOutput.accept(gun,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(gun).getPath())));
-		for (Item flat : List.of(StoryItems.TESSERACT_CELL, StoryItems.FURY_PAGER)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		for (Item flat : List.of(StoryItems.TESSERACT_CELL, StoryItems.FURY_PAGER, StoryItems.HYDRA_INSIGNIA)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		// tools/gen_invasion.py
 		for (Item solid : List.of(InvasionItems.CHITAURI_RIFLE, InvasionItems.CHITAURI_LANCE, InvasionItems.LEVIATHAN_TROPHY)) items.itemModelOutput.accept(solid,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(solid).getPath())));

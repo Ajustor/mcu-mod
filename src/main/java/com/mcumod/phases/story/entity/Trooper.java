@@ -3,6 +3,7 @@ package com.mcumod.phases.story.entity;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.item.InsigniaItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -27,7 +28,7 @@ public abstract class Trooper extends PathfinderMob {
 
 	/** What the body shows. The numbers only travel, they are not saved. */
 	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9,
-			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14;
+			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14, SIT = 15, RISE = 16;
 
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Trooper.class, EntityDataSerializers.INT);
 	/** Since when, by one's own age: on both sides. */
@@ -90,7 +91,7 @@ public abstract class Trooper extends PathfinderMob {
 
 	@Override
 	public boolean canAttack(LivingEntity target) {
-		return super.canAttack(target) && !isAlliedTo(target);
+		return super.canAttack(target) && !isAlliedTo(target) && !InsigniaItem.spares(this, target);
 	}
 
 	/** Belongs to that base, and does not stray far from that place. */

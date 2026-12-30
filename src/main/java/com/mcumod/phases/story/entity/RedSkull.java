@@ -1,28 +1,44 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Garrison;
+import com.mcumod.phases.story.world.Hosts;
+import com.mcumod.phases.story.world.Post;
+import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -37,11 +53,21 @@ public class RedSkull extends StoryBoss {
 	public static final double REACH = 20;
 	private static final int BLUE = EnergyBolt.TESSERACT;
 
+	/** Ticks to get up; and how long he stays without anybody to receive. */
+	private static final int RISES = 24, LINES = 4;
+	private static final double COMRADES = 56;
+	/** From the origin of the fortress: on the low half of his throne, or where it was. */
+	private static final Vec3 SEAT = new Vec3(0.5, Post.HALL_FLOOR + 2, -10.3);
+
 	private final List<Vec3> marks = new ArrayList<>();
+	/** On his throne, or getting up from it: there is no fight yet. */
+	private boolean seated;
+	private int waited;
 
 	public RedSkull(EntityType<? extends RedSkull> type, Level level) {
 		super(type, level, BossEvent.BossBarColor.RED, BossEvent.BossBarColor.BLUE);
-		hold(StoryItems.SKULL_PISTOL);
+		// Elsewhere it is told: an empty hand is not, and one would see him sit with it.
+		if (!level.isClientSide()) hold(StoryItems.SKULL_PISTOL);
 	}
 
 	public static AttributeSupplier.Builder attributes() {
@@ -78,6 +104,138 @@ public class RedSkull extends StoryBoss {
 	protected boolean isLevelWith(double higher) {
 		return Math.abs(higher) < 9;
 	}
+
+	// ------------------------------------------------------------------------------------------------ on his throne
+
+	/** Where he sits in the fortress of that origin. */
+	public static Vec3 seat(BlockPos origin) {
+		return Vec3.atLowerCornerOf(origin).add(SEAT);
+	}
+
+	/** For those of HYDRA, who have nothing to fear from him. */
+	public void sit() {
+		seated = true;
+		bar.setVisible(false);
+		setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+		act(SIT);
+	}
+
+	/** In the light he always comes and goes with. */
+	public void appear(ServerLevel level) {
+		cloud(level, position(), 40);
+	}
+
+	private BlockPos origin() {
+		return base() == null ? null : base().subtract(Post.HYDRA_FORTRESS.at);
+	}
+
+	@Override
+	protected boolean waits(ServerLevel level) {
+		if (!seated) return false;
+		clock++;
+		getNavigation().stop();
+		setTarget(null);
+		BlockPos origin = origin();
+		Vec3 seat = origin == null ? position() : seat(origin);
+		if (action() == RISE) {
+			Vec3 stands = origin == null ? seat : Vec3.atBottomCenterOf(origin.offset(Post.THRONE));
+			double way = Math.min(1, (double) clock / RISES);
+			setPos(seat.lerp(stands, way * way * (3 - 2 * way)));
+			if (clock < RISES) return true;
+			seated = false;
+			bar.setVisible(true);
+			hold(StoryItems.SKULL_PISTOL);
+			awaken();
+			if (foe(level, origin)) TransmitterBlockEntity.announce(level, this, alerts());
+			return true;
+		}
+		setPos(seat);
+		setDeltaMovement(Vec3.ZERO);
+		if (foe(level, origin)) {
+			rises();
+			return true;
+		}
+		Player near = level.getNearestPlayer(getX(), getY(), getZ(), 14, p -> p instanceof Player one && Stories.takesPart(one));
+		if (near != null) getLookControl().setLookAt(near, 6, 20);
+		if (level.players().stream().anyMatch(p -> Sides.areComrades(this, p) && p.distanceTo(this) < COMRADES)) waited = 0;
+		else if (++waited > forgets()) {
+			if (Hosts.isSeen(level.players(), position())) appear(level);
+			discard();
+		}
+		return true;
+	}
+
+	/** Somebody in his hall who is not one of his. */
+	private boolean foe(ServerLevel level, BlockPos origin) {
+		return origin != null && level.players().stream().anyMatch(p -> Stories.takesPart(p) && !p.isCreative() && !Sides.areComrades(this, p) && Post.HYDRA_FORTRESS.isInHall(origin, p.position()));
+	}
+
+	private void rises() {
+		clock = 0;
+		act(RISE);
+		playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1f, 0.7f);
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (!seated || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
+		// It gets him up, and that is all: the fight begins as it does for everybody.
+		if (action() == SIT && source.getEntity() != null) rises();
+		return false;
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		if (seated) act(NONE);
+		super.die(source);
+		if (level() instanceof ServerLevel level && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) Hosts.beaten(level, base());
+	}
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (action() != SIT || hand != InteractionHand.MAIN_HAND || !Sides.areComrades(this, player)) return super.mobInteract(player, hand);
+		if (!(player instanceof ServerPlayer visitor)) return InteractionResult.SUCCESS;
+		if (!Stories.takesPart(visitor)) return InteractionResult.PASS;
+		Contracts.met(visitor, "red_skull");
+		Stories.talk(visitor, "red_skull", getDisplayName(), LINES);
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isSitting() && super.isPushable();
+	}
+
+	/** Known on both sides. */
+	private boolean isSitting() {
+		return action() == SIT || action() == RISE;
+	}
+
+	/** Only his head turns while he sits. */
+	@Override
+	protected BodyRotationControl createBodyControl() {
+		return new BodyRotationControl(this) {
+			@Override
+			public void clientTick() {
+				if (isSitting()) yBodyRot = getYRot();
+				else super.clientTick();
+			}
+		};
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("sits", seated);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		if (input.getBooleanOr("sits", false)) sit();
+	}
+
+	// ------------------------------------------------------------------------------------------------ one blow after another
 
 	@Override
 	protected void begin(int action) {

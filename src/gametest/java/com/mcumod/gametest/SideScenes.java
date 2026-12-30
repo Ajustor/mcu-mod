@@ -23,6 +23,7 @@ import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.SkullRules;
 import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.item.Illusion;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlock;
@@ -524,10 +525,11 @@ final class SideScenes extends HydraFights {
 		double floor = high + Post.HALL_FLOOR + 1;
 		move(ME, FORTRESS + 6.5, floor, 2.5);
 		command("gamemode survival @a");
-		check("he does not rise for one of his own", never(80, p -> master(p) != null));
+		check("he sits for one of his own", within(300, p -> master(p) != null));
+		check("and does not rise", never(80, p -> master(p) == null || master(p).action() != Trooper.SIT));
 		check("whose fortress is manned", count(StoryEntities.HYDRA_OFFICER) == 1);
 		move(Doll.NAME, FORTRESS + 0.5, floor, 2.5);
-		check("he does for whoever is not", within(60, p -> master(p) != null));
+		check("he does for whoever is not", within(60, p -> master(p) != null && master(p).action() == Trooper.AWAKEN));
 		boolean[] both = {false, false};
 		check("and fights nobody else", never(500, p -> {
 			RedSkull he = master(p);

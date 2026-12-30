@@ -6,12 +6,15 @@ import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.LogPayload;
 import com.mcumod.phases.story.entity.Loki;
 import com.mcumod.phases.story.entity.LokiDouble;
 import com.mcumod.phases.story.entity.RedSkull;
+import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Thrall;
@@ -52,6 +55,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private static final int PERIOD = 20, DAYS = 24000 * 3, AGENTS_BACK = 6000, AGAIN = 1200, OPENS = 60;
 	/** How far a visitor is noticed, and how far from the players the missing ones appear. */
 	private static final double UNSEEN = 14, REACHED = 26;
+
+	/** The log of Pegasus, as those of HYDRA take it away. */
+	private static final String COPY = "mcu:pegasus_copy";
 
 	private final Set<UUID> known = new HashSet<>(), winners = new HashSet<>();
 	private long manned = Long.MIN_VALUE / 2;
@@ -126,6 +132,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 		// From the middle of the place, wherever its transmitter is hidden.
 		Vec3 heart = Vec3.atCenterOf(origin());
 		for (ServerPlayer player : near) if (Math.hypot(player.getX() - heart.x, player.getZ() - heart.z) < REACHED) Stories.reached(player, post().structure(), worldPosition);
+		Hosts.tend(here, this, origin(), near, manned);
 		if (post().isHostile() && here.getDifficulty() == Difficulty.PEACEFUL) return;
 		List<ServerPlayer> foes = near.stream().filter(p -> post().isHostileTo(p)).toList();
 		if (foes.isEmpty() && !post().isHostile()) {
@@ -141,7 +148,10 @@ public class TransmitterBlockEntity extends BlockEntity {
 		List<ServerPlayer> strangers = (foes.isEmpty() ? near : foes).stream().filter(p -> !known.contains(p.getUUID())).toList();
 		// Those still to be freed come back sooner, for whoever has not freed enough of them.
 		boolean back = (foes.isEmpty() || !silent()) && here.getGameTime() - manned > DAYS || post() == Post.PEGASUS && here.getGameTime() - manned > AGAIN
-				&& near.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.USE, Thrall.FREED))) && people(here).isEmpty();
+				&& near.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.USE, Thrall.FREED))) && people(here).isEmpty()
+				// And S.H.I.E.L.D. does not leave its outposts empty for long, for those of HYDRA who were sent there.
+				|| post() == Post.SHIELD_OUTPOST && here.getGameTime() - manned > AGAIN && people(here).stream().noneMatch(ShieldAgent.class::isInstance)
+				&& foes.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.DEFEAT, "mcu:shield_agent")));
 		if (!strangers.isEmpty() || back) {
 			strangers.forEach(p -> known.add(p.getUUID()));
 			manned = here.getGameTime();
@@ -151,6 +161,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 				restock(here);
 			} else if (foes.isEmpty()) silent(false);
 			man(here, near, true);
+			// None could come without being seen: as soon as whoever waits steps back.
+			if (post() == Post.SHIELD_OUTPOST && people(here).stream().noneMatch(ShieldAgent.class::isInstance)) manned -= AGAIN;
 			setChanged();
 		} else if (!post().isHostile()) man(here, near, false);
 		if (post() == Post.DRONE_FACTORY && near.stream().anyMatch(p -> p.getY() < origin().getY() + Post.HALL_CEILING)) AssemblerBlock.work(here, origin().offset(Post.ASSEMBLER), worldPosition);
@@ -217,7 +229,12 @@ public class TransmitterBlockEntity extends BlockEntity {
 		boss.station(worldPosition, origin.offset(0, tower ? Post.TERRACE : Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
 		here.addFreshEntity(boss);
 		boss.awaken();
-		String key = "alert.mcu." + master().getPath();
+		announce(here, boss, master().getPath());
+	}
+
+	/** The master of the place is up. */
+	public static void announce(ServerLevel here, StoryBoss boss, String name) {
+		String key = "alert.mcu." + name;
 		Alerts.around(here, boss.position(), 48, new Alert(Component.translatable(key), Component.translatable(key + ".text"),
 				Alert.HOSTILE, SoundEvents.RAID_HORN.value(), 100));
 	}
@@ -248,6 +265,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		ServerLevel here = player.level();
 		boolean first = Stories.stillAsks(player, Goal.deed(Goal.Kind.USE, post().structure()));
 		Stories.used(player, post().structure());
+		// Read before for Fury, it is still to be read for Zemo.
+		if (post() == Post.PEGASUS && Sides.side(player) == Side.HYDRA) Stories.used(player, COPY);
 		ServerPlayNetworking.send(player, new LogPayload(post().getSerializedName()));
 		here.playSound(null, worldPosition, SoundEvents.UI_STONECUTTER_SELECT_RECIPE, SoundSource.BLOCKS, 1f, 1.4f);
 		if (post() != Post.PEGASUS) return;

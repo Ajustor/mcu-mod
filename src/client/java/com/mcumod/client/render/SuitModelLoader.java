@@ -167,7 +167,7 @@ public final class SuitModelLoader {
 		return LayerDefinition.create(mesh(json.getAsJsonObject("slots").getAsJsonObject(slot)), size.get(0).getAsInt(), size.get(1).getAsInt());
 	}
 
-	private static MeshDefinition mesh(JsonObject parts) {
+	static MeshDefinition mesh(JsonObject parts) {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 		// Part names and pivots must match the vanilla humanoid: poses are copied by name from the wearer's model.
@@ -214,7 +214,7 @@ public final class SuitModelLoader {
 	}
 
 	/** Every box is a child part pivoting around its own centre, so that plates can be tilted. */
-	private static void addBox(PartDefinition parent, String name, JsonObject box, boolean mirror) {
+	static void addBox(PartDefinition parent, String name, JsonObject box, boolean mirror) {
 		float[] from = vec(box, "from");
 		float[] size = vec(box, "size");
 		float[] grow = vec(box, "grow");
@@ -231,7 +231,7 @@ public final class SuitModelLoader {
 				rot[0] * toRad, side * rot[1] * toRad, side * rot[2] * toRad));
 	}
 
-	private static float[] vec(JsonObject box, String key) {
+	static float[] vec(JsonObject box, String key) {
 		float[] out = new float[3];
 		if (box.has(key)) {
 			JsonArray values = box.getAsJsonArray(key);

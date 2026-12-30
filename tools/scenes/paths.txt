@@ -64,8 +64,10 @@ src/client/java/com/mcumod/client/fx/Line*                  line:look duo:line
 src/client/java/com/mcumod/client/gui/jarvis/Line*          line:screen duo:line
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
-src/client/java/com/mcumod/client/gui/*                     start skills skills:map controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story:
-src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes
+src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
+src/client/java/com/mcumod/client/gui/Journal*              journal:contracts story: story:rest
+src/client/java/com/mcumod/client/gui/*                     start skills skills:map controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
+src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
 src/client/java/com/mcumod/client/mixin/*                   all
@@ -142,8 +144,8 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
-src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal
-src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack
+src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts
+src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story
 src/main/java/com/mcumod/phases/story/*                     story hydra:* sides loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
