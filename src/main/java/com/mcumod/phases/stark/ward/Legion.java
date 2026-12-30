@@ -222,7 +222,7 @@ public final class Legion {
 		List<SuitChoice.Candidate<KnownStation>> fit = new ArrayList<>();
 		String why = "none";
 		for (KnownStation station : stations.of(owner)) {
-			if (station.isEmpty() || stations.isAsked(station.pos()) || !(Suits.byId(station.suit()) instanceof SuitDefinition suit) || !suit.isAutonomous()) continue;
+			if (station.isEmpty() || station.isPod() || stations.isAsked(station.pos()) || !(Suits.byId(station.suit()) instanceof SuitDefinition suit) || !suit.isAutonomous()) continue;
 			double way = way(player, station);
 			if (!station.whole()) why = why.equals("none") ? "incomplete" : why;
 			else if (station.charge() < StarkPower.call(way) + SuitOrders.SPARE) why = "no_charge";

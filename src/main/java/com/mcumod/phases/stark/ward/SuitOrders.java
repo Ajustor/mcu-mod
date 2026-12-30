@@ -107,7 +107,7 @@ public final class SuitOrders {
 		}
 		Stations stations = Stations.of(level);
 		for (KnownStation station : stations.of(owner)) {
-			if (!station.isEmpty() && !stations.isAsked(station.pos()) && Suits.byId(station.suit()) instanceof SuitDefinition suit) all.add(new One(suit, station.charge(), Vec3.atBottomCenterOf(station.pos()).distanceTo(near), null, null, station, null, null));
+			if (!station.isEmpty() && !station.isPod() && !stations.isAsked(station.pos()) && Suits.byId(station.suit()) instanceof SuitDefinition suit) all.add(new One(suit, station.charge(), Vec3.atBottomCenterOf(station.pos()).distanceTo(near), null, null, station, null, null));
 		}
 		for (Stations.Away away : stations.away(owner)) all.add(new One(away.suit(), away.charge(), 0, away.task(), null, null, away, null));
 		for (ServerPlayer ward : Wards.of(level.getServer(), owner)) {

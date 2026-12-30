@@ -15,6 +15,7 @@ import com.mcumod.phases.stark.jarvis.JarvisRules;
 import com.mcumod.phases.stark.jarvis.Measure;
 import com.mcumod.phases.stark.jarvis.RelayMode;
 import com.mcumod.phases.stark.jarvis.RelaySignal;
+import com.mcumod.phases.stark.jarvis.talk.Departures;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,7 +36,7 @@ final class DevicesPage extends JarvisPage {
 
 	/** Of a row, without what shows how far down one is; then where its name begins, and what is under it. */
 	private static final int ROW = WIDTH - 6, IN = 22, UNDER = ROW - IN - 4;
-	private static final int SWITCH = 26, FIELDS = 44, FILTER = Field.TALL + 4, NOTE = 14;
+	private static final int SWITCH = 26, FIELDS = 44, ROUTINES = 72, FILTER = Field.TALL + 4, NOTE = 14;
 
 	/** What can be pressed in a row; what is under it is only made once it is open. */
 	private final class Parts {
@@ -48,6 +49,8 @@ final class DevicesPage extends JarvisPage {
 		Bar bar;
 		final List<Key> modes = new ArrayList<>();
 		final Setting level = new Setting(), length = new Setting();
+		/** The routine before and the next one, for when the pod leaves, then for when it is back. */
+		final List<Key> leaves = new ArrayList<>(), returns = new ArrayList<>();
 
 		Parts(Entry entry) {
 			pos = entry.device().pos();
@@ -72,6 +75,8 @@ final class DevicesPage extends JarvisPage {
 			}
 			shorter = new Key(20, 16, Component.translatable("screen.mcu.jarvis_shorter"), () -> last(false)).in(pane).look((g, key, lit) -> sign(g, key, lit, "−"));
 			longer = new Key(20, 16, Component.translatable("screen.mcu.jarvis_longer"), () -> last(true)).in(pane).look((g, key, lit) -> sign(g, key, lit, "+"));
+			turns(leaves, Act.LEAVES);
+			turns(returns, Act.RETURNS);
 			bar = new Bar(pane, UNDER - FIELDS, Component.translatable("screen.mcu.jarvis_level"), () -> level.shown(signal().strength()), level::choose);
 		}
 
@@ -80,6 +85,13 @@ final class DevicesPage extends JarvisPage {
 			bar = null;
 			name = null;
 			modes.clear();
+			leaves.clear();
+			returns.clear();
+		}
+
+		private void turns(List<Key> both, Act act) {
+			both.add(new Key(20, 16, Component.translatable("screen.mcu.jarvis_previous"), () -> screen.ask(act, pos, -1, "")).in(pane).look((g, key, lit) -> sign(g, key, lit, "−")));
+			both.add(new Key(20, 16, Component.translatable("screen.mcu.jarvis_next"), () -> screen.ask(act, pos, 1, "")).in(pane).look((g, key, lit) -> sign(g, key, lit, "+")));
 		}
 
 		private void last(boolean longer) {
@@ -141,7 +153,7 @@ final class DevicesPage extends JarvisPage {
 		private void sign(GuiGraphicsExtractor g, Key key, boolean lit, String sign) {
 			Sheet.plate(g, key.getX(), key.getY(), key.getWidth(), key.getHeight(), lit ? Sheet.HOVER : Sheet.WELL, 4, 0);
 			Sheet.frame(g, key.getX(), key.getY(), key.getWidth(), key.getHeight(), lit ? Sheet.WHITE : Sheet.EDGE, 4, 0);
-			g.text(font, sign, key.getX() + (key.getWidth() - font.width(sign)) / 2, key.getY() + 4, Sheet.INK, false);
+			g.text(font, sign, key.getX() + (key.getWidth() - font.width(sign)) / 2, key.getY() + 4, key.active ? Sheet.INK : Sheet.FAINT, false);
 		}
 	}
 
@@ -171,6 +183,7 @@ final class DevicesPage extends JarvisPage {
 			case SPEAKER -> StarkBlocks.JARVIS_SPEAKER;
 			case STATION -> StarkBlocks.STATION;
 			case PLATFORM -> StarkBlocks.PLATFORM;
+			case POD_STATION -> StarkBlocks.POD_STATION;
 			case LINE -> StarkBlocks.LINE;
 			case SERVER -> StarkBlocks.JARVIS_SERVER;
 		};
@@ -240,6 +253,9 @@ final class DevicesPage extends JarvisPage {
 				one.toggle.setMessage(Component.translatable("screen.mcu.jarvis_switch", row.entry().device().label()));
 				screen.take(one.toggle);
 			}
+			boolean any = row.entry().departures().map(Departures.Chosen::any).orElse(false);
+			one.leaves.forEach(key -> key.active = any);
+			one.returns.forEach(key -> key.active = any);
 			for (Part part : row.parts()) for (AbstractWidget widget : widgets(one, part)) screen.take(widget);
 		}
 		place();
@@ -251,6 +267,8 @@ final class DevicesPage extends JarvisPage {
 			case MODE -> List.copyOf(one.modes);
 			case PULSE -> List.of(one.shorter, one.longer);
 			case LEVEL -> List.of(one.bar);
+			case LEAVES -> List.copyOf(one.leaves);
+			case RETURNS -> List.copyOf(one.returns);
 			case MEASURES -> List.of();
 		};
 	}
@@ -280,6 +298,11 @@ final class DevicesPage extends JarvisPage {
 						one.longer.place(fields + 76, from + 1);
 					}
 					case LEVEL -> one.bar.place(fields, from + 3);
+					case LEAVES, RETURNS -> {
+						List<Key> both = part == Part.LEAVES ? one.leaves : one.returns;
+						both.getFirst().place(in + ROUTINES, from + 1);
+						both.getLast().place(in + UNDER - both.getLast().getWidth(), from + 1);
+					}
 					case MEASURES -> {
 					}
 				}
@@ -415,6 +438,15 @@ final class DevicesPage extends JarvisPage {
 				line(g, Component.translatable("screen.mcu.jarvis_level"), in, at + 5, FIELDS - 4, Sheet.SOFT, mouseX, mouseY);
 				one.bar.color = screen.accent();
 				one.bar.extractRenderState(g, mouseX, mouseY, delta);
+			}
+			case LEAVES, RETURNS -> {
+				boolean leaves = part == Part.LEAVES;
+				line(g, Component.translatable(leaves ? "screen.mcu.jarvis_leaves" : "screen.mcu.jarvis_returns"), in, at + 5, ROUTINES - 4, Sheet.SOFT, mouseX, mouseY);
+				for (Key key : leaves ? one.leaves : one.returns) key.extractRenderState(g, mouseX, mouseY, delta);
+				String chosen = row.entry().departures().map(all -> leaves ? all.leaves() : all.returns()).orElse("");
+				Component routine = chosen.isEmpty() ? Component.translatable("screen.mcu.jarvis_none") : Component.literal(chosen);
+				int from = in + ROUTINES + 24, room = UNDER - ROUTINES - 48;
+				line(g, routine, from + Math.max(0, room - font.width(routine)) / 2, at + 5, room, chosen.isEmpty() ? Sheet.SOFT : Sheet.INK, mouseX, mouseY);
 			}
 			case MEASURES -> {
 				int down = at + 2;

@@ -128,6 +128,7 @@ final class DuoScenes {
 		else if ("jarvisbase".equals(System.getenv("MCU_DUO_STORY"))) jarvisBase();
 		else if ("basevoice".equals(System.getenv("MCU_DUO_STORY"))) baseVoice();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
+		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
@@ -655,7 +656,8 @@ final class DuoScenes {
 			return com.mcumod.client.anim.BodyAnim.flies(tony) && com.mcumod.phases.phase1.ability.HoverFlight.isPulled(tony);
 		})));
 		pause(12);
-		check(kit + ": upright while hanging there", pull(HumanoidArm.RIGHT)[0] < 0.05f);
+		// The other one sees him stop a little later, and he comes upright with the weight of what he holds.
+		check(kit + ": upright while hanging there", until(60, () -> pull(HumanoidArm.RIGHT)[0] < 0.05f));
 		if (!host) shot("m_pull_" + kit + "_hover");
 		for (HumanoidArm arm : new HumanoidArm[]{HumanoidArm.RIGHT, HumanoidArm.LEFT}) {
 			meet("pull_" + kit + arm);
@@ -1406,16 +1408,31 @@ final class DuoScenes {
 		}
 		meet("struck");
 		round("dive", null, null);
-		place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
 		if (host) {
-			pause(6);
+			place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
+			until(60, () -> me().y > -45);
+			pause(2);
+			McuMod.LOGGER.info("[check] note: the dive begins at {}", me());
 			tap(Keys.UTILITY);
+			until(60, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+			McuMod.LOGGER.info("[check] note: it ends at {}", me());
 		} else {
 			hurt("so does the dive", true);
 			pause(20);
 			check("still standing after it (" + health() + ")", health() > 6);
 		}
 		meet("dived");
+		if (host) {
+			server("dive dives");
+			await("dives");
+			String[] lost = read("dives").trim().split(" ");
+			McuMod.LOGGER.info("[check] note: lost to dives: {}", String.join(", ", lost));
+			float[] felt = new float[lost.length];
+			for (int i = 0; i < felt.length; i++) felt[i] = Float.parseFloat(lost[i]);
+			check("a dive is worth the same whenever the server sees it land", felt[0] > 8 && Math.abs(felt[0] - felt[1]) < 0.01 && felt[3] > 16 && Math.abs(felt[3] - felt[4]) < 0.01);
+			check("from higher it is worth more, never over 11 for a player", felt[2] > felt[1] && felt[2] <= 11.001f && felt[5] > felt[4]);
+		}
+		meet("measured");
 		if (!host) leave();
 	}
 
@@ -3447,6 +3464,18 @@ final class DuoScenes {
 		}
 	}
 
+	/** Waits in the arena, around 0 0: he throws people out of it, and leaves for good once nobody is there. Anybody would walk back. */
+	private boolean held(int ticks, BooleanSupplier condition) {
+		int[] since = {0};
+		return until(ticks, () -> {
+			if (++since[0] > 40 && me().horizontalDistance() > 20) {
+				since[0] = 0;
+				place(host ? TONY : STEVE, "mcu:titan", (host ? "-3.5" : "3.5") + " 64 8.5 180 0");
+			}
+			return condition.getAsBoolean();
+		});
+	}
+
 	/** Thanos against two: seen by both the same way, tougher, and both have their share though one lies dead at the end. */
 	private void thanos() {
 		String beaten = "use:mcu:thanos", landed = "use:mcu:titan";
@@ -3473,23 +3502,24 @@ final class DuoScenes {
 		check("then both see him fight", until(300, () -> seesThanos(he -> he.action() != com.mcumod.phases.thanos.entity.Thanos.ARRIVE)));
 		check("tougher against two, for both", until(100, () -> seesThanos(he -> Math.abs(he.getMaxHealth() - com.mcumod.phases.thanos.entity.ThanosRules.health(2)) < 1)));
 		check("one bar each: " + bossBar(), until(60, () -> bossBar().startsWith("Thanos")));
-		check("his blade flies on both screens", until(1500, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.HurledBlade) && seesThanos(he -> !he.isArmed())));
+		check("his blade flies on both screens", held(1500, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.HurledBlade) && seesThanos(he -> !he.isArmed())));
 		meet("first");
 		if (!host) beat("Steve", 40, 60, now -> now[1].equals("2"));
-		check("the gauntlet, for both", until(600, () -> seesThanos(he -> he.phase() == 2)));
+		check("the gauntlet, for both", held(600, () -> seesThanos(he -> he.phase() == 2)));
 		pause(70);
 		shot("b_gauntlet");
-		check("doubles on both screens", until(3000, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.SoulDouble)));
+		check("doubles on both screens", held(3000, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.SoulDouble)));
 		meet("second");
 		if (host) beat("Tony", 40, 60, now -> now[1].equals("3"));
-		check("the last part, for both", until(600, () -> seesThanos(he -> he.phase() == 3)));
+		check("the last part, for both", held(600, () -> seesThanos(he -> he.phase() == 3)));
 		meet("third");
-		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
+		check("he raises his fingers, on both screens", held(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
 		if (host) shot("c_fingers");
 		else {
 			// Wherever the fight threw him, back in the arena: a blow from further away is worth nothing.
 			place(STEVE, "mcu:titan", "3.5 64 8.5 180 0");
-			for (int i = 0; i < 3; i++) square("blow Steve 1");
+			until(60, () -> me().distanceTo(new Vec3(3.5, 64, 8.5)) < 2);
+			for (int i = 0; i < 3; i++) McuMod.LOGGER.info("[check] note: a blow, {}", String.join(" ", square("blow Steve 1")));
 		}
 		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
 		meet("stopped");
@@ -4122,9 +4152,129 @@ final class DuoScenes {
 	}
 
 	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */
+	/** The ramp of the Mark VII, its suit and what it does, as both see it. */
+	private void podStation() {
+		var suit = com.mcumod.phases.phase1.item.Phase1Suits.MARK_VII;
+		net.minecraft.core.BlockPos corner = new net.minecraft.core.BlockPos(60, -60, -12);
+		quiet();
+		round("podstation", null, null);
+		ctx.runOnClient(mc -> PodStationScenes.followServed(corner));
+		if (host) {
+			server("podstation put");
+			place(TONY, "minecraft:overworld", "68.5 -60 -1.5 120 0");
+			place(STEVE, "minecraft:overworld", "61 -60 -8 180 0");
+		}
+		check("the ramp and its pod are there for both", until(80, () -> ramped() == 4));
+		pause(20);
+		if (!host) {
+			shot("ps_ramp_of_another");
+			ctx.getInput().pressKey(Keys.USE);
+			pause(20);
+			check("nothing for another: " + told(), told().contains(TONY) && ramped() == 4);
+		}
+		meet("away");
+		if (host) place(STEVE, "minecraft:overworld", "54.5 -60 -1.5 220 -10");
+		pause(20);
+
+		saw();
+		meet("called");
+		if (host) tap(Keys.SLOT_5);
+		for (int i = 0; i < 6; i++) {
+			pause(15);
+			shot("ps_comes_" + i);
+		}
+		check("worn, for both", until(200, () -> wears(suit) == 4));
+		way("there, and home empty, for both", "[HOME, BRINGS, SERVES, RETURNS, HOME]");
+		check("the ramp waits for its suit, for both", ramped() == 0 && ctx.computeOnClient(mc -> mc.level.getBlockEntity(ramp(corner)) instanceof com.mcumod.phases.stark.station.PodStationBlockEntity station && station.isReserved()));
+
+		// Somebody who comes near half way sees it from there on.
+		if (host) place(STEVE, "minecraft:overworld", "560.5 -60 0.5 180 0");
+		else until(200, () -> ctx.computeOnClient(mc -> other(mc) == null));
+		meet("gone");
+		pause(20);
+		saw();
+		if (host) {
+			tap(Keys.SLOT_5);
+			until(60, () -> phase(corner).equals("FETCHES"));
+			pause(20);
+			place(STEVE, "minecraft:overworld", "54.5 -60 -1.5 220 -10");
+		}
+		check("taken off, for both", until(300, () -> wears(suit) == 0 && ctx.computeOnClient(mc -> (host ? mc.player : other(mc)) != null)));
+		if (host) way("fetched and home", "[HOME, FETCHES, SERVES, RETURNS, HOME]");
+		else {
+			check("home", until(300, () -> ramped() == 4 && phase(corner).equals("HOME")));
+			String saw = saw();
+			// Their game stood still while it read the land, then hurried: its ramp may be ahead by two ticks, until the pod is around him.
+			String rest = saw.replaceAll(", in SERVES [12] it goes by [^\\[\\]]*? at \\([^)]*\\)", "");
+			check("seen from there on: " + saw, rest.equals("[FETCHES, SERVES, RETURNS, HOME]"));
+		}
+		check("whole in it, for both", until(60, () -> ramped() == 4));
+
+		// Its owner leaves the game while it comes.
+		meet("again");
+		pause(20);
+		saw();
+		meet("leaves");
+		if (host) {
+			tap(Keys.SLOT_5);
+			until(60, () -> phase(corner).equals("BRINGS"));
+			pause(25);
+			leave();
+			await("ps_back");
+			connect();
+			check("the suit is in its ramp", until(100, () -> ramped() == 4 && wears(suit) == 0));
+			pause(40);
+			server("heal");
+			ctx.runOnClient(mc -> PodStationScenes.followServed(corner));
+			tap(Keys.SLOT_5);
+			check("it comes again", until(300, () -> wears(suit) == 4));
+			pause(5);
+			String report = "ps_" + reports++;
+			server("podstation " + report);
+			await(report);
+			check("four pieces at every tick: " + read(report), read(report).startsWith("4 4 0 "));
+		} else {
+			check("nobody to come to: it goes home with the suit", until(400, () -> ramped() == 4 && ctx.computeOnClient(mc -> other(mc) == null) && phase(corner).equals("HOME")));
+			String saw = saw();
+			check("by the way it came: " + saw, saw.equals("[HOME, BRINGS, RETURNS, HOME]"));
+			shot("ps_home_without_owner");
+			signal("ps_back", "");
+			check("then for its owner, who is back", until(900, () -> ctx.computeOnClient(mc -> other(mc) != null) && wears(suit) == 4));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private static net.minecraft.core.BlockPos ramp(net.minecraft.core.BlockPos corner) {
+		return com.mcumod.phases.stark.station.PodCells.main(corner, 0, 0, 0, net.minecraft.core.Direction.SOUTH);
+	}
+
+	/** The pieces in the ramp, as this game knows it. */
+	private int ramped() {
+		return ctx.computeOnClient(mc -> mc.level != null && mc.level.getBlockEntity(ramp(new net.minecraft.core.BlockPos(60, -60, -12))) instanceof com.mcumod.phases.stark.station.PodStationBlockEntity station
+				? 4 - station.missing().size() : -1);
+	}
+
+	private String phase(net.minecraft.core.BlockPos corner) {
+		return ctx.computeOnClient(mc -> mc.level != null && mc.level.getBlockEntity(ramp(corner)) instanceof com.mcumod.phases.stark.station.PodStationBlockEntity station ? station.sortie().phase().name() : "none");
+	}
+
+	/** What the ramp did since this was last asked, and what was wrong with it. */
+	private String saw() {
+		pause(3);
+		return ctx.computeOnClient(mc -> PodStationScenes.told().toString());
+	}
+
+	private void way(String what, String way) {
+		int[] still = {0};
+		until(400, () -> (still[0] = phase(new net.minecraft.core.BlockPos(60, -60, -12)).equals("HOME") ? still[0] + 1 : 0) > 10);
+		String saw = saw();
+		check(what + ": " + saw, saw.equals(way));
+	}
+
 	private void station() {
 		quiet();
-		round("station", null, null);
+		round("station", null, "none"); // an empty hand: a slime may have left something in it
 		if (host) {
 			server("station put");
 			place(TONY, "minecraft:overworld", "80.5 -60 -3.5 90 0");
@@ -4416,7 +4566,7 @@ final class DuoScenes {
 	/** Tony sends a suit that closes on Steve, who uses it, leaves it, and cannot keep it. */
 	private void guard() {
 		quiet();
-		round("guard", null, null);
+		round("guard", null, "none");
 		if (host) {
 			server("guard put");
 			place(TONY, "minecraft:overworld", "66.5 -60 5.5 130 5");

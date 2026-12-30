@@ -44,7 +44,7 @@ final class HelmetScenes extends HeroScenes {
 		command("time set noon");
 		command("difficulty normal");
 		command("gamemode survival @a");
-		if ("fr".equals(System.getenv("MCU_PART"))) { // the pictures for French readers, and whether the words fit
+		if ("fr".equals(Played.part())) { // the pictures for French readers, and whether the words fit
 			language("fr_fr");
 			helmet();
 			glasses();

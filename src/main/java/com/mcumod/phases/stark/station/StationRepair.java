@@ -215,12 +215,12 @@ final class StationRepair {
 		});
 	}
 
-	/** Whatever has an inventory and stands against either half, or under them. Not a hopper: what is in it is on its way somewhere else. */
+	/** Whatever has an inventory and stands against one of its blocks, or under them. Not a hopper: what is in it is on its way somewhere else. */
 	private boolean anyChest(ServerLevel level, BiPredicate<BlockEntity, Storage<ItemVariant>> which) {
-		for (int half = 0; half < 2; half++) {
+		for (BlockPos own : station.blocks()) {
 			for (Direction side : Direction.values()) {
-				if (side == Direction.UP || side == Direction.DOWN && half == 1) continue;
-				BlockPos at = station.getBlockPos().above(half).relative(side);
+				if (side == Direction.UP || side == Direction.DOWN && own.getY() > station.getBlockPos().getY()) continue;
+				BlockPos at = own.relative(side);
 				if (!CableNetworks.isThere(level, at)) continue;
 				BlockEntity block = level.getBlockEntity(at);
 				if (block instanceof Hopper) continue;

@@ -53,7 +53,7 @@ final class DomeScenes extends HeroScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		String part = System.getenv().getOrDefault("MCU_PART", "plains");
+		String part = Played.part("plains");
 		if (part.equals("use")) {
 			BaseDomeScenes.play(ctx);
 			return;

@@ -94,7 +94,7 @@ final class VormirScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		check("he opens the way back", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
 		ctx.runOnClient(mc -> mc.gui.setScreen(null));
-		if (!"short".equals(System.getenv("MCU_PART"))) {
+		if (!"short".equals(Played.part())) {
 			command("gamemode spectator @a");
 			ctx.runOnClient(mc -> mc.options.renderDistance().set(16));
 			there(0.5, 90, 190, 180, 0, "w3_mountain");

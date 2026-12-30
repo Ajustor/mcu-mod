@@ -66,7 +66,7 @@ final class HelaFights extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "look" -> twice(ctx, HelaFights::new, HelaFights::portraits, null);
 			case "sky" -> twice(ctx, HelaFights::new, HelaFights::skies, null);
 			case "event" -> asked(ctx, HelaFights::event, HelaFights::eventAgain);

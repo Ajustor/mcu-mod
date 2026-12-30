@@ -56,6 +56,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -337,6 +338,11 @@ public class SuitSentry extends PathfinderMob {
 		EnumSet<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
 		for (SuitPiece piece : SuitPiece.values()) parts.addAll(SuitParts.of(getItemBySlot(ArmorGantryBlockEntity.slotOf(piece))));
 		return parts;
+	}
+
+	/** Its pieces, still on it. */
+	public List<ItemStack> worn() {
+		return Stream.of(SuitPiece.values()).map(piece -> getItemBySlot(ArmorGantryBlockEntity.slotOf(piece))).toList();
 	}
 
 	/** Its pieces, to be stored; it is gone. */

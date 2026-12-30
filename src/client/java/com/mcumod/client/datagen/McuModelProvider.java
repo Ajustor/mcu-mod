@@ -31,6 +31,7 @@ import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.mcumod.phases.phase2.synth.CradleBlock;
@@ -69,6 +70,8 @@ import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlock;
 import com.mcumod.phases.stark.line.ProductionLineBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
+import com.mcumod.phases.stark.station.PodCells;
+import com.mcumod.phases.stark.station.PodStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
@@ -132,6 +135,7 @@ public class McuModelProvider extends FabricModelProvider {
 		accelerator(blocks);
 		station(blocks);
 		platform(blocks);
+		podStation(blocks);
 		line(blocks);
 		jarvis(blocks);
 		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
@@ -240,6 +244,17 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(all);
 	}
 
+	/** Written by tools/gen_podstation.py: all that stands still is drawn by two of its twelve blocks, the crown by the upper one. The block entity draws the rest. */
+	private static void podStation(BlockModelGenerators blocks) {
+		MultiPartGenerator all = MultiPartGenerator.multiPart(StarkBlocks.POD_STATION).with(BlockModelGenerators.plainVariant(McuMod.id("block/podstation/empty")));
+		Map<Direction, VariantMutator> turns = Map.of(Direction.NORTH, BlockModelGenerators.NOP, Direction.EAST, BlockModelGenerators.Y_ROT_90, Direction.SOUTH, BlockModelGenerators.Y_ROT_180, Direction.WEST, BlockModelGenerators.Y_ROT_270);
+		for (Direction front : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) for (String part : List.of("base", "frame", "crown")) {
+			all.with(new ConditionBuilder().term(PodStationBlock.FACING, front).term(PodStationBlock.X, PodCells.mainX(front)).term(PodStationBlock.Z, PodCells.mainZ(front)).term(PodStationBlock.Y, part.equals("crown") ? 2 : 0),
+					BlockModelGenerators.plainVariant(McuMod.id("block/podstation/" + part)).with(turns.get(front)));
+		}
+		blocks.blockStateOutput.accept(all);
+	}
+
 	/** Written by tools/gen_line.py: five of its blocks, over the ground at the back, draw all that never moves; the others are there to be bumped into. */
 	private static void line(BlockModelGenerators blocks) {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.LINE).with(PropertyDispatch.initial(ProductionLineBlock.X, ProductionLineBlock.Y, ProductionLineBlock.Z)
@@ -289,6 +304,7 @@ public class McuModelProvider extends FabricModelProvider {
 				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
 		for (Item circuit : StarkItems.circuits()) items.generateFlatItem(circuit, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(StarkBlocks.PLATFORM.asItem(), ItemModelUtils.plainModel(McuMod.id("block/platform/item"))); // tools/gen_platform.py
+		items.itemModelOutput.accept(StarkBlocks.POD_STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/podstation/item"))); // tools/gen_podstation.py
 		items.itemModelOutput.accept(StarkBlocks.LINE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/line/item"))); // tools/gen_line.py
 		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
 		for (Block block : List.of(StarkBlocks.JARVIS_SERVER, StarkBlocks.JARVIS_SPEAKER, StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR)) {

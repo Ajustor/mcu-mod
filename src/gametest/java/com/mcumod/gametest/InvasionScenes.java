@@ -49,7 +49,7 @@ final class InvasionScenes extends HeroScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "views" -> twice(ctx, InvasionScenes::views, null);
 			case "cast" -> twice(ctx, InvasionScenes::cast, null);
 			case "save" -> twice(ctx, InvasionScenes::leaveInTheMiddle, InvasionScenes::comeBack);

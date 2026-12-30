@@ -142,6 +142,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("EIE").pattern("C#C").pattern("BWB").define('E', Phase1Items.REPULSOR_EMITTER).define('I', Phase1Items.TITANIUM_INGOT)
 						.define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
 						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "suit_station");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.POD_STATION)
+						.pattern("T T").pattern("E#E").pattern("BWB").define('T', Phase1Items.TITANIUM_INGOT).define('E', Phase1Items.REPULSOR_EMITTER)
+						.define('#', StarkItems.ADVANCED_CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_station", has(StarkBlocks.STATION)), "pod_station");
 
 				// The server is an advanced machine; what is fixed to the walls around it is simple
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SERVER)

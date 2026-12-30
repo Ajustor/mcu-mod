@@ -68,7 +68,7 @@ final class SuitUpScenes extends HeroScenes {
 			sp.getConnection().waitForChunksRender();
 			SuitUpScenes scenes = new SuitUpScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
 			scenes.stage();
-			String part = System.getenv().getOrDefault("MCU_PART", "");
+			String part = Played.part("");
 			if (part.isEmpty() || part.equals("checks")) scenes.checks();
 			if (part.isEmpty() || part.equals("films")) scenes.films();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
@@ -429,6 +429,21 @@ final class SuitUpScenes extends HeroScenes {
 			}
 			film.roll(26).stop();
 		});
+		film(only, "mark1_main", () -> {
+			stand(0);
+			camera(12, 4.1, 1.35, 1, 46);
+			Film film = Film.start(ctx, "mark1_main").roll(6);
+			for (SuitPiece piece : ONE_BY_ONE) {
+				doll(p -> {
+					p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.piece(Phase1Suits.MARK_I, piece)));
+					p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+				});
+				film.roll(26);
+			}
+			film.roll(16).stop();
+			check("the Mark I is on, by hand", wears(SuitPart.values()));
+		});
+		film(only, "mark1_premiere", this::ownPlates);
 		suitcase(only, "valise_exterieur", 32, 4.3, false);
 		suitcase(only, "valise_dos", 212, 4.3, false);
 		suitcase(only, "valise_rangement", 32, 4.3, true);
@@ -566,6 +581,32 @@ final class SuitUpScenes extends HeroScenes {
 			}
 		});
 		Film.start(ctx, "premiere").roll(90).stop();
+		ownEyesShut();
+	}
+
+	private static final List<SuitPiece> ONE_BY_ONE = List.of(SuitPiece.BOOTS, SuitPiece.LEGS, SuitPiece.CHEST, SuitPiece.HELMET);
+
+	/** The Mark I, a click for each piece, through the eyes of whoever puts it on. */
+	private void ownPlates() {
+		eyes();
+		ctx.getInput().resizeWindow(1280, 720);
+		server(p -> {
+			p.getInventory().setSelectedSlot(0);
+			for (SuitPiece piece : ONE_BY_ONE) p.getInventory().setItem(ONE_BY_ONE.indexOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_I, piece)));
+		});
+		command("tp @a[name=!" + Doll.NAME + "] " + (X + 5) + " " + y + " " + (Z + 5) + " -30 6"); // nobody before them
+		ctx.waitTicks(20);
+		Film film = Film.start(ctx, "mark1_premiere").roll(6);
+		for (int i = 0; i < ONE_BY_ONE.size(); i++) {
+			int slot = i;
+			ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(slot));
+			film.roll(5);
+			ctx.getInput().pressKey(options -> options.keyUse);
+			film.roll(26);
+		}
+		film.roll(10).stop();
+		ctx.getInput().resizeWindow(854, 480);
+		check("and on themselves", test(p -> java.util.Arrays.stream(SuitPiece.values()).allMatch(piece -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase1Suits.MARK_I, piece)))));
 		ownEyesShut();
 	}
 

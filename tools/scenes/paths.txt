@@ -36,6 +36,7 @@ src/gametest/java/com/mcumod/gametest/McuShowcase*          all
 src/gametest/java/com/mcumod/gametest/SteadyServer.java     story duo
 src/gametest/java/com/mcumod/gametest/Silence.java          wide
 src/gametest/java/com/mcumod/gametest/Keys.java            all
+src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
 src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
@@ -51,7 +52,7 @@ src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
 src/client/java/com/mcumod/client/anim/Spider*              spider spider:* branches:spider_acrobat duo:branches duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
 src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platform
-src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup
+src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/client/java/com/mcumod/client/anim/*                    wide suits
 src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr playernames basevoice serverscreen duo:basevoice
 src/client/java/com/mcumod/client/compat/create/*           motor basecreate basecreate:*
@@ -70,7 +71,7 @@ src/client/java/com/mcumod/client/light/*                   arsenal:* energy mys
 src/client/java/com/mcumod/client/mixin/*                   all
 src/client/java/com/mcumod/client/render/OwnPod.java        mark7:* duo:mark7
 src/client/java/com/mcumod/client/render/Own*               firstperson:*
-src/client/java/com/mcumod/client/render/Pod*               mark7:* carriers suitup:checks duo:mark7 duo:suitup
+src/client/java/com/mcumod/client/render/Pod*               mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/client/java/com/mcumod/client/render/portal/*           pack mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/client/java/com/mcumod/client/render/energy/*           energy basedome:use wakanda:* duo:basedome duo:wakanda
 src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
@@ -129,8 +130,8 @@ src/main/java/com/mcumod/core/portal/*                      mystic space duo:por
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
-src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup
-src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther
+src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
+src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther platform:hand
 src/main/java/com/mcumod/core/*                             wide
 src/main/java/com/mcumod/phases/dormammu/*                  dormammu:* duo:dormammu
 src/main/java/com/mcumod/phases/hela/*                      hela hela:* asgard duo:hela
@@ -140,20 +141,20 @@ src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gaun
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
 src/main/java/com/mcumod/phases/story/*                     story hydra:* loki loki:* start duo:story duo:loki
-src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair
+src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
-src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits
+src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes:
 src/main/java/com/mcumod/phases/phase1/block/ArmorGantry*   platform:gantry stations
-src/main/java/com/mcumod/phases/phase1/*                    suits heroes duo:health duo:phase3
+src/main/java/com/mcumod/phases/phase1/*                    suits heroes platform:hand duo:health duo:phase3
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
 src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen duo:portals duo:astral duo:phase3
 src/main/java/com/mcumod/phases/phase2/gear/*               gear gear2 conflicts spider ant panther heroes: duo:heroes
-src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers suitup:checks duo:mark7 duo:suitup
+src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
 src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* storm bifrost worldgen duo:asgard duo:hela
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard

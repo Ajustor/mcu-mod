@@ -59,7 +59,7 @@ final class JarvisScenes extends HeroScenes {
 			ClientSettings.get().listening = false;
 			ModLanguage.choose("en_us");
 		});
-		if ("fetch".equals(System.getenv("MCU_PART"))) {
+		if ("fetch".equals(Played.part())) {
 			download();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;

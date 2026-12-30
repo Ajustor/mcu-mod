@@ -220,7 +220,14 @@ public final class BaseOrders {
 		return Answer.DONE;
 	}
 
-	/** Each step in its turn, whatever became of those before. */
+	/** Nobody asked for it: a pod that leaves or comes home does. What it does to suits is left out, or it could make another one leave. @return what could not be done */
+	static List<Line.Said> byItself(JarvisServerBlockEntity base, Routine routine) {
+		List<Routine.Step> steps = routine.steps().stream().filter(step -> !step.kind().isSuit()).toList();
+		List<Line.Said> said = run(null, base, new Routine(routine.name(), steps));
+		return said.size() == 1 ? List.of() : said;
+	}
+
+	/** Each step in its turn, whatever became of those before. @param player null when it is done by itself */
 	private static List<Line.Said> run(ServerPlayer player, JarvisServerBlockEntity base, Routine routine) {
 		if (routine.steps().isEmpty()) return List.of(Line.ROUTINE_EMPTY.with(routine.name()));
 		int done = 0;
@@ -238,13 +245,14 @@ public final class BaseOrders {
 
 	/** Why not; null once it is done. */
 	private static Line.Said relay(ServerPlayer player, JarvisServerBlockEntity base, Routine.Step step) {
-		Answer answer = base.command(player, step.relay(), switch (step.kind()) {
+		RelayCommand command = switch (step.kind()) {
 			case ON -> RelayCommand.ON;
 			case OFF -> RelayCommand.OFF;
 			case TOGGLE -> RelayCommand.TOGGLE;
 			case LEVEL -> RelayCommand.level(step.level());
 			case SUIT_CALL, SUIT_HOME, SUIT_PROTECT -> throw new IllegalArgumentException("Not for a relay: " + step);
-		});
+		};
+		Answer answer = player == null ? base.command(step.relay(), command) : base.command(player, step.relay(), command);
 		if (answer.isDone()) return null;
 		Device relay = base.device(step.relay());
 		return Line.BASE_FAILED.with((relay == null ? new Device(DeviceKind.RELAY, step.relay(), "", false) : relay).label(), answer.words());

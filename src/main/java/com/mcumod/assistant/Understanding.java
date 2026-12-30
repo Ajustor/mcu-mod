@@ -59,6 +59,8 @@ public final class Understanding {
 
 	private static final Set<String> MARK = Set.of("mark", "marc", "marque", "marques", "marks", "mac", "marck", "mars");
 	private static final Map<String, String> NAMED_SUITS = Map.of("hulkbuster", "mark44", "veronica", "mark44", "veronique", "mark44", "hulk", "mark44");
+	/** The Mark VII comes in it. The Hulkbuster has one too: only when nothing else says which suit. */
+	private static final String POD = "pod";
 	private static final Map<String, Integer> FRENCH = Map.ofEntries(Map.entry("un", 1), Map.entry("une", 1), Map.entry("deux", 2), Map.entry("trois", 3),
 			Map.entry("quatre", 4), Map.entry("cinq", 5), Map.entry("six", 6), Map.entry("sept", 7), Map.entry("huit", 8), Map.entry("neuf", 9), Map.entry("dix", 10),
 			Map.entry("onze", 11), Map.entry("douze", 12), Map.entry("vingt", 20), Map.entry("trente", 30), Map.entry("quarante", 40), Map.entry("cinquante", 50), Map.entry("soixante", 60),
@@ -77,8 +79,8 @@ public final class Understanding {
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
 	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
-	private static final List<String> FRENCH_SMALL = List.of("vingt", "la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk");
-	private static final List<String> ENGLISH_SMALL = List.of("the", "my", "me", "a", "to", "of", "i", "you", "is", "it", "this", "that", "much", "please", "for", "veronica", "hulk");
+	private static final List<String> FRENCH_SMALL = List.of("vingt", "la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk", POD);
+	private static final List<String> ENGLISH_SMALL = List.of("the", "my", "me", "a", "to", "of", "i", "you", "is", "it", "this", "that", "much", "please", "for", "veronica", "hulk", POD);
 	/** Of the orders, once all the above is there: never mistaken for a name that only sounds like them. */
 	private static final Set<String> KNOWN_FRENCH = known(true), KNOWN_ENGLISH = known(false);
 
@@ -406,7 +408,7 @@ public final class Understanding {
 
 	/** Whether that word can be part of what a suit is called. */
 	static boolean isOfSuit(String word, boolean french) {
-		return MARK.contains(word) || SUITS.contains(word) || NAMED_SUITS.containsKey(word) || ROMAN.containsKey(word) || word.matches("(mark)?\\d+") || (french ? FRENCH : ENGLISH).containsKey(word);
+		return MARK.contains(word) || SUITS.contains(word) || NAMED_SUITS.containsKey(word) || word.equals(POD) || ROMAN.containsKey(word) || word.matches("(mark)?\\d+") || (french ? FRENCH : ENGLISH).containsKey(word);
 	}
 
 	/** The suit named in a sentence, {@code mark7}; empty if none is. */
@@ -434,7 +436,7 @@ public final class Understanding {
 			int number = number(words, i, french, false);
 			if (number >= 5 && (i == 0 || !Set.of("a", "et", "and", "at").contains(words.get(i - 1)))) return "mark" + number;
 		}
-		return null;
+		return words.contains(POD) ? "mark7" : null;
 	}
 
 	private static int number(List<String> words, int at, boolean french, boolean afterMark) {

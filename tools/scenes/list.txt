@@ -1,6 +1,8 @@
 # The scenes of the test game: tools/work/remote.sh plays them on GitHub, tools/work/series.sh here.
 # scene[:part]  seconds it may take there  checks it makes at least  how it ends  groups  mods it needs
 # How it ends: "finished", it prints that line last; "-", it has no such line; "enough", stopped once it made its checks (the world takes too long to be saved).
+# "alone" is no group: beyond twenty scenes several of them share one start of the game, and that one never does, for the reason given after it.
+# Neither do two players, scenes with other mods, and those stopped by "enough".
 # "all" is everything but the group "local": those stay on this computer, for the reason given after each.
 # story, heroes, mystic and space are groups first: "story:" is that scene alone.
 
@@ -57,6 +59,12 @@ mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
 parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -
+podstation:block            300   26  finished  iron     -
+podstation:trips            600   31  finished  iron     -
+podstation:jarvis           420   30  finished  iron     -
+podstation:mishaps          720   59  finished  iron     -
+podstation:far              420   12  finished  iron     -
+podstation:save             540   32  finished  iron     -
 walkin                      480   84  finished  iron     -
 marks                       360   17  finished  iron     -
 arsenal:weapons             300   13  finished  iron     -
@@ -86,6 +94,7 @@ motor                       300   36  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
 platform:rules              900  136  finished  stark    -
+platform:hand               420   57  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
@@ -101,12 +110,12 @@ line:look                   480    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
 serverscreen                600  146  finished  stark    -
-basecreate                  480   45  finished  stark    create-fly
+basecreate                  480   51  finished  stark    create-fly
 basecreate:without          420   10  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
-oldworld                    300    -  finished  heroes   -
+oldworld                    300   10  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
@@ -118,7 +127,7 @@ branches:spider_acrobat     360   19  finished  heroes   -
 branches:spider_weaver      360   20  finished  heroes   -
 branches:ant_colossus       360   25  finished  heroes   -
 branches:ant_tiny           360   22  finished  heroes   -
-skills:map                  300   28  finished  heroes   -
+skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
 controls:flight             420   22  finished  heroes   -
@@ -140,7 +149,7 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   25  finished  heroes   -
-start                       300   34  -         heroes   -
+start                       300   34  -         heroes,alone -  # what a game says that nobody has set up yet
 skills                      300    6  -         heroes   -
 assign                      300   15  finished  heroes   -
 storm                       300   12  -         heroes   -
@@ -247,7 +256,7 @@ duo:nano                    420   35  -         duo      -
 duo:nanites                 540   28  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
-duo:bifrost                 480   16  -         duo      -
+duo:bifrost                 480   18  -         duo      -
 duo:asgard                  360   17  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
@@ -259,6 +268,7 @@ duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
+duo:podstation              480   28  -         duo      -
 duo:line                    480   30  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
@@ -324,6 +334,7 @@ nanites:sheet                 -    -  -         local    -  # pictures to look a
 nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
 mark7:films                   -    -  -         local    -  # makes films
+podstation:films              -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 branches:last_films           -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films

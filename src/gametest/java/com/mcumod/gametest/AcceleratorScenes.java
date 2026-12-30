@@ -67,7 +67,7 @@ final class AcceleratorScenes extends HeroScenes {
 		command("tp @a 61.9 " + y + " 1.2 152 25");
 		ctx.waitTicks(10);
 		picture("a0_idle_from_the_front");
-		if ("pictures".equals(System.getenv("MCU_PART"))) {
+		if ("pictures".equals(Played.part())) {
 			fillUp(machine);
 			views();
 			return;
@@ -227,7 +227,7 @@ final class AcceleratorScenes extends HeroScenes {
 		picture("b6_flash");
 		ctx.waitTicks(30);
 		picture("b7_element");
-		if ("pictures".equals(System.getenv("MCU_PART"))) held();
+		if ("pictures".equals(Played.part())) held();
 	}
 
 	private void at(double part) {

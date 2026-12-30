@@ -21,6 +21,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
@@ -117,15 +118,16 @@ public final class Orders {
 	private static Line.Said call(ServerPlayer player, String id) {
 		SuitDefinition wanted = id.isEmpty() ? null : Suits.byId(id), worn = Suits.worn(player);
 		if (wanted == null && !id.isEmpty()) return Line.SUIT_UNKNOWN.with(Suits.name(id));
+		if (worn != null && worn.equipMode() == SuitEquipMode.PLATE_BY_PLATE) worn = null; // as any armour: the others go over it, or take its place
 		if (wanted == null && worn != null) return call(player, worn.id()); // the rest of it
 		if (wanted != null) {
 			if (Hulkbuster.wearsAll(player, wanted)) return Line.ALREADY.with();
 		}
 		Line.Said ready = PlatformCalls.prepare(player, wanted, true);
 		if (ready != null) return ready;
-		if (wanted != null && (wanted.isStationOnly() || wanted.equipMode() == SuitEquipMode.MANUAL)) {
+		if (wanted != null && (wanted.isStationOnly() || wanted.isByHand())) {
 			ready = PlatformCalls.prepare(player, wanted, false);
-			return ready != null ? ready : Line.SUIT_STATION.with(Suits.name(id));
+			return ready != null ? ready : (wanted.equipMode() == SuitEquipMode.PLATE_BY_PLATE ? Line.SUIT_BY_HAND : Line.SUIT_STATION).with(Suits.name(id));
 		}
 		Stations.Reply reply = SuitCall.answers(player, wanted);
 		Component other = Suits.name(reply.suit());
@@ -137,7 +139,7 @@ public final class Orders {
 				return Line.SUIT_CHARGE.with(other, reply.percent() + " %");
 			}
 			case INCOMPLETE -> {
-				return Line.SUIT_PARTIAL.with(other);
+				return reply.missing().isEmpty() ? Line.SUIT_PARTIAL.with(other) : Line.SUIT_LACKS.with(other, PodStationBlockEntity.names(reply.missing()));
 			}
 			case NONE -> {
 				ready = PlatformCalls.prepare(player, wanted, false);
@@ -165,6 +167,7 @@ public final class Orders {
 		SuitDefinition worn = Suits.worn(player);
 		if (worn == null || !id.isEmpty() && !worn.id().equals(id)) return Line.ALREADY.with();
 		if (worn.isStationOnly()) return Line.SUIT_STATION.with(Suits.name(worn.id()));
+		if (worn.equipMode() == SuitEquipMode.PLATE_BY_PLATE) return Line.SUIT_BY_HAND.with(Suits.name(worn.id()));
 		if (worn.equipMode() == SuitEquipMode.MANUAL) return Line.CANNOT.with();
 		return after(SuitCall.ask(player, null, true), Line.SUIT_LEAVING.with(Suits.name(worn.id())));
 	}

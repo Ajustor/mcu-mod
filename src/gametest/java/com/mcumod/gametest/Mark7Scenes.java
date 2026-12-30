@@ -102,7 +102,7 @@ final class Mark7Scenes extends HeroScenes {
 			ClientTickEvents.END_CLIENT_TICK.register(Mark7Scenes::look);
 		}
 		watching = true;
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		boolean stops = part.equals("save");
 		int ground, failures;
 		TestWorldSave save;

@@ -23,7 +23,10 @@ final class DeviceRows {
 
 	/** What an open row has under it, from top to bottom. */
 	enum Part {
-		NAME, MODE, PULSE, LEVEL, MEASURES
+		NAME, MODE, PULSE, LEVEL,
+		/** What the pod of a station starts as it leaves, then as it is back. */
+		LEAVES, RETURNS,
+		MEASURES
 	}
 
 	/** @param y from the top of the list; parts: empty for a row that is not open */
@@ -58,10 +61,11 @@ final class DeviceRows {
 			case RELAY -> 1;
 			case SENSOR -> 2;
 			case STATION -> 3;
-			case PLATFORM -> 4;
-			case LINE -> 5;
-			case SPEAKER -> 6;
-			case SERVER -> 7;
+			case POD_STATION -> 4;
+			case PLATFORM -> 5;
+			case LINE -> 6;
+			case SPEAKER -> 7;
+			case SERVER -> 8;
 		};
 	}
 
@@ -96,6 +100,7 @@ final class DeviceRows {
 			if (manage && relay.mode() == RelayMode.PULSE) parts.add(Part.PULSE);
 			if (relay.mode() == RelayMode.LEVEL) parts.add(Part.LEVEL);
 		});
+		if (manage && entry.departures().isPresent()) parts.addAll(List.of(Part.LEAVES, Part.RETURNS));
 		if (!entry.reading().measures().isEmpty()) parts.add(Part.MEASURES);
 		return parts;
 	}
@@ -103,7 +108,7 @@ final class DeviceRows {
 	static int height(Part part, Entry entry) {
 		return switch (part) {
 			case NAME -> NAME;
-			case MODE, PULSE, LEVEL -> LINE;
+			case MODE, PULSE, LEVEL, LEAVES, RETURNS -> LINE;
 			case MEASURES -> entry.reading().measures().size() * MEASURE + 5;
 		};
 	}

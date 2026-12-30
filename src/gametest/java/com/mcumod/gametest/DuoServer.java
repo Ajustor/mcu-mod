@@ -50,6 +50,10 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
 		SteadyServer.register();
 		DuoPace.server();
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
+					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
+		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
@@ -229,6 +233,38 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					default -> com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN;
 				});
 				heal(player);
+			}
+			case "dive" -> {
+				// dive <signal>: what Steve, then a golem, lose to dives of Tony from as high, seen landing 2.7 blocks up and on the ground; then from higher
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				var golem = new net.minecraft.world.entity.animal.golem.IronGolem(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, home);
+				StringBuilder lost = new StringBuilder();
+				net.minecraft.world.phys.Vec3 where = tony.position();
+				for (net.minecraft.world.entity.LivingEntity victim : new net.minecraft.world.entity.LivingEntity[] {steve, golem}) {
+					net.minecraft.world.phys.Vec3 stood = victim.position(), moved = victim.getDeltaMovement();
+					victim.setPos(60.5, -60, victim == golem ? 40.5 : -5.5); // on the ground: a blow may have thrown him up
+					if (victim == golem) home.addFreshEntity(golem);
+					for (double[] dive : new double[][] {{2.7, 20}, {0, 20}, {0, 60}}) {
+						victim.setHealth(victim.getMaxHealth());
+						tony.setPos(victim.getX(), -60 + dive[0], victim.getZ());
+						try {
+							var land = Class.forName("com.mcumod.phases.phase1.ability.ThunderDive").getDeclaredMethod("land", ServerPlayer.class, ServerLevel.class, double.class);
+							land.setAccessible(true);
+							land.invoke(null, tony, home, -60 + dive[1]);
+						} catch (ReflectiveOperationException e) {
+							throw new IllegalStateException(e);
+						}
+						lost.append(victim.getMaxHealth() - victim.getHealth()).append(' ');
+					}
+					victim.setDeltaMovement(moved);
+					if (victim == steve) {
+						steve.setPos(stood);
+						steve.setHealth(steve.getMaxHealth());
+					}
+				}
+				golem.discard();
+				tony.setPos(where);
+				DuoScenes.signal(words[1], lost.toString());
 			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
@@ -450,11 +486,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				if (w[1].equals("stone")) who.getInventory().setItem(5, new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE));
 				if (w[1].equals("touch")) com.mcumod.phases.thanos.ThanosModule.touch(who);
 				var he = titan.getEntities(com.mcumod.phases.thanos.entity.ThanosEntities.THANOS, net.minecraft.world.entity.Entity::isAlive).stream().findFirst().orElse(null);
+				boolean felt = false;
 				if (w[1].equals("blow") && he != null) {
 					he.damageCooldownTime = 0;
-					he.hurtServer(titan, titan.damageSources().playerAttack(who), Float.parseFloat(w[3]));
+					felt = he.hurtServer(titan, titan.damageSources().playerAttack(who), Float.parseFloat(w[3]));
 				}
-				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth()));
+				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth())
+						+ (who == null ? "" : " felt=" + felt + " he=" + he.position() + " who=" + who.position() + "@" + who.level().dimension().identifier() + " health=" + who.getHealth() + " tick=" + titan.getGameTime()));
 			}
 			case "dome" -> {
 				// dome <signal> put|tell: the generator of Tony at 0 -60 0, with a reactor; what the server knows of it
@@ -521,6 +559,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					int[] now = station(home);
 					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most);
 				}
+			}
+			case "podstation" -> {
+				// podstation put|<signal>: Tony's, with a Mark VII; then the fewest and the most pieces since, how many are in it, and what it does
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					PodStationScenes.give(tony, new BlockPos(60, -60, -12));
+				} else DuoScenes.signal(words[1], PodStationScenes.count(server));
 			}
 			case "platform" -> {
 				// platform put|<signal>: with a Mark III, for Tony; then what is in it, what he wears of it, and the fewest and the most pieces while he was there

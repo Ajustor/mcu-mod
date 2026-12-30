@@ -8,6 +8,7 @@ import com.mcumod.client.render.CasePlates.Quad;
 import com.mcumod.client.render.PodPlates.Skin;
 import com.mcumod.core.suit.CaseRig.Limb;
 import com.mcumod.core.suit.PlateSequence.Plate;
+import com.mcumod.core.suit.PodFlight;
 import com.mcumod.core.suit.PodRig;
 import com.mcumod.core.suit.PodRig.Group;
 import com.mcumod.core.suit.PodRig.Shell;
@@ -15,9 +16,11 @@ import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -44,6 +47,9 @@ public class PodLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	/** How long those are at their most and when the pod only keeps its place; those of the suit as it wakes up, and ticks these last. */
 	private static final float FULL = 26f, LEAST = 5f, PUFF = 6f, WAKES = 12f;
 	private static final int BLUE = 0x7FDFFF;
+
+	/** Shut, with nobody around. */
+	private static final Frame ALONE = new Frame(0f, false, EnumSet.allOf(SuitPiece.class), Set.of(), Set.of(), null, 0f, 0f, null, true);
 
 	private static PodPlates plates;
 	/** Of a part, whatever draws it: they never change. */
@@ -79,6 +85,23 @@ public class PodLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	/** @param limbs where each of them is, in pixels */
 	static void draw(Frame frame, float lean, Function<Limb, Matrix4f> limbs, Which which, boolean ghost, PoseStack pose, SubmitNodeCollector collector, int light) {
+		draw(frame, lean, limbs, which, ghost, PodSequence.jets(frame.t()), frame.t(), pose, collector, light);
+	}
+
+	/**
+	 * The pod alone, shut, on its ramp or on its way.
+	 *
+	 * @param hull where it is, from its own pixels, in blocks
+	 * @param push how hard its jets do, less than 0 when they are out; time: for them to flicker
+	 */
+	static void draw(Matrix4f hull, float push, float time, PoseStack pose, SubmitNodeCollector collector, int light) {
+		pose.pushPose();
+		pose.mulPose(PodFlight.around(hull).scale(16f)); // what is drawn there is in blocks
+		draw(ALONE, 0f, limb -> PodPose.rest(limb, 0f), (skin, piece) -> skin == Skin.POD, false, push, time, pose, collector, light);
+		pose.popPose();
+	}
+
+	private static void draw(Frame frame, float lean, Function<Limb, Matrix4f> limbs, Which which, boolean ghost, float push, float time, PoseStack pose, SubmitNodeCollector collector, int light) {
 		List<Quad> suit = new ArrayList<>(), foil = new ArrayList<>(), lining = new ArrayList<>(), pod = new ArrayList<>(), lamps = new ArrayList<>(), eyes = new ArrayList<>();
 		PodRig.Load load = frame.load(lean);
 		plates().draw(frame.t(), load, frame.drawn(), limbs, (skin, piece, part, at) -> {
@@ -103,7 +126,7 @@ public class PodLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		// Out while the helmet comes: they light up once the mask has shut.
 		float awake = frame.storing() || frame.t() < PodSequence.BACK ? 1f : PodSequence.eyes(frame.t());
 		CaseLayer.submit(eyes, LAMPS, pose, collector.order(1), LightCoordsUtil.FULL_BRIGHT, Math.round(255 * awake) << 24 | 0xFFFFFF);
-		if (which.isDrawn(Skin.POD, null) && frame.t() < PodSequence.GONE) jets(frame, load, limbs, pose, collector);
+		if (which.isDrawn(Skin.POD, null) && frame.t() < PodSequence.GONE) jets(PodRig.place(Shell.HULL, frame.t(), limbs.apply(Limb.BODY), load), push, time, pose, collector);
 		if (frame.reactor() != null && frame.drawn().contains(SuitPiece.CHEST) && which.isDrawn(Skin.SUIT, SuitPiece.CHEST) && frame.t() > PodSequence.DOORS) {
 			pose.pushPose();
 			pose.mulPose(PodPlates.blocks(PodRig.place(Group.TORSO, Math.min(frame.t(), PodSequence.LENGTH), limbs, load)));
@@ -143,9 +166,9 @@ public class PodLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	// ------------------------------------------------------------------------------------------------ light
 
-	private static void jets(Frame frame, PodRig.Load load, Function<Limb, Matrix4f> limbs, PoseStack pose, SubmitNodeCollector collector) {
-		Matrix4f hull = PodRig.place(Shell.HULL, frame.t(), limbs.apply(Limb.BODY), load);
-		float push = PodSequence.jets(frame.t()), flicker = 0.92f + 0.08f * (float) Math.sin(frame.t() * 4.3f), length = (LEAST + (FULL - LEAST) * Math.max(0f, 2f * push - 1f)) * flicker;
+	private static void jets(Matrix4f hull, float push, float time, PoseStack pose, SubmitNodeCollector collector) {
+		if (push < 0f) return;
+		float flicker = 0.92f + 0.08f * (float) Math.sin(time * 4.3f), length = (LEAST + (FULL - LEAST) * Math.max(0f, 2f * push - 1f)) * flicker;
 		for (int side = -1; side <= 1; side += 2) for (int row = -1; row <= 1; row += 2) flame(hull, side * ACROSS, UNDER, row * ALONG, length, 0.17f, 0.9f, pose, collector);
 	}
 

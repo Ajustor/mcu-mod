@@ -33,6 +33,11 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		return equipMode == SuitEquipMode.STATION_ONLY;
 	}
 
+	/** Goes on and comes off by hand, piece by piece: like any armour, it is in nobody's way. */
+	public boolean isByHand() {
+		return equipMode == SuitEquipMode.MANUAL || equipMode == SuitEquipMode.PLATE_BY_PLATE;
+	}
+
 	/** Never put on by hand: only its beacon or its housing does it, over what goes underneath. */
 	public boolean isCarrierOnly() {
 		return equipMode == SuitEquipMode.ORBITAL || equipMode == SuitEquipMode.NANOTECH;

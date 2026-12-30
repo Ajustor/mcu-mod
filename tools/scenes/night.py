@@ -56,8 +56,8 @@ def judged(which, ref, folder, jobs):
         bad.insert(0, 'les tests unitaires ' + {'failure': 'ou la compilation échouent', None: 'n\'ont pas donné de résultat'}.get(tests, f'n\'ont pas fini ({tests})'))
     if not verdicts:
         bad.append('**aucune scène n\'a donné de résultat** : ' + (', '.join(f'{n} ({c})' for n, c in mine if c != 'success') or 'rien n\'a démarré'))
-    # Any other machine that did not end well, and that no verdict speaks of.
-    bad += [f'{n} : {c}' for n, c in mine if verdicts and c != 'success' and n not in names | {'unit tests', 'table'}]
+    # Any other machine that did not end well, and that no verdict speaks of. Those with several scenes have one for each, whatever happened to them.
+    bad += [f'{n} : {c}' for n, c in mine if verdicts and c != 'success' and n not in names | {'unit tests', 'table'} and not n.startswith('machine ')]
     good = sum(not v['wrong'] for v in verdicts)
     head = f'- {who} : {good} scène{"s" if good > 1 else ""} sur {len(verdicts)}, {sum(v["ok"] for v in verdicts)} vérifications' + (', tests unitaires bons' if tests == 'success' else '')
     more = [f'  - et {len(bad) - TOLD} autres'] if len(bad) > TOLD else []

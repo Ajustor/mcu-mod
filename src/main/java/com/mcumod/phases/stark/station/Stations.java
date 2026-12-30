@@ -3,9 +3,11 @@ package com.mcumod.phases.stark.station;
 import com.mcumod.McuMod;
 import com.mcumod.assistant.Suits;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.suit.PodFlight;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.core.suit.SuitTask;
 import com.mcumod.core.suit.TripSequence;
 import com.mcumod.core.suit.TripSequence.Phase;
@@ -13,6 +15,7 @@ import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.entity.FlyingSuitPiece;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitFlight;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.stark.StarkPower;
@@ -98,6 +101,18 @@ public final class Stations extends SavedData {
 
 		private static final Reply NONE = new Reply(Answer.NONE, "", 0, 0);
 
+		/** Not whole, and it can be told what is missing: that is in place of what it would take, below 0. @param mask see {@link SuitPart#mask} */
+		static Reply lacks(SuitDefinition suit, int mask) {
+			int missing = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (SuitPart.of(mask).stream().noneMatch(part -> part.piece() == piece)) missing |= 1 << piece.ordinal();
+			return new Reply(Answer.INCOMPLETE, suit.id(), 0, -missing);
+		}
+
+		/** What is, if that is known. */
+		public List<SuitPiece> missing() {
+			return answer != Answer.INCOMPLETE || needed >= 0 ? List.of() : Stream.of(SuitPiece.values()).filter(piece -> (-needed >> piece.ordinal() & 1) != 0).toList();
+		}
+
 		/** All or some of it. */
 		public boolean comes() {
 			return answer == Answer.HERE || answer == Answer.COMING || answer == Answer.PARTLY;
@@ -113,7 +128,7 @@ public final class Stations extends SavedData {
 				case COMING -> words("coming", name);
 				case ON_ITS_WAY -> words("on_its_way", name);
 				case NO_CHARGE -> words("no_charge", name, percent, needed);
-				case INCOMPLETE -> words("not_whole", name);
+				case INCOMPLETE -> !missing().isEmpty() ? Component.translatable("message.mcu.pod_station.lacks", PodStationBlockEntity.names(missing())) : words("not_whole", name);
 				case TAKEN -> Component.translatable("message.mcu.carrier_busy");
 				case NONE -> Component.translatable("message.mcu.no_suit");
 			};
@@ -150,6 +165,17 @@ public final class Stations extends SavedData {
 
 	void forget(BlockPos pos) {
 		if (known.remove(pos) != null) setDirty();
+	}
+
+	/** The ramp in this land that waits for the suit those pieces are of; null without one. */
+	KnownStation ramp(UUID owner, List<ItemStack> pieces) {
+		for (KnownStation one : of(owner)) if (one.isPod() && PodMark.isOnAny(pieces, one.pod().get())) return one;
+		return null;
+	}
+
+	/** The ramp there if that land is loaded, or null. */
+	PodStationBlockEntity pod(ServerLevel level, BlockPos pos) {
+		return at(level, pos) instanceof PodStationBlockEntity ramp ? ramp : null;
 	}
 
 	/** All those of a player. */
@@ -196,6 +222,9 @@ public final class Stations extends SavedData {
 
 	/** As far as is known, these parts of a suit of that player can go there: nothing else is there or on its way, but the rest of a suit that comes apart. */
 	boolean takes(ServerLevel level, BlockPos pos, UUID owner, SuitDefinition suit, Set<SuitPart> parts, Trip but) {
+		if (known.get(pos) instanceof KnownStation ramp && ramp.isPod()) { // only for its own suit, that has to be there to be known
+			return but != null && ramp.owner().equals(owner) && PodMark.isOnAny(but.pieces, ramp.pod().get()) && (!isLoaded(level, pos) || pod(level, pos) instanceof PodStationBlockEntity station && station.takes(suit, parts));
+		}
 		SuitStationBlockEntity station = at(level, pos);
 		if (station != null && !station.takes(suit, parts)) return false;
 		KnownStation there = known.get(pos);
@@ -220,6 +249,7 @@ public final class Stations extends SavedData {
 
 	/** Where that suit goes back to: the last station it was in if that is free, or the nearest that is; null if there is none. */
 	public BlockPos home(SuitSentry suit) {
+		if (suit.owner() != null && ramp(suit.owner(), suit.worn()) instanceof KnownStation ramp) return ramp.pos();
 		ItemStack chest = suit.getItemBySlot(EquipmentSlot.CHEST);
 		return suit.owner() == null || suit.suit() == null ? null : home(suit.owner(), suit.suit(), suit.parts(), SuitCharge.home(chest), (ServerLevel) suit.level(), suit.blockPosition(), null);
 	}
@@ -310,20 +340,61 @@ public final class Stations extends SavedData {
 			else if (go) trip.on(null, null);
 			return new Reply(Answer.COMING, trip.suit, SuitCharge.percent(trip.chest()), 0);
 		}
+		return waiting(player, wanted, go, false);
+	}
+
+	/** The same from the ramps of its pod alone. */
+	Reply callPod(ServerPlayer player) {
+		for (Trip trip : trips) {
+			if (!trip.pod || !trip.owner.equals(player.getUUID())) continue;
+			if (trip.sequence.phase().isComing()) return new Reply(Answer.ON_ITS_WAY, trip.suit, 0, 0);
+			recall(trip, player);
+			return new Reply(Answer.COMING, trip.suit, SuitCharge.percent(trip.chest()), 0);
+		}
+		return waiting(player, PodStationBlockEntity.SUIT, true, true);
+	}
+
+	/** From where it stands. */
+	private Reply waiting(ServerPlayer player, SuitDefinition wanted, boolean go, boolean pods) {
 		Reply best = Reply.NONE;
 		for (KnownStation station : nearest(player.getUUID(), player.position())) {
+			if (pods && !station.isPod()) continue;
 			SuitDefinition suit = station.isEmpty() ? null : Suits.byId(station.suit());
 			if (suit == null || wanted != null && suit != wanted) continue;
 			long cost = StarkPower.call(blocks(player, station.pos()));
-			Reply reply = suit.travelsInPieces() ? ModularSuit.call(player, suit, SuitPart.ALL, go)
+			Reply reply = station.isPod() ? inPod(player, station, suit, cost, go) : suit.travelsInPieces() ? ModularSuit.call(player, suit, SuitPart.ALL, go)
 					: new Reply(!station.whole() ? Answer.INCOMPLETE : station.charge() < cost ? Answer.NO_CHARGE : Answer.COMING, suit.id(), percent(station.charge()), StarkPower.needed(cost, StarkPower.SUIT_CAPACITY));
 			if (reply.comes()) {
-				if (go && !suit.travelsInPieces()) trips.add(Trip.call(player.getUUID(), suit, station.pos()));
+				if (go && !suit.travelsInPieces() && !station.isPod()) trips.add(Trip.call(player.getUUID(), suit, station.pos()));
 				return reply;
 			}
 			if (reply.answer.ordinal() < best.answer.ordinal()) best = reply;
 		}
 		return best;
+	}
+
+	/** From its ramp, in its pod: straight to its owner if both can be seen, or once that land is there. */
+	private Reply inPod(ServerPlayer player, KnownStation ramp, SuitDefinition suit, long cost, boolean go) {
+		PodStationBlockEntity station = pod(player.level(), ramp.pos());
+		if (station != null && station.isBringing() || trips.stream().anyMatch(t -> t.sequence.phase() == Phase.FETCH && t.station.equals(ramp.pos()))) return new Reply(Answer.ON_ITS_WAY, suit.id(), 0, 0);
+		if (!ramp.whole()) return Reply.lacks(suit, ramp.mask());
+		if (ramp.charge() < cost) return new Reply(Answer.NO_CHARGE, suit.id(), percent(ramp.charge()), StarkPower.needed(cost, StarkPower.SUIT_CAPACITY));
+		if (station != null && PodCalls.refusal(player, station.chest()) != null) return new Reply(Answer.TAKEN, suit.id(), 0, 0);
+		if (go && station != null) station.call(player);
+		else if (go) trips.add(Trip.call(player.getUUID(), suit, ramp.pos()));
+		return new Reply(Answer.COMING, suit.id(), percent(ramp.charge()), 0);
+	}
+
+	/** Its pod is out of sight, with the suit in it: to its owner, then back to its ramp. */
+	void podLeaves(UUID owner, BlockPos ramp, List<ItemStack> pieces, double blocks) {
+		trips.add(Trip.inPod(owner, PodStationBlockEntity.SUIT, ramp, pieces, Math.max(PodFlight.AWAY, TripSequence.way(blocks)), false));
+		setDirty();
+	}
+
+	/** @param seen ticks it is still seen where it comes from */
+	void podReturns(UUID owner, BlockPos ramp, List<ItemStack> pieces, Vec3 from, float seen) {
+		trips.add(Trip.inPod(owner, PodStationBlockEntity.SUIT, ramp, pieces, Math.round(seen) + TripSequence.way(from.distanceTo(Vec3.atBottomCenterOf(ramp))), true));
+		setDirty();
 	}
 
 	private static int percent(long charge) {
@@ -562,6 +633,7 @@ public final class Stations extends SavedData {
 
 	/** A suit that stands somewhere goes back to a station. @return whether there is one for it; if not it stays there */
 	public boolean sendBack(ServerLevel level, SuitSentry suit) {
+		if (PodCalls.fetch(level, suit)) return true;
 		BlockPos to = suit.isBusy() || suit.isDeaf() || suit.suit() == null || !suit.suit().isAutonomous() ? null : home(suit);
 		if (to == null) return false;
 		SuitDefinition kind = suit.suit();
@@ -648,6 +720,11 @@ public final class Stations extends SavedData {
 		ServerPlayer master = trip.master(level);
 		LivingEntity to = trip.goesTo(level);
 		SuitStationBlockEntity station = at(level, trip.station);
+		if (station instanceof PodStationBlockEntity) { // it is there to be asked now
+			trips.remove(trip);
+			if (master != null) PodCalls.tell(master, callPod(master));
+			return;
+		}
 		boolean theirs = station != null && to != null && station.owner().equals(trip.owner);
 		if (trip.isApart() && trip.errand != null && to instanceof ServerPlayer ward && Wards.refuses(ward)) { // since it was asked for: it protects them from outside
 			trip.on(SuitTask.follow(trip.towards, SuitOrders.BESIDE).ordered(trip.errand.order()), trip.towards).asOne();
@@ -685,6 +762,7 @@ public final class Stations extends SavedData {
 
 	/** Starts being seen again, or turns to that place from where it can still be seen. */
 	private void descend(ServerLevel level, Trip trip) {
+		if (trip.pod) return;
 		Vec3 from = trip.from == null ? Vec3.atBottomCenterOf(trip.station) : trip.from, goal = trip.room;
 		BlockPos dock = null;
 		if (trip.sequence.phase() == Phase.LANDING) {
@@ -714,6 +792,20 @@ public final class Stations extends SavedData {
 
 	/** Out of the trip and into the world, next to its owner. What is seen of it goes once the real thing is there. */
 	private void land(ServerLevel level, Trip trip) {
+		if (trip.pod) {
+			ServerPlayer master = trip.master(level);
+			Component refusal = PodCalls.refusal(master, trip.chest());
+			if (refusal != null) {
+				master.sendOverlayMessage(refusal);
+				trip.turnBack();
+			} else {
+				trips.remove(trip);
+				SuitCarrier.deliver(level, master, trip.kind, List.copyOf(trip.pieces));
+				trip.pieces.clear();
+			}
+			setDirty();
+			return;
+		}
 		LivingEntity to = trip.goesTo(level);
 		if (trip.isApart() && trip.errand != null && !(to instanceof ServerPlayer ward && Wards.expects(ward, trip.owner, trip.pieces.getFirst()))) {
 			trip.turnBack();

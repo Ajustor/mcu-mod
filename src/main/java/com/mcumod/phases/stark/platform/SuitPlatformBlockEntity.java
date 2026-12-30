@@ -63,7 +63,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffer.Owner {
 
-	/** The first suits, which cannot be put on alone. */
+	/** The first suits, which do not close by themselves. */
 	private static final Set<SuitDefinition> SUITS = Set.of(Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI);
 
 	/** To put blocks in place of others without any of them reacting yet, see {@link #tell}. */
@@ -357,8 +357,8 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 				player.sendOverlayMessage(lacking(lacks(1), false));
 				return false;
 			}
-			// Sealed first, then moved: the rule of the suits never sees a piece that is not.
-			player.setAttached(McuAttachments.SUIT_LOCK, lock.seal(i));
+			// Sealed first, then moved: the rule of the suits never sees a piece that is not. One that comes off by hand would leave its seal to the next.
+			if (MarkSuitPieceItem.isStationOnly(stack)) player.setAttached(McuAttachments.SUIT_LOCK, lock.seal(i));
 			pieces.set(i, ItemStack.EMPTY);
 			stack.remove(Phase1Items.SPENT_LASERS); // put there by hand, after a death
 			player.setItemSlot(slot, stack);

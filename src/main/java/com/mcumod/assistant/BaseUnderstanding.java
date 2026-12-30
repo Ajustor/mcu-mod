@@ -63,7 +63,7 @@ public final class BaseUnderstanding {
 			FRENCH_FAR = words("temps|avancement|avance|finie|fini|terminée|prête|bientôt"), ENGLISH_FAR = words("far|progress|time|done|finished|ready|along|soon");
 	/** What people have in their homes, named or not: one of these is never for the assistant in their ear. */
 	private static final Set<String> THINGS = plain("porte|portes|portail|portails|lumière|lumières|lampe|lampes|éclairage|grille|grilles|volet|volets|store|stores|trappe|trappes|pont|ascenseur|ventilation|chauffage|alarme|sirène|pompe|pompes|door|doors|gate|gates|light|lights|lamp|lamps|lighting|blinds|trapdoor|bridge|elevator|lift|heating|alarm|siren|pump|pumps");
-	private static final Set<String> SUITS = plain("armures|suits|armors|armours|marks"), SUIT = plain("armure|suit|armor|armour|mark|marc|marque|marks"), MANY = plain("les|des|mes|nos|ces|tes|vos|aux"), EVERY = plain("tout|tous|toute|toutes|chaque|all|every|each|both");
+	private static final Set<String> SUITS = plain("armures|suits|armors|armours|marks"), SUIT = plain("armure|suit|armor|armour|mark|marc|marque|marks|pod"), MANY = plain("les|des|mes|nos|ces|tes|vos|aux"), EVERY = plain("tout|tous|toute|toutes|chaque|all|every|each|both");
 
 	/** Before how much; what is said of it without a number, see {@link Sentence#much}. */
 	private static final Set<String> TO = plain("à|au|sur|to|at|niveau|level|puissance|intensité|force"), AMOUNTS = plain("niveau|vitesse|puissance|intensité|force|luminosité|level|speed|power|brightness|intensity");

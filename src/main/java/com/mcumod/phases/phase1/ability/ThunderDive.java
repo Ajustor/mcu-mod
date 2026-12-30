@@ -4,6 +4,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.phases.dormammu.entity.Footing;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -24,6 +25,10 @@ public final class ThunderDive {
 	/** Looking down at least this much, in degrees. */
 	private static final float STEEP = 35f;
 	private static final int LONGEST = 200;
+	/** How far over the ground it strikes from: a dive goes that far in one tick, so whoever stands right under it is never at the very centre. */
+	static final double OVER = 2.7;
+	/** What a player feels of it at most. */
+	static final float PLAYERS = 11f;
 
 	private record Dive(double from, int deadline) {
 	}
@@ -58,23 +63,25 @@ public final class ThunderDive {
 				it.remove();
 			} else if (player.onGround()) {
 				it.remove();
-				land(player, player.level(), entry.getValue().from() - player.getY());
+				land(player, player.level(), entry.getValue().from());
 			}
 		}
 	}
 
-	private static void land(ServerPlayer player, ServerLevel level, double height) {
+	/** From the ground, not from where he is: the server mostly learns that he has landed when it has him one tick away from it. */
+	private static void land(ServerPlayer player, ServerLevel level, double from) {
 		ThorWeaponItem.Might might = ThorAbilities.might(player);
-		double radius = radius(height);
-		Vec3 center = player.position();
+		double below = Footing.at(level, player.getX(), player.getY(), player.getZ());
+		Vec3 ground = Double.isNaN(below) ? player.position() : new Vec3(player.getX(), below, player.getZ()), center = ground.add(0, OVER, 0);
+		double height = from - center.y, radius = radius(height);
 		List<LivingEntity> hit = Combat.inRadius(player, center, radius);
 		for (LivingEntity e : hit) {
 			double fade = 1 - 0.6 * Math.min(1, Math.sqrt(e.distanceToSqr(center)) / radius);
-			ThorAbilities.shock(player, level, might, e, (float) (damage(height) * fade));
+			ThorAbilities.shock(player, level, might, e, (float) (damage(height) * fade), PLAYERS);
 			Combat.knock(e, e.position().subtract(center), 1.3 * fade, 0.45 * fade + 0.15);
 		}
 		if (!hit.isEmpty()) ThorAbilities.chain(player, level, might, hit.getFirst(), might.arc(), hit::contains);
-		ThorAbilities.light(player, level, center);
+		ThorAbilities.light(player, level, ground);
 		new ServerPlayerCaster(player).emitCastEvent(ThorAbilities.DIVE, ActionSlot.UTILITY);
 	}
 

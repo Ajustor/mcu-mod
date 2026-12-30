@@ -1121,7 +1121,7 @@
      16
     ],
     "axis": "y",
-    "angle": 180
+    "angle": -180
    },
    "light_emission": 15
   },
@@ -1190,7 +1190,7 @@
      16
     ],
     "axis": "y",
-    "angle": 195
+    "angle": -165
    },
    "light_emission": 15
   },
@@ -1259,7 +1259,7 @@
      16
     ],
     "axis": "y",
-    "angle": 210
+    "angle": -150
    },
    "light_emission": 15
   },
@@ -1328,7 +1328,7 @@
      16
     ],
     "axis": "y",
-    "angle": 240
+    "angle": -120
    },
    "light_emission": 15
   },
@@ -1397,7 +1397,7 @@
      16
     ],
     "axis": "y",
-    "angle": 255
+    "angle": -105
    },
    "light_emission": 15
   },
@@ -1466,7 +1466,7 @@
      16
     ],
     "axis": "y",
-    "angle": 270
+    "angle": -90
    },
    "light_emission": 15
   },
@@ -1535,7 +1535,7 @@
      16
     ],
     "axis": "y",
-    "angle": 285
+    "angle": -75
    },
    "light_emission": 15
   },
@@ -1604,7 +1604,7 @@
      16
     ],
     "axis": "y",
-    "angle": 300
+    "angle": -60
    },
    "light_emission": 15
   },
@@ -1673,7 +1673,7 @@
      16
     ],
     "axis": "y",
-    "angle": 330
+    "angle": -30
    },
    "light_emission": 15
   },
@@ -1742,7 +1742,7 @@
      16
     ],
     "axis": "y",
-    "angle": 345
+    "angle": -15
    },
    "light_emission": 15
   }

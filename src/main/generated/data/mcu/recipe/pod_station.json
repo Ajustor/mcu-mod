@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "B": "minecraft:iron_block",
+    "E": "mcu:repulsor_emitter",
+    "T": "mcu:titanium_ingot",
+    "W": "mcu:stark_cable"
+  },
+  "pattern": [
+    "T T",
+    "E#E",
+    "BWB"
+  ],
+  "result": {
+    "id": "mcu:pod_station"
+  }
+}

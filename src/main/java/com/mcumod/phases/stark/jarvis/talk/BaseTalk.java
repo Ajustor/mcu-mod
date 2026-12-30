@@ -28,6 +28,7 @@ public final class BaseTalk {
 		RoutinePayloads.register();
 		BaseOrders.register();
 		BaseAlerts.register();
+		BaseDepartures.register();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % PERIOD == 0) for (ServerPlayer player : level.players()) update(player);
 			BaseOrders.tick(level);

@@ -10,6 +10,8 @@ import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
+import com.mcumod.phases.stark.station.PodMark;
+import com.mcumod.phases.stark.station.PodStationBlock;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import com.mcumod.phases.stark.ward.Wards;
@@ -38,6 +40,8 @@ public final class StarkModule {
 		SuitCharge.register();
 		SuitReactor.register();
 		SuitStationBlockEntity.register();
+		PodMark.register();
+		PodStationBlock.register();
 		Stations.register();
 		Wards.register();
 		JarvisServerBlockEntity.register();

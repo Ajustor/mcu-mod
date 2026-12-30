@@ -29,6 +29,11 @@ public final class Silence implements ClientModInitializer {
 		return heard(sound).size();
 	}
 
+	/** Nothing was heard yet, says the next scene. */
+	static void forget() {
+		HEARD.clear();
+	}
+
 	@Override
 	public void onInitializeClient() {
 		// Scenes begin as ordinary humans, without being asked.

@@ -75,7 +75,7 @@ final class CaseScenes extends HeroScenes {
 			ClientTickEvents.END_CLIENT_TICK.register(CaseScenes::look);
 		}
 		watching = true;
-		boolean stops = "save".equals(System.getenv("MCU_PART"));
+		boolean stops = "save".equals(Played.part());
 		int ground, failures;
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {

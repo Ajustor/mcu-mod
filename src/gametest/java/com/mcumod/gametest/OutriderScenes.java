@@ -74,7 +74,7 @@ final class OutriderScenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "look" -> twice(ctx, OutriderScenes::new, OutriderScenes::portraits, null);
 			case "event" -> asked(ctx, OutriderScenes::event);
 			case "lieutenants" -> asked(ctx, OutriderScenes::lieutenants);
@@ -746,8 +746,12 @@ final class OutriderScenes extends HydraFights {
 		check(who + " falls", action(type) < 0);
 	}
 
+	private static boolean writing;
+
 	/** Written down for whoever reads why one of the city is hurt, or where a lieutenant went. */
 	private static void diary() {
+		if (writing) return;
+		writing = true;
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, source, before, taken, blocked) -> {
 			if (!(who instanceof Wakandan) || !(who.level() instanceof ServerLevel l)) return;
 			AssaultState now = l.getAttached(OutriderModule.ASSAULT);

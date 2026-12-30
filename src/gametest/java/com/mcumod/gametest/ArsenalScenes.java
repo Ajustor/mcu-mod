@@ -52,7 +52,7 @@ final class ArsenalScenes extends HeroScenes {
 
 	/** One part at a time with MCU_PART, everything without it. */
 	private static boolean part(String name) {
-		String only = System.getenv("MCU_PART");
+		String only = Played.part();
 		return only == null || only.isEmpty() || only.equals(name);
 	}
 

@@ -120,7 +120,11 @@ final class ShipScenes extends HeroScenes {
 			watcher.start();
 		}
 
+		private static boolean watching;
+
 		static void register() {
+			if (watching) return;
+			watching = true;
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 				ticks++;
 				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
@@ -403,7 +407,7 @@ final class ShipScenes extends HeroScenes {
 
 	/** Every planet from afar, a jump, then down to one of them and up again. {@code MCU_PART} says which. */
 	void planets() {
-		String part = System.getenv().getOrDefault("MCU_PART", "vormir");
+		String part = Played.part("vormir");
 		var goal = com.mcumod.phases.phase3.space.Planet.valueOf(part.toUpperCase(java.util.Locale.ROOT));
 		Watch.register();
 		if (System.getenv("MCU_EXTRA_MODS") != null) ctx.waitTicks(500);
@@ -529,7 +533,7 @@ final class ShipScenes extends HeroScenes {
 		command("gamerule send_command_feedback false");
 		command("gamerule natural_health_regeneration false");
 		server(this::reset);
-		boolean views = "views".equals(System.getenv("MCU_PART"));
+		boolean views = "views".equals(Played.part());
 		if (!views) {
 			titanOnFoot();
 			titanAndBack();

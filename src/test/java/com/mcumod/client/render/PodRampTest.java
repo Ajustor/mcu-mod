@@ -227,9 +227,9 @@ class PodRampTest {
 				}
 				pod.add("[" + known.get(part) + row(new Matrix4f(outer).mul(at)) + "]");
 			});
-			float clock = Math.min(tick, begins);
+			float clock = Math.min(tick, begins); // its lamps go out with the suit
 			PodRamp.clamps(clock, (model, at) -> ramp.add("[\"" + model + "\"" + row(at) + "]"));
-			PodRamp.lights(clock, true, 0.8f, false, (model, at) -> lights.add("[\"" + model + "\"" + row(at) + "]"));
+			PodRamp.lights(clock, true, tick < PodLaunch.LIFT ? 0.8f : -1f, false, (model, at) -> lights.add("[\"" + model + "\"" + row(at) + "]"));
 			for (Limb limb : Limb.values()) if (limb != Limb.CASE) body.add("\"" + limb.name().toLowerCase(Locale.ROOT) + "\": [" + row(new Matrix4f(owner).mul(PodPictures.limb(limb, t))).substring(2) + "]");
 			ticks.append(tick == 0 ? "" : ",\n").append(String.format(Locale.ROOT, "{\"t\": %.1f, \"jets\": %.3f, \"smoke\": %.3f, ", t, flies ? PodLaunch.jets(tick) : PodSequence.jets(t), PodLaunch.smoke(tick)))
 					.append("\"hull\": [").append(row(hull).substring(2)).append("], \"pod\": ").append(pod).append(", \"ramp\": ").append(ramp).append(", \"lights\": ").append(lights).append(", \"body\": {").append(String.join(", ", body)).append("}}");

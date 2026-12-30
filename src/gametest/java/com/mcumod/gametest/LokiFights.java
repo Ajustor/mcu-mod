@@ -58,7 +58,7 @@ final class LokiFights extends HydraFights {
 	}
 
 	static void loki(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "boss" -> twice(ctx, LokiFights::new, LokiFights::fight, LokiFights::fightAgain);
 			case "walk" -> twice(ctx, LokiFights::new, LokiFights::ways, null);
 			case "gear" -> twice(ctx, LokiFights::new, LokiFights::gear, LokiFights::gearAgain);

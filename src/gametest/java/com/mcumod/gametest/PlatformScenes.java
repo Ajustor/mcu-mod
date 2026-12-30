@@ -1,26 +1,45 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.assistant.Line;
+import com.mcumod.assistant.Order;
+import com.mcumod.assistant.Orders;
 import com.mcumod.assistant.Suits;
+import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.assistant.AssistantHud;
 import com.mcumod.client.assistant.JarvisBase;
 import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.render.SuitPlates;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.attachment.SuitLock;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.PlatformCells;
 import com.mcumod.core.suit.PlatformRig;
 import com.mcumod.core.suit.PlatformSequence;
 import com.mcumod.core.suit.PlatformSequence.Phase;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.ability.UnderSuit;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.item.SuitCarrierItem;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
+import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.jarvis.DeviceKind;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
@@ -40,6 +59,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,8 +68,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -103,7 +126,7 @@ final class PlatformScenes extends HeroScenes {
 		counting = true;
 		int ground, failures;
 		TestWorldSave save;
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
@@ -115,6 +138,7 @@ final class PlatformScenes extends HeroScenes {
 				scenes.troubles();
 				scenes.unloaded();
 			}
+			if (part.isEmpty() || part.equals("hand")) scenes.hand();
 			if (part.isEmpty() || part.equals("gantry")) scenes.gantry();
 			if (part.isEmpty() || part.equals("jarvis")) scenes.jarvis();
 			if (part.equals("look")) scenes.look();
@@ -735,6 +759,303 @@ final class PlatformScenes extends HeroScenes {
 		int[][] all = {{-2, -2}, {2, -2}, {-2, 2}, {2, 2}};
 		for (int i = 0; i < all.length; i++) command("summon minecraft:armor_stand " + (near.getX() + 0.5 + all[i][0]) + " " + y + " " + (near.getZ() + 0.5 + all[i][1]) + " {Tags:[\"corner" + i + "\"]}");
 		deepest = new double[] {y, y, y, y};
+	}
+
+	// ------------------------------------------------------------------------------------------------ the Mark I, by hand
+
+	/** Slots of the inventory screen: the armour from the helmet down, then what one carries, then the hotbar. */
+	private static final int HEAD = 5, PACK = 9, HOTBAR = 36;
+
+	/** In a cave there is no platform: plate after plate, like ordinary armour. The next ones still need one. */
+	private void hand() {
+		check("bolted on: " + suits(MarkSuitPieceItem::isStationOnly), suits(MarkSuitPieceItem::isStationOnly).equals(List.of("mark2", "mark3", "mark4", "mark6")));
+		check("the Mark I alone goes on by hand and has plates", suits(stack -> ((MarkSuitPieceItem) stack.getItem()).suit().isByHand() && ((MarkSuitPieceItem) stack.getItem()).equipMode().isPlated()).equals(List.of("mark1")));
+
+		clean();
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE)); // no reactor, no current
+		away();
+		List<SuitPiece> on = new ArrayList<>();
+		for (SuitPiece piece : List.of(SuitPiece.CHEST, SuitPiece.BOOTS, SuitPiece.HELMET, SuitPiece.LEGS)) {
+			hold(stack(Phase1Suits.MARK_I, piece), p -> { });
+			until(20, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().getItem() == Phase1Items.piece(Phase1Suits.MARK_I, piece)));
+			tap(Keys.USE, 0);
+			on.add(piece);
+			check("a right click puts on " + piece, soon(() -> wears(Phase1Suits.MARK_I, on.toArray(SuitPiece[]::new))) && test(p -> p.getMainHandItem().isEmpty()));
+			check("its plates are seen closing", soon(() -> closing(piece)));
+			check("and end shut", until(100, () -> !closing(piece)));
+		}
+		rounds();
+		check("they stay, with no reactor", wears(Phase1Suits.MARK_I, SuitPiece.values()) && all(Phase1Suits.MARK_I) == SUIT);
+
+		click(armour(SuitPiece.HELMET), ContainerInput.QUICK_MOVE);
+		check("its plates are seen leaving", soon(() -> ctx.computeOnClient(mc -> BodyAnim.leaving(mc.player, 0f).stream().anyMatch(piece -> isOf(piece.stack(), Phase1Suits.MARK_I)))));
+		for (SuitPiece piece : SuitPiece.values()) if (piece != SuitPiece.HELMET) click(armour(piece), ContainerInput.QUICK_MOVE);
+		check("shift and a click take each off", until(20, () -> wears(Phase1Suits.MARK_I) && carried(Phase1Suits.MARK_I) == SUIT));
+		for (int slot = PACK; slot < HOTBAR + 9; slot++) click(slot, ContainerInput.QUICK_MOVE); // some only go from the pack to the hotbar: a second time
+		check("shift and a click put each on", until(20, () -> wears(Phase1Suits.MARK_I, SuitPiece.values())));
+		click(armour(SuitPiece.CHEST), ContainerInput.PICKUP);
+		click(HOTBAR + 3, ContainerInput.PICKUP);
+		check("dragged off", until(20, () -> wears(Phase1Suits.MARK_I, SuitPiece.BOOTS, SuitPiece.LEGS, SuitPiece.HELMET) && carried(Phase1Suits.MARK_I) == 1));
+		click(HOTBAR + 3, ContainerInput.PICKUP);
+		click(armour(SuitPiece.CHEST), ContainerInput.PICKUP);
+		check("dragged on", until(20, () -> wears(Phase1Suits.MARK_I, SuitPiece.values())));
+		rounds();
+		check("they stay as well", wears(Phase1Suits.MARK_I, SuitPiece.values()) && all(Phase1Suits.MARK_I) == SUIT);
+
+		// The platform takes off what was put on by hand, and the other way round.
+		ready(near, Phase1Suits.MARK_I);
+		inTheMiddle(near);
+		press();
+		check("the platform takes it off, slowly", until(20, () -> runs(near)) && platform(near, platform -> platform.sequence().manner()) == PlatformSequence.Manner.ROUGH && rests(near)
+				&& has(near, Phase1Suits.MARK_I, SuitPiece.values()) && wears(Phase1Suits.MARK_I));
+		counted("put on by hand, off by the platform", SUIT, 1);
+		server(p -> HeroPowers.grantPath(p, IronManAbilities.PATH));
+		press();
+		check("and puts it on", until(20, () -> runs(near)) && rests(near) && wears(Phase1Suits.MARK_I, SuitPiece.values()));
+		check("without leaving a seal", unsealed());
+		for (SuitPiece piece : SuitPiece.values()) click(armour(piece), ContainerInput.QUICK_MOVE);
+		check("off by hand", until(20, () -> wears(Phase1Suits.MARK_I) && carried(Phase1Suits.MARK_I) == SUIT));
+		counted("put on by the platform, off by hand", SUIT, 1);
+
+		// Those that are bolted on still are.
+		away();
+		refusedByHand("over nothing");
+		server(p -> {
+			p.getInventory().clearContent();
+			dress(p, Phase1Suits.MARK_I); // sealed on, as before one could do it by hand
+		});
+		check("a Mark I that an older version sealed stays on, and its seals go", until(40, this::unsealed) && test(p -> worn(p, SuitPiece.CHEST).is(Phase1Items.piece(Phase1Suits.MARK_I, SuitPiece.CHEST))) && all(Phase1Suits.MARK_I) == SUIT);
+		click(armour(SuitPiece.HELMET), ContainerInput.QUICK_MOVE);
+		check("its helmet comes off", until(20, () -> carried(Phase1Suits.MARK_I) == 1));
+		refusedByHand("where that one was sealed");
+		check("the rest of it is still on", all(Phase1Suits.MARK_I) == SUIT && carried(Phase1Suits.MARK_I) == 1);
+
+		over(Phase1Suits.MARK_V, Phase2Items.MARK_5_CASE);
+		over(Phase1Suits.MARK_VII, Phase2Items.MARK_7_BRACELETS);
+		instead(Phase2Suits.MARK_42);
+		instead(Phase2Suits.MARK_43);
+		nanites();
+		asked();
+
+		clean();
+		command("gamemode creative @a");
+		away();
+		hold(stack(Phase1Suits.MARK_I, SuitPiece.CHEST), p -> { });
+		until(20, () -> ctx.computeOnClient(mc -> !mc.player.getMainHandItem().isEmpty()));
+		tap(Keys.USE, 0);
+		check("in creative too", soon(() -> wears(Phase1Suits.MARK_I, SuitPiece.CHEST)));
+		rounds();
+		check("where it stays", wears(Phase1Suits.MARK_I, SuitPiece.CHEST));
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // in creative the hand keeps its own
+			p.inventoryMenu.clicked(armour(SuitPiece.CHEST), 0, ContainerInput.QUICK_MOVE, p);
+		});
+		check("and comes off", wears(Phase1Suits.MARK_I) && carried(Phase1Suits.MARK_I) == 1);
+		command("gamemode survival @a");
+		clean();
+	}
+
+	private static List<String> suits(java.util.function.Predicate<ItemStack> which) {
+		return Phase1Items.SUITS.entrySet().stream().filter(suit -> which.test(new ItemStack(suit.getValue().values().iterator().next()))).map(java.util.Map.Entry::getKey).sorted().toList();
+	}
+
+	/** With nothing before them to click on. */
+	private void away() {
+		stand(near.getX() + 0.5, near.getZ() + 7.5, 0, -30);
+	}
+
+	private boolean soon(java.util.function.BooleanSupplier done) {
+		for (int t = 0; t < 20 && !done.getAsBoolean(); t++) ctx.waitTicks(1);
+		return done.getAsBoolean();
+	}
+
+	/** The rule of the suits has looked at them several times since. */
+	private void rounds() {
+		int since = level(l -> l.getServer().getTickCount());
+		until(200, () -> level(l -> l.getServer().getTickCount()) > since + 4 * Phase1SuitRules.PERIOD);
+	}
+
+	/** On themselves, as they see it. */
+	private boolean closing(SuitPiece piece) {
+		return ctx.computeOnClient(mc -> {
+			SuitPlates plates = BodyAnim.plates(mc.player, 0f);
+			if (plates == null) return false;
+			for (SuitPart part : SuitPart.values()) if (part.piece() == piece) for (PlateSequence.Plate plate : SuitPlates.of(part)) if (plates.open()[plate.ordinal()] > 0f) return true;
+			return false;
+		});
+	}
+
+	private static int armour(SuitPiece piece) {
+		return switch (piece) {
+			case HELMET -> HEAD;
+			case CHEST -> HEAD + 1;
+			case LEGS -> HEAD + 2;
+			case BOOTS -> HEAD + 3;
+		};
+	}
+
+	/** In their inventory, as the screen does it. */
+	private void click(int slot, ContainerInput how) {
+		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot, 0, how, mc.player));
+		ctx.waitTicks(1);
+	}
+
+	private boolean unsealed() {
+		return test(p -> p.getAttachedOrElse(McuAttachments.SUIT_LOCK, SuitLock.NONE).sealedMask() == 0);
+	}
+
+	private static boolean isOf(ItemStack stack, SuitDefinition suit) {
+		return stack.getItem() instanceof MarkSuitPieceItem piece && piece.suit() == suit;
+	}
+
+	/** Not worn, but with them: in the pack or the hotbar. */
+	private int carried(SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().getNonEquipmentItems().stream().filter(stack -> isOf(stack, suit)).mapToInt(ItemStack::getCount).sum());
+	}
+
+	private int under(SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (isOf(UnderSuit.get(s.getPlayerList().getPlayers().getFirst(), piece), suit)) n++;
+			return n;
+		});
+	}
+
+	/** All there are, wherever they are: worn, carried, under another, in what a suit is kept in, on the ground, in the air or standing. */
+	private int all(SuitDefinition suit) {
+		return under(suit) + level(l -> {
+			int n = in(l, stack -> isOf(stack, suit));
+			for (ServerPlayer p : l.players()) for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+				if (p.getInventory().getItem(i).getItem() instanceof SuitCarrierItem) n += (int) SuitCarrierItem.contents(p.getInventory().getItem(i)).stream().filter(stack -> isOf(stack, suit)).count();
+			}
+			for (SuitSentry sentry : l.getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved())) for (SuitPiece piece : SuitPiece.values()) if (isOf(sentry.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)), suit)) n++;
+			return n;
+		});
+	}
+
+	private int on(SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (SuitPiece piece : SuitPiece.values()) if (isOf(worn(s.getPlayerList().getPlayers().getFirst(), piece), suit)) n++;
+			return n;
+		});
+	}
+
+	/** The helmet of a Mark III, by a click, then forced into its slot. */
+	private void refusedByHand(String where) {
+		server(p -> {
+			p.getInventory().setSelectedSlot(0);
+			p.getInventory().setItem(0, ItemStack.EMPTY);
+		});
+		hold(stack(Phase1Suits.MARK_III, SuitPiece.HELMET), p -> { });
+		until(20, () -> ctx.computeOnClient(mc -> isOf(mc.player.getMainHandItem(), Phase1Suits.MARK_III)));
+		tap(Keys.USE, 5);
+		check("a Mark III does not go on with a right click, " + where, on(Phase1Suits.MARK_III) == 0 && carried(Phase1Suits.MARK_III) == 1);
+		click(HOTBAR, ContainerInput.PICKUP);
+		click(armour(SuitPiece.HELMET), ContainerInput.PICKUP);
+		rounds();
+		check("nor does it stay in its slot, " + where, until(20, () -> on(Phase1Suits.MARK_III) == 0 && carried(Phase1Suits.MARK_III) == 1));
+		server(p -> p.getInventory().getNonEquipmentItems().stream().filter(stack -> isOf(stack, Phase1Suits.MARK_III)).toList().forEach(stack -> stack.setCount(0)));
+	}
+
+	/** A Mark I put on by hand, no seal, and all it takes to call another suit. */
+	private void inMarkOne() {
+		clean();
+		away();
+		server(p -> {
+			maxOut(p, IronManAbilities.PATH);
+			p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack(Phase1Suits.MARK_I, piece));
+		});
+	}
+
+	private void call() {
+		refill();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		ctx.waitTicks(2);
+		tap(Keys.SLOT_5, 1);
+	}
+
+	private static ItemStack full(Item carrier, SuitDefinition suit) {
+		ItemStack full = new ItemStack(carrier);
+		full.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(java.util.Arrays.stream(SuitPiece.values()).map(piece -> stack(suit, piece)).toList()));
+		return full;
+	}
+
+	/** Out of what it is kept in, it closes over the Mark I, which is worn again once it is back in there. */
+	private void over(SuitDefinition suit, Item carrier) {
+		inMarkOne();
+		server(p -> p.getInventory().setItem(4, full(carrier, suit)));
+		call();
+		check(suit.id() + " closes over it", until(400, () -> on(suit) == SUIT && under(Phase1Suits.MARK_I) == SUIT));
+		check(suit.id() + ": no piece lost nor doubled", all(Phase1Suits.MARK_I) == SUIT && all(suit) == SUIT);
+		until(100, () -> test(p -> !SuitCarrier.isPlaying(p) && !p.getCooldowns().isOnCooldown(new ItemStack(carrier))));
+		call();
+		check(suit.id() + " goes back, and the Mark I is worn again", until(400, () -> on(Phase1Suits.MARK_I) == SUIT && all(suit) == SUIT && on(suit) == 0));
+		rounds();
+		check(suit.id() + ": all of it since", on(Phase1Suits.MARK_I) == SUIT && all(Phase1Suits.MARK_I) == SUIT && all(suit) == SUIT);
+	}
+
+	/** One that comes, or that one steps into, takes its place, as it does with any armour, which goes into the pack. */
+	private void instead(SuitDefinition suit) {
+		inMarkOne();
+		server(p -> {
+			if (suit.travelsInPieces()) {
+				for (SuitPiece piece : SuitPiece.values()) p.getInventory().setItem(10 + piece.ordinal(), new ItemStack(Phase1Items.piece(suit, piece)));
+				return;
+			}
+			List<ItemStack> before = java.util.Arrays.stream(SuitPiece.values()).map(piece -> worn(p, piece).copy()).toList();
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), stack(suit, piece));
+			SuitCharge.set(worn(p, SuitPiece.CHEST), 150_000);
+			SuitSentry.stepOut(p.level(), p);
+			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), before.get(piece.ordinal()));
+		});
+		if (!suit.travelsInPieces()) {
+			until(200, () -> test(p -> SuitSentry.left(p, suit) != null && !SuitSentry.left(p, suit).isBusy()));
+			stand(near.getX() + 0.5, near.getZ() - 1.5, 0, 0);
+			call();
+			check(suit.id() + " comes when called", until(400, () -> test(p -> SuitSentry.left(p, suit).distanceTo(p) < 4 && SuitSentry.left(p, suit).mode() == com.mcumod.core.suit.SuitStance.Mode.GROUND)));
+			server(p -> p.interactOn(SuitSentry.left(p, suit), InteractionHand.MAIN_HAND, Vec3.ZERO));
+		} else {
+			call();
+		}
+		check(suit.id() + " takes its place", until(600, () -> on(suit) == SUIT && carried(Phase1Suits.MARK_I) == SUIT));
+		until(100, () -> all(suit) == SUIT);
+		check(suit.id() + ": no piece lost nor doubled (" + all(Phase1Suits.MARK_I) + ", " + all(suit) + ")", all(Phase1Suits.MARK_I) == SUIT && all(suit) == SUIT);
+	}
+
+	private void nanites() {
+		inMarkOne();
+		server(p -> {
+			p.setAttached(McuAttachments.ARC_REACTOR, com.mcumod.core.progression.ArcReactor.NANOTECH.ordinal());
+			p.setItemInHand(InteractionHand.MAIN_HAND, full(Phase3Items.NANO_HOUSING, Phase3Suits.MARK_50));
+		});
+		call();
+		check("nanites run over it (" + overlay() + ")", until(200, () -> on(Phase3Suits.MARK_50) == SUIT && under(Phase1Suits.MARK_I) == SUIT) && all(Phase1Suits.MARK_I) == SUIT);
+		until(100, () -> test(p -> !p.getCooldowns().isOnCooldown(new ItemStack(Phase3Items.NANO_HOUSING))));
+		call();
+		check("and back, off all of it", until(400, () -> on(Phase1Suits.MARK_I) == SUIT && all(Phase3Suits.MARK_50) == SUIT) && all(Phase1Suits.MARK_I) == SUIT);
+	}
+
+	private Line said(Order order, SuitDefinition suit) {
+		return sp.getServer().computeOnServer(s -> Orders.suit(s.getPlayerList().getPlayers().getFirst(), order, suit == null ? "" : suit.id()).getFirst().line());
+	}
+
+	/** JARVIS cannot do it for them, and says so; nor does it have them leave it before another suit comes. */
+	private void asked() {
+		inMarkOne();
+		check("told to take it off", said(Order.SEND_SUIT, null) == Line.SUIT_BY_HAND && said(Order.SEND_SUIT, Phase1Suits.MARK_I) == Line.SUIT_BY_HAND);
+		check("told to put it on, while it is", said(Order.CALL_SUIT, Phase1Suits.MARK_I) == Line.ALREADY);
+		check("a Mark III needs the platform", said(Order.CALL_SUIT, Phase1Suits.MARK_III) == Line.SUIT_STATION);
+		refill();
+		server(p -> {
+			p.getInventory().setItem(4, full(Phase2Items.MARK_7_BRACELETS, Phase1Suits.MARK_VII));
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+		});
+		Line line = said(Order.CALL_SUIT, Phase1Suits.MARK_VII);
+		check("the Mark VII comes over it: " + line, line == Line.SUIT_COMING && until(400, () -> on(Phase1Suits.MARK_VII) == SUIT && under(Phase1Suits.MARK_I) == SUIT));
+		clean();
+		check("told to put it on", said(Order.CALL_SUIT, Phase1Suits.MARK_I) == Line.SUIT_BY_HAND);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what can happen meanwhile

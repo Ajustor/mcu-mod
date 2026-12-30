@@ -21,6 +21,7 @@ Elle remplace le portique. L'idée retenue : une plateforme de 5 blocs sur 5 dan
 - L'armure s'y recharge et s'y répare, comme dans une station de charge.
 - Appareil du serveur JARVIS : état, « où est la Mark 7 ? », « prépare le pod », et le départ peut lancer une routine (ouvrir le toit).
 - Sans station, rien ne change : le pod vient du ciel.
+- **Fait.** Le pod rentre vide après avoir livré l'armure, et la rampe reste réservée à celle-ci. Il rentre le nez en avant, puis se redresse au-dessus de sa rampe. Rampe non chargée, autre bout de la carte ou chute : arrivée du ciel. Armure incomplète : il ne part pas et dit ce qui manque. Une routine au départ et une au retour, choisies dans la page des appareils.
 
 ## 3. Chaîne de production
 Décidée avec la 1.10.5 : elle fabrique les armures avec ce qu'il y a dans les coffres, circuits compris.

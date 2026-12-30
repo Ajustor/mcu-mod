@@ -63,7 +63,7 @@ final class WakandaScenes extends HeroScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "veil" -> twice(ctx, 0, WakandaScenes::veil, null);
 			case "city" -> twice(ctx, LIFT, WakandaScenes::city, null);
 			case "threats" -> twice(ctx, 0, WakandaScenes::threats, null);

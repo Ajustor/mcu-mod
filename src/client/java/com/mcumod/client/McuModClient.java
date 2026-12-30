@@ -57,6 +57,7 @@ public final class McuModClient implements ClientModInitializer {
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
 		com.mcumod.client.render.SuitPlatformRenderer.register();
+		com.mcumod.client.render.PodStationRenderer.register();
 		com.mcumod.client.render.ProductionLineRenderer.register();
 		com.mcumod.client.gui.jarvis.LineScreen.register();
 		BlockEntityRendererRegistry.register(StarkBlocks.STATION_ENTITY, SuitStationRenderer::new);

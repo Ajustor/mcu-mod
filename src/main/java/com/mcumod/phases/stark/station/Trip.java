@@ -40,7 +40,8 @@ final class Trip implements TripSequence.Sight {
 			Codec.INT.optionalFieldOf("left", 0).forGetter(t -> t.sequence.left()),
 			SuitTask.CODEC.optionalFieldOf("errand").forGetter(t -> Optional.ofNullable(t.errand)),
 			UUIDUtil.CODEC.optionalFieldOf("towards").forGetter(t -> Optional.ofNullable(t.towards)),
-			Codec.BOOL.optionalFieldOf("whole", false).forGetter(t -> t.whole)).apply(i, Trip::new));
+			Codec.BOOL.optionalFieldOf("whole", false).forGetter(t -> t.whole),
+			Codec.BOOL.optionalFieldOf("pod", false).forGetter(t -> t.pod)).apply(i, Trip::new));
 
 	final UUID owner;
 	final String suit;
@@ -66,13 +67,15 @@ final class Trip implements TripSequence.Sight {
 	UUID towards;
 	/** One of those that come apart, but all of it together. */
 	boolean whole;
+	/** In its pod, from its ramp or back to it: it is not seen on the way, and shuts on its owner as it reaches them. */
+	final boolean pod;
 	/** Its parts on their way down, when it is seen in as many. Never saved. */
 	final List<SuitFlight> swarm = new ArrayList<>();
 	/** Only while it ticks. */
 	private Stations stations;
 	private ServerLevel level;
 
-	private Trip(UUID owner, String suit, BlockPos station, List<ItemStack> pieces, TripSequence.Phase phase, int left, Optional<SuitTask> errand, Optional<UUID> towards, boolean whole) {
+	private Trip(UUID owner, String suit, BlockPos station, List<ItemStack> pieces, TripSequence.Phase phase, int left, Optional<SuitTask> errand, Optional<UUID> towards, boolean whole, boolean pod) {
 		this.owner = owner;
 		this.suit = suit;
 		this.kind = Suits.byId(suit);
@@ -81,11 +84,17 @@ final class Trip implements TripSequence.Sight {
 		this.errand = errand.orElse(null);
 		this.towards = towards.orElse(null);
 		this.whole = whole;
-		this.sequence = TripSequence.restore(phase, isApart(), left);
+		this.pod = pod;
+		this.sequence = TripSequence.restore(phase, pod || isApart(), left);
 		if (this.errand != null && this.errand.isCalled()) turnBack(); // nobody is left who called it
 	}
 
 	private Trip(UUID owner, SuitDefinition kind, BlockPos station, List<ItemStack> pieces, TripSequence sequence) {
+		this(owner, kind, station, pieces, sequence, false);
+	}
+
+	private Trip(UUID owner, SuitDefinition kind, BlockPos station, List<ItemStack> pieces, TripSequence sequence, boolean pod) {
+		this.pod = pod;
 		this.owner = owner;
 		this.suit = kind.id();
 		this.kind = kind;
@@ -138,6 +147,11 @@ final class Trip implements TripSequence.Sight {
 		Trip trip = new Trip(owner, kind, to, pieces, sequence);
 		trip.from = from;
 		return trip;
+	}
+
+	/** In its pod. @param back to its ramp, instead of to its owner */
+	static Trip inPod(UUID owner, SuitDefinition kind, BlockPos ramp, List<ItemStack> pieces, int way, boolean back) {
+		return new Trip(owner, kind, ramp, pieces, back ? TripSequence.send(true, way) : TripSequence.come(true, way), true);
 	}
 
 	/** It is one part, on its own. */
