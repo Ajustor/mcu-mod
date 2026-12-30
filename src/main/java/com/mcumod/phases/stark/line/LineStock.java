@@ -21,6 +21,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.Hopper;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
@@ -93,6 +96,7 @@ final class LineStock {
 				if (state.isAir() || state.is(StarkBlocks.LINE)) continue;
 				BlockEntity block = level.getBlockEntity(at);
 				if (block instanceof Hopper || block instanceof RandomizableContainer treasure && treasure.getLootTable() != null) continue;
+				if (state.getBlock() instanceof WorldlyContainerHolder || block instanceof WorldlyContainer && !(block instanceof ShulkerBoxBlockEntity)) continue; // the coal of a furnace is not there to be taken
 				if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
 					BlockPos other = ChestBlock.getConnectedBlockPos(at, state);
 					if (!CableNetworks.isThere(level, other)) continue;

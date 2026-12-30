@@ -347,6 +347,7 @@ public class LineScreen extends Screen {
 	private ArmorStand stand() {
 		if (dummy != null && dummy.level() == minecraft.level || minecraft.level == null || pieces.isEmpty()) return dummy;
 		dummy = new ArmorStand(minecraft.level, 0, 0, 0);
+		dummy.setId(-1); // it is in no world, and nothing is drawn without one
 		dummy.setInvisible(true);
 		Rotations straight = new Rotations(0f, 0f, 0f);
 		dummy.setLeftArmPose(straight);

@@ -218,7 +218,8 @@ def main():
     columns(apart(bench()))
     model("cell", [])                                                       # all of it is drawn by five of its blocks
     model("item", [{**one, "from": [one["from"][0], one["from"][1], one["from"][2] + 8], "to": [one["to"][0], one["to"][1], one["to"][2] + 8]} for one in in_hand()], 8, 4, parent="minecraft:block/block",
-          display={"gui": {"rotation": [24, 205, 0], "scale": [0.98, 0.98, 0.98]}, "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]}})
+          display={"gui": {"rotation": [24, 205, 0], "scale": [0.98, 0.98, 0.98]}, "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]},
+                   "firstperson_righthand": {"rotation": [0, 205, 0], "translation": [0, 2.5, 0], "scale": [0.4, 0.4, 0.4]}, "firstperson_lefthand": {"rotation": [0, 155, 0], "translation": [0, 2.5, 0], "scale": [0.4, 0.4, 0.4]}})
     moving()
 
 

@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -27,7 +26,6 @@ public final class LineFx {
 
 	/** Ticks at which the press strikes. */
 	private static final float[] STRIKES = {26f, 41f, 56f};
-	private static final DustParticleOptions MIST = new DustParticleOptions(0xDDEBF2, 0.5f);
 
 	private static final Set<ProductionLineBlockEntity> ALL = new HashSet<>();
 
@@ -68,10 +66,9 @@ public final class LineFx {
 		if (passes(99f, from, to)) sound(level, work, SoundEvents.CHAIN_STEP, 0.7f, 0.6f);
 		for (int touch = 0; touch < LineRig.TOUCHES; touch++) tool(level, line, size, touch, from, to);
 		if (passes(279f, from, to)) sound(level, work, SoundEvents.FIRE_EXTINGUISH, 0.18f, 1.7f);
-		if (to > 279f && to < LineRig.PAINTED) for (int i = 0; i < 4; i++) {
-			float side = random.nextBoolean() ? 1f : -1f;
-			Vec3 at = ProductionLineRenderer.inWorld(line, new Vector3f(LineRig.gate(to), LineRig.BELT + 0.1f + random.nextFloat() * 0.95f, side * (0.2f + 0.3f * random.nextFloat())));
-			level.addParticle(MIST, at.x, at.y, at.z, 0, 0, 0);
+		if (to > 279f && to < LineRig.PAINTED) { // on its edges: what is painted must be seen
+			Vec3 at = ProductionLineRenderer.inWorld(line, new Vector3f(LineRig.gate(to), LineRig.BELT + 0.1f + random.nextFloat() * 0.5f, random.nextBoolean() ? 0.5f : -0.5f));
+			level.addParticle(ParticleTypes.WHITE_SMOKE, at.x, at.y, at.z, 0, 0, 0);
 		}
 		if (passes(LineRig.PAINTED + 6f, from, to)) sound(level, work, SoundEvents.BEACON_ACTIVATE, 0.25f, 1.9f);
 		if (passes(LineRig.HELD - 1f, from, to)) sound(level, work, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.4f, 0.8f);

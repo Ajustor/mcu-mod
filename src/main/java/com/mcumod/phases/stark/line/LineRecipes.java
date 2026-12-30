@@ -37,7 +37,7 @@ final class LineRecipes {
 	private static final int FIRST = 2, LAST = 47;
 	private static final Pattern MARK = Pattern.compile("mark(\\d{1,3})");
 	/** Gone with the recipes when they are read again. */
-	private static final Map<RecipeManager, Map<Item, List<Way>>> KNOWN = new WeakHashMap<>();
+	static final Map<RecipeManager, Map<Item, List<Way>>> KNOWN = new WeakHashMap<>();
 
 	/** One way to make a piece. @param slots the squares of a table it fills, from the top left */
 	record Way(RecipeHolder<?> holder, CraftingRecipe recipe, int width, int height, List<Optional<Ingredient>> slots) {

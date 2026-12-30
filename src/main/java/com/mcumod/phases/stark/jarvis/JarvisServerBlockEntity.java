@@ -144,11 +144,6 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		return JarvisRules.right(owner, friends, player.getUUID(), BaseDomes.isOperator(player));
 	}
 
-	/** Whether that one may command it, there or not. */
-	public boolean welcomes(UUID who) {
-		return JarvisRules.right(owner, friends, who, false).mayCommand();
-	}
-
 	/** Whether the suits listen to that player when only this server hears them. */
 	public boolean commandsSuits(Player player) {
 		return JarvisRules.commandsSuits(owner, player.getUUID());

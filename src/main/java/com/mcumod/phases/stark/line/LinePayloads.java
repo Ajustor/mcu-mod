@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -84,6 +85,10 @@ public final class LinePayloads {
 	}
 
 	public static void register() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			PATIENCE.clear();
+			LineRecipes.KNOWN.clear();
+		});
 		PayloadTypeRegistry.clientboundPlay().register(View.TYPE, View.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Wish.TYPE, Wish.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Wish.TYPE, (wish, context) -> heard(context.player(), wish));

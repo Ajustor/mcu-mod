@@ -153,6 +153,11 @@ public class ProductionLineBlockEntity extends BlockEntity implements MachineBuf
 		return stand.stream().noneMatch(ItemStack::isEmpty);
 	}
 
+	/** What the piece it is at is made of, until it is one: server only. */
+	public List<ItemStack> inside() {
+		return List.copyOf(taken);
+	}
+
 	/** Where {@link com.mcumod.core.suit.LineRig} counts from: on the ground, between its two rows. */
 	public Vec3 middle() {
 		return Vec3.atBottomCenterOf(worldPosition).relative(facing(), 0.5);
@@ -175,11 +180,11 @@ public class ProductionLineBlockEntity extends BlockEntity implements MachineBuf
 		setChanged();
 	}
 
-	/** Its owner, and whoever may command a base it is plugged into, if that base is the owner's or lets them command it. */
+	/** Its owner, and whoever may command a base of theirs it is plugged into. Not the base of somebody else: anybody could plug one in and put the owner on its list. */
 	public boolean mayUse(Player player) {
 		if (owner == null || owner.equals(player.getUUID()) || BaseDomes.isOperator(player)) return true;
 		if (!(level instanceof ServerLevel here)) return false;
-		for (JarvisServerBlockEntity base : JarvisBases.servers(here)) if (base.right(player).mayCommand() && base.welcomes(owner) && base.device(worldPosition) != null) return true;
+		for (JarvisServerBlockEntity base : JarvisBases.servers(here)) if (owner.equals(base.owner()) && base.right(player).mayCommand() && base.device(worldPosition) != null) return true;
 		return false;
 	}
 

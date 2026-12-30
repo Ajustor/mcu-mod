@@ -65,7 +65,7 @@ final class StarkTexts {
 		line("unknown", "You do not know its recipes yet", "Vous ne connaissez pas encore ses recettes");
 		line("idle", "It is not making anything", "Elle ne fabrique rien");
 		line("lacks", "Missing: %s", "Il manque : %s");
-		onLine("title", "Production", "Production");
+		onLine("title", "PRODUCTION", "PRODUCTION");
 		onLine("ready", "Ready", "Prête");
 		onLine("running", "Running", "En marche");
 		onLine("no_current", "No current", "Sans courant");

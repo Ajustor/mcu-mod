@@ -24,6 +24,40 @@
     1,
     1
    ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    205,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    155,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
   }
  },
  "ambientocclusion": false,
