@@ -125,13 +125,25 @@ final class OldWorldScenes extends HeroScenes {
 
 	/** Whatever a class of the mod keeps for itself about a player, a creature, a place or a world. What the game lets go of by itself does not count. */
 	private static List<String> remembered() {
+		List<String> found = remembered("core", "phases");
+		lookIn(McuCore.COMBOS, "ComboTracker", found);
+		lookIn(McuCore.PIPELINE.channels(), "ChannelTracker", found);
+		return found;
+	}
+
+	/** The same of what the game of the player keeps. */
+	static List<String> seen() {
+		return remembered("client");
+	}
+
+	private static List<String> remembered(String... folders) {
 		List<String> found = new ArrayList<>();
 		for (Path root : FabricLoader.getInstance().getModContainer(McuMod.MOD_ID).orElseThrow().getRootPaths()) {
-			for (String folder : List.of("core", "phases")) {
+			for (String folder : folders) {
 				Path classes = root.resolve("com/mcumod").resolve(folder);
 				if (!Files.isDirectory(classes)) continue;
 				try (Stream<Path> files = Files.walk(classes)) {
-					for (Path file : files.filter(f -> f.toString().endsWith(".class")).toList()) {
+					for (Path file : files.filter(f -> f.toString().endsWith(".class") && !f.toString().contains("mixin")).toList()) {
 						String name = root.relativize(file).toString().replace('\\', '/').replace('/', '.');
 						look(name.substring(0, name.length() - ".class".length()), found);
 					}
@@ -140,8 +152,6 @@ final class OldWorldScenes extends HeroScenes {
 				}
 			}
 		}
-		lookIn(McuCore.COMBOS, "ComboTracker", found);
-		lookIn(McuCore.PIPELINE.channels(), "ChannelTracker", found);
 		return found;
 	}
 
@@ -169,7 +179,23 @@ final class OldWorldScenes extends HeroScenes {
 		Stream<?> things = kept instanceof Map<?, ?> map ? Stream.concat(map.keySet().stream(), map.values().stream()) : kept instanceof Collection<?> all ? all.stream() : Stream.of();
 		// A place that is written in the mod is not one that was kept.
 		boolean constant = Modifier.isFinal(field.getModifiers());
-		if (!constant && isAlive(kept) || things.anyMatch(OldWorldScenes::isAlive)) found.add(name + "." + field.getName());
+		if (!constant && isAlive(kept) || things.anyMatch(OldWorldScenes::holds)) found.add(name + "." + field.getName());
+	}
+
+	/** It, or what the mod made to keep it in. */
+	private static boolean holds(Object thing) {
+		if (thing == null || isAlive(thing)) return thing != null;
+		if (!thing.getClass().getName().startsWith("com.mcumod.")) return false;
+		for (Field field : thing.getClass().getDeclaredFields()) {
+			if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+			try {
+				field.setAccessible(true);
+				if (isAlive(field.get(thing))) return true;
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				return false;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isAlive(Object thing) {
