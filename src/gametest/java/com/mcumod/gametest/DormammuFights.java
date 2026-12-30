@@ -915,18 +915,9 @@ final class DormammuFights extends HydraFights {
 
 	private void through(DarkRift.Kind kind) {
 		ctx.waitTicks(80);
-		rifts("before");
+		// An older one may stand on the very same spot, and would take him first.
+		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() != kind).forEach(Entity::discard));
 		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.isAlive() && r.kind() == kind).stream().findFirst().ifPresent(r -> p.teleportTo(r.getX(), r.getY(), r.getZ())));
-		for (int i = 0; i < 3; i++) {
-			ctx.waitTicks(4);
-			rifts("after " + (i * 4 + 4));
-		}
-	}
-
-	/** Where he is and what he could go through, for whoever reads why he did not. */
-	private void rifts(String when) {
-		server(p -> McuMod.LOGGER.info("[check] note: {}: he is at {} in {}, on the ground {}, cooldown {}, dimensions {}; rifts {}", when, p.position(), p.level().dimension().identifier(), p.onGround(), p.getPortalCooldown(), p.getBoundingBox(),
-				p.level().getEntities(DormammuEntities.RIFT, r -> true).stream().map(r -> r.kind() + " at " + r.position() + " age " + r.tickCount + (r.isClosing() ? " closing" : "") + (r.isAlive() ? "" : " gone") + " below " + p.level().getBlockState(r.blockPosition().below())).toList()));
 	}
 
 	/** Whether the ground is simulated all around, as far as one that nobody called may come down. */

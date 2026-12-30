@@ -5010,14 +5010,13 @@ final class DuoScenes {
 		if (host) {
 			tap(Keys.SLOT_6);
 			check("he goes through another player (" + z() + ")", until(60, () -> z() < -5));
-			double[] was = {z()};
-			until(10, () -> { // at rest: the other one pushes him a little
-				double now = z(), moved = Math.abs(now - was[0]);
-				was[0] = now;
-				pause(8);
-				return moved < 1.0e-4;
-			});
-			check("where the server has him", agrees(TONY));
+			// The other one still pushes him a little: asked again until he rests. Two games that did not agree never would.
+			boolean agreed = false;
+			for (int i = 0; i < 5 && !agreed; i++) {
+				pause(15);
+				agreed = agrees(TONY);
+			}
+			check("where the server has him", agreed);
 			check("back to his size", ctx.computeOnClient(mc -> Math.abs(mc.player.getScale() - 1) < 0.01));
 		} else {
 			hurt("and it hurts", true);
