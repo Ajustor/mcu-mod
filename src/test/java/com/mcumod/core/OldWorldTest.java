@@ -60,8 +60,7 @@ class OldWorldTest {
 			Map.entry("DomeVeil.level", "compared with the world each frame"),
 			Map.entry("ForeignWorlds.leftLevel", "between two packets"),
 			Map.entry("ForeignWorlds.leftPlayer", "between two packets"),
-			Map.entry("McuKeyMappings.HELD", "by its own tick, without a player"),
-			Map.entry("PodSight.ALL", "OldWorld.forget is still to come there"));
+			Map.entry("McuKeyMappings.HELD", "by its own tick, without a player"));
 	private static final Pattern MANY = Pattern.compile("static final ((?:List|Set|Map|Deque|Queue|Collection)<[^=;]*>) (\\w+) = (?!new WeakHashMap|new java\\.util\\.WeakHashMap|Collections\\.newSetFromMap\\(new WeakHashMap|List\\.of|Map\\.of|Set\\.of)");
 	private static final Pattern ONE = Pattern.compile("static (?:volatile )?(\\w*Player|\\w*Level|\\w*Entity|Entity|Object|View|SuitSentry|SuitCarrier|Benatar|BlockPos|GlobalPos|UUID) (\\w+)(?: = \\w+)?;");
 
@@ -78,7 +77,7 @@ class OldWorldTest {
 		for (Path file : classes) {
 			String source = Files.readString(file), of = file.getFileName().toString().replace(".java", "");
 			// Said by the thread of the network, and what it asks the game to run then is dropped.
-			if (source.contains("ClientPlayConnectionEvents.DISCONNECT") && !of.equals("PodSight")) deaf.add(of);
+			if (source.contains("ClientPlayConnectionEvents.DISCONNECT")) deaf.add(of);
 			for (Pattern kind : List.of(MANY, ONE)) for (Matcher kept = kind.matcher(source); kept.find();) {
 				String type = kept.group(1), field = kept.group(2), name = of + "." + field;
 				if (kind == MANY && ANYWHERE.matcher(type).find()) continue;

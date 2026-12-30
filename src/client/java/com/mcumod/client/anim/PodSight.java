@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.anim.PodPose.Base;
 import com.mcumod.client.anim.PodPose.Frame;
 import com.mcumod.client.fx.PodRoar;
@@ -26,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
@@ -111,7 +111,7 @@ public final class PodSight {
 			ALL.values().removeIf(sight -> sight.ramp.isRemoved() && (sight.lost++ > OUTLIVES || !sight.outlives()));
 			for (PodSight sight : ALL.values()) if (sight.ramp.getLevel() == level) sight.tick(level);
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
 	}
 
 	/** Broken as its pod comes to somebody: they have their suit all the same, from where that was. */
