@@ -49,7 +49,7 @@ final class OldWorldScenes extends HeroScenes {
 	private static final Class<?> WEAK = Collections.newSetFromMap(new WeakHashMap<>()).getClass();
 
 	/** What is looked at with the world, or the player, it was made for: it is made again for another. */
-	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
+	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.KNOWN", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
 
 	private OldWorldScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
