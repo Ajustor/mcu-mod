@@ -370,6 +370,10 @@ final class Mark7Scenes extends HeroScenes {
 		return ctx.computeOnClient(mc -> mc.player.getHealth());
 	}
 
+	private static float share(Player player) {
+		return player.getHealth() / player.getMaxHealth();
+	}
+
 	private String state(float hp) {
 		return " (life " + life() + " of " + hp + ", flies " + flies() + ", " + (playerY() - y) + " above the ground)";
 	}
@@ -604,9 +608,15 @@ final class Mark7Scenes extends HeroScenes {
 		for (boolean storing : new boolean[]{false, true}) {
 			String way = storing ? "taken away" : "arriving";
 			half(storing);
-			float hp = life();
-			server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
-			check("one can be hurt, " + way, until(60, () -> life() < hp));
+			// Of the whole bar: each piece that closes or opens makes it longer or shorter, and what is left in it as well.
+			float[] left = sp.getServer().computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				float before = share(p);
+				p.hurtServer(p.level(), p.damageSources().generic(), 4f);
+				return new float[]{before, share(p)};
+			});
+			check("one can be hurt, " + way + " (" + left[0] + " of the bar, then " + left[1] + ")",
+					left[1] < left[0] && until(60, () -> Math.abs(ctx.computeOnClient(mc -> share(mc.player)) - left[1]) < 0.01f));
 			command("kill @a");
 			ctx.waitTicks(30);
 			whole("killed, " + way, SUIT, null);
