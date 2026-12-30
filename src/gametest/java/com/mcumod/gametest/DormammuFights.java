@@ -457,12 +457,17 @@ final class DormammuFights extends HydraFights {
 		check("he is still there, or comes back for whoever returns", seen(k -> k.action() != Kaecilius.AWAKEN, 300));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.setHealth(k.getMaxHealth() * 0.52f)));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.hurtServer(p.level(), p.damageSources().playerAttack(p), 20)));
-		check("half beaten, he calls his own", within(1200, p -> {
+		check("a blow brings him down to half", within(40, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(k -> k.getHealth() <= k.getMaxHealth() / 2)));
+		boolean calls = within(1200, p -> {
 			// Blow after blow, whoever stands still ends up out of his arena, and he goes.
 			p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
 					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ()));
 			return !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty();
-		}));
+		});
+		if (!calls) server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, e -> true).forEach(k -> McuMod.LOGGER.info("[check] note: {} of {}, does {} for {}, at {}, home {}, looks for {}, he sees them {}; one is at {}, room {}",
+				k.getHealth(), k.getMaxHealth(), k.action(), k.actionTime(), k.position(), k.getHomePosition(), k.getTarget(), k.getTarget() != null && k.hasLineOfSight(k.getTarget()), p.position(),
+				com.mcumod.phases.story.world.Garrison.spot(p.level(), k.position(), 3, 8, 30))));
+		check("half beaten, he calls his own", calls);
 		shot("k_second");
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> {
 			k.setHealth(1);

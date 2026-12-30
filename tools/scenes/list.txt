@@ -200,7 +200,7 @@ hela:event                  480   37  finished  story    -
 hela:boss                   420   29  finished  story    -
 hela:rewards                300   14  finished  story    -
 dormammu:breach             300   12  finished  story    -
-dormammu:kaecilius          300   17  finished  story    -
+dormammu:kaecilius          300   18  finished  story    -
 dormammu:above              420    8  finished  story    -
 dormammu:loop               300   23  finished  story    -
 dormammu:rewards            300   28  finished  story    -
