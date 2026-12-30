@@ -27,6 +27,10 @@ public final class Leaving {
 			if (player.level().getServer() != closing) tell(player);
 		});
 		// Then they are saved first, and only thrown out afterwards; those whose connection is slow to end never even leave.
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			List.copyOf(server.getPlayerList().getPlayers()).forEach(Leaving::tell);
+			closing = server;
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> closing = null);
 	}
 

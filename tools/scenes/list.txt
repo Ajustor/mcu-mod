@@ -81,7 +81,7 @@ firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -
 firstperson:nano            420   97  finished  iron     -
 firstperson:others          420   71  finished  iron     -
-firstperson:settings        420  192  finished  iron     -
+firstperson:settings        420  196  finished  iron     -
 firstperson:early           900  205  finished  iron     -
 firstperson:middle          900  243  finished  iron     -
 firstperson:late            900  224  finished  iron     -
@@ -125,8 +125,8 @@ branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
 branches:panther_king       360   23  finished  heroes   -
 branches:panther_hunter     360   19  finished  heroes   -
-branches:spider_acrobat     360   17  finished  heroes   -
-branches:spider_weaver      360   18  finished  heroes   -
+branches:spider_acrobat     360   18  finished  heroes   -
+branches:spider_weaver      360   19  finished  heroes   -
 branches:ant_colossus       360   29  finished  heroes   -
 branches:ant_tiny           360   20  finished  heroes   -
 branches:boss_attack        360     9  finished  heroes   -
