@@ -5,6 +5,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -12,12 +16,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Options;
 
 /**
  * What a scene is given to play with. The server and the game of the player are not the same place: what one says is known to the other a tick
  * later, or two, or eight when the line is slow. A scene that has said something to the server, or that has let some time go by, only looks at
  * the game or presses a key once the game has heard all of what the server had to say by then, and a key once there is land around the player;
  * and the server has heard the last key before it is asked about it. A scene that looks at every tick, or presses one key after the other, is left alone: nothing comes between its ticks.
+ * Nor between two keys when the first is still held: what it does goes on meanwhile, and whoever crouches in flight would sink before he throws.
  */
 final class Heard {
 
@@ -34,6 +41,8 @@ final class Heard {
 	private boolean rested;
 	/** The player may have been sent elsewhere since a key was last pressed. */
 	private boolean moved;
+	/** Keys and buttons that are down. */
+	private final Set<Object> held = new HashSet<>();
 
 	private Heard(ClientGameTestContext game) {
 		this.game = game;
@@ -45,11 +54,16 @@ final class Heard {
 
 	private ClientGameTestContext context() {
 		TestInput keys = as(TestInput.class, (what, call) -> {
-			if (!what.startsWith("release")) {
-				if (said >= 0 || rested) hears();
-				if (moved) stands();
+			boolean let = what.startsWith("release");
+			if (!let) {
+				if (held.isEmpty()) {
+					if (said >= 0 || rested) hears();
+					if (moved) stands();
+				}
 				pressed = now;
 			}
+			if (let) held.remove(key(what, call.with()));
+			else if (what.startsWith("hold") && !what.endsWith("For")) held.add(key(what, call.with()));
 			return call.go(game.getInput());
 		});
 		return as(ClientGameTestContext.class, (what, call) -> switch (what) {
@@ -78,6 +92,15 @@ final class Heard {
 				yield call.go(game);
 			}
 		});
+	}
+
+	/** The same for whoever holds it and whoever lets go of it, however they name it. */
+	@SuppressWarnings("unchecked")
+	private Object key(String what, Object[] with) {
+		String kind = what.replaceFirst("hold|release", "");
+		if (with == null || with.length == 0) return kind;
+		if (with[0] instanceof Function<?, ?> named) return List.of(kind, game.computeOnClient(mc -> ((Function<Options, KeyMapping>) named).apply(mc.options)));
+		return List.of(kind, with[0]);
 	}
 
 	private TestWorldBuilder builder(TestWorldBuilder builder) {
