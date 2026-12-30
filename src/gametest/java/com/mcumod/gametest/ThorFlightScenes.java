@@ -142,7 +142,7 @@ final class ThorFlightScenes extends HeroScenes {
 		boolean low = soon(40, () -> ctx.computeOnClient(mc -> mc.player.getY() - y < 3.4));
 		jumpTwice();
 		double caught = ctx.computeOnClient(mc -> mc.player.getY() - y);
-		ctx.waitTicks(6);
+		ctx.waitTicks(6); // on purpose: he flies at once, and it is the landing that would have cut it by then
 		check("falling onto the ground too (" + caught + ")", low && flying() && pulled());
 		land();
 	}
