@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 /** The branches of Black Panther, of Spider-Man, of Ant-Man and of the Wasp, one part for each. */
 class LastBranchScenes extends BranchScenes {
 
-	private static final List<String> PARTS = List.of("panther_king", "panther_hunter", "spider_acrobat", "spider_weaver", "ant_colossus", "ant_tiny", "last_films");
+	private static final List<String> PARTS = List.of("panther_king", "panther_hunter", "spider_acrobat", "spider_weaver", "ant_colossus", "ant_tiny", "boss_attack", "last_films");
 
 	LastBranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -48,6 +48,7 @@ class LastBranchScenes extends BranchScenes {
 			case "spider_weaver" -> weaver();
 			case "ant_colossus" -> colossus();
 			case "ant_tiny" -> tiny();
+			case "boss_attack" -> bossAttack();
 			default -> films(System.getenv().getOrDefault("MCU_FILM", ""));
 		}
 		clear();
@@ -86,13 +87,13 @@ class LastBranchScenes extends BranchScenes {
 		}));
 	}
 
-	/** The trunk alone, neither way chosen. */
 	/** Two ways, no more, and each fits in the points of the last level. */
 	private void ways(String path, String... ways) {
 		check(path + " has two ways", com.mcumod.core.progression.SkillTree.ofPath(path).stream().map(com.mcumod.core.progression.SkillNode::branch).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet()).equals(java.util.Set.of(ways)));
 		fits(path, ways);
 	}
 
+	/** The trunk alone, neither way chosen. */
 	private void maxOutTrunk(ServerPlayer p, String path) {
 		var progress = HeroPowers.progress(p);
 		for (int pass = 0; pass < 4; pass++) for (var node : com.mcumod.core.progression.SkillTree.ofPath(path)) if (node.branch() == null || node.branch().isEmpty()) progress = progress.buy(node);
@@ -338,10 +339,203 @@ class LastBranchScenes extends BranchScenes {
 		check("until he lands", until(200, () -> !test(p -> p.hasAttached(McuAttachments.LEAPT)) && test(ServerPlayer::onGround)));
 	}
 
+	// ------------------------------------------------------------------------------------------------ a boss of the story, by those who attack
+
+	/** What the boss was dealt and what he lost, blow by blow: tick, dealt, lost. */
+	private static final class Tally {
+		private static Tally now;
+		private final List<double[]> blows = new java.util.ArrayList<>();
+		private float before;
+
+		static {
+			var type = com.mcumod.phases.story.entity.RedSkull.class;
+			net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+				if (now != null && type.isInstance(victim)) now.before = victim.getHealth();
+				return true;
+			});
+			net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+				if (now != null && type.isInstance(victim)) now.blows.add(new double[]{victim.level().getGameTime(), base, now.before - victim.getHealth()});
+			});
+		}
+
+		/** The most of that column within so many ticks. */
+		double most(int column, int ticks) {
+			double most = 0;
+			for (double[] from : blows) most = Math.max(most, blows.stream().filter(b -> b[0] >= from[0] && b[0] < from[0] + ticks).mapToDouble(b -> b[column]).sum());
+			return most;
+		}
+
+		/** Whether nothing went round what a boss may lose to one player: 36 at once, and as much again every second. */
+		boolean holds() {
+			for (int ticks = 1; ticks <= 400; ticks++) if (most(2, ticks) > 36 + 36 * (ticks - 1) / 20.0 + 0.01) return false;
+			return true;
+		}
+	}
+
+	private com.mcumod.phases.story.entity.RedSkull skull(ServerPlayer p) {
+		return p.level().getEntities(com.mcumod.phases.story.entity.StoryEntities.RED_SKULL, LivingEntity::isAlive).stream().findFirst().orElse(null);
+	}
+
+	/** Out in the open, awake, and never let down to his second half. */
+	private void raiseSkull(double z) {
+		clear();
+		server(p -> {
+			var boss = new com.mcumod.phases.story.entity.RedSkull(com.mcumod.phases.story.entity.StoryEntities.RED_SKULL, p.level());
+			boss.snapTo(60.5, y, z, 0, 0);
+			boss.setHomeTo(new net.minecraft.core.BlockPos(60, y, -10), 40);
+			p.level().addFreshEntity(boss);
+		});
+		ctx.waitTicks(10);
+	}
+
+	/** One tick of it: he does not tire, nor does the boss. {@code held}: where the boss stands, or NaN and he is followed instead. */
+	private void nurse(double held) {
+		server(p -> {
+			p.setHealth(p.getMaxHealth());
+			fill(p);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(PantherAbilities.KINETIC, 100f));
+			var boss = skull(p);
+			if (boss.getHealth() < boss.getMaxHealth() * 0.75f) boss.setHealth(boss.getMaxHealth());
+			// Pressed, he steps back for ever, and out of his arena he goes.
+			if (boss.position().distanceTo(new Vec3(60.5, y, -10)) > 14) boss.snapTo(60.5, y, -10, 0, 0);
+			if (!Double.isNaN(held)) boss.snapTo(60.5, y, held, 0, 0);
+			else if (p.distanceTo(boss) > 3.2 || p.distanceTo(boss) < 1) {
+				Vec3 aside = p.position().subtract(boss.position()).multiply(1, 0, 1);
+				Vec3 to = boss.position().add((aside.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : aside.normalize()).scale(2.2));
+				p.teleportTo(to.x, boss.getY(), to.z);
+			}
+		});
+	}
+
+	/** Everything he has, as fast as it comes back, for so long. */
+	private void allOut(int ticks, java.util.Map<net.minecraft.client.KeyMapping, com.mcumod.core.abilities.AbilityId> abilities) {
+		long until = of(p -> p.level().getGameTime()) + ticks;
+		while (of(p -> p.level().getGameTime()) < until) {
+			nurse(Double.NaN);
+			ctx.runOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (e instanceof com.mcumod.phases.story.entity.RedSkull) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getBoundingBox().getCenter());
+				}
+			});
+			net.minecraft.client.KeyMapping next = abilities.entrySet().stream().filter(a -> cooldown(a.getValue()) == 0).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+			if (ctx.computeOnClient(mc -> mc.player.getAttackStrengthScale(0) >= 1)) next = Keys.ATTACK;
+			if (next == null) ctx.waitTicks(1);
+			else tap(next, 0);
+		}
+	}
+
+	private void told(String who, Tally tally, int ticks) {
+		double dealt = tally.blows.stream().mapToDouble(b -> b[1]).sum() * 20 / ticks, lost = tally.blows.stream().mapToDouble(b -> b[2]).sum() * 20 / ticks;
+		McuMod.LOGGER.info("[check] note: {}, {} blows in {} ticks: dealt {} a second, of which the slope leaves {}, lost {} a second (his armour takes some more); worst second: dealt {}, lost {}; hardest blow: dealt {}, lost {}",
+				who, tally.blows.size(), ticks, "%.1f".formatted(dealt), "%.1f".formatted(Math.min(26, dealt) + Math.min(10, Math.max(0, dealt - 26) / 3)), "%.1f".formatted(lost),
+				"%.1f".formatted(tally.most(1, 20)), "%.1f".formatted(tally.most(2, 20)), "%.1f".formatted(tally.most(1, 1)), "%.1f".formatted(tally.most(2, 1)));
+		check(who + " hurts him", lost > 3);
+		check(who + " does not go round what a boss can lose", tally.holds());
+	}
+
+	private void bossAttack() {
+		String sword = "item replace entity @a weapon.mainhand with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5},unbreakable={}]";
+		// The hunter: the hunt, the claws and what they leave, the leap, the burst, and the best sword there is.
+		become("panther", PantherTactics.HUNTER);
+		wear(Phase3Suits.BLACK_PANTHER);
+		command(sword);
+		raiseSkull(-6);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		rest();
+		tap(Keys.SLOT_6, 5);
+		check("the boss is hunted", test(p -> PantherTactics.prey(p) == skull(p)));
+		Tally tally = Tally.now = new Tally();
+		allOut(400, new java.util.LinkedHashMap<>(java.util.Map.of(Keys.PRIMARY, PantherAbilities.CLAWS, Keys.SECONDARY, PantherAbilities.BURST, Keys.UTILITY, PantherAbilities.POUNCE)));
+		shot("86_hunter_and_boss");
+		Tally.now = null;
+		told("the hunter", tally, 400);
+
+		// The same wound and the same blows, far beyond what anybody deals: nothing of the hunter goes round it either.
+		view(CameraType.FIRST_PERSON, 180, 5);
+		tally = Tally.now = new Tally();
+		for (int i = 0; i < 100; i++) {
+			nurse(-6);
+			server(p -> com.mcumod.core.combat.Combat.burn(skull(p), p.level(), p.damageSources().playerAttack(p), 40));
+			ctx.waitTicks(1);
+		}
+		Tally.now = null;
+		told("a hunter ten times as strong", tally, 100);
+
+		// The acrobat: a kick at the end of every flight, then the sword and the webs.
+		command("kill @e[type=mcu:red_skull]");
+		ctx.waitTicks(25);
+		become("spider", SpiderTactics.ACROBAT);
+		wear(Phase3Suits.SPIDER_MAN);
+		command(sword);
+		beam(true);
+		raiseSkull(-22);
+		view(CameraType.FIRST_PERSON, 180, -35);
+		tally = Tally.now = new Tally();
+		long began = of(p -> p.level().getGameTime());
+		int kicks = 0;
+		for (int i = 0; i < 4; i++) {
+			nurse(-22);
+			rest();
+			hang();
+			for (int t = 0; t < 40 && playerZ() > -11.5; t++) {
+				nurse(-22);
+				ctx.waitTicks(1);
+			}
+			int before = tally.blows.size();
+			ctx.getInput().releaseKey(Keys.UTILITY);
+			for (int t = 0; t < 40 && tally.blows.size() == before; t++) {
+				nurse(-22);
+				ctx.waitTicks(1);
+			}
+			ctx.getInput().releaseKey(Keys.FORWARD);
+			if (tally.blows.size() > before) {
+				kicks++;
+				McuMod.LOGGER.info("[check] note: a kick deals him {} and he loses {}", tally.blows.get(before)[1], tally.blows.get(before)[2]);
+			}
+			allOut(60, new java.util.LinkedHashMap<>(java.util.Map.of(Keys.PRIMARY, com.mcumod.phases.phase3.ability.SpiderAbilities.SHOT, Keys.SECONDARY, com.mcumod.phases.phase3.ability.SpiderAbilities.PULL)));
+		}
+		shot("86_acrobat_and_boss");
+		Tally.now = null;
+		check("the kick finds the boss (" + kicks + " of 4)", kicks >= 3);
+		told("the acrobat", tally, (int) (of(p -> p.level().getGameTime()) - began));
+		beam(false);
+		command("kill @e[type=mcu:red_skull]");
+	}
+
 	// ------------------------------------------------------------------------------------------------ films
 
+	/** Nothing over the picture but what is always there: these go in the notes of a release. */
+	private void plain() {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.story.QuietPayload(true)));
+		until(20, () -> test(p -> com.mcumod.phases.story.Stories.progress(p).quiet()));
+		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> {
+			mc.gui.toastManager().clear();
+			mc.gui.hud.getChat().clearMessages(false);
+		});
+	}
+
+	/** The explanation of a way, its cost with it, as French readers have it. */
+	private void wayPicture() {
+		page("ant_man", "85_ant_tree");
+		ctx.getInput().resizeWindow(1920, 1080);
+		language("fr_fr");
+		plain();
+		open("ant_man");
+		click(s -> s.centre(AntTactics.TINY), com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(5);
+		shot("85_way");
+		ctx.setScreen(() -> null);
+		language("en_us");
+	}
+
 	private void films(String only) {
+		if (only.equals("voie")) {
+			wayPicture();
+			return;
+		}
 		ctx.getInput().resizeWindow(1280, 720);
+		command("gamerule show_advancement_messages false");
 		command("gamerule advance_time false");
 		if (only.isEmpty() || only.contains("garde")) guardFilm();
 		if (only.isEmpty() || only.contains("traque")) huntFilm();
@@ -373,6 +567,7 @@ class LastBranchScenes extends BranchScenes {
 		summonHusk(60.5, -5.5, 100);
 		view(CameraType.FIRST_PERSON, 180, 6);
 		if (!own) stage(new Vec3(66.5, y + 2.4, -1.6), new Vec3(60.5, y + 1.0, -3.8), 70);
+		plain();
 		Film film = Film.start(ctx, name).roll(8);
 		tap(Keys.SLOT_6, 0);
 		film.roll(30);
@@ -495,6 +690,56 @@ class LastBranchScenes extends BranchScenes {
 		check("and grows as suddenly", until(20, () -> zombies() < 100));
 		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
 		check("without the suit, nothing of it stays", until(20, () -> value(Attributes.ATTACK_KNOCKBACK) == 0));
+
+		// Whoever stands in a dome, and whoever stands beside it
+		wear(Phase3Suits.ANT_MAN);
+		net.minecraft.core.BlockPos source = new net.minecraft.core.BlockPos(60, y - 1, -14);
+		clear();
+		summonHusk(60.5, -12, 100);
+		dome(source);
+		view(CameraType.FIRST_PERSON, 180, -15);
+		rest();
+		tap(Keys.SLOT_5, 5);
+		check("no boulder is tossed into a dome", boulders() == 0 && cooldown(AntTactics.PROJECTION) == 0);
+		view(CameraType.FIRST_PERSON, 180, 3);
+		tap(Keys.SLOT_5, 5);
+		boolean tossed = boulders() == 1;
+		check("aimed at who is inside, it comes down before the dome", tossed && until(60, () -> boulders() == 0) && zombies() == 100);
+		summonHusk(60.5, -5.2, 100);
+		summonHusk(60.5, -6.8, 100);
+		ctx.waitTicks(3);
+		check("one of the two is in, the other is not", covered(-6.8) && !covered(-5.2));
+		rest();
+		tap(Keys.SLOT_5, 5);
+		check("beside it, it falls on who is outside", until(60, () -> healthAt(-5.2) < 90) && until(60, () -> boulders() == 0));
+		check("and not on who is inside", healthAt(-6.8) == 100 && healthAt(-12) == 100);
+		clear();
+		summonHusk(60.5, -5.2, 100);
+		summonHusk(60.5, -6.8, 100);
+		command("tp @a 60.5 " + y + " -4.2 180 5");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 2);
+		until(20, () -> scale() < 0.13);
+		rest();
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 3);
+		check("growing throws who is outside, not who is inside", until(20, () -> healthAt(-5.2) < 100) && healthAt(-6.8) == 100);
+		server(p -> com.mcumod.core.energy.EnergyDomes.remove(p.level(), source));
+	}
+
+	/** One of energy, seven blocks and a half around there. */
+	private void dome(net.minecraft.core.BlockPos source) {
+		server(p -> com.mcumod.core.energy.EnergyDomes.raise(p.level(), com.mcumod.core.energy.EnergyDome.over(source, new Vec3(source.getX() + 0.5, y, source.getZ() - 0.5), y, 0.5f, 7.9f, 7.9f,
+				com.mcumod.core.energy.EnergyDome.BLUE_VIOLET, new com.mcumod.core.energy.EnergyReserve.Rules(400, 1, 100, 0.5f))));
+	}
+
+	/** Those that stood there when it began: the first two of a row are told by where they were put, for a blow moves them. */
+	private float healthAt(double z) {
+		return of(p -> husks(p).stream().min(java.util.Comparator.comparingDouble(e -> Math.abs(e.getZ() - z))).map(LivingEntity::getHealth).orElse(-1f));
+	}
+
+	private boolean covered(double z) {
+		return test(p -> com.mcumod.core.energy.EnergyDomes.covering(p.level(), new Vec3(60.5, y + 1, z)) != null);
 	}
 
 	private boolean friendsWhole() {
@@ -521,6 +766,13 @@ class LastBranchScenes extends BranchScenes {
 			least = Math.min(least, of(ResourceType.STAMINA));
 		}
 		return least;
+	}
+
+	/** It comes back several points at once, twice a second: just after that, what is spent shows. */
+	private void rested() {
+		rest();
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.STAMINA, 99)));
+		for (int i = 0; i < 40 && of(ResourceType.STAMINA) < 100; i++) ctx.waitTicks(1);
 	}
 
 	private void passes(String who) {
@@ -602,7 +854,7 @@ class LastBranchScenes extends BranchScenes {
 		check("growing after a blow is free (" + before + ", " + after + ")", changes && after >= before);
 		until(20, () -> Math.abs(scale() - 1) < 0.01);
 		ctx.waitTicks(30);
-		rest();
+		rested();
 		before = of(ResourceType.STAMINA);
 		tap(Keys.PRIMARY, 0);
 		after = leastStamina();
@@ -645,6 +897,7 @@ class LastBranchScenes extends BranchScenes {
 		summonHusk(60.5, -25.5, 500);
 		view(CameraType.FIRST_PERSON, 180, -35);
 		if (!own) stage(new Vec3(68.7, y + 3.6, -19.5), new Vec3(60.5, y + 3.2, -19), 70);
+		plain();
 		hang();
 		Film film = Film.start(ctx, name);
 		film.until(26, () -> playerZ() < (own ? -12.5 : -11.5));
