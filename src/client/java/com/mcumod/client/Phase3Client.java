@@ -45,6 +45,7 @@ final class Phase3Client {
 		EntityRendererRegistry.register(Phase3Entities.SWARM_DART, context -> new ThrownItemRenderer<>(context, 0.4f, true));
 		EntityRendererRegistry.register(Phase3Entities.WEB_GRENADE, context -> new ThrownItemRenderer<>(context, 0.7f, false));
 		ScoutDroneRenderer.register();
+		EntityRendererRegistry.register(Phase3Entities.WEB_TRAP, com.mcumod.client.render.WebTrapRenderer::new);
 		EntityRendererRegistry.register(Phase3Entities.SCOUT_DRONE, ScoutDroneRenderer::new);
 		SuitLimbsLayer.register();
 		SuitLimbs.register();

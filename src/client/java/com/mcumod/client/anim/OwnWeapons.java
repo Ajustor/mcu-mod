@@ -25,6 +25,7 @@ import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
 import com.mcumod.phases.phase3.entity.SwarmDart;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -85,6 +86,7 @@ public final class OwnWeapons {
 		put(Arms.BOTH, Move.IN_TURN, PantherAbilities.CLAWS);
 		put(Arms.BOTH, Move.STILL, PantherTactics.ROYAL_GUARD);
 		put(Arms.ONE, Move.STILL, PantherTactics.HUNT);
+		put(Arms.BOTH, Move.KICK, SpiderTactics.TRAP);
 		// From the shoulders, the back, the chest or the helmet: the arms have nothing to do with it.
 		put(Arms.NONE, Move.STILL, IronManAbilities.UNIBEAM, IronManAbilities.MISSILES, IronManAbilities.ROCKET_JUMP, SuitWeapons.SHOULDER_GUNS, SuitWeapons.FLARES, SuitWeapons.SIDE_THRUSTERS,
 				SuitWeapons.FLANK_REPULSORS, SuitWeapons.OPEN_HELMET, Artillery.BARRAGE, Artillery.VOLLEY, Artillery.VENT, Phase2SuitWeapons.SHOULDER_MUNITIONS, Phase2SuitWeapons.INFRARED,

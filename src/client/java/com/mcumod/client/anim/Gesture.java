@@ -7,6 +7,7 @@ import com.mcumod.phases.phase3.ability.Mark45Weapons;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
@@ -114,6 +115,8 @@ public enum Gesture {
 	HANG(1, (a, p) -> p.right(-3.0f, 0f, 0.12f).left(-0.5f, 0f, -0.35f).legs(0.06f)),
 	/** The same by the feet: one hand on the line, knees apart, the other hand hanging. */
 	HEAD_DOWN(1, (a, p) -> p.right(-0.25f, 0f, 0.05f).left(-2.7f, 0f, -0.25f).legs(0.3f)),
+	/** Letting go of the web feet first: lying back in the air, one leg straight out. */
+	FLYING_KICK(18, (a, p) -> p.right(0.7f, 0f, 0.75f).left(-0.9f, 0f, -0.9f).lean(-38f).kick(a < 15 ? 1f : 0f)),
 	/** On a wall: one hand after the other. */
 	CRAWL(1, (a, p) -> p.right(-2.5f + 0.5f * (float) Math.sin(a * 0.45), 0f, 0.35f).left(-2.5f - 0.5f * (float) Math.sin(a * 0.45), 0f, -0.35f).legs(0.3f)),
 	/** One hand held out towards what it carries. */
@@ -139,7 +142,7 @@ public enum Gesture {
 	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
 	public static final class Target {
 		final float[] right = new float[3], left = new float[3];
-		float rightWeight, leftWeight, aim, lean, legs;
+		float rightWeight, leftWeight, aim, lean, legs, kick;
 
 		Target right(float x, float y, float z) {
 			right[0] = x;
@@ -165,6 +168,7 @@ public enum Gesture {
 			other.aim = aim;
 			other.lean = lean;
 			other.legs = legs;
+			other.kick = kick;
 			return other;
 		}
 
@@ -181,6 +185,12 @@ public enum Gesture {
 
 		Target legs(float apart) {
 			legs = apart;
+			return this;
+		}
+
+		/** The right leg straight out in front. */
+		Target kick(float out) {
+			kick = out;
 			return this;
 		}
 	}
@@ -279,6 +289,8 @@ public enum Gesture {
 		put(POINT, SpiderAbilities.SHOT);
 		put(PULLING, SpiderAbilities.PULL);
 		put(HANG, SpiderAbilities.SWING);
+		put(FLYING_KICK, SpiderTactics.KICK);
+		put(BOTH, SpiderTactics.TRAP);
 		put(TEMPLE, SpiderAbilities.SENSE);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 		put(BRACE, Mark45Weapons.DARTS);

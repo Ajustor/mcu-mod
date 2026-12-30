@@ -175,6 +175,16 @@ final class McuTranslations {
 		skill("web_fluid", "Web Fluid", "Fluide renforcé", "Webs hold one more second per rank", "Les toiles tiennent une seconde de plus par rang");
 		skill("spider_strength", "Spider Strength", "Force d'araignée", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("spider_agility", "Spider Agility", "Agilité d'araignée", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("spider_acrobat", "Acrobat", "Acrobate", "The faster you go, the harder you strike: up to 50% more in the middle of a swing. But your webs hold 30% less long", "Plus vous allez vite, plus vous frappez fort : jusqu'à 50 % de plus en plein balancement. Mais vos toiles tiennent 30 % moins longtemps");
+		skill("swing_kick", "Swing Kick", "Coup balancé", "Let go of a Web Swing in full flight: you strike feet first, straight at the enemy ahead if there is one. The faster, the harder", "Lâchez un Balancement en plein élan : vous frappez les pieds en avant, droit sur l'ennemi qui est devant s'il y en a un. Plus vite, plus fort");
+		skill("nimble_dodge", "Nimble Dodge", "Esquive souple", "Dodges of the Spider Sense cost 10% less stamina per rank", "Les esquives du Sens d'araignée coûtent 10 % d'endurance en moins par rang");
+		skill("keen_sense", "Keen Sense", "Sens aiguisé", "While the Spider Sense is awake, shots coming at you fly four times slower", "Tant que le Sens d'araignée est en éveil, les tirs qui viennent sur vous volent quatre fois moins vite");
+		skill("spider_weaver", "Weaver", "Tisseur", "Enemies caught in your webs take 20% more damage, whoever strikes them. But a dodge costs 30% more stamina", "Les ennemis pris dans vos toiles subissent 20 % de dégâts en plus, d'où qu'ils viennent. Mais une esquive coûte 30 % d'endurance en plus");
+		skill("web_trap", "Trap", "Piège", "Strings a web between two walls, up to 8 blocks apart, for thirty seconds: it holds any enemy who goes through, and lets your allies pass. Two at a time. The biggest enemies tear it", "Tend une toile entre deux murs, distants de 8 blocs au plus, pendant trente secondes : elle retient tout ennemi qui passe, et laisse passer vos alliés. Deux à la fois. Les plus gros ennemis la déchirent");
+		skill("more_webs", "More Threads", "Fils multiples", "Web Shot also wraps one more enemy per rank, among those close to the first", "Le Tir de toile emballe aussi un ennemi de plus par rang, parmi ceux qui sont près du premier");
+		skill("dragged_along", "Dragged Along", "Tous ensemble", "Pulling an enemy caught in a web brings along those caught around them", "Tirer un ennemi pris dans une toile entraîne avec lui ceux qui sont pris autour");
+		add("entity.mcu.web_trap", "Web Trap", "Piège de toile");
+		add("message.mcu.no_walls", "No two walls close enough there", "Pas deux murs assez proches à cet endroit");
 		advancement("spider_jar", "Does Whatever a Spider Can", "Tout ce que peut une araignée", "Get a genetically altered spider", "Procurez-vous une araignée génétiquement modifiée");
 		advancement("web_shooters", "Homework Can Wait", "Les devoirs attendront", "Build the web-shooters", "Fabriquez les lance-toiles");
 		advancement("spider_man", "Friendly Neighborhood", "L'araignée sympa du quartier", "Sew the suit of Spider-Man", "Cousez la combinaison de Spider-Man");

@@ -34,7 +34,7 @@ public final class Phase3Abilities {
 		SpiderAbilities.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spiderSuit(player, slot) : null);
 		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
-				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
+				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(player, slot) : null);
 		AntAbilities.register(McuCore.ABILITIES);
 		Phase3SuitWeapons.register(McuCore.ABILITIES);
 		Mark45Weapons.register(McuCore.ABILITIES);
@@ -64,12 +64,13 @@ public final class Phase3Abilities {
 		};
 	}
 
-	private static AbilityId spider(ActionSlot slot) {
+	private static AbilityId spider(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> SpiderAbilities.SHOT;
 			case SECONDARY -> SpiderAbilities.PULL;
 			case UTILITY -> SpiderAbilities.SWING;
 			case ULTIMATE -> SpiderAbilities.SENSE;
+			case SLOT_5 -> Phase1Abilities.learnt(player, SpiderTactics.TRAP);
 			default -> null;
 		};
 	}
@@ -80,7 +81,7 @@ public final class Phase3Abilities {
 			case SLOT_6 -> SpiderGadgets.SWITCH;
 			case SLOT_7 -> SpiderGadgets.Gadget.of(player).id;
 			case SLOT_8 -> SpiderAbilities.wears(player, Phase3Suits.IRON_SPIDER) ? IronSpider.LEGS : null;
-			default -> spider(slot);
+			default -> spider(player, slot);
 		};
 	}
 
@@ -130,6 +131,9 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.ability(SpiderAbilities.SENSE, spider, 2, 0, 1, 3, "web_pull"));
 		SkillTree.register(SkillNode.passive("spider_strength", spider, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, SpiderAbilities.FLUID));
 		SkillTree.register(SkillNode.passive("spider_agility", spider, 3, 0, 4, 3, Passive.COST, 0.12f, "spider_sense"));
+		SkillTree.branch(spider, SpiderTactics.ACROBAT, 2, SpiderTactics.KICK, SkillNode.passive(SpiderTactics.NIMBLE, spider, 2, 2, 14, 3, Passive.SPECIAL, 1f, "swing_kick"), SpiderTactics.KEEN);
+		SkillTree.gesture(SpiderTactics.KICK, null);
+		SkillTree.branch(spider, SpiderTactics.WEAVER, 3, SpiderTactics.TRAP, SkillNode.passive(SpiderTactics.MORE, spider, 2, 3, 14, 3, Passive.SPECIAL, 1f, "web_trap"), SpiderTactics.TANGLED);
 
 		String ant = HeroPath.register(new HeroPath(AntAbilities.PATH, 0xFFE0502E)).id();
 		SkillTree.register(SkillNode.ability(AntAbilities.SHRINK, ant, 0, 0, 0, 1));

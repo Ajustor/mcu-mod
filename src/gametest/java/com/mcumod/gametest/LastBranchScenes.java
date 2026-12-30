@@ -6,6 +6,9 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.ability.PantherTactics;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
+import com.mcumod.phases.phase3.entity.WebTrap;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.wakanda.entity.Wakandan;
 import java.util.List;
@@ -23,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 /** The branches of Black Panther, of Spider-Man, of Ant-Man and of the Wasp, one part for each. */
 class LastBranchScenes extends BranchScenes {
 
-	private static final List<String> PARTS = List.of("panther_king", "panther_hunter", "last_films");
+	private static final List<String> PARTS = List.of("panther_king", "panther_hunter", "spider_acrobat", "spider_weaver", "last_films");
 
 	LastBranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -38,6 +41,8 @@ class LastBranchScenes extends BranchScenes {
 		switch (part) {
 			case "panther_king" -> king();
 			case "panther_hunter" -> hunter();
+			case "spider_acrobat" -> acrobat();
+			case "spider_weaver" -> weaver();
 			default -> films(System.getenv().getOrDefault("MCU_FILM", ""));
 		}
 		clear();
@@ -307,6 +312,272 @@ class LastBranchScenes extends BranchScenes {
 		command("gamerule advance_time false");
 		if (only.isEmpty() || only.contains("garde")) guardFilm();
 		if (only.isEmpty() || only.contains("traque")) huntFilm();
+		if (only.isEmpty() || only.contains("balance")) kickFilm("balance", false);
+		if (only.isEmpty() || only.contains("balance_yeux")) kickFilm("balance_yeux", true);
+		if (only.isEmpty() || only.contains("piege")) trapFilm();
+	}
+
+	private void kickFilm(String name, boolean own) {
+		become("spider", SpiderTactics.ACROBAT);
+		wear(Phase3Suits.SPIDER_MAN);
+		clear();
+		beam(true);
+		summonHusk(60.5, -25.5, 500);
+		view(CameraType.FIRST_PERSON, 180, -35);
+		if (!own) stage(new Vec3(68.7, y + 3.6, -19.5), new Vec3(60.5, y + 3.2, -19), 70);
+		hang();
+		Film film = Film.start(ctx, name);
+		film.until(26, () -> playerZ() < (own ? -12.5 : -11.5));
+		if (own) ctx.runOnClient(mc -> mc.player.setXRot(24f));
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		film.roll(34).stop();
+		if (!own) FixedCamera.leave(ctx);
+		beam(false);
+	}
+
+	private void trapFilm() {
+		become("spider", SpiderTactics.WEAVER);
+		wear(Phase3Suits.SPIDER_MAN);
+		clear();
+		walls(6);
+		view(CameraType.FIRST_PERSON, 180, 9);
+		stage(new Vec3(62.6, y + 3.4, 4.4), new Vec3(60.4, y + 1.0, -7), 66);
+		command("summon minecraft:husk 60.5 " + y + " -17 {PersistenceRequired:1b,attributes:[{id:\"minecraft:movement_speed\",base:0.34}]}");
+		Film film = Film.start(ctx, "piege").roll(3);
+		tap(Keys.SLOT_5, 0);
+		film.until(90, () -> hasEffect(MobEffects.SLOWNESS)).roll(34).stop();
+		FixedCamera.leave(ctx);
+		walls(0);
+	}
+
+	// ------------------------------------------------------------------------------------------------ Spider-Man
+
+	/** Something to swing from, up there. */
+	private void beam(boolean there) {
+		command("fill 58 " + (y + 24) + " -20 63 " + (y + 26) + " -20 minecraft:" + (there ? "stone_bricks" : "air"));
+	}
+
+	/** From the height of a roof, on a web, going forward. */
+	private void hang() {
+		command("tp @a 60.5 " + (y + 6) + " 0.5 180 -35");
+		ctx.waitTicks(2);
+		ctx.getInput().holdKey(Keys.FORWARD);
+		ctx.getInput().holdKey(Keys.UTILITY);
+		until(20, () -> test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+	}
+
+	/** Lets go once that far. */
+	private void letGoAt(double z) {
+		for (int i = 0; i < 40 && playerZ() > z; i++) ctx.waitTicks(1);
+		ctx.getInput().releaseKey(Keys.UTILITY);
+	}
+
+	private int webbed() {
+		return of(p -> (int) husks(p).stream().filter(e -> e.getAttachedOrElse(McuAttachments.WEBBED, 0L) > p.level().getGameTime()).count());
+	}
+
+	private double speed(net.minecraft.world.entity.EntityType<?> type) {
+		return of(p -> p.level().getEntities(type, e -> true).stream().mapToDouble(e -> e.getDeltaMovement().length()).max().orElse(0));
+	}
+
+	private void acrobat() {
+		page("spider", "81_spider_tree");
+		fits("spider", SpiderTactics.ACROBAT, SpiderTactics.WEAVER);
+		become("spider", SpiderTactics.ACROBAT);
+		wear(Phase3Suits.SPIDER_MAN);
+		husk(-6, 500);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		rest();
+		tap(Keys.PRIMARY, 2);
+		check("he wraps them", until(20, () -> webbed() == 1));
+		long holds = of(p -> husks(p).getFirst().getAttachedOrElse(McuAttachments.WEBBED, 0L) - p.level().getGameTime());
+		check("for less long (" + holds + " ticks)", holds > 70 && holds <= 91);
+		server(p -> husks(p).forEach(e -> e.damageCooldownTime = 0));
+		float usual = hit();
+		check("standing, he strikes as anybody (" + usual + ")", Math.abs(usual - 10) < 0.1);
+
+		// The kick
+		beam(true);
+		husk(-22, 500);
+		view(CameraType.THIRD_PERSON_BACK, 180, -35);
+		rest();
+		hang();
+		letGoAt(-11.5);
+		ctx.waitTicks(3);
+		shot("81_swing_kick");
+		check("let go in full flight, it is a kick", test(SpiderTactics::isKicking) || zombies() < 500);
+		check("that finds whoever is ahead", until(40, () -> zombies() < 490));
+		shot("81_kick_lands");
+		check("he bounces off (" + (500 - zombies()) + ")", until(20, () -> !test(SpiderTactics::isKicking)));
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		float own = of(ServerPlayer::getHealth);
+		check("and lands unhurt", until(100, () -> test(ServerPlayer::onGround)) && ownHealth() >= own);
+
+		// Nobody ahead but a friend: straight on, and it ends with the flight.
+		clear();
+		friend(60.5, -23.5);
+		rest();
+		hang();
+		letGoAt(-11.5);
+		ctx.waitTicks(2);
+		boolean kicks = test(SpiderTactics::isKicking);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		check("a friend is not kicked", kicks && until(100, () -> !test(SpiderTactics::isKicking)) && test(p -> p.level().getEntities(EntityTypes.WOLF, LivingEntity::isAlive).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
+		command("kill @e[type=minecraft:wolf]");
+
+		// Into a wall.
+		command("fill 56 " + y + " -16 65 " + (y + 12) + " -16 minecraft:stone_bricks");
+		husk(-19, 500);
+		rest();
+		hang();
+		letGoAt(-10);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		check("a wall ends it", until(80, () -> !test(SpiderTactics::isKicking) && playerZ() > -15.8) && zombies() == 500);
+		command("fill 56 " + y + " -16 65 " + (y + 12) + " -16 minecraft:air");
+		// The hero is no more, in the middle of it.
+		rest();
+		hang();
+		for (int i = 0; i < 40 && playerZ() > -11; i++) ctx.waitTicks(1);
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("spider")));
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.getInput().releaseKey(Keys.FORWARD);
+		ctx.waitTicks(4);
+		check("given back, letting go is only letting go", !test(SpiderTactics::isKicking) && !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		until(100, () -> test(ServerPlayer::onGround));
+		beam(false);
+
+		// Shots
+		clear();
+		become("spider", SpiderTactics.ACROBAT);
+		wear(Phase3Suits.SPIDER_MAN);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		rest();
+		arrow(60.5, -12, 1.5);
+		ctx.waitTicks(3);
+		check("asleep, his sense slows nothing (" + speed(EntityTypes.ARROW) + ")", speed(EntityTypes.ARROW) > 1);
+		command("kill @e[type=minecraft:arrow]");
+		tap(Keys.ULTIMATE, 2);
+		arrow(68.5, -7, 1.5);
+		ctx.waitTicks(2);
+		check("a shot that goes elsewhere keeps its pace", speed(EntityTypes.ARROW) > 1.2);
+		command("kill @e[type=minecraft:arrow]");
+		ctx.waitTicks(2);
+		arrow(60.5, -9, 1.5);
+		check("one that comes at him slows down", until(20, () -> of(p -> p.level().getEntities(EntityTypes.ARROW, SpiderTactics::isSlowed).size()) == 1) && speed(EntityTypes.ARROW) < 0.5);
+		shot("81_slowed_shot");
+		command("tp @a 64.5 " + y + " 0.5 180 0");
+		boolean again = false;
+		for (int i = 0; i < 30 && !again; i++) {
+			ctx.waitTicks(1);
+			again = speed(EntityTypes.ARROW) > 1.2;
+		}
+		check("out of its way, it goes on as before", again);
+		command("kill @e[type=minecraft:arrow]");
+	}
+
+	private void arrow(double x, double z, double pace) {
+		command("summon minecraft:arrow " + x + " " + (y + 1.2) + " " + z + " {Motion:[0.0,0.0," + pace + "]}");
+	}
+
+	/** Two walls on each side of the way north, that far apart, or none. */
+	private void walls(int apart) {
+		command("fill 50 " + y + " -14 71 " + (y + 4) + " -4 minecraft:air");
+		if (apart == 0) return;
+		int left = 60 - apart / 2 - 1, right = left + apart + 1;
+		for (int x : new int[]{left, right}) command("fill " + x + " " + y + " -14 " + x + " " + (y + 4) + " -4 minecraft:stone_bricks");
+	}
+
+	private int traps() {
+		return of(p -> p.level().getEntities(Phase3Entities.WEB_TRAP, e -> !e.isRemoved()).size());
+	}
+
+	private void weaver() {
+		page("spider", "82_spider_tree");
+		become("spider", SpiderTactics.WEAVER);
+		wear(Phase3Suits.SPIDER_MAN);
+		clear();
+		walls(10);
+		view(CameraType.FIRST_PERSON, 180, 9);
+		rest();
+		tap(Keys.SLOT_5, 4);
+		check("too wide for a web", traps() == 0 && cooldown(SpiderTactics.TRAP) == 0);
+		walls(6);
+		ctx.waitTicks(3);
+		tap(Keys.SLOT_5, 4);
+		check("a web between two walls", until(20, () -> traps() == 1) && cooldown(SpiderTactics.TRAP) > 0);
+		ctx.waitTicks(14);
+		shot("82_web_trap");
+		double z = of(p -> p.level().getEntities(Phase3Entities.WEB_TRAP, e -> true).getFirst().getZ());
+		friend(60.5, z);
+		ctx.waitTicks(5);
+		check("friends pass", test(p -> p.level().getEntities(EntityTypes.WOLF, LivingEntity::isAlive).stream().noneMatch(w -> w.hasAttached(McuAttachments.WEBBED))));
+		command("kill @e[type=minecraft:wolf]");
+		command("tp @a 60.5 " + y + " " + z + " 180 5");
+		ctx.waitTicks(4);
+		check("and so does he", !test(p -> p.hasAttached(McuAttachments.WEBBED)));
+		command("tp @a 60.5 " + y + " 0.5 180 9");
+		command("summon minecraft:husk 60.5 " + y + " -14 {PersistenceRequired:1b,Health:100f,attributes:[{id:\"minecraft:max_health\",base:100},{id:\"minecraft:armor\",base:0}]}");
+		server(p -> husks(p).forEach(e -> ((net.minecraft.world.entity.Mob) e).setTarget(p)));
+		check("who comes at him is held", until(300, () -> webbed() == 1));
+		shot("82_caught");
+		check("in the web (" + of(p -> husks(p).getFirst().getZ()) + " for " + z + ")", Math.abs(of(p -> husks(p).getFirst().getZ()) - z) < 1);
+		server(p -> husks(p).forEach(e -> e.damageCooldownTime = 0));
+		float more = hit();
+		check("and takes more (" + more + ")", Math.abs(more - 12) < 0.1);
+		check("the walls are whole", test(p -> net.minecraft.core.BlockPos.betweenClosedStream(56, y, -14, 56, y + 4, -4).allMatch(pos -> p.level().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS))));
+
+		// More than two, too big, and all the ways it goes.
+		clear();
+		for (int i = 0; i < 2; i++) {
+			rest();
+			tap(Keys.SLOT_5, 5);
+		}
+		check("two at a time", until(20, () -> traps() == 2));
+		command("summon minecraft:warden 60.5 " + y + " " + z + " {NoAI:1b}");
+		check("as big as a room, one tears them", until(20, () -> traps() == 0));
+		command("tp @e[type=minecraft:warden] 0 -100 0");
+		command("kill @e[type=minecraft:warden]");
+		rest();
+		tap(Keys.SLOT_5, 5);
+		boolean there = traps() == 1;
+		walls(0);
+		check("without its walls it falls", there && until(20, () -> traps() == 0));
+		walls(6);
+		ctx.waitTicks(3);
+		rest();
+		tap(Keys.SLOT_5, 5);
+		there = traps() == 1;
+		check("it goes after a time", there && until(WebTrap.LIFE + 40, () -> traps() == 0));
+		rest();
+		tap(Keys.SLOT_5, 5);
+		there = traps() == 1;
+		die();
+		check("and with its owner", there && until(20, () -> of(p -> p.level().getServer().overworld().getEntities(Phase3Entities.WEB_TRAP, e -> !e.isRemoved()).isEmpty())));
+		live();
+		walls(0);
+
+		// The shot and the pull
+		become("spider", SpiderTactics.WEAVER);
+		wear(Phase3Suits.SPIDER_MAN);
+		clear();
+		for (int i = 0; i < 5; i++) free(56.5 + i * 2, -10);
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		rest();
+		tap(Keys.PRIMARY, 3);
+		shot("82_more_webs");
+		check("one shot wraps four", until(20, () -> webbed() == 4));
+		double before = of(p -> husks(p).stream().filter(e -> e.hasAttached(McuAttachments.WEBBED)).mapToDouble(Entity::getZ).min().orElse(0));
+		rest();
+		tap(Keys.SECONDARY, 6);
+		shot("82_dragged_along");
+		check("and pulling one brings them all", until(40, () -> of(p -> husks(p).stream().filter(e -> e.hasAttached(McuAttachments.WEBBED)).mapToDouble(Entity::getZ).min().orElse(0)) > before + 2));
+		check("but not who was free", test(p -> husks(p).stream().filter(e -> !e.hasAttached(McuAttachments.WEBBED)).allMatch(e -> Math.abs(e.getZ() + 10) < 0.5)));
+	}
+
+	/** One that never walks, but can be moved. */
+	private void free(double x, double z) {
+		command("summon minecraft:husk " + x + " " + y + " " + z + " {PersistenceRequired:1b,Health:100f,attributes:[{id:\"minecraft:max_health\",base:100},{id:\"minecraft:armor\",base:0},{id:\"minecraft:movement_speed\",base:0},{id:\"minecraft:knockback_resistance\",base:0}]}");
 	}
 
 	/** Ready, alone, seen from there. */
