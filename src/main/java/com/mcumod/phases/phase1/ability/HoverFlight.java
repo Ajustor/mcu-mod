@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -82,6 +83,14 @@ public final class HoverFlight {
 	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
 	private static final Set<UUID> SPENT = new HashSet<>();
 
+	static {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			ICED.clear();
+			CARRIED.clear();
+			SPENT.clear();
+		});
+	}
+
 	public static void addSource(Source source) {
 		OTHERS.add(source);
 	}
@@ -126,6 +135,16 @@ public final class HoverFlight {
 	public static void update(ServerPlayer player, int period) {
 		drive(player, period);
 		tell(player);
+	}
+
+	/** The suit that has just shut on somebody who falls holds them up. @return whether it can */
+	public static boolean takeOff(ServerPlayer player) {
+		update(player, 0);
+		if (!player.getAbilities().mayfly) return false;
+		player.getAbilities().flying = true;
+		player.onUpdateAbilities();
+		update(player, 0);
+		return true;
 	}
 
 	/** Out of the air at once, without the slow fall. */

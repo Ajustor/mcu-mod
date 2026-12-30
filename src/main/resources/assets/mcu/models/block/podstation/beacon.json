@@ -1,0 +1,79 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "mcu:block/podstation_deck",
+  "metal": "mcu:block/podstation_metal",
+  "deck": "mcu:block/podstation_deck"
+ },
+ "elements": [
+  {
+   "from": [
+    15.0,
+    15.65,
+    29.8
+   ],
+   "to": [
+    17.0,
+    15.98,
+    31.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.62625,
+      9.00125,
+      6.87375,
+      9.06125
+     ],
+     "texture": "#metal"
+    },
+    "south": {
+     "uv": [
+      6.62625,
+      9.00125,
+      6.87375,
+      9.06125
+     ],
+     "texture": "#metal"
+    },
+    "east": {
+     "uv": [
+      10.12625,
+      9.00125,
+      10.24875,
+      9.06125
+     ],
+     "texture": "#metal"
+    },
+    "west": {
+     "uv": [
+      10.12625,
+      9.00125,
+      10.24875,
+      9.06125
+     ],
+     "texture": "#metal"
+    },
+    "up": {
+     "uv": [
+      6.25125,
+      7.68875,
+      6.49875,
+      7.81125
+     ],
+     "texture": "#metal"
+    },
+    "down": {
+     "uv": [
+      6.25125,
+      7.68875,
+      6.49875,
+      7.81125
+     ],
+     "texture": "#metal"
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}

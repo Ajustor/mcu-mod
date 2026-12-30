@@ -50,6 +50,7 @@ public final class McuModClient implements ClientModInitializer {
 				helper.register(new CloakLayer(avatar));
 				helper.register(new com.mcumod.client.render.SuitLimbsLayer(avatar, context));
 				helper.register(new com.mcumod.client.render.CaseLayer(avatar));
+				helper.register(new com.mcumod.client.render.PodLayer(avatar));
 				helper.register(new com.mcumod.client.render.UltronBody<AvatarRenderState, PlayerModel>(avatar, context, state -> state.getDataOrDefault(McuRenderData.SYNTHETIC, 0)));
 				helper.register(new SynthezoidRenderer.Cape<AvatarRenderState, PlayerModel>(avatar, context, state -> state.getDataOrDefault(McuRenderData.SYNTHETIC, 0)));
 			}

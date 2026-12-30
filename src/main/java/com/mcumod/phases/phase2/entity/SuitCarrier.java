@@ -1,14 +1,19 @@
 package com.mcumod.phases.phase2.entity;
 
 import com.mcumod.core.abilities.hooks.TrajectorySolver;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
+import com.mcumod.core.suit.PodFall;
+import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.UnderSuit;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.stark.SuitReactor;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -40,10 +45,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Mark VII pod (or the bigger one of the Hulkbuster) coming down from the sky: once open it hands the pieces over one by one
- * ({@link FlyingSuitPiece}), then folds and goes. Or the Mark V suitcase, which goes along with its owner while it becomes the armour, or the
- * armour the suitcase ({@link CaseSequence}): nothing but the items and a clock then, whoever looks draws it on the owner. Like the pieces in
- * the air, it holds the real items until they are worn and never loses them.
+ * The big pod of the Hulkbuster coming down from the sky: once open it hands the pieces over one by one ({@link FlyingSuitPiece}), then folds
+ * and goes. Or the Mark V suitcase, which goes along with its owner while it becomes the armour, or the armour the suitcase
+ * ({@link CaseSequence}), and the pod of the Mark VII, whose arms shut the suit on its owner, in a fall too ({@link PodSequence}): nothing but
+ * the items and a clock then, whoever looks draws it on the owner. Like the pieces in the air, it holds the real items until they are worn and
+ * never loses them.
  */
 public class SuitCarrier extends Entity {
 
@@ -55,9 +61,14 @@ public class SuitCarrier extends Entity {
 	private static final EntityDataAccessor<Boolean> STORING = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Integer> WEARER = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> CLOCK = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
-	/** What there is of the suit (a bit each), what of it is enchanted (four more), then the arm that had the case, if any (two more). */
+	/** What there is of the suit (a bit each), what of it is enchanted (four more), then the arm that had the case, if any (two more), and its reactor, if any. */
 	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.INT);
 
+	/** Of the pod of the Mark VII: ticks of its sequence in one tick, the same all along; whether its owner is falling, face down. */
+	private static final EntityDataAccessor<Float> PACE = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Boolean> FALLING = SynchedEntityData.defineId(SuitCarrier.class, EntityDataSerializers.BOOLEAN);
+
+	private static final int REACTOR = 10;
 	private static final int CASE = 0, POD = 1, VERONICA = 2;
 	private static final int OPENING = 8, BETWEEN_PIECES = 6, CLOSING = 24, LEAVING = 50;
 	private static final int MAX_FLIGHT = 120;
@@ -68,8 +79,10 @@ public class SuitCarrier extends Entity {
 	/** Ticks since it landed, or -1. */
 	private int landed = -1;
 	private int flown;
-	/** Ticks since the suitcase began, for whoever decides; and its age when it did, for whoever looks. */
+	/** Ticks since what is on somebody began, for whoever decides; and its age when it did, for whoever looks. */
 	private int played, since;
+	/** The thrusters of the suit have lit up. */
+	private boolean lit;
 
 	public SuitCarrier(EntityType<? extends SuitCarrier> type, Level level) {
 		super(type, level);
@@ -80,42 +93,65 @@ public class SuitCarrier extends Entity {
 	public static void deliver(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> pieces) {
 		SuitCarrier carrier = create(level, owner, suit);
 		carrier.pieces.addAll(pieces);
-		if (carrier.isPod()) {
+		if (carrier.isVeronica()) {
 			Vec3 back = Vec3.directionFromRotation(0f, owner.getYRot() + 25).scale(-22);
 			carrier.snapTo(owner.position().add(back).add(0, 42, 0));
 			carrier.entityData.set(FLYING, true);
 			level.playSound(null, owner.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.7f, 1.8f);
 		} else {
+			if (carrier.isPod() && !carrier.reaches(owner)) { // nowhere to open: it is simply put on
+				for (ItemStack piece : pieces) carrier.dress((ServerPlayer) owner, piece);
+				return;
+			}
 			carrier.plays(owner, pieces, false);
 		}
 		level.addFreshEntity(carrier);
 	}
 
-	/** The suit goes back in its case, on whoever wore it. The pieces are in there already: this only shows it. */
+	/** Whether there is room for its pod around them, and how it is to come. */
+	private boolean reaches(Player owner) {
+		if (!PodReach.isFree(owner)) return false;
+		float fall = PodReach.fall(owner);
+		if (fall > 0f && pieces.stream().anyMatch(piece -> pieceOf(piece) == SuitPiece.BOOTS) && PodReach.hasRoom(owner, true)) {
+			entityData.set(PACE, fall);
+			entityData.set(FALLING, true);
+			return true;
+		}
+		return PodReach.hasRoom(owner, false);
+	}
+
+	/** The suit goes back in its case, or its pod, on whoever wore it. The pieces are in there already: this only shows it. */
 	public static void fold(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> worn) {
-		if (worn.isEmpty()) { // they came from their bag
+		SuitCarrier carrier = create(level, owner, suit);
+		// They came from their bag, or there is no room for all that.
+		if (worn.isEmpty() || carrier.isPod() && !(PodReach.isFree(owner) && PodReach.hasRoom(owner, false))) {
 			level.playSound(null, owner.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.6f, 1.2f);
 			return;
 		}
-		SuitCarrier carrier = create(level, owner, suit);
 		carrier.plays(owner, worn, true);
 		level.addFreshEntity(carrier);
 	}
 
 	/** The pieces are already stored: only shows the pod leaving. */
 	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit) {
-		takeAway(level, owner, suit, null);
+		SuitCarrier carrier = create(level, owner, suit);
+		carrier.land(level);
+		level.addFreshEntity(carrier);
 	}
 
-	/** @param at where the suit stood, or null in front of its owner */
-	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit, Vec3 at) {
+	/** The same for a suit that stood there on its own. @param pieces what it is made of */
+	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit, SuitSentry standing, List<ItemStack> pieces) {
 		SuitCarrier carrier = create(level, owner, suit);
-		if (!carrier.isPod()) { // a suitcase leaves with nobody
+		carrier.snapTo(standing.position(), standing.yBodyRot, 0f);
+		if (carrier.isVeronica()) {
+			carrier.land(level);
+		} else if (carrier.isPod()) { // on nobody
+			carrier.entityData.set(LOOK, look(pieces));
+			carrier.entityData.set(STORING, true);
+		} else { // a suitcase leaves with nobody
 			fold(level, owner, suit, List.of());
 			return;
 		}
-		if (at != null) carrier.snapTo(at);
-		carrier.land(level);
 		level.addFreshEntity(carrier);
 	}
 
@@ -132,17 +168,31 @@ public class SuitCarrier extends Entity {
 				|| !level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, p -> p.isComingTo(player)).isEmpty();
 	}
 
-	/** The suitcase is becoming the armour of this player, or the other way round. */
+	/** The suitcase is becoming the armour of this player, or its pod is shutting it on them, or the other way round. */
 	public static boolean isPlaying(Player player) {
-		return !((ServerLevel) player.level()).getEntities(Phase2Entities.SUIT_CARRIER, c -> !c.isPod() && player.getUUID().equals(c.owner) && c.played < CaseSequence.LENGTH).isEmpty();
+		return !((ServerLevel) player.level()).getEntities(Phase2Entities.SUIT_CARRIER, c -> c.isBusy() && player.getUUID().equals(c.owner)).isEmpty();
+	}
+
+	/** A pod that takes away a suit nobody is in. */
+	public boolean isAlone() {
+		return isPod() && isStoring() && entityData.get(WEARER) < 0;
+	}
+
+	/** Something of it is still to happen on that body: a pod that leaves with nothing in it does not count. */
+	private boolean isBusy() {
+		return !isVeronica() && !isAlone() && moment() < (!isPod() ? CaseSequence.LENGTH : isStoring() ? PodSequence.GONE : PodSequence.LENGTH);
 	}
 
 	private void follow(Player target) {
 		ServerLevel there = (ServerLevel) target.level();
-		if (!isPod()) {
+		if (!isVeronica()) {
 			SuitCarrier next = new SuitCarrier(Phase2Entities.SUIT_CARRIER, there);
 			next.owner = owner;
 			next.played = played;
+			next.lit = lit;
+			next.entityData.set(KIND, entityData.get(KIND));
+			next.entityData.set(PACE, pace());
+			next.entityData.set(FALLING, isFalling());
 			next.pieces.addAll(pieces);
 			next.entityData.set(LOOK, entityData.get(LOOK));
 			next.on(target);
@@ -167,16 +217,24 @@ public class SuitCarrier extends Entity {
 		return carrier;
 	}
 
-	// ------------------------------------------------------------------------------------------------ the suitcase
+	// ------------------------------------------------------------------------------------------------ on somebody
 
 	private void plays(Player owner, List<ItemStack> suit, boolean storing) {
-		int look = 0;
-		for (ItemStack piece : suit) look |= (piece.hasFoil() ? 17 : 1) << pieceOf(piece).ordinal();
+		int look = look(suit);
 		boolean main = owner.getMainHandItem().is(Phase2Items.MARK_5_CASE);
-		if (main || owner.getOffhandItem().is(Phase2Items.MARK_5_CASE)) look |= (owner.getMainArm() == HumanoidArm.RIGHT == main ? 1 : 2) << 8;
+		if (!isPod() && (main || owner.getOffhandItem().is(Phase2Items.MARK_5_CASE))) look |= (owner.getMainArm() == HumanoidArm.RIGHT == main ? 1 : 2) << 8;
 		entityData.set(LOOK, look);
 		entityData.set(STORING, storing);
 		on(owner);
+	}
+
+	private static int look(List<ItemStack> suit) {
+		int look = 0;
+		for (ItemStack piece : suit) {
+			look |= (piece.hasFoil() ? 17 : 1) << pieceOf(piece).ordinal();
+			if (SuitReactor.get(piece) instanceof ArcReactor reactor) look |= reactor.ordinal() + 1 << REACTOR;
+		}
+		return look;
 	}
 
 	/** It goes on with them from there. */
@@ -192,6 +250,10 @@ public class SuitCarrier extends Entity {
 
 	/** Each piece is worn once its last plate is in its place. */
 	private void unfold(ServerLevel level) {
+		if (isAlone()) {
+			if (++played >= PodSequence.GONE + PodSequence.LINGER) discard();
+			return;
+		}
 		Player target = owner == null ? null : level.getPlayerInAnyDimension(owner);
 		if (pieces.isEmpty() && (target == null || !target.isAlive() || target.level() != level)) {
 			discard();
@@ -212,8 +274,50 @@ public class SuitCarrier extends Entity {
 		if (entityData.get(WEARER) != target.getId()) on(target);
 		setPos(target.position());
 		played++;
+		if (isPod()) {
+			shut((ServerPlayer) target);
+			return;
+		}
 		for (ItemStack piece : List.copyOf(pieces)) if (played >= Math.min(CaseSequence.LENGTH, CaseSequence.inPlace(pieceOf(piece)))) dress((ServerPlayer) target, piece);
 		if (played >= CaseSequence.LENGTH + CaseSequence.LINGER) discard();
+	}
+
+	/** Its arms shut the suit on them, wherever they go meanwhile; the ground may come first. */
+	private void shut(ServerPlayer target) {
+		if (isFalling() && PodReach.isHeld(target)) {
+			entityData.set(FALLING, false);
+			if (target.getAbilities().flying && moment() >= PodSequence.THRUST) lit = true;
+		}
+		if (isStoring() && !PodReach.isFree(target)) {
+			discard();
+			return;
+		}
+		if (moment() < PodSequence.LENGTH && !PodReach.isFree(target)) { // seated, for one: what is left of it is put on at once
+			played = (int) Math.ceil(PodSequence.LENGTH / pace());
+			entityData.set(CLOCK, played, true);
+			lit = true;
+		}
+		for (ItemStack piece : List.copyOf(pieces)) if (moment() >= PodSequence.inPlace(pieceOf(piece))) dress(target, piece);
+		if (!isStoring() && !lit && moment() >= PodSequence.THRUST) {
+			lit = true;
+			if (isFalling() && HoverFlight.takeOff(target)) target.resetFallDistance();
+		}
+		if (moment() >= PodSequence.GONE + PodSequence.LINGER) discard();
+	}
+
+	/** Ticks of its sequence since it began, for whoever decides. */
+	private float moment() {
+		return played * pace();
+	}
+
+	/** Ticks of its sequence in one tick. */
+	public float pace() {
+		return entityData.get(PACE);
+	}
+
+	/** Its owner is face down in the air, and it shuts on them there. */
+	public boolean isFalling() {
+		return entityData.get(FALLING);
 	}
 
 	private void dress(ServerPlayer player, ItemStack piece) {
@@ -228,7 +332,7 @@ public class SuitCarrier extends Entity {
 	/** Whatever destroys it, what it holds is worn at once, or falls where it is. */
 	@Override
 	public void remove(RemovalReason reason) {
-		if (reason.shouldDestroy() && !isPod() && !pieces.isEmpty() && level() instanceof ServerLevel level) {
+		if (reason.shouldDestroy() && !isVeronica() && !pieces.isEmpty() && level() instanceof ServerLevel level) {
 			ServerPlayer target = owner != null && level.getPlayerInAnyDimension(owner) instanceof ServerPlayer player && player.isAlive() ? player : null;
 			for (ItemStack piece : List.copyOf(pieces)) {
 				if (target != null) dress(target, piece);
@@ -239,10 +343,10 @@ public class SuitCarrier extends Entity {
 		super.remove(reason);
 	}
 
-	/** Nothing to save of what only shows a suit being stored. */
+	/** Nothing to save of what only shows a suit being stored, nor of a pod that leaves. */
 	@Override
 	public boolean shouldBeSaved() {
-		return !isStoring() && super.shouldBeSaved();
+		return !isStoring() && !(isPod() && pieces.isEmpty()) && super.shouldBeSaved();
 	}
 
 	public boolean isStoring() {
@@ -251,7 +355,12 @@ public class SuitCarrier extends Entity {
 
 	/** Entity id of whom the suitcase is on, or -1. */
 	public int wearerId() {
-		return isPod() ? -1 : entityData.get(WEARER);
+		return entityData.get(KIND) == CASE ? entityData.get(WEARER) : -1;
+	}
+
+	/** Entity id of whom the pod of the Mark VII is around, or -1. */
+	public int podWearerId() {
+		return isPod() ? entityData.get(WEARER) : -1;
 	}
 
 	/** What the suit it shows is made of. */
@@ -276,14 +385,20 @@ public class SuitCarrier extends Entity {
 
 	/** The arm that had the case, or null: it comes from their back then, and goes there. */
 	public HumanoidArm arm() {
-		return switch (entityData.get(LOOK) >> 8) {
+		return switch (entityData.get(LOOK) >> 8 & 3) {
 			case 1 -> HumanoidArm.RIGHT;
 			case 2 -> HumanoidArm.LEFT;
 			default -> null;
 		};
 	}
 
-	/** Ticks since the suitcase began, for whoever looks. */
+	/** That of the suit itself, or null. */
+	public ArcReactor reactor() {
+		int reactor = entityData.get(LOOK) >> REACTOR;
+		return reactor == 0 ? null : ArcReactor.at(reactor - 1);
+	}
+
+	/** Ticks since it began, for whoever looks. */
 	public float played(float partial) {
 		return tickCount + partial - since;
 	}
@@ -306,12 +421,12 @@ public class SuitCarrier extends Entity {
 		if (CLOCK.equals(key) && level().isClientSide() && tickCount > 0) since = tickCount - entityData.get(CLOCK);
 	}
 
-	// ------------------------------------------------------------------------------------------------ the pods
+	// ------------------------------------------------------------------------------------------------ the big pod
 
 	/** In front of the owner, as far as walls allow. */
 	private Vec3 place(Player player) {
 		Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());
-		for (double d = isVeronica() ? 2.8 : 2.2; d > 0.4; d -= 0.3) {
+		for (double d = 2.8; d > 0.4; d -= 0.3) {
 			Vec3 at = player.position().add(ahead.scale(d));
 			if (player.level().noCollision(player, player.getBoundingBox().move(ahead.scale(d)))) return at;
 		}
@@ -325,8 +440,9 @@ public class SuitCarrier extends Entity {
 		level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 0.7f);
 	}
 
+	/** That of the Mark VII. */
 	public boolean isPod() {
-		return entityData.get(KIND) != CASE;
+		return entityData.get(KIND) == POD;
 	}
 
 	/** The bigger pod, with the Hulkbuster in it. */
@@ -351,6 +467,8 @@ public class SuitCarrier extends Entity {
 		builder.define(WEARER, -1);
 		builder.define(CLOCK, 0);
 		builder.define(LOOK, 0);
+		builder.define(PACE, 1f);
+		builder.define(FALLING, false);
 	}
 
 	@Override
@@ -364,7 +482,7 @@ public class SuitCarrier extends Entity {
 			}
 			return;
 		}
-		if (!isPod()) {
+		if (!isVeronica()) {
 			unfold(level);
 			return;
 		}
@@ -428,7 +546,7 @@ public class SuitCarrier extends Entity {
 	private void release(ServerLevel level, Player target) {
 		ItemStack piece = pieces.removeFirst();
 		Vec3 aside = Vec3.directionFromRotation(0f, getYRot() + (pieces.size() % 2 == 0 ? 90 : -90)); // out of one half, then out of the other
-		FlyingSuitPiece.launch(level, target, piece, position().add(aside.scale(isVeronica() ? -0.72 : -0.5)).add(0, 1.5 - pieces.size() * 0.3, 0), aside.add(0, 0.2, 0), 0, true);
+		FlyingSuitPiece.launch(level, target, piece, position().add(aside.scale(-0.72)).add(0, 1.5 - pieces.size() * 0.3, 0), aside.add(0, 0.2, 0), 0, true);
 		level.playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 1.3f);
 	}
 
@@ -444,10 +562,13 @@ public class SuitCarrier extends Entity {
 		owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
 		landed = input.getIntOr("landed", -1);
 		entityData.set(KIND, input.getIntOr("pod", CASE));
-		played = pieces.isEmpty() ? CaseSequence.LENGTH : input.getIntOr("played", 0);
-		entityData.set(LOOK, input.getIntOr("look", 0));
-		entityData.set(OPEN, isPod() && landed >= OPENING);
-		entityData.set(FLYING, isPod() && landed < 0);
+		entityData.set(PACE, Math.clamp(input.getFloatOr("pace", 1f), 1f, PodFall.FASTEST));
+		entityData.set(FALLING, input.getBooleanOr("falling", false));
+		played = pieces.isEmpty() ? isPod() ? PodSequence.GONE : CaseSequence.LENGTH : input.getIntOr("played", 0);
+		int look = input.getIntOr("look", 0);
+		entityData.set(LOOK, look != 0 ? look : look(pieces)); // the pod of an older version had landed, or not
+		entityData.set(OPEN, isVeronica() && landed >= OPENING);
+		entityData.set(FLYING, isVeronica() && landed < 0);
 	}
 
 	@Override
@@ -458,5 +579,7 @@ public class SuitCarrier extends Entity {
 		output.putInt("pod", entityData.get(KIND));
 		output.putInt("played", played);
 		output.putInt("look", entityData.get(LOOK));
+		output.putFloat("pace", pace());
+		output.putBoolean("falling", isFalling());
 	}
 }

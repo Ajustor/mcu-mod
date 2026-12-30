@@ -6,6 +6,7 @@ import com.mcumod.phases.phase1.block.Phase1Blocks;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -42,6 +43,7 @@ public final class Reflections {
 	}
 
 	static void register() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> JUST_GONE.clear());
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
 			if (MirrorDimension.isMirror(context.getLevel()) && ofReflection(context)) drops.clear();
 		});

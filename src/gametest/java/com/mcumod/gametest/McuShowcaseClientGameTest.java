@@ -79,6 +79,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			CaseScenes.play(ctx);
 			return;
 		}
+		if ("mark7".equals(System.getenv("MCU_SHOWCASE"))) {
+			Mark7Scenes.play(ctx);
+			return;
+		}
 		if ("station".equals(System.getenv("MCU_SHOWCASE"))) {
 			StationScenes.play(ctx);
 			return;
@@ -145,6 +149,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		}
 		if ("nanites".equals(System.getenv("MCU_SHOWCASE"))) {
 			NaniteScenes.play(ctx);
+			return;
+		}
+		if ("oldworld".equals(System.getenv("MCU_SHOWCASE"))) {
+			OldWorldScenes.play(ctx);
 			return;
 		}
 		if ("firstperson".equals(System.getenv("MCU_SHOWCASE"))) {

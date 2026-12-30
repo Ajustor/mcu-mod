@@ -69,6 +69,8 @@ public final class McuRenderData {
 	/** Set while the arms of a suit-up platform are around them. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.PlatformStep.Frame> PLATFORM = RenderStateDataKey.create(() -> "mcu:platform");
 	public static final RenderStateDataKey<com.mcumod.client.anim.CasePose.Frame> SUITCASE = RenderStateDataKey.create(() -> "mcu:suitcase");
+	/** The pod of the Mark VII around them; null the rest of the time. */
+	public static final RenderStateDataKey<com.mcumod.client.anim.PodPose.Frame> POD = RenderStateDataKey.create(() -> "mcu:pod");
 	/** Legs, sails or wings that a suit adds. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.SuitLimbs.Frame> LIMBS = RenderStateDataKey.create(() -> "mcu:limbs");
 	/** How far the thrusters on the back of the Mark 50 are out. */

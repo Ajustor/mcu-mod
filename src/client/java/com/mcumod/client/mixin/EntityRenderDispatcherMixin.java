@@ -1,5 +1,6 @@
 package com.mcumod.client.mixin;
 
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.render.energy.DomeVeil;
 import com.mcumod.core.attachment.McuAttachments;
 import net.minecraft.client.Minecraft;
@@ -19,6 +20,7 @@ public abstract class EntityRenderDispatcherMixin {
 	private void mcu$stealth(Entity entity, Frustum frustum, double x, double y, double z, float partialTick,
 			CallbackInfoReturnable<Boolean> cir) {
 		if (entity != Minecraft.getInstance().player && entity.getAttachedOrElse(McuAttachments.STEALTH, false)) cir.setReturnValue(false);
+		else if (PodStep.isAround(entity)) cir.setReturnValue(true); // the pod is far from them at first
 		else if (entity != Minecraft.getInstance().player && DomeVeil.hides(entity.getX(), entity.getY(), entity.getZ())) cir.setReturnValue(false);
 	}
 }

@@ -3,6 +3,7 @@ package com.mcumod.client.fx;
 import com.mcumod.core.McuSounds;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.FastFlight;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.core.suit.SuitStance.Mode;
@@ -45,7 +46,7 @@ public final class ThrusterFx {
 
 	/** The boots light up, however one was told to fly. */
 	public static void takeOff(ClientLevel level, Player player) {
-		if (burns(player) && !ForeignWorlds.isActing()) CastFxHandler.thrusters(level, player, 12);
+		if (burns(player) && !ForeignWorlds.isActing()) CastFxHandler.thrusters(level, player, blinds(player) ? 0 : 12);
 	}
 
 	private interface Nozzle {
@@ -87,6 +88,12 @@ public final class ThrusterFx {
 		if (flame != null) flame.setLifetime(5 + (int) (Math.random() * 4));
 	}
 
+	/** Whoever stops their fall with the Mark VII would go through all of its flames with their own eyes. */
+	private static boolean blinds(Player player) {
+		Minecraft mc = Minecraft.getInstance();
+		return player.getY() < player.yo - 0.05 && PodStep.isAround(player) && player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+	}
+
 	/** What is left behind: flames and smoke. */
 	public static void tick(ClientLevel level, Player player, float lean, boolean fast) {
 		if (!burns(player)) return; // the cloak has no engine
@@ -97,6 +104,7 @@ public final class ThrusterFx {
 		}
 		TRAILS.remove(player);
 		Vec3 moved = player.position().subtract(player.xo, player.yo, player.zo);
+		if (blinds(player)) return;
 		nozzles(player, player.position(), lean, player.yBodyRot, (at, up, scale) -> {
 			Vec3 v = up.scale(-0.22).add(moved.scale(0.4));
 			level.addParticle(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, v.x, v.y, v.z);

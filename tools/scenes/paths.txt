@@ -7,11 +7,11 @@
 
 # One or two scenes of every part of the mod, for what everything stands on. The night plays the rest.
 @wide       arsenal:weapons arsenal:flight arsenal:late guard:attack guard:wear guard:save autonomous:flight station:calls branches:iron branches:legion_help suitreactor:standing suitreactor:lent
-@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts branches:thor branches:hulk skills:map gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign
+@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld branches:thor branches:hulk skills:map gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign
 @wide       mystic: stones synth gauntlet vormir portal nether story: story:rest hydra:kinds loki:boss invasion ultron:boss hela:boss dormammu:loop outriders:lieutenants thanos:fight wakanda:ritual
 @wide       asgard ship space: planets:titan vacuum bifrost worldgen duo:portals duo:heroes duo:fight duo:arsenal duo:suits duo:guard duo:space duo:story duo:phase3 duo:reactor
 # Two players in suits.
-@suits      iron duo:fight duo:heroes duo:arsenal duo:motion duo:suitup duo:suits duo:guard duo:legion duo:station duo:reactor duo:nano duo:nanites duo:mark85
+@suits      iron duo:fight duo:heroes duo:arsenal duo:motion duo:suitup duo:mark7 duo:suits duo:guard duo:legion duo:station duo:reactor duo:nano duo:nanites duo:mark85
 # The game starts, and finds its pictures and its words.
 @smoke      start gear2 helmet:fr
 
@@ -51,6 +51,7 @@ src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
 src/client/java/com/mcumod/client/anim/Spider*              spider spider:* duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
 src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platform
+src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup
 src/client/java/com/mcumod/client/anim/*                    wide suits
 src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr playernames basevoice serverscreen duo:basevoice
 src/client/java/com/mcumod/client/compat/create/*           motor basecreate basecreate:*
@@ -65,7 +66,9 @@ src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jar
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
 src/client/java/com/mcumod/client/mixin/*                   all
+src/client/java/com/mcumod/client/render/OwnPod.java        mark7:* duo:mark7
 src/client/java/com/mcumod/client/render/Own*               firstperson:*
+src/client/java/com/mcumod/client/render/Pod*               mark7:* carriers suitup:checks duo:mark7 duo:suitup
 src/client/java/com/mcumod/client/render/portal/*           pack mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/client/java/com/mcumod/client/render/energy/*           energy basedome:use wakanda:* duo:basedome duo:wakanda
 src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
@@ -98,6 +101,7 @@ src/main/generated/data/*                                   wide
 src/main/resources/assets/mcu/textures/*                    smoke
 src/main/resources/assets/mcu/sounds*                       smoke sounds
 src/main/resources/assets/mcu/shaders/*                     mystic stark space dormammu:face wakanda:ritual
+src/main/resources/assets/mcu/ship_models/mark7_pod.json    mark7:rules duo:mark7
 src/main/resources/assets/mcu/ship_models/*                 space duo:ship
 src/main/resources/assets/mcu/mob_models/*                  smoke story
 src/main/resources/assets/mcu/suit_models/*                 suits spider spider:* ant ant:* panther
@@ -120,6 +124,7 @@ src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mar
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
+src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup
 src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther
 src/main/java/com/mcumod/core/*                             wide
 src/main/java/com/mcumod/phases/dormammu/*                  dormammu:* duo:dormammu
@@ -142,6 +147,7 @@ src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet uniq
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
 src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen duo:portals duo:astral duo:phase3
 src/main/java/com/mcumod/phases/phase2/gear/*               gear gear2 conflicts spider ant panther heroes: duo:heroes
+src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers suitup:checks duo:mark7 duo:suitup
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
 src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* storm bifrost worldgen duo:asgard duo:hela
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard
