@@ -41,7 +41,7 @@ public class Zealot extends Trooper implements Enemy {
 	public static final int SLASH = 50, DASH = 51;
 	/** Ticks one takes to step out of a rift. */
 	public static final int STEPS_OUT = 26;
-	public static final int SLASH_SIGN = 11, SLASH_AGAIN = 19, DASH_SIGN = 16;
+	public static final int SLASH_SIGN = 11, SLASH_AGAIN = 19, DASH_SIGN = 16, THROW_SIGN = 24;
 
 	private final boolean adept;
 	/** Sent by a breach, or called by somebody: gone when that is. */
@@ -54,7 +54,7 @@ public class Zealot extends Trooper implements Enemy {
 		xpReward = 7;
 		if (level.isClientSide()) return;
 		goalSelector.addGoal(0, new FloatGoal(this));
-		goalSelector.addGoal(2, adept ? new ShootGoal(this, THROW, 24, 40, 1.05, 18) : new BladeGoal());
+		goalSelector.addGoal(2, adept ? new ShootGoal(this, THROW, THROW_SIGN, 40, 1.05, 18) : new BladeGoal());
 		goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
 		goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
 		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 10f));
@@ -140,10 +140,13 @@ public class Zealot extends Trooper implements Enemy {
 
 	@Override
 	protected void shoot(LivingEntity target, Vec3 at) {
-		if (!(level() instanceof ServerLevel level)) return;
-		Vec3 from = getEyePosition().add(getViewVector(1f).scale(0.8)).add(0, -0.1, 0);
-		SpaceShard.hurl(level, this, from, at, 1.15, 5);
-		playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f);
+		if (level() instanceof ServerLevel level) splinter(level, this, at);
+	}
+
+	static void splinter(ServerLevel level, LivingEntity by, Vec3 at) {
+		Vec3 from = by.getEyePosition().add(by.getViewVector(1f).scale(0.8)).add(0, -0.1, 0);
+		SpaceShard.hurl(level, by, from, at, 1.15, 5);
+		by.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f);
 	}
 
 	@Override
