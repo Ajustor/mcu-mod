@@ -25,7 +25,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RUN = ROOT / 'build/run/clientGameTest'
 DUO = ROOT / 'build/run/duo'
-GAME = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24', 'bash', './gradlew', 'runClientGameTest', '--console=plain']
+# Without what Gradle remembers of the start before: played twice in a row, a scene would be given the screen of the first time, closed since.
+GAME = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24', 'bash', './gradlew', 'runClientGameTest', '--console=plain', '--no-configuration-cache']
 START = 240
 TIMES = ROOT / 'tools/scenes/times.txt'
 MACHINES = int(os.environ.get('MACHINES') or 20)  # at once, says GitHub: never more
