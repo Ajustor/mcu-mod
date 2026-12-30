@@ -22,7 +22,9 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -126,7 +128,8 @@ public final class HeroHud {
 		boolean usable = caster.isUnlocked(ability.id()) && ability.checkPrerequisites(ctx)
 				&& (cost.resource() == null || caster.resources().canAfford(cost.resource(), cost.amount()));
 		boolean active = channel.ability().equals(ability.id().toString())
-				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player);
+				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player)
+				|| ability.id().equals(com.mcumod.phases.loki.LokiPath.VANISH) && com.mcumod.phases.loki.Vanish.is(Minecraft.getInstance().player);
 		boolean visor = HelmetHud.on(); // of light, like the rest of what is in there
 		Sheet.plate(g, x, y, CELL, CELL, visor ? 0x50081824 : 0xD0111B26, 3, 0);
 		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? visor ? 0xC05FE6FF : Sheet.EDGE : visor ? 0x405FE6FF : Sheet.FAINT, 3, 0);
@@ -152,6 +155,9 @@ public final class HeroHud {
 	}
 
 	public static void icon(GuiGraphicsExtractor g, String name, int x, int y, int tint) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		// One skill of both serums: nobody of the flawed one runs behind the shield of Captain America.
+		if (name.equals(SoldierAbilities.CHARGE.path()) && player != null && HeroPowers.has(player, Serum.FLAWED)) name = "skull_charge";
 		Identifier texture = McuMod.id("textures/gui/ability/" + name + ".png");
 		g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, 16, 16, 32, 32, 32, 32, tint);
 	}

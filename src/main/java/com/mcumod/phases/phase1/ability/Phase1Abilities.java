@@ -10,6 +10,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
@@ -65,7 +66,7 @@ public final class Phase1Abilities {
 		});
 		provide(HELD_PRIORITY, AbilitySource.ITEM, slot -> player ->
 				SoldierAbilities.handHolding(player, Phase1Items.VIBRANIUM_SHIELD) == null ? null : switch (slot) {
-					case SECONDARY -> HeroPowers.has(player, SoldierAbilities.PATH) ? SoldierAbilities.SLAM : null;
+					case SECONDARY -> HeroPowers.has(player, Serum.ERSKINE) ? SoldierAbilities.SLAM : null;
 					default -> null;
 				});
 		provide(SUIT_PRIORITY, AbilitySource.SUIT, slot -> player -> suitGrant(player, slot).orElse(null));
@@ -143,17 +144,18 @@ public final class Phase1Abilities {
 		SkillTree.summit(Legion.IRON_LEGION, Legion.TWINS);
 
 		String soldier = HeroPath.register(new HeroPath(SoldierAbilities.PATH, 0xFF5B86C9)).id();
-		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1));
+		// The body is that of any super-soldier; the shield belongs to the one Erskine made. What the other has instead is in SkullPath.
+		add(SkillNode.ability(SoldierAbilities.SHIELD_THROW, soldier, 0, 0, 0, 1).of(Serum.ERSKINE));
 		SkillTree.gesture(SoldierAbilities.SHIELD_THROW, null);
 		add(SkillNode.ability(SoldierAbilities.CHARGE, soldier, 0, 1, 1, 1));
-		add(SkillNode.passive(SoldierAbilities.RICOCHET, soldier, 1, 0, 2, 3, Passive.SPECIAL, 1f, "shield_throw_basic"));
+		add(SkillNode.passive(SoldierAbilities.RICOCHET, soldier, 1, 0, 2, 3, Passive.SPECIAL, 1f, "shield_throw_basic").of(Serum.ERSKINE));
 		add(SkillNode.passive("soldier_endurance", soldier, 1, 1, 3, 3, Passive.COST, 0.1f, "soldier_charge"));
-		add(SkillNode.ability(SoldierAbilities.SLAM, soldier, 2, 0, 2, 4, SoldierAbilities.RICOCHET));
+		add(SkillNode.ability(SoldierAbilities.SLAM, soldier, 2, 0, 2, 4, SoldierAbilities.RICOCHET).of(Serum.ERSKINE));
 		add(SkillNode.passive("soldier_strength", soldier, 2, 1, 5, 3, Passive.DAMAGE, 0.15f, "soldier_endurance"));
-		add(new SkillNode(SoldierTactics.PARRY, soldier, 0, 2, 2, 5, 1, List.of("soldier_charge"), null, Passive.SPECIAL, 1f));
-		add(SkillNode.ability(SoldierTactics.RALLY, soldier, 1, 2, 2, 6, "soldier_endurance"));
-		SkillTree.branch(soldier, SoldierTactics.RAMPART, 3, SoldierTactics.HOLD, SkillNode.passive(SoldierTactics.VIGOUR, soldier, 2, 3, 14, 3, Passive.SPECIAL, 1f, "hold_the_line"), SoldierTactics.COURAGE);
-		SkillTree.branch(soldier, SoldierTactics.SHIELD_MASTER, 4, SoldierTactics.RECALL, SkillNode.passive(SoldierTactics.BOUNCES, soldier, 2, 4, 14, 3, Passive.SPECIAL, 1f, "shield_recall"), SoldierTactics.VOLLEY);
+		add(new SkillNode(SoldierTactics.PARRY, soldier, 0, 2, 2, 5, 1, List.of("soldier_charge"), null, Passive.SPECIAL, 1f).of(Serum.ERSKINE));
+		add(SkillNode.ability(SoldierTactics.RALLY, soldier, 1, 2, 2, 6, "soldier_endurance").of(Serum.ERSKINE));
+		SkillTree.branch(Serum.ERSKINE, soldier, SoldierTactics.RAMPART, 3, SoldierTactics.HOLD, SkillNode.passive(SoldierTactics.VIGOUR, soldier, 2, 3, 14, 3, Passive.SPECIAL, 1f, "hold_the_line"), SoldierTactics.COURAGE);
+		SkillTree.branch(Serum.ERSKINE, soldier, SoldierTactics.SHIELD_MASTER, 4, SoldierTactics.RECALL, SkillNode.passive(SoldierTactics.BOUNCES, soldier, 2, 4, 14, 3, Passive.SPECIAL, 1f, "shield_recall"), SoldierTactics.VOLLEY);
 
 		String thor = HeroPath.register(new HeroPath(ThorAbilities.PATH, 0xFFBFD8FF)).id();
 		add(SkillNode.ability(ThorAbilities.THROW, thor, 0, 0, 0, 1));

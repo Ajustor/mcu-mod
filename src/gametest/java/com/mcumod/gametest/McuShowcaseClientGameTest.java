@@ -151,6 +151,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			BaseCreateScenes.play(ctx);
 			return;
 		}
+		if ("octopus".equals(Played.scene())) {
+			OctopusScenes.play(ctx);
+			return;
+		}
 		if ("platform".equals(Played.scene())) {
 			PlatformScenes.play(ctx);
 			return;
@@ -217,6 +221,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 		}
 		if ("loki".equals(Played.scene())) {
 			LokiFights.loki(ctx);
+			return;
+		}
+		if ("soldier".equals(Played.scene())) {
+			SkullPathScenes.play(ctx);
 			return;
 		}
 		if ("hydra".equals(Played.scene())) {

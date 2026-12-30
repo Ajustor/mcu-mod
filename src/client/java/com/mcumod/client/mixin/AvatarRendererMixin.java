@@ -110,6 +110,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
 		if (entity instanceof Player player) NanoHoles.bare(player, state);
 		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
+		com.mcumod.client.render.skull.RedFaceLayer.extract(entity, state, seen || !(entity instanceof Player));
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
 		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set
@@ -126,6 +127,7 @@ public abstract class AvatarRendererMixin {
 		PodPose.Frame pod = seen ? PodStep.frame((Player) entity, partialTick) : null;
 		state.setData(McuRenderData.POD, pod);
 		if (pod != null) pod.strip(state);
+		com.mcumod.client.render.octopus.ArmsView.show(seen || !(entity instanceof Player) ? entity : null, state, partialTick);
 		state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
 		state.setData(McuRenderData.SUIT_REACTOR, astral ? null : SuitReactor.get(entity.getItemBySlot(EquipmentSlot.CHEST)));
 		boolean powered = entity instanceof Player player && HeroPowers.has(player, HeroProfile.IRON_MAN);

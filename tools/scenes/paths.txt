@@ -73,6 +73,7 @@ src/client/java/com/mcumod/client/gui/*                     start skills skills:
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
+src/client/java/com/mcumod/client/mixin/Octopus*            octopus:path duo:octopus
 src/client/java/com/mcumod/client/mixin/*                   all
 src/client/java/com/mcumod/client/render/OwnPod.java        mark7:* duo:mark7
 src/client/java/com/mcumod/client/render/Own*               firstperson:*
@@ -82,6 +83,9 @@ src/client/java/com/mcumod/client/render/energy/*           energy basedome:use 
 src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
 src/client/java/com/mcumod/client/render/station/*          station:* stations suitup:checks duo:station duo:suitup
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
+src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath
+src/client/java/com/mcumod/client/render/skull/*            soldier:skull duo:skull
+src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
 src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
@@ -124,6 +128,7 @@ src/main/resources/data/mcu/mcu/act/*                       story duo:story
 src/main/resources/data/*trad*                              villagers asgard wakanda:people
 src/main/resources/data/*                                   wide
 
+src/main/java/com/mcumod/mixin/octopus/*                    octopus:path branches:octopus duo:octopus
 src/main/java/com/mcumod/mixin/*                            all
 src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet:fr repair playernames basevoice duo:basevoice
 src/main/java/com/mcumod/compat/create/*                    motor stark
@@ -155,6 +160,9 @@ src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbas
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
+src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear
+src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull
+src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places
 src/main/java/com/mcumod/phases/phase1/block/WorldTree*     firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_crater heroes:

@@ -8,6 +8,9 @@
 		"EquippableMixin",
 		"ItemEntityMixin",
 		"LivingEntityMixin",
+		"LokiVeilMixin",
+		"LokiMobMixin",
+		"LokiSprintMixin",
 		"SpectatorPacketMixin",
 		"SpiritMixin",
 		"BreathMixin",
@@ -33,7 +36,10 @@
 		"AnvilMenuMixin",
 		"GrindstoneMenuMixin",
 		"ServerExplosionMixin",
-		"ChunkGeneratorMixin"
+		"ChunkGeneratorMixin",
+		"octopus.BlowMixin",
+		"octopus.DiggerMixin",
+		"octopus.DiggingAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -57,6 +57,9 @@ public final class McuMod implements ModInitializer {
 		OutriderModule.register();
 		ThanosModule.register();
 		StarkModule.register();
+		com.mcumod.phases.octopus.OctopusModule.register();
+		com.mcumod.phases.loki.LokiModule.register();
+		com.mcumod.phases.skull.SkullModule.register();
 		com.mcumod.phases.combo.TeamCombos.register(); // after whoever may refuse a blow
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();

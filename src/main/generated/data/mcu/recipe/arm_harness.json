@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "L": "minecraft:leather",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "L L",
+    "T#T",
+    "LTL"
+  ],
+  "result": {
+    "id": "mcu:arm_harness"
+  }
+}

@@ -9,8 +9,9 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillMap;
+import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
@@ -67,17 +68,23 @@ class SkillMapScenes extends HeroScenes {
 	/** In every tree of the mod, at both widths. */
 	private void links() {
 		List<String> wrong = new ArrayList<>();
-		for (HeroPath path : HeroPath.all()) for (int step : new int[]{33, 42}) {
-			List<SkillNode> nodes = SkillTree.ofPath(path.id());
+		for (HeroPath path : HeroPath.all()) wrong.addAll(crossed(path.id(), HeroProgress.NEW.tree(path.id())));
+		wrong.addAll(crossed("red_skull", HeroProgress.NEW.inject(Serum.FLAWED).tree(Serum.PATH)));
+		check("no link goes through another skill " + wrong, wrong.isEmpty());
+	}
+
+	static List<String> crossed(String name, List<SkillNode> nodes) {
+		List<String> wrong = new ArrayList<>();
+		for (int step : new int[]{33, 42}) {
 			SkillMap map = new SkillMap(nodes, step, 200, 135);
 			for (SkillNode node : nodes) for (String parent : node.requires()) {
 				for (SkillNode other : nodes) {
 					if (other != node && !other.id().equals(parent) && map.crosses(map.link(SkillTree.get(parent), node), other)) wrong.add(parent + ">" + node.id());
 				}
 			}
-			if (nodes.stream().map(n -> n.column() + "/" + n.row()).distinct().count() != nodes.size()) wrong.add(path.id() + ": two in a place");
+			if (nodes.stream().map(n -> n.column() + "/" + n.row()).distinct().count() != nodes.size()) wrong.add(name + ": two in a place");
 		}
-		check("no link goes through another skill " + wrong, wrong.isEmpty());
+		return wrong;
 	}
 
 	/** What takes the most room, in French, in the smallest window. */

@@ -101,6 +101,8 @@ platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
+octopus:look                420   39  finished  heroes   -
+octopus:path                600   82  finished  heroes   -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
@@ -120,9 +122,12 @@ combos                     1080  125  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
+soldier:skull               480   60  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
+branches:loki               480   26  finished  heroes   -
+branches:octopus            360   18  finished  heroes   -
 branches:panther_king       360   23  finished  heroes   -
 branches:panther_hunter     360   19  finished  heroes   -
 branches:spider_acrobat     360   17  finished  heroes   -
@@ -187,6 +192,7 @@ loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
+loki:path                   480   36  finished  heroes   -
 invasion                    900   44  finished  story    -
 invasion:save               600   18  finished  story    -
 invasion:break              300    1  finished  story    -
@@ -294,12 +300,15 @@ duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
+duo:lokipath                480   37  -         duo      -
+duo:skull                   480   24  -         duo      -
 duo:ultron                  660   35  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
+duo:octopus                 480   31  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
 duo:basevoice               540   64  -         duo      -
 
@@ -352,6 +361,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+octopus:film                  -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films

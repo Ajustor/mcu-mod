@@ -9,8 +9,10 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.phases.phase1.entity.ThrownShield;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.skull.TesseractArms;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,15 +94,27 @@ public final class SoldierAbilities {
 			return HeroPowers.has(player, PATH) && !HeroPowers.profile(player).transformed();
 		}
 
+		/** A trail of the Tesseract behind whoever has the flawed serum. */
+		@Override
+		protected int form(Player player) {
+			return HeroPowers.has(player, Serum.FLAWED) ? 1 : 0;
+		}
+
 		@Override
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			Vec3 look = player.getLookAngle();
 			Vec3 dir = new Vec3(look.x, 0, look.z).normalize();
 			player.setDeltaMovement(dir.x * 0.95, player.getDeltaMovement().y, dir.z * 0.95);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
+			boolean flawed = HeroPowers.has(player, Serum.FLAWED);
 			boolean shield = handHolding(player, Phase1Items.VIBRANIUM_SHIELD) != null;
 			for (LivingEntity e : Combat.around(player, player.getBoundingBox().inflate(0.8).move(dir))) {
 				if (e.hurtTime > 0) continue;
+				if (flawed) {
+					TesseractArms.surge(player, level, e);
+					Combat.knock(e, dir, 1.0, 0.35);
+					continue;
+				}
 				e.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, shield ? 7f : 4f));
 				Combat.knock(e, dir, 1.0, 0.35);
 				level.playSound(null, e.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 0.8f, 0.8f);
@@ -117,7 +131,7 @@ public final class SoldierAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return HeroPowers.has(player, PATH) && handHolding(player, Phase1Items.VIBRANIUM_SHIELD) != null;
+			return HeroPowers.has(player, Serum.ERSKINE) && handHolding(player, Phase1Items.VIBRANIUM_SHIELD) != null;
 		}
 
 		@Override

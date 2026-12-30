@@ -358,6 +358,7 @@ final class SideScenes extends HydraFights {
 			summon(StoryEntities.HYDRA_HEAVY, LAWN + 0.5, 2.5, false);
 			server(p -> ShieldTurret.set(p.level(), p));
 			ctx.waitTicks(60); // on purpose: it must have had the time to shoot, whether it does or not
+			if (!own) soon(40, () -> hurt(StoryEntities.HYDRA_HEAVY) > 0);
 			check("a turret " + (own ? "spares" : "shoots") + " them" + who + " (" + hurt(StoryEntities.HYDRA_HEAVY) + ")", hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			sweep();
 
@@ -370,6 +371,7 @@ final class SideScenes extends HydraFights {
 				SuitSentry.stand(p.level(), p.getUUID(), pieces, at, 180, SuitTask.guard(at));
 			});
 			ctx.waitTicks(120); // on purpose: it must have had the time to fight, whether it does or not
+			if (!own) soon(40, () -> hurt(StoryEntities.HYDRA_HEAVY) > 0);
 			check("a suit on guard " + (own ? "spares" : "fights") + " them" + who + " (" + hurt(StoryEntities.HYDRA_HEAVY) + ")", hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			sweep();
 

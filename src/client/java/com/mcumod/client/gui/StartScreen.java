@@ -4,6 +4,7 @@ import com.mcumod.core.network.ChooseStartPayload;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.StartingPower;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public class StartScreen extends Screen {
 		/** Those that need no skill point: ready from the first minute. Iron Man's are in suits he has yet to build. */
 		List<Component> powers() {
 			if (path.equals(HeroProfile.IRON_MAN)) return List.of();
-			return SkillTree.all().stream().filter(node -> node.path().equals(path) && node.isInnate() && node.ability() != null)
+			return SkillTree.all().stream().filter(node -> node.path().equals(path) && node.isFor(Serum.ERSKINE) && node.isInnate() && node.ability() != null)
 					.map(node -> (Component) Component.translatable("skill.mcu." + node.id())).toList();
 		}
 
@@ -58,12 +59,17 @@ public class StartScreen extends Screen {
 		return Math.max(2, (height - HEIGHT) / 2);
 	}
 
+	/** All of them fit, however many there are. */
+	private int rowHeight() {
+		return Math.min(ROW, (HEIGHT - 46) / all.size());
+	}
+
 	private int rowY(int row) {
-		return top() + 24 + row * ROW;
+		return top() + 24 + row * rowHeight();
 	}
 
 	private int rowAt(double mx, double my) {
-		int row = (int) Math.floor((my - rowY(0)) / ROW);
+		int row = (int) Math.floor((my - rowY(0)) / rowHeight());
 		return mx >= left() + 6 && mx < left() + LIST && row >= 0 && row < all.size() ? row : -1;
 	}
 
@@ -86,9 +92,9 @@ public class StartScreen extends Screen {
 		int hovered = rowAt(mouseX, mouseY);
 		for (int i = 0; i < all.size(); i++) {
 			int y = rowY(i);
-			if (i == chosen || i == hovered) g.fill(left() + 6, y, left() + LIST, y + ROW - 1, Sheet.HOVER);
-			g.fill(left() + 6, y, left() + (i == chosen ? 9 : 7), y + ROW - 1, all.get(i).color);
-			g.text(font, font.plainSubstrByWidth(all.get(i).title().getString(), LIST - 18), left() + 13, y + 4, i == chosen ? all.get(i).color : i == hovered ? Sheet.WHITE : Sheet.INK);
+			if (i == chosen || i == hovered) g.fill(left() + 6, y, left() + LIST, y + rowHeight() - 1, Sheet.HOVER);
+			g.fill(left() + 6, y, left() + (i == chosen ? 9 : 7), y + rowHeight() - 1, all.get(i).color);
+			g.text(font, font.plainSubstrByWidth(all.get(i).title().getString(), LIST - 18), left() + 13, y + (rowHeight() - 9) / 2, i == chosen ? all.get(i).color : i == hovered ? Sheet.WHITE : Sheet.INK);
 		}
 		int x = left() + LIST + 10, y = rowY(0) + 2;
 		Sheet.title(g, font, now.title(), x, y, WIDTH - LIST - 18, now.color);

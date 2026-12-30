@@ -417,6 +417,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 			guests.clear();
 			return;
 		}
+		stored.amount -= com.mcumod.phases.octopus.OctopusCharge.charge(here.stream().filter(this::belongsTo).toList(), stored.amount, server.getGameTime());
 		guests.keySet().removeIf(id -> here.stream().noneMatch(p -> p.getUUID().equals(id)));
 		boolean free = isEmpty();
 		for (ServerPlayer player : here) {

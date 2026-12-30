@@ -5,6 +5,7 @@ import com.mcumod.assistant.Orders;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -89,6 +90,7 @@ public final class McuNetworking {
 						Component.translatable("skill.mcu." + caster.assigned(payload.slot()).get().path())));
 			}
 			explain(player, result);
+			Octopus.explain(player, payload.slot(), result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
 			Astral.released(context.player());
@@ -108,7 +110,7 @@ public final class McuNetworking {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
-			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {
 			if (!Astral.is(context.player())) ThrowableWeapon.launch(context.player());

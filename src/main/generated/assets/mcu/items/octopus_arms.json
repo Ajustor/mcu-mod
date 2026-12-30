@@ -1,0 +1,22 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "mcu:item/octopus_arms"
+        },
+        "when": "gui"
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "mcu:item/octopus_arms_held",
+      "model": {
+        "type": "mcu:octopus_arms"
+      }
+    },
+    "property": "minecraft:display_context"
+  }
+}
