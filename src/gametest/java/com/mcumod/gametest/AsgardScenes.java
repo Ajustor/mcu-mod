@@ -245,6 +245,9 @@ final class AsgardScenes extends HeroScenes {
 		ask(DestinationPayload.realm(McuMod.id("midgard")));
 		ride(true);
 		check("home from another world, without having been told the way", until(200, () -> test(p -> p.level().dimension() == Level.OVERWORLD)));
+		// The colours only fade once the other world is shown, and the server has them there long before when its land is slow to come.
+		check("the loading screen is gone, and the land is there", until(200, () -> ctx.computeOnClient(mc -> mc.level != null && mc.player != null && mc.level.dimension() == Level.OVERWORLD
+				&& !(mc.gui.screen() instanceof LevelLoadingScreen) && mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z()))));
 		ctx.waitTicks(12);
 		shot("61g_home");
 		ctx.waitTicks(40);
