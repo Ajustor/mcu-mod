@@ -66,6 +66,19 @@ final class ShipScenes extends HeroScenes {
 		static net.minecraft.world.level.Level level;
 		static CameraType view;
 		static double jump, turn;
+		/**
+		 * How fast the view went on while the world changed, against the pace the ship had: from the last image of the one to the first of the other that is a
+		 * tick or more later. A hitch there is over in one image, and the ship itself shows nothing of it.
+		 */
+		static double onward;
+		/** The ticks between those two images, and in how many of them the ship they were in no longer flew: that one carries the view until the other is shown. */
+		static int between, moored;
+		private static Benatar flown;
+		private static int flownAt;
+		private static final java.util.ArrayDeque<Vec3> STEPS = new java.util.ArrayDeque<>();
+		private static Vec3 heading;
+		private static double covered, during;
+		private static boolean upright;
 		/** In ticks of the game: when the last frame was, and how long it lasted. */
 		private static double then, lastLasted;
 		/** What a tick covered lately, up to the frame before the last. */
@@ -127,6 +140,12 @@ final class ShipScenes extends HeroScenes {
 			watching = true;
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 				ticks++;
+				if (on && flown != null && level == flown.level() && mc.level != level) {
+					between++;
+					if (flown.tickCount == flownAt) moored++;
+				}
+				if (on && mc.level == level && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) flown = ship;
+				if (flown != null) flownAt = flown.tickCount;
 				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
@@ -156,6 +175,24 @@ final class ShipScenes extends HeroScenes {
 						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick%s", step, lasted, lastStep, lastLasted, pace, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
+					if (crossed) {
+						heading = STEPS.stream().reduce(Vec3.ZERO, Vec3::add).normalize();
+						// Above a planet with air, the view from space only follows the height of the ship: where it goes over the ground is not to be seen from there.
+						upright = com.mcumod.phases.phase3.space.Space.hasAir(level) || com.mcumod.phases.phase3.space.Space.hasAir(mc.level);
+						if (upright) heading = new Vec3(0, Math.signum(heading.y), 0);
+						covered = during = 0;
+					}
+					if (heading != null) {
+						covered += step.dot(heading);
+						during += lasted;
+						if (during >= 1) {
+							onward = covered / during / MOVES.stream().mapToDouble(one -> upright ? Math.abs(one.y) : one.length()).max().orElse(1);
+							McuMod.LOGGER.info("[crossing] the view goes on by {} in {} ticks, {} of the pace", covered, during, onward);
+							heading = null;
+						}
+					}
+					STEPS.addLast(step);
+					if (STEPS.size() > 6) STEPS.removeFirst();
 					if (crossed) {
 						crossings++;
 						atCrossing = Math.max(atCrossing, clock - time);
@@ -226,8 +263,21 @@ final class ShipScenes extends HeroScenes {
 			return fast > 1 && still < 2 && back == 0;
 		}
 
+		/** Whether the view did too. A passenger's ship may have stopped before that, on a bad line: there is no pace to compare with then. */
+		static boolean carried() {
+			return moored == 0 && !(onward <= 0);
+		}
+
+		static String carrying() {
+			return String.format(java.util.Locale.ROOT, "%.2f of its pace, the ship stood still in %d ticks of %d", onward, moored, between);
+		}
+
 		static void start() {
 			MOVES.clear();
+			STEPS.clear();
+			heading = null;
+			onward = between = moored = 0;
+			flown = null;
 			shipAt = null;
 			shipIn = null;
 			way = null;
@@ -261,6 +311,7 @@ final class ShipScenes extends HeroScenes {
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
 		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn());
+		check(which + ": the view goes on through it (" + Watch.carrying() + ")", Watch.carried());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
 		Watch.on = false;

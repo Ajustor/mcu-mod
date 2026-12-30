@@ -281,6 +281,9 @@ final class DuoScenes {
 		shot("f_tony_far");
 		signal("steve_saw_far", "");
 		check("the Nether is shown again", until(140, () -> live() && known(Level.NETHER)));
+		// Right after another change of world: the server has not told them yet who is there.
+		place(STEVE, "minecraft:the_nether", "203.5 80 44.5 90 0");
+		check("there once more", until(60, () -> in(Level.NETHER)));
 		leave();
 		signal("steve_gone", "");
 	}
@@ -1589,6 +1592,7 @@ final class DuoScenes {
 		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
 		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
 		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
+		check(way + ": the view goes on through it (" + ShipScenes.Watch.carrying() + ")", ShipScenes.Watch.carried());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
 		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
 	}

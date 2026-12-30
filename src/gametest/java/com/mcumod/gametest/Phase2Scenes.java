@@ -599,8 +599,221 @@ final class Phase2Scenes extends HeroScenes {
 				&& position().distanceTo(new Vec3(60.5, y + 0.5, 10.5)) < 1.5 && agree());
 	}
 
+	/** What the server does from the moment the player is in another world: 0 is that very moment, 1 the start of the tick after it, and so on. */
+	private static volatile java.util.function.IntConsumer meanwhile;
+	private static int since;
+	private static boolean listening;
+
+	/** Those that the scene follows, by their names: the number of each is the same on both sides, whatever its world. */
+	private final java.util.Map<String, Integer> who = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static void listen() {
+		if (listening) return;
+		listening = true;
+		net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
+			since = 0;
+			var act = meanwhile;
+			if (act != null) act.accept(0);
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
+			var act = meanwhile;
+			if (act != null) act.accept(++since);
+		});
+	}
+
+	private Entity comes(String name, net.minecraft.server.level.ServerLevel level, EntityType<? extends net.minecraft.world.entity.Mob> type, double x, double y, double z) {
+		var one = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		one.setNoAi(true);
+		one.setPersistenceRequired();
+		one.snapTo(x, y, z, 90, 0);
+		return comes(name, level, one);
+	}
+
+	private Entity comes(String name, net.minecraft.server.level.ServerLevel level, Entity one) {
+		level.addFreshEntity(one);
+		who.put(name, one.getId());
+		return one;
+	}
+
+	private void goes(net.minecraft.server.MinecraftServer server, String... names) {
+		for (String name : names) for (var level : server.getAllLevels()) {
+			Entity one = level.getEntity(who.get(name));
+			if (one != null) one.discard();
+		}
+	}
+
+	/** Which of these the player's game has in that world, be it around them or beyond a portal. */
+	private java.util.List<String> known(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world, String... names) {
+		return ctx.computeOnClient(mc -> {
+			var level = com.mcumod.client.render.portal.ForeignWorlds.find(world.identifier());
+			return java.util.Arrays.stream(names).filter(name -> level != null && level.getEntity(who.get(name)) != null).toList();
+		});
+	}
+
+	/** Until those that went away while the player changed worlds are gone for them too; and whether those that stay were there at every tick. */
+	private void leaves(String what, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world, String[] gone, String... stay) {
+		boolean always = true, over = false;
+		// Longer than the server takes to send the land again, and to offer what is on it to somebody who stands still.
+		for (int i = 0; i < 100; i++) {
+			always &= known(world, stay).size() == stay.length;
+			over = known(world, gone).isEmpty();
+			if (over && i >= 40) break;
+			ctx.waitTicks(1);
+		}
+		check(what + ": what went away is gone (left: " + known(world, gone) + ")", over);
+		check(what + ": what stays never flickers", always);
+	}
+
+	private void through(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> to, String what) {
+		boolean loading = false, there = false;
+		ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 80 && !there; i++) {
+			ctx.waitTicks(1);
+			loading |= ctx.computeOnClient(mc -> mc.gui.screen() != null);
+			there = ctx.computeOnClient(mc -> mc.level.dimension() == to);
+		}
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		check(what + ", without a loading screen", there && !loading);
+	}
+
+	/** The player's game shows that one where it is, and there is only one of its kind. */
+	private boolean inPlace(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world, String name) {
+		Vec3 at = sp.getServer().computeOnServer(s -> {
+			Entity one = s.getLevel(world).getEntity(who.get(name));
+			return one == null ? null : one.position();
+		});
+		return at != null && ctx.computeOnClient(mc -> {
+			var level = com.mcumod.client.render.portal.ForeignWorlds.find(world.identifier());
+			Entity one = level == null ? null : level.getEntity(who.get(name));
+			return one != null && one.position().distanceTo(at) < 0.1;
+		});
+	}
+
+	/**
+	 * Whoever goes through a portal takes the world they saw in it as it is, and leaves theirs seen from the other side. What disappears from
+	 * either one at that moment, before the server tells them about it as it tells everybody, is not to be left standing in their game.
+	 */
+	private void gone() {
+		var nether = net.minecraft.world.level.Level.NETHER;
+		var home = net.minecraft.world.level.Level.OVERWORLD;
+		String there = "execute in minecraft:the_nether run ";
+		var other = new java.util.UUID(0, 43);
+		listen();
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command(there + "forceload add 184 16 232 64");
+		check("the land beyond is there", until(400, () -> sp.getServer().computeOnServer(s -> s.getLevel(nether).isLoaded(new BlockPos(200, 80, 40)) && s.getLevel(nether).isLoaded(new BlockPos(214, 80, 48)))));
+		command(there + "fill 198 80 32 214 88 48 minecraft:air");
+		command(there + "fill 198 79 32 214 79 48 minecraft:crimson_nylium");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		server(p -> {
+			var here = p.level();
+			var beyond = here.getServer().getLevel(nether);
+			comes("piglin", beyond, EntityTypes.PIGLIN, 208.5, 80, 37.5);
+			comes("hoglin", beyond, EntityTypes.HOGLIN, 208.5, 80, 43.5);
+			comes("magma cube", beyond, EntityTypes.MAGMA_CUBE, 206.5, 80, 36.5);
+			comes("strider", beyond, EntityTypes.STRIDER, 206.5, 80, 45.5);
+			comes("zombified piglin", beyond, EntityTypes.ZOMBIFIED_PIGLIN, 210.5, 80, 39.5);
+			comes("blaze", beyond, EntityTypes.BLAZE, 210.5, 80, 41.5);
+			var stick = new net.minecraft.world.entity.item.ItemEntity(beyond, 207.5, 80, 41.5, new ItemStack(net.minecraft.world.item.Items.STICK));
+			stick.setNeverPickUp();
+			comes("item", beyond, stick);
+			comes("pig", here, EntityTypes.PIG, 57.5, y, 1.5);
+			comes("cow", here, EntityTypes.COW, 63.5, y, 0.5);
+			comes("sheep", here, EntityTypes.SHEEP, 65.5, y, 0.5);
+			comes("goat", here, EntityTypes.GOAT, 55.5, y, 0.5);
+			comes("fox", here, EntityTypes.FOX, 57.5, y, 3.5);
+			comes("horse", here, EntityTypes.HORSE, 63.5, y, 4.5);
+			com.mcumod.phases.phase2.entity.SlingPortal.open(other, here, new BlockPos(66, y, -4), 0f, beyond, new BlockPos(205, 80, 34), 0f);
+			com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), here, new BlockPos(60, y, -4), 0f, beyond, new BlockPos(200, 80, 40), -90f);
+			for (var level : new net.minecraft.server.level.ServerLevel[]{here, beyond}) for (Entity e : level.getAllEntities()) {
+				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal ring && (ring.getX() > 64 && ring.getX() < 70 || ring.getX() > 204)) who.put(level == here ? "ring" : "ring beyond", e.getId());
+			}
+		});
+		String[] beyond = {"piglin", "hoglin", "magma cube", "strider", "zombified piglin", "blaze", "item", "ring beyond"}, here = {"pig", "cow", "sheep", "goat", "fox", "horse", "ring"};
+		check("all of it is seen, on both sides", until(200, () -> known(nether, beyond).size() == beyond.length && known(home, here).size() == here.length));
+		check("one can go through", until(200, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) {
+				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && e.distanceToSqr(60.5, y, -3.5) < 1 && com.mcumod.client.render.portal.PortalOpening.isPassable(portal)) return true;
+			}
+			return false;
+		})));
+
+		// There on foot.
+		var server = sp.getServer().computeOnServer(s -> s);
+		meanwhile = t -> {
+			if (t == 0) goes(server, "magma cube", "cow");
+			if (t == 1) {
+				goes(server, "item", "sheep");
+				com.mcumod.phases.phase2.entity.SlingPortal.close(other);
+			}
+			if (t == 1 || t == 3) server.getLevel(nether).getEntity(who.get("hoglin")).snapTo(208.5 - t, 80, 43.5);
+		};
+		command("tp @a 60.5 " + y + " -1.6 180 0");
+		settle();
+		through(nether, "walked into the Nether");
+		leaves("there", nether, new String[]{"magma cube", "item", "ring beyond"}, "piglin", "hoglin", "strider", "zombified piglin", "blaze");
+		leaves("behind", home, new String[]{"cow", "sheep", "ring"}, "pig", "goat", "fox", "horse");
+		check("who moved is where it is", until(40, () -> inPlace(nether, "hoglin")));
+		shot("86a_there");
+
+		// And back.
+		meanwhile = t -> {
+			if (t == 0) goes(server, "goat", "strider");
+			if (t == 1) goes(server, "zombified piglin");
+		};
+		ctx.runOnClient(mc -> mc.player.setYRot(90));
+		through(home, "walked back");
+		leaves("back home", home, new String[]{"goat"}, "pig", "fox", "horse");
+		leaves("left there", nether, new String[]{"strider", "zombified piglin"}, "piglin", "hoglin", "blaze");
+
+		// There and back at once, before anything could be told about either side.
+		meanwhile = null;
+		server(p -> {
+			var was = p.level();
+			Vec3 from = p.position();
+			sends(p, server.getLevel(nether), new Vec3(203.5, 80, 40.5));
+			goes(server, "fox", "blaze");
+			sends(p, was, from);
+		});
+		leaves("there and back at once", home, new String[]{"fox"}, "pig", "horse");
+		leaves("beyond, after that", nether, new String[]{"blaze"}, "piglin", "hoglin");
+
+		// In the saddle: the mount goes as well, and does not stay behind for whoever looks back.
+		int mount = who.get("horse");
+		server(p -> {
+			Entity horse = p.level().getEntity(mount);
+			p.startRiding(horse, true, false);
+		});
+		check("in the saddle", until(40, () -> ctx.computeOnClient(mc -> mc.player.getVehicle() != null)));
+		server(p -> who.put("mount", sends(p.getVehicle(), server.getLevel(nether), new Vec3(203.5, 80, 40.5)).getId()));
+		check("rode there", until(40, () -> ctx.computeOnClient(mc -> mc.level.dimension() == nether && mc.player.getVehicle() != null)));
+		leaves("in the saddle", nether, new String[0], "mount", "piglin", "hoglin");
+		check("the mount is not left behind as well", until(60, () -> ctx.computeOnClient(mc -> {
+			var level = com.mcumod.client.render.portal.ForeignWorlds.find(home.identifier());
+			return level != null && level.getEntity(mount) == null && level.getEntity(who.get("pig")) != null;
+		})));
+		shot("86b_mounted");
+		server(p -> {
+			p.stopRiding();
+			com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID());
+		});
+		command(there + "forceload remove all");
+		check("everything is given back", until(60, () -> test(p -> com.mcumod.core.portal.PortalWorlds.shown(p)[0] == 0 && com.mcumod.core.portal.PortalWorlds.shown(p)[1] == 0)
+				&& ctx.computeOnClient(mc -> com.mcumod.client.render.portal.ForeignWorlds.find(home.identifier()) == null)));
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	private static Entity sends(Entity one, net.minecraft.server.level.ServerLevel to, Vec3 at) {
+		return one.teleport(new net.minecraft.world.level.portal.TeleportTransition(to, at, Vec3.ZERO, one.getYRot(), one.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+	}
+
 	/** Another dimension, seen while standing in this one. */
 	void netherView() {
+		if ("gone".equals(Played.part(""))) {
+			gone();
+			return;
+		}
 		String there = "execute in minecraft:the_nether run ";
 		int x = 200;
 		command("gamerule spawn_mobs false");

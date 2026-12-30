@@ -25,6 +25,7 @@
 		"FallingBlockEntityMixin",
 		"ChunkMapMixin",
 		"TrackedEntityMixin",
+		"WorldChangeMixin",
 		"ShipSpeedMixin",
 		"ChunkHolderMixin",
 		"IngredientMixin",
