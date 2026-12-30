@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** What is offered to whom, how long one has, who may come along. No game class in here. */
 public final class ContractRules {
@@ -65,12 +66,22 @@ public final class ContractRules {
 	 * @param ranks every contract of the side, by its id
 	 */
 	public static List<String> offers(Map<String, Integer> ranks, long seed, UUID player, long day) {
+		return offers(ranks, seed, player, day, id -> true);
+	}
+
+	/** The same without those that cannot be had where the player is: the one after it comes instead. */
+	public static List<String> offers(Map<String, Integer> ranks, long seed, UUID player, long day, Predicate<String> mayBe) {
 		List<String> all = new ArrayList<>();
 		for (int rank = 0; rank < RANKS; rank++) {
 			int wanted = rank;
 			List<String> pool = ranks.entrySet().stream().filter(one -> one.getValue() == wanted).map(Map.Entry::getKey)
 					.sorted(Comparator.comparingLong((String id) -> shuffle(seed, player, id)).thenComparing(Comparator.naturalOrder())).toList();
-			if (!pool.isEmpty()) all.add(pool.get((int) Math.floorMod(day, (long) pool.size())));
+			for (int i = 0; i < pool.size(); i++) {
+				String one = pool.get((int) Math.floorMod(day + i, (long) pool.size()));
+				if (!mayBe.test(one)) continue;
+				all.add(one);
+				break;
+			}
 		}
 		return all;
 	}
@@ -97,6 +108,11 @@ public final class ContractRules {
 
 	public static boolean isLate(long accepted, long arrived, long now) {
 		return now >= until(accepted, arrived);
+	}
+
+	/** How many of their side come along with those it trusts most: one agent is worth two soldiers. */
+	public static int helpers(Side side) {
+		return side == Side.HYDRA ? 2 : 1;
 	}
 
 	/** How many of a kind are met. @param each for every player beyond the first */

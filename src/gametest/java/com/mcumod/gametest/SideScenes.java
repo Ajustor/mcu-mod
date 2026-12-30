@@ -63,7 +63,8 @@ final class SideScenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		twice(ctx, SideScenes::new, SideScenes::all, SideScenes::again);
+		if (Played.part("").equals("betrayal")) ErrandScenes.play(ctx, "betrayal");
+		else twice(ctx, SideScenes::new, SideScenes::all, SideScenes::again);
 	}
 
 	private void all() {

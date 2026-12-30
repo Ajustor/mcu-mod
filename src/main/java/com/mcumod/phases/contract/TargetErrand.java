@@ -35,7 +35,7 @@ final class TargetErrand extends Errand {
 		sent = new int[job.contract().met().size()];
 	}
 
-	private static EntityType<?> who(Contract.Party party) {
+	static EntityType<?> who(Contract.Party party) {
 		Identifier id = Identifier.tryParse(party.who());
 		return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
 	}

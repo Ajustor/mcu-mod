@@ -6,6 +6,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -47,6 +49,11 @@ public abstract class Errand {
 		default boolean isPossible(Contract contract) {
 			return true;
 		}
+
+		/** Whether there may be such a place around: asked every second, so nothing is looked for. */
+		default boolean mayBe(ServerLevel level, Vec3 from, Contract contract) {
+			return true;
+		}
 	}
 
 	private static final Map<Contract.Kind, Type> TYPES = new EnumMap<>(Contract.Kind.class);
@@ -70,11 +77,30 @@ public abstract class Errand {
 	public void arrive() {
 	}
 
+	/** Whether what they come for is there: nobody has arrived before that. */
+	public boolean ready() {
+		return true;
+	}
+
 	/** Every tick from the moment its place is loaded for the first time, before anybody is there and until the end. The place may not be loaded any more. */
 	public abstract void tick();
 
 	/** One of its people fell, or is nowhere to be found any more. */
 	public void fell(UUID one) {
+	}
+
+	/** One of the players, on the spot, uses something that is there for it. @return whether that did something */
+	public boolean use(ServerPlayer player, Entity what) {
+		return false;
+	}
+
+	/** One of the players uses the radio of a base, wherever it is. @return whether it is this one's: nothing else happens then */
+	public boolean use(ServerPlayer player, BlockPos radio) {
+		return false;
+	}
+
+	/** One of the players lets go of what they carry. */
+	public void drop(ServerPlayer player) {
 	}
 
 	/** Where the players have to go now. */

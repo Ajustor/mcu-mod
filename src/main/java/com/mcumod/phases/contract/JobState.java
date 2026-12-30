@@ -14,10 +14,11 @@ import net.minecraft.nbt.CompoundTag;
  * @param accepted when, in game time
  * @param arrived  when somebody was there, {@link ContractRules#NEVER} until then
  * @param settled  whether its exact place is known
+ * @param helpers  of their own side, still to come
  * @param people   there for it, loaded or not. Whoever says so and is not on it goes away
  * @param errand   what is particular to its kind
  */
-public record JobState(UUID id, String contract, long accepted, long arrived, BlockPos place, boolean settled, List<Member> members, List<Roster.Person> people, int fallen, CompoundTag errand) {
+public record JobState(UUID id, String contract, long accepted, long arrived, BlockPos place, boolean settled, int helpers, List<Member> members, List<Roster.Person> people, int fallen, CompoundTag errand) {
 
 	public record Member(UUID id, String name) {
 		static final Codec<Member> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -31,6 +32,7 @@ public record JobState(UUID id, String contract, long accepted, long arrived, Bl
 			Codec.LONG.fieldOf("arrived").forGetter(JobState::arrived),
 			BlockPos.CODEC.fieldOf("place").forGetter(JobState::place),
 			Codec.BOOL.fieldOf("settled").forGetter(JobState::settled),
+			Codec.INT.optionalFieldOf("helpers", 0).forGetter(JobState::helpers),
 			Member.CODEC.listOf().fieldOf("members").forGetter(JobState::members),
 			Roster.Person.CODEC.listOf().fieldOf("people").forGetter(JobState::people),
 			Codec.INT.fieldOf("fallen").forGetter(JobState::fallen),

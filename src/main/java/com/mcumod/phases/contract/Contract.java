@@ -37,12 +37,19 @@ public record Contract(Side side, String giver, Kind kind, int rank, String wher
 		}
 	}
 
-	/** @param who an entity type: one that does not exist is skipped @param each more of them for every player beyond the first */
-	public record Party(String who, int count, int each) {
+	/**
+	 * @param who    an entity type: one that does not exist is skipped
+	 * @param each   more of them for every player beyond the first
+	 * @param wave   0 for those who are there from the start; those of the others come later, when their {@link Errand} says so
+	 * @param health how much more of it than others of their kind
+	 */
+	public record Party(String who, int count, int each, int wave, double health) {
 		static final Codec<Party> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.STRING.fieldOf("who").forGetter(Party::who),
 				Codec.intRange(0, 16).optionalFieldOf("count", 1).forGetter(Party::count),
-				Codec.intRange(0, 16).optionalFieldOf("each", 0).forGetter(Party::each)
+				Codec.intRange(0, 16).optionalFieldOf("each", 0).forGetter(Party::each),
+				Codec.intRange(0, Waves.COUNT).optionalFieldOf("wave", 0).forGetter(Party::wave),
+				Codec.doubleRange(0.5, 5).optionalFieldOf("health", 1.0).forGetter(Party::health)
 		).apply(i, Party::new));
 	}
 

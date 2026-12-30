@@ -37,6 +37,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -47,20 +48,22 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Contracts, one part for each kind: taken from what is offered, alone or with somebody ({@link Doll}), fought, and left in every way there is. */
-final class ContractScenes extends HydraFights {
+class ContractScenes extends HydraFights {
 
 	private static final String COURIER = "mcu:shield_courier", SCOUTS = "mcu:shield_scouts", PATROL = "mcu:hydra_patrol";
-	private static final String ME = "@a[name=!" + Doll.NAME + ",limit=1]";
+	static final String ME = "@a[name=!" + Doll.NAME + ",limit=1]";
 	/** Far from where the world begins: nothing takes place around there. */
-	private static final int FAR = 1000;
-	private static final AABB EVERYWHERE = new AABB(-30000, -100, -30000, 30000, 400, 30000);
+	static final int FAR = 1000;
+	static final AABB EVERYWHERE = new AABB(-30000, -100, -30000, 30000, 400, 30000);
 
-	private ContractScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+	ContractScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		if (Played.part("").equals("land")) land(ctx);
+		String part = Played.part("");
+		if (part.equals("land")) land(ctx);
+		else if (!part.isEmpty() && !part.equals("target")) ErrandScenes.play(ctx, part);
 		else twice(ctx, ContractScenes::new, ContractScenes::target, ContractScenes::targetAgain);
 	}
 
@@ -80,23 +83,23 @@ final class ContractScenes extends HydraFights {
 	// ------------------------------------------------------------------------------------------------ tools
 
 	/** Whoever died is the last of the list from then on: by name. */
-	private static ServerPlayer me(MinecraftServer s) {
+	static ServerPlayer me(MinecraftServer s) {
 		return s.getPlayerList().getPlayers().stream().filter(p -> !p.getGameProfile().name().equals(Doll.NAME)).findFirst().orElseThrow();
 	}
 
-	private static ServerPlayer doll(MinecraftServer s) {
+	static ServerPlayer doll(MinecraftServer s) {
 		return s.getPlayerList().getPlayerByName(Doll.NAME);
 	}
 
-	private <T> T ask(Function<ServerPlayer, T> what) {
+	<T> T ask(Function<ServerPlayer, T> what) {
 		return sp.getServer().computeOnServer(s -> what.apply(me(s)));
 	}
 
-	private void tell(Consumer<ServerPlayer> what) {
+	void tell(Consumer<ServerPlayer> what) {
 		sp.getServer().runOnServer(s -> what.accept(me(s)));
 	}
 
-	private boolean soon(int ticks, Predicate<ServerPlayer> what) {
+	boolean soon(int ticks, Predicate<ServerPlayer> what) {
 		for (int i = 0; i < ticks; i++) {
 			if (ask(what::test)) return true;
 			ctx.waitTick();
@@ -104,32 +107,32 @@ final class ContractScenes extends HydraFights {
 		return ask(what::test);
 	}
 
-	private boolean never(int ticks, Predicate<ServerPlayer> what) {
+	boolean never(int ticks, Predicate<ServerPlayer> what) {
 		return !soon(ticks, what);
 	}
 
-	private void i(String command) {
+	void i(String command) {
 		command("execute as " + ME + " at @s run mcu " + command);
 		ctx.waitTicks(2);
 	}
 
-	private void doll(String command) {
+	void doll(String command) {
 		command("execute as " + Doll.NAME + " at @s run mcu " + command);
 		ctx.waitTicks(2);
 	}
 
-	private void move(String who, double x, double z) {
+	void move(String who, double x, double z) {
 		command("tp " + who + " " + x + " " + y + " " + z);
 		ctx.waitTicks(3);
 	}
 
-	private void send(Choice choice, String contract) {
+	void send(Choice choice, String contract) {
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(new ContractPayload(choice, contract)));
 		ctx.waitTicks(4);
 	}
 
 	/** What the client knows, once it was told what the server last said. */
-	private ContractView view() {
+	ContractView view() {
 		ContractView known = ctx.computeOnClient(mc -> Contracts.view(mc.player));
 		for (int i = 0; i < 40 && !known.equals(ask(Contracts::view)); i++) {
 			ctx.waitTick();
@@ -139,20 +142,20 @@ final class ContractScenes extends HydraFights {
 	}
 
 	/** Until what an operator changed is seen: once a second, by the clock of the server. */
-	private void looked() {
+	void looked() {
 		int from = sp.getServer().computeOnServer(MinecraftServer::getTickCount);
 		soon(400, p -> p.level().getServer().getTickCount() > from + 21);
 	}
 
-	private boolean isOn(String contract) {
+	boolean isOn(String contract) {
 		return ask(p -> Contracts.of(p) != null) && view().current().filter(one -> one.contract().equals(contract)).isPresent();
 	}
 
-	private boolean isFree() {
+	boolean isFree() {
 		return ask(p -> Contracts.of(p) == null) && view().current().isEmpty();
 	}
 
-	private String told() {
+	String told() {
 		return ctx.computeOnClient(mc -> {
 			try {
 				var field = Hud.class.getDeclaredField("overlayMessageString");
@@ -165,7 +168,7 @@ final class ContractScenes extends HydraFights {
 	}
 
 	/** Alerts come one after the other: only those of what is being played. */
-	private void hush() {
+	void hush() {
 		ctx.runOnClient(mc -> {
 			try {
 				var field = AlertBanner.class.getDeclaredField("WAITING");
@@ -177,7 +180,7 @@ final class ContractScenes extends HydraFights {
 		});
 	}
 
-	private boolean alerted(String title) {
+	boolean alerted(String title) {
 		for (int i = 0; i < 500; i++) {
 			if (ctx.computeOnClient(mc -> AlertBanner.shown() != null && AlertBanner.shown().title().getString().equals(title))) return true;
 			ctx.waitTick();
@@ -186,52 +189,52 @@ final class ContractScenes extends HydraFights {
 	}
 
 	/** As if that many ticks had gone by. */
-	private void later(int ticks) {
+	void later(int ticks) {
 		sp.getServer().runOnServer(s -> ((ServerLevelData) s.overworld().getLevelData()).setGameTime(s.overworld().getGameTime() + ticks));
 	}
 
-	private static List<Trooper> troops(ServerPlayer p) {
+	static List<Trooper> troops(ServerPlayer p) {
 		var level = p.level().getServer().overworld();
 		List<Trooper> all = new ArrayList<>(level.getEntitiesOfClass(HydraAgent.class, EVERYWHERE, LivingEntity::isAlive));
 		all.addAll(level.getEntitiesOfClass(ShieldAgent.class, EVERYWHERE, LivingEntity::isAlive));
 		return all;
 	}
 
-	private static List<Trooper> wanted(ServerPlayer p) {
+	static List<Trooper> wanted(ServerPlayer p) {
 		Job job = Contracts.of(p);
 		return job == null ? List.of() : troops(p).stream().filter(t -> job.roster().people().stream().anyMatch(one -> one.wanted() && one.id().equals(t.getUUID()))).toList();
 	}
 
-	private int men() {
+	int men() {
 		return ask(p -> troops(p).size());
 	}
 
-	private void safe() {
+	void safe() {
 		command("effect give @a minecraft:resistance infinite 4 true");
 		command("effect give @a minecraft:instant_health 1 5 true");
 	}
 
-	private void sweep() {
+	void sweep() {
 		command("kill @e[type=!minecraft:player]");
 		ctx.waitTicks(2);
 	}
 
 	/** One of those the contract is about, struck down by that player from wherever they are. */
-	private void fell(Function<MinecraftServer, ServerPlayer> by, int count) {
+	void fell(Function<MinecraftServer, ServerPlayer> by, int count) {
 		sp.getServer().runOnServer(s -> {
 			ServerPlayer p = by.apply(s);
 			wanted(p).stream().limit(count).forEach(t -> t.hurtServer(s.overworld(), p.damageSources().playerAttack(p), 1000));
 		});
 	}
 
-	private boolean isInSight(ServerPlayer p, Trooper one) {
+	static boolean isInSight(ServerPlayer p, Entity one) {
 		Vec3 eyes = p.getEyePosition(), to = one.position().add(0, 1, 0).subtract(eyes);
 		if (to.length() > 70 || to.length() > 23 && to.dot(p.getLookAngle()) < 0) return false;
 		return p.level().clip(new ClipContext(eyes, one.getEyePosition(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
 	}
 
 	/** Goes within sight of the place, and waits for its people. @return how many appeared before somebody's eyes, or -1 when they did not all come */
-	private int approach(double from) {
+	int approach(double from) {
 		BlockPos at = ask(p -> Contracts.of(p).place());
 		move("@a", at.getX() + from, at.getZ() + 0.5);
 		tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
@@ -247,13 +250,13 @@ final class ContractScenes extends HydraFights {
 	}
 
 	/** On the spot, a few steps from them. */
-	private boolean arrive(String who) {
+	boolean arrive(String who) {
 		BlockPos at = ask(p -> Contracts.of(p).place());
 		move(who, at.getX() + 14.5, at.getZ() + 0.5);
 		return soon(60, p -> Contracts.of(p) != null && Contracts.of(p).isThere());
 	}
 
-	private void begin(String contract) {
+	void begin(String contract) {
 		sweep();
 		safe();
 		hush();
@@ -262,11 +265,11 @@ final class ContractScenes extends HydraFights {
 		i("contract start " + contract + " 220");
 	}
 
-	private int count(Item item) {
+	int count(Item item) {
 		return ask(p -> p.getInventory().countItem(item));
 	}
 
-	private int points() {
+	int points() {
 		return ask(p -> p.totalExperience);
 	}
 
@@ -315,7 +318,7 @@ final class ContractScenes extends HydraFights {
 		i("side free");
 
 		// What cannot be is refused, and nothing is lost.
-		looked();
+		targetDay();
 		String simple = view().offers().getFirst().contract();
 		command("difficulty peaceful");
 		send(Choice.ACCEPT, simple);
@@ -342,6 +345,12 @@ final class ContractScenes extends HydraFights {
 	}
 
 	// ------------------------------------------------------------------------------------------------ from its start to its end
+
+	/** The simple contract of the day may be of any kind: here, somebody to bring down. */
+	private void targetDay() {
+		for (int i = 0; i < 12 && ask(p -> Contracts.get(p.registryAccess(), Contracts.offers(p).getFirst().contract()).kind() != Contract.Kind.TARGET); i++) later(24000);
+		looked();
+	}
 
 	private void alone() {
 		sweep();

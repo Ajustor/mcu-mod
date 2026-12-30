@@ -1,0 +1,10 @@
+{
+  "side": "hydra",
+  "giver": "red_skull",
+  "kind": "retrieve",
+  "rank": 2,
+  "where": "wild",
+  "met": [{"who": "mcu:shield_agent", "count": 5, "each": 1}, {"who": "mcu:shield_agent", "count": 3, "each": 1, "wave": 1}, {"who": "mcu:shield_agent", "count": 2, "each": 1, "wave": 2}, {"who": "mcu:shield_agent", "wave": 2, "health": 2.0}],
+  "experience": 400,
+  "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:advanced_circuit"}]
+}

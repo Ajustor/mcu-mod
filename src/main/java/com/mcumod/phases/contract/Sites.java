@@ -9,6 +9,7 @@ import com.mcumod.phases.invasion.Invasions;
 import com.mcumod.phases.outriders.AssaultState;
 import com.mcumod.phases.outriders.OutriderModule;
 import com.mcumod.phases.outriders.RaidState;
+import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.ultron.UltronModule;
 import com.mcumod.phases.ultron.UprisingState;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.ClipContext;
@@ -118,7 +120,7 @@ public final class Sites {
 		return all;
 	}
 
-	private static double flat(BlockPos one, double x, double z) {
+	static double flat(BlockPos one, double x, double z) {
 		return Math.hypot(one.getX() + 0.5 - x, one.getZ() + 0.5 - z);
 	}
 
@@ -162,6 +164,35 @@ public final class Sites {
 			double angle = random.nextDouble() * Math.PI * 2, away = close ? 1 + random.nextDouble() * 7 : BEHIND + random.nextDouble() * 40;
 			Vec3 at = stand(level, around.getX() + 0.5 + Math.cos(angle) * away, around.getZ() + 0.5 + Math.sin(angle) * away);
 			if (at != null && Math.abs(at.y - around.getY()) < 16 && !isSeen(level, at)) return at;
+		}
+		return null;
+	}
+
+	/** Where a thing may be put without anybody seeing it: exactly there, or else on level ground around. Where the land ends close by, all of it may be in sight but its edge. */
+	static Vec3 hidden(ServerLevel level, BlockPos place) {
+		Vec3 there = Vec3.atBottomCenterOf(place);
+		if (!isSeen(level, there)) return there;
+		Vec3 other = unseen(level, place);
+		return other != null && isLevel(level, other) ? other : null;
+	}
+
+	/** Somewhere nobody sees them come, on one side of that place. @param angle which, in radians @param width how far from that angle @return null if there is nothing there now */
+	static Vec3 unseen(ServerLevel level, BlockPos around, double angle, double width, double min, double max) {
+		RandomSource random = level.getRandom();
+		for (int i = 0; i < TRIES; i++) {
+			double way = angle + (random.nextDouble() * 2 - 1) * width, away = min + random.nextDouble() * (max - min);
+			Vec3 at = stand(level, around.getX() + 0.5 + Math.cos(way) * away, around.getZ() + 0.5 + Math.sin(way) * away);
+			if (at != null && Math.abs(at.y - around.getY()) < 32 && !isSeen(level, at)) return at;
+		}
+		return null;
+	}
+
+	/** Somewhere to catch up with somebody, inside or outside: where nobody sees it, them neither. Null for now if there is no such place. */
+	static Vec3 behind(ServerLevel level, LivingEntity one) {
+		for (int i = 0; i < TRIES; i++) {
+			boolean close = i % 2 == 0;
+			Vec3 at = Garrison.spot(level, one.position(), close ? 4 : BEHIND + 1, close ? 12 : BEHIND + 9, 1);
+			if (at != null && !isSeen(level, at)) return at;
 		}
 		return null;
 	}

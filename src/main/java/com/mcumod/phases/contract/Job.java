@@ -2,9 +2,12 @@ package com.mcumod.phases.contract;
 
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
+import com.mcumod.phases.story.entity.StoryEntities;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +49,7 @@ public final class Job {
 	private BlockPos place;
 	private boolean settled, over;
 	private long arrived = ContractRules.NEVER;
-	private int looked;
+	private int looked, helpers;
 
 	Job(ServerLevel level, String name, Contract contract, BlockPos place) {
 		this.level = level;
@@ -68,6 +71,7 @@ public final class Job {
 		arrived = state.arrived();
 		place = state.place();
 		settled = state.settled();
+		helpers = state.helpers();
 		for (JobState.Member member : state.members()) members.put(member.id(), member.name());
 		roster = new Roster(state.people(), state.fallen());
 		errand = Errand.type(contract.kind()).make(this);
@@ -75,7 +79,7 @@ public final class Job {
 	}
 
 	JobState state() {
-		return new JobState(id, name, accepted, arrived, place, settled, members.entrySet().stream().map(one -> new JobState.Member(one.getKey(), one.getValue())).toList(),
+		return new JobState(id, name, accepted, arrived, place, settled, helpers, members.entrySet().stream().map(one -> new JobState.Member(one.getKey(), one.getValue())).toList(),
 				roster.people(), roster.fallen(), errand.save());
 	}
 
@@ -127,8 +131,11 @@ public final class Job {
 
 	/** The same for another place, out in the open. */
 	public Mob send(EntityType<?> type, boolean wanted, BlockPos post, int strays) {
-		if (!level.isPositionEntityTicking(post)) return null;
-		Vec3 at = Sites.unseen(level, post);
+		return level.isPositionEntityTicking(post) ? put(type, wanted, Sites.unseen(level, post), post, strays) : null;
+	}
+
+	/** Exactly there: whoever asks made sure that nobody sees it. @param at null for nobody @param post what they stay around */
+	Mob put(EntityType<?> type, boolean wanted, Vec3 at, BlockPos post, int strays) {
 		if (at == null || !(type.create(level, EntitySpawnReason.EVENT) instanceof Mob one)) return null;
 		float yaw = level.getRandom().nextFloat() * 360;
 		one.snapTo(at.x, at.y, at.z, yaw, 0);
@@ -146,6 +153,42 @@ public final class Job {
 		roster.enlist(one.getUUID(), wanted, one.blockPosition().asLong());
 		Crew.tag(level, one, id);
 		Contracts.save(level);
+	}
+
+	/** Somebody of the side it is for: on nobody's list, and worth nothing to whoever kills them. @param follows whether they go along with the players */
+	Mob side(BlockPos post, int strays, boolean follows, Vec3 at) {
+		Mob one = put(contract.side() == Side.HYDRA ? StoryEntities.HYDRA_RIFLEMAN : StoryEntities.SHIELD_AGENT, false, at, post, strays);
+		if (one != null) Crew.befriend(one, follows);
+		return one;
+	}
+
+	/** Those who are there against the players, and loaded. */
+	List<Mob> foes() {
+		List<Mob> all = new ArrayList<>();
+		for (Roster.Person person : roster.people()) if (level.getEntity(person.id()) instanceof Mob one && one.isAlive() && !Crew.isFriend(one)) all.add(one);
+		return all;
+	}
+
+	/** The one nearest to a place, or null. */
+	ServerPlayer nearest(Vec3 at, double within) {
+		return online().stream().filter(p -> p.level() == level && Stories.takesPart(p) && p.position().distanceTo(at) <= within).min(Comparator.comparingDouble(p -> p.position().distanceToSqr(at))).orElse(null);
+	}
+
+	/** The real place, a few steps from where it was thought to be. */
+	void move(BlockPos exact) {
+		place = exact;
+		Contracts.save(level);
+	}
+
+	/** Everybody looks at it before anything is there: it is a little further, then. Only in the wild, and before anybody has arrived. */
+	void elsewhere() {
+		if (isThere() || !contract.where().equals(Contract.WILD) || !(Sites.wild(level, Vec3.atCenterOf(place), 60, 160, this) instanceof BlockPos other)) return;
+		settled = false;
+		move(other);
+	}
+
+	Errand errand() {
+		return errand;
 	}
 
 	// ------------------------------------------------------------------------------------------------ its course
@@ -168,8 +211,9 @@ public final class Job {
 			if (level.getGameTime() % 5 == 0) settle();
 		} else {
 			if (second) watch();
-			if (second && !isThere() && !near(place, ContractRules.REACHED).isEmpty()) arrive();
+			if (second && !isThere() && errand.ready() && !near(place, ContractRules.REACHED).isEmpty()) arrive();
 			errand.tick();
+			help();
 			if (errand.lost()) return fail("lost");
 			if (isThere() && errand.finished() && online().stream().anyMatch(Stories::takesPart)) return done();
 		}
@@ -193,10 +237,27 @@ public final class Job {
 
 	private void arrive() {
 		arrived = level.getGameTime();
+		if (near(place, ContractRules.REACHED).stream().anyMatch(p -> ContractRules.isOpen(ContractRules.RANKS - 1, Sides.of(p).trust()))) helpers = ContractRules.helpers(contract.side());
 		errand.arrive();
 		Contracts.save(level);
 		tell(title(), Component.translatable(errand.task(), errand.count(), errand.total()), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
 		online().forEach(Contracts::refresh);
+	}
+
+	/** Those of their side whom they are trusted with, out of sight; from then on they go where the players go. */
+	private void help() {
+		if (level.getGameTime() % 5 != 0) return;
+		ServerPlayer with = nearest(Vec3.atCenterOf(place), 64);
+		if (with == null) return;
+		if (helpers > 0) {
+			// Counted first: the job is saved as they come.
+			helpers--;
+			if (side(with.blockPosition(), 8, true, Sites.unseen(level, with.blockPosition(), 0, Math.PI, 14, 60)) == null) helpers++;
+		}
+		if (level.getGameTime() % 20 != 0) return;
+		for (Roster.Person person : roster.people()) {
+			if (level.getEntity(person.id()) instanceof Mob one && Crew.follows(one) && nearest(one.position(), 96) instanceof ServerPlayer near) one.setHomeTo(near.blockPosition(), 8);
+		}
 	}
 
 	/** Where they all are, and whether one vanished. */

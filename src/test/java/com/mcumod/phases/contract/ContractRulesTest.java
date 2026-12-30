@@ -62,6 +62,25 @@ class ContractRulesTest {
 		assertEquals(List.of(), ContractRules.offers(Map.of(), 1, ONE, 3));
 	}
 
+	/** No outpost around: another one of the same rank, and the same for as long as there is none. */
+	@Test
+	void whatCannotBeHadIsReplacedByTheNext() {
+		Map<String, Integer> ranks = Map.of("a", 0, "b", 0, "c", 0);
+		UUID player = new UUID(5, 6);
+		for (long day = 0; day < 6; day++) {
+			String usual = ContractRules.offers(ranks, 7, player, day).getFirst(), other = ContractRules.offers(ranks, 7, player, day, id -> !id.equals(usual)).getFirst();
+			assertNotEquals(usual, other);
+			assertEquals(other, ContractRules.offers(ranks, 7, player, day + 1).getFirst(), "that of the next day");
+			assertEquals(List.of(), ContractRules.offers(ranks, 7, player, day, id -> false));
+		}
+	}
+
+	@Test
+	void oneAgentOrTwoSoldiersComeAlong() {
+		assertEquals(1, ContractRules.helpers(SHIELD));
+		assertEquals(2, ContractRules.helpers(HYDRA));
+	}
+
 	@Test
 	void ranksOpenWithTrust() {
 		assertTrue(ContractRules.isOpen(0, 0));

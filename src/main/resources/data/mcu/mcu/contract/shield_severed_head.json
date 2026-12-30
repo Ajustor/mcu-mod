@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "sabotage",
+  "rank": 2,
+  "where": "mcu:hydra_outpost",
+  "met": [{"who": "mcu:hydra_officer"}, {"who": "mcu:hydra_heavy", "count": 2, "each": 1}, {"who": "mcu:hydra_rifleman", "count": 2, "each": 1}, {"who": "mcu:hydra_heavy", "wave": 1}, {"who": "mcu:hydra_rifleman", "count": 4, "each": 1, "wave": 1}],
+  "experience": 400,
+  "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:repulsor_emitter"}]
+}

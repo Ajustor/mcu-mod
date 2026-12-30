@@ -86,6 +86,7 @@ public final class McuModClient implements ClientModInitializer {
 		StoryClient.register();
 		com.mcumod.client.render.energy.EnergyClient.register();
 		com.mcumod.client.render.WakandanRenderer.register();
+		com.mcumod.client.render.contract.ErrandView.register();
 		InvasionClient.register();
 		com.mcumod.client.render.ultron.UltronView.register();
 		com.mcumod.client.render.dormammu.DormammuView.register();

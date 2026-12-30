@@ -15,7 +15,9 @@ public record ContractPayload(Choice choice, String contract) implements CustomP
 		/** Of an invitation. */
 		JOIN, DECLINE,
 		/** The one they are on. */
-		ABANDON
+		ABANDON,
+		/** What they carry for it. */
+		DROP
 	}
 
 	public static final Type<ContractPayload> TYPE = new Type<>(McuMod.id("contract"));

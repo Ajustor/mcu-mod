@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "extraction",
+  "rank": 0,
+  "where": "mcu:hydra_laboratory",
+  "met": [{"who": "mcu:hydra_rifleman", "count": 2, "each": 1}, {"who": "mcu:hydra_rifleman", "count": 2, "each": 1, "wave": 1}, {"who": "mcu:hydra_rifleman", "count": 2, "wave": 2}],
+  "experience": 120,
+  "rewards": [{"item": "mcu:titanium_ingot", "count": 5}, {"item": "minecraft:gold_ingot", "count": 4}]
+}

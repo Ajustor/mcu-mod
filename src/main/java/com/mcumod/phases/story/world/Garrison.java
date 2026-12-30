@@ -24,7 +24,7 @@ public final class Garrison {
 	private Garrison() {
 	}
 
-	static EntityType<? extends Trooper> type(Post.Guard guard) {
+	public static EntityType<? extends Trooper> type(Post.Guard guard) {
 		return switch (guard) {
 			case FURY -> StoryEntities.NICK_FURY;
 			case AGENT -> StoryEntities.SHIELD_AGENT;

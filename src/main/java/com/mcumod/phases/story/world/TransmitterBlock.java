@@ -1,5 +1,6 @@
 package com.mcumod.phases.story.world;
 
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.story.Stories;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -50,6 +51,7 @@ public class TransmitterBlock extends BaseEntityBlock {
 		if (!(level.getBlockEntity(pos) instanceof TransmitterBlockEntity radio)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		if (!Stories.takesPart(server)) return InteractionResult.FAIL;
+		if (Contracts.use(server, pos)) return InteractionResult.SUCCESS_SERVER;
 		switch (state.getValue(POST)) {
 			case SHIELD_OUTPOST -> server.sendOverlayMessage(Component.translatable("message.mcu.transmitter_shield"));
 			case PEGASUS, DRONE_FACTORY, SOKOVIA -> radio.read(server);

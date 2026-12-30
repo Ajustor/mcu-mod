@@ -3,6 +3,7 @@ package com.mcumod.phases.story.world;
 import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
 import com.mcumod.phases.story.Goal;
@@ -56,6 +57,11 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private long manned = Long.MIN_VALUE / 2;
 	/** When the machine of the tower starts, after Loki fell. 0 for not at all. */
 	private long opens;
+	/** The contract that is about this radio, or null: what is seen of it is the contract's then, and what it was goes on in here. */
+	private UUID lent;
+	private boolean kept;
+	/** Off until then for a contract, even one that is over. */
+	private long hushed;
 
 	public TransmitterBlockEntity(BlockPos pos, BlockState state) {
 		super(StoryBlocks.TRANSMITTER_ENTITY, pos, state);
@@ -66,20 +72,51 @@ public class TransmitterBlockEntity extends BlockEntity {
 	}
 
 	private boolean silent() {
-		return getBlockState().getValue(TransmitterBlock.SILENT);
+		return lent == null ? getBlockState().getValue(TransmitterBlock.SILENT) : kept;
 	}
 
 	private void silent(boolean silent) {
-		if (silent() != silent) level.setBlock(worldPosition, getBlockState().setValue(TransmitterBlock.SILENT, silent), 3);
+		if (lent == null) show(silent);
+		else {
+			kept = silent;
+			setChanged();
+		}
 		if (post() == Post.DRONE_FACTORY && level instanceof ServerLevel here) AssemblerBlock.run(here, origin().offset(Post.ASSEMBLER), !silent);
 	}
 
-	private BlockPos origin() {
+	private void show(boolean silent) {
+		if (getBlockState().getValue(TransmitterBlock.SILENT) != silent) level.setBlock(worldPosition, getBlockState().setValue(TransmitterBlock.SILENT, silent), 3);
+	}
+
+	/** It works, for a contract to turn it off: nobody else is any the wiser. It is what it was again by itself once that contract is over. */
+	public void lend(UUID job) {
+		if (job.equals(lent)) return;
+		kept = silent();
+		lent = job;
+		hushed = 0;
+		show(false);
+		setChanged();
+	}
+
+	/** Turned off for the contract it was lent to. @param until the game time at which it works again, if it did */
+	public void hush(long until) {
+		hushed = until;
+		show(true);
+		setChanged();
+	}
+
+	public BlockPos origin() {
 		return worldPosition.subtract(post().at);
 	}
 
 	void tick() {
 		if (!(level instanceof ServerLevel here) || Math.floorMod(here.getGameTime() + worldPosition.asLong(), PERIOD) != 0) return;
+		if (lent != null && here.getGameTime() >= hushed && !Contracts.goesOn(here.getServer(), lent)) {
+			boolean was = kept;
+			lent = null;
+			show(was);
+			setChanged();
+		}
 		if (opens > 0 && here.getGameTime() >= opens) {
 			opens = 0;
 			open(here);
@@ -279,6 +316,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		input.read("known", UUIDUtil.CODEC.listOf()).ifPresent(known::addAll);
 		input.read("winners", UUIDUtil.CODEC.listOf()).ifPresent(winners::addAll);
 		manned = input.getLongOr("manned", Long.MIN_VALUE / 2);
+		lent = input.read("lent", UUIDUtil.CODEC).orElse(null);
+		kept = input.getBooleanOr("kept", false);
+		hushed = input.getLongOr("hushed", 0);
 	}
 
 	@Override
@@ -287,5 +327,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		output.store("known", UUIDUtil.CODEC.listOf(), List.copyOf(known));
 		output.store("winners", UUIDUtil.CODEC.listOf(), List.copyOf(winners));
 		output.putLong("manned", manned);
+		output.storeNullable("lent", UUIDUtil.CODEC, lent);
+		output.putBoolean("kept", kept);
+		output.putLong("hushed", hushed);
 	}
 }

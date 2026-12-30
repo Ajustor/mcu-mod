@@ -1,7 +1,10 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.contract.entity.Captive;
+import com.mcumod.phases.contract.entity.Crate;
 import com.mcumod.phases.story.entity.Trooper;
+import com.mojang.serialization.Codec;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -9,6 +12,7 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,6 +33,8 @@ final class Crew {
 
 	/** On whoever came for a contract: its {@link Job}. Saved with them. */
 	private static final AttachmentType<UUID> JOB = AttachmentRegistry.create(McuMod.id("contract_job"), b -> b.persistent(UUIDUtil.CODEC));
+	/** On those of the side it is for: whether they go along with the players. Saved with them. */
+	private static final AttachmentType<Boolean> FRIEND = AttachmentRegistry.create(McuMod.id("contract_friend"), b -> b.persistent(Codec.BOOL));
 	/** How long they walk away for. */
 	private static final int WALKS = 140;
 	/** All of those who are loaded, and for how long they have been leaving. */
@@ -39,10 +46,15 @@ final class Crew {
 	static void register() {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity.hasAttached(JOB)) watch(level, entity);
+			if (entity instanceof LivingEntity one && isFriend(one)) one.skipDropExperience(); // that is not saved
 		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			Map<Entity, Integer> all = LOADED.get(level);
 			if (all != null) all.remove(entity);
+		});
+		// One's own are not there to be robbed.
+		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
+			if (context.getOptional(LootContextParams.THIS_ENTITY) instanceof Entity one && isFriend(one)) drops.clear();
 		});
 	}
 
@@ -59,6 +71,26 @@ final class Crew {
 		watch(level, one);
 	}
 
+	static void befriend(LivingEntity one, boolean follows) {
+		one.setAttached(FRIEND, follows);
+		one.skipDropExperience();
+	}
+
+	static boolean isFriend(Entity one) {
+		return one.hasAttached(FRIEND);
+	}
+
+	/** Whether they go where the players go. */
+	static boolean follows(Entity one) {
+		return Boolean.TRUE.equals(one.getAttached(FRIEND));
+	}
+
+	/** Whether somebody still wants them there. */
+	private static boolean stays(ServerLevel level, Entity one) {
+		Job job = job(level, one);
+		return job != null ? job.roster().has(one.getUUID()) : Squads.has(level, one.getAttached(JOB), one.getUUID());
+	}
+
 	/** The one they are there for, while it goes on. */
 	static Job job(ServerLevel level, Entity one) {
 		UUID id = one.getAttached(JOB);
@@ -72,8 +104,7 @@ final class Crew {
 		for (Map.Entry<Entity, Integer> entry : Map.copyOf(all).entrySet()) {
 			Entity one = entry.getKey();
 			if (one.isRemoved() || one instanceof LivingEntity body && body.isDeadOrDying()) continue;
-			Job job = job(level, one);
-			if (job != null && job.roster().has(one.getUUID())) continue;
+			if (stays(level, one)) continue;
 			int since = entry.getValue();
 			all.put(one, since + 1);
 			leave(level, one, since);
@@ -81,6 +112,7 @@ final class Crew {
 	}
 
 	private static void leave(ServerLevel level, Entity one, int since) {
+		if (one instanceof Crate crate && crate.isTakenAway()) return; // it goes with whoever has it
 		if (since % 5 == 0 && !Sites.isSeen(level, one.position())) {
 			one.discard();
 			return;
@@ -94,6 +126,7 @@ final class Crew {
 		if (since == 0) {
 			mob.removeAllGoals(goal -> true);
 			mob.clearHome();
+			if (mob instanceof Captive captive) captive.free();
 			if (mob instanceof Trooper trooper) trooper.act(Trooper.NONE);
 		}
 		mob.setTarget(null);

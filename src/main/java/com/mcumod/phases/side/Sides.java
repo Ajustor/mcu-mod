@@ -75,6 +75,7 @@ public final class Sides {
 		if (now.side() == side) return "message.mcu.side.already";
 		if (!SideRules.mayChange(now, time(player))) return "message.mcu.side.too_soon";
 		player.setAttached(ALLEGIANCE, SideRules.join(side, time(player)));
+		com.mcumod.phases.contract.Squads.betrayed(player, now.side());
 		return null;
 	}
 

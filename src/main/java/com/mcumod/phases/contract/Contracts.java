@@ -34,6 +34,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -66,7 +67,14 @@ public final class Contracts {
 	public static void register() {
 		DynamicRegistries.registerSynced(CONTRACTS, Contract.CODEC);
 		Errand.register(Contract.Kind.TARGET, TargetErrand.TYPE);
+		Errand.register(Contract.Kind.RETRIEVE, RetrieveErrand.TYPE);
+		Errand.register(Contract.Kind.SABOTAGE, SabotageErrand.TYPE);
+		Errand.register(Contract.Kind.EXTRACTION, ExtractionErrand.TYPE);
+		Errand.register(Contract.Kind.DEFENCE, DefenceErrand.TYPE);
+		ContractEntities.bootstrap();
 		Crew.register();
+		Bases.register();
+		Squads.register();
 		ContractCommands.register();
 		PayloadTypeRegistry.serverboundPlay().register(ContractPayload.TYPE, ContractPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(ContractPayload.TYPE, (payload, context) -> {
@@ -76,6 +84,10 @@ public final class Contracts {
 				case JOIN -> answer(player, payload.contract(), true);
 				case DECLINE -> answer(player, payload.contract(), false);
 				case ABANDON -> of(player) != null && of(player).name().equals(payload.contract()) ? abandon(player) : null;
+				case DROP -> {
+					if (of(player) instanceof Job job) job.errand().drop(player);
+					yield null;
+				}
 			};
 			if (no != null) player.sendOverlayMessage(Component.translatable(no));
 		});
@@ -96,6 +108,7 @@ public final class Contracts {
 			NOW.clear();
 			ASKED.clear();
 			Crew.clear();
+			Bases.clear();
 		});
 	}
 
@@ -164,8 +177,12 @@ public final class Contracts {
 		long today = ContractRules.day(level.getGameTime());
 		ContractLog log = player.getAttachedOrElse(LOG, ContractLog.NEW);
 		int trust = Sides.of(player).trust();
-		return ContractRules.offers(ranks, level.getSeed(), player.getUUID(), today).stream().filter(id -> !log.isTaken(id, today))
+		return ContractRules.offers(ranks, level.getSeed(), player.getUUID(), today, id -> mayBe(level, player, get(player.registryAccess(), id))).stream().filter(id -> !log.isTaken(id, today))
 				.map(id -> new ContractView.Offer(id, ranks.get(id), ContractRules.isOpen(ranks.get(id), trust))).toList();
+	}
+
+	private static boolean mayBe(ServerLevel level, ServerPlayer player, Contract contract) {
+		return Errand.type(contract.kind()).mayBe(level, player.position(), contract);
 	}
 
 	static void refresh(ServerPlayer player) {
@@ -316,6 +333,21 @@ public final class Contracts {
 
 	private static void fell(LivingEntity victim) {
 		if (victim.level() instanceof ServerLevel level && Crew.job(level, victim) instanceof Job job) job.fell(victim.getUUID());
+	}
+
+	/** Whether that one still goes on. */
+	public static boolean goesOn(MinecraftServer server, UUID job) {
+		return job(server, job) != null;
+	}
+
+	/** Somebody uses what is there for a contract. @return whether they are on it, and that did something */
+	public static boolean use(ServerPlayer player, Entity what) {
+		return Crew.job(player.level(), what) instanceof Job job && job.isThere() && job.has(player.getUUID()) && Stories.takesPart(player) && job.errand().use(player, what);
+	}
+
+	/** Somebody uses the radio of a base. @return whether they are there for that: then it is for their contract to say what happens */
+	public static boolean use(ServerPlayer player, BlockPos radio) {
+		return of(player) instanceof Job job && job.level() == player.level() && job.errand().use(player, radio);
 	}
 
 	/** Somebody they called to their help: there for the same reason, but nobody asks for them. */
