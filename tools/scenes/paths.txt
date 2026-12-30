@@ -48,6 +48,7 @@ src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
 src/gametest/java/com/mcumod/gametest/Bunker.java           hydrabase:rules story:rest story:walk stones duo:hydrabase
 src/gametest/java/com/mcumod/gametest/Film.java             compile
 src/gametest/java/com/mcumod/gametest/FixedCamera.java      compile
+src/gametest/java/com/mcumod/gametest/Drawn.java            crowd crowd:near crowd:far crowd:behind
 src/gametest/java/*                                         compile
 src/gametest/resources/*                                    all
 

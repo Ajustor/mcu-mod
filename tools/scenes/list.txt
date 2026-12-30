@@ -169,6 +169,10 @@ spells                      300    7  -         mystic   -
 distant                     300    8  -         mystic   -
 nether                      300   16  -         mystic   -
 nether:gone                 420   24  finished  mystic   -
+crowd                       420   28  finished  mystic   -
+crowd:near                  300   28  finished  mystic   -
+crowd:far                   300   18  finished  mystic   -
+crowd:behind                300    6  finished  mystic   entityculling
 places                      300   12  -         mystic   -
 portal                      300   20  -         mystic   -
 ravine                      420   29  -         mystic   -
@@ -311,6 +315,7 @@ landscapes                    -    -  -         local    -  # pictures only, to 
 firstplaces                   -    -  -         local    -  # pictures only, to be looked at
 rocks                         -    -  -         local    -  # pictures only, to be looked at
 rocks:films                   -    -  -         local    -  # makes films
+crowd:films                   -    -  -         local    -  # makes films
 rocks:costs                   -    -  -         local    -  # figures only, to be read
 hydrabase                     -    -  -         local    -  # pictures only, to be looked at
 hydrabase:films               -    -  -         local    -  # makes films

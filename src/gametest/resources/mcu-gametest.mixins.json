@@ -3,5 +3,6 @@
 	"package": "com.mcumod.gametest.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": ["ConnectionMixin", "PlayerChunkSenderAccessor", "PlayerChunkSenderMixin"],
+	"client": ["LevelExtractorMixin"],
 	"injectors": { "defaultRequire": 1 }
 }
