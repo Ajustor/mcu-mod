@@ -11,8 +11,8 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.entity.MirrorImage;
 import com.mcumod.phases.phase2.entity.ReturnPortal;
 import java.util.List;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +45,7 @@ public final class MysticTactics {
 		registry.register(new Return());
 		registry.register(new Behind());
 		HeroPowers.temper(MysticAbilities.PATH, player -> HeroPowers.rank(player, GUARDIAN) > 0 ? 0.85 : 1);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> MirrorImage.dismiss(handler.player.getUUID()));
+		ServerPlayerEvents.LEAVE.register(player -> MirrorImage.dismiss(player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> MirrorImage.clear());
 	}
 

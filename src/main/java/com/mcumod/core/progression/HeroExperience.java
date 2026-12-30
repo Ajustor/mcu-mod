@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -52,10 +52,10 @@ public final class HeroExperience {
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
 			if (source.getEntity() instanceof ServerPlayer player) reward(player, victim, victim.getMaxHealth() * 0.4f);
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			LAST.remove(handler.player.getUUID());
-			McuCore.PIPELINE.channels().forget(handler.player.getUUID());
-			McuCore.COMBOS.forget(handler.player.getUUID());
+		ServerPlayerEvents.LEAVE.register(player -> {
+			LAST.remove(player.getUUID());
+			McuCore.PIPELINE.channels().forget(player.getUUID());
+			McuCore.COMBOS.forget(player.getUUID());
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST.clear());
 	}
