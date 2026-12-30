@@ -5001,6 +5001,11 @@ final class DuoScenes {
 		// Through the other one.
 		if (host) {
 			server("branch Steve ant_man colossus");
+			// A slime between them would be the one he goes through, and a big one leaves smaller ones.
+			for (int i = 0; i < 3; i++) {
+				server("kill @e[type=!minecraft:player]");
+				pause(25);
+			}
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
 		}
