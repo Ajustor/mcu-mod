@@ -16,6 +16,7 @@ final class Transmitter<S, L> {
 		/** @return what is to be given back to {@link #leave} */
 		L join(S spot, int strength);
 
+		/** Maybe to the same level as before: said again, in case the network has forgotten that link. */
 		void change(S spot, L link, int strength);
 
 		void leave(S spot, L link);
@@ -42,7 +43,7 @@ final class Transmitter<S, L> {
 	/** Gives that from there on. @param to null for nowhere */
 	void emit(S to, int much) {
 		if (!Objects.equals(to, spot)) leave();
-		if (to == null || spot != null && much == strength) return;
+		if (to == null) return;
 		strength = much;
 		if (spot != null) {
 			network.change(spot, link, much);

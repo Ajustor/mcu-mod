@@ -3,6 +3,7 @@ package com.mcumod.compat.create;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.LinkedHashMap;
@@ -56,9 +57,11 @@ class TransmitterTest {
 		transmitter.emit("a", 0);
 		transmitter.emit("a", 7);
 		assertEquals(7, air.strength);
-		transmitter.emit(new String("a"), 7); // the same, said again
-		assertEquals(2, air.told);
+		Object link = air.there.get("a");
+		transmitter.emit(new String("a"), 7); // the same, said again: the network may have forgotten it
+		assertEquals(3, air.told);
 		assertEquals(1, air.there.size());
+		assertSame(link, air.there.get("a"));
 	}
 
 	@Test

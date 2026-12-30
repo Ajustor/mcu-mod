@@ -22,6 +22,8 @@ public class JarvisRelayBlockEntity extends JarvisDeviceBlockEntity {
 	/** What was saved by kinds nobody knows now. */
 	private final Map<String, CompoundTag> unknown = new HashMap<>();
 	private boolean told;
+	/** Game time of its last tick. */
+	private long ticked = -1;
 
 	public JarvisRelayBlockEntity(BlockPos pos, BlockState state) {
 		super(StarkBlocks.JARVIS_RELAY_ENTITY, pos, state);
@@ -79,7 +81,11 @@ public class JarvisRelayBlockEntity extends JarvisDeviceBlockEntity {
 	@Override
 	void tick(ServerLevel here) {
 		super.tick(here);
-		become(signal.at(here.getGameTime()));
+		long now = here.getGameTime();
+		// Its land has slept, maybe without this one ever being removed: its outputs may have been forgotten meanwhile.
+		if (now - ticked > 1) told = false;
+		ticked = now;
+		become(signal.at(now));
 		if (!told) tell(here);
 	}
 
