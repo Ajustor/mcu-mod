@@ -495,7 +495,9 @@ final class PlaceRulesScenes extends HeroScenes {
 		command("time set midnight");
 		check("he goes to the rope", until(1500, () -> keeper.action() == Trooper.SWAY));
 		check("the bell rings when night falls", soon(200, () -> on(level -> ((BellBlockEntity) level.getBlockEntity(bell)).shaking)));
-		check("then he keeps to his room", until(2400, () -> keeper.action() == Trooper.NONE && keeper.blockPosition().closerThan(keeper.getHomePosition(), 3) && keeper.getHomeRadius() < 4));
+		boolean home = until(2400, () -> keeper.action() == Trooper.NONE && keeper.blockPosition().closerThan(keeper.getHomePosition(), 3) && keeper.getHomeRadius() < 4);
+		check("then he keeps to his room: " + on(level -> keeper.position().subtract(Vec3.atBottomCenterOf(place.middle())) + ", his home " + keeper.getHomePosition().subtract(place.middle()).toShortString() + " within " + keeper.getHomeRadius()
+				+ ", he does " + keeper.action() + ", his way " + keeper.getNavigation().getPath()), home);
 		command("time set noon");
 		check("and again in the morning", until(1500, () -> keeper.action() == Trooper.SWAY) && soon(200, () -> on(level -> ((BellBlockEntity) level.getBlockEntity(bell)).shaking)));
 	}
