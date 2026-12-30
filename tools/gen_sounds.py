@@ -294,6 +294,36 @@ def hulk_roar(rng, v):
     return room(drive((mouth / np.abs(mouth).max() + chest * 0.5) * shape, 3.2), rng, 0.9, 0.22, 2600)
 
 
+# ---------------------------------------------------------------------------------------------------------------- the monolith
+def aether_whisper(rng, v):
+    """Breath shaped by a mouth that says nothing one knows: syllables of noise, some of them from far behind."""
+    n, whole = 2.6, 0
+    for far, count in ((1.0, 6), (0.45, 8)):
+        voice, at = np.zeros(len(time(n))), 0.1 + rng.random() * 0.2
+        for _ in range(count):
+            long = rng.uniform(0.12, 0.34)
+            if at + long > n - 0.5:
+                break
+            first, second = rng.uniform(380, 900), rng.uniform(1200, 2600)
+            breath = noise(rng, long, 250, 7000)
+            said = band(breath, first / 1.3, first * 1.3) * 1.2 + band(breath, second / 1.2, second * 1.2) + band(breath, 4200, 7000) * rng.choice((0.1, 0.7))
+            said = said * np.sin(np.linspace(0, np.pi, len(said))) ** 0.7
+            start = int(at * RATE)
+            voice[start:start + len(said)] += said[:len(voice) - start]
+            at += long + rng.uniform(0.02, 0.12)
+        whole = whole + voice * far
+    low = tone(points(n, (0, 58), (1.2, 52), (n, 47))) * points(n, (0, 0), (0.7, 0.10), (1.8, 0.10), (n, 0))
+    return room(whole / np.abs(whole).max() + low, rng, 1.4, 0.45, 5000)
+
+
+def aether_pulse(rng, v):
+    """Two beats, felt more than heard, then stone that settles."""
+    def beat(pitch, long):
+        return tone(glide(pitch * 1.7, pitch, long, 0.4)) * env(len(time(long)), 0.012, long * 0.55)
+    grit = band(crackle(rng, 0.8, 26, 200), 200, 1400) * points(0.8, (0, 0.6), (0.8, 0))
+    return room(drive(mix(1.5, (0, 1.0, beat(46, 0.4)), (0.3, 0.75, beat(41, 0.45)), (0.05, 0.10, grit)), 1.5), rng, 0.6, 0.15, 900)
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -303,6 +333,7 @@ SOUNDS = {
     "web_shot": (web_shot, 3, -19), "spider_sense": (spider_sense, 1, -21), "hulk_roar": (hulk_roar, 2, -14),
     # Always at the end: the place of a sound is what its noise is drawn from.
     "hammer_spin": (hammer_spin, 1, -21), "hammer_hurl": (hammer_hurl, 1, -15),
+    "aether_whisper": (aether_whisper, 3, -24), "aether_pulse": (aether_pulse, 1, -20),
 }
 LOOPS = {"thrusters", "hammer_spin"}
 

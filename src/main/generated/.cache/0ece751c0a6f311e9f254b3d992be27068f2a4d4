@@ -1,4 +1,5 @@
 // 26.3	-999999999-01-01T00:00:00	MCU/Model Definitions
+78fed40d52fc76ce49469a3505bf7ec22dbd92d8 assets/mcu/blockstates/aether_light.json
 b751d621e9d38ef246b69ccb058e93f165e3818e assets/mcu/blockstates/arc_generator.json
 fc4dcc61c3585205a7f9d51971167c2ec1152f5d assets/mcu/blockstates/armor_gantry.json
 27f8be249137d27e9319f718ab99d288ecf7d54b assets/mcu/blockstates/asgard_gold.json
@@ -40,6 +41,7 @@ af2d8c07713f958fe182c3f3cf2c0c0962036b56 assets/mcu/blockstates/pod_station.json
 f838b256a639eb33d87f0ec3316efafafd305ffa assets/mcu/blockstates/portal_device.json
 f789405f502afdf93c813948046a550f728df0da assets/mcu/blockstates/production_line.json
 a3a09715ddd62d8c8610c7b6b994151bdbe93cf0 assets/mcu/blockstates/rainbow_bridge.json
+824530b7cb15193097aa315fb46d6e57ae8e2734 assets/mcu/blockstates/red_vein.json
 3a4c296743c8441e822cc32bbe6c08ef17e099ff assets/mcu/blockstates/regeneration_cradle.json
 fa9d3b1e41d09f22f23552316fb4e479847bc9c0 assets/mcu/blockstates/sea_fall.json
 293c2f5869dd270cf3d0c1979f61f1578a6d2b13 assets/mcu/blockstates/shuri_bench.json
@@ -57,6 +59,7 @@ df42127a9a4f9d57c8f34780b7b3f5ab1f145e4a assets/mcu/blockstates/stark_workbench.
 5242da2bbb85838e72c9a14f1c239a029c11d102 assets/mcu/blockstates/transmitter.json
 15fefbec58a4db2361261ffd299fab3fb6513670 assets/mcu/blockstates/uru_ore.json
 52a3c293365b5b8c29ac411616ab7ea494e23105 assets/mcu/blockstates/vibranium_ore.json
+dc97940b7b9eb023e621de69cbccd61d4362d26c assets/mcu/blockstates/violet_vein.json
 fba687d8651b54909967c90d33efdfdbedab7a75 assets/mcu/blockstates/vormir_carved.json
 4304b74fd64bccf67048c3edd21c8f440e364370 assets/mcu/blockstates/vormir_rock.json
 b54324f710dd07def019d375af0ae194617149ea assets/mcu/blockstates/vormir_sand.json

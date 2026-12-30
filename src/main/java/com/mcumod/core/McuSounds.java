@@ -33,6 +33,9 @@ public final class McuSounds {
 	public static final SoundEvent WEB_SHOT = add("web_shot");
 	public static final SoundEvent SPIDER_SENSE = add("spider_sense");
 	public static final SoundEvent HULK_ROAR = add("hulk_roar");
+	/** What one hears near the monolith: words that nobody says, and a heart in the stone. */
+	public static final SoundEvent AETHER_WHISPER = add("aether_whisper");
+	public static final SoundEvent AETHER_PULSE = add("aether_pulse");
 
 	private McuSounds() {
 	}

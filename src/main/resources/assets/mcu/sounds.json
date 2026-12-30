@@ -111,5 +111,19 @@
     "sounds": [
       "mcu:hammer_hurl"
     ]
+  },
+  "aether_whisper": {
+    "subtitle": "subtitles.mcu.aether_whisper",
+    "sounds": [
+      "mcu:aether_whisper_1",
+      "mcu:aether_whisper_2",
+      "mcu:aether_whisper_3"
+    ]
+  },
+  "aether_pulse": {
+    "subtitle": "subtitles.mcu.aether_pulse",
+    "sounds": [
+      "mcu:aether_pulse"
+    ]
   }
 }

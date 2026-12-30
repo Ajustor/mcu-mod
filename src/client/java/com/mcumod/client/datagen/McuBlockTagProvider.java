@@ -37,6 +37,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 			builder(ore == Phase1Blocks.VIBRANIUM_ORE || ore == Phase1Blocks.URU_ORE ? BlockTags.NEEDS_DIAMOND_TOOL : BlockTags.NEEDS_IRON_TOOL).add(key(ore));
 		}
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.TESSERACT)).add(key(Phase1Blocks.WORLD_TREE)).add(key(com.mcumod.phases.phase2.item.Phase2Items.CRADLE)).add(key(McuVillagers.STARK_ENGINEER.block()));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(Phase1Blocks.VIOLET_VEIN)).add(key(com.mcumod.phases.phase2.world.AetherBlocks.VEIN));
 		for (Block block : AsgardBlocks.all()) builder(block == AsgardBlocks.LEAVES ? BlockTags.LEAVES : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
 		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));

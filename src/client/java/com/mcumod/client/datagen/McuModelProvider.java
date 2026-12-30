@@ -102,6 +102,7 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block ore : Phase1Blocks.ores()) existing(blocks, ore);
 		existing(blocks, Phase1Blocks.TESSERACT);
 		existing(blocks, Phase1Blocks.MJOLNIR_ROCK);
+		for (Block block : List.of(Phase1Blocks.VIOLET_VEIN, com.mcumod.phases.phase2.world.AetherBlocks.VEIN, com.mcumod.phases.phase2.world.AetherBlocks.LIGHT)) existing(blocks, block); // tools/gen_veins.py
 		// tools/gen_fresco.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Phase1Blocks.WORLD_TREE).with(PropertyDispatch.initial(WorldTreeBlock.PART, WorldTreeBlock.OPEN)
 				.generate((part, open) -> BlockModelGenerators.plainVariant(McuMod.id("block/world_tree_" + part + (open && (part == WorldTreeBlock.LOW || part == WorldTreeBlock.UPPER) ? "_open" : "")))))

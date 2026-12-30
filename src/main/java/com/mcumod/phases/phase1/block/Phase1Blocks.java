@@ -1,11 +1,14 @@
 package com.mcumod.phases.phase1.block;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.VeinBlock;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -60,6 +63,10 @@ public final class Phase1Blocks {
 	/** The wall that hides it. */
 	public static final WorldTreeBlock WORLD_TREE = (WorldTreeBlock) block("world_tree", WorldTreeBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.DEEPSLATE).strength(3f, 6f).noLootTable().noOcclusion().lightLevel(state -> 9).sound(SoundType.DEEPSLATE_TILES));
+
+	/** What runs in the stone that came with the vibranium: a light that breathes, and no metal. */
+	public static final VeinBlock VIOLET_VEIN = (VeinBlock) block("violet_vein", p -> new VeinBlock(p, new DustParticleOptions(0x9D5CFF, 0.7f), new VeinBlock.Voice(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.3f, 0.5f, 0.75f, 90)),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(4f, 6f).noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST));
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {
