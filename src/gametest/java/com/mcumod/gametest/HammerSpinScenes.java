@@ -265,10 +265,17 @@ final class HammerSpinScenes extends HeroScenes {
 		if (spinning) hold(RIGHT, 10);
 		if (runs) ctx.getInput().holdKey(options -> options.keySprint);
 		ctx.getInput().holdKey(options -> options.keyUp);
-		ctx.waitTicks(10);
-		double from = ownZ(); // their own game counts these ticks: the server may be one behind
-		ctx.waitTicks(20);
-		double way = Math.abs(ownZ() - from);
+		// Their own game counts these ticks: the server may be one behind. At full speed only, which takes as long as it takes the server to know.
+		double[] steps = new double[20];
+		double at = ownZ();
+		for (int i = 0, steady = 0; i < 100 && steady < steps.length; i++) {
+			ctx.waitTicks(1);
+			double now = ownZ(), step = Math.abs(now - at);
+			if (steady > 0 && Math.abs(step - steps[steady - 1]) > 0.002) steady = 0;
+			steps[steady++] = step;
+			at = now;
+		}
+		double way = java.util.Arrays.stream(steps).sum();
 		if (spinning) check("still spinning on the way", spins());
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		ctx.getInput().releaseKey(options -> options.keySprint);

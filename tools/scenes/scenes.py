@@ -6,6 +6,7 @@
   scenes.py times <verdicts.json>              writes down how long each took (times.txt): that is what shares them out between the machines
   scenes.py judge <scene[:part]> <log> [exit]  the verdict on a log already there
   scenes.py table <plan> <folder>              one table of every verdict in that folder; exit code 1 if anything is wrong
+MCU_ROUGH, in rough mode (Rough.java): a number, the same trouble for the same one, and the next one for "ship#2"; "any" draws one each time.
 A start is one scene, or several played one after the other in the same game: "ship", "ship+guard:wear+iron".
 "ship#2" is the second time it is played."""
 import glob
@@ -13,6 +14,7 @@ import itertools
 import json
 import os
 import pathlib
+import random
 import re
 import shutil
 import signal
@@ -26,7 +28,7 @@ DUO = ROOT / 'build/run/duo'
 GAME = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24', 'bash', './gradlew', 'runClientGameTest', '--console=plain']
 START = 240
 TIMES = ROOT / 'tools/scenes/times.txt'
-MACHINES = 20  # at once, says GitHub
+MACHINES = int(os.environ.get('MACHINES') or 20)  # at once, says GitHub: never more
 STARTING = 45  # seconds for a game to start and to close: what two scenes that share it save
 MARK = re.compile(r'^.*?(?:\[(\d\d):(\d\d):(\d\d)\])?.*?\[scene\] (begin|end) (\S+)\s*$', re.M)
 
@@ -107,7 +109,7 @@ def plan(times, words):
         played = [known[split(unit)[0]] for start in starts for unit in start]
         single = len(played) == 1
         # Twice the limit: a machine may stumble. With many scenes it will not at each of them.
-        minutes = sum(s['limit'] for s in played) * (2 if single else 1) // 60 + (12 if any(s['name'].startswith('duo:') for s in played) else 6 if single else 12)
+        minutes = sum(patience(s, os.environ.get('MCU_ROUGH') or None) for s in played) * (2 if single else 1) // 60 + (12 if any(s['name'].startswith('duo:') for s in played) else 6 if single else 12)
         name = ' '.join('+'.join(start) for start in starts)
         planned.append({'name': name, 'title': name.replace('#', ' ') + (f'/{times}' if times > 1 else '') if single else f'machine {n}: {len(played)} scenes', 'id': split(name)[1] if single else f'machine_{n}', 'minutes': min(minutes, 350)})
     return planned
@@ -116,6 +118,14 @@ def plan(times, words):
 def made(log):
     """Its checks. Silence says that it is muted at every start: a proof of nothing."""
     return [(verdict, what) for verdict, what in re.findall(r'\[check\] (ok|FAIL) ?(.*)', log) if (verdict, what[:13]) != ('ok', 'muted, volume')]
+
+
+def rough(unit):
+    """The number of its trouble, None when there is to be none."""
+    asked = os.environ.get('MCU_ROUGH', '')
+    if not asked:
+        return None
+    return random.randrange(1, 100000) if asked == 'any' else int(asked) + int(unit.partition('#')[2] or 1) - 1
 
 
 def judge(scene, log, code, seconds):
@@ -232,18 +242,18 @@ def cut(log):
 def several(units, folder):
     """The verdicts of those it came to, in one start of the game: the last of them is to blame for the way it ended, and the others are played again."""
     known = scenes()
-    names = [split(unit)[0] for unit in units]
+    names, trouble = [split(unit)[0] for unit in units], rough(units[0])
     folder.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(RUN, ignore_errors=True)
     log, begin = folder / 'start.log', time.time()
-    code = run(GAME, [known[name]['limit'] for name in names], surroundings(','.join(names), ''), log)
+    code = run(GAME, [patience(known[name], trouble) for name in names], surroundings(','.join(names), '', trouble), log)
     pieces, verdicts = cut(log.read_text(encoding='utf-8', errors='replace')), []
     for n, (unit, (name, said, over, seconds)) in enumerate(zip(units, pieces)):
         last, own = n == len(pieces) - 1, folder / split(unit)[1]
         own.mkdir()
         (own / 'game.log').write_text(said, encoding='utf-8')
         verdict = judge(known[name], said, code if last else 0, seconds if over else max(0, round(time.time() - begin) - sum(v['seconds'] for v in verdicts)))
-        verdict.update(id=own.name, shared=True, after=names[:n])
+        verdict.update(id=own.name, shared=True, after=names[:n], **({'rough': trouble} if trouble is not None else {}))
         if last and not over and not verdict['wrong']:
             verdict['wrong'].append('the game closed before its end')
         if last:
@@ -260,24 +270,31 @@ def several(units, folder):
 def alone(unit, folder):
     """Its verdict. A machine that stumbles before the first check gets one more try, and the table says so."""
     name = split(unit)[0]
-    verdict = once(name, folder)
+    trouble = rough(unit)
+    verdict = once(name, folder, trouble)
     if stumbled(verdict, folder):
         print(f'the machine stumbled, once more: {verdict["wrong"][0]}', flush=True)
         first = folder.with_name(folder.name + '_first')
         folder.rename(first)
-        again = once(name, folder)
+        again = once(name, folder, trouble)
         again['stumbled'] = verdict['wrong'][0]
         first.rename(folder / 'first')
         (folder / 'first/verdict.json').rename(folder / 'first/stumbled.json')
         verdict = again
     verdict['id'] = split(unit)[1]
+    if trouble is not None:
+        verdict['rough'] = trouble
     (folder / 'verdict.json').write_text(json.dumps(verdict), encoding='utf-8')
     return verdict
 
 
-def surroundings(showcase, part):
+def patience(scene, trouble):
+    return scene['limit'] * (1 if trouble is None else 3) // (1 if trouble is None else 2)
+
+
+def surroundings(showcase, part, trouble):
     # Mesa draws on the processor. With Vulkan: the OpenGL of a screen without a graphics card has no surface the game accepts.
-    env = dict(os.environ, ALSOFT_DRIVERS='null', MCU_GRAPHICS='vulkan', MCU_SHOWCASE=showcase, MCU_PART=part)
+    env = dict(os.environ, ALSOFT_DRIVERS='null', MCU_GRAPHICS='vulkan', MCU_SHOWCASE=showcase, MCU_PART=part, MCU_ROUGH='' if trouble is None else str(trouble))
     env.pop('CI', None)  # Loom would open a smaller screen of its own
     return env
 
@@ -295,11 +312,12 @@ def keep(verdict, folder, pictures):
         shutil.copy(picture, folder / 'pictures')
 
 
-def once(name, folder):
+def once(name, folder, trouble):
     scene = scenes()[name]
+    limit = patience(scene, trouble)
     folder.mkdir(parents=True, exist_ok=True)
     showcase, _, part = name.partition(':')
-    env = surroundings(showcase, part)
+    env = surroundings(showcase, part, trouble)
     if scene['mods']:
         jars = [j for mod in scene['mods'] for j in glob.glob(os.path.expanduser(f'~/.gradle/caches/modules-2/files-2.1/maven.modrinth/{mod}/*/*/*.jar'))]
         if not jars:
@@ -309,7 +327,7 @@ def once(name, folder):
         shutil.rmtree(left, ignore_errors=True)
     log, start = folder / 'game.log', time.time()
     if showcase == 'duo':
-        code = run(['bash', 'tools/duo/run.sh', '0.075', part], [scene['limit'] + 400], dict(env, DUO_LIMIT=str(scene['limit']), DUO_SCREENS='1'), log)
+        code = run(['bash', 'tools/duo/run.sh', '0.075', part], [limit + 400], dict(env, DUO_LIMIT=str(limit), DUO_SCREENS='1'), log)
         # It also ends badly for a check that failed; what the two games said when they closed is what counts here.
         closed = re.search(r'^exit codes: tony (\d+), steve (\d+)', log.read_text(encoding='utf-8', errors='replace'), re.M)
         code = max(map(int, closed.groups())) if closed else code or 1
@@ -318,7 +336,7 @@ def once(name, folder):
             if (DUO / f'{who}.log').exists():
                 shutil.copy(DUO / f'{who}.log', folder)
     else:
-        code = run(GAME, [scene['limit']], env, log, scene['checks'] if scene['enough'] else 0)
+        code = run(GAME, [limit], env, log, scene['checks'] if scene['enough'] else 0)
         said = log.read_text(encoding='utf-8', errors='replace')
     verdict = judge(scene, said, code, round(time.time() - start))
     reports(folder)
@@ -331,7 +349,8 @@ def line(verdict):
     runs = f' {verdict["passes"]:>2}/{verdict["runs"]}' if verdict.get('runs', 1) > 1 else ''
     lines = [f'{state}{runs} {verdict["name"]:<26} {verdict["ok"]:>4} ok {verdict["failures"]:>3} wrong {verdict["seconds"]:>5} s']
     where = [f'       its log: scene-{w}' + (f', after {", ".join(a)}' if a else '') for w, a in verdict.get('where', [])]
-    return '\n'.join(lines + ['       ' + w for w in verdict['wrong']] + where + ['       started twice, the machine stumbled: ' + s for s in verdict.get('stumbles', [])])
+    hard = [f'       MCU_ROUGH that make it fail: {", ".join(map(str, verdict["hard"]))}'] if verdict.get('hard') else []
+    return '\n'.join(lines + ['       ' + w for w in verdict['wrong']] + where + hard + ['       started twice, the machine stumbled: ' + s for s in verdict.get('stumbles', [])])
 
 
 def together(name, verdicts):
@@ -341,6 +360,7 @@ def together(name, verdicts):
         for w in v['wrong']:
             wrong[w] = wrong.get(w, 0) + 1
     return {'name': name, 'ok': min(v['ok'] for v in verdicts), 'failures': max(v['failures'] for v in verdicts), 'seconds': max(v['seconds'] for v in verdicts), 'spent': sum(v['seconds'] for v in verdicts),
+            'rough': any('rough' in v for v in verdicts), 'hard': sorted(v['rough'] for v in verdicts if 'rough' in v and v['wrong']),
             'runs': len(verdicts), 'passes': sum(not v['wrong'] for v in verdicts), 'wrong': [w if len(verdicts) == 1 else f'{n} x {w}' for w, n in wrong.items()], 'stumbles': [v['stumbled'] for v in verdicts if 'stumbled' in v], 'shared': all(v.get('shared') for v in verdicts), 'where': [(v['where'], v.get('after')) for v in verdicts if 'where' in v and v['wrong']]}
 
 
@@ -392,7 +412,7 @@ if __name__ == '__main__':
             print(name, 'over' if over else 'cut short', seconds)
     elif what == 'times':
         took = known_times()
-        took.update({v['name']: v['seconds'] + (STARTING if v.get('shared') else 0) for v in json.loads(pathlib.Path(rest[0]).read_text(encoding='utf-8')) if v['seconds']})
+        took.update({v['name']: v['seconds'] + (STARTING if v.get('shared') else 0) for v in json.loads(pathlib.Path(rest[0]).read_text(encoding='utf-8')) if v['seconds'] and not v.get('rough')})
         with open(TIMES, 'w', encoding='utf-8', newline='\n') as file:
             file.writelines(f'{name} {took[name]}\n' for name in scenes() if name in took)
     elif what == 'judge':

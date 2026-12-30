@@ -16,7 +16,7 @@ class PodSortieTest {
 
 	private static final class World implements PodSortie.Sight {
 		boolean there = true, falling, carried;
-		int crossing = 30, dive;
+		int crossing = 30, dive, spare;
 
 		@Override
 		public boolean isThere() {
@@ -26,6 +26,11 @@ class PodSortieTest {
 		@Override
 		public boolean isFalling() {
 			return falling;
+		}
+
+		@Override
+		public boolean falls(int ticks) {
+			return ticks <= spare;
 		}
 
 		@Override
@@ -126,6 +131,29 @@ class PodSortieTest {
 			assertEquals(List.of(Step.DELIVER), done);
 			assertEquals(at <= PodLaunch.LIFT ? Phase.LEAVES : Phase.SERVES, pod.phase());
 			assertEquals(at <= PodLaunch.LIFT ? at : 0, pod.ticks());
+			endsAtHome(Step.DELIVER, Step.LANDED);
+		}
+	}
+
+	/** High enough, its ramp lets go of it first, and it goes after them from there: one pod, all along. */
+	@Test
+	void itsRampLetsGoOfItFirst() {
+		for (int at : new int[]{0, 9, PodLaunch.LIFT}) for (int dive : new int[]{0, 14}) {
+			done.clear();
+			world.falling = false;
+			world.dive = dive;
+			world.spare = PodLaunch.LIFT + 1 - at;
+			pod.brings(WAY);
+			ticks(at);
+			world.falling = true;
+			ticks(PodLaunch.LIFT + 1 - at);
+			assertEquals(Phase.BRINGS, pod.phase());
+			assertEquals(PodLaunch.LIFT + 1, pod.ticks());
+			assertEquals(List.of(), done);
+			ticks(1);
+			assertEquals(dive > 0 ? Phase.DIVES : Phase.SERVES, pod.phase());
+			ticks(dive);
+			assertEquals(List.of(Step.DELIVER), done);
 			endsAtHome(Step.DELIVER, Step.LANDED);
 		}
 	}

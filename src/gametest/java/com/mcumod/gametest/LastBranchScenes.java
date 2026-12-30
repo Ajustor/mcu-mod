@@ -206,7 +206,7 @@ class LastBranchScenes extends BranchScenes {
 		command("kill @e[type=minecraft:experience_orb]");
 		server(p -> guards(p).getFirst().hurtServer(p.level(), p.damageSources().mobAttack(husks(p).getFirst()), 1000));
 		check("one falls", until(60, () -> guards() == 1));
-		ctx.waitTicks(25);
+		ctx.waitTicks(25); // on purpose: a body leaves what it has when it is gone, twenty ticks later
 		check("and leaves nothing", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> true).isEmpty() && p.level().getEntities(EntityTypes.EXPERIENCE_ORB, e -> true).isEmpty()));
 		rest();
 		tap(Keys.SLOT_5, 6);
@@ -265,7 +265,7 @@ class LastBranchScenes extends BranchScenes {
 		check("and the wound bleeds", until(60, () -> zombies() <= struck - 2));
 		shot("80_deep_claws");
 		check("for six seconds at the last rank", until(160, () -> zombies() <= struck - 5.9f));
-		ctx.waitTicks(45);
+		ctx.waitTicks(45); // on purpose: longer than between two losses
 		check("then stops (" + (struck - zombies()) + ")", Math.abs(struck - zombies() - 6) < 0.1);
 
 		// The hunt
@@ -707,8 +707,7 @@ class LastBranchScenes extends BranchScenes {
 		check("aimed at who is inside, it comes down before the dome", tossed && until(60, () -> boulders() == 0) && zombies() == 100);
 		summonHusk(60.5, -5.2, 100);
 		summonHusk(60.5, -6.8, 100);
-		ctx.waitTicks(3);
-		check("one of the two is in, the other is not", covered(-6.8) && !covered(-5.2));
+		check("one of the two is in, the other is not", until(40, () -> covered(-6.8) && !covered(-5.2)));
 		rest();
 		tap(Keys.SLOT_5, 5);
 		check("beside it, it falls on who is outside", until(60, () -> healthAt(-5.2) < 90) && until(60, () -> boulders() == 0));
@@ -1013,7 +1012,7 @@ class LastBranchScenes extends BranchScenes {
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("spider")));
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.getInput().releaseKey(Keys.FORWARD);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a kick would begin at once
 		check("given back, letting go is only letting go", !test(SpiderTactics::isKicking) && !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 		until(100, () -> test(ServerPlayer::onGround));
 		beam(false);
@@ -1025,12 +1024,12 @@ class LastBranchScenes extends BranchScenes {
 		view(CameraType.FIRST_PERSON, 180, 0);
 		rest();
 		arrow(60.5, -12, 1.5);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: while it flies
 		check("asleep, his sense slows nothing (" + speed(EntityTypes.ARROW) + ")", speed(EntityTypes.ARROW) > 1);
 		command("kill @e[type=minecraft:arrow]");
 		tap(Keys.ULTIMATE, 2);
 		arrow(68.5, -7, 1.5);
-		ctx.waitTicks(2);
+		ctx.waitTicks(2); // on purpose: while it flies
 		check("a shot that goes elsewhere keeps its pace", speed(EntityTypes.ARROW) > 1.2);
 		command("kill @e[type=minecraft:arrow]");
 		ctx.waitTicks(2);
@@ -1081,11 +1080,11 @@ class LastBranchScenes extends BranchScenes {
 		shot("82_web_trap");
 		double z = of(p -> p.level().getEntities(Phase3Entities.WEB_TRAP, e -> true).getFirst().getZ());
 		friend(60.5, z);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: a web takes whoever touches it at once
 		check("friends pass", test(p -> p.level().getEntities(EntityTypes.WOLF, LivingEntity::isAlive).stream().noneMatch(w -> w.hasAttached(McuAttachments.WEBBED))));
 		command("kill @e[type=minecraft:wolf]");
 		command("tp @a 60.5 " + y + " " + z + " 180 5");
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a web takes whoever touches it at once
 		check("and so does he", !test(p -> p.hasAttached(McuAttachments.WEBBED)));
 		command("tp @a 60.5 " + y + " 0.5 180 9");
 		command("summon minecraft:husk 60.5 " + y + " -14 {PersistenceRequired:1b,Health:100f,attributes:[{id:\"minecraft:max_health\",base:100},{id:\"minecraft:armor\",base:0}]}");

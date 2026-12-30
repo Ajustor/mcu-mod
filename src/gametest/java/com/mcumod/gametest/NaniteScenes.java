@@ -929,15 +929,6 @@ final class NaniteScenes extends HeroScenes {
 		ctx.getInput().releaseKey(McuKeyMappings.key(slot));
 	}
 
-	/** Looked at every tick, unlike {@link #until}. */
-	private boolean soon(int ticks, BooleanSupplier done) {
-		for (int i = 0; i < ticks; i++) {
-			if (done.getAsBoolean()) return true;
-			ctx.waitTicks(1);
-		}
-		return done.getAsBoolean();
-	}
-
 	/** Whatever was used before no longer has to be waited for, the housing included: it has a delay of its own. */
 	private void rested() {
 		refill();

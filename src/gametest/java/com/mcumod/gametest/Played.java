@@ -47,6 +47,7 @@ final class Played {
 		wakeFlywheel();
 		List<String> asked = scene == null || !scene.contains(",") && !scene.contains(":") ? List.of() : Arrays.stream(scene.split(",")).filter(s -> !s.isEmpty()).toList();
 		if (asked.isEmpty()) {
+			Rough.begin(part == null || part.isEmpty() ? String.valueOf(scene) : scene + ":" + part);
 			play.run();
 			return;
 		}
@@ -57,6 +58,7 @@ final class Played {
 			scene = words[0];
 			part = words.length > 1 ? words[1] : "";
 			McuMod.LOGGER.info("[scene] begin {}", one);
+			Rough.begin(one);
 			play.run();
 			List<String> kept = ctx.computeOnClient(mc -> OldWorldScenes.seen());
 			if (!kept.isEmpty()) McuMod.LOGGER.info("[check] note: the game still keeps something of the world it left: {}", kept);

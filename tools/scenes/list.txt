@@ -43,7 +43,7 @@ branches:legion_mishaps    1080   38  finished  iron     -
 branches:legion_eight       480   20  finished  iron     -
 branches:legion_left        300    8  finished  iron     -
 carriers                    360   19  finished  iron     -
-carriers:case               360   52  finished  iron     -
+carriers:case               360   61  finished  iron     -
 carriers:save               300    8  finished  iron     -
 mark7:rules                 600   96  finished  iron     -
 mark7:mishaps               420   35  finished  iron     -
@@ -61,11 +61,11 @@ parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -
 podstation:block            300   26  finished  iron     -
 podstation:trips            600   31  finished  iron     -
-podstation:falls            480   21  finished  iron     -
+podstation:falls            480   25  finished  iron     -
 podstation:jarvis           420   30  finished  iron     -
 podstation:mishaps          720   69  finished  iron     -
 podstation:far              420   12  finished  iron     -
-podstation:save             540   32  finished  iron     -
+podstation:save             540   33  finished  iron     -
 walkin                      480   84  finished  iron     -
 marks                       360   17  finished  iron     -
 arsenal:weapons             300   13  finished  iron     -
@@ -175,7 +175,7 @@ ravine                      420   29  -         mystic   -
 story                       300   32  finished  story    -
 story:rest                  360   35  finished  story    -
 story:early                 300   18  finished  story    -
-story:walk                  600   11  finished  story    -
+story:walk                  600   13  finished  story    -
 story:world                 300   10  finished  story    -
 hydra:helmet                300    4  finished  story    -
 hydra:kinds                 300   18  finished  story    -
@@ -200,7 +200,8 @@ hela:event                  480   37  finished  story    -
 hela:boss                   420   29  finished  story    -
 hela:rewards                300   14  finished  story    -
 dormammu:breach             300   12  finished  story    -
-dormammu:kaecilius          300   17  finished  story    -
+dormammu:kaecilius          300   18  finished  story    -
+dormammu:above              420    8  finished  story    -
 dormammu:loop               300   23  finished  story    -
 dormammu:rewards            300   28  finished  story    -
 dormammu:reload             300    9  finished  story    -
@@ -214,6 +215,7 @@ outriders                  1200   49  finished  story    -
 outriders:look              300    3  finished  story    -
 outriders:event            1140   50  finished  story    -
 outriders:lieutenants       780   25  finished  story    -
+outriders:above             780   30  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
 outriders:crowd             420    2  finished  story    -
@@ -244,7 +246,14 @@ voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
-ruins                       900   14  enough    world    -
+ruins                       900   12  enough    world    -
+rocks:rules                 420   30  finished  world    -
+hydrabase:rules             900   56  finished  world    -
+firstplaces:rules_crater    600   24  finished  world    -
+firstplaces:rules_church    600   40  finished  world    -
+firstplaces:rules_land      600    6  finished  world    -
+firstplaces:rules_mystics   600   22  finished  world    -
+firstplaces:rules_vault     600   24  finished  world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
@@ -273,7 +282,10 @@ duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
 duo:podstation              480   28  -         duo      -
+duo:places                  480   30  -         duo      -
 duo:line                    480   30  -         duo      -
+duo:rocks                   420   14  -         duo      -
+duo:hydrabase               420   10  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -293,6 +305,12 @@ lineup                        -    -  -         local    -  # pictures only, to 
 legion                        -    -  -         local    -  # pictures only, to be looked at
 mark3                         -    -  -         local    -  # pictures only, to be looked at
 landscapes                    -    -  -         local    -  # pictures only, to be looked at
+firstplaces                   -    -  -         local    -  # pictures only, to be looked at
+rocks                         -    -  -         local    -  # pictures only, to be looked at
+rocks:films                   -    -  -         local    -  # makes films
+rocks:costs                   -    -  -         local    -  # figures only, to be read
+hydrabase                     -    -  -         local    -  # pictures only, to be looked at
+hydrabase:films               -    -  -         local    -  # makes films
 portraits                     -    -  -         local    -  # pictures only, to be looked at
 portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at

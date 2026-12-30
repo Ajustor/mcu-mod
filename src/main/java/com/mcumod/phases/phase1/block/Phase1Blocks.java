@@ -1,11 +1,14 @@
 package com.mcumod.phases.phase1.block;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.VeinBlock;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -51,11 +54,22 @@ public final class Phase1Blocks {
 	public static final Block URU_ORE = ore("uru_ore", 30f, SoundType.DEEPSLATE);
 
 	public static final Block MJOLNIR_ROCK = block("mjolnir_rock", MjolnirRockBlock::new, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 5).sound(SoundType.STONE));
+			.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().randomTicks().lightLevel(s -> 5).sound(SoundType.STONE));
 	public static final Block TESSERACT = block("tesseract", TesseractBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.DIAMOND).strength(3f, 1200f).noOcclusion().randomTicks().lightLevel(s -> 15).sound(SoundType.AMETHYST));
 	public static final BlockItem TESSERACT_ITEM = registerBlockItem(TESSERACT,
 			com.mcumod.core.item.ItemHints.hint(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), "tesseract"));
+
+	/** The wall that hides it. */
+	public static final WorldTreeBlock WORLD_TREE = (WorldTreeBlock) block("world_tree", WorldTreeBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.DEEPSLATE).strength(3f, 6f).noLootTable().noOcclusion().lightLevel(state -> 9).sound(SoundType.DEEPSLATE_TILES));
+
+	public static final BlockEntityType<WorldTreeBlockEntity> WORLD_TREE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("world_tree"),
+			FabricBlockEntityTypeBuilder.create(WorldTreeBlockEntity::new, WORLD_TREE).build());
+
+	/** What runs in the stone that came with the vibranium: a light that breathes, and no metal. */
+	public static final VeinBlock VIOLET_VEIN = (VeinBlock) block("violet_vein", p -> new VeinBlock(p, new DustParticleOptions(0x9D5CFF, 0.7f), new VeinBlock.Voice(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.3f, 0.5f, 0.75f, 90)),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(4f, 6f).noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST));
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {

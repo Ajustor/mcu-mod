@@ -111,15 +111,6 @@ final class FirstPersonScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ tools
 
-	/** Looks at every tick, and stops at the first one that will do. */
-	private boolean soon(int limit, BooleanSupplier done) {
-		for (int i = 0; i < limit; i++) {
-			if (done.getAsBoolean()) return true;
-			ctx.waitTicks(1);
-		}
-		return done.getAsBoolean();
-	}
-
 	private void become(String path) {
 		server(p -> {
 			reset(p);

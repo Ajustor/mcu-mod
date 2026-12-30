@@ -120,7 +120,7 @@ public class Fenris extends StoryBoss {
 	@Override
 	protected void strike(double away) {
 		int company = level().getEntitiesOfClass(DeadOne.class, getBoundingBox().inflate(28), LivingEntity::isAlive).size();
-		int next = HelaRules.prowl(before, away, company, random.nextDouble());
+		int next = HelaRules.prowl(before, away, getTarget() == null ? 0 : getTarget().getY() - getY(), company, random.nextDouble());
 		begin(next);
 		playSound(switch (next) {
 			case BITE -> SoundEvents.RAVAGER_ATTACK;

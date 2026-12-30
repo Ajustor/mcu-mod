@@ -784,6 +784,8 @@ final class UltronFights extends HydraFights {
 				Ultron he = ultron(p.level());
 				he.damageCooldownTime = 0;
 				he.hurtServer(p.level(), p.damageSources().playerAttack(p), 60);
+				Vec3 home = Vec3.atBottomCenterOf(he.hasHome() ? he.getHomePosition() : he.blockPosition());
+				McuMod.LOGGER.info("[ultron] {} of {}, does {} at {}, {} is at {}, {} from home, fights {}", he.getHealth(), he.getMaxHealth(), he.action(), he.position().subtract(home), p.getName().getString(), p.position().subtract(home), home.distanceTo(p.position()), Stories.takesPart(p));
 			});
 			ctx.waitTicks(10);
 		}
@@ -809,8 +811,10 @@ final class UltronFights extends HydraFights {
 		check("and flees again", does(UltronEntities.ULTRON, Ultron.HUSK, 120));
 		check("left alone, he comes back stronger", within(UltronRules.AWAY + 60, p -> ultron(p.level()).isVibranium() && ultron(p.level()).getHealth() > ultron(p.level()).getMaxHealth() * 0.55));
 		within(300, p -> ultron(p.level()).action() != Trooper.AWAKEN);
+		Ultron he = sp.getServer().computeOnServer(s -> ultron(s.overworld()));
 		drain(0);
-		check("he falls", within(200, p -> ultron(p.level()) == null));
+		// One who sees nobody any more leaves, and that is no victory.
+		check("he falls", within(200, p -> ultron(p.level()) == null) && test(p -> he.isDeadOrDying()));
 		ctx.waitTicks(15);
 		shot("b11_the_end");
 		check("and it counts", deed("defeat:mcu:ultron") == 1);

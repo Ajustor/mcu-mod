@@ -1,7 +1,9 @@
 {
-  "type": "mcu:ruin",
+  "type": "mcu:laid",
   "biomes": "#mcu:has_structure/hydra_base",
   "feature": "mcu:hydra_base",
   "spawn_overrides": {},
-  "step": "surface_structures"
+  "step": "top_layer_modification",
+  "spacing": 22,
+  "separation": 7
 }

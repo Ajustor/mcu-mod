@@ -83,7 +83,7 @@ public final class Phase3Items {
 	public static final Item ENERGY_CONDENSER = Phase1Items.register("energy_condenser", Item::new, ItemHints.hint(new Item.Properties().stacksTo(16).fireResistant().rarity(Rarity.EPIC), "energy_condenser"));
 	public static final Item RAW_URU = Phase1Items.register("raw_uru", Item::new, new Item.Properties().fireResistant().rarity(Rarity.RARE));
 	public static final Item URU_INGOT = Phase1Items.register("uru_ingot", Item::new, new Item.Properties().fireResistant().rarity(Rarity.RARE));
-	/** Given by Groot for the handle of an axe; the last ones lie in the vaults of Morag. */
+	/** Given by Groot for the handle of an axe; two of them are kept at PEGASUS, and in the vaults of Morag. */
 	public static final Item GROOT_BRANCH = Phase1Items.register("groot_branch", Item::new, new Item.Properties().rarity(Rarity.RARE));
 	/** Forged, not earned: it obeys whoever has the powers of Thor, worthy or not. */
 	public static final Item STORMBREAKER = Phase1Items.register("stormbreaker",

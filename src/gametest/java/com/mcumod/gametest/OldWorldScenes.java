@@ -49,7 +49,7 @@ final class OldWorldScenes extends HeroScenes {
 	private static final Class<?> WEAK = Collections.newSetFromMap(new WeakHashMap<>()).getClass();
 
 	/** What is looked at with the world, or the player, it was made for: it is made again for another. */
-	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
+	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.KNOWN", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
 
 	private OldWorldScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -82,11 +82,6 @@ final class OldWorldScenes extends HeroScenes {
 		scenes.command("time set midnight");
 		scenes.command("gamemode survival @a");
 		return scenes;
-	}
-
-	private boolean soon(int limit, BooleanSupplier done) {
-		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
-		return done.getAsBoolean();
 	}
 
 	private long clock() {

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "mcu:block/morag_rune"
+    },
+    "open=true": {
+      "model": "mcu:block/morag_rune_open"
+    }
+  }
+}
