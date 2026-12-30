@@ -163,7 +163,7 @@ public final class Assault {
 		return new Vec3(city.middle().getX() + 0.5 + x, city.middle().getY() + 1, city.middle().getZ() + 0.5 + z);
 	}
 
-	/** Where the guard of that post waits for them, behind the gate; null when it has to stay where it is. */
+	/** Where the guard of that post waits behind the gate, before it goes out after them and once it is back; null when it has to stay where it is. */
 	Vec3 rally(int post) {
 		if (stage == Stage.SETTLING || post < 0 || post >= WakandaPlan.POSTS.size() || WakandaPlan.POSTS.get(post).y() != 1) return null;
 		return at(post * 5 % 17 - 8, 56 + post % 3 * 2.5);

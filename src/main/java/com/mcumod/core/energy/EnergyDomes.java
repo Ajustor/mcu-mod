@@ -34,7 +34,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Domes of energy over places. Each kind of threat is stopped in one place: what flies and what walks here, at the start of a tick, before
- * either has moved; beams by {@link #clip}; explosions by {@link #shelters}. What comes from inside goes out freely.
+ * either has moved; beams by {@link #clip}; explosions by {@link #shelters}. What comes from inside goes out freely, and what a
+ * {@link DomeGuard} of it shoots comes in as freely.
  */
 public final class EnergyDomes {
 
@@ -177,6 +178,7 @@ public final class EnergyDomes {
 
 	/** @param last where it was a tick ago, or where it left from */
 	private static void shot(ServerLevel level, EnergyDome dome, Projectile shot, Vec3 last) {
+		if (shot.getOwner() instanceof DomeGuard one && one.guards(dome)) return;
 		EnergySphere sphere = dome.sphere();
 		Vec3 here = shot.position(), to = here.add(shot.getDeltaMovement());
 		if (sphere.beyond(here) > shot.getDeltaMovement().length() + 1 && sphere.beyond(last) > 0) return;

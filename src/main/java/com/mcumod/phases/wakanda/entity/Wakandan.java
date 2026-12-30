@@ -1,6 +1,7 @@
 package com.mcumod.phases.wakanda.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.energy.DomeGuard;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.core.energy.EnergyShield;
@@ -15,6 +16,7 @@ import com.mcumod.phases.story.entity.ShootGoal;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.wakanda.Grudges;
 import com.mcumod.phases.wakanda.Ritual;
+import com.mcumod.phases.wakanda.WakandaCities;
 import com.mcumod.phases.wakanda.WakandaPlan.Who;
 import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.WakandaItems;
@@ -59,10 +61,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Those of Wakanda. The guards fight monsters, and whoever {@link Grudges} names; the king, his sister and the master of the circle
- * cannot be harmed, except in the circle, where nobody dies.
+ * Those of Wakanda. The guards fight monsters, and whoever {@link Grudges} names, in the city and out of its dome, as far as {@link Sortie}
+ * lets them, then walk back to their post; the king, his sister and the master of the circle cannot be harmed, except in the circle, where
+ * nobody dies.
  */
-public class Wakandan extends Trooper implements OwnableEntity {
+public class Wakandan extends Trooper implements OwnableEntity, DomeGuard {
 
 	/** Seated: on top of the poses all troopers have, far from their numbers. */
 	public static final int SIT = 100;
@@ -239,10 +242,21 @@ public class Wakandan extends Trooper implements OwnableEntity {
 		return other instanceof Wakandan || caller != null && other instanceof Player || super.considersEntityAsAlly(other);
 	}
 
-	/** A grudge that has passed ends the fight. */
+	/** Of the city it has a post in, not one a king has called. */
+	@Override
+	public boolean guards(EnergyDome dome) {
+		return isGuard() && caller == null && base() != null && new WakandaCities.City(base(), 0).generator().equals(dome.source());
+	}
+
+	/** Neither it nor whoever it is after is too far from the city it guards. */
+	private boolean isNear(LivingEntity target) {
+		return !isGuard() || caller != null || base() == null || Sortie.reaches(base(), position()) && Sortie.reaches(base(), target.position());
+	}
+
+	/** A grudge that has passed ends the fight, and so does whoever leads a guard away from the city. */
 	@Override
 	public boolean canAttack(LivingEntity target) {
-		return super.canAttack(target) && (!(target instanceof Player player) || caller == null && Grudges.against(player));
+		return super.canAttack(target) && isNear(target) && (!(target instanceof Player player) || caller == null && Grudges.against(player));
 	}
 
 	@Override

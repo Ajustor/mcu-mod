@@ -711,7 +711,7 @@ Paquet `phases/outriders`, rendu `render/outriders`, textes `OutriderTexts`, des
 - `DomeGap` et `DomeGaps` : une section ouverte dans un dôme. Le shader la découpe, `EnergyDomes` y laisse passer, `DomeVeil` ne cache plus la cité tant qu'elle est ouverte.
 - `Besieger` : une créature dont les coups sont comptés ailleurs ne vide pas la réserve en touchant le dôme.
 - Les Outriders courent droit, sans recherche de chemin, hors du dôme. Celui qui n'avance plus saute de côté, puis meurt ; une vague ne dure jamais plus de deux minutes. Au plus 40, moins si le serveur peine.
-- `RallyGoal` : les gardes viennent à la porte, puis retournent à leur poste.
+- `RallyGoal` : les gardes se rassemblent derrière la porte, sortent se battre à découvert et reviennent. Le dôme ne les arrête pas, ni leurs tirs (`DomeGuard`) ; `Sortie` (pur et testé) les retient à 28 blocs du dôme, événement ou non. À la fin, chacun retourne à son poste.
 
 **Récompenses** : dues par `KeptWeapons`, une seule fois (`Stories.giveOnce`), à tous ceux qui ont tenu la cité, même morts au moment où elle est sauvée. L'amplificateur est gardé par `BaseDomeBlockEntity` et sort comme le réacteur.
 
