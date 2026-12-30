@@ -74,7 +74,7 @@ public final class Sketch {
 	private int sea = Integer.MIN_VALUE;
 
 	/** Under that, whatever is left open where the land was is water. */
-	void sea(int level) {
+	public void sea(int level) {
 		sea = level;
 	}
 

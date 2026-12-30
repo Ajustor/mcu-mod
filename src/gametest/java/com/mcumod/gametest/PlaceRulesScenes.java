@@ -10,6 +10,11 @@ import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.block.WorldTreeBlock;
 import com.mcumod.phases.phase1.block.WorldTreeBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.entity.Apprentice;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.phase2.morag.LightFieldBlock;
+import com.mcumod.phases.phase2.morag.LightRuneBlock;
+import com.mcumod.phases.phase2.morag.MoragBlocks;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Keeper;
 import com.mcumod.phases.story.entity.ShieldAgent;
@@ -45,7 +50,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** What lives in the first places, where the world put them: who is there and what they do, what one finds and reads, and what opens. Parts: crater, church, land. */
+/** What lives in the first places, where the world put them: who is there and what they do, what one finds and reads, and what opens. Parts: crater, church, land, mystics, vault. */
 final class PlaceRulesScenes extends HeroScenes {
 
 	private static final List<String> HEARD = new CopyOnWriteArrayList<>();
@@ -62,8 +67,14 @@ final class PlaceRulesScenes extends HeroScenes {
 			PlaceRulesScenes rules = new PlaceRulesScenes(ctx, sp);
 			for (String c : List.of("gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "gamerule natural_health_regeneration false", "difficulty normal", "time set noon", "weather clear", "gamemode survival @a")) rules.command(c);
 			ctx.runOnClient(mc -> mc.options.renderDistance().set(6));
+			// Until it has heard that they see the world, or three seconds later, the server ignores all they click on.
+			int began = sp.getServer().computeOnServer(s -> s.getTickCount());
+			rules.check("the server listens to them", rules.until(600, () -> rules.test(p -> p.connection.hasClientLoaded())));
+			McuMod.LOGGER.info("[check] it did not for {} ticks", sp.getServer().computeOnServer(s -> s.getTickCount()) - began);
 			if (part.equals("crater")) rules.crater();
 			else if (part.equals("land")) rules.land();
+			else if (part.equals("mystics")) rules.mystics();
+			else if (part.equals("vault")) rules.vault();
 			else rules.church();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", rules.failures);
 		}
@@ -89,9 +100,14 @@ final class PlaceRulesScenes extends HeroScenes {
 		return BlockPos.containing(place.at(x, up + 0.5, z));
 	}
 
-	/** Feet there, eyes towards that. */
+	/**
+	 * Feet there, eyes towards that, and the ground under them: whoever lives there is sent before it, taken away when it is about to come, then
+	 * sent again. Meanwhile nobody can be aimed at for long.
+	 */
 	private void stand(Vec3 feet, Vec3 at) {
 		command("tp @a " + feet.x + " " + feet.y + " " + feet.z + " " + turned(feet, at));
+		until(600, () -> ctx.computeOnClient(mc -> mc.player.position().distanceTo(feet) < 1.5
+				&& mc.level.getChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z(), net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) != null));
 	}
 
 	/** {@code facing} would count from the feet. */
@@ -125,16 +141,23 @@ final class PlaceRulesScenes extends HeroScenes {
 		});
 	}
 
+	/** What a click would go to, and who else is near. */
+	private String aimed() {
+		return ctx.computeOnClient(mc -> (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity().getType().toShortString() : mc.hitResult instanceof BlockHitResult hit ? mc.level.getBlockState(hit.getBlockPos()).toString() : "nothing")
+				+ mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(4)).stream().map(e -> e.getType().toShortString() + " " + e.position().subtract(mc.player.position())).toList()
+				+ " " + mc.player.position() + " " + mc.player.getYRot() + " " + mc.player.getXRot() + " " + (mc.gui.screen() == null ? "" : mc.gui.screen().getClass().getSimpleName()));
+	}
+
 	/** Every tick: for what lasts only a few. */
 	private boolean soon(int limit, java.util.function.BooleanSupplier done) {
 		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
 		return done.getAsBoolean();
 	}
 
-	private void loot(int barrels, String table) {
-		List<BlockPos> full = blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity box && box.getLootTable() != null && box.getLootTable().identifier().getPath().equals("chests/" + table));
-		check("so many to open, all of them " + table + ": " + full.size(), full.size() == barrels);
-		check("and nothing else to open", blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity).size() == barrels);
+	private void loot(String... tables) {
+		List<BlockPos> full = blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity);
+		List<String> held = on(level -> full.stream().map(pos -> ((RandomizableContainerBlockEntity) level.getBlockEntity(pos)).getLootTable()).map(table -> table == null ? "nothing" : table.identifier().getPath()).sorted().toList());
+		check("so many to open, and nothing else: " + held, held.equals(java.util.Arrays.stream(tables).map(table -> "chests/" + table).sorted().toList()));
 		String in = on(level -> {
 			StringBuilder all = new StringBuilder();
 			for (BlockPos pos : full) {
@@ -150,13 +173,12 @@ final class PlaceRulesScenes extends HeroScenes {
 	}
 
 	private void book(String name, int pages) {
-		List<BlockPos> read = blocks((level, pos) -> level.getBlockEntity(pos) instanceof LecternBlockEntity lectern && lectern.hasBook());
-		check("one book to read", read.size() == 1);
+		List<BlockPos> read = blocks((level, pos) -> level.getBlockEntity(pos) instanceof LecternBlockEntity lectern && lectern.getBook().getHoverName().equals(Component.translatable("book.mcu." + name)));
+		check("a book to read, " + name, read.size() == 1);
 		if (read.isEmpty()) return;
-		check("it is the one, " + pages + " pages long", on(level -> {
-			ItemStack book = ((LecternBlockEntity) level.getBlockEntity(read.getFirst())).getBook();
-			var text = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
-			return book.getHoverName().equals(Component.translatable("book.mcu." + name)) && text != null && text.pages().size() == pages;
+		check("it is " + pages + " pages long", on(level -> {
+			var text = ((LecternBlockEntity) level.getBlockEntity(read.getFirst())).getBook().get(DataComponents.WRITTEN_BOOK_CONTENT);
+			return text != null && text.pages().size() == pages;
 		}));
 		BlockPos at = read.getFirst();
 		Vec3 front = Vec3.atBottomCenterOf(at.relative(on(level -> level.getBlockState(at).getValue(net.minecraft.world.level.block.LecternBlock.FACING))));
@@ -196,11 +218,13 @@ final class PlaceRulesScenes extends HeroScenes {
 		command("gamemode creative @a");
 		// A target in creative mode is none, but he only lets go when he thinks again.
 		check("he does not bear a grudge", until(900, () -> targets().equals("nobody") && on(level -> near.getLastHurtByMob() == null)));
+		// He has no target the very moment the mode changes, and the game may have forgotten the blow by itself: leave him the time to think of it.
+		ctx.waitTicks(10);
 		command("gamemode survival @a");
 		ctx.waitTicks(60);
 		check("not even once one could be hit again", targets().equals("nobody"));
 
-		loot(2, "shield_camp");
+		loot("shield_camp", "shield_camp");
 		book("camp_log", 5);
 		storm();
 		hammer();
@@ -253,8 +277,9 @@ final class PlaceRulesScenes extends HeroScenes {
 		tap(Keys.USE, 10);
 		check("the unworthy leave it there", on(level -> level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)) && !holds(Phase1Items.MJOLNIR));
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+		String before = aimed();
 		tap(Keys.USE, 1);
-		check("the worthy lift it", until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
+		check("the worthy lift it, from " + before, until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
 	}
 
 	// ------------------------------------------------------------------------------------------------ where they stand
@@ -271,8 +296,9 @@ final class PlaceRulesScenes extends HeroScenes {
 		command("tp @a " + (middle.getX() + 40) + " 200 " + middle.getZ());
 		// Only from there on does the journal look for the nearest.
 		command("execute as @a run mcu story skip mcu:darkness/hela");
-		ctx.runOnClient(mc -> mc.player.connection.sendCommand("locate structure " + id));
-		check("the command leads to it: " + HEARD, until(1200, () -> HEARD.stream().anyMatch(line -> line.contains(middle.getX() + ", ~, " + middle.getZ()))));
+		server(p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), "locate structure " + id));
+		boolean told = until(1200, () -> HEARD.stream().anyMatch(line -> line.contains(middle.getX() + ", ~, " + middle.getZ())));
+		check("the command leads to it: " + HEARD, told);
 		check("and so does the journal", until(1200, () -> on(level -> known(level, id)).equals(middle.atY(0))));
 
 		// What the journal of an older version told.
@@ -298,6 +324,132 @@ final class PlaceRulesScenes extends HeroScenes {
 		return at == null ? BlockPos.ZERO : new BlockPos(at.x(), 0, at.z());
 	}
 
+	// ------------------------------------------------------------------------------------------------ Kamar-Taj
+
+	private void mystics() {
+		go("sanctum", found -> true);
+		Vec3 court = place.at(0, 1, 6), over = place.at(0, 2, -4);
+		stand(court, over);
+		check("two or three learn there", until(2400, () -> all(Phase2Entities.APPRENTICE).size() >= 2) && all(Phase2Entities.APPRENTICE).size() <= 3);
+		int learn = all(Phase2Entities.APPRENTICE).size();
+		var master = net.minecraft.world.entity.EntityTypes.VILLAGER;
+		// Not in the same chunk as they are.
+		check("one master, who is of the trade", until(400, () -> all(master).size() == 1) && on(level -> all(master).getFirst().getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key())));
+		check("each has room: " + on(level -> level.getEntities(Phase2Entities.APPRENTICE, a -> true).stream().map(a -> a.blockPosition().subtract(place.middle()).toShortString()).toList()),
+				all(Phase2Entities.APPRENTICE).stream().allMatch(a -> on(level -> level.noCollision(a)) && a.isPersistenceRequired()));
+		check("by day they train", soon(2400, () -> all(Phase2Entities.APPRENTICE).stream().anyMatch(a -> a.action() == Trooper.SWAY)));
+		check("the master stands in his library", on(level -> all(master).getFirst().position().distanceTo(place.at(2, 4, -22)) < 12));
+
+		Apprentice one = all(Phase2Entities.APPRENTICE).getFirst();
+		HEARD.clear();
+		act(level -> one.interact(level.players().getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, one.position()));
+		check("one of them has a word: " + HEARD, until(40, () -> HEARD.stream().anyMatch(s -> s.startsWith("!"))));
+		act(level -> one.hurtServer(level, level.damageSources().playerAttack(level.players().getFirst()), 100));
+		check("a shield of sparks turns the blow away", on(level -> one.isAlive() && one.getHealth() == one.getMaxHealth() && one.getTarget() == null));
+
+		java.util.Map<java.util.UUID, BlockPos> spots = homes();
+		command("time set midnight");
+		check("at night they go in", until(3600, () -> all(Phase2Entities.APPRENTICE).stream().allMatch(a -> !a.getHomePosition().equals(spots.get(a.getUUID())) && a.blockPosition().closerThan(a.getHomePosition(), 3))));
+		check("under a roof", on(level -> all(Phase2Entities.APPRENTICE).stream().noneMatch(a -> level.canSeeSky(a.blockPosition()))));
+		command("time set noon");
+		check("and come out again in the morning", until(3600, () -> homes().equals(spots) && all(Phase2Entities.APPRENTICE).stream().allMatch(a -> a.blockPosition().closerThan(a.getHomePosition(), 3))));
+
+		loot("sanctum", "kamar_taj");
+		book("kamar_taj", 5);
+		book("cagliostro", 3);
+		List<BlockPos> signs = blocks((level, pos) -> level.getBlockEntity(pos) instanceof SignBlockEntity sign && sign.isWaxed() && sign.getText(SignTextSlot.FRONT).hasMessage(false));
+		check("and a word at the gate", signs.size() == 1);
+
+		act(level -> one.discard());
+		away();
+		stand(court, over);
+		until(2400, () -> on(level -> level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.containing(place.middle()).pack()) && level.isPositionEntityTicking(place.middle())));
+		check("nobody is made again, nobody is lost", until(400, () -> all(master).size() == 1 && all(Phase2Entities.APPRENTICE).size() == learn - 1));
+	}
+
+	private java.util.Map<java.util.UUID, BlockPos> homes() {
+		return all(Phase2Entities.APPRENTICE).stream().collect(java.util.stream.Collectors.toMap(Entity::getUUID, net.minecraft.world.entity.Mob::getHomePosition));
+	}
+
+	// ------------------------------------------------------------------------------------------------ Morag
+
+	private List<BlockPos> field;
+
+	private boolean dark() {
+		return on(level -> field.stream().allMatch(at -> level.getBlockState(at).is(MoragBlocks.FIELD) && level.getBlockState(at).getValue(LightFieldBlock.OPEN)));
+	}
+
+	private boolean lit() {
+		return on(level -> field.stream().allMatch(at -> level.getBlockState(at).is(MoragBlocks.FIELD) && !level.getBlockState(at).getValue(LightFieldBlock.OPEN)));
+	}
+
+	/** Whether somebody fits in the door of the Orb, for whoever plays and for the world. */
+	private boolean goesThrough() {
+		AABB there = net.minecraft.world.entity.EntityTypes.PLAYER.getDimensions().makeBoundingBox(place.at(0, 0, -10));
+		return on(level -> level.noCollision(there)) && ctx.computeOnClient(mc -> mc.level.noCollision(there));
+	}
+
+	private void vault() {
+		go("morag_vault", found -> true);
+		Vec3 hall = place.at(0, 0, -7), stone = place.at(7, 0, -6), door = place.at(0, 2, -10);
+		stand(hall, door);
+		check("vermin lives there", until(2400, () -> all(Phase2Entities.ORLONI).size() == 4));
+		field = blocks((level, pos) -> level.getBlockState(pos).is(MoragBlocks.FIELD));
+		check("a field of light shuts the room of the Orb", field.size() == 25 && lit() && !goesThrough());
+		check("and one sees through it", until(100, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(field.getFirst()).is(MoragBlocks.FIELD))));
+
+		// One of them on the stone, for as long as it takes a plate to notice.
+		var light = all(Phase2Entities.ORLONI).getFirst();
+		act(level -> {
+			light.setNoAi(true);
+			light.snapTo(stone.x, stone.y, stone.z);
+		});
+		ctx.waitTicks(30);
+		check("the vermin is too light for the stones", lit());
+		act(level -> light.discard());
+
+		stand(stone, door);
+		check("the stone the signs lead to puts it out", until(100, this::dark));
+		check("with all its signs", on(level -> blocks((l, pos) -> l.getBlockState(pos).is(MoragBlocks.RUNE) && l.getBlockState(pos).getValue(LightRuneBlock.OPEN)).size() > 10));
+		check("one goes through", until(40, this::goesThrough));
+		ctx.waitTicks(LightFieldBlock.HOLD + 40);
+		check("as long as somebody stands on the stone", dark());
+		stand(hall, door);
+		check("then it lets one go through", dark());
+		check("and comes back", until(400, this::lit) && !goesThrough());
+
+		stand(stone, door);
+		until(100, this::dark);
+		stand(place.at(0, 0, -10), place.at(0, 2, -18));
+		ctx.waitTicks(LightFieldBlock.HOLD * 2);
+		check("never on somebody", dark() && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
+		stand(place.at(0, 0, -14.5), place.at(0, 1, -18));
+		check("behind them, it does", until(400, this::lit) && !goesThrough());
+		stand(place.at(2, 0, -13), door);
+		check("whoever is in has a stone as well", until(100, this::dark));
+
+		// A world left with the light out.
+		away();
+		stand(hall, door);
+		until(2400, () -> on(level -> level.isPositionEntityTicking(field.getFirst())));
+		check("a world left meanwhile finds it lit again", until(600, this::lit));
+		stand(stone, door);
+		check("and the stone still answers", until(100, this::dark));
+
+		check("the vermin is not made again: " + all(Phase2Entities.ORLONI).size(), all(Phase2Entities.ORLONI).size() == 3);
+		loot("morag_vault", "morag_looter");
+		check("the Orb is where it always was", on(level -> blocks((l, pos) -> l.getBlockState(pos).is(Blocks.CHEST)).stream().anyMatch(pos -> ((RandomizableContainerBlockEntity) level.getBlockEntity(pos)).hasAnyMatching(stack -> stack.is(com.mcumod.phases.phase2.item.Phase2Items.POWER_ORB)))));
+		book("morag_log", 5);
+		check("a word by the field", blocks((level, pos) -> level.getBlockEntity(pos) instanceof SignBlockEntity sign && sign.isWaxed() && sign.getText(SignTextSlot.FRONT).hasMessage(false)).size() == 1);
+		check("a pickaxe goes through the light", mined(field.getFirst()));
+		field.removeFirst();
+		stand(hall, door);
+		check("what is left of it still comes back", until(600, this::lit));
+		stand(stone, door);
+		check("and still obeys", until(100, this::dark));
+		check("nobody was bitten", test(p -> p.getHealth() == p.getMaxHealth()));
+	}
+
 	// ------------------------------------------------------------------------------------------------ the church
 
 	private BlockPos eye, low, upper;
@@ -315,8 +467,10 @@ final class PlaceRulesScenes extends HeroScenes {
 		HEARD.clear();
 		for (int i = 0; i < Keeper.LINES; i++) {
 			int said = i;
+			String before = aimed();
 			tap(Keys.USE, 1);
-			check("he says something, " + (i + 1), until(60, () -> HEARD.size() > said));
+			String after = aimed();
+			check("he says something, " + (i + 1) + ", from " + before + " to " + after, until(60, () -> HEARD.size() > said));
 			ctx.waitTicks(4);
 		}
 		check("each time something else, and in the end where to put one's hand: " + HEARD, HEARD.stream().distinct().count() == Keeper.LINES
@@ -325,7 +479,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("nobody can silence him", keeper.isAlive() && keeper.getHealth() == keeper.getMaxHealth());
 		act(level -> keeper.setNoAi(false));
 
-		loot(1, "tonsberg_sacristy");
+		loot("tonsberg_sacristy");
 		book("parish", 4);
 		List<BlockPos> signs = blocks((level, pos) -> level.getBlockEntity(pos) instanceof SignBlockEntity sign && sign.isWaxed() && sign.getText(SignTextSlot.FRONT).hasMessage(false));
 		check("and what nobody can carry away, by the wall", signs.size() == 1);
@@ -360,8 +514,11 @@ final class PlaceRulesScenes extends HeroScenes {
 
 	private void face(BlockPos at) {
 		Vec3 feet = place.at(0, -6, -5.6);
+		java.util.function.BooleanSupplier faces = () -> ctx.computeOnClient(mc -> mc.player.position().distanceTo(feet) < 0.3 && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at));
+		// Moved to where they are already, nothing tells when they have been: until then the server does not listen to their hand.
+		if (faces.getAsBoolean()) return;
 		stand(feet, Vec3.atCenterOf(at));
-		until(100, () -> ctx.computeOnClient(mc -> mc.player.position().distanceTo(feet) < 0.3 && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at)));
+		until(100, faces);
 	}
 
 	/** Until something comes of it: before that, all looks as still as it will be in the end. */

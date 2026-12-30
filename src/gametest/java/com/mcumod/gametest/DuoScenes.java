@@ -4174,7 +4174,7 @@ final class DuoScenes {
 		server("execute in minecraft:overworld run tp " + player + " " + feet.x + " " + feet.y + " " + feet.z + " " + PlaceRulesScenes.turned(feet, at));
 	}
 
-	/** The church of Tønsberg: what one of them opens, the other sees, whoever touches it, when, and wherever they come from. */
+	/** The church of Tønsberg, then Morag: what one of them opens, the other sees, whoever touches it, when, and wherever they come from. */
 	private void places() {
 		quiet();
 		if (host) {
@@ -4255,8 +4255,57 @@ final class DuoScenes {
 		// The eye is gone; the wall is not stuck.
 		if (host) server("setblock " + eye.getX() + " " + eye.getY() + " " + eye.getZ() + " minecraft:air destroy");
 		check("the eye broken, it stays as it was, for both", until(100, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(eye).isAir())) && wall() == 1 && passes());
+		meet("vault");
+		light();
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The temple of Morag: the light one of them puts out lets the other go through, and never comes back on either. */
+	private void light() {
+		if (host) {
+			place(TONY, "minecraft:overworld", "200.5 -20 330.5 0 0");
+			place(STEVE, "minecraft:overworld", "202.5 -20 330.5 0 0");
+			server("forceload remove all");
+			server("forceload add 150 250 250 350");
+			for (int i = 0; i < 120 && !Files.exists(file("morag")); i++) {
+				server("mcutest vault morag");
+				pause(20);
+			}
+		} else until(3000, () -> Files.exists(file("morag")));
+		await("morag");
+		int[] at = java.util.Arrays.stream(read("morag").trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+		var light = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);
+		Vec3[] spots = new Vec3[4]; // the stone, the door, the stone within, the hall
+		for (int i = 0; i < 4; i++) spots[i] = new Vec3(at[3 + i * 3] + 0.5, at[4 + i * 3], at[5 + i * 3] + 0.5);
+		java.util.function.Function<Boolean, Boolean> open = wanted -> ctx.computeOnClient(mc -> {
+			var state = mc.level.getBlockState(light);
+			return state.is(com.mcumod.phases.phase2.morag.MoragBlocks.FIELD) && state.getValue(com.mcumod.phases.phase2.morag.LightFieldBlock.OPEN).equals(wanted);
+		});
+		meet("temple");
+		facing(host ? TONY : STEVE, spots[3].add(host ? 0.6 : -0.6, 0, 0), spots[1].add(0, 2, 0));
+		check("a field of light, for both", until(400, () -> open.apply(false)));
+
+		meet("lit");
+		if (!host) facing(STEVE, spots[0], spots[1].add(0, 2, 0));
+		check("Steve on the stone, both see it go out", until(200, () -> open.apply(true)));
+		meet("dark");
+		if (host) facing(TONY, spots[1], spots[2].add(0, 2, 0));
+		else until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).position().distanceTo(spots[1]) < 0.3));
+		meet("door");
+		if (!host) facing(STEVE, spots[3], spots[1].add(0, 2, 0));
+		pause(com.mcumod.phases.phase2.morag.LightFieldBlock.HOLD * 2);
+		check("it does not come back on Tony, for either", open.apply(true));
+		if (host) check("who is well", ctx.computeOnClient(mc -> mc.player.isAlive() && mc.player.position().distanceTo(spots[1]) < 0.5));
+
+		meet("through");
+		// Beyond the light, next to the stone within.
+		Vec3 in = spots[2].add(spots[1].subtract(spots[3]).normalize().scale(1.6));
+		if (host) facing(TONY, in, spots[1].add(0, 2, 0));
+		check("behind him it does, for both", until(400, () -> open.apply(false)));
+		meet("shut_in");
+		if (host) facing(TONY, spots[2], spots[1].add(0, 2, 0));
+		check("he is not locked in: the stone within puts it out, for both", until(200, () -> open.apply(true)));
 	}
 
 	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */

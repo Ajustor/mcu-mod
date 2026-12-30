@@ -1055,14 +1055,14 @@ final class Phase2Scenes extends HeroScenes {
 		command("mcu stones release power");
 		command("mcu stones release reality");
 		ruin("sanctum", 220, Phase2Items.SLING_RING);
-		ruin("morag_vault", 260, Phase2Items.POWER_ORB);
-		ruin("dark_monolith", 300, Phase2Items.REALITY_STONE);
+		ruin("morag_vault", 300, Phase2Items.POWER_ORB);
+		ruin("dark_monolith", 380, Phase2Items.REALITY_STONE);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
 	private void ruin(String feature, int x, Item treasure) {
 		structure(feature, x, Blocks.CHEST);
-		check(feature + " holds its treasure", test(p -> BlockPos.betweenClosedStream(x - 8, y - 3, -8, x + 8, y + 8, 8).anyMatch(pos -> {
+		check(feature + " holds its treasure", test(p -> BlockPos.betweenClosedStream(x - 24, y - 3, -24, x + 24, y + 30, 24).anyMatch(pos -> {
 			if (!(p.level().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest)) return false;
 			chest.unpackLootTable(p);
 			return chest.hasAnyMatching(stack -> stack.is(treasure));

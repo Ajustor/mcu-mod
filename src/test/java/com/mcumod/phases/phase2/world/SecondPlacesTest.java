@@ -14,8 +14,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -59,9 +61,53 @@ class SecondPlacesTest {
 		assertTrue(missed.isEmpty(), String.join("\n", missed));
 	}
 
+	/** @param field what stands for the light in the door of the Orb */
+	private static void vaults(BlockState field, Consumer<List<Laid>> look) {
+		LandSurvey.Asked asked = new LandSurvey.Asked("morag_vault", "morag_vault", new MoragVaultFeature());
+		for (MoragPlan.Kind kind : MoragPlan.Kind.values()) {
+			Consumer<Sketch> drawn = s -> {
+				s.sea(0);
+				MoragPlan.draw(s, kind, field, Blocks.LODESTONE.defaultBlockState());
+			};
+			look.accept(Walks.all(kind.name(), new double[] {0, 0.12, -0.25}, drawn));
+			look.accept(Walks.real(kind.name(), asked, 14, 2, drawn));
+		}
+	}
+
+	@Test
+	void onlyTheLightShutsTheRoomOfTheOrb() {
+		vaults(Blocks.OBSIDIAN.defaultBlockState(), some -> each(some, (laid, been) -> {
+			reached(laid, been, "the stone that puts the light out", 7, 0, -6);
+			reached(laid, been, "those who did not find it", -7, 0, -8);
+			reached(laid, been, "the choir", 0, 8, -6);
+			reached(laid, been, "the den behind the waterfall", -15, 0, -6);
+			if (near(been, new BlockPos(0, 0, -15), 2)) missed.add("one goes around the light, " + laid.name());
+			lit(laid);
+		}));
+		vaults(Blocks.AIR.defaultBlockState(), some -> each(some, (laid, been) -> {
+			reached(laid, been, "the Orb", 0, 1, -17);
+			reached(laid, been, "the stone within", 2, 0, -13);
+		}));
+		assertTrue(missed.isEmpty(), String.join("\n", missed));
+	}
+
+	/** The light goes from both stones to the whole field, through less than what it can go through. */
+	private void lit(Laid laid) {
+		List<BlockPos> net = new ArrayList<>(List.of(new BlockPos(7, -1, -6)));
+		for (int i = 0; i < net.size(); i++) for (Direction way : Direction.values()) {
+			BlockPos next = net.get(i).relative(way);
+			BlockState there = laid.world().at(next.getX(), next.getY(), next.getZ());
+			if (there != null && (there.is(Blocks.LODESTONE) || there.is(Blocks.OBSIDIAN)) && !net.contains(next)) net.add(next);
+		}
+		if (net.size() > 300 || net.stream().filter(at -> laid.world().at(at.getX(), at.getY(), at.getZ()).is(Blocks.OBSIDIAN)).count() != 25 || !net.contains(new BlockPos(2, -1, -13))) missed.add("the light goes through " + net.size() + ", " + laid.name());
+	}
+
 	@Test
 	void nothingHangsInTheAir() {
 		List<String> all = new ArrayList<>();
+		vaults(Blocks.OBSIDIAN.defaultBlockState(), some -> some.forEach(laid -> {
+			if (!Walks.hanging(laid).isEmpty()) all.add(laid.name() + ": " + Walks.hanging(laid));
+		}));
 		for (Laid laid : sanctums()) if (!Walks.hanging(laid).isEmpty()) all.add(laid.name() + ": " + Walks.hanging(laid));
 		assertTrue(all.isEmpty(), String.join("\n", all));
 	}
