@@ -97,7 +97,7 @@ public class Fenris extends StoryBoss {
 
 	@Override
 	protected boolean isLevelWith(double higher) {
-		return Math.abs(higher) < 12;
+		return Math.abs(higher) < OPEN_AIR;
 	}
 
 	/** The bridge is long and narrow: all of it is his, and the observatory. */
@@ -108,7 +108,7 @@ public class Fenris extends StoryBoss {
 	@Override
 	protected boolean inArena(LivingEntity one) {
 		if (!guardsBridge()) return super.inArena(one);
-		return Math.abs(one.getX()) < 16 && one.getZ() > 62 && one.getZ() < AsgardPlan.OBSERVATORY_Z + 16 && one.getY() > AsgardPlan.GROUND - 4 && one.getY() < AsgardPlan.GROUND + 16;
+		return Math.abs(one.getX()) < 16 && one.getZ() > 62 && one.getZ() < AsgardPlan.OBSERVATORY_Z + 16 && one.getY() > AsgardPlan.GROUND - 4 && one.getY() < AsgardPlan.GROUND + OPEN_AIR;
 	}
 
 	@Override
