@@ -48,6 +48,7 @@ public final class McuMod implements ModInitializer {
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 		StoryModule.register();
+		com.mcumod.phases.side.Sides.register();
 		InvasionModule.register();
 		UltronModule.register();
 		WakandaModule.register();

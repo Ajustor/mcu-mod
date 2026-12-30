@@ -1,6 +1,9 @@
 package com.mcumod.phases.story.entity;
 
 import java.util.UUID;
+import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.item.StoryItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -9,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +32,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and never a player. */
+/** Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and no player who is not of HYDRA. */
 public class ShieldAgent extends Trooper {
 
 	private static final int LINES = 4, STAYS = 1200;
@@ -58,6 +62,7 @@ public class ShieldAgent extends Trooper {
 		goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 		targetSelector.addGoal(1, new HurtByTargetGoal(this, Player.class));
 		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, HydraAgent.class, true));
+		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
 		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
 	}
 
@@ -131,6 +136,25 @@ public class ShieldAgent extends Trooper {
 	@Override
 	public boolean isHydra() {
 		return false;
+	}
+
+	@Override
+	public Side side() {
+		return Side.SHIELD;
+	}
+
+	/** A player called this one: their comrades are not to be shot for them, whichever side they are on. */
+	@Override
+	protected boolean considersEntityAsAlly(Entity other) {
+		if (super.considersEntityAsAlly(other)) return true;
+		return caller != null && MindControl.masterOf(this) == null && level().getPlayerByUUID(caller) instanceof Player by && Sides.areComrades(other, by);
+	}
+
+	/** Of the players, only those their side is after; and none for those who came to help one. */
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		if (target instanceof Player player && MindControl.masterOf(this) == null && (caller != null || !Sides.areFoes(this, player))) return false;
+		return super.canAttack(target);
 	}
 
 	@Override

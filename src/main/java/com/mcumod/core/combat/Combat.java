@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
 import com.mcumod.core.energy.EnergyDomes;
+import com.mcumod.phases.side.Sides;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,10 +39,10 @@ public final class Combat {
 		return !attacker.isAlliedTo(target);
 	}
 
-	/** Another player, unless of another team; or their own pet. Not the player themselves. */
+	/** Another player, unless of another team or on the opposed side; or their own pet, or a comrade. Not the player themselves. */
 	public static boolean isFriend(Player player, Entity other) {
 		if (other == player) return false;
-		if (other instanceof Player) return player.isAlliedTo(other) || player.getTeam() == null || other.getTeam() == null;
+		if (other instanceof Player one) return player.isAlliedTo(one) || !Sides.areFoes(player, one) && (player.getTeam() == null || one.getTeam() == null);
 		return player.isAlliedTo(other) || other instanceof OwnableEntity pet && pet.getOwner() == player;
 	}
 

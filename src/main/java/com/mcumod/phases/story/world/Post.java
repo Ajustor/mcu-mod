@@ -1,10 +1,13 @@
 package com.mcumod.phases.story.world;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -103,7 +106,7 @@ public enum Post implements StringRepresentable {
 		return McuMod.id(getSerializedName()).toString();
 	}
 
-	/** Held by somebody one has to fight. */
+	/** Held by somebody one has to fight, unless one is of their side. */
 	public boolean isHostile() {
 		return this != SHIELD_OUTPOST;
 	}
@@ -111,6 +114,16 @@ public enum Post implements StringRepresentable {
 	/** One whose machine is a radio, to be turned off. */
 	public boolean isHydra() {
 		return isHostile() && ordinal() < PEGASUS.ordinal();
+	}
+
+	/** Whose players are at home there. */
+	public Side side() {
+		return this == SHIELD_OUTPOST ? Side.SHIELD : isHydra() ? Side.HYDRA : Side.FREE;
+	}
+
+	/** Whether its people are after that player. */
+	public boolean isHostileTo(Player player) {
+		return side() == Side.FREE || Sides.shoots(side(), player);
 	}
 
 	/** Whether somebody there is noticed. The tower is tall: from its foot as well as from its top. */

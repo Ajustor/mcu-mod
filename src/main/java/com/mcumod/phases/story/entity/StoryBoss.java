@@ -5,6 +5,7 @@ import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
@@ -153,8 +154,10 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	@Override
 	protected final void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
-		List<ServerPlayer> here = level.players().stream().filter(p -> Stories.takesPart(p) && !p.isCreative() && inArena(p)).toList();
+		List<ServerPlayer> here = level.players().stream().filter(p -> Stories.takesPart(p) && !p.isCreative() && inArena(p) && !Sides.areComrades(this, p)).toList();
 		here.forEach(p -> fighters.add(p.getUUID()));
+		// Whoever went over to him in the middle of it has nothing to win from his fall.
+		for (ServerPlayer player : level.players()) if (Sides.areComrades(this, player)) fighters.remove(player.getUUID());
 		toughen();
 		bar.setProgress(getHealth() / getMaxHealth());
 		clock++;

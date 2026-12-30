@@ -54,7 +54,10 @@ public class TransmitterBlock extends BaseEntityBlock {
 			case SHIELD_OUTPOST -> server.sendOverlayMessage(Component.translatable("message.mcu.transmitter_shield"));
 			case PEGASUS, DRONE_FACTORY, SOKOVIA -> radio.read(server);
 			case GLASS_TOWER -> radio.start(server);
-			default -> radio.silence(server);
+			default -> {
+				if (state.getValue(POST).isHostileTo(server)) radio.silence(server);
+				else server.sendOverlayMessage(Component.translatable("message.mcu.transmitter_hydra"));
+			}
 		}
 		return InteractionResult.SUCCESS_SERVER;
 	}

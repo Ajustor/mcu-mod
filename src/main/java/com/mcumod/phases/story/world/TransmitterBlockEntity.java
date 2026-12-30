@@ -43,7 +43,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Keeps a base manned. Its people come when a player who has never been here does, so that whoever is second on a server does not
- * find it empty; and again after a few days, unless the radio was turned off.
+ * find it empty; and again after a few days, unless the radio was turned off. A player of its own side counts like any other, but nobody
+ * comes for them while somebody else attacks it, and with them the radio is on again after those few days.
  */
 public class TransmitterBlockEntity extends BlockEntity {
 
@@ -88,18 +89,21 @@ public class TransmitterBlockEntity extends BlockEntity {
 		// From the middle of the place, wherever its transmitter is hidden.
 		Vec3 heart = Vec3.atCenterOf(origin());
 		for (ServerPlayer player : near) if (Math.hypot(player.getX() - heart.x, player.getZ() - heart.z) < REACHED) Stories.reached(player, post().structure(), worldPosition);
-		if (!post().isHostile()) {
+		if (post().isHostile() && here.getDifficulty() == Difficulty.PEACEFUL) return;
+		List<ServerPlayer> foes = near.stream().filter(p -> post().isHostileTo(p)).toList();
+		if (foes.isEmpty() && !post().isHostile()) {
 			// Whoever comes finds somebody to talk to. Agents who fell are replaced, later.
 			boolean all = here.getGameTime() - manned > AGENTS_BACK;
 			man(here, near, all);
 			if (all) manned = here.getGameTime();
+			// Should they turn against them, nobody comes back for that.
+			near.forEach(p -> known.add(p.getUUID()));
 			setChanged();
 			return;
 		}
-		if (here.getDifficulty() == Difficulty.PEACEFUL) return;
-		List<ServerPlayer> strangers = near.stream().filter(p -> !known.contains(p.getUUID())).toList();
+		List<ServerPlayer> strangers = (foes.isEmpty() ? near : foes).stream().filter(p -> !known.contains(p.getUUID())).toList();
 		// Those still to be freed come back sooner, for whoever has not freed enough of them.
-		boolean back = !silent() && here.getGameTime() - manned > DAYS || post() == Post.PEGASUS && here.getGameTime() - manned > AGAIN
+		boolean back = (foes.isEmpty() || !silent()) && here.getGameTime() - manned > DAYS || post() == Post.PEGASUS && here.getGameTime() - manned > AGAIN
 				&& near.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.USE, Thrall.FREED))) && people(here).isEmpty();
 		if (!strangers.isEmpty() || back) {
 			strangers.forEach(p -> known.add(p.getUUID()));
@@ -108,12 +112,12 @@ public class TransmitterBlockEntity extends BlockEntity {
 				// Not while what Loki opened goes on: he would rise in the middle of it.
 				if (post() != Post.GLASS_TOWER || !Invasions.isActive(here)) silent(false);
 				restock(here);
-			}
+			} else if (foes.isEmpty()) silent(false);
 			man(here, near, true);
 			setChanged();
-		}
+		} else if (!post().isHostile()) man(here, near, false);
 		if (post() == Post.DRONE_FACTORY && near.stream().anyMatch(p -> p.getY() < origin().getY() + Post.HALL_CEILING)) AssemblerBlock.work(here, origin().offset(Post.ASSEMBLER), worldPosition);
-		awaken(here, near);
+		awaken(here, foes);
 	}
 
 	/** Nobody comes back, and nothing is made here any more. */

@@ -1,6 +1,8 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -69,15 +71,20 @@ public abstract class Trooper extends PathfinderMob {
 	/** Which way they fight. */
 	public abstract boolean isHydra();
 
+	/** Whose players are their comrades. Not the same as the way they fight: most of those who fight like HYDRA are nobody's. */
+	public Side side() {
+		return Side.FREE;
+	}
+
 	/** Those who are neither one nor the other say so. */
 	protected boolean isStranger() {
 		return false;
 	}
 
-	/** Comrades, unless one of the two follows somebody else's will. */
+	/** Comrades, unless one of the two follows somebody else's will; and the players of their side, with what belongs to them. */
 	@Override
 	protected boolean considersEntityAsAlly(Entity other) {
-		if (super.considersEntityAsAlly(other)) return true;
+		if (super.considersEntityAsAlly(other) || Sides.spares(this, other)) return true;
 		return other instanceof Trooper trooper && trooper.isHydra() == isHydra() && !trooper.isStranger() && MindControl.masterOf(this) == null && MindControl.masterOf(trooper) == null;
 	}
 

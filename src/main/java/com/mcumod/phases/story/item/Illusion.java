@@ -18,6 +18,7 @@ import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.phase2.synth.SynthMind;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.entity.Loki;
 import java.util.HashMap;
 import java.util.Map;
@@ -138,7 +139,7 @@ public final class Illusion extends PlayerAbility {
 	 */
 	private static void fool(ServerPlayer player, Mannequin body) {
 		for (Mob mob : player.level().getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(32), m -> !m.is(MindControl.STRONG_MINDS))) {
-			boolean lost = mob.getTarget() == null && mob instanceof Enemy && mob.distanceTo(body) < LURES && mob.canAttack(body) && mob.hasLineOfSight(body);
+			boolean lost = mob.getTarget() == null && mob instanceof Enemy && mob.distanceTo(body) < LURES && mob.canAttack(body) && mob.hasLineOfSight(body) && !Sides.areComrades(mob, player);
 			if (mob.getTarget() == player || lost) mob.setTarget(body);
 		}
 	}

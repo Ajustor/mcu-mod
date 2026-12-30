@@ -62,6 +62,7 @@ final class McuTranslations {
 		villagers();
 		AssistantTexts.add();
 		StoryTexts.write();
+		SideTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
 		UltronTexts.write();

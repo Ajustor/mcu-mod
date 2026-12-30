@@ -3,6 +3,7 @@ package com.mcumod.phases.phase2.stone;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
+import com.mcumod.phases.side.Sides;
 import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -58,6 +59,7 @@ public final class MindControl {
 		if (master == null) return true;
 		if (target.getUUID().equals(master) || master.equals(masterOf(target))) return false;
 		if (target instanceof OwnableEntity pet && pet.getOwnerReference() != null && pet.getOwnerReference().getUUID().equals(master)) return false;
+		if (one.level().getPlayerByUUID(master) instanceof Player player && Sides.areComrades(target, player)) return false;
 		return target instanceof Enemy || quarrel(one, master, target);
 	}
 

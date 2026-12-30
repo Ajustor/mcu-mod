@@ -15,6 +15,7 @@ import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.synth.SynthMind;
 import com.mcumod.phases.phase2.world.MirrorDimension;
+import com.mcumod.phases.side.Sides;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -196,7 +197,7 @@ public final class Astral {
 					.wrapAsHolder(SoundEvents.PLAYER_HURT), SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 0.8f, 0.7f, 0L));
 		}
 		if (body.getHealth() != state.health()) player.setAttached(McuAttachments.ASTRAL, state = state.hurt(body.getHealth()));
-		if (now % 20 == 0) lure(there, body);
+		if (now % 20 == 0) lure(there, body, player);
 
 		if (!GameType.byId(state.mode()).isCreative()) {
 			ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
@@ -217,8 +218,8 @@ public final class Astral {
 	}
 
 	/** A sleeper is a prey: monsters that see the body go for it. By themselves they only look for players. */
-	private static void lure(ServerLevel level, Mannequin body) {
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(LURE), m -> m instanceof Enemy)) {
+	private static void lure(ServerLevel level, Mannequin body, ServerPlayer player) {
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(LURE), m -> m instanceof Enemy && !Sides.areComrades(m, player))) {
 			if (mob.getTarget() == null && mob.canAttack(body) && mob.hasLineOfSight(body)) mob.setTarget(body);
 		}
 	}

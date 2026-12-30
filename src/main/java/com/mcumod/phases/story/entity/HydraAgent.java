@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.side.Side;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Garrison;
 import java.util.EnumSet;
@@ -99,6 +100,11 @@ public class HydraAgent extends Trooper implements Enemy {
 	@Override
 	public boolean isHydra() {
 		return true;
+	}
+
+	@Override
+	public Side side() {
+		return Side.HYDRA;
 	}
 
 	@Override

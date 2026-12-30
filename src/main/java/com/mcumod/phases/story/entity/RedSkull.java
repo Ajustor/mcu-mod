@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.side.Side;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Garrison;
 import java.util.ArrayList;
@@ -46,6 +47,11 @@ public class RedSkull extends StoryBoss {
 	public static AttributeSupplier.Builder attributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, SkullRules.HEALTH).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.29)
 				.add(Attributes.ATTACK_DAMAGE, SkullRules.LUNGE).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
+	}
+
+	@Override
+	public Side side() {
+		return Side.HYDRA;
 	}
 
 	@Override
