@@ -92,6 +92,7 @@ motor                       300   36  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
 platform:rules              900  136  finished  stark    -
+platform:hand               420   55  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
