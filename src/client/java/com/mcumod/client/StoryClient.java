@@ -1,5 +1,6 @@
 package com.mcumod.client;
 
+import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.LogScreen;
 import com.mcumod.client.hud.AlertBanner;
 import com.mcumod.client.hud.StoryHud;
@@ -21,6 +22,7 @@ final class StoryClient {
 		EntityRendererRegistry.register(StoryEntities.LOKI_DAGGER, LokiDaggerRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(LogPayload.TYPE, (payload, context) -> context.client().setScreenAndShow(new LogScreen(payload.place())));
 		StoryHud.register();
+		JournalScreen.register();
 		AlertBanner.register();
 	}
 }
