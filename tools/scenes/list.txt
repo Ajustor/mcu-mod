@@ -205,6 +205,7 @@ dormammu:reload             300    9  finished  story    -
 dormammu:bodies             300   15  finished  story    -
 dormammu:story              360   28  finished  story    -
 dormammu:strays             300    7  finished  story    -
+dormammu:rifts              300    8  finished  story    -
 dormammu:spirit             300    5  finished  story    -
 dormammu:face               300    3  finished  story    -
 outriders                  1200   49  finished  story    -

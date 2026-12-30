@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.phases.dormammu.DarkGuest;
 import com.mcumod.phases.dormammu.DormammuModule;
+import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.dormammu.TimeLoop;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Stories;
@@ -179,6 +180,7 @@ public final class DarkDimension {
 		player.teleport(new TeleportTransition(to, free, Vec3.ZERO, guest == null ? player.getYRot() : guest.yaw(), 0f, TeleportTransition.DO_NOTHING));
 		player.removeAttached(DormammuModule.GUEST);
 		player.resetFallDistance();
+		DarkRift.arrived(player); // the one they went through may still be open
 		FallGuard.protect(player, 100);
 		sound(to, free);
 		return true;
