@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.light.DynamicLights;
@@ -113,6 +114,7 @@ public final class ComboFx {
 	}
 
 	public static void register() {
+		OldWorld.forget(ComboFx::forget);
 		add("overcharge", ComboFx::overcharge);
 		add("gong", ComboFx::gong);
 		add("fan", ComboFx::fan);
@@ -145,7 +147,12 @@ public final class ComboFx {
 	/** Forgets what was in another world. */
 	private static void enter(ClientLevel level) {
 		if (level == world) return;
+		forget();
 		world = level;
+	}
+
+	private static void forget() {
+		world = null;
 		GLOWS.clear();
 		BOUND.clear();
 		TRAILS.clear();
