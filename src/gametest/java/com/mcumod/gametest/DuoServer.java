@@ -214,11 +214,9 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				net.minecraft.world.phys.Vec3 where = tony.position();
 				for (net.minecraft.world.entity.LivingEntity victim : new net.minecraft.world.entity.LivingEntity[] {steve, golem}) {
 					net.minecraft.world.phys.Vec3 stood = victim.position(), moved = victim.getDeltaMovement();
-					if (victim == golem) {
-						golem.setPos(60.5, -60, 40.5);
-						home.addFreshEntity(golem);
-					}
-					for (double[] dive : new double[][] {{2.7, 24}, {0, 24}, {0, 60}}) {
+					victim.setPos(60.5, -60, victim == golem ? 40.5 : -5.5); // on the ground: a blow may have thrown him up
+					if (victim == golem) home.addFreshEntity(golem);
+					for (double[] dive : new double[][] {{2.7, 20}, {0, 20}, {0, 60}}) {
 						victim.setHealth(victim.getMaxHealth());
 						tony.setPos(victim.getX(), -60 + dive[0], victim.getZ());
 						try {
@@ -231,7 +229,10 @@ public final class DuoServer implements DedicatedServerModInitializer {
 						lost.append(victim.getMaxHealth() - victim.getHealth()).append(' ');
 					}
 					victim.setDeltaMovement(moved);
-					if (victim == steve) steve.setHealth(steve.getMaxHealth());
+					if (victim == steve) {
+						steve.setPos(stood);
+						steve.setHealth(steve.getMaxHealth());
+					}
 				}
 				golem.discard();
 				tony.setPos(where);
