@@ -107,7 +107,7 @@ final class PodStationScenes extends HeroScenes {
 	private static boolean falls;
 	private static Function<Vec3, Vec3[]> camera;
 	private static boolean watching;
-	/** On a real server what the ramp says and what the pod says may come a tick apart: it may go ahead or wait by that one, no more. */
+	/** In a game that is on a server of its own, what the ramp says and what the suit says come a tick apart at times: the pod may be ahead or behind by that one. */
 	private static boolean served;
 
 	private PodStationScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -126,7 +126,6 @@ final class PodStationScenes extends HeroScenes {
 		watching = true;
 	}
 
-	/** The same in a game that is on a server. */
 	static void followServed(BlockPos corner) {
 		served = true;
 		follow(corner);
@@ -1077,7 +1076,7 @@ final class PodStationScenes extends HeroScenes {
 		});
 		film(only, "aller", () -> {
 			ready(SuitPiece.values());
-			camera = at -> new Vec3[]{PodCells.middle(corner()).add(9, 4.5, 9), PodCells.middle(corner()).add(0, 4, 4.5)};
+			camera = at -> new Vec3[]{PodCells.middle(corner()).add(19, 7, 8), PodCells.middle(corner()).add(0, 5.5, 6)};
 			ctx.waitTicks(10);
 			watch(SUIT);
 			Film film = Film.start(ctx, "aller").roll(3);

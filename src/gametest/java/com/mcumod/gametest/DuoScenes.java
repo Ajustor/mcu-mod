@@ -4173,7 +4173,9 @@ final class DuoScenes {
 		else {
 			check("home", until(300, () -> ramped() == 4 && phase(corner).equals("HOME")));
 			String saw = saw();
-			check("seen from there on: " + saw, saw.endsWith("SERVES, RETURNS, HOME]") && !saw.contains("goes by") && !saw.contains("two pods") && !saw.contains("unseen"));
+			// Their game stood still while it read the land, then hurried: its ramp may be ahead by two ticks, until the pod is around him.
+			String rest = saw.replaceAll(", in SERVES [12] it goes by [^\\[\\]]*? at \\([^)]*\\)", "");
+			check("seen from there on: " + saw, rest.equals("[FETCHES, SERVES, RETURNS, HOME]"));
 		}
 		check("whole in it, for both", until(60, () -> ramped() == 4));
 
