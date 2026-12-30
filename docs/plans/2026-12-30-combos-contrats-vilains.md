@@ -148,6 +148,10 @@ La voie de Captain America reste la même pour le corps : force, vitesse, santé
 
 Base : les quatre pattes d'Iron Spider (`IronSpider`, `SuitLimbsLayer`) et `WallCrawl`. Les bras cherchent vraiment le sol et les murs, on les voit se poser.
 
+**Se soulever** (demandé par l'auteur le 30 décembre) : dans le tronc, donc pour les deux branches. Les bras portent leur porteur au-dessus du sol et marchent pour lui : il enjambe murets, trous et eau. Ce n'est pas voler : il faut un appui (sol, mur, plafond) à portée des pinces, sinon il redescend, sans dégât de chute s'il lui reste de l'énergie. Sauter pour monter, s'accroupir pour descendre. **Hauteur, décidée par l'auteur : 4 blocs, puis 8, 12 et 16** avec une amélioration passive en trois rangs. Les bras s'allongent en sortant du harnais. Proposé : plus on est haut, plus cela coûte d'énergie.
+**Protéger** (demandé par l'auteur le 30 décembre) : dans le tronc. Les pinces libres s'interposent d'elles-mêmes. Proposé : elles arrêtent les projectiles et réduisent d'un tiers les coups, contre de l'énergie, avec un court repos par pince ; l'arme lourde d'un boss passe. Tenir la capacité de parade croise deux bras et bloque presque tout devant soi. Une pince occupée (mur, ennemi tenu, minage) ne protège pas.
+**Miner** (demandé par l'auteur le 30 décembre) : dans le tronc. Proposé : les pinces libres creusent le bloc que l'on mine, on les voit frapper ; à mains nues elles valent une pioche en fer, avec un outil elles l'accélèrent et ses enchantements comptent. Un peu d'énergie par bloc. Seulement les blocs que le joueur mine et a le droit de casser (protections du serveur respectées). Pour l'Ingénieur : creuser 3 × 3, et rapporter les objets tombés à portée.
+
 **Incompatibles** (`PathConflicts`), proposé : Loki va avec tout sauf Hulk ; Docteur Octopus va avec tout sauf Hulk et Spider-Man ; la variante de Crâne Rouge suit les règles du sérum.
 
 Leurs combos, en 1.11.2 : **Mirage** (Loki trompe, un allié frappe dans le dos) et **Lancer d'acier** (Docteur Octopus lance un allié).
