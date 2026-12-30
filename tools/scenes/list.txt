@@ -81,7 +81,7 @@ firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -
 firstperson:nano            420   97  finished  iron     -
 firstperson:others          420   71  finished  iron     -
-firstperson:settings        420  192  finished  iron     -
+firstperson:settings        420  196  finished  iron     -
 firstperson:early           900  205  finished  iron     -
 firstperson:middle          900  243  finished  iron     -
 firstperson:late            900  224  finished  iron     -
