@@ -244,6 +244,7 @@ titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
+space:late                  420   20  finished  space    -
 voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
@@ -276,7 +277,7 @@ duo:asgard                  360   17  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
-duo:void                    420   20  -         duo      -
+duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -

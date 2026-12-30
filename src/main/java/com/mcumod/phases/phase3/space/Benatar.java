@@ -171,6 +171,41 @@ public class Benatar extends Entity {
 		return LinearInterpolationHandler.create(this, 3);
 	}
 
+	/**
+	 * On clients, where there is no land yet as well: after a jump, or when it flies faster than the land comes. The game leaves out whatever stands on
+	 * none, and those aboard with it: they were stuck in the look they had, which shook against the one they turned to.
+	 */
+	@Override
+	public boolean isAlwaysTicking() {
+		return level().isClientSide() || super.isAlwaysTicking();
+	}
+
+	/** Whether the game has all the land under it, once it has moved by that much. */
+	private boolean hasLand(Vec3 moved) {
+		AABB box = getBoundingBox().move(moved);
+		for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++) {
+			for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++) if (!level().getChunkSource().hasChunk(x, z)) return false;
+		}
+		return true;
+	}
+
+	/** Client: straight on by itself, as long as there is land: whoever flies it waits for it too, and it would be pulled back. */
+	private void goOn(Vec3 moved) {
+		if (hasLand(moved)) setPos(position().add(moved));
+	}
+
+	/** Client: slower and slower before land that has yet to come. There may be a wall on it, or a rock in space, that the server knows and would throw it back from. */
+	private ShipFlight.Motion wary(ShipFlight.Motion now) {
+		double speed = now.length(), far = ShipFlight.brakesFrom(speed);
+		if (speed < 1e-4) return now;
+		Vec3 way = new Vec3(now.x(), now.y(), now.z()).scale(1 / speed);
+		double clear = 0;
+		while (clear < far && hasLand(way.scale(clear + 1))) clear++;
+		if (clear >= far) return now;
+		for (double part = 0.5; part > 0.01; part /= 2) if (hasLand(way.scale(clear + part))) clear += part;
+		return ShipFlight.wary(now, clear);
+	}
+
 	@Override
 	public void tick() {
 		// Held by the server, it is still told to turn, which aims it at where it already is: that is no word on where to go.
@@ -178,28 +213,33 @@ public class Benatar extends Entity {
 		super.tick();
 		resetFallDistance();
 		if (standIn > 0) {
-			setPos(position().add(getDeltaMovement())); // straight on, for the few ticks it lasts
+			goOn(getDeltaMovement()); // for the few ticks it lasts
 		} else if (isLocalInstanceAuthoritative()) {
 			coasts = 0;
 			Vec3 v = getDeltaMovement();
+			// Come out of a jump before the land: it stays where the server has put it, with its speed for later.
+			boolean held = level().isClientSide() && !hasLand(Vec3.ZERO);
 			ShipFlight.Motion now = new ShipFlight.Motion(v.x, v.y, v.z), next;
 			if (getControllingPassenger() instanceof Player pilot) {
 				setYRot(ShipFlight.turn(getYRot(), pilot.getYRot()));
 				setXRot(ShipFlight.pitch(getXRot(), pilot.getXRot(), Math.hypot(v.x, v.z)));
 				next = ShipFlight.fly(now, getYRot(), pilot.getXRot(), pilot.zza, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()));
 				next = Space.steer(level(), position(), next);
+				if (level().isClientSide()) next = wary(next);
 			} else {
 				setXRot(getXRot() * 0.85f);
 				next = Space.isSpace(level()) ? ShipFlight.hover(now) : ShipFlight.drift(now, isWreck(), onGround(), isInWater());
 			}
-			setDeltaMovement(next.x(), next.y(), next.z());
-			move(MoverType.SELF, getDeltaMovement());
-			// Against a wall it stops for good, instead of pushing on.
-			Vec3 after = getDeltaMovement();
-			if (horizontalCollision) setDeltaMovement(after.multiply(0.5, 1, 0.5));
+			if (!held) {
+				setDeltaMovement(next.x(), next.y(), next.z());
+				move(MoverType.SELF, getDeltaMovement());
+				// Against a wall it stops for good, instead of pushing on.
+				Vec3 after = getDeltaMovement();
+				if (horizontalCollision) setDeltaMovement(after.multiply(0.5, 1, 0.5));
+			}
 		} else if (coasts > 0 && !isInterpolating()) {
 			coasts--; // for whoever is aboard and does not fly it: standing still, it would have to catch up afterwards
-			setPos(position().add(coast));
+			goOn(coast);
 		} else {
 			coasts = 0;
 			setDeltaMovement(Vec3.ZERO);

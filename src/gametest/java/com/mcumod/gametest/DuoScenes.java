@@ -1707,6 +1707,8 @@ final class DuoScenes {
 			mc.player.setXRot(0);
 		});
 		pause(30);
+		if (!host) server("landless Steve");
+		meet("landless");
 		ShipScenes.Watch.start();
 		Vec3 from = me();
 		if (host) ctx.getInput().holdKey(options -> options.keySprint);
@@ -1718,8 +1720,57 @@ final class DuoScenes {
 		check("frames out of the seat: " + ShipScenes.Watch.alone + ", beside it: " + ShipScenes.Watch.loose, ShipScenes.Watch.alone + ShipScenes.Watch.loose <= 4);
 		check("the server agrees after it", until(60, () -> agrees(host ? TONY : STEVE)));
 		shot("x_jumped");
+		meet("jumped");
+		passenger();
 		meet("end");
 		if (!host) leave();
+	}
+
+	/**
+	 * Out of the jump, the land is there for Tony, who flies on, and not for Steve yet: he goes along all the same, looking around, and nothing leaps once
+	 * it is there for him too.
+	 */
+	private void passenger() {
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			await("steve_landed");
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			return;
+		}
+		ShipScenes.trace();
+		Vec3 out = me();
+		check("no land for Steve yet", !landed());
+		ctx.runOnClient(mc -> ShipScenes.TRACE.clear());
+		for (int i = 0; i < 300 && out.distanceTo(me()) < 40; i++) {
+			float turned = i / 40 % 2 == 0 ? ShipScenes.TURNS : -ShipScenes.TURNS;
+			ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + turned));
+			tick();
+		}
+		check("without it he goes along with Tony (" + out.distanceTo(me()) + ")", out.distanceTo(me()) >= 40 && !landed());
+		server("landless");
+		check("the land comes", until(200, this::landed));
+		pause(20);
+		var steps = ctx.computeOnClient(mc -> java.util.List.copyOf(ShipScenes.TRACE));
+		signal("steve_landed", "");
+		int stuck = 0;
+		double behind = 0, back = 0, most = 0;
+		Vec3 way = me().subtract(out).normalize();
+		for (int i = 0; i < steps.size(); i++) {
+			if (!steps.get(i).ticked()) stuck++;
+			behind = Math.max(behind, steps.get(i).behind());
+			if (i == 0) continue;
+			Vec3 moved = steps.get(i).at().subtract(steps.get(i - 1).at());
+			back = Math.max(back, -moved.dot(way));
+			most = Math.max(most, moved.length());
+		}
+		check(String.format(java.util.Locale.ROOT, "he is not stuck in his seat (%d ticks of %d), nor in the look he had (%.1f behind)", stuck, steps.size(), behind), stuck == 0 && behind < ShipScenes.TURNS * 1.5);
+		// Word of the ship may come late, and is made up for over three ticks: a third of that way at once, never all of it.
+		check(String.format(java.util.Locale.ROOT, "no step back and no leap for the passenger (%.2f back, %.2f at once)", back, most), back < 0.3 && most < com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 3);
+		check("the server agrees with the passenger", until(60, () -> agrees(STEVE)));
+	}
+
+	private boolean landed() {
+		return ctx.computeOnClient(mc -> mc.player.getVehicle() != null && ShipScenes.hasLand(mc.player.getVehicle().getBoundingBox()));
 	}
 
 	/** One of them in the body of Vision, seen by the other; then a snap, again and again until the other one is gone. */
