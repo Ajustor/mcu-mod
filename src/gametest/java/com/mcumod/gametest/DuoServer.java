@@ -57,6 +57,17 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				}))));
 	}
 
+	/** Pieces in the platform, and on Tony. */
+	private static int[] platform(net.minecraft.server.level.ServerLevel home, BlockPos at) {
+		int in = 0, on = 0;
+		ServerPlayer tony = home.getServer().getPlayerList().getPlayerByName("Tony");
+		for (SuitPiece piece : SuitPiece.values()) {
+			if (home.getBlockEntity(at) instanceof com.mcumod.phases.stark.platform.SuitPlatformBlockEntity platform && !platform.piece(piece).isEmpty()) in++;
+			if (tony != null && tony.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase1Suits.MARK_III, piece))) on++;
+		}
+		return new int[] {in, on};
+	}
+
 	private static void heal(ServerPlayer p) {
 		if (!p.isAlive()) return; // healed, the dead would never be allowed to respawn
 		p.setHealth(p.getMaxHealth());
@@ -492,6 +503,29 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				} else {
 					int[] now = station(home);
 					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most);
+				}
+			}
+			case "platform" -> {
+				// platform put|<signal>: with a Mark III, for Tony; then what is in it, what he wears of it, and the fewest and the most pieces while he was there
+				BlockPos at = new BlockPos(60, -61, 0);
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					com.mcumod.phases.stark.platform.SuitPlatformItem.set(home, at, net.minecraft.core.Direction.NORTH);
+					var platform = (com.mcumod.phases.stark.platform.SuitPlatformBlockEntity) home.getBlockEntity(at);
+					for (SuitPiece piece : SuitPiece.values()) platform.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
+					TestPower.fill(home, at);
+					least = most = 4;
+					net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+						if (s.getPlayerList().getPlayerByName("Tony") == null) return;
+						int[] now = platform(home, at);
+						least = Math.min(least, now[0] + now[1]);
+						most = Math.max(most, now[0] + now[1]);
+					});
+				} else {
+					int[] now = platform(home, at);
+					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + least + " " + most);
 				}
 			}
 			case "guard" -> {

@@ -56,7 +56,6 @@ parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -
 walkin                      480   84  finished  iron     -
 marks                       360   17  finished  iron     -
-gantry                      300    3  -         iron     -
 arsenal:weapons             300   13  finished  iron     -
 arsenal:defences            300   19  finished  iron     -
 arsenal:helmet              420   42  finished  iron     -
@@ -77,12 +76,17 @@ firstperson:late            900  224  finished  iron     -
 playernames                 300  121  finished  iron     -
 
 energy                      300   36  finished  stark    -
-accelerator                 420   54  finished  stark    -
+accelerator                 420   41  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   75  finished  stark    -
 motor                       300   36  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
+platform:rules              900  136  finished  stark    -
+platform:save               420    9  finished  stark    -
+platform:gantry             300   12  finished  stark    -
+platform:jarvis             420   24  finished  stark    -
+platform:look               300    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
 serverscreen                600  146  finished  stark    -
@@ -235,6 +239,7 @@ duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
+duo:platform                480   23  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -290,6 +295,7 @@ suitreactor:films             -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
+platform:film                 -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films
 nanites:sheet                 -    -  -         local    -  # pictures to look at
