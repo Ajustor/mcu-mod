@@ -194,12 +194,14 @@ final class CaseScenes extends HeroScenes {
 	}
 
 	private void whole(String what, List<String> seen, float jump) {
+		if (seen != null && !soon(60, () -> ctx.computeOnClient(mc -> SEEN.getLast().equals(seen.getLast())))) McuMod.LOGGER.info("[check] note: {} it is still not over", what);
+		ctx.waitTicks(10); // whatever would still come after it
 		int now = sp.getServer().computeOnServer(CaseScenes::everywhere);
 		check(what + ": four pieces at every tick (" + least + " to " + most + "), none in the air", least == SUIT && most == SUIT && now == SUIT && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN));
 		if (seen != null && jump > 2f) McuMod.LOGGER.info("[check] note: {} it was out of sight for {} looks, {} of them without the ground", what, ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("unfolding") && t.endsWith("[]")).count()), ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("no ground")).count()));
 		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
-		if (seen != null) check(what + ": nothing else is seen on the way " + was + ", " + fastest + " tick at a time", was.equals(seen) && fastest <= jump);
+		if (seen != null) check(what + ": nothing else is seen on the way " + was + ", " + fastest + " tick at a time", was.equals(seen) && fastest <= jump + Rough.leap());
 	}
 
 	private static final List<String> UP = List.of("bare", "unfolding", "worn"), DOWN = List.of("worn", "unfolding", "bare");
@@ -282,7 +284,7 @@ final class CaseScenes extends HeroScenes {
 
 	/** Keys of all kinds are held meanwhile, and the mouse moves. */
 	private void stays(String what) {
-		ctx.waitTicks(2);
+		soon(20, () -> ctx.computeOnClient(mc -> CaseStep.holds(mc.player))); // before that, their game does not know yet
 		Vec3 from = me();
 		float[] before = turned();
 		ctx.getInput().holdKey(Keys.FORWARD);

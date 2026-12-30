@@ -84,11 +84,6 @@ final class OldWorldScenes extends HeroScenes {
 		return scenes;
 	}
 
-	private boolean soon(int limit, BooleanSupplier done) {
-		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
-		return done.getAsBoolean();
-	}
-
 	private long clock() {
 		return sp.getServer().computeOnServer(s -> s.overworld().getGameTime());
 	}

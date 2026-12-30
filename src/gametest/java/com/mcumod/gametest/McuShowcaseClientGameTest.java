@@ -37,12 +37,13 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 	}
 
 	@Override
-	public void runTest(ClientGameTestContext ctx) {
+	public void runTest(ClientGameTestContext game) {
+		ClientGameTestContext ctx = Heard.by(game);
 		SteadyServer.register();
 		Rough.server();
 		if (Rough.ON) ctx.runOnClient(mc -> {
-			ClientTickEvents.START_CLIENT_TICK.register(game -> Rough.gameLate(game.level != null));
-			ClientTickEvents.END_CLIENT_TICK.register(game -> Rough.gameGoesOn());
+			ClientTickEvents.START_CLIENT_TICK.register(mine -> Rough.gameLate(mine.level != null));
+			ClientTickEvents.END_CLIENT_TICK.register(mine -> Rough.gameGoesOn());
 		});
 		ctx.runOnClient(mc -> Keys.find());
 		if (System.getenv("MCU_DUO_ADDRESS") != null) {

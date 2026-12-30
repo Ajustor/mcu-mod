@@ -552,6 +552,15 @@ class HeroScenes {
 		return done.getAsBoolean();
 	}
 
+	/** Looks at every tick, unlike {@link #until}, and stops at the first one that will do. */
+	boolean soon(int limit, java.util.function.BooleanSupplier done) {
+		for (int i = 0; i < limit; i++) {
+			if (done.getAsBoolean()) return true;
+			ctx.waitTicks(1);
+		}
+		return done.getAsBoolean();
+	}
+
 	float stamina() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()
 				.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(com.mcumod.core.abilities.ResourceType.STAMINA));

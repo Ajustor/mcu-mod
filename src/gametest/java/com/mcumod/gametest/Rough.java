@@ -53,6 +53,11 @@ public final class Rough {
 	private Rough() {
 	}
 
+	/** By how many ticks the clock of what the server moves may leap in the game of a player: the line wavers, and not at all when it is a good one. */
+	static int leap() {
+		return ON ? 8 : 0;
+	}
+
 	static void begin(String one) {
 		if (!ON) return;
 		scene = one;

@@ -39,6 +39,7 @@ src/gametest/java/com/mcumod/gametest/mixin/*               start duo:health
 src/gametest/java/com/mcumod/gametest/Silence.java          wide
 src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Played.java           all
+src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
 src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
