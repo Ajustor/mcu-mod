@@ -4817,11 +4817,40 @@ final class DuoScenes {
 		check("the web of whoever changes hero is gone, the other one is not", until(100, () -> webs() == 1));
 		meet("one_web");
 
+		// Feet first at the other one, off a web.
+		if (host) {
+			server("branch Steve spider spider_acrobat");
+			server("fill 57 -60 -20 57 -56 -4 minecraft:air");
+			server("fill 64 -60 -20 64 -56 -4 minecraft:air");
+			server("fill 58 -36 -20 63 -34 -20 minecraft:stone_bricks");
+			place(TONY, "minecraft:overworld", "60.5 -60 -23.5 0 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 -35");
+		}
+		pause(60);
+		pendingHealth = health();
+		meet("web_and_kick");
+		if (host) {
+			hurt("the kick finds another player", true);
+			shot("b_kicked");
+			signal("kicked", "");
+		} else {
+			place(STEVE, "minecraft:overworld", "60.5 -54 0.5 180 -35");
+			until(40, () -> ctx.computeOnClient(mc -> mc.player.getY()) > -57);
+			ctx.getInput().holdKey(Keys.FORWARD);
+			ctx.getInput().holdKey(Keys.UTILITY);
+			for (int i = 0; i < 60 && z() > -11.5; i++) tick();
+			release(Keys.UTILITY);
+			release(Keys.FORWARD);
+			await("kicked");
+			pause(40);
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && agrees(STEVE));
+		}
+		meet("kick_done");
+		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
+
 		// Through the other one.
 		if (host) {
 			server("branch Steve ant_man colossus");
-			server("fill 57 -60 -20 57 -56 -4 minecraft:air");
-			server("fill 64 -60 -20 64 -56 -4 minecraft:air");
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
 		}
@@ -4831,7 +4860,13 @@ final class DuoScenes {
 		if (host) {
 			tap(Keys.SLOT_6);
 			check("he goes through another player (" + z() + ")", until(60, () -> z() < -5));
-			pause(15);
+			double[] was = {z()};
+			until(10, () -> { // at rest: the other one pushes him a little
+				double now = z(), moved = Math.abs(now - was[0]);
+				was[0] = now;
+				pause(8);
+				return moved < 1.0e-4;
+			});
 			check("where the server has him", agrees(TONY));
 			check("back to his size", ctx.computeOnClient(mc -> Math.abs(mc.player.getScale() - 1) < 0.01));
 		} else {

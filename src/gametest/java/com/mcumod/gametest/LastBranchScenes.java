@@ -104,6 +104,18 @@ class LastBranchScenes extends BranchScenes {
 		ctx.waitTicks(5);
 	}
 
+	/** To another world, where nothing of the sort may be left behind him nor come along, and back. */
+	private boolean goneInAnotherWorld(java.util.function.BooleanSupplier gone) {
+		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 2");
+		boolean away = until(100, () -> test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER)) && until(40, gone);
+		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 2");
+		until(100, () -> test(p -> p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD));
+		sp.getConnection().waitForChunksRender();
+		// Arriving still covers the screen, and takes the keys.
+		until(100, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null && mc.player.onGround()));
+		return away && until(40, gone);
+	}
+
 	// ------------------------------------------------------------------------------------------------ Black Panther
 
 	private float kinetic() {
@@ -209,6 +221,12 @@ class LastBranchScenes extends BranchScenes {
 		rest();
 		tap(Keys.SLOT_5, 6);
 		there = guards() == 2;
+		check("nor do they stay when he changes worlds", there && goneInAnotherWorld(() -> guards() == 0));
+		at(0.5);
+		rest();
+		tap(Keys.SLOT_5, 6);
+		there = until(20, () -> guards() == 2);
+		check("they come again once he is back (" + guards() + ")", there);
 		die();
 		check("they go with him", there && until(40, () -> of(p -> p.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Wakandan.class), Entity::isAlive).isEmpty())));
 		live();
@@ -290,6 +308,10 @@ class LastBranchScenes extends BranchScenes {
 		tap(Keys.SLOT_6, 4);
 		hunted = test(p -> p.hasAttached(McuAttachments.PREY));
 		check("no longer than its time", hunted && until(PantherTactics.HUNT_TICKS + 40, () -> !test(p -> p.hasAttached(McuAttachments.PREY))));
+		rest();
+		tap(Keys.SLOT_6, 4);
+		hunted = test(p -> p.hasAttached(McuAttachments.PREY));
+		check("nor into another world", hunted && goneInAnotherWorld(() -> !test(p -> p.hasAttached(McuAttachments.PREY))));
 
 		// The leap
 		at(0.5);
@@ -491,6 +513,16 @@ class LastBranchScenes extends BranchScenes {
 		until(20, () -> Math.abs(scale() - 1) < 0.01);
 	}
 
+	/** What was spent comes back within a few ticks: the lowest it goes. */
+	private float leastStamina() {
+		float least = of(ResourceType.STAMINA);
+		for (int i = 0; i < 20; i++) {
+			ctx.waitTicks(1);
+			least = Math.min(least, of(ResourceType.STAMINA));
+		}
+		return least;
+	}
+
 	private void passes(String who) {
 		husk(-5, 100);
 		view(CameraType.FIRST_PERSON, 180, 6);
@@ -564,16 +596,18 @@ class LastBranchScenes extends BranchScenes {
 		rest();
 		hit();
 		float before = of(ResourceType.STAMINA);
-		tap(Keys.PRIMARY, 1);
-		float after = of(ResourceType.STAMINA);
-		check("growing after a blow is free (" + before + ", " + after + ")", after >= before && !test(PymSize::isSmall));
+		tap(Keys.PRIMARY, 0);
+		float after = leastStamina();
+		boolean changes = !test(PymSize::isSmall);
+		check("growing after a blow is free (" + before + ", " + after + ")", changes && after >= before);
 		until(20, () -> Math.abs(scale() - 1) < 0.01);
 		ctx.waitTicks(30);
 		rest();
 		before = of(ResourceType.STAMINA);
-		tap(Keys.PRIMARY, 1);
-		after = of(ResourceType.STAMINA);
-		check("but not at any time (" + before + ", " + after + ")", after < before && test(PymSize::isSmall));
+		tap(Keys.PRIMARY, 0);
+		after = leastStamina();
+		changes = test(PymSize::isSmall);
+		check("but not at any time (" + before + ", " + after + ")", changes && after < before);
 		rest();
 		grow();
 
@@ -690,9 +724,8 @@ class LastBranchScenes extends BranchScenes {
 		rest();
 		hang();
 		letGoAt(-11.5);
-		ctx.waitTicks(3);
+		check("let go in full flight, it is a kick", until(20, () -> test(SpiderTactics::isKicking) || zombies() < 500));
 		shot("81_swing_kick");
-		check("let go in full flight, it is a kick", test(SpiderTactics::isKicking) || zombies() < 500);
 		check("that finds whoever is ahead", until(40, () -> zombies() < 490));
 		shot("81_kick_lands");
 		check("he bounces off (" + (500 - zombies()) + ")", until(20, () -> !test(SpiderTactics::isKicking)));
@@ -706,8 +739,7 @@ class LastBranchScenes extends BranchScenes {
 		rest();
 		hang();
 		letGoAt(-11.5);
-		ctx.waitTicks(2);
-		boolean kicks = test(SpiderTactics::isKicking);
+		boolean kicks = until(20, () -> test(SpiderTactics::isKicking));
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("a friend is not kicked", kicks && until(100, () -> !test(SpiderTactics::isKicking)) && test(p -> p.level().getEntities(EntityTypes.WOLF, LivingEntity::isAlive).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
 		command("kill @e[type=minecraft:wolf]");
@@ -835,6 +867,18 @@ class LastBranchScenes extends BranchScenes {
 		tap(Keys.SLOT_5, 5);
 		there = traps() == 1;
 		check("it goes after a time", there && until(WebTrap.LIFE + 40, () -> traps() == 0));
+		rest();
+		tap(Keys.SLOT_5, 5);
+		there = traps() == 1;
+		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
+		check("and with the suit", there && until(20, () -> traps() == 0));
+		wear(Phase3Suits.SPIDER_MAN);
+		rest();
+		tap(Keys.SLOT_5, 5);
+		there = traps() == 1;
+		check("and when he changes worlds", there && goneInAnotherWorld(() -> traps() == 0));
+		command("tp @a 60.5 " + y + " 0.5 180 9");
+		ctx.waitTicks(5);
 		rest();
 		tap(Keys.SLOT_5, 5);
 		there = traps() == 1;

@@ -48,7 +48,7 @@ src/gametest/resources/*                                    all
 
 src/client/java/com/mcumod/client/datagen/*                 compile
 src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
-src/client/java/com/mcumod/client/anim/Spider*              spider spider:* duo:phase3
+src/client/java/com/mcumod/client/anim/Spider*              spider spider:* branches:spider_acrobat duo:branches duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
 src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platform
 src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup

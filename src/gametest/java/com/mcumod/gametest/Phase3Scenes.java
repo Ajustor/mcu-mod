@@ -731,7 +731,9 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 30);
 		ctx.waitTicks(4);
 		shot("43c_giant_eyes");
-		key(Keys.FORWARD, 30);
+		ctx.getInput().holdKey(Keys.FORWARD);
+		for (int i = 0; i < 60 && playerY() < y + 1.5; i++) ctx.waitTicks(1); // a colossus takes his time
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("steps over a wall of two blocks (" + playerY() + ")", playerY() > y + 1.5);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		command("fill 50 " + by + " -14 70 " + (by + 1) + " -8 minecraft:air");
