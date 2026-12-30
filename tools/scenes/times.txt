@@ -37,6 +37,9 @@ branches:legion_left 58
 carriers 108
 carriers:case 130
 carriers:save 52
+mark7:rules 149
+mark7:mishaps 106
+mark7:save 54
 suitup:checks 100
 nano:more 61
 nano:parts 113
@@ -206,6 +209,7 @@ duo:heroes 256
 duo:arsenal 186
 duo:motion 247
 duo:suitup 152
+duo:mark7 179
 duo:health 145
 duo:phase3 198
 duo:nano 144
