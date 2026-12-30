@@ -17,6 +17,7 @@ import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -50,6 +51,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.ValueInput;
@@ -116,7 +118,34 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	public SuitStationBlockEntity(BlockPos pos, BlockState state) {
-		super(StarkBlocks.STATION_ENTITY, pos, state);
+		this(StarkBlocks.STATION_ENTITY, pos, state);
+	}
+
+	SuitStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	EnergyStorage power(Direction side) {
+		return stored.getSideStorage(side);
+	}
+
+	/** Those a chest can stand against. */
+	Collection<BlockPos> blocks() {
+		return List.of(worldPosition, worldPosition.above());
+	}
+
+	/** What it holds is there to be charged and repaired. */
+	boolean isWorking() {
+		return true;
+	}
+
+	void put(SuitPiece piece, ItemStack stack) {
+		rack.set(piece.ordinal(), stack);
+	}
+
+	/** What is left of an ingot goes into the suit. */
+	void finish(ServerLevel server) {
+		repair.finish(server);
 	}
 
 	/** Its sockets are behind and on both sides. */
@@ -278,13 +307,13 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	/** Tells whoever may not whose it is. @return whether they may use it */
-	private boolean lets(ServerPlayer player) {
+	boolean lets(ServerPlayer player) {
 		if (owner.equals(NOBODY)) belongTo(player);
 		if (belongsTo(player)) return true;
 		return refuse(player, Component.translatable("message.mcu.suit_station.theirs", ownerName));
 	}
 
-	private static boolean refuse(ServerPlayer player, Component why) {
+	static boolean refuse(ServerPlayer player, Component why) {
 		player.sendOverlayMessage(why);
 		return false;
 	}
@@ -343,7 +372,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	/** The top piece first. */
-	private void unhang(ServerPlayer player) {
+	void unhang(ServerPlayer player) {
 		for (int i = rack.size() - 1; i >= 0; i--) {
 			ItemStack piece = rack.get(i);
 			if (piece.isEmpty()) continue;
@@ -381,7 +410,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	/** Standing in the middle is enough. */
-	private void welcome(ServerLevel server) {
+	void welcome(ServerLevel server) {
 		AABB platform = new AABB(worldPosition).setMaxY(worldPosition.getY() + 1.2);
 		List<ServerPlayer> here = server.getEntitiesOfClass(ServerPlayer.class, platform, p -> p.isAlive() && !p.isSpectator());
 		if (here.isEmpty()) {
@@ -450,7 +479,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	private void clear() {
+	void clear() {
 		for (int i = 0; i < rack.size(); i++) rack.set(i, ItemStack.EMPTY);
 	}
 
@@ -459,14 +488,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	void tick(ServerLevel server) {
 		long now = server.getGameTime();
 		if (stored.amount > 0) fed = now;
-		long wanted = repair.wants(server, hasCurrent(server), isLow());
-		RepairRules.Share share = RepairRules.share(stored.amount, SuitCharge.isIn(chest()) ? StarkPower.SUIT_CAPACITY - SuitCharge.get(chest()) : 0, isLow(), wanted);
-		long given = SuitCharge.add(chest(), share.battery());
-		if (given > 0) filled = now;
-		stored.amount -= given + share.repair();
-		repair.work(server, share.repair());
-		if (given > 0 || repair.working() >= 0) silently();
-		if (now % SuitCharge.PERIOD == 0 && SuitCharge.regain(chest())) silently(); // its own reactor, whatever comes through the cables
+		if (isWorking()) work(server, now);
 		welcome(server);
 		if (shown >= 0 && now % SYNC != 0) return;
 		if (now % RepairRules.LOOK == 0) repair.tell(server);
@@ -477,6 +499,18 @@ public class SuitStationBlockEntity extends BlockEntity {
 		charging = filling;
 		repairing = repair.working();
 		changed();
+	}
+
+	/** The battery, then the piece that is most worn. */
+	private void work(ServerLevel server, long now) {
+		long wanted = repair.wants(server, hasCurrent(server), isLow());
+		RepairRules.Share share = RepairRules.share(stored.amount, SuitCharge.isIn(chest()) ? StarkPower.SUIT_CAPACITY - SuitCharge.get(chest()) : 0, isLow(), wanted);
+		long given = SuitCharge.add(chest(), share.battery());
+		if (given > 0) filled = now;
+		stored.amount -= given + share.repair();
+		repair.work(server, share.repair());
+		if (given > 0 || repair.working() >= 0) silently();
+		if (now % SuitCharge.PERIOD == 0 && SuitCharge.regain(chest())) silently(); // its own reactor, whatever comes through the cables
 	}
 
 	/** On the side of whoever looks: a few small sparks where the piece is being repaired. */
@@ -495,7 +529,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	/** Tells everybody: clients, comparators, and what is known of it from afar. */
-	private void changed() {
+	void changed() {
 		if (!(level instanceof ServerLevel server)) return;
 		silently();
 		shown = SuitCharge.percent(chest());
@@ -508,7 +542,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		signal = now;
 	}
 
-	private void sound(boolean in) {
+	void sound(boolean in) {
 		level.playSound(null, worldPosition, in ? SoundEvents.ARMOR_EQUIP_NETHERITE.value() : SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.BLOCKS, 0.8f, in ? 1.1f : 1.3f);
 	}
 

@@ -48,6 +48,26 @@ final class StarkTexts {
 		platform("worn", "Take off the armour you are wearing first", "Retirez d'abord ce que vous portez");
 		platform("reactor", "Neither you nor this suit has an arc reactor", "Il faut un réacteur Arc : ni vous ni cette armure n'en avez");
 		platform("busy", "It is already at work", "Elle est déjà au travail");
+		McuTranslations.block("pod_station", "Pod Station", "Station de pod");
+		add("tooltip.mcu.pod_station", "2 by 2 blocks, 3 high. Holds the pod of the Mark VII with its suit, charges and repairs it: called, the pod flies to you, then comes back for the suit and sets down here",
+				"2 blocs sur 2, 3 de haut. Porte le pod de la Mark VII et son armure, les charge et les répare : appelé, le pod vole jusqu'à vous, puis revient chercher l'armure et se repose ici");
+		pod("high", "It is too high for it here", "C'est trop haut pour elle ici");
+		pod("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		pod("room", "It takes 2 by 2 blocks, 3 high: %s is in the way at %s", "Il faut 2 blocs sur 2 et 3 de haut : %s gêne en %s");
+		pod("somebody", "Somebody is standing there", "Quelqu'un se tient là");
+		pod("only", "Only the Mark VII goes in this pod", "Seule la Mark VII entre dans ce pod");
+		pod("reserved", "This place is kept for its own suit, which is out: break the station to free it", "Cette place est gardée pour son armure, qui est sortie : cassez la station pour la libérer");
+		pod("out", "The pod is in the air", "Le pod est en vol");
+		pod("waits", "The pod is empty: its suit is out", "Le pod est vide : son armure est sortie");
+		pod("empty", "Put the pieces of a Mark VII in it. %s/%s FE", "Placez-y les pièces d'une Mark VII. %s/%s FE");
+		pod("lacks", "The Mark VII is not whole: %s missing", "La Mark VII est incomplète : il manque %s");
+		pod("ready", "Pod ready, suit charged to %s%%", "Pod prêt, armure chargée à %s %%");
+		pod("fetches", "The pod is coming to take the suit back", "Le pod vient reprendre l'armure");
+		pod("on_its_way", "The pod is already on its way", "Le pod est déjà en route");
+		add("suit_missing.mcu.helmet", "the helmet", "le casque");
+		add("suit_missing.mcu.chest", "the chestplate", "le plastron");
+		add("suit_missing.mcu.legs", "the leggings", "les jambières");
+		add("suit_missing.mcu.boots", "the boots", "les bottes");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
 		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
 				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
@@ -181,6 +201,10 @@ final class StarkTexts {
 
 	private static void reactor(String key, String en, String fr) {
 		add("message.mcu.suit_reactor." + key, en, fr);
+	}
+
+	private static void pod(String key, String en, String fr) {
+		add("message.mcu.pod_station." + key, en, fr);
 	}
 
 	private static void platform(String key, String en, String fr) {

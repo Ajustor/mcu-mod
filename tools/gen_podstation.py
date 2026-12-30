@@ -306,7 +306,7 @@ def finger():
     return out
 
 
-def model(name, elements, dx=0, dy=0, dz=0):
+def model(name, elements, dx=0, dy=0, dz=0, **more):
     """The game takes models from -16 to 32 only: those of a block are set aside by a block, and PodRamp sets them back."""
     out = []
     for one in elements:
@@ -319,8 +319,19 @@ def model(name, elements, dx=0, dy=0, dz=0):
             one["rotation"] = {**turn, "origin": [round(v + d, 3) for v, d in zip(turn["origin"], (dx, dy, dz))]}
         one["faces"] = {side: {"uv": [round(v, 4) for v in patch[0]], "texture": patch[1]} if isinstance(patch[0], list) else {"uv": SHEET.uv(patch), "texture": "#metal"} for side, patch in one["faces"].items()}
         out.append(one)
-    dump(ASSETS / "models" / "block" / NAME / f"{name}.json", {"ambientocclusion": False, "textures": {"particle": f"mcu:block/{NAME}_deck", "metal": f"mcu:block/{NAME}_metal", "deck": f"mcu:block/{NAME}_deck"}, "elements": out})
+    dump(ASSETS / "models" / "block" / NAME / f"{name}.json", {**more, "ambientocclusion": False, "textures": {"particle": f"mcu:block/{NAME}_deck", "metal": f"mcu:block/{NAME}_metal", "deck": f"mcu:block/{NAME}_deck"}, "elements": out})
     return len(out)
+
+
+def in_hand(elements):
+    """All of it in one model, at half its size."""
+    out = []
+    for one in elements:
+        one = {**one, "from": [v / 2 for v in one["from"]], "to": [v / 2 for v in one["to"]]}
+        if "rotation" in one:
+            one["rotation"] = {**one["rotation"], "origin": [v / 2 for v in one["rotation"]["origin"]]}
+        out.append(one)
+    return out
 
 
 def main():
@@ -334,6 +345,10 @@ def main():
     write_png(TEX / "block" / f"{NAME}_deck.png", 64, 64, deck)
     art = SHEET.pack()
     write_png(TEX / "block" / f"{NAME}_metal.png", ATLAS, ATLAS, lambda x, y: art[y][x])
+    arms = [{**one, "from": [s * 13.2 + one["from"][0], y + one["from"][1], 1.4 + one["from"][2]], "to": [s * 13.2 + one["to"][0], y + one["to"][1], 1.4 + one["to"][2]]} for s in (-1, 1) for y in GRIPS for one in arm()]
+    model("item", in_hand(base() + shell + arms + lit), 8, 0, 8, parent="minecraft:block/block",
+          display={"gui": {"rotation": [30, 215, 0], "translation": [0, -2.2, 0], "scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 0], "translation": [0, -2, 0], "scale": [0.6, 0.6, 0.6]}})
+    dump(ASSETS / "models" / "block" / NAME / "empty.json", {"textures": {"particle": f"mcu:block/{NAME}_deck"}})
     counts = {name: model(name, *what) for name, what in models.items()}
     print(counts, "down to", SHEET.y + SHEET.high, "of", ATLAS)
 

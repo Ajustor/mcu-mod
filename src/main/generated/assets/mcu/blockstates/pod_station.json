@@ -1,0 +1,150 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mcu:block/podstation/empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/base"
+      },
+      "when": {
+        "facing": "north",
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/frame"
+      },
+      "when": {
+        "facing": "north",
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/crown"
+      },
+      "when": {
+        "facing": "north",
+        "x": "0",
+        "y": "2",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/base",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "x": "1",
+        "y": "0",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/frame",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "x": "1",
+        "y": "0",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/crown",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "x": "1",
+        "y": "2",
+        "z": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/base",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "x": "1",
+        "y": "0",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/frame",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "x": "1",
+        "y": "0",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/crown",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "x": "1",
+        "y": "2",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/base",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/frame",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/podstation/crown",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "x": "0",
+        "y": "2",
+        "z": "1"
+      }
+    }
+  ]
+}

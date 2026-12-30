@@ -89,8 +89,8 @@ public class SuitCarrier extends Entity {
 		noPhysics = true;
 	}
 
-	/** Brings these pieces to their owner. */
-	public static void deliver(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> pieces) {
+	/** Brings these pieces to their owner. @return what shows it, or null when they are simply put on */
+	public static SuitCarrier deliver(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> pieces) {
 		SuitCarrier carrier = create(level, owner, suit);
 		carrier.pieces.addAll(pieces);
 		if (carrier.isVeronica()) {
@@ -101,11 +101,22 @@ public class SuitCarrier extends Entity {
 		} else {
 			if (carrier.isPod() && !carrier.reaches(owner)) { // nowhere to open: it is simply put on
 				for (ItemStack piece : pieces) carrier.dress((ServerPlayer) owner, piece);
-				return;
+				return null;
 			}
 			carrier.plays(owner, pieces, false);
 		}
 		level.addFreshEntity(carrier);
+		return carrier;
+	}
+
+	/** The pod of the Mark VII would shut a whole suit on them in their fall. */
+	public static boolean falls(Player owner) {
+		return PodReach.falls(owner);
+	}
+
+	/** It is still seen here, on its way in or out: from the server. */
+	public boolean isPodAround() {
+		return !isRemoved() && moment() < PodSequence.GONE;
 	}
 
 	/** Whether there is room for its pod around them, and how it is to come. */
@@ -120,16 +131,17 @@ public class SuitCarrier extends Entity {
 		return PodReach.hasRoom(owner, false);
 	}
 
-	/** The suit goes back in its case, or its pod, on whoever wore it. The pieces are in there already: this only shows it. */
-	public static void fold(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> worn) {
+	/** The suit goes back in its case, or its pod, on whoever wore it. The pieces are in there already: this only shows it. @return null when nothing is to be seen */
+	public static SuitCarrier fold(ServerLevel level, Player owner, SuitDefinition suit, List<ItemStack> worn) {
 		SuitCarrier carrier = create(level, owner, suit);
 		// They came from their bag, or there is no room for all that.
 		if (worn.isEmpty() || carrier.isPod() && !(PodReach.isFree(owner) && PodReach.hasRoom(owner, false))) {
 			level.playSound(null, owner.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.6f, 1.2f);
-			return;
+			return null;
 		}
 		carrier.plays(owner, worn, true);
 		level.addFreshEntity(carrier);
+		return carrier;
 	}
 
 	/** The pieces are already stored: only shows the pod leaving. */
@@ -140,7 +152,7 @@ public class SuitCarrier extends Entity {
 	}
 
 	/** The same for a suit that stood there on its own. @param pieces what it is made of */
-	public static void takeAway(ServerLevel level, Player owner, SuitDefinition suit, SuitSentry standing, List<ItemStack> pieces) {
+	public static SuitCarrier takeAway(ServerLevel level, Player owner, SuitDefinition suit, SuitSentry standing, List<ItemStack> pieces) {
 		SuitCarrier carrier = create(level, owner, suit);
 		carrier.snapTo(standing.position(), standing.yBodyRot, 0f);
 		if (carrier.isVeronica()) {
@@ -149,10 +161,10 @@ public class SuitCarrier extends Entity {
 			carrier.entityData.set(LOOK, look(pieces));
 			carrier.entityData.set(STORING, true);
 		} else { // a suitcase leaves with nobody
-			fold(level, owner, suit, List.of());
-			return;
+			return fold(level, owner, suit, List.of());
 		}
 		level.addFreshEntity(carrier);
+		return carrier;
 	}
 
 	/** Everything on its way to a player who changes dimension goes with them. */
