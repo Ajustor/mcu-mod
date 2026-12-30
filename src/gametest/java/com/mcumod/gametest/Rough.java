@@ -70,6 +70,8 @@ public final class Rough {
 		if (!ON) return;
 		scene = one;
 		SERVER.world = GAME.world = 0;
+		// The ticks and the worlds are counted from the start again: what was so of the scene before would hold the land of this one.
+		ARRIVALS.clear();
 		far = below(3, PACKETS, "", 0, 0);
 		sleepy = 2 + below(5, LAND, "", 0, 0);
 		McuMod.LOGGER.info("[rough] {} with {}: what the server sends comes {} ticks late and more, its land is long to come {} times out of 10", one, SEED, far, sleepy);
@@ -144,6 +146,10 @@ public final class Rough {
 		if (below(20, ASLEEP, SERVER.name, SERVER.world, part) >= sleepy) return false;
 		int from = below(60, ASLEEP_AT, SERVER.name, SERVER.world, part);
 		return in >= from && in < from + 10 + below(30, ASLEEP_FOR, SERVER.name, SERVER.world, part);
+	}
+
+	static String told(UUID player) {
+		return "the server is at " + SERVER.tick + " of world " + SERVER.world + ", " + ARRIVALS.get(player);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the line to the server

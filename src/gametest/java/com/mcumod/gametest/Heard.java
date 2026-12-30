@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.gametest.mixin.PlayerChunkSenderAccessor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * What a scene is given to play with. The server and the game of the player are not the same place: what one says is known to the other a tick
@@ -134,7 +136,12 @@ final class Heard {
 				game.waitTicks(2);
 				hears();
 			}
-			return call.go(there);
+			try {
+				return call.go(there);
+			} catch (AssertionError e) {
+				if (what.startsWith("waitForChunks")) missing(server);
+				throw e;
+			}
 		});
 		return as(TestSingleplayerContext.class, (what, call) -> switch (what) {
 			case "getServer" -> asked;
@@ -149,6 +156,22 @@ final class Heard {
 			}
 			default -> call.go(world);
 		});
+	}
+
+	/** The land never came: which, and who still has to do something about it. */
+	private void missing(TestServerContext server) {
+		McuMod.LOGGER.info("[check] note: the game: {}", (String) game.computeOnClient(mc -> {
+			if (mc.level == null || mc.player == null) return "no world";
+			int far = mc.options.getEffectiveRenderDistance(), away = 0;
+			ChunkPos here = mc.player.chunkPosition();
+			for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) if (!mc.level.getChunkSource().hasChunk(here.x() + x, here.z() + z)) away++;
+			return "at " + mc.player.position() + ", " + away + " chunks missing as far as " + far + ", all drawn " + mc.levelRenderer.hasRenderedAllSections() + ", " + mc.gui.screen();
+		}));
+		McuMod.LOGGER.info("[check] note: the server: {}", (String) server.computeOnServer(s -> s.getPlayerList().getPlayers().stream().map(p -> {
+			var sender = (PlayerChunkSenderAccessor) p.connection.chunkSender;
+			return p.getPlainTextName() + " at " + p.position() + ", " + sender.getPendingChunks().size() + " chunks to send, their own " + sender.getPendingChunks().contains(p.chunkPosition().pack())
+					+ ", " + sender.getUnacknowledgedBatches() + " not answered, as far as " + s.getPlayerList().getViewDistance() + "; " + Rough.told(p.getUUID());
+		}).toList().toString()));
 	}
 
 	/** The game: all that the server has said so far. */
