@@ -83,6 +83,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			Mark7Scenes.play(ctx);
 			return;
 		}
+		if ("podstation".equals(System.getenv("MCU_SHOWCASE"))) {
+			PodStationScenes.play(ctx);
+			return;
+		}
 		if ("station".equals(System.getenv("MCU_SHOWCASE"))) {
 			StationScenes.play(ctx);
 			return;

@@ -505,6 +505,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + now[2] + " " + least + " " + most);
 				}
 			}
+			case "podstation" -> {
+				// podstation put|<signal>: Tony's, with a Mark VII; then the fewest and the most pieces since, how many are in it, and what it does
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					PodStationScenes.give(tony, new BlockPos(60, -60, -12));
+				} else DuoScenes.signal(words[1], PodStationScenes.count(server));
+			}
 			case "platform" -> {
 				// platform put|<signal>: with a Mark III, for Tony; then what is in it, what he wears of it, and the fewest and the most pieces while he was there
 				BlockPos at = new BlockPos(60, -61, 0);

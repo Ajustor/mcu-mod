@@ -57,6 +57,12 @@ mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
 parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -
+podstation:block            300   24  finished  iron     -
+podstation:trips            600   33  finished  iron     -
+podstation:jarvis           420   28  finished  iron     -
+podstation:mishaps          600   53  finished  iron     -
+podstation:far              420   13  finished  iron     -
+podstation:save             540   33  finished  iron     -
 walkin                      480   84  finished  iron     -
 marks                       360   17  finished  iron     -
 arsenal:weapons             300   13  finished  iron     -
@@ -245,6 +251,7 @@ duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
+duo:podstation              480   28  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -307,6 +314,7 @@ nanites:sheet                 -    -  -         local    -  # pictures to look a
 nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
 mark7:films                   -    -  -         local    -  # makes films
+podstation:films              -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
 thorflight:films              -    -  -         local    -  # makes films
