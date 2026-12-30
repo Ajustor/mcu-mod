@@ -1,5 +1,6 @@
 package com.mcumod.phases.story.entity;
 
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
@@ -99,6 +100,7 @@ public class NickFury extends Trooper {
 		if (player instanceof ServerPlayer visitor) {
 			Stories.met(visitor, Post.SHIELD_OUTPOST.structure());
 			Stories.talk(visitor, ID, getDisplayName());
+			Contracts.met(visitor, ID);
 			Stories.lend(visitor, getDisplayName());
 			if (leaves > 0) leaves = Math.max(leaves, 600);
 		}

@@ -49,6 +49,7 @@ public final class McuMod implements ModInitializer {
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 		StoryModule.register();
 		com.mcumod.phases.side.Sides.register();
+		com.mcumod.phases.contract.Contracts.register();
 		InvasionModule.register();
 		UltronModule.register();
 		WakandaModule.register();

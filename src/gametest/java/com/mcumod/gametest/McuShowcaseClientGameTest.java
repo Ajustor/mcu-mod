@@ -219,6 +219,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			SideScenes.play(ctx);
 			return;
 		}
+		if ("contracts".equals(Played.scene())) {
+			ContractScenes.play(ctx);
+			return;
+		}
 		if ("worldgen".equals(Played.scene())) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				HeroScenes.worldgen(ctx, sp);

@@ -276,18 +276,22 @@ public final class Stories {
 	private static void moveOn(ServerPlayer player) {
 		for (Story.Entry entry : of(player.registryAccess()).finished(progress(player))) {
 			update(player, progress -> progress.finish(entry.id()));
-			for (Mission.Reward reward : entry.mission().rewards()) {
-				BuiltInRegistries.ITEM.getOptional(Identifier.parse(reward.item())).ifPresent((Item item) -> {
-					for (int left = reward.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
-						player.getInventory().placeItemBackInInventory(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())), Prediction.SERVER_ONLY);
-					}
-				});
-			}
-			int experience = entry.mission().experience();
-			if (experience <= 0) continue;
-			if (HeroPowers.paths(player).isEmpty()) player.giveExperiencePoints(experience * HUMAN);
-			else HeroExperience.share(player, experience);
+			reward(player, entry.mission().rewards(), entry.mission().experience());
 		}
+	}
+
+	/** What a mission or a contract is worth. */
+	public static void reward(ServerPlayer player, List<Mission.Reward> rewards, int experience) {
+		for (Mission.Reward reward : rewards) {
+			BuiltInRegistries.ITEM.getOptional(Identifier.parse(reward.item())).ifPresent((Item item) -> {
+				for (int left = reward.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
+					player.getInventory().placeItemBackInInventory(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())), Prediction.SERVER_ONLY);
+				}
+			});
+		}
+		if (experience <= 0) return;
+		if (HeroPowers.paths(player).isEmpty()) player.giveExperiencePoints(experience * HUMAN);
+		else HeroExperience.share(player, experience);
 	}
 
 	/**

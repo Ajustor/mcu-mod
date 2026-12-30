@@ -116,6 +116,7 @@ src/main/resources/data/mcu/worldgen/*                      worldgen ruins wreck
 src/main/resources/data/mcu/tags/worldgen/*                 worldgen ruins story:world loki:world ultron:world wakanda:world
 src/main/resources/data/mcu/loot_table/*                    ruins wrecks heroes: hydra:kinds story:rest loki:gear ultron:kinds hela:rewards dormammu:rewards outriders:rewards thanos:rewards wakanda:people
 src/main/resources/data/mcu/mcu/act/*                       story duo:story
+src/main/resources/data/mcu/mcu/contract/*                  contracts:*
 src/main/resources/data/*trad*                              villagers asgard wakanda:people
 src/main/resources/data/*                                   wide
 
@@ -140,7 +141,8 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
-src/main/java/com/mcumod/phases/side/*                      sides story: hydra:boss guard:attack
+src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides
+src/main/java/com/mcumod/phases/side/*                      sides contracts:* story: hydra:boss guard:attack
 src/main/java/com/mcumod/phases/story/*                     story hydra:* sides loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform

@@ -174,6 +174,8 @@ hydra:helmet                300    4  finished  story    -
 hydra:kinds                 300   18  finished  story    -
 hydra:boss                  360   24  finished  story    -
 sides                       480   85  finished  story    -
+contracts:target            720  120  finished  story    -
+contracts:land              420   15  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -

@@ -1,0 +1,10 @@
+{
+  "side": "hydra",
+  "giver": "zemo",
+  "kind": "target",
+  "rank": 0,
+  "where": "wild",
+  "met": [{"who": "mcu:shield_agent", "count": 3, "each": 1}],
+  "experience": 120,
+  "rewards": [{"item": "mcu:titanium_ingot", "count": 6}, {"item": "minecraft:gold_ingot", "count": 4}]
+}

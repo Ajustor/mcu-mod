@@ -60,6 +60,7 @@ public final class Garrison {
 			if (at == null) return;
 			Trooper one = enlist(level, Post.Guard.RIFLEMAN, at, caller.base(), caller.blockPosition(), 12);
 			if (one == null) return;
+			com.mcumod.phases.contract.Contracts.follow(level, caller, one);
 			one.setTarget(target);
 			level.sendParticles(new DustParticleOptions(0x57B8FF, 1.4f), at.x, at.y + 1, at.z, 30, 0.3, 0.7, 0.3, 0);
 			one.playSound(SoundEvents.RAID_HORN.value(), 0.4f, 1.6f);

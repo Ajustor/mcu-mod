@@ -1,0 +1,78 @@
+package com.mcumod.phases.contract;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.story.Mission;
+import com.mojang.serialization.JsonOps;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import org.junit.jupiter.api.Test;
+
+/** The contracts that come with the mod. */
+class ContractFilesTest {
+
+	private static Map<String, Contract> all() throws IOException {
+		Map<String, Contract> all = new TreeMap<>();
+		try (var files = Files.list(Path.of("src/main/resources/data/mcu/mcu/contract"))) {
+			for (Path file : files.toList()) {
+				all.put(file.getFileName().toString().replace(".json", ""), Contract.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(file))).getOrThrow());
+			}
+		}
+		return all;
+	}
+
+	@Test
+	void eachIsWorthItsRankAndGivenByItsSide() throws IOException {
+		all().forEach((name, one) -> {
+			assertEquals(ContractRules.experience(one.rank()), one.experience(), name);
+			assertEquals(one.side(), ContractRules.side(one.giver()), name);
+			assertFalse(one.rewards().isEmpty(), name);
+		});
+	}
+
+	/** Two at least, or a day would be like the one before. */
+	@Test
+	void eachSideHasSomeOfEachRank() throws IOException {
+		Map<String, Contract> all = all();
+		for (Side side : new Side[]{Side.SHIELD, Side.HYDRA}) for (int rank = 0; rank < ContractRules.RANKS; rank++) {
+			int wanted = rank;
+			assertTrue(all.values().stream().filter(one -> one.side() == side && one.rank() == wanted).count() >= 2, side + " " + rank);
+		}
+	}
+
+	@Test
+	void rewardsExistAndAreNeverAStone() throws IOException {
+		for (var entry : all().entrySet()) for (Mission.Reward reward : entry.getValue().rewards()) {
+			String item = reward.item();
+			assertFalse(item.contains("stone") || item.contains("tesseract") && !item.equals("mcu:tesseract_cell") || item.contains("scepter") || item.contains("gauntlet") || item.contains("orb")
+					|| item.contains("aether") || item.contains("agamotto"), entry.getKey() + " " + item);
+			if (!item.startsWith("mcu:")) continue;
+			String file = "assets/mcu/items/" + item.substring(4) + ".json";
+			assertTrue(Files.exists(Path.of("src/main/generated", file)) || Files.exists(Path.of("src/main/resources", file)), entry.getKey() + " " + item);
+		}
+	}
+
+	@Test
+	void eachHasATitleAndABriefInBothLanguages() throws IOException {
+		for (String language : new String[]{"en_us", "fr_fr"}) {
+			JsonObject texts = JsonParser.parseString(Files.readString(Path.of("src/main/generated/assets/mcu/lang/" + language + ".json"))).getAsJsonObject();
+			for (String name : all().keySet()) {
+				assertTrue(texts.has(Contract.key("mcu:" + name)) && texts.has(Contract.key("mcu:" + name) + ".brief"), language + " " + name);
+			}
+		}
+	}
+
+	@Test
+	void aContractForNobodyOrOfNoKindIsRefused() {
+		assertTrue(Contract.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"side\":\"free\",\"giver\":\"nick_fury\",\"kind\":\"target\"}")).isError());
+		assertTrue(Contract.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"side\":\"shield\",\"giver\":\"nick_fury\",\"kind\":\"picnic\"}")).isError());
+	}
+}
