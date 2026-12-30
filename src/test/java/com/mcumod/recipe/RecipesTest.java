@@ -108,7 +108,7 @@ class RecipesTest {
 				SIMPLE, all(List.of("arc_generator", "arc_motor", "suit_platform", "suit_station", "oxygen_compressor", "stark_workbench", "jarvis_speaker", "jarvis_relay", "jarvis_sensor"),
 						List.of("prototype_rig_chestplate", "prototype_rig_boots", "mark5_case", "space_mask_helmet"), pieces("mark2", "mark3", "mark4", "mark5", "space_suit"),
 						List.of("repulsor_emitter", "smart_glasses_helmet", "fury_pager", "web_shooters", "widow_bite", "icer", "arc_reactor_mark2")),
-				ADVANCED, all(List.of("particle_accelerator", "regeneration_cradle", "shuri_bench", "jarvis_server"),
+				ADVANCED, all(List.of("particle_accelerator", "production_line", "regeneration_cradle", "shuri_bench", "jarvis_server"),
 						pieces("mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark42", "mark43", "mark44", "spider_man", "ant_man", "wasp", "black_panther"),
 						List.of("mark7_bracelets", "veronica_beacon", "reactor_store", "reactor_coil", "reactor_trickle", "arc_reactor_new_element")),
 				STARK, all(List.of("portal_device"), pieces("mark45", "mark46", "mark47", "mark50", "mark85", "iron_spider"),

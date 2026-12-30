@@ -53,6 +53,15 @@ public final class StarkPower {
 		return Math.max(0, pieces * PLATFORM_PIECE - stored);
 	}
 
+	/** The production line of suits, each tick: 20,000 for a piece, ten times what it takes to put one on. */
+	public static final long LINE_RATE = 50;
+	public static final long LINE_CAPACITY = 20_000;
+
+	/** Stopped, or between two pieces, it waits for two seconds of work. */
+	public static boolean lineRuns(boolean running, long stored) {
+		return stored >= (running ? LINE_RATE : LINE_RATE * 40);
+	}
+
 	public static final long COMPRESSOR_CAPACITY = 4000;
 	/** Each tick, while it fills a bottle. */
 	public static final long COMPRESSOR_RATE = 20;

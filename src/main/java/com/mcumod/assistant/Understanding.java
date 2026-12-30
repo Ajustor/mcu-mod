@@ -400,8 +400,18 @@ public final class Understanding {
 
 	/** Whether that word has anything to do with that request, however it was said. */
 	static boolean explains(Request request, String word, boolean french) {
-		if (!request.suit.isEmpty() && (MARK.contains(word) || SUITS.contains(word) || NAMED_SUITS.containsKey(word) || ROMAN.containsKey(word) || word.matches("(mark)?\\d+") || (french ? FRENCH : ENGLISH).containsKey(word))) return true;
+		if (!request.suit.isEmpty() && isOfSuit(word, french)) return true;
 		return request.order.ways(french).stream().flatMap(way -> way.groups().stream()).flatMap(List::stream).anyMatch(wanted -> alike(word, bare(wanted)) > 0);
+	}
+
+	/** Whether that word can be part of what a suit is called. */
+	static boolean isOfSuit(String word, boolean french) {
+		return MARK.contains(word) || SUITS.contains(word) || NAMED_SUITS.containsKey(word) || ROMAN.containsKey(word) || word.matches("(mark)?\\d+") || (french ? FRENCH : ENGLISH).containsKey(word);
+	}
+
+	/** The suit named in a sentence, {@code mark7}; empty if none is. */
+	static String suitIn(String sentence, boolean french) {
+		return suit(words(sentence), french) instanceof String suit ? suit : "";
 	}
 
 	/** What a microphone may write instead of that number. */

@@ -40,7 +40,7 @@ def apart(elements):
     return elements
 
 
-def model(name, elements, dx=0, dy=0):
+def model(name, elements, dx=0, dy=0, **more):
     for one in elements:
         for end in ("from", "to"):
             one[end] = [round(one[end][0] + dx, 3), round(one[end][1] + dy, 3), round(one[end][2], 3)]
@@ -48,7 +48,7 @@ def model(name, elements, dx=0, dy=0):
     elements = [one for one in elements if one["faces"]]
     metal = "mcu:block/platform_metal"
     dump(ASSETS / "models" / "block" / NAME / f"{name}.json",
-         {"ambientocclusion": False, "textures": {"particle": metal, "metal": metal, "light": "mcu:block/platform_light", "hot": f"mcu:block/{NAME}_hot"}, "elements": elements})
+         {**more, "ambientocclusion": False, "textures": {"particle": metal, "metal": metal, "light": "mcu:block/platform_light", "hot": f"mcu:block/{NAME}_hot"}, "elements": elements})
 
 
 # ---------------------------------------------------------------------------------------------------- what never moves
@@ -172,6 +172,22 @@ def hot_box(*ends):
     return {**out, "light_emission": 15, "faces": {side: {"uv": HOT[0], "texture": HOT[1]} for side in out["faces"]}}
 
 
+def head():
+    out = [box(-8.6, 0, -7.6, 8.6, 0.7, 7.6, M_STEEL), box(-8.9, 0.7, -8, 0, 2.2, 9.6, M_RED), box(0, 0.7, -8, 8.9, 2.2, 9.6, M_RED), box(-8.2, 1.2, -8.15, 8.2, 1.6, -8, "cyan", ("north", "up", "down"))]
+    return out + [box(x - 0.6, 2.2, -7, x + 0.6, 2.56, 9.6, M_GOLD) for x in (-6, 0, 6)] + [box(x - 1.4, -0.4, 9.6, x + 1.4, 2.9, 10.6, M_GOLD) for x in (-6.1, 6.1)]
+
+
+def in_hand():
+    """All of it at rest, a fifth of its size, its arms simply held up."""
+    out = bench() + [{**one, "from": [one["from"][0] + PRESS, one["from"][1] + 33.92, one["from"][2]], "to": [one["to"][0] + PRESS, one["to"][1] + 33.92, one["to"][2]]} for one in head()]
+    out.append(box(END + 1.6, 12.1, -6.9, HALF - 1.4, 12.8, 6.9, M_DARK, ("up", "north", "south", "west")))                       # its slats
+    for x in (-8.8, 8.8):
+        out += [box(x - 2.2, RAIL_Y - 1.5, RAIL_Z - 0.9, x + 2.2, RAIL_Y + 0.8, RAIL_Z + 0.9, M_RED), box(x - 1, RAIL_Y + 0.8, RAIL_Z - 0.9, x + 1, RAIL_Y + 11, RAIL_Z + 0.9, M_RED),
+                box(x - 0.9, RAIL_Y + 9.4, RAIL_Z - 9, x + 0.9, RAIL_Y + 11, RAIL_Z - 0.9, M_BAND), box(x - 0.6, RAIL_Y + 4, RAIL_Z - 8.8, x + 0.6, RAIL_Y + 9.4, RAIL_Z - 7.6, M_GOLD)]
+    out += [box(STAND - 3.2, 38.4, -1.9, STAND + 3.2, 40, 1.9, M_RED), box(STAND - 2.6, 37, -2.1, STAND + 2.6, 38, 2.1, M_STEEL)]
+    return [{**one, "from": [v / 5 for v in one["from"]], "to": [v / 5 for v in one["to"]]} for one in out]
+
+
 def moving():
     model("slat", [one for side in (-1, 1) for z1, z2 in [sorted((side * 2.85, side * 6.9))]
                    for one in (box(-PITCH / 2 + 0.2, -0.6, z1, PITCH / 2 - 0.2, 0, z2, M_DARK), box(-0.35, -0.3, z1 + 0.4, 0.35, 0.02, z2 - 0.4, M_BOLTS, ("up",)))])
@@ -180,9 +196,7 @@ def moving():
         half = math.sqrt(2.6 ** 2 - (z / 2 + 0.25) ** 2)
         round_.append(box(-half, -0.7, z / 2, half, 0, z / 2 + 0.5, M_STEEL))
     model("disc", round_ + [box(-1, -0.2, -1, 1, 0.04, 1, "cyan", ("up",))])
-    head = [box(-8.6, 0, -7.6, 8.6, 0.7, 7.6, M_STEEL), box(-8.9, 0.7, -8, 0, 2.2, 9.6, M_RED), box(0, 0.7, -8, 8.9, 2.2, 9.6, M_RED), box(-8.2, 1.2, -8.15, 8.2, 1.6, -8, "cyan", ("north", "up", "down"))]
-    head += [box(x - 0.6, 2.2, -7, x + 0.6, 2.56, 9.6, M_GOLD) for x in (-6, 0, 6)] + [box(x - 1.4, -0.4, 9.6, x + 1.4, 2.9, 10.6, M_GOLD) for x in (-6.1, 6.1)]
-    model("head", head)
+    model("head", head())
     model("metal", [hot_box(-16, 0, -16, 16, 16, 16)])
     top, tall = GATE_TOP - BELT, 1.28
     gate = [box(-0.6, -0.4, side * (GATE_HALF + 0.4) - 0.4, 0.6, top + tall, side * (GATE_HALF + 0.4) + 0.4, M_SLATE) for side in (-1, 1)] + [box(-0.6, top, -GATE_HALF, 0.6, top + tall, GATE_HALF, M_SLATE)]
@@ -202,6 +216,9 @@ def moving():
 def main():
     write_png(TEX / "block" / f"{NAME}_hot.png", 16, 16, hot)
     columns(apart(bench()))
+    model("cell", [])                                                       # all of it is drawn by five of its blocks
+    model("item", [{**one, "from": [one["from"][0], one["from"][1], one["from"][2] + 8], "to": [one["to"][0], one["to"][1], one["to"][2] + 8]} for one in in_hand()], 8, 4, parent="minecraft:block/block",
+          display={"gui": {"rotation": [24, 205, 0], "scale": [0.98, 0.98, 0.98]}, "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]}})
     moving()
 
 

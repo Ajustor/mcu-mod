@@ -17,6 +17,7 @@ import com.mcumod.phases.stark.jarvis.Reading;
 import com.mcumod.phases.stark.jarvis.RelayMode;
 import com.mcumod.phases.stark.jarvis.RelaySignal;
 import com.mcumod.phases.stark.jarvis.ServerState;
+import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.Stations;
@@ -101,13 +102,14 @@ final class BaseReport {
 	}
 
 	private static boolean holds(Device device) {
-		return device.kind() == DeviceKind.STATION || device.kind() == DeviceKind.PLATFORM;
+		return device.kind() == DeviceKind.STATION || device.kind() == DeviceKind.PLATFORM || device.kind() == DeviceKind.LINE;
 	}
 
 	/** Id of the suit in there, empty without any. */
 	private static String suit(JarvisServerBlockEntity base, Device device) {
 		BlockEntity there = base.getLevel().getBlockEntity(device.pos());
 		if (there instanceof SuitPlatformBlockEntity platform) return platform.suit() == null ? "" : platform.suit().id();
+		if (there instanceof ProductionLineBlockEntity line) return line.isEmpty() || line.sequence().isRunning() ? "" : line.suit();
 		return there instanceof SuitStationBlockEntity station ? KnownStation.of(station).suit() : "";
 	}
 

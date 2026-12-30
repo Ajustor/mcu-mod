@@ -10,6 +10,9 @@ import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlockEntity;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
+import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
+import com.mcumod.phases.stark.line.ProductionLineItem;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformItem;
@@ -62,6 +65,12 @@ public final class StarkBlocks {
 	public static final BlockEntityType<SuitPlatformBlockEntity> PLATFORM_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			McuMod.id("suit_platform"), FabricBlockEntityTypeBuilder.create(SuitPlatformBlockEntity::new, PLATFORM).build());
 
+	/** What the makers of suits have, five blocks long: it makes them one piece after the other. */
+	public static final Block LINE = block("production_line", ProductionLineBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE), "production_line", ProductionLineItem::new);
+	public static final BlockEntityType<ProductionLineBlockEntity> LINE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("production_line"), FabricBlockEntityTypeBuilder.create(ProductionLineBlockEntity::new, LINE).build());
+
 	public static final Block JARVIS_SERVER = block("jarvis_server", JarvisServerBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
 			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().pushReaction(PushReaction.IMMOVEABLE), "jarvis_server");
 	public static final BlockEntityType<JarvisServerBlockEntity> JARVIS_SERVER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -85,7 +94,7 @@ public final class StarkBlocks {
 	}
 
 	public static List<Block> all() {
-		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
+		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, LINE, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

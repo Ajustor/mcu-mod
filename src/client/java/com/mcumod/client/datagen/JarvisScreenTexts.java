@@ -25,6 +25,7 @@ final class JarvisScreenTexts {
 		add("overstressed", "Overstressed", "Surcharge");
 		add("damaged", "Damaged, %s %%", "Abîmée %s %%");
 		add("empty", "Empty", "Vide");
+		add("line_lacks", "Ingredients missing", "Ingrédients manquants");
 		add("listens", "listening", "à l'écoute");
 		add("switch", "Switch: %s", "Basculer : %s");
 		add("mode", "Mode", "Mode");

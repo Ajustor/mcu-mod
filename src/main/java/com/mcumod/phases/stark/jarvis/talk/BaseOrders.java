@@ -138,6 +138,9 @@ public final class BaseOrders {
 			case BASE -> Reply.of(BaseReport.base(base));
 			case SUITS -> Reply.of(BaseReport.suits(player, base, request.about()));
 			case ROUTINE -> routine(player, base, request);
+			case MAKE_SUIT -> Reply.of(BaseLines.make(player, base, request.about()));
+			case MAKING -> Reply.of(BaseLines.making(base));
+			case STOP_MAKING -> Reply.of(BaseLines.stop(player, base));
 			case NOWHERE -> Reply.of(Line.BASE_NOWHERE.with());
 			case UNKNOWN -> Reply.of(Line.UNKNOWN.with());
 			case HELLO -> Reply.of(Line.HELLO.with());

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mcumod.core.suit.LineSequence;
 import org.junit.jupiter.api.Test;
 
 class MachinePowerTest {
@@ -20,6 +21,15 @@ class MachinePowerTest {
 	@Test
 	void aFullGantryDressesTwice() {
 		assertTrue(StarkPower.PLATFORM_CAPACITY >= 2 * 4 * StarkPower.PLATFORM_PIECE);
+	}
+
+	@Test
+	void aSuitIsMadeForTenTimesWhatItTakesToPutItOn() {
+		assertEquals(10L * StarkPower.PLATFORM_PIECE, StarkPower.LINE_RATE * LineSequence.TICKS);
+		assertFalse(StarkPower.lineRuns(false, StarkPower.LINE_RATE));
+		assertTrue(StarkPower.lineRuns(true, StarkPower.LINE_RATE));
+		assertFalse(StarkPower.lineRuns(true, StarkPower.LINE_RATE - 1));
+		assertTrue(StarkPower.lineRuns(false, StarkPower.LINE_CAPACITY));
 	}
 
 	@Test

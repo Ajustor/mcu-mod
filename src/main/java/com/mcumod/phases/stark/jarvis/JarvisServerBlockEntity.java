@@ -7,6 +7,8 @@ import com.mcumod.phases.stark.jarvis.Roster.Entry;
 import com.mcumod.phases.stark.jarvis.Roster.Found;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook;
 import com.mcumod.phases.stark.jarvis.talk.Routines;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
+import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
@@ -140,6 +142,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 
 	public Right right(Player player) {
 		return JarvisRules.right(owner, friends, player.getUUID(), BaseDomes.isOperator(player));
+	}
+
+	/** Whether that one may command it, there or not. */
+	public boolean welcomes(UUID who) {
+		return JarvisRules.right(owner, friends, who, false).mayCommand();
 	}
 
 	/** Whether the suits listen to that player when only this server hears them. */
@@ -282,6 +289,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				if (machine.equals(worldPosition) || !CableNetworks.isThere(here, machine)) continue;
 				BlockEntity there = here.getBlockEntity(machine);
 				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, "", 0));
+				else if (ProductionLineBlock.of(here, machine) instanceof ProductionLineBlockEntity line) found.put(line.getBlockPos(), new Found(DeviceKind.LINE, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
 				else if (there instanceof JarvisServerBlockEntity server) {
 					servers.add(machine);
@@ -338,7 +346,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				Joint joint = Wiring.joint(here, device);
 				if (device.kind() != entry.kind() || joint.kind() == Fixing.Kind.NONE) return false;
 				if (joint.kind() != Fixing.Kind.UNSURE) via = joint.at();
-			} else if (!(entry.kind() == DeviceKind.STATION ? there instanceof SuitStationBlockEntity : entry.kind() == DeviceKind.PLATFORM ? there instanceof SuitPlatformBlockEntity : entry.kind() == DeviceKind.SERVER && there instanceof JarvisServerBlockEntity)) return false;
+			} else if (!(entry.kind() == DeviceKind.STATION ? there instanceof SuitStationBlockEntity : entry.kind() == DeviceKind.PLATFORM ? there instanceof SuitPlatformBlockEntity : entry.kind() == DeviceKind.LINE ? there instanceof ProductionLineBlockEntity : entry.kind() == DeviceKind.SERVER && there instanceof JarvisServerBlockEntity)) return false;
 		}
 		if (!CableNetworks.isThere(here, via)) return isOpen();
 		if (servers.contains(via)) return true;
@@ -403,7 +411,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 
 	private Reading read(Entry entry) {
 		if (!entry.here() || !CableNetworks.isThere(level, entry.pos())) return Reading.UNKNOWN;
-		if (entry.kind() == DeviceKind.STATION || entry.kind() == DeviceKind.PLATFORM) return Probes.read(here(), entry.pos(), null);
+		if (entry.kind() == DeviceKind.STATION || entry.kind() == DeviceKind.PLATFORM || entry.kind() == DeviceKind.LINE) return Probes.read(here(), entry.pos(), null);
 		return there(entry.pos()) instanceof JarvisSensorBlockEntity sensor ? sensor.read(here()) : Reading.UNKNOWN;
 	}
 
