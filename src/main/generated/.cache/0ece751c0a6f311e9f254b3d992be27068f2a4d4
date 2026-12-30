@@ -84,6 +84,7 @@ f2811327b72624beeaa758d3f464b3d692b561a5 assets/mcu/items/ant_man_leggings.json
 2fc6205f85291ff52104640190ddfca4a3e8c099 assets/mcu/items/arc_reactor_mark2.json
 01a61bdd83b31ed5007e9faca04ba43489041bfc assets/mcu/items/arc_reactor_nanotech.json
 f4c8f5ca4c54d8724e718422a0eeaa6d1c1e8a06 assets/mcu/items/arc_reactor_new_element.json
+c2e4c15c8479a935cad4e1477aa538d015dc008e assets/mcu/items/arm_harness.json
 3c8852ca2c76b2d7e88b1e618d3c95dcacb82585 assets/mcu/items/armor_gantry.json
 a42d6a1f23bc14eb986a2e6dc4746391ca35177c assets/mcu/items/asgard_gold.json
 fd085f588a7fa60789a90f8f11850f578bd451e0 assets/mcu/items/asgard_pillar.json
@@ -229,6 +230,7 @@ cc255dbbedb8be8842c7c06fa769ac77728940d9 assets/mcu/items/mark9_boots.json
 5d2c913f3bb47763d65d587f44c9869279ecf31a assets/mcu/items/mark9_chestplate.json
 944bb76e0fb09732501a38b2d1caeef1f50f51c9 assets/mcu/items/mark9_helmet.json
 7d04eefd4eff3fca5cf881ff27fdee3a0b6f0616 assets/mcu/items/mark9_leggings.json
+ea943134f9d55940dee385c833f5aea646ed0bb1 assets/mcu/items/mechanical_arm.json
 73a9a95033924472a35ad5bff9349d035f192642 assets/mcu/items/mind_stone.json
 b85da3e9110adb38aac7055afcc3eb5bb0192593 assets/mcu/items/mjolnir.json
 a3b28c5f4c10a2454c832341e4d63dcf002356ca assets/mcu/items/mystic_lectern.json
@@ -240,6 +242,7 @@ dbf4287bb5f35ba9490e77a3c53ec7517786b3a6 assets/mcu/items/mystic_tome.json
 c4f06b46035ff05c0f3d08a479b59ec23534c75f assets/mcu/items/necrosword.json
 66be6d2c772c250594e8eef9902bbf2d04605531 assets/mcu/items/neural_link.json
 48423e7f032a2a3993c737ac34dfdea173e88fe9 assets/mcu/items/new_element.json
+d9d1953e139986b08e0eed7d3dab096cce6a632b assets/mcu/items/octopus_arms.json
 09aa19b48ca4f8b78515fed065eca5ddacea31b8 assets/mcu/items/oxygen_compressor.json
 b88e69f401dce8679cd47df74c8a31dc0d9bd575 assets/mcu/items/oxygen_tank.json
 92fe686ac7191f8799f6b2be7525149dbabd1dfe assets/mcu/items/palladium_ingot.json
@@ -351,6 +354,7 @@ b9ae08bcfa1ac0742fe118fcdad6eb11f057ae09 assets/mcu/models/item/aether_vessel.js
 f2f3734f768fe8b3dff7da77bca849fe5d22d609 assets/mcu/models/item/ant_man_chestplate.json
 7b89fa985bffba18526a65334e48649568be5236 assets/mcu/models/item/ant_man_helmet.json
 7fa5c1b6821c97521e7f4c507930c76f22ad59f8 assets/mcu/models/item/ant_man_leggings.json
+2491be962cd63e1b9eab2b84af41d88318dddbdb assets/mcu/models/item/arm_harness.json
 deaf06df73d1ccedcd65879bcd6dae773c9fd5c6 assets/mcu/models/item/asgardian_boots.json
 77b578bb6943334170aeba77987b070e6cd60c76 assets/mcu/models/item/asgardian_chestplate.json
 52f26cead16c3e896df2d7867b4cbbee233e3ba4 assets/mcu/models/item/asgardian_helmet.json
@@ -464,6 +468,7 @@ c8b41a2657a5a2c4d79a7bf5cd44432b94039f22 assets/mcu/models/item/mark9_boots.json
 245fb99e2317193345679dc8ce4f6ec7e0c7edd1 assets/mcu/models/item/mark9_chestplate.json
 9c848c158993d3a3a5682e6eebc05979317fd420 assets/mcu/models/item/mark9_helmet.json
 1b67b92ba83c412e8300d812f9c5dda2dcca2133 assets/mcu/models/item/mark9_leggings.json
+794cfcf7f8a11de7b957c340b278694e61f23ad3 assets/mcu/models/item/mechanical_arm.json
 9ca490c28e9aa6e43a4910077bd7b46e05f74a09 assets/mcu/models/item/mind_stone.json
 fcfb8b332f75699c3df1a47d4437dff7e17b9690 assets/mcu/models/item/mystic_robes_boots.json
 361f4e59c6d61d1a934267cdbc2d63d68695c6f4 assets/mcu/models/item/mystic_robes_chestplate.json
@@ -471,6 +476,7 @@ fcfb8b332f75699c3df1a47d4437dff7e17b9690 assets/mcu/models/item/mystic_robes_boo
 6a3f5498e91b14b3e60ed8a9500c296b26246c21 assets/mcu/models/item/mystic_tome.json
 2f2858f6b00582b6562377d8b29af3bb64248eeb assets/mcu/models/item/nano_housing.json
 e15ed39ba28ccf49c5559e71ed46e382e4802cbf assets/mcu/models/item/neural_link.json
+1b46b99b40ccbf1cb04b6c50cb782e4b09a2f322 assets/mcu/models/item/octopus_arms.json
 c897e35c27bf391c76d332e2dcdc1a33fd50eb3f assets/mcu/models/item/oxygen_tank.json
 d4a8e2764098e9a7208a50e3021a1b5f3a156cf3 assets/mcu/models/item/palladium_ingot.json
 ba6211037d3a572ff2b497e375e942186ece5141 assets/mcu/models/item/power_orb.json

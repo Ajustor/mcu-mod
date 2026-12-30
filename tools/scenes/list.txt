@@ -101,6 +101,7 @@ platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
+octopus:look                420   39  finished  heroes   -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
@@ -323,6 +324,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+octopus:film                  -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films

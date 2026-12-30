@@ -72,6 +72,7 @@ final class McuTranslations {
 		OutriderTexts.write();
 		ThanosTexts.write();
 		StarkTexts.write();
+		OctopusTexts.write();
 		JarvisScreenTexts.write();
 	}
 

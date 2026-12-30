@@ -44,7 +44,8 @@
 		"SkyRenderStateMixin",
 		"ClientLanguageMixin",
 		"BlockEntityRenderDispatcherMixin",
-		"SectionOcclusionGraphMixin"
+		"SectionOcclusionGraphMixin",
+		"OctopusCullingMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -94,6 +94,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.thanos.ThanosView.register();
 		com.mcumod.client.render.stark.ReactorAim.register();
 		com.mcumod.client.render.stark.NewElementGlow.register();
+		com.mcumod.client.render.octopus.OctopusClient.register();
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		if (HelmetVoicesClient.PRESENT) HelmetVoicesClient.register();
