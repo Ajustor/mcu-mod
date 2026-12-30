@@ -19,6 +19,10 @@ on:
         description: "On a slow machine with a slow network (Rough.java): any, or a number for the same trouble each time"
         required: false
         default: ""
+      machines:
+        description: "How many at once: twenty for everybody, so less when others need some"
+        required: false
+        default: "20"
       mark:
         description: "Only for tools/work/remote.sh, to find this run again"
         required: false
@@ -35,6 +39,9 @@ on:
       rough:
         type: string
         default: ""
+      machines:
+        type: string
+        default: "20"
       tests:
         description: "The unit tests too"
         type: boolean
@@ -95,6 +102,7 @@ jobs:
           SCENES: ${{ inputs.scenes }}
           TIMES: ${{ inputs.repeat }}
           MCU_ROUGH: ${{ inputs.rough }}
+          MACHINES: ${{ inputs.machines }}
         run: |
           python3 tools/scenes/scenes.py plan "$TIMES" "$SCENES" > plan.json
           echo "plan=$(cat plan.json)" >> "$GITHUB_OUTPUT"
@@ -138,7 +146,7 @@ jobs:
     timeout-minutes: ${{ matrix.scene.minutes }}
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: ${{ fromJSON(inputs.machines) }}
       matrix:
         scene: ${{ fromJSON(needs.build.outputs.plan) }}
     steps:

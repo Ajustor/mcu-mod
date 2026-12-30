@@ -34,6 +34,8 @@ src/gametest/java/com/mcumod/gametest/Duo*                  duo
 src/gametest/java/com/mcumod/gametest/HeroScenes.java       all
 src/gametest/java/com/mcumod/gametest/McuShowcase*          all
 src/gametest/java/com/mcumod/gametest/SteadyServer.java     story duo
+src/gametest/java/com/mcumod/gametest/Rough.java            start duo:health
+src/gametest/java/com/mcumod/gametest/mixin/*               start duo:health
 src/gametest/java/com/mcumod/gametest/Silence.java          wide
 src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Played.java           all

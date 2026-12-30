@@ -28,7 +28,7 @@ DUO = ROOT / 'build/run/duo'
 GAME = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24', 'bash', './gradlew', 'runClientGameTest', '--console=plain']
 START = 240
 TIMES = ROOT / 'tools/scenes/times.txt'
-MACHINES = 20  # at once, says GitHub
+MACHINES = int(os.environ.get('MACHINES') or 20)  # at once, says GitHub: never more
 STARTING = 45  # seconds for a game to start and to close: what two scenes that share it save
 MARK = re.compile(r'^.*?(?:\[(\d\d):(\d\d):(\d\d)\])?.*?\[scene\] (begin|end) (\S+)\s*$', re.M)
 
