@@ -40,18 +40,27 @@ public final class PodPose {
 	 * @param turn    see {@link PodRig.Load#turn}
 	 * @param base    where the pod goes on its own, or null while it is around its owner
 	 * @param stands  they do not fly
+	 * @param late    see {@link PodRig.Load#late}
 	 */
-	public record Frame(float t, boolean storing, Set<SuitPiece> pieces, Set<SuitPiece> foil, Set<SuitPiece> drawn, ArcReactor reactor, float prone, float turn, Base base, boolean stands) {
+	public record Frame(float t, boolean storing, Set<SuitPiece> pieces, Set<SuitPiece> foil, Set<SuitPiece> drawn, ArcReactor reactor, float prone, float turn, Base base, boolean stands, Matrix4f late) {
+
+		public Frame(float t, boolean storing, Set<SuitPiece> pieces, Set<SuitPiece> foil, Set<SuitPiece> drawn, ArcReactor reactor, float prone, float turn, Base base, boolean stands) {
+			this(t, storing, pieces, foil, drawn, reactor, prone, turn, base, stands, null);
+		}
 
 		/** The same at another moment. */
 		public Frame at(float t) {
-			return new Frame(t, storing, pieces, foil, drawn, reactor, prone, turn, base, stands);
+			return new Frame(t, storing, pieces, foil, drawn, reactor, prone, turn, base, stands, late);
+		}
+
+		Frame late(Matrix4f late) {
+			return late == null ? this : new Frame(t, storing, pieces, foil, drawn, reactor, prone, turn, base, stands, late);
 		}
 
 		/** Leaning as they do, in degrees. */
 		public PodRig.Load load(float lean) {
 			float tilt = (base == null ? lean : base.lean) * Mth.DEG_TO_RAD;
-			return new PodRig.Load(pieces, new Vector3f(0f, -Mth.cos(tilt), Mth.sin(tilt)), base == null ? turn : 0f);
+			return new PodRig.Load(pieces, new Vector3f(0f, -Mth.cos(tilt), Mth.sin(tilt)), base == null ? turn : 0f, late);
 		}
 
 		/** What the pod draws, or is about to close over, is not drawn a second time. */

@@ -5,6 +5,7 @@ import com.mcumod.client.anim.PodPose.Frame;
 import com.mcumod.client.fx.PodRoar;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.CaseRig.Limb;
+import com.mcumod.core.suit.PodCatchUp;
 import com.mcumod.core.suit.PodFlight;
 import com.mcumod.core.suit.PodFlight.Moving;
 import com.mcumod.core.suit.PodFlight.Winding;
@@ -42,15 +43,24 @@ import org.joml.Vector3f;
 
 /**
  * What is seen of the pod of a ramp while it is not around somebody. The server says what it does ({@link PodSortie}) and this shows how, each
- * way from where the pod was seen last: {@link PodStep} takes over at the first frame of the arrival, and leaves it to this at the last.
+ * way from where the pod was seen last: {@link PodStep} takes over at the first frame of the arrival, and leaves it to this at the last. What
+ * one of them has not heard yet, or has missed, never makes it jump: this knows where it was seen, and lets it catch up ({@link PodCatchUp}).
  */
 public final class PodSight {
 
 	private static final Map<PodStationBlockEntity, PodSight> ALL = new IdentityHashMap<>();
 	/** Ticks it goes on by itself while what takes over is not there yet. */
 	private static final int WAITS = 10;
+	/** Ticks it may outlive its ramp. */
+	private static final int OUTLIVES = 40;
 	/** Ticks it takes at most to be on its way down once it is told to while it climbs. */
 	private static final float SINKS = 12f;
+	/** Blocks that are caught up with in as many ticks as are left, or that many. */
+	private static final float SLIGHT = 0.3f, SLIGHTLY = 4f;
+	/** Blocks a tick that it may lose or gain at once as it is around whoever falls: that goes at a pace of its own. */
+	private static final float BRUSQUE = 0.5f;
+	/** What of a tick is short enough to tell a speed. */
+	private static final float MOMENT = 1f / 16f;
 
 	private final PodStationBlockEntity ramp;
 	private Phase phase = Phase.HOME;
@@ -69,8 +79,20 @@ public final class PodSight {
 	/** Whoever it goes to, as last seen: they may be gone from here a moment before the ramp hears of it. */
 	private Base held;
 	private Load heldLoad;
-	/** It has been seen around somebody. */
-	private boolean served;
+	/** It has been seen around somebody; it goes on by itself until then, for it was all but there; and it was diving after them. */
+	private boolean served, comes, dove;
+	/** Between where it was seen and where it is said to be. */
+	private final PodCatchUp late = new PodCatchUp();
+	/** Where it was about to be as the last tick ended, in blocks and in blocks a tick; null when it was not to be seen. */
+	private Matrix4f ends;
+	private Vector3f speed = new Vector3f();
+	/** What the last tick has gone by: what is heard since then only counts from the next one on. */
+	private SuitCarrier shows;
+	private boolean around;
+	private float played;
+	private int ticks = -1;
+	/** Ticks since its ramp is gone, which it may outlive for a moment. */
+	private int lost;
 	private PodRoar roar;
 
 	private PodSight(PodStationBlockEntity ramp) {
@@ -82,14 +104,19 @@ public final class PodSight {
 			if (entity instanceof PodStationBlockEntity ramp) ALL.put(ramp, new PodSight(ramp));
 		});
 		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((entity, level) -> {
-			if (entity instanceof PodStationBlockEntity ramp) ALL.remove(ramp);
+			if (entity instanceof PodStationBlockEntity ramp && ALL.get(ramp) instanceof PodSight sight && !sight.outlives()) ALL.remove(ramp);
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
-			ALL.keySet().removeIf(PodStationBlockEntity::isRemoved);
+			ALL.values().removeIf(sight -> sight.ramp.isRemoved() && (sight.lost++ > OUTLIVES || !sight.outlives()));
 			for (PodSight sight : ALL.values()) if (sight.ramp.getLevel() == level) sight.tick(level);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+	}
+
+	/** Broken as its pod comes to somebody: they have their suit all the same, from where that was. */
+	private boolean outlives() {
+		return phase == Phase.BRINGS || phase == Phase.DIVES || phase == Phase.SERVES;
 	}
 
 	/** Null for one that has just come. */
@@ -115,8 +142,8 @@ public final class PodSight {
 		return new Frame(0f, false, EnumSet.allOf(SuitPiece.class), Set.of(), Set.of(), null, 0f, turn, null, true);
 	}
 
-	private static Base base(Player player, Frame frame, float partial) {
-		return new Base(player.getPosition(partial), Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot), PodPose.lean(BodyAnim.lean(player, partial), frame.prone()), player.getScale());
+	private static Base base(Player player, float prone, float partial) {
+		return new Base(player.getPosition(partial), Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot), PodPose.lean(BodyAnim.lean(player, partial), prone), player.getScale());
 	}
 
 	private Matrix4f body(Base base, float t) {
@@ -128,29 +155,83 @@ public final class PodSight {
 	}
 
 	private Base standing(Entity target, float partial) {
-		if (target instanceof Player player) return base(player, first(player, null, partial), partial);
+		if (target instanceof Player player) return base(player, 0f, partial);
 		float yaw = target instanceof LivingEntity suit ? Mth.rotLerp(partial, suit.yBodyRotO, suit.yBodyRot) : target.getYRot(); // the pod shuts on its body, wherever it looks
 		return new Base(target.getPosition(partial), yaw, 0f, 1f);
 	}
 
-	/** Where in the world the middle of the pod is, whoever shows it: of the ramp then of what is around somebody; each null when it does not. For whoever checks. */
+	/** Where in the world the middle of the pod is drawn: by the ramp, then by what is around somebody; each null when it is not. For whoever checks. */
 	public Vec3[] seen(float partial) {
-		Matrix4f own = hull(partial), other = shown(partial);
-		return new Vec3[]{inWorld(own), inWorld(other)};
+		SuitCarrier around = PodStep.draws(raw(partial)) ? carrier() : null;
+		Matrix4f other = null;
+		if (around != null) {
+			Player wearer = PodStep.wearer(around);
+			Frame frame = wearer == null ? PodStep.alone(around, partial) : PodStep.frame(wearer, partial);
+			Base base = base(around, frame, partial);
+			other = PodRig.place(Shell.HULL, frame.t(), body(base, frame.t()), frame.load(base.lean()));
+		}
+		return new Vec3[]{inWorld(hull(partial)), inWorld(other)};
+	}
+
+	/** How far that is from where it is said to be, in blocks. For whoever checks. */
+	public double behind(float partial) {
+		Matrix4f seen = drawn(partial), should = should(partial);
+		return seen == null || should == null ? 0 : PodCatchUp.blocks(seen, should);
 	}
 
 	private Vec3 inWorld(Matrix4f hull) {
 		return hull == null ? null : ramp.middle().add(new Vec3(ramp.turned().mul(hull).transformPosition(new Vector3f(0f, 8f, 0f))));
 	}
 
-	/** What {@link PodStep} shows of it around whoever it is around; null once it is over, or not there yet. */
+	// ------------------------------------------------------------------------------------------------ around somebody
+
+	/** What shows it around somebody, or is about to; null while it is on its own. */
+	private SuitCarrier carrier() {
+		Phase now = ramp.sortie().phase();
+		boolean brings = now == Phase.BRINGS || now == Phase.DIVES;
+		if (!brings && now != Phase.FETCHES && now != Phase.SERVES && now != Phase.RETURNS || now == Phase.RETURNS && ramp.carrier() < 0) return null;
+		SuitCarrier one = PodStep.around(ramp.getLevel(), ramp.carrier(), ramp.target(), held == null ? null : held.at());
+		return one == null || brings && one.isStoring() || now == Phase.FETCHES && !one.isStoring() ? null : one;
+	}
+
+	private Frame raw(float partial) {
+		SuitCarrier around = carrier();
+		return around == null ? null : PodStep.raw(around, partial);
+	}
+
+	private static Base base(SuitCarrier around, Frame frame, float partial) {
+		if (frame.base() != null) return frame.base();
+		Player wearer = PodStep.wearer(around);
+		return wearer != null ? base(wearer, frame.prone(), partial) : new Base(around.getPosition(partial), around.getYRot(partial), 0f, 1f);
+	}
+
+	/** They tip over in a few ticks as it comes to them in a fall: far behind them, it is above their back at once instead of swinging round there. */
+	private static boolean tips(SuitCarrier around, Frame frame) {
+		return around.isFalling() && !frame.storing() && frame.base() == null && frame.prone() < 1f;
+	}
+
+	/** Where {@link PodStep} has it by itself; a tick that has begun with it ends with it, as fast. */
 	private Matrix4f shown(float partial) {
-		if (ramp.carrier() < 0 || !(ramp.getLevel().getEntity(ramp.carrier()) instanceof SuitCarrier carrier) || !carrier.isPod()) return null;
-		Player wearer = ramp.getLevel().getEntity(carrier.podWearerId()) instanceof Player player ? player : null;
-		Frame frame = wearer == null ? PodStep.alone(carrier, partial) : PodStep.frame(wearer, partial);
-		if (frame == null || (frame.storing() ? frame.t() <= 0f : frame.t() >= PodSequence.GONE)) return null;
-		Base base = frame.base() != null ? frame.base() : wearer != null ? base(wearer, frame, partial) : new Base(carrier.getPosition(partial), carrier.getYRot(partial), 0f, 1f);
-		return PodRig.place(Shell.HULL, frame.t(), body(base, frame.t()), frame.load(base.lean()));
+		Frame frame = raw(partial);
+		if (frame == null) return drifts(partial);
+		SuitCarrier around = carrier();
+		Base base = tips(around, frame) ? base(PodStep.wearer(around), 1f, partial) : base(around, frame, partial);
+		Matrix4f body = body(base, frame.t());
+		PodRig.Load load = frame.load(base.lean());
+		if (PodStep.draws(frame)) return PodRig.place(Shell.HULL, frame.t(), body, load);
+		return (frame.storing() ? PodFlight.stored(body, load) : PodFlight.left(body, load)).after(PodStep.over(around, partial)).pod();
+	}
+
+	/** From where that has the pod to where it is to be seen, in the space of the torso; null when it comes from no ramp, or is where it should be. */
+	static Matrix4f late(SuitCarrier around, Frame frame, float partial) {
+		for (PodSight sight : ALL.values()) {
+			if (sight.ramp.getLevel() != around.level() || sight.carrier() != around) continue;
+			if (!PodStep.draws(frame) || sight.isTold() && sight.late.isOver() && !tips(around, frame) || !(sight.drawn(partial) instanceof Matrix4f seen)) return null;
+			Base base = base(around, frame, partial);
+			PodRig.Load load = frame.load(base.lean());
+			return sight.body(base, frame.t()).invert().mul(seen).mul(PodRig.place(Shell.HULL, frame.t(), new Matrix4f(), load).invert());
+		}
+		return null;
 	}
 
 	// ------------------------------------------------------------------------------------------------ every frame
@@ -162,7 +243,7 @@ public final class PodSight {
 			case HOME -> ramp.hasPod() ? 0f : PodLaunch.LIFT;
 			case BRINGS, FETCHES, LEAVES -> Math.min(PodLaunch.CLEAR, sortie.ticks() + partial);
 			case RETURNS, DOWN -> Math.clamp(sortie.ticks() - partial, 0f, PodLaunch.CLEAR);
-			case SERVES, AFAR -> PodLaunch.CLEAR;
+			case DIVES, SERVES, AFAR -> PodLaunch.CLEAR;
 		};
 	}
 
@@ -172,8 +253,37 @@ public final class PodSight {
 		return t < PodLaunch.IGNITE ? -1f : t >= PodLaunch.CLEAR ? 1f : PodLaunch.jets(t);
 	}
 
-	/** Where it is, from its pixels to the space of the ramp; null when there is nothing for the ramp to show. */
+	/** Where it is seen, from its pixels to the space of the ramp; null when there is nothing for the ramp to show. */
 	public Matrix4f hull(float partial) {
+		return PodStep.draws(raw(partial)) ? null : drawn(partial);
+	}
+
+	/** Nothing was heard since the last tick. */
+	private boolean isTold() {
+		PodSortie sortie = ramp.sortie();
+		SuitCarrier around = carrier();
+		return sortie.phase() == phase && sortie.ticks() == ticks && around == shows && (around == null || around.played(0f) == played);
+	}
+
+	/** Whoever shows it. */
+	private Matrix4f drawn(float partial) {
+		if (!isTold()) return ticks < 0 ? ramp.sortie().phase() == Phase.HOME ? should(partial) : null : phase == Phase.HOME ? ends : drifts(partial);
+		Matrix4f should = should(partial);
+		return should == null ? null : late.seen(should, partial, free(partial));
+	}
+
+	private float free(float partial) {
+		Frame frame = raw(partial);
+		return frame == null ? 1f : PodRig.free(frame.t());
+	}
+
+	/** Where it is said to be. */
+	private Matrix4f should(float partial) {
+		return around ? shown(partial) : way(partial);
+	}
+
+	/** The same as long as it is around nobody. */
+	private Matrix4f way(float partial) {
 		PodSortie sortie = ramp.sortie();
 		float t = sortie.ticks() + partial, down = Math.max(0f, sortie.ticks() - partial);
 		return switch (sortie.phase()) {
@@ -181,13 +291,13 @@ public final class PodSight {
 			case BRINGS -> brings(t, partial);
 			case FETCHES -> fetches(t, partial);
 			case LEAVES -> t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
+			case DIVES -> dives(t, partial);
 			case DOWN -> PodFlight.away(down, aimX, aimZ);
 			case AFAR -> null;
 			case SERVES -> {
-				if (shown(partial) != null) yield null;
-				if (served) yield since > WAITS ? null : drifts(partial);
+				if (!comes || served) yield since > WAITS ? null : drifts(partial);
 				if (t > WAITS) yield null;
-				yield heading == null ? drifts(partial) : brings(PodLaunch.CLEAR + sortie.crossing() + t, partial); // it goes into the arrival by itself
+				yield dove ? dives(sortie.crossing() + t, partial) : brings(PodLaunch.CLEAR + sortie.crossing() + t, partial); // it goes into the arrival by itself
 			}
 			case RETURNS -> down <= PodLaunch.CLEAR || from == null ? above(Math.min(down, PodLaunch.CLEAR)) : PodFlight.home(down, sortie.crossing(), from);
 		};
@@ -199,12 +309,20 @@ public final class PodSight {
 		return sinks <= 0f ? there : there.translateLocal(0f, PodFlight.slip(turned - down, over, rose, sinks), 0f);
 	}
 
+	private void holds(float partial) {
+		if (!(target() instanceof Player player)) return;
+		Frame frame = first(player, heading, partial);
+		held = base(player, phase == Phase.DIVES || dove ? 1f : 0f, partial);
+		heldLoad = frame.load(held.lean());
+	}
+
+	private Matrix4f dives(float t, float partial) {
+		holds(partial);
+		return held == null || from == null ? since > WAITS ? null : drifts(partial) : PodFlight.dives(t, ramp.sortie().crossing(), from, body(held, 0f), heldLoad.turn(), winding);
+	}
+
 	private Matrix4f brings(float t, float partial) {
-		if (target() instanceof Player player) {
-			Frame frame = first(player, heading, partial);
-			held = base(player, frame, partial);
-			heldLoad = frame.load(held.lean());
-		}
+		holds(partial);
 		if (held == null) return t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
 		return PodFlight.to(t, ramp.sortie().crossing(), body(held, 0f), heldLoad, 1f, winding);
 	}
@@ -231,8 +349,13 @@ public final class PodSight {
 		PodSortie sortie = ramp.sortie();
 		if (sortie.phase() != phase) begins(sortie);
 		ramp.follow(); // the tick it is told in counts, as for the entity that takes over: one would jump ahead of the other
-		if (heading != null && target() instanceof Player player && phase == Phase.BRINGS) heading.tick(player.yBodyRot, 0f);
-		remember();
+		boolean alone = shows == null;
+		shows = carrier();
+		played = shows == null ? 0f : shows.played(0f);
+		ticks = sortie.ticks();
+		if (heading != null && shows == null && target() instanceof Player player && (phase == Phase.BRINGS || phase == Phase.DIVES)) heading.tick(player.yBodyRot, 0f);
+		late.tick();
+		remember(alone && shows != null && (shows.isFalling() || ramp.isRemoved()));
 		if (phase != Phase.HOME || was > 0f) hear(level);
 		was = phase == Phase.HOME ? 0f : clock(0f);
 	}
@@ -240,7 +363,9 @@ public final class PodSight {
 	private void begins(PodSortie sortie) {
 		Phase next = sortie.phase();
 		if (phase == Phase.HOME) was = sortie.ticks() < WAITS ? 0f : clock(0f);
-		if (next == Phase.RETURNS) from = last == null ? null : before == null ? new Moving(last, new Vector3f(), 0f) : Moving.between(before, last).after(since);
+		if (next == Phase.RETURNS || next == Phase.DIVES) from = last == null ? ramp.from() : before == null ? new Moving(last, new Vector3f(), 0f) : Moving.between(before, last).after(since);
+		comes = next == Phase.SERVES && heading != null && ticks > (phase == Phase.DIVES ? 0 : PodLaunch.CLEAR) + sortie.crossing() - WAITS;
+		dove = phase == Phase.DIVES;
 		sinks = 0f;
 		if (next == Phase.RETURNS && sortie.crossing() == 0 && last != null && before != null && sortie.ticks() > PodLaunch.LIFT) {
 			// The frame before showed the tick to come already, and that clock counts down from this tick on.
@@ -259,6 +384,7 @@ public final class PodSight {
 			aimX = aim.x;
 			aimZ = aim.z;
 		}
+		if (next == Phase.DIVES && heading == null && target() instanceof Player player) heading = new PodHeading(player.yBodyRot);
 		if (next == Phase.HOME) {
 			last = before = null;
 			heading = null;
@@ -267,18 +393,48 @@ public final class PodSight {
 		phase = next;
 	}
 
-	/** Where it is now, whoever shows it. */
-	private void remember() {
-		Matrix4f shown = phase == Phase.SERVES ? shown(0f) : null;
-		if (shown != null) served = true;
-		Matrix4f now = shown != null || phase == Phase.SERVES ? shown : phase == Phase.HOME ? null : hull(0f);
-		if (now == null) {
-			since++;
+	/** Where it is now, whoever shows it: from where it was, whatever is said. @param dives after somebody it was not close to, on purpose */
+	private void remember(boolean dives) {
+		around = PodStep.draws(raw(0f));
+		boolean real = around || phase != Phase.SERVES;
+		if (around && phase == Phase.SERVES) served = true;
+		Matrix4f should = real ? should(0f) : null;
+		if (should == null) since++;
+		if (!real) should = should(0f);
+		if (should == null) {
+			ends = null;
+			late.stops();
 			return;
 		}
-		before = since > 0 ? null : last;
-		last = now;
-		since = 0;
+		if (ends == null) late.stops();
+		else goesOn(should, dives);
+		if (real) {
+			before = since > 0 ? null : last;
+			last = phase == Phase.HOME ? null : drawn(0f);
+			since = 0;
+		}
+		ends = drawn(1f);
+		speed = speed(drawn(1f - MOMENT), ends);
+	}
+
+	/** Nothing was missed when a tick begins where the last one ended. */
+	private void goesOn(Matrix4f should, boolean dives) {
+		Matrix4f now = late.seen(should, 0f, free(0f));
+		Vector3f faster = speed.sub(speed(should, should(MOMENT)), new Vector3f());
+		if (!PodCatchUp.differs(ends, now) && !(dives && faster.length() > BRUSQUE)) return;
+		if (!dives && PodCatchUp.blocks(ends, now) > PodCatchUp.LEAP) {
+			late.stops();
+			return;
+		}
+		Frame frame = raw(0f);
+		float takes = dives && frame != null ? Math.max(PodCatchUp.TICKS, (PodSequence.PRESS - frame.t()) / shows.pace()) : PodCatchUp.blocks(ends, now) < SLIGHT && !late.isOver() ? SLIGHTLY : PodCatchUp.TICKS;
+		late.begins(ends, should, faster, Math.max(takes, late.left()));
+	}
+
+	private static Vector3f speed(Matrix4f from, Matrix4f to) {
+		Vector3f middle = new Vector3f(0f, 8f, 0f);
+		if (from == null || to == null) return new Vector3f(); // out of sight in a moment
+		return to.transformPosition(new Vector3f(middle)).sub(from.transformPosition(middle)).div(MOMENT);
 	}
 
 	private static boolean passes(float moment, float from, float to) {

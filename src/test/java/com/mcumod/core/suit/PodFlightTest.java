@@ -56,7 +56,6 @@ class PodFlightTest {
 		return 2f * (float) Math.atan2(Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z), Math.abs(turn.w));
 	}
 
-	/** They run and turn while it comes: the path bends to where they are, with no jump, whichever way round they have turned. */
 	@Test
 	void itSinksWhenItIsToldToTurnBackWhileItClimbs() {
 		for (int told = (int) PodLaunch.LIFT + 2; told <= PodLaunch.CLEAR; told++) {
@@ -73,6 +72,7 @@ class PodFlightTest {
 		}
 	}
 
+	/** They run and turn while it comes: the path bends to where they are, with no jump, whichever way round they have turned. */
 	@Test
 	void itFollowsWhoeverMoves() {
 		for (Owner owner : owners()) for (float turns : new float[]{-15f, 15f}) {
@@ -96,6 +96,49 @@ class PodFlightTest {
 				before = pod;
 			}
 		}
+	}
+
+	/** They step into the void anywhere on its way: it goes on from there as fast, dives after them and is behind them for the arrival, in time. */
+	@Test
+	void itDivesAfterWhoeverFalls() {
+		int dives = 0;
+		for (Owner owner : owners()) for (double height : new double[]{40, 70, 140}) {
+			if (owner.falls || owner.turn != 0f) continue;
+			int crossing = owner.crossing();
+			for (int at = PodLaunch.LIFT + 1; at < CLEAR + crossing; at += 5) {
+				PodFlight.Moving from = PodFlight.Moving.between(owner.at(at - 1f), owner.at(at));
+				int takes = PodFlight.dive(from, new Owner(owner.x, owner.y, owner.z, owner.yaw, true, 0f, 1f).body(), ticks -> PodFall.blocks(ticks, 0, 0.08), PodFall.spare(height, 0, 0.08));
+				if (takes == 0) {
+					assertTrue(height < 140, owner + " at " + at + ": time enough from that high");
+					continue;
+				}
+				dives++;
+				double fallen = PodFall.blocks(takes, 0, 0.08);
+				float left = PodFall.pace(height - fallen, -PodFall.blocks(takes, 0, 0.08) + PodFall.blocks(takes + 1, 0, 0.08), 0.08);
+				assertTrue(left > 0f, "the arrival still has the time it needs, from " + height + ": " + fallen + " fallen in " + takes);
+				PodFlight.Winding winding = new PodFlight.Winding();
+				Vector3f before = middle(from.pod()), speed = from.speed();
+				Matrix4f was = from.pod();
+				for (int t = 1; t <= takes; t++) {
+					Owner now = new Owner(owner.x, owner.y - (float) PodFall.blocks(t, 0, 0.08), owner.z, owner.yaw, true, 0f, 1f);
+					Matrix4f pod = PodFlight.dives(t, takes, from, now.body(), 0f, winding);
+					Vector3f goes = middle(pod).sub(before);
+					String when = owner + " told at " + at + ", " + height + " high, after " + t + " of " + takes + ": " + speed + " then " + goes;
+					assertTrue(goes.length() < 10f && goes.distance(speed) < 3.5f, when);
+					assertTrue(turned(was, pod) < 1.3f, when + ", turned by " + turned(was, pod));
+					if (t == takes) assertTrue(pod.equals(PodRig.place(Shell.HULL, 0f, now.body(), now.load()), 1e-3f), "above their back");
+					before = middle(pod);
+					speed = goes;
+					was = pod;
+				}
+			}
+		}
+		assertTrue(dives > 100, dives + " of them");
+	}
+
+	@Test
+	void theyLieInTheirFall() {
+		assertTrue(PodFlight.falling(70f).equals(new Owner(0f, 0f, 0f, 70f, true, 0f, 1f).body(), 1e-4f));
 	}
 
 	/** The last of the flight is the first frame of the arrival: at the same place, turned the same way, at the same speed. */

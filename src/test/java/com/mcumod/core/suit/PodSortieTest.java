@@ -16,7 +16,7 @@ class PodSortieTest {
 
 	private static final class World implements PodSortie.Sight {
 		boolean there = true, falling, carried;
-		int crossing = 30;
+		int crossing = 30, dive;
 
 		@Override
 		public boolean isThere() {
@@ -26,6 +26,11 @@ class PodSortieTest {
 		@Override
 		public boolean isFalling() {
 			return falling;
+		}
+
+		@Override
+		public int dive() {
+			return dive;
 		}
 
 		@Override
@@ -108,10 +113,10 @@ class PodSortieTest {
 		}
 	}
 
-	/** They jump off something on the way: the suit is on them before the ground, the pod goes on into the sky. */
+	/** They jump off something on the way and the ground is near: it is on them at once; from its ramp the pod goes on into the sky. */
 	@Test
 	void theyFallMeanwhile() {
-		for (int at : new int[]{0, 20, CLEAR + 5}) {
+		for (int at : new int[]{0, PodLaunch.LIFT, PodLaunch.LIFT + 1, CLEAR + 5}) {
 			done.clear();
 			world.falling = false;
 			pod.brings(WAY);
@@ -119,10 +124,49 @@ class PodSortieTest {
 			world.falling = true;
 			ticks(1);
 			assertEquals(List.of(Step.DELIVER), done);
-			assertEquals(at <= CLEAR ? Phase.LEAVES : Phase.AFAR, pod.phase());
-			assertEquals(at <= CLEAR ? at : 0, pod.ticks());
+			assertEquals(at <= PodLaunch.LIFT ? Phase.LEAVES : Phase.SERVES, pod.phase());
+			assertEquals(at <= PodLaunch.LIFT ? at : 0, pod.ticks());
 			endsAtHome(Step.DELIVER, Step.LANDED);
 		}
+	}
+
+	/** High enough, it leaves its path and catches up with them first; whatever they do then, it is there in as many ticks. */
+	@Test
+	void itDivesAfterThem() {
+		world.dive = 14;
+		for (boolean lands : new boolean[]{true, false}) for (int at : new int[]{PodLaunch.LIFT + 1, CLEAR + 5}) {
+			done.clear();
+			pod.brings(WAY);
+			world.falling = false;
+			ticks(at);
+			world.falling = true;
+			ticks(1);
+			assertEquals(Phase.DIVES, pod.phase());
+			assertEquals(0, pod.ticks());
+			ticks(5);
+			world.falling = !lands;
+			ticks(8);
+			assertEquals(List.of(), done);
+			ticks(1);
+			assertEquals(List.of(Step.DELIVER), done);
+			assertEquals(Phase.SERVES, pod.phase());
+			endsAtHome(Step.DELIVER, Step.LANDED);
+		}
+	}
+
+	/** Nobody to dive to any more: it turns back from there, however low it was when it began. */
+	@Test
+	void itTurnsBackFromItsDive() {
+		world.dive = 14;
+		pod.brings(WAY);
+		ticks(PodLaunch.LIFT + 1);
+		world.falling = true;
+		ticks(4);
+		world.there = false;
+		ticks(1);
+		assertEquals(Phase.RETURNS, pod.phase());
+		assertEquals(CLEAR + 30, pod.ticks());
+		endsAtHome(Step.LANDED);
 	}
 
 	/** Out of sight, it waits up there for as long as it is around somebody. */

@@ -32,6 +32,21 @@ public final class PodFall {
 		return ticks;
 	}
 
+	/** Blocks in so many ticks, with the same. */
+	public static double blocks(int ticks, double speed, double gravity) {
+		double down = Math.max(0, speed), all = 0;
+		for (int i = 0; i < ticks; i++) {
+			all += down;
+			down = (down + gravity) * DRAG;
+		}
+		return all;
+	}
+
+	/** Ticks a pod may take to catch up with them, with all of the sequence before the ground after that; none if less than 1. */
+	public static int spare(double height, double speed, double gravity) {
+		return height < HEIGHT ? 0 : ticks(height, speed, gravity) - SPARE - (int) Math.ceil(PodSequence.LENGTH / FASTEST);
+	}
+
 	/** The pace of the sequence in that fall, or 0 when it is too short for it. */
 	public static float pace(double height, double speed, double gravity) {
 		if (height < HEIGHT) return 0f;

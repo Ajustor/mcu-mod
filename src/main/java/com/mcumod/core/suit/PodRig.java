@@ -75,10 +75,15 @@ public final class PodRig {
 	/**
 	 * One arrival. @param pieces what there is of the suit in it @param up where the sky is, in the space of the torso of its owner
 	 * @param turn how far the pod is still behind them as they turn, radians around that, see {@link PodHeading}
+	 * @param late for a pod that is not yet where it should be, see {@link PodCatchUp}: from there, in the space of the torso; or null
 	 */
-	public record Load(Set<SuitPiece> pieces, Vector3f up, float turn) {
+	public record Load(Set<SuitPiece> pieces, Vector3f up, float turn, Matrix4f late) {
 
 		public static final Load WHOLE = new Load(EnumSet.allOf(SuitPiece.class), new Vector3f(0f, -1f, 0f), 0f);
+
+		public Load(Set<SuitPiece> pieces, Vector3f up, float turn) {
+			this(pieces, up, turn, null);
+		}
 
 		/** What that arm has in its claw, or null: it stays in the hold then. Without a back to come up from, the helmet needs one of them. */
 		public Group holds(Holder holder) {
@@ -100,10 +105,16 @@ public final class PodRig {
 		return t > PodSequence.DOORS && t < PodSequence.LEAVES;
 	}
 
-	/** Around that body: it follows whoever turns a little late as it comes, not at all once the suit touches them, and no more as it leaves. */
+	/** How far the pod may be somewhere else than right behind them: not at all once the suit touches them, and until it leaves. */
+	public static float free(float t) {
+		return 1f - PodSequence.ease(t, PodSequence.PRESS, PodSequence.BACK) * (1f - PodSequence.ease(t, PodSequence.LEAVES, PodSequence.LEAVES + 3f));
+	}
+
+	/** Around that body: it follows whoever turns a little late as it comes, and no more as it leaves. */
 	private static Matrix4f around(float t, Matrix4f body, Load load) {
-		float free = 1f - PodSequence.ease(t, PodSequence.PRESS, PodSequence.BACK) * (1f - PodSequence.ease(t, PodSequence.LEAVES, PodSequence.LEAVES + 3f));
-		return new Matrix4f(body).rotate(load.turn * free, load.up);
+		Matrix4f at = new Matrix4f(body);
+		if (load.late != null) at.mul(load.late);
+		return at.rotate(load.turn * free(t), load.up);
 	}
 
 	/**

@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -98,6 +99,7 @@ public final class PodStep {
 			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		PodSight.register(); // after this one every tick: it looks at where the pod is then
 	}
 
 	private boolean isOver(long time) {
@@ -149,13 +151,56 @@ public final class PodStep {
 	/** Null when there is nothing of the kind around them. */
 	public static Frame frame(Player player, float partial) {
 		PodStep step = of(player);
-		return step == null ? null : step.frame(player, step.at(player, partial), partial);
+		return step == null ? null : step.late(step.frame(player, step.at(player, partial), partial), partial);
 	}
 
 	/** Of a pod that takes away a suit nobody is in; null for the others. */
 	public static Frame alone(SuitCarrier carrier, float partial) {
 		if (!carrier.isAlone()) return null;
-		for (PodStep step : ALL) if (step.carrier == carrier) return step.frame(null, step.at(null, partial), partial);
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.late(step.frame(null, step.at(null, partial), partial), partial);
+		return null;
+	}
+
+	private Frame late(Frame frame, float partial) {
+		return frame.late(PodSight.late(carrier, frame, partial));
+	}
+
+	/**
+	 * Whatever shows the pod of a ramp around somebody, or null.
+	 *
+	 * @param id     its number, or less than 0: the ramp may hear of it a moment after us
+	 * @param target the number of whoever that pod goes to @param at where they are, when it comes for a suit that nobody is in
+	 */
+	static SuitCarrier around(Level level, int id, int target, Vec3 at) {
+		for (PodStep step : ALL) {
+			SuitCarrier one = step.carrier;
+			if (one.level() != level || !one.isPod()) continue;
+			if (id >= 0 ? one.getId() == id : target >= 0 && (one.podWearerId() == target || one.isAlone() && at != null && one.position().distanceToSqr(at) < 4)) return one;
+		}
+		return null;
+	}
+
+	/** Whom it is on, as long as it is what is seen around them. */
+	static Player wearer(SuitCarrier carrier) {
+		return carrier.level().getEntity(carrier.podWearerId()) instanceof Player player && of(player) instanceof PodStep step && step.carrier == carrier ? player : null;
+	}
+
+	/** It still draws its pod. */
+	static boolean draws(Frame frame) {
+		return frame != null && (frame.storing() ? frame.t() > 0f : frame.t() < PodSequence.GONE);
+	}
+
+	/** Ticks of its sequence since that was over; less than 0 until then. */
+	static float over(SuitCarrier carrier, float partial) {
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.ticks(wearer(carrier), partial) * carrier.pace() - PodSequence.GONE;
+		return 0f;
+	}
+
+	/** Where it has the pod by itself, wherever that is seen. */
+	static Frame raw(SuitCarrier carrier, float partial) {
+		Player wearer = wearer(carrier);
+		if (wearer == null && !carrier.isAlone()) return null;
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.frame(wearer, step.at(wearer, partial), partial);
 		return null;
 	}
 
