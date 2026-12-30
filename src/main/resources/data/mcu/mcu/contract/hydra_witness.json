@@ -4,7 +4,7 @@
   "kind": "extraction",
   "rank": 2,
   "where": "mcu:shield_outpost",
-  "met": [{"who": "mcu:shield_agent", "count": 4, "each": 1}, {"who": "mcu:shield_agent", "count": 4, "each": 1, "wave": 1}, {"who": "mcu:shield_agent", "wave": 2, "health": 2.0}, {"who": "mcu:shield_agent", "count": 2, "each": 1, "wave": 2}],
+  "met": [{"who": "mcu:shield_agent", "count": 4, "each": 1}, {"who": "mcu:shield_agent", "count": 4, "each": 1, "wave": 1}, {"who": "mcu:shield_senior_agent", "wave": 2, "health": 2.0}, {"who": "mcu:shield_agent", "count": 2, "each": 1, "wave": 2}],
   "experience": 400,
   "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:advanced_circuit"}]
 }
