@@ -42,6 +42,7 @@ public final class McuModClient implements ClientModInitializer {
 	@Override
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void onInitializeClient() {
+		OldWorld.register();
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(new com.mcumod.client.render.WebbedLayer(renderer));
 			if (renderer instanceof AvatarRenderer avatar) {

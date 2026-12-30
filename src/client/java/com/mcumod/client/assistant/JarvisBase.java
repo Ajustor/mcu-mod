@@ -1,5 +1,6 @@
 package com.mcumod.client.assistant;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.stark.jarvis.Hearing;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads;
@@ -8,7 +9,6 @@ import com.mcumod.phases.stark.jarvis.JarvisPayloads.View;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -27,7 +27,7 @@ public final class JarvisBase {
 			last = view;
 			LISTENERS.forEach(listener -> listener.accept(view));
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> mc.execute(() -> last = null));
+		OldWorld.forget(() -> last = null);
 	}
 
 	/** Called for each answer of a server; {@link View#open} when the player has just clicked on it. */

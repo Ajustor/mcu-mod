@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.anim.OwnSight.Mount;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
@@ -59,6 +60,7 @@ public final class ChannelFx {
 		add(ThorTactics.WHIRL, ChannelFx::whirl);
 		add(SoldierAbilities.CHARGE, (level, p, tick) ->
 				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
+		OldWorld.forget(BEAMS::clear);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
 			BEAMS.keySet().removeIf(Player::isRemoved);

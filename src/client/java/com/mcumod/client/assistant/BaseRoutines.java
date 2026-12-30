@@ -1,5 +1,6 @@
 package com.mcumod.client.assistant;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.stark.jarvis.talk.Routine;
 import com.mcumod.phases.stark.jarvis.talk.RoutinePayloads.Act;
 import com.mcumod.phases.stark.jarvis.talk.RoutinePayloads.View;
@@ -7,7 +8,6 @@ import com.mcumod.phases.stark.jarvis.talk.RoutinePayloads.Wish;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 
@@ -25,7 +25,7 @@ public final class BaseRoutines {
 			last = view;
 			LISTENERS.forEach(listener -> listener.accept(view));
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> mc.execute(() -> last = null));
+		OldWorld.forget(() -> last = null);
 	}
 
 	/** Called for each answer. */

@@ -623,8 +623,14 @@ final class NaniteScenes extends HeroScenes {
 		soon(80, this::clear); // those of the suit that has just gone
 		if (from != null) from(from);
 		else uncovered();
+		StringBuilder seen = new StringBuilder(state());
 		press(ActionSlot.SLOT_5);
-		check(how + ": called", soon(20, () -> tapping() >= 0f));
+		boolean called = soon(20, () -> {
+			seen.append(" | ").append(state());
+			return tapping() >= 0f;
+		});
+		if (!called) com.mcumod.McuMod.LOGGER.info("[check] note: each tick since the call: {}", seen);
+		check(how + ": called", called);
 		for (int age : new int[]{2, ReactorTaps.FIRST, 6, ReactorTaps.SECOND, ReactorTaps.SECOND + 3}) {
 			check(how + ": at " + age, soon(20, () -> tapping() >= age));
 			shot(how + "_" + age);
@@ -1015,6 +1021,14 @@ final class NaniteScenes extends HeroScenes {
 	}
 
 	/** Ticks since the hand left for the reactor, less than 0 when it did not. */
+	/** What decides about the taps, on both sides. */
+	private String state() {
+		return ctx.computeOnClient(mc -> mc.level.getGameTime() + " " + NanoSuit.worn(mc.player).size() + " parts, folding " + mc.player.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0)
+				+ ", tap " + BodyAnim.taps(mc.player, 0f) + ", channel " + mc.player.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE)
+				+ ", reactor " + ArcReactor.inChest(mc.player) + ", age " + mc.player.tickCount + ", health " + mc.player.getHealth() + ", in a case " + com.mcumod.client.anim.CaseStep.isPlaying(mc.player))
+				+ sp.getServer().computeOnServer(s -> ", there " + s.overworld().getGameTime() + " " + NanoSuit.worn(s.getPlayerList().getPlayers().getFirst()).size() + " parts");
+	}
+
 	private float tapping() {
 		return ctx.computeOnClient(mc -> mc.player == null ? -1f : BodyAnim.taps(mc.player, 0f));
 	}

@@ -115,7 +115,7 @@ basecreate:without          420   10  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
-oldworld                    300   10  finished  heroes   -
+oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -

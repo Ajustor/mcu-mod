@@ -40,7 +40,6 @@ import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import java.util.List;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
@@ -78,9 +77,9 @@ final class Phase2Client {
 		DynamicLights.provider(e -> e instanceof SlingPortal ? 13 : e instanceof SuitCarrier carrier && (carrier.isFlying() || carrier.isOpen() || carrier.isPod()) ? 11 : 0);
 
 		ClientPlayNetworking.registerGlobalReceiver(GhostsPayload.TYPE, (payload, context) -> Ghosts.set(payload.ids()));
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> Ghosts.set(java.util.List.of()));
+		OldWorld.forget(() -> Ghosts.set(java.util.List.of()));
 		ClientPlayNetworking.registerGlobalReceiver(ZonesPayload.TYPE, (payload, context) -> FrozenZones.receive(payload.zones()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> FrozenZones.receive(List.of())));
+		OldWorld.forget(() -> FrozenZones.receive(List.of()));
 		GearScreen.register();
 		MysticFx.register();
 		Phase2Fx.register();
@@ -91,7 +90,7 @@ final class Phase2Client {
 		ForeignWorlds.register();
 		// Asked while the world is still loading: shown once there is something behind it.
 		ClientPlayNetworking.registerGlobalReceiver(OpenStartPayload.TYPE, (payload, context) -> choosing = true);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> choosing = false);
+		OldWorld.forget(() -> choosing = false);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (!choosing || client.player == null || client.gui.screen() != null || client.gui.overlay() != null) return;
 			choosing = false;
@@ -101,6 +100,6 @@ final class Phase2Client {
 				context.client().setScreenAndShow(new DestinationScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Open.TYPE, (payload, context) -> context.client().setScreenAndShow(new DisguiseScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Faces.TYPE, (payload, context) -> DisguisedFaces.set(payload.worn()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DisguisedFaces.set(java.util.Map.of()));
+		OldWorld.forget(() -> DisguisedFaces.set(java.util.Map.of()));
 	}
 }

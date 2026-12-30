@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.core.McuSounds;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.FastFlight;
@@ -36,6 +37,10 @@ public final class ThrusterFx {
 	private static final Map<Player, List<Vec3>> TRAILS = new WeakHashMap<>();
 
 	private static final Map<Entity, HeldSound> LOOPS = new HashMap<>();
+
+	static {
+		OldWorld.forget(LOOPS::clear);
+	}
 
 	private ThrusterFx() {
 	}
