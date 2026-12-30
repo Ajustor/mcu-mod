@@ -114,6 +114,7 @@ public final class StartingPower {
 			case PantherAbilities.PATH -> with(Phase3Suits.BLACK_PANTHER);
 			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
 			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);
+			case com.mcumod.phases.loki.LokiPath.PATH -> with(Phase3Suits.LOKI, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER), new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			default -> List.of();
 		};
 	}

@@ -39,8 +39,13 @@ public final class MindControl {
 	}
 
 	public static void sway(Mob mob, Player master, int ticks) {
-		mob.setAttached(McuAttachments.SWAYED, new Sway(master.getUUID(), mob.level().getGameTime() + ticks));
+		bend(mob, master, ticks);
 		mob.setPersistenceRequired();
+	}
+
+	/** The same for a moment: nothing of it is left afterwards, and the creature may go as the others do. */
+	public static void bend(Mob mob, Player master, int ticks) {
+		mob.setAttached(McuAttachments.SWAYED, new Sway(master.getUUID(), mob.level().getGameTime() + ticks));
 		forget(mob);
 	}
 

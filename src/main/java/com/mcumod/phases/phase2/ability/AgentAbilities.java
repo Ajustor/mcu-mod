@@ -12,6 +12,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
+import com.mcumod.phases.loki.Vanish;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.story.item.Illusion;
 import java.util.List;
@@ -76,7 +77,7 @@ public final class AgentAbilities {
 
 	/** Batched upkeep. */
 	public static void update(ServerPlayer player, int period) {
-		if (!isHidden(player) || Illusion.hides(player)) return;
+		if (!isHidden(player) || Illusion.hides(player) || Vanish.is(player)) return;
 		float saving = 1f - Math.min(0.6f, HeroPowers.bonus(player, PATH, Passive.COST));
 		if (HeroPowers.rank(player, AgentTactics.BLACK_WIDOW) > 0) saving /= 2;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES)

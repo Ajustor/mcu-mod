@@ -107,7 +107,7 @@ public final class Phase2Module implements PhaseModule {
 		boolean cloaked = Gear.wears(player, cloak());
 		if (player.getAttachedOrElse(McuAttachments.CLOAKED, false) != cloaked) player.setAttached(McuAttachments.CLOAKED, cloaked);
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		boolean mystic = HeroPowers.has(player, MysticAbilities.PATH);
+		boolean mystic = HeroPowers.has(player, MysticAbilities.PATH) || HeroPowers.has(player, com.mcumod.phases.loki.LokiPath.PATH);
 		if (pool.isEnabled(ResourceType.MYSTIC_MANA) != mystic) {
 			player.setAttached(McuAttachments.RESOURCES, pool.setEnabled(ResourceType.MYSTIC_MANA, mystic));
 		}

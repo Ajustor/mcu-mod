@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class PathConflictsTest {
 
-	private static final List<String> ALL = List.of("iron_man", "soldier", "thor", "hulk", "mystic", "agent", "panther", "spider", "ant_man");
+	private static final List<String> ALL = List.of("iron_man", "soldier", "thor", "hulk", "mystic", "agent", "panther", "spider", "ant_man", "loki");
 
 	@Test
 	void sameBothWays() {
@@ -20,7 +20,7 @@ class PathConflictsTest {
 
 	@Test
 	void gammaLeavesRoomForNothingInTheBody() {
-		assertEquals(List.of("iron_man", "panther", "soldier", "spider", "thor"), PathConflicts.between(ALL, "hulk"));
+		assertEquals(List.of("iron_man", "loki", "panther", "soldier", "spider", "thor"), PathConflicts.between(ALL, "hulk"));
 	}
 
 	@Test
@@ -33,6 +33,12 @@ class PathConflictsTest {
 	@Test
 	void spiderOrPanther() {
 		assertEquals(List.of("panther"), PathConflicts.between(Set.of("panther", "soldier", "iron_man"), "spider"));
+	}
+
+	/** On any side and with any other power: only the beast has no patience for tricks. */
+	@Test
+	void greenMagicGoesWithAllButTheHulk() {
+		assertEquals(List.of("hulk"), PathConflicts.between(ALL, "loki"));
 	}
 
 	@Test

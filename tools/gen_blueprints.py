@@ -143,6 +143,15 @@ def ant_man(p):  # helmet and its antennae
     p.mirrored((30, 14), (18, 9), (10, 1)), p.mirrored((25, 38), (19, 40), (19, 48), (26, 50))
 
 
+def loki(p):  # helmet, from the front, and its horns
+    p.mirrored((39, 25), (28, 22), (19, 15), (15, 7), (18, 0)), p.mirrored((36, 33), (23, 28), (13, 18), (10, 7), (18, 0))
+    for (x0, y0), (x1, y1) in (((31, 23), (29, 31)), ((23, 18), (19, 24)), ((17, 11), (11, 13))):
+        p.mirrored((x0, y0), (x1, y1))
+    p.mirrored((47, 18), (39, 25), (36, 33), (34, 48), (36, 62), (42, 78), (44, 66), (42, 56), (43, 47))
+    p.mirrored((47, 54), (44, 46), (36, 42)), p.mirrored((47, 41), (42, 38), (36, 37))
+    p.mirrored((47, 22), (42, 30), (42, 38)), p.mirrored((38, 52), (40, 68))
+
+
 def human(p):  # nothing yet: a figure and its measures
     p.arc(48, 12, 7, ry=8)
     p.line((44, 20), (44, 23), (34, 26), (30, 50), (34, 50), (38, 34), (39, 50), (38, 78), (45, 78), (48, 54), (51, 78), (58, 78), (57, 50), (58, 34), (62, 50), (66, 50), (62, 26), (52, 23), (52, 20))
@@ -153,7 +162,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, loki, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

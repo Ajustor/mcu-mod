@@ -69,12 +69,13 @@ final class StartScenes {
 			check("closed without a word: still waiting", test(sp, p -> StartingPower.isChoosing(p) && HeroPowers.profile(p).paths().isEmpty()));
 			sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "mcu choose"));
 			check("asked again on demand", asked(ctx));
-			// Rows are 17 high, from 24 under the top of a 330 x 214 panel; the button is at its bottom right.
-			for (int row = 1; row <= 9; row++) {
-				click(ctx, -100, -107 + 24 + row * 17 + 8);
+			// Rows are at most 17 high, from 24 under the top of a 330 x 214 panel; the button is at its bottom right.
+			int rows = HeroPath.all().size(), high = Math.min(17, 168 / (rows + 1));
+			for (int row = 1; row <= rows; row++) {
+				click(ctx, -100, -107 + 24 + row * high + high / 2);
 				ctx.takeScreenshot("81_row_" + row);
 			}
-			click(ctx, -100, -107 + 24 + 17 + 8);
+			click(ctx, -100, -107 + 24 + high + high / 2);
 			click(ctx, 60, 107 - 30);
 			ctx.waitTicks(10);
 			check("Iron Man, reactor in the chest", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p)));

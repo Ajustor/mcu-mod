@@ -629,6 +629,7 @@ def draw():
     branches_of_the_sky(new)
     branches_of_the_runes(new)
     branches_of_the_reactor(new)
+    green_magic(new)
     return {name: d.image() for name, d in out.items()}
 
 
@@ -828,6 +829,15 @@ def things():
     d.poly([(10, 9), (22, 9), (23, 16), (16, 23.6), (9, 16)], "#3A414C", round_=.8, outline=.5)
     d.poly([(11.6, 10.6), (20.4, 10.6), (21, 15.6), (16, 21), (11, 15.6)], "#5FD8FF", flat=True, outline=0)
     d.poly([(13.6, 12), (18.4, 12), (18.8, 15), (16, 18), (13.2, 15)], "#FFFFFF", flat=True, outline=0)
+    # What Loki wrote down: a green book held by horns of gold.
+    d = new("loki_grimoire")
+    d.poly([(8, 5), (25, 4), (28, 27), (11, 29)], "#E9DDB8", round_=.8)
+    d.poly([(4, 5.6), (22, 4), (25.6, 27), (7.6, 29)], "#12613C", round_=1.4)
+    d.path([(4.6, 6), (8.2, 28.6)], 2.6, gold, round_=.7)
+    for m in (-1, 1):
+        d.path([(15.4 + m * 1.6, 18), (15.2 + m * 5.2, 15.6), (14.6 + m * 5.6, 11), (14.4 + m * 3.4, 8)], 1.9, gold, round_=.6, outline=.4)
+    d.oval(15.6, 19.6, 2.6, 3, "#2FE08C", round_=.8, outline=.5)
+    d.path([(22, 14), (25.8, 13.6)], 2.6, gold, round_=.6)
     # The Icer: a pistol with a cold light in it.
     d = new("icer")
     d.poly([(6, 14), (13, 14), (11.4, 28), (3.4, 28)], "#2B323C", round_=1.2)
@@ -845,6 +855,115 @@ def things():
         d.path([(x - 1, y - 1), (x + 1, y + 1)], 1.6, gold, flat=True, outline=.4)
     circuits(new)
     return {name: d.image() for name, d in out.items()}
+
+
+def green_magic(new):
+    """The path of Loki: green light, edged with gold."""
+    green, dark, pale, gold, bronze = "#1FD080", "#0E7A4A", "#D6FFE8", "#F0C24A", "#8A6420"
+
+    def turned(x, y, angle, s, points):
+        a = math.radians(angle)
+        return [(x + s * (u * math.cos(a) - v * math.sin(a)), y + s * (u * math.sin(a) + v * math.cos(a))) for u, v in points]
+
+    def dagger(d, x, y, angle, s, blade=pale, hilt=gold):
+        """Point towards the angle, 0 to the right; the guard at (x, y)."""
+        d.poly(turned(x, y, angle, s, ((0, -2), (9, -1.8), (14, 0), (9, 1.8), (0, 2))), blade, round_=.8)
+        d.path(turned(x, y, angle, s, ((1, 0), (11, 0))), .7 * s, green, flat=True, outline=0)
+        d.path(turned(x, y, angle, s, ((-6, 0), (-1, 0))), 2.2 * s, dark, round_=.7)
+        return d.path(turned(x, y, angle, s, ((.4, -3.8), (-.6, 0), (.4, 3.8))), 2 * s, hilt, round_=.7)
+
+    def horns(d, x, y, s, colour):
+        for m in (-1, 1):
+            d.path([(x + m * 3.6 * s, y), (x + m * 7.6 * s, y - 3.6 * s), (x + m * 8 * s, y - 9 * s), (x + m * 4.6 * s, y - 13 * s)], 2.5 * s, colour, round_=.8)
+        return d
+
+    def helmet(d, x, y, s, colour=gold, line=bronze):
+        horns(d, x, y - 3 * s, s, colour)
+        d.poly([(x + a * s, y + b * s) for a, b in ((-7, -2), (-4, -6), (4, -6), (7, -2), (6.6, 6), (3.6, 10), (2.6, 3), (0, 5.4), (-2.6, 3), (-3.6, 10), (-6.6, 6))], colour, round_=1.2)
+        return d.path([(x - 5 * s, y), (x, y - 2.4 * s), (x + 5 * s, y)], .8 * s, line, flat=True, outline=0)
+
+    d = new("green_bolt")
+    d.path([(4, 27), (13, 19), (11.6, 16.4), (21, 10)], 6.6, gold, round_=1).path([(4, 27), (13, 19), (11.6, 16.4), (21, 10)], 4, green, round_=1)
+    d.rays(23.4, 8.6, 3, 8.4, 10, 2.6, gold, 10).oval(23.4, 8.6, 4.6, 4.6, green, round_=1).oval(23.4, 8.6, 2.2, 2.2, pale, flat=True, outline=0)
+    d = new("twin_daggers")
+    dagger(dagger(d, 10, 23, -52, 1.25) and d, 22, 23, -128, 1.25)
+    d = new("emerald_power")
+    d.rays(16, 16, 9, 15.6, 16, 3, gold, 11)
+    d.poly([(16, 4.6), (24.6, 11), (24.6, 20), (16, 27.4), (7.4, 20), (7.4, 11)], green, round_=2)
+    d.poly([(16, 9), (20.8, 12.8), (20.8, 18.6), (16, 22.6), (11.2, 18.6), (11.2, 12.8)], pale, round_=1, outline=0)
+    d.poly([(16, 11.4), (19, 14), (19, 18), (16, 20.6), (13, 18), (13, 14)], green, flat=True, outline=0)
+    d = new("walking_double")
+    someone(d, 22, 13.6, 1.15, dark)
+    for y in (12, 17, 22):
+        d.path([(1.6, y), (5.4, y)], 1.4, green, flat=True, outline=0)
+    someone(d, 11.4, 15, 1.25, gold)
+    d = new("lasting_lies")
+    for m in (-1, 1):
+        d.poly([(16, 16), (16 + m * 8.6, 6), (16 + m * 8.6, 4), (16, 4)], green if m < 0 else dark, round_=1)
+        d.poly([(16, 16), (16 + m * 8.6, 26), (16 + m * 8.6, 28), (16, 28)], green if m < 0 else dark, round_=1)
+    d.poly([(9.6, 26.6), (16, 20), (22.4, 26.6)], pale, round_=.8, outline=0).path([(16, 13), (16, 22)], 1.3, pale, flat=True, outline=0)
+    for y in (4, 28):
+        d.path([(6, y), (26, y)], 3.4, gold, round_=.8)
+    d = new("second_self")
+    someone(d, 7.4, 15, .95, dark), someone(d, 24.6, 15, .95, dark)
+    someone(d, 16, 14.6, 1.3, green)
+    horns(d, 16, 6.4, .5, gold)
+    d = new("vanish")
+    someone(d, 12, 14, 1.5, green)
+    d.poly([(14, 0), (32, 0), (32, 32), (17, 32)], "#000000", flat=True, outline=0)
+    for x, y, r, c in ((17.6, 5, 1.5, pale), (18, 11, 1.2, green), (18.6, 16.6, 1.7, green), (19.4, 22, 1.5, pale), (19.6, 27.4, 1.7, green), (22.4, 7.6, 1.2, green), (22.8, 13.6, 1.3, pale), (23.6, 19.6, 1.3, green),
+                       (24.2, 25, 1.2, green), (26.6, 10.6, 1, green), (27.4, 17, 1, green), (28.4, 23, .9, green)):
+        d.poly([(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)], c, flat=True, outline=0)
+    d = new("easy_tricks")
+    d.path([(5, 27), (19, 13)], 3.6, dark, round_=.8).path([(17, 15), (20, 12)], 3.8, gold, round_=.7)
+    d.rays(23, 9, 2.4, 8.6, 8, 2.8, green, 0).oval(23, 9, 3, 3, pale, flat=True, outline=0)
+    for x, y in ((8, 9), (26, 22), (15, 4.6)):
+        d.star(x, y, 3, gold)
+
+    d = new("trickster")
+    d.poly([(3, 7), (16, 4), (29, 7), (27.6, 19), (22, 26.6), (16, 29), (10, 26.6), (4.4, 19)], green, round_=2)
+    d.poly([(16, 4), (29, 7), (27.6, 19), (22, 26.6), (16, 29)], gold, round_=2, outline=0)
+    for m in (-1, 1):
+        d.poly([(16 + m * 3, 14), (16 + m * 9.4, 10.6), (16 + m * 10, 14), (16 + m * 6, 16)], "#0A2A1A", flat=True, outline=0)
+    d.path([(9.4, 20), (13, 23.4), (19, 23.4), (24, 18.4)], 1.7, "#0A2A1A", flat=True, outline=0)
+    d = new("trade_places")
+    someone(d, 7.6, 15.4, .95, gold), someone(d, 24.4, 15.4, .95, green)
+    for m, y in ((1, 5), (-1, 28)):
+        d.path([(16 - m * 8, y), (16 + m * 5, y)], 2, pale, round_=.5)
+        d.poly([(16 + m * 5, y - 3), (16 + m * 10.4, y), (16 + m * 5, y + 3)], pale, round_=.5)
+    d = new("dazzling_doubles")
+    d.rays(16, 15, 8, 16, 20, 3, gold, 9).rays(16, 15, 6, 12, 16, 3, pale)
+    someone(d, 16, 14, 1.3, green)
+    d = new("borrowed_face")
+    d.path([(18, 20), (18, 28)], 7, dark, round_=1).oval(19, 12.6, 8.6, 10, dark, round_=2)
+    d.poly([(4, 7), (11, 5), (18, 7), (18, 16), (15, 23), (11, 26), (7, 23), (4, 16)], "#7FA05A", round_=1.7)
+    for x in (8, 14):
+        d.oval(x, 13, 2, 1.7, "#141A10", flat=True, outline=0)
+    d.path([(8.4, 20), (13.6, 20)], 1.7, "#141A10", flat=True, outline=0)
+    d.path([(18, 9), (18, 16), (15.4, 22.6)], 1.2, gold, flat=True, outline=0)
+
+    d = new("conqueror")
+    helmet(d, 16, 19.4, 1.12)
+    d.oval(16, 14.6, 1.8, 1.8, green, round_=.5, outline=.4)
+    d = new("throne_blades")
+    d.oval(16, 27, 14, 4, dark, round_=.8).oval(16, 27, 11, 2.7, green, flat=True, outline=0).oval(16, 27, 8.6, 1.8, "#0A2A1A", flat=True, outline=0)
+    for x, y, s in ((7, 7, .95), (25, 7, .95), (16, 11, 1.15)):
+        dagger(d, x, y, 90, s)
+    d = new("sharpened_blades")
+    d.poly([(2, 24), (24, 24), (28, 28), (6, 28)], "#8794A6", round_=1)
+    dagger(d, 21, 10.4, 138, 1.3)
+    for a, b in ((3, 14), (6.6, 10), (11, 26 - 19)):
+        d.star(a, b, 2.4, gold)
+    d = new("bent_will")
+    d.poly([(4, 31), (6, 24), (12, 22), (20, 22), (26, 24), (28, 31)], dark, round_=1.4)
+    d.oval(16, 16.6, 7.4, 7.6, dark, round_=2)
+    for x in (12.8, 19.2):
+        d.oval(x, 17, 2.4, 1.8, pale, flat=True, outline=0).oval(x, 17, 1.2, 1.4, green, flat=True, outline=0)
+    d.poly([(7.4, 11.6), (5.6, 3), (11.4, 7), (16, 1), (20.6, 7), (26.4, 3), (24.6, 11.6)], gold, round_=1)
+    for x in (11, 16, 21):
+        d.oval(x, 9.2, 1.2, 1.2, green, flat=True, outline=0)
+    for x in (9, 16, 23):
+        d.path([(x - 1.4, 25.4), (x + 1.4, 29.4)], 1.5, gold, flat=True, outline=0)
 
 
 def circuits(new):

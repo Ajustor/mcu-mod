@@ -78,6 +78,7 @@ src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
 src/client/java/com/mcumod/client/render/station/*          station:* stations suitup:checks duo:station duo:suitup
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
 src/client/java/com/mcumod/client/render/octopus/*          octopus:*
+src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
 src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
@@ -149,6 +150,7 @@ src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase du
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/octopus/*                   octopus:* gear
+src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes:
 src/main/java/com/mcumod/phases/phase1/block/ArmorGantry*   platform:gantry stations
 src/main/java/com/mcumod/phases/phase1/*                    suits heroes platform:hand duo:health duo:phase3

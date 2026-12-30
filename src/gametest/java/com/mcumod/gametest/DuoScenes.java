@@ -117,6 +117,7 @@ final class DuoScenes {
 		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
+		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
 		else if ("hela".equals(System.getenv("MCU_DUO_STORY"))) hela();
@@ -1740,6 +1741,103 @@ final class DuoScenes {
 		check("back, for both", until(80, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0
 				&& ctx.computeOnClient(mc -> other(mc) != null && !com.mcumod.phases.phase2.astral.Astral.is(host ? mc.player : other(mc)))));
 		meet("back");
+		if (!host) leave();
+	}
+
+	private static Entity mannequin(Minecraft mc) {
+		for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.MANNEQUIN) return e;
+		return null;
+	}
+
+	private Vec3 standing(boolean itself) {
+		return ctx.computeOnClient(mc -> {
+			Entity e = itself ? (host ? mc.player : other(mc)) : mannequin(mc);
+			return e == null ? Vec3.ZERO : e.position();
+		});
+	}
+
+	/** The tricks of Tony, for the one who watches. */
+	private void lokiPath() {
+		if (host) {
+			server("gamerule spawn_mobs false");
+			server("kill @e[type=minecraft:slime]");
+			server("time set 12500");
+		}
+		round("tricks", "loki", "none");
+		if (host) place(STEVE, "minecraft:overworld", "66.5 -60 -5.5 60 0");
+		pause(20);
+		check("each sees the other", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null)));
+		meet("together");
+		if (host) tap(Keys.SECONDARY);
+		check("the double is there, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		pause(12);
+		if (!host) check("with his name, his skin and what he holds", ctx.computeOnClient(mc -> {
+			var one = (net.minecraft.client.entity.ClientMannequin) mannequin(mc);
+			var he = (net.minecraft.client.player.AbstractClientPlayer) other(mc);
+			return one != null && he != null && one.getDisplayName().getString().equals(he.getDisplayName().getString()) && one.getMainHandItem().is(he.getMainHandItem().getItem()) && he.getSkin().body().equals(mc.getConnection().getPlayerInfo(one.getProfile().partialProfile().id()).getSkin().body())
+					&& net.minecraft.world.item.ItemStack.isSameItem(one.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD), he.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD))
+					&& he.getMainHandItem().is(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER);
+		}));
+		pause(20);
+		shot("a_double");
+		meet("double_seen");
+
+		// They change places, for both.
+		Vec3 he = standing(true), its = standing(false);
+		meet("places_known");
+		if (host) tap(Keys.ULTIMATE);
+		check("each where the other was, for both", until(60, () -> standing(true).distanceTo(its) < 1.5 && standing(false).distanceTo(he) < 1.5));
+		shot("b_exchange");
+		meet("exchanged");
+
+		if (host) tap(Keys.UTILITY);
+		check("he vanishes, for both", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.loki.Vanish.is(host ? mc.player : other(mc)))));
+		if (!host) {
+			check("and nothing of him is drawn", ctx.computeOnClient(mc -> !mc.getEntityRenderDispatcher().shouldRender(other(mc), mc.gameRenderer.mainCamera().getCullFrustum(), 0, 0, 0, 1f)));
+			pause(5);
+			shot("c_vanished");
+		}
+		meet("vanished");
+		check("seen again, for both", until(140, () -> ctx.computeOnClient(mc -> !com.mcumod.phases.loki.Vanish.is(host ? mc.player : other(mc)))));
+		meet("seen_again");
+
+		// A rival strikes a double.
+		round("struck", "loki", "none");
+		if (host) {
+			server("fill 60 -60 -3 60 -58 -3 minecraft:glass");
+			place(STEVE, "minecraft:overworld", "62.7 -60 -1.7 90 5");
+			pause(20);
+			tap(Keys.SECONDARY);
+			pause(40);
+		}
+		meet("in_front");
+		if (!host) {
+			check("the double stops at the glass", standing(false).z < -1 && standing(false).z > -3);
+			ctx.getInput().holdKey(options -> options.keyAttack);
+			pause(2);
+			ctx.getInput().releaseKey(options -> options.keyAttack);
+			check("whoever strikes it is blinded", until(40, () -> ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS))));
+			check("without harm (" + health() + ")", health() == pendingHealth);
+		}
+		check("and it is gone, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0));
+		meet("burst");
+
+		// Dead, he leaves none.
+		if (host) {
+			pause(130);
+			tap(Keys.SECONDARY);
+		}
+		check("another, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		meet("another");
+		if (host) server("kill Tony");
+		check("dead, he leaves none, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0));
+		meet("none_left");
+		if (host) {
+			pause(25);
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive()));
+		}
+		meet("done");
 		if (!host) leave();
 	}
 

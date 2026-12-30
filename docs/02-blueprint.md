@@ -439,6 +439,16 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Fourmis** Z (`PymAnt`) : escouade qui attaque la cible du joueur ; accroupi, elle repart.
 - **La Guêpe** (`WaspAbilities`, costume `wasp`) : même voie, mêmes tailles et disques, ni géant ni fourmis. Dards V, piqué Z (rétrécit et traverse les ennemis), et vol au double espace une fois petite, sur l'endurance. Changer pour cette combinaison en étant géant ramène à la taille normale.
 
+**Loki** (voie `loki`, `phases/loki` ; mana des arts mystiques, exclut `hulk` seulement)
+- **L'obtenir** : pouvoir de départ (casque et deux dagues), ou `loki_grimoire`, un par joueur à moins de 48 blocs quand Loki meurt ; qui l'avait battu avant la 1.11 le reçoit en revenant (`Stories.giveOnce`). Rien à voir avec le camp.
+- **Touches** : `LokiPath.onKey`, priorité 210 une dague en main, 34 sinon : qui a d'autres pouvoirs garde les siens tant que la dague est rangée. Trait R (5,5, ×1,25 sur qui regarde un double ou le chasse), double G, disparition V, Z selon la branche. Nombres et règles dans `LokiPathRules`, sans classe du jeu.
+- **Double** (`WalkingDouble`) : un mannequin du joueur (nom, visage, équipement, attachements visibles) qui marche 16 blocs au plus et s'arrête aux murs et aux bords. Il attire qui chasse son maître ou ne chasse personne, à 20 blocs, sauf les esprits forts (`STRONG_MINDS`), les camarades de camp et qui vient d'être frappé par le vrai. Jamais sauvegardé. `RIPPLE` le fait onduler à l'arrivée et au départ (`DoubleView`).
+- **Disparition** (`Vanish`, attachement `VANISHED`) : la même invisibilité que l'agent (`STEALTH`), sans l'endurance ; une attaque ou un coup donné y met fin.
+- **Dagues** (`TwinDaggers`) : ni usure ni perte avec la voie, ×1,5 dans le dos (`LokiVeilMixin`). Sans la voie, rien ne change ; l'illusion du casque dure moitié plus longtemps avec elle, sans se cumuler avec la disparition, et le trait du sceptre compte ses compétences.
+- **Fourbe** : lumière d'un double frappé (`Trickery`), échange (32 blocs, jamais dans un bloc, chute amortie), visage d'emprunt (`BorrowedFace`, attachement `FACE`) : accroupi, V vise un ennemi ; son espèce, ou son camp pour un soldat, ne vise plus le joueur jusqu'à son premier coup, 45 s au plus. Chez les clients, `LokiFaceMixin` dessine la créature à sa place, `FaceView` la fait bouger.
+- **Conquérant** : lames du trône (`ThroneBlades`, signe 1 s puis quatre salves), volonté brisée (`BentWill`) : trois coups de magie en 8 s, puis `MindControl.bend` 6 s, un seul à la fois, rien de sauvegardé.
+- **Effets** : `LokiFx` (S2C, une seule charge pour tous) et `LokiLight`. Scènes `loki` (`MCU_PART=path`), `branches` (`MCU_PART=loki`), à deux `tools/duo/run.sh 0.075 lokipath`. Dessins : `tools/drawn_icons/heroes.py` (`green_magic`), `tools/gen_loki_path.py`. Textes : `LokiPathTexts`.
+
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (H maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.

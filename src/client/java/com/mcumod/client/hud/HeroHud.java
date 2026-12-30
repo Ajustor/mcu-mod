@@ -126,7 +126,8 @@ public final class HeroHud {
 		boolean usable = caster.isUnlocked(ability.id()) && ability.checkPrerequisites(ctx)
 				&& (cost.resource() == null || caster.resources().canAfford(cost.resource(), cost.amount()));
 		boolean active = channel.ability().equals(ability.id().toString())
-				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player);
+				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player)
+				|| ability.id().equals(com.mcumod.phases.loki.LokiPath.VANISH) && com.mcumod.phases.loki.Vanish.is(Minecraft.getInstance().player);
 		boolean visor = HelmetHud.on(); // of light, like the rest of what is in there
 		Sheet.plate(g, x, y, CELL, CELL, visor ? 0x50081824 : 0xD0111B26, 3, 0);
 		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? visor ? 0xC05FE6FF : Sheet.EDGE : visor ? 0x405FE6FF : Sheet.FAINT, 3, 0);

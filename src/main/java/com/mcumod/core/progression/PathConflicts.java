@@ -13,6 +13,7 @@ public final class PathConflicts {
 
 	/** Each pair once. */
 	private static final Map<String, Set<String>> EXCLUDED = Map.of(
+			"loki", Set.of("hulk"),
 			"hulk", Set.of("iron_man", "soldier", "thor", "spider", "panther"),
 			"thor", Set.of("iron_man"),
 			"spider", Set.of("panther"));
