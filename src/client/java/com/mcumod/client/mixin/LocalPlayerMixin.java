@@ -1,6 +1,7 @@
 package com.mcumod.client.mixin;
 
 import com.mcumod.client.render.portal.PortalReach;
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,9 +19,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public class LocalPlayerMixin {
 
+	/** How far the speed of a fall still carries whoever starts to fly: six tenths of it are left at each tick. */
+	private static final double MCU$HELD_UP_AFTER = 2.5;
+
 	@Inject(method = "raycastHitResult", at = @At("RETURN"), cancellable = true)
 	private void mcu$throughPortals(float partial, Entity eye, CallbackInfoReturnable<HitResult> cir) {
 		cir.setReturnValue(PortalReach.through((LocalPlayer) (Object) this, eye, partial, cir.getReturnValue()));
+	}
+
+	/**
+	 * Taking off as one falls onto the ground: the flight holds one up over a few ticks, and the game takes the feet that touch meanwhile for a
+	 * landing. One leaves the ground as if one were already standing on it.
+	 */
+	@Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;onUpdateAbilities()V", ordinal = 1))
+	private void mcu$leavesTheGround(CallbackInfo ci) {
+		LocalPlayer player = (LocalPlayer) (Object) this;
+		double falls = player.getDeltaMovement().y;
+		if (!player.getAbilities().flying || player.onGround() || falls >= 0 || !HoverFlight.isReady(player)) return;
+		if (!player.level().noCollision(player, player.getBoundingBox().expandTowards(0, falls * MCU$HELD_UP_AFTER - 0.1, 0))) player.jumpFromGround();
 	}
 
 	/** Neither the suitcase leaps out of the hand that sets it down, nor Mjolnir out of the one that spins it. */
