@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase3.ability.AntAbilities;
 import com.mcumod.phases.phase3.ability.AntTactics;
@@ -36,6 +37,8 @@ public class GrownPebble extends Entity {
 	private ServerPlayer thrower;
 	private LivingEntity target;
 	private Vec3 from = Vec3.ZERO, mark = Vec3.ZERO;
+	/** Where the thrower stood: a dome stops it, and whatever it does, from there. */
+	private Vec3 thrown = Vec3.ZERO;
 	private double high = HIGH;
 
 	public GrownPebble(EntityType<? extends GrownPebble> type, Level level) {
@@ -44,15 +47,16 @@ public class GrownPebble extends Entity {
 		setNoGravity(true);
 	}
 
-	/** On whoever is aimed at, else where one looks. False if there is no ground there. */
+	/** On whoever is aimed at, else where one looks. False if there is no ground there, or a dome in between. */
 	public static boolean toss(ServerLevel level, ServerPlayer by) {
 		Vec3 end = Combat.lookEnd(by, AntTactics.THROW);
 		LivingEntity target = Combat.alongBeam(by, end, 0.7).stream().findFirst().orElse(null);
 		Vec3 mark = target == null ? ground(level, by, end.subtract(by.getLookAngle().scale(0.3))) : target.position();
-		if (mark == null) return false;
+		if (mark == null || EnergyDomes.shelters(level, by.getEyePosition(), mark.add(0, 0.5, 0))) return false;
 		GrownPebble one = new GrownPebble(Phase3Entities.GROWN_PEBBLE, level);
 		one.thrower = by;
 		one.target = target;
+		one.thrown = by.getEyePosition();
 		one.from = by.getEyePosition().add(by.getLookAngle().scale(0.6 * by.getScale())).add(0, -0.25 * by.getScale(), 0);
 		one.aim(level, mark);
 		one.snapTo(one.from.x, one.from.y, one.from.z, 0f, 0f);
@@ -88,7 +92,7 @@ public class GrownPebble extends Entity {
 			return;
 		}
 		// It follows them until it falls: then there is still time to leave.
-		if (tickCount < GROWN && target != null && target.isAlive() && target.level() == level && target.position().distanceTo(mark) < 6) aim(level, target.position());
+		if (tickCount < GROWN && target != null && target.isAlive() && target.level() == level && target.position().distanceTo(mark) < 6 && !AntTactics.isSheltered(target, thrown)) aim(level, target.position());
 		Vec3 top = mark.add(0, high, 0);
 		if (tickCount <= TOSSED) {
 			double t = tickCount / (double) TOSSED;
@@ -113,6 +117,7 @@ public class GrownPebble extends Entity {
 	private void lands(ServerLevel level) {
 		float damage = HeroPowers.damage(thrower, AntAbilities.PATH, DAMAGE);
 		for (LivingEntity e : Combat.inRadius(thrower, mark, WIDE)) {
+			if (AntTactics.isSheltered(e, thrown)) continue;
 			Combat.burn(e, level, damageSources().thrown(this, thrower), e instanceof Player ? damage * PLAYERS : damage);
 			Combat.knock(e, e.position().subtract(mark), 0.7, 0.3);
 		}

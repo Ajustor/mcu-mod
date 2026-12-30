@@ -2139,7 +2139,7 @@
   "skill.mcu.illusion": "Illusion",
   "skill.mcu.illusion.desc": "Laisse un double qui attire vos ennemis jusqu'au premier coup, et vous cache cinq secondes. Frapper ou être touché vous trahit",
   "skill.mcu.infinitesimal": "Infime",
-  "skill.mcu.infinitesimal.desc": "Une fois petit, votre premier coup compte double, toutes les trois secondes au plus. Mais le géant dure deux fois moins longtemps",
+  "skill.mcu.infinitesimal.desc": "Une fois petit, votre premier coup compte double, toutes les trois secondes au plus. Mais le géant dure deux fois moins longtemps, et les dards de la Guêpe font 15 % de dégâts en moins",
   "skill.mcu.infinity_snap": "Claquement de doigts",
   "skill.mcu.infinity_snap.desc": "Maintenir 3 s : la moitié des êtres vivants disparaît, partout",
   "skill.mcu.infrared_scan": "Scanner infrarouge",

@@ -2139,7 +2139,7 @@
   "skill.mcu.illusion": "Illusion",
   "skill.mcu.illusion.desc": "Leaves a double of you that draws your enemies until the first blow, and hides you for five seconds. Striking or being hit gives you away",
   "skill.mcu.infinitesimal": "Infinitesimal",
-  "skill.mcu.infinitesimal.desc": "Once small, your first blow counts double, at most every three seconds. But a giant lasts half as long",
+  "skill.mcu.infinitesimal.desc": "Once small, your first blow counts double, at most every three seconds. But a giant lasts half as long, and the Wasp's stings do 15% less damage",
   "skill.mcu.infinity_snap": "Snap",
   "skill.mcu.infinity_snap.desc": "Hold 3 s: half of all living beings vanish, everywhere",
   "skill.mcu.infrared_scan": "Infrared Scanner",

@@ -53,6 +53,8 @@ public final class AntTactics {
 	public static final double THROW = 28;
 	static final double PASS_RANGE = 8;
 	private static final float PASS_DAMAGE = 7f, PLAYERS = 0.5f;
+	/** What the stings of the Wasp are worth on that way: she has no giant to give up for it. */
+	private static final float FAINT_STING = 0.85f;
 
 	/** Small, and has not struck yet. */
 	private static final Set<ServerPlayer> UNSEEN_YET = java.util.Collections.newSetFromMap(new WeakHashMap<>());
@@ -103,6 +105,7 @@ public final class AntTactics {
 		ServerLevel level = player.level();
 		float damage = HeroPowers.damage(player, AntAbilities.PATH, giant ? GROWTH_DAMAGE_GIANT : GROWTH_DAMAGE);
 		for (LivingEntity e : Combat.inRadius(player, player.position(), giant ? GROWTH_GIANT : GROWTH)) {
+			if (isSheltered(e, player.getEyePosition())) continue;
 			Combat.burn(e, level, player.damageSources().playerAttack(player), e instanceof Player ? damage * PLAYERS : damage);
 			Combat.knock(e, e.position().subtract(player.position()), giant ? 1.9 : 1.3, giant ? 0.6 : 0.45);
 		}
@@ -113,6 +116,11 @@ public final class AntTactics {
 			level.sendParticles(ParticleTypes.CLOUD, player.getX() + Math.cos(a) * 0.6, player.getY() + 0.15, player.getZ() + Math.sin(a) * 0.6, 0, Math.cos(a), 0.05, Math.sin(a), wide / 5);
 		}
 		level.playSound(null, player.blockPosition(), SoundEvents.MACE_SMASH_AIR, SoundSource.PLAYERS, 1.2f, giant ? 0.6f : 0.9f);
+	}
+
+	/** By a dome of energy, from whoever is there. */
+	public static boolean isSheltered(LivingEntity one, Vec3 from) {
+		return EnergyDomes.shelters(one.level(), from, one.getBoundingBox().getCenter());
 	}
 
 	/** Changing size in the middle of a blow. */
@@ -132,6 +140,14 @@ public final class AntTactics {
 	/** How long a giant lasts, as a share. */
 	static double lasts(ServerPlayer player) {
 		return way(player, TINY) ? 0.5 : 1;
+	}
+
+	static float sting(ServerPlayer player) {
+		return sting(way(player, TINY));
+	}
+
+	static float sting(boolean tiny) {
+		return tiny ? FAINT_STING : 1f;
 	}
 
 	static double recoil(ServerPlayer player) {

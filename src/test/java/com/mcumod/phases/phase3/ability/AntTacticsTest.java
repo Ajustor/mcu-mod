@@ -19,6 +19,12 @@ class AntTacticsTest {
 	}
 
 	@Test
+	void theWaspPaysWithHerStings() {
+		assertEquals(0.85f, AntTactics.sting(true), 1e-6);
+		assertEquals(1f, AntTactics.sting(false), 1e-6);
+	}
+
+	@Test
 	void aPebbleThenABoulderThenNothing() {
 		assertTrue(GrownPebble.grown(5) < 0.1f);
 		assertEquals(1f, GrownPebble.grown(20), 1e-6);
