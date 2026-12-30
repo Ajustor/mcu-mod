@@ -3445,6 +3445,18 @@ final class DuoScenes {
 		}
 	}
 
+	/** Waits in the arena, around 0 0: he throws people out of it, and leaves for good once nobody is there. Anybody would walk back. */
+	private boolean held(int ticks, BooleanSupplier condition) {
+		int[] since = {0};
+		return until(ticks, () -> {
+			if (++since[0] > 40 && me().horizontalDistance() > 20) {
+				since[0] = 0;
+				place(host ? TONY : STEVE, "mcu:titan", (host ? "-3.5" : "3.5") + " 64 8.5 180 0");
+			}
+			return condition.getAsBoolean();
+		});
+	}
+
 	/** Thanos against two: seen by both the same way, tougher, and both have their share though one lies dead at the end. */
 	private void thanos() {
 		String beaten = "use:mcu:thanos", landed = "use:mcu:titan";
@@ -3471,18 +3483,18 @@ final class DuoScenes {
 		check("then both see him fight", until(300, () -> seesThanos(he -> he.action() != com.mcumod.phases.thanos.entity.Thanos.ARRIVE)));
 		check("tougher against two, for both", until(100, () -> seesThanos(he -> Math.abs(he.getMaxHealth() - com.mcumod.phases.thanos.entity.ThanosRules.health(2)) < 1)));
 		check("one bar each: " + bossBar(), until(60, () -> bossBar().startsWith("Thanos")));
-		check("his blade flies on both screens", until(1500, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.HurledBlade) && seesThanos(he -> !he.isArmed())));
+		check("his blade flies on both screens", held(1500, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.HurledBlade) && seesThanos(he -> !he.isArmed())));
 		meet("first");
 		if (!host) beat("Steve", 40, 60, now -> now[1].equals("2"));
-		check("the gauntlet, for both", until(600, () -> seesThanos(he -> he.phase() == 2)));
+		check("the gauntlet, for both", held(600, () -> seesThanos(he -> he.phase() == 2)));
 		pause(70);
 		shot("b_gauntlet");
-		check("doubles on both screens", until(3000, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.SoulDouble)));
+		check("doubles on both screens", held(3000, () -> sees(e -> e instanceof com.mcumod.phases.thanos.entity.SoulDouble)));
 		meet("second");
 		if (host) beat("Tony", 40, 60, now -> now[1].equals("3"));
-		check("the last part, for both", until(600, () -> seesThanos(he -> he.phase() == 3)));
+		check("the last part, for both", held(600, () -> seesThanos(he -> he.phase() == 3)));
 		meet("third");
-		check("he raises his fingers, on both screens", until(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
+		check("he raises his fingers, on both screens", held(1500, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.ThanosRules.SNAP)));
 		if (host) shot("c_fingers");
 		else {
 			// Wherever the fight threw him, back in the arena: a blow from further away is worth nothing.
