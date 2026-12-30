@@ -133,6 +133,22 @@ public final class BeamRenderer {
 		});
 	}
 
+	/** Many thin threads at once, given by both their ends. */
+	public static void threads(PoseStack pose, SubmitNodeCollector out, List<Vec3> ends, int rgb, float width) {
+		out.submitCustomGeometry(pose, GLOW, (p, vc) -> {
+			for (int i = 0; i + 1 < ends.size(); i += 2) {
+				if (ends.get(i).distanceToSqr(ends.get(i + 1)) < 1.0e-6) continue;
+				ribbon(p, vc, ends.get(i), ends.get(i + 1), width * 2.2f, argb(rgb, 0.45f));
+				ribbon(p, vc, ends.get(i), ends.get(i + 1), width, argb(rgb, 1f));
+			}
+		});
+	}
+
+	/** The light of a lamp in the air: no hard core, and wider the further it goes. @param strong 0 to 1 */
+	public static void cone(PoseStack pose, SubmitNodeCollector out, Vec3 from, Vec3 to, int rgb, float start, float end, float strong) {
+		out.submitCustomGeometry(pose, GLOW, (p, vc) -> ribbon(p, vc, from, to, start, end, argb(rgb, strong)));
+	}
+
 	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, float width, int argb) {
 		ribbon(pose, vc, a, b, width, width, argb);
 	}

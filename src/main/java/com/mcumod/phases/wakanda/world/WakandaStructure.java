@@ -1,6 +1,7 @@
 package com.mcumod.phases.wakanda.world;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.phases.wakanda.WakandaPlan;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
@@ -115,7 +116,7 @@ public final class WakandaStructure extends Structure {
 	}
 
 	private static boolean onTheGround(Structure structure) {
-		return structure.step() == GenerationStep.Decoration.SURFACE_STRUCTURES;
+		return structure.step() == GenerationStep.Decoration.SURFACE_STRUCTURES || structure instanceof LaidStructure;
 	}
 
 	@Override

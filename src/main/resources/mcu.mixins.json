@@ -31,7 +31,8 @@
 		"RepairItemRecipeMixin",
 		"AnvilMenuMixin",
 		"GrindstoneMenuMixin",
-		"ServerExplosionMixin"
+		"ServerExplosionMixin",
+		"ChunkGeneratorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

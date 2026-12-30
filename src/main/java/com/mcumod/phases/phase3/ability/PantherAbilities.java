@@ -29,6 +29,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,16 +73,17 @@ public final class PantherAbilities {
 		registry.register(new Burst());
 		registry.register(new Pounce());
 		registry.register(new Sight());
+		PantherTactics.register(registry);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
 			if (!(victim instanceof ServerPlayer player) || !source.is(DamageTypeTags.IS_FALL) || !wears(player, SuitPiece.BOOTS)) return true;
 			store(player, amount);
 			return false;
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
-			// Blows only: neither fire, nor hunger, nor magic.
-			if (victim instanceof ServerPlayer player && !blocked && !source.is(DamageTypeTags.BYPASSES_ARMOR) && !source.is(DamageTypeTags.IS_FIRE)) store(player, base);
+			if (victim instanceof ServerPlayer player && !blocked && isBlow(source)) store(player, base);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (player.onGround() && player.hasAttached(McuAttachments.LEAPT)) player.removeAttached(McuAttachments.LEAPT);
 			for (ServerPlayer player : List.copyOf(POUNCING.keySet())) land(player);
 		});
 	}
@@ -96,15 +98,20 @@ public final class PantherAbilities {
 		return HeroPowers.has(player, PATH) && wears(player, SuitPiece.CHEST);
 	}
 
+	/** Neither fire, nor hunger, nor magic. */
+	static boolean isBlow(DamageSource source) {
+		return !source.is(DamageTypeTags.BYPASSES_ARMOR) && !source.is(DamageTypeTags.IS_FIRE);
+	}
+
 	private static float kinetic(Player player) {
 		return player.getAttachedOrCreate(McuAttachments.RESOURCES).get(KINETIC);
 	}
 
-	private static void store(ServerPlayer player, float damage) {
+	static void store(ServerPlayer player, float damage) {
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 		if (!suited(player) || !pool.isEnabled(KINETIC) || damage <= 0f) return;
 		float before = pool.get(KINETIC);
-		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE) + VibraniumWeave.worn(player))));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE) + VibraniumWeave.worn(player)) * PantherTactics.kept(player)));
 		glow(player);
 		if (before < KINETIC.max() && kinetic(player) >= KINETIC.max()) player.sendOverlayMessage(Component.translatable("message.mcu.kinetic_full"));
 	}
@@ -119,6 +126,7 @@ public final class PantherAbilities {
 		HeroStats.set(player, Attributes.JUMP_STRENGTH, BODY, body, 0.12, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.SAFE_FALL_DISTANCE, BODY, panther, 6, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.SNEAKING_SPEED, BODY, panther, 0.3, Operation.ADD_VALUE);
+		PantherTactics.update(player, panther);
 
 		boolean suited = suited(player);
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
@@ -145,10 +153,13 @@ public final class PantherAbilities {
 		POUNCING.remove(player);
 		LivingEntity prey = touched.getFirst();
 		prey.hurtServer(player.level(), player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, wears(player, SuitPiece.CHEST) ? 9f : 6f));
+		if (!prey.isAlive()) PantherTactics.killed(player, POUNCE_COST);
 		Combat.knock(prey, player.getLookAngle(), 0.9, 0.3);
 		player.setDeltaMovement(player.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 0.35, 0));
 		player.syncVelocity = true;
 	}
+
+	private static final AbilityCost POUNCE_COST = stamina(15f, 20);
 
 	private static AbilityCost stamina(float amount, int cooldown) {
 		return new AbilityCost(ResourceType.STAMINA, amount, 0f, cooldown);
@@ -170,6 +181,7 @@ public final class PantherAbilities {
 			for (LivingEntity e : Combat.inCone(player, 4.5, 50).stream().limit(3).toList()) {
 				e.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 7f));
 				Combat.knock(e, player.getLookAngle(), 0.25, 0.1);
+				PantherTactics.wound(player, e);
 			}
 			return true;
 		}
@@ -191,6 +203,7 @@ public final class PantherAbilities {
 			float ratio = kinetic(player) / KINETIC.max();
 			Combat.shockwave(player, player.damageSources().playerAttack(player), player.position(), 3.5 + 3 * ratio,
 					HeroPowers.damage(player, PATH, 3f + 7f * ratio), 0.6 + ratio, e -> { });
+			PantherTactics.shelter(player, level, 3.5 + 3 * ratio);
 			player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).with(KINETIC, 0f));
 			return true;
 		}
@@ -199,17 +212,23 @@ public final class PantherAbilities {
 	/** Leaps where one looks, off the ground or off a wall, and lands on the prey. */
 	private static final class Pounce extends PlayerAbility {
 		Pounce() {
-			super(POUNCE, PATH, stamina(15f, 20));
+			super(POUNCE, PATH, POUNCE_COST);
 		}
 
 		@Override
 		protected boolean canUse(Player player) {
 			return HeroPowers.has(player, PATH) && !HeroPowers.profile(player).transformed() && !player.getAbilities().flying
-					&& (player.onGround() || !player.level().noCollision(player, player.getBoundingBox().inflate(0.35, 0, 0.35)));
+					&& (grounded(player) || PantherTactics.leapsInTheAir(player));
+		}
+
+		/** On the ground, or against a wall. */
+		private static boolean grounded(Player player) {
+			return player.onGround() || !player.level().noCollision(player, player.getBoundingBox().inflate(0.35, 0, 0.35));
 		}
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			if (!grounded(player)) player.setAttached(McuAttachments.LEAPT, true);
 			Vec3 look = player.getLookAngle();
 			player.setDeltaMovement(look.x * 1.35, Math.max(0.42, 0.45 + look.y * 0.8), look.z * 1.35);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement

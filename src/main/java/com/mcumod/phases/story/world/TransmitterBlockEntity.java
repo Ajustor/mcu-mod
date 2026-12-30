@@ -8,6 +8,7 @@ import com.mcumod.phases.invasion.Invasions;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.LogPayload;
+import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.Loki;
 import com.mcumod.phases.story.entity.LokiDouble;
 import com.mcumod.phases.story.entity.RedSkull;
@@ -56,6 +57,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private long manned = Long.MIN_VALUE / 2;
 	/** When the machine of the tower starts, after Loki fell. 0 for not at all. */
 	private long opens;
+	/** Where everything is, for a base that follows its land; null for the others. */
+	private Layout layout;
+	private final BaseAlarm alarm = new BaseAlarm(this);
 
 	public TransmitterBlockEntity(BlockPos pos, BlockState state) {
 		super(StoryBlocks.TRANSMITTER_ENTITY, pos, state);
@@ -65,7 +69,30 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return getBlockState().getValue(TransmitterBlock.POST);
 	}
 
-	private boolean silent() {
+	public Layout layout() {
+		return layout;
+	}
+
+	/** Told once, with the place. */
+	public void laid(Layout layout) {
+		this.layout = layout;
+		setChanged();
+	}
+
+	public BaseAlarm alarm() {
+		return alarm;
+	}
+
+	private List<Layout.Stand> stands() {
+		return layout != null ? layout.stands() : post().stations.stream().map(one -> new Layout.Stand(one.guard(), one.at().subtract(post().at), one.radius(), List.of())).toList();
+	}
+
+	/** From here. */
+	private List<Post.Cache> caches() {
+		return layout != null ? layout.caches() : post().caches.stream().map(one -> new Post.Cache(one.at().subtract(post().at), one.table())).toList();
+	}
+
+	boolean silent() {
 		return getBlockState().getValue(TransmitterBlock.SILENT);
 	}
 
@@ -75,7 +102,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 	}
 
 	private BlockPos origin() {
-		return worldPosition.subtract(post().at);
+		return layout != null ? worldPosition.offset(layout.origin()) : worldPosition.subtract(post().at);
 	}
 
 	void tick() {
@@ -84,6 +111,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 			opens = 0;
 			open(here);
 		}
+		alarm.tick(here, alarm.isOn() ? people(here) : List.of());
 		List<ServerPlayer> near = here.players().stream().filter(p -> Stories.takesPart(p) && post().notices(origin(), p.position())).toList();
 		if (near.isEmpty() || !everythingLoaded(here)) return;
 		// From the middle of the place, wherever its transmitter is hidden.
@@ -134,32 +162,32 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	private List<Trooper> people(ServerLevel here) {
+	List<Trooper> people(ServerLevel here) {
 		return here.getEntitiesOfClass(Trooper.class, post().grounds(origin()), t -> t.isAlive() && worldPosition.equals(t.base()));
 	}
 
 	private void man(ServerLevel here, List<ServerPlayer> near, boolean all) {
-		BlockPos origin = origin();
 		List<Trooper> present = people(here);
 		for (Post.Guard guard : Post.Guard.values()) {
 			if (!all && guard != Post.Guard.FURY) continue;
 			long left = present.stream().filter(t -> t.getType() == Garrison.type(guard)).count();
-			for (Post.Station station : post().stations) {
+			for (Layout.Stand station : stands()) {
 				if (station.guard() != guard || left-- > 0) continue;
-				BlockPos at = origin.offset(station.at());
+				BlockPos at = worldPosition.offset(station.at());
 				// Not in front of somebody, save for the one they come to see.
 				if (guard != Post.Guard.FURY && near.stream().anyMatch(p -> p.position().distanceTo(Vec3.atBottomCenterOf(at)) < UNSEEN && p.level().clip(new net.minecraft.world.level.ClipContext(
 						p.getEyePosition(), Vec3.atCenterOf(at.above()), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
 						== net.minecraft.world.phys.HitResult.Type.MISS)) continue;
-				Garrison.enlist(here, guard, Vec3.atBottomCenterOf(at), worldPosition, at, station.radius());
+				Trooper one = Garrison.enlist(here, guard, Vec3.atBottomCenterOf(at), worldPosition, at, station.radius());
+				if (layout != null && one instanceof HydraAgent agent) agent.watches(station.rounds().stream().map(worldPosition::offset).toList());
 			}
 		}
 	}
 
 	/** A chest somebody else emptied is full again for the next one. Whatever was put in it stays. */
 	private void restock(ServerLevel here) {
-		for (Post.Cache cache : post().caches) {
-			if (here.getBlockEntity(origin().offset(cache.at())) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() == null && chest.isEmpty()) {
+		for (Post.Cache cache : caches()) {
+			if (here.getBlockEntity(worldPosition.offset(cache.at())) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() == null && chest.isEmpty()) {
 				chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, McuMod.id("chests/" + cache.table())));
 				chest.setLootTableSeed(here.getRandom().nextLong());
 				chest.setChanged();
@@ -267,6 +295,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 		player.sendOverlayMessage(Component.translatable(silent() ? "message.mcu.transmitter_silent" : "message.mcu.transmitter_off"));
 		if (silent()) return;
 		silent(true);
+		alarm.calm(here);
 		here.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1f, 1.4f);
 		here.sendParticles(ParticleTypes.ELECTRIC_SPARK, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 24, 0.3, 0.3, 0.3, 0.1);
 	}
@@ -279,6 +308,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		input.read("known", UUIDUtil.CODEC.listOf()).ifPresent(known::addAll);
 		input.read("winners", UUIDUtil.CODEC.listOf()).ifPresent(winners::addAll);
 		manned = input.getLongOr("manned", Long.MIN_VALUE / 2);
+		layout = input.read("layout", Layout.CODEC).orElse(null);
+		alarm.load(input.getLongOr("alarm", 0), input.read("seen", BlockPos.CODEC).orElse(worldPosition));
 	}
 
 	@Override
@@ -287,5 +318,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		output.store("known", UUIDUtil.CODEC.listOf(), List.copyOf(known));
 		output.store("winners", UUIDUtil.CODEC.listOf(), List.copyOf(winners));
 		output.putLong("manned", manned);
+		output.storeNullable("layout", Layout.CODEC, layout);
+		if (!alarm.isOn()) return;
+		output.putLong("alarm", alarm.until());
+		output.store("seen", BlockPos.CODEC, alarm.seen());
 	}
 }

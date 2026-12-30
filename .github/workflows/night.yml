@@ -35,6 +35,8 @@ jobs:
       first: ${{ steps.refs.outputs.first }}
       second: ${{ steps.refs.outputs.second }}
       refs: ${{ steps.refs.outputs.refs }}
+      rough: ${{ steps.refs.outputs.rough }}
+      slow: ${{ steps.refs.outputs.slow }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,7 +46,8 @@ jobs:
       - id: refs
         env:
           BRANCH: ${{ inputs.branch }}
-        run: python3 tools/scenes/night.py refs "$BRANCH"
+          SCENES: ${{ inputs.scenes || 'all' }}
+        run: python3 tools/scenes/night.py refs "$BRANCH" "$SCENES"
 
   first:
     needs: what
@@ -66,9 +69,20 @@ jobs:
       prefix: second-
       tests: true
 
+  # A fifth of them each night, on a slow machine with a slow network (Rough.java): the whole of them in five.
+  rough:
+    needs: [what, first, second]
+    if: ${{ !cancelled() && needs.what.outputs.slow != '' }}
+    uses: ./.github/workflows/scenes.yml
+    with:
+      scenes: ${{ needs.what.outputs.rough }}
+      ref: ${{ needs.what.outputs.slow }}
+      rough: any
+      prefix: rough-
+
   tell:
     name: tell the author
-    needs: [what, first, second]
+    needs: [what, first, second, rough]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -92,10 +106,17 @@ jobs:
         with:
           name: second-table
           path: tables/second
+      - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
+        with:
+          name: rough-table
+          path: tables/rough
       - name: One comment
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           REFS: ${{ needs.what.outputs.refs }}
+          SLOW: ${{ needs.what.outputs.slow }}
           TRIAL: ${{ inputs.trial }}
         run: python3 tools/scenes/night.py tell tables

@@ -15,6 +15,8 @@ public final class KaeciliusRules {
 	/** The fold: blocks it runs, and half its width; what one has to be above. */
 	public static final double FOLD_REACH = 17, FOLD_WIDE = 2.6, FOLD_THICK = 0.75, FOLD_CLEARS = 0.6;
 	private static final double FOLD_SPEED = 0.52;
+	/** Whoever is that far over him is out of the reach of his blades, of the ground and of his rush. */
+	public static final double ALOFT = 4;
 	/** Of his own around him before he calls more. */
 	public static final int COMPANY = 2;
 
@@ -64,8 +66,9 @@ public final class KaeciliusRules {
 		return Math.min(4, 1 + Math.max(1, players));
 	}
 
-	/** Which attack comes next: never the same twice, none that cannot reach, and no crowd. */
-	public static int choose(int before, double away, boolean second, int company, double roll) {
+	/** Which attack comes next: never the same twice, none that cannot reach, and no crowd. At whoever flies he throws what his own throw. */
+	public static int choose(int before, double away, double over, boolean second, int company, double roll) {
+		if (over > ALOFT) return second && company < COMPANY && before != Kaecilius.CALL && roll < 0.5 ? Kaecilius.CALL : Kaecilius.THROW;
 		int[] all = {Kaecilius.BLADES, Kaecilius.FOLD, Kaecilius.WIND_UP, Kaecilius.CALL};
 		int[] fit = java.util.Arrays.stream(all).filter(a -> a != before && (a != Kaecilius.WIND_UP || away > 2.5 && away < 11 && before != Kaecilius.LUNGE)
 				&& (a != Kaecilius.CALL || second && company < COMPANY)).toArray();

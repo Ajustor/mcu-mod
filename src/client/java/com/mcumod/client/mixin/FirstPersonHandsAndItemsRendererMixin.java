@@ -13,6 +13,7 @@ import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.anim.PulledFlight;
 import com.mcumod.client.render.OwnCase;
 import com.mcumod.client.render.OwnPod;
+import com.mcumod.client.render.OwnKick;
 import com.mcumod.client.render.OwnWeaponsView;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
@@ -107,6 +108,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 			OwnWeapons.begin(pose, partial);
 			original.call(partial, pose, collector, player, hands);
 			OwnWeaponsView.submit(pose, collector, player, hands, partial, (at, to, light, lowered, swing, arm, who) -> renderPlayerArm(at, to, light, lowered, swing, arm, who));
+			if (player.avatarRenderState != null) OwnKick.submit(pose, collector, player.avatarRenderState.lightCoords, partial);
 			pose.popPose();
 		}
 		if (pod != null && player.avatarRenderState != null) OwnPod.submitMask(pod, pose, collector, player.avatarRenderState.lightCoords);

@@ -68,4 +68,20 @@ class PodCatchUpTest {
 			assertTrue(drawn.equals(seen, 1e-3f), "at " + t);
 		}
 	}
+
+	/** Told late that it went elsewhere, it turns there without a jolt; what is nearly nothing takes no longer than before. */
+	@Test
+	void theFartherOffTheLonger() {
+		assertEquals(PodCatchUp.TICKS, PodCatchUp.takes(0.5f, 0.3f));
+		assertEquals(PodCatchUp.LONGEST, PodCatchUp.takes(60f, 5f));
+		for (float off = 0f; off <= 12f; off += 1f) for (float faster = 0f; faster <= 2.5f; faster += 0.25f) {
+			float takes = PodCatchUp.takes(off, faster), before = faster, at = off;
+			for (int t = 1; t <= takes; t++) {
+				float now = PodFlight.slip(t, off, faster, takes);
+				assertEquals(before, now - at, 1.05f, off + " blocks, " + faster + " a tick, after " + t);
+				before = now - at;
+				at = now;
+			}
+		}
+	}
 }

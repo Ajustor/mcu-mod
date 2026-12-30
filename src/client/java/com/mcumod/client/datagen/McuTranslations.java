@@ -64,6 +64,7 @@ final class McuTranslations {
 		StoryTexts.write();
 		SideTexts.write();
 		ComboTexts.write();
+		PlaceTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
 		UltronTexts.write();
@@ -157,6 +158,15 @@ final class McuTranslations {
 		skill("ant_colony", "Larger Colony", "Colonie nombreuse", "Two more ants per rank", "Deux fourmis de plus par rang");
 		skill("ant_strength", "Focused Strength", "Force concentrée", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("pym_regulator", "Tuned Regulator", "Régulateur affiné", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("colossus", "Colossus", "Colosse", "As a giant, you take 30% less damage. But your strides are shorter: 25% slower. Only Ant-Man's suit makes giants", "Géant, vous subissez 30 % de dégâts en moins. Mais vos enjambées sont plus courtes : 25 % moins vite. Seule la combinaison d'Ant-Man fait des géants");
+		skill("pym_projection", "Projection", "Projection", "Tosses a pebble with a growing disc above an enemy: a boulder falls on them, and on those around, then shrinks away. Breaks nothing", "Lance un caillou et un disque agrandisseur au-dessus d'un ennemi : un rocher lui retombe dessus, et sur ceux qui l'entourent, puis rétrécit. Ne casse rien");
+		skill("heavy_blows", "Heavy Blows", "Coups lourds", "Your blows throw enemies further back per rank, at any size", "Vos coups repoussent plus loin par rang, quelle que soit votre taille");
+		skill("sudden_growth", "Sudden Growth", "Croissance brutale", "Growing throws everything around you away: from small to your own size, and further still when you become a giant", "Grandir projette tout ce qui vous entoure : de petit à votre taille, et plus loin encore en devenant géant");
+		skill("infinitesimal", "Infinitesimal", "Infime", "Once small, your first blow counts double, at most every three seconds. But a giant lasts half as long, and the Wasp's stings do 15% less damage", "Une fois petit, votre premier coup compte double, toutes les trois secondes au plus. Mais le géant dure deux fois moins longtemps, et les dards de la Guêpe font 15 % de dégâts en moins");
+		skill("pass_through", "Pass Through", "Passage", "Shrinks, goes through the enemy ahead and comes out behind them, at your size. Not through the biggest ones, nor where there is no room", "Rétrécit, traverse l'ennemi en face et ressort derrière lui, à votre taille. Pas à travers les plus gros, ni là où la place manque");
+		skill("quick_steps", "Quick Steps", "Petits pas", "Small, you run faster: +15% per rank", "Petit, vous courez plus vite : +15 % par rang");
+		skill("free_resize", "In One Breath", "D'un même souffle", "Changing size within a second of a blow costs no stamina", "Changer de taille dans la seconde qui suit un coup ne coûte pas d'endurance");
+		add("entity.mcu.grown_pebble", "Boulder", "Rocher");
 		advancement("pym_particles", "Hank's Secret", "Le secret de Hank", "Make Pym particles", "Fabriquez des particules Pym");
 		advancement("ant_man", "Tic Tac", "Tic Tac", "Mend the suit of Ant-Man", "Remettez en état la combinaison d'Ant-Man");
 	}
@@ -177,6 +187,16 @@ final class McuTranslations {
 		skill("web_fluid", "Web Fluid", "Fluide renforcé", "Webs hold one more second per rank", "Les toiles tiennent une seconde de plus par rang");
 		skill("spider_strength", "Spider Strength", "Force d'araignée", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("spider_agility", "Spider Agility", "Agilité d'araignée", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("spider_acrobat", "Acrobat", "Acrobate", "The faster you go, the harder you strike: up to 50% more in the middle of a swing. But your webs hold 30% less long", "Plus vous allez vite, plus vous frappez fort : jusqu'à 50 % de plus en plein balancement. Mais vos toiles tiennent 30 % moins longtemps");
+		skill("swing_kick", "Swing Kick", "Coup balancé", "Let go of a Web Swing in full flight: you strike feet first, straight at the enemy ahead if there is one. The faster, the harder", "Lâchez un Balancement en plein élan : vous frappez les pieds en avant, droit sur l'ennemi qui est devant s'il y en a un. Plus vite, plus fort");
+		skill("nimble_dodge", "Nimble Dodge", "Esquive souple", "Dodges of the Spider Sense cost 10% less stamina per rank", "Les esquives du Sens d'araignée coûtent 10 % d'endurance en moins par rang");
+		skill("keen_sense", "Keen Sense", "Sens aiguisé", "While the Spider Sense is awake, shots coming at you fly four times slower", "Tant que le Sens d'araignée est en éveil, les tirs qui viennent sur vous volent quatre fois moins vite");
+		skill("spider_weaver", "Weaver", "Tisseur", "Enemies caught in your webs take 20% more damage, whoever strikes them. But a dodge costs 30% more stamina", "Les ennemis pris dans vos toiles subissent 20 % de dégâts en plus, d'où qu'ils viennent. Mais une esquive coûte 30 % d'endurance en plus");
+		skill("web_trap", "Trap", "Piège", "Strings a web between two walls, up to 8 blocks apart, for thirty seconds: it holds any enemy who goes through, and lets your allies pass. Two at a time. The biggest enemies tear it", "Tend une toile entre deux murs, distants de 8 blocs au plus, pendant trente secondes : elle retient tout ennemi qui passe, et laisse passer vos alliés. Deux à la fois. Les plus gros ennemis la déchirent");
+		skill("more_webs", "More Threads", "Fils multiples", "Web Shot also wraps one more enemy per rank, among those close to the first", "Le Tir de toile emballe aussi un ennemi de plus par rang, parmi ceux qui sont près du premier");
+		skill("dragged_along", "Dragged Along", "Tous ensemble", "Pulling an enemy caught in a web brings along those caught around them", "Tirer un ennemi pris dans une toile entraîne avec lui ceux qui sont pris autour");
+		add("entity.mcu.web_trap", "Web Trap", "Piège de toile");
+		add("message.mcu.no_walls", "No two walls close enough there", "Pas deux murs assez proches à cet endroit");
 		advancement("spider_jar", "Does Whatever a Spider Can", "Tout ce que peut une araignée", "Get a genetically altered spider", "Procurez-vous une araignée génétiquement modifiée");
 		advancement("web_shooters", "Homework Can Wait", "Les devoirs attendront", "Build the web-shooters", "Fabriquez les lance-toiles");
 		advancement("spider_man", "Friendly Neighborhood", "L'araignée sympa du quartier", "Sew the suit of Spider-Man", "Cousez la combinaison de Spider-Man");
@@ -198,6 +218,16 @@ final class McuTranslations {
 		skill("vibranium_weave", "Vibranium Weave", "Tissage de vibranium", "+20% energy kept per rank", "+20 % d'énergie retenue par rang");
 		skill("panther_strength", "Strength of the Panther", "Force de la panthère", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("panther_grace", "Grace of the Panther", "Grâce de la panthère", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("protector_king", "Protector King", "Roi protecteur", "The suit also keeps the energy of the blows your allies take within 12 blocks. But you walk 5% slower", "La combinaison garde aussi l'énergie des coups reçus par vos alliés à moins de 12 blocs. Mais vous marchez 5 % moins vite");
+		skill("royal_guard", "Royal Guard", "Garde royale", "Two Dora Milaje fight at your side for twenty-five seconds", "Deux Dora Milaje se battent à vos côtés pendant vingt-cinq secondes");
+		skill("royal_weave", "Royal Weave", "Tissage royal", "+10% energy kept per rank", "+10 % d'énergie retenue par rang");
+		skill("sheltering_burst", "Sheltering Burst", "Onde protectrice", "Allies touched by the Kinetic Burst take 40% less damage for five seconds", "Les alliés touchés par l'Onde cinétique subissent 40 % de dégâts en moins pendant cinq secondes");
+		skill("panther_hunter", "Hunter", "Chasseur", "A pounce that kills is ready again at once, and costs nothing. But the suit keeps 30% less energy", "Un bond qui tue est aussitôt prêt à nouveau, et ne coûte rien. Mais la combinaison garde 30 % d'énergie en moins");
+		skill("panther_hunt", "Tracking", "Traque", "For forty-five seconds the prey you aim at shows through everything, up to 64 blocks away, and takes 15% more damage from you. One prey at a time; a player knows they are hunted", "Pendant quarante-cinq secondes, la proie visée se voit à travers tout, jusqu'à 64 blocs, et subit 15 % de dégâts en plus de votre part. Une seule proie à la fois ; un joueur sait qu'il est traqué");
+		skill("deep_claws", "Deep Claws", "Griffes profondes", "Claws make the enemy bleed, two more seconds per rank", "Les griffes font saigner l'ennemi, deux secondes de plus par rang");
+		skill("second_leap", "Second Leap", "Second bond", "Pounce also works in mid-air, once before you land", "Le Bond de panthère part aussi en l'air, une fois avant de retomber");
+		add("message.mcu.hunted", "Black Panther is hunting you", "Black Panther vous traque");
+		add("message.mcu.prey_lost", "The trail is lost", "La piste est perdue");
 		advancement("heart_shaped_herb", "Gift of Bast", "Le don de Bast", "Pick a heart-shaped herb beside a vibranium meteorite", "Cueillez une herbe-cœur près d'une météorite de vibranium");
 		advancement("heart_shaped_elixir", "The Ancestral Plane", "Le plan ancestral", "Drink the elixir of the Black Panther", "Buvez l'élixir de la Panthère noire");
 		advancement("black_panther", "Wakanda Forever", "Wakanda pour toujours", "Weave the vibranium suit", "Tissez la combinaison en vibranium");
@@ -316,6 +346,7 @@ final class McuTranslations {
 		block("deepslate_titanium_ore", "Deepslate Titanium Ore", "Minerai de titane des abîmes");
 		block("vibranium_ore", "Vibranium Ore", "Minerai de vibranium");
 		block("mjolnir_rock", "Mjolnir in the Rock", "Mjolnir dans la roche");
+		block("world_tree", "Tree of the World", "Arbre-monde");
 		block("tesseract", "Tesseract", "Tesseract");
 
 		add("entity.mcu.thrown_vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");
@@ -885,6 +916,8 @@ final class McuTranslations {
 		add("subtitles.mcu.web_shot", "Web shoots", "Jet de toile");
 		add("subtitles.mcu.spider_sense", "Spider sense tingles", "Sens d'araignée en alerte");
 		add("subtitles.mcu.hulk_roar", "Hulk roars", "Hulk rugit");
+		add("subtitles.mcu.aether_whisper", "The Aether whispers", "L'Éther murmure");
+		add("subtitles.mcu.aether_pulse", "Stone beats like a heart", "La pierre bat comme un cœur");
 		add("message.mcu.carrier_layers", "Take off the suit you are wearing first", "Retirez d'abord l'armure que vous portez");
 		add("message.mcu.carrier_busy", "Take off your suit on the suit-up platform first", "Retirez d'abord votre armure sur la plateforme d'enfilage");
 		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");

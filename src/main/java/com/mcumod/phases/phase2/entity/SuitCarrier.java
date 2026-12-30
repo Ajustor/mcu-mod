@@ -72,6 +72,8 @@ public class SuitCarrier extends Entity {
 
 	private static final int REACTOR = 10;
 	private static final int CASE = 0, POD = 1, VERONICA = 2;
+	/** Ticks its clock may be late by the time it is heard. */
+	private static final int LATE = 10;
 	private static final int OPENING = 8, BETWEEN_PIECES = 6, CLOSING = 24, LEAVING = 50;
 	private static final int MAX_FLIGHT = 120;
 	private static final double SPEED = 1.7;
@@ -116,6 +118,11 @@ public class SuitCarrier extends Entity {
 	/** The pod of the Mark VII would shut a whole suit on them in their fall. */
 	public static boolean falls(Player owner) {
 		return PodReach.falls(owner);
+	}
+
+	/** The same if it only begins in so many ticks. */
+	public static boolean falls(Player owner, int ticks) {
+		return PodReach.spare(owner) >= ticks;
 	}
 
 	/** Ticks a pod that comes from there may take to catch up with them in that fall, 0 when the ground is too near for it. */
@@ -442,8 +449,10 @@ public class SuitCarrier extends Entity {
 		super.onSyncedDataUpdated(key);
 		// What comes with it when it comes into view was said a while ago.
 		if (CLOCK.equals(key) && level().isClientSide() && tickCount > 0) {
-			since = tickCount - entityData.get(CLOCK);
+			int said = entityData.get(CLOCK), shown = Math.round(played(0f));
 			fresh = false;
+			// Said late, it is a little behind what is already seen: that goes on, it does not go back.
+			since = tickCount - (shown > said && shown <= said + LATE ? shown : said);
 		}
 	}
 

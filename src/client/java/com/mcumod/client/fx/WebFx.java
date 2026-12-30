@@ -7,6 +7,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.WebLine;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import java.util.List;
@@ -46,6 +47,27 @@ public final class WebFx {
 		CastFxHandler.add(SpiderAbilities.SWING, (level, p) -> {
 			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 0.9f);
 			CastFxHandler.sound(level, p, SoundEvents.LEAD_TIED, 0.8f, 1.3f);
+		});
+		CastFxHandler.add(SpiderTactics.KICK, (level, p) -> {
+			// The line, cut, stays in the air behind him.
+			Vec3 hand = p.position().add(0, p.getBbHeight(), 0), back = p.getLookAngle().multiply(-1, 0, -1);
+			BeamRenderer.add(hand, hand.add(back.scale(2.5)).add(0, 3, 0), WHITE, 0.03f, 10);
+			Vec3 side = p.getLookAngle().cross(new Vec3(0, 1, 0)).normalize().scale(0.45);
+			for (int i = -1; i <= 1; i++) {
+				Vec3 at = p.getBoundingBox().getCenter().add(side.scale(i));
+				BeamRenderer.add(at.subtract(p.getLookAngle().scale(0.6)), at.subtract(p.getLookAngle().scale(2.4)), WHITE, 0.04f, 7);
+			}
+			CastFxHandler.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 0.6f, 0.7f);
+		});
+		CastFxHandler.add(SpiderTactics.TRAP, (level, p) -> {
+			Vec3 end = Combat.lookEnd(p, 20);
+			Vec3 side = p.getLookAngle().cross(new Vec3(0, 1, 0)).normalize();
+			Vec3 hand = OwnWeapons.hand(p, ChannelFx.hand(p, 0.6));
+			for (int i = -1; i <= 1; i += 2) BeamRenderer.add(hand, end.add(side.scale(i * 1.5)), WHITE, 0.035f, 8);
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 0.8f);
+			CastFxHandler.sound(level, p, McuSounds.WEB_SHOT, 1f, 1.1f);
+			CastFxHandler.sound(level, p, SoundEvents.LEAD_TIED, 0.8f, 0.8f);
 		});
 		CastFxHandler.add(SpiderAbilities.SENSE, (level, p) -> {
 			InfraredScan.start(p);

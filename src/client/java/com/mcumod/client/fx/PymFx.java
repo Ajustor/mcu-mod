@@ -1,6 +1,7 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.phases.phase3.ability.AntAbilities;
+import com.mcumod.phases.phase3.ability.AntTactics;
 import com.mcumod.phases.phase3.ability.PymSize;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,6 +26,11 @@ final class PymFx {
 		CastFxHandler.add(AntAbilities.SHRINK, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.6f, PymSize.isSmall(p) ? 1.5f : 2f));
 		CastFxHandler.add(AntAbilities.GIANT, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 0.7f));
 		CastFxHandler.add(AntAbilities.DISC, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.SNOWBALL_THROW, 0.8f, 0.9f));
+		CastFxHandler.add(AntTactics.PROJECTION, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.SNOWBALL_THROW, 0.8f, 0.6f));
+		CastFxHandler.add(AntTactics.PASS, (level, p) -> {
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.7f, 2f);
+			MysticFx.shock(p.getBoundingBox().getCenter(), p.getLookAngle(), BLUE, 0.9, 0.1, 7); // closes on him as he shrinks
+		});
 		CastFxHandler.add(AntAbilities.ANTS, (level, p) -> {
 			CastFxHandler.sound(level, p, SoundEvents.SILVERFISH_AMBIENT, 1f, 1.5f);
 			for (int i = 0; i < 3; i++) MysticFx.shock(p.getEyePosition(), new Vec3(0, 1, 0), 0xFFB04A, 0.1, 1.2 + i * 0.7, 8 + 4 * i); // what the helmet sends out

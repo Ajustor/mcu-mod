@@ -119,7 +119,10 @@ def dagger():
 def loot():
     supplies = [item("mcu:tesseract_cell", 5, 1, 4), item("minecraft:iron_ingot", 5, 4, 10), item("minecraft:golden_carrot", 5, 2, 6), item("minecraft:redstone", 4, 4, 12),
                 item("mcu:raw_titanium", 4, 2, 5), item("mcu:raw_palladium", 3, 2, 5)]
-    chest("pegasus", [[item("mcu:shield_pistol", 2), item("minecraft:spyglass", 1)]], supplies + [item("minecraft:diamond", 2, 1, 3), item("minecraft:ender_pearl", 3, 1, 4)], (4, 7))
+    arms, kept = [item("mcu:shield_pistol", 2), item("minecraft:spyglass", 1)], supplies + [item("minecraft:diamond", 2, 1, 3), item("minecraft:ender_pearl", 3, 1, 4)]
+    chest("pegasus", [arms], kept, (4, 7))
+    # The branches Stormbreaker is made with, as long as Morag cannot be reached.
+    chest("pegasus_vault", [arms, [{**item("mcu:groot_branch"), "modifier": {"type": "minecraft:set_count", "count": 2}}]], kept, (4, 7))
     chest("glass_tower", [[item("minecraft:golden_apple", 1, 1, 3)]], supplies + [item("minecraft:diamond", 4, 2, 4), item("minecraft:gold_ingot", 5, 4, 12), item("minecraft:emerald", 4, 2, 8),
           item("mcu:raw_vibranium", 2, 1, 3)], (5, 8))
     # The helmet and the daggers are what the mission gives: nobody misses them because a friend struck last.

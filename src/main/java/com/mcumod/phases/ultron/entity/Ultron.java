@@ -17,6 +17,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -128,9 +129,26 @@ public class Ultron extends StoryBoss {
 		return UltronRules.rest(second);
 	}
 
+	/** Whether somebody there is in the fight, for one who belongs on that square. */
+	public static boolean sees(BlockPos square, Entity one) {
+		Vec3 off = one.position().subtract(Vec3.atCenterOf(square));
+		return off.horizontalDistance() < ARENA && Math.abs(one.getY() - square.getY()) < OPEN_AIR;
+	}
+
 	@Override
 	protected boolean isLevelWith(double higher) {
-		return Math.abs(higher) < 14;
+		return Math.abs(higher) < OPEN_AIR;
+	}
+
+	/** His leap, his stones and his drones go wherever there is somebody. */
+	@Override
+	protected boolean answers(Entity one) {
+		return super.answers(one) || one instanceof LivingEntity somebody && inArena(somebody);
+	}
+
+	@Override
+	protected void leaves(ServerPlayer player) {
+		if (enlisted) player.sendOverlayMessage(Component.translatable("message.mcu.ultron_left"));
 	}
 
 	// ------------------------------------------------------------------------------------------------ the fight

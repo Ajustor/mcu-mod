@@ -28,13 +28,13 @@ public final class Phase3Abilities {
 
 	public static void register() {
 		PantherAbilities.register(McuCore.ABILITIES);
-		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> PantherAbilities.suited(player) ? panther(slot) : null);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> PantherAbilities.suited(player) ? panther(player, slot) : null);
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> HeroPowers.has(player, PantherAbilities.PATH)
-				&& (slot == ActionSlot.UTILITY || slot == ActionSlot.ULTIMATE) ? panther(slot) : null);
+				&& slot != ActionSlot.PRIMARY && slot != ActionSlot.SECONDARY ? panther(player, slot) : null);
 		SpiderAbilities.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> HeroPowers.has(player, SpiderAbilities.PATH) && SpiderAbilities.suited(player) ? spiderSuit(player, slot) : null);
 		provide(SPIDER_PRIORITY, AbilitySource.INNATE, (player, slot) -> SpiderAbilities.armed(player)
-				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(slot) : null);
+				|| HeroPowers.has(player, SpiderAbilities.PATH) && slot == ActionSlot.ULTIMATE ? spider(player, slot) : null);
 		AntAbilities.register(McuCore.ABILITIES);
 		Phase3SuitWeapons.register(McuCore.ABILITIES);
 		Mark45Weapons.register(McuCore.ABILITIES);
@@ -42,7 +42,7 @@ public final class Phase3Abilities {
 		Mark85Weapons.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
-		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(slot) : wasp(slot) : null);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(player, slot) : wasp(player, slot) : null);
 		Bifrost.register();
 		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, one calls Heimdall like any bearer of the powers of Thor.
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.able(player) ? Bifrost.ID : null);
@@ -52,22 +52,25 @@ public final class Phase3Abilities {
 
 	private static final int HELD_PRIORITY = 220;
 
-	private static AbilityId panther(ActionSlot slot) {
+	private static AbilityId panther(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> PantherAbilities.CLAWS;
 			case SECONDARY -> PantherAbilities.BURST;
 			case UTILITY -> PantherAbilities.POUNCE;
 			case ULTIMATE -> PantherAbilities.SIGHT;
+			case SLOT_5 -> Phase1Abilities.learnt(player, PantherTactics.ROYAL_GUARD);
+			case SLOT_6 -> Phase1Abilities.learnt(player, PantherTactics.HUNT);
 			default -> null;
 		};
 	}
 
-	private static AbilityId spider(ActionSlot slot) {
+	private static AbilityId spider(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> SpiderAbilities.SHOT;
 			case SECONDARY -> SpiderAbilities.PULL;
 			case UTILITY -> SpiderAbilities.SWING;
 			case ULTIMATE -> SpiderAbilities.SENSE;
+			case SLOT_5 -> Phase1Abilities.learnt(player, SpiderTactics.TRAP);
 			default -> null;
 		};
 	}
@@ -78,27 +81,36 @@ public final class Phase3Abilities {
 			case SLOT_6 -> SpiderGadgets.SWITCH;
 			case SLOT_7 -> SpiderGadgets.Gadget.of(player).id;
 			case SLOT_8 -> SpiderAbilities.wears(player, Phase3Suits.IRON_SPIDER) ? IronSpider.LEGS : null;
-			default -> spider(slot);
+			default -> spider(player, slot);
 		};
 	}
 
-	private static AbilityId wasp(ActionSlot slot) {
+	private static AbilityId wasp(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> AntAbilities.SHRINK;
 			case SECONDARY -> AntAbilities.DISC;
 			case UTILITY -> WaspAbilities.STING;
 			case ULTIMATE -> WaspAbilities.DIVE;
+			default -> pym(player, slot);
+		};
+	}
+
+	/** What both suits do. */
+	private static AbilityId pym(Player player, ActionSlot slot) {
+		return switch (slot) {
+			case SLOT_5 -> Phase1Abilities.learnt(player, AntTactics.PROJECTION);
+			case SLOT_6 -> Phase1Abilities.learnt(player, AntTactics.PASS);
 			default -> null;
 		};
 	}
 
-	private static AbilityId ant(ActionSlot slot) {
+	private static AbilityId ant(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> AntAbilities.SHRINK;
 			case SECONDARY -> AntAbilities.DISC;
 			case UTILITY -> AntAbilities.GIANT;
 			case ULTIMATE -> AntAbilities.ANTS;
-			default -> null;
+			default -> pym(player, slot);
 		};
 	}
 
@@ -117,6 +129,8 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.ability(PantherAbilities.SIGHT, panther, 2, 0, 1, 3, "panther_pounce"));
 		SkillTree.register(SkillNode.passive("panther_strength", panther, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, PantherAbilities.WEAVE));
 		SkillTree.register(SkillNode.passive("panther_grace", panther, 3, 0, 4, 3, Passive.COST, 0.12f, "panther_sight"));
+		SkillTree.branch(panther, PantherTactics.KING, 2, PantherTactics.ROYAL_GUARD, SkillNode.passive(PantherTactics.KEEPING, panther, 2, 2, 14, 3, Passive.SPECIAL, 1f, "royal_guard"), PantherTactics.SHELTER);
+		SkillTree.branch(panther, PantherTactics.HUNTER, 3, PantherTactics.HUNT, SkillNode.passive(PantherTactics.DEEP, panther, 2, 3, 14, 3, Passive.SPECIAL, 1f, "panther_hunt"), PantherTactics.SECOND);
 
 		String spider = HeroPath.register(new HeroPath(SpiderAbilities.PATH, 0xFFE8384A)).id();
 		SkillTree.register(SkillNode.ability(SpiderAbilities.SHOT, spider, 0, 0, 0, 1));
@@ -126,6 +140,9 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.ability(SpiderAbilities.SENSE, spider, 2, 0, 1, 3, "web_pull"));
 		SkillTree.register(SkillNode.passive("spider_strength", spider, 2, 1, 4, 3, Passive.DAMAGE, 0.15f, SpiderAbilities.FLUID));
 		SkillTree.register(SkillNode.passive("spider_agility", spider, 3, 0, 4, 3, Passive.COST, 0.12f, "spider_sense"));
+		SkillTree.branch(spider, SpiderTactics.ACROBAT, 2, SpiderTactics.KICK, SkillNode.passive(SpiderTactics.NIMBLE, spider, 2, 2, 14, 3, Passive.SPECIAL, 1f, "swing_kick"), SpiderTactics.KEEN);
+		SkillTree.gesture(SpiderTactics.KICK, null);
+		SkillTree.branch(spider, SpiderTactics.WEAVER, 3, SpiderTactics.TRAP, SkillNode.passive(SpiderTactics.MORE, spider, 2, 3, 14, 3, Passive.SPECIAL, 1f, "web_trap"), SpiderTactics.TANGLED);
 
 		String ant = HeroPath.register(new HeroPath(AntAbilities.PATH, 0xFFE0502E)).id();
 		SkillTree.register(SkillNode.ability(AntAbilities.SHRINK, ant, 0, 0, 0, 1));
@@ -136,5 +153,7 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.passive(AntAbilities.COLONY, ant, 2, 1, 2, 2, Passive.SPECIAL, 1f, "ant_swarm"));
 		SkillTree.register(SkillNode.passive("ant_strength", ant, 3, 0, 4, 3, Passive.DAMAGE, 0.15f, AntAbilities.ENDURANCE));
 		SkillTree.register(SkillNode.passive("pym_regulator", ant, 3, 1, 4, 3, Passive.COST, 0.12f, AntAbilities.COLONY));
+		SkillTree.branch(ant, AntTactics.COLOSSUS, 2, AntTactics.PROJECTION, SkillNode.passive(AntTactics.HEAVY, ant, 2, 2, 14, 3, Passive.SPECIAL, 1f, "pym_projection"), AntTactics.SUDDEN);
+		SkillTree.branch(ant, AntTactics.TINY, 3, AntTactics.PASS, SkillNode.passive(AntTactics.QUICK, ant, 2, 3, 14, 3, Passive.SPECIAL, 1f, "pass_through"), AntTactics.FREE);
 	}
 }

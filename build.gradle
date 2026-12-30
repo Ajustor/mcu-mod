@@ -82,6 +82,8 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	// MCU_GIF=1 draws the films of a scene, MCU_FILM only those: see Film.
 	environment "MCU_GIF", providers.environmentVariable("MCU_GIF").getOrElse("")
 	environment "MCU_FILM", providers.environmentVariable("MCU_FILM").getOrElse("")
+	// MCU_ROUGH=<number>: a slow machine and a slow network, the same trouble for the same number (Rough).
+	environment "MCU_ROUGH", providers.environmentVariable("MCU_ROUGH").getOrElse("")
 	// A folder with the listening models (fr/..., en/...), for what the jarvis scene checks with them.
 	environment "MCU_VOICE_MODELS", providers.environmentVariable("MCU_VOICE_MODELS").getOrElse("")
 	// MCU_GRAPHICS=vulkan (or opengl) forces the graphics backend.

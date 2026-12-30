@@ -10,5 +10,6 @@
 		"client": ["com.mcumod.gametest.Silence"],
 		"fabric-client-gametest": ["com.mcumod.gametest.McuShowcaseClientGameTest"]
 	},
+	"mixins": ["mcu-gametest.mixins.json"],
 	"depends": { "mcu": "*" }
 }

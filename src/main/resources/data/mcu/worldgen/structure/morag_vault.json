@@ -1,8 +1,9 @@
 {
-  "type": "mcu:ruin",
+  "type": "mcu:laid",
   "biomes": "#mcu:has_structure/morag_vault",
   "feature": "mcu:morag_vault",
   "spawn_overrides": {},
-  "step": "surface_structures",
-  "in_water": true
+  "step": "top_layer_modification",
+  "spacing": 18,
+  "separation": 6
 }
