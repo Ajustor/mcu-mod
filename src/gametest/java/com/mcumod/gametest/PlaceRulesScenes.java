@@ -100,9 +100,14 @@ final class PlaceRulesScenes extends HeroScenes {
 		return BlockPos.containing(place.at(x, up + 0.5, z));
 	}
 
-	/** Feet there, eyes towards that. */
+	/**
+	 * Feet there, eyes towards that, and the ground under them: whoever lives there is sent before it, taken away when it is about to come, then
+	 * sent again. Meanwhile nobody can be aimed at for long.
+	 */
 	private void stand(Vec3 feet, Vec3 at) {
 		command("tp @a " + feet.x + " " + feet.y + " " + feet.z + " " + turned(feet, at));
+		until(600, () -> ctx.computeOnClient(mc -> mc.player.position().distanceTo(feet) < 1.5
+				&& mc.level.getChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z(), net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) != null));
 	}
 
 	/** {@code facing} would count from the feet. */
