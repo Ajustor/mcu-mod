@@ -23,6 +23,8 @@ public final class Ground {
 		int at(int x, int z);
 	}
 
+	private static final int ODD = 5;
+
 	private final int[] heights;
 	private final Cover cover;
 
@@ -45,6 +47,18 @@ public final class Ground {
 
 	public Cover cover() {
 		return cover;
+	}
+
+	/** Without the mouth of a cave or a needle of rock, narrower than what is known: nothing is to be built for them. */
+	public Ground mended() {
+		int[] all = heights.clone();
+		for (int i = 0; i < all.length; i++) {
+			int x = i % SIDE, z = i / SIDE;
+			int[] around = IntStream.range(0, 9).filter(k -> k != 4 && x + k % 3 > 0 && x + k % 3 <= SIDE && z + k / 3 > 0 && z + k / 3 <= SIDE).map(k -> heights[(z + k / 3 - 1) * SIDE + x + k % 3 - 1]).sorted().toArray();
+			int usual = around[around.length / 2];
+			if (Math.abs(heights[i] - usual) > ODD) all[i] = usual;
+		}
+		return new Ground(all, cover);
 	}
 
 	private double sample(int i, int j) {

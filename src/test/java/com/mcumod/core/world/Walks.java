@@ -2,8 +2,11 @@ package com.mcumod.core.world;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -39,6 +42,39 @@ public final class Walks {
 			PlacePictures world = new PlacePictures(List.of());
 			world.lay(s, land);
 			all.add(new Laid(name + ", slope " + slope + ", seed " + seed, s, world));
+		}
+		return all;
+	}
+
+	/** Slow to find. */
+	private static final Map<String, List<Ground>> LANDS = new HashMap<>();
+
+	/** Those of a real world accepted for it, the steepest first. */
+	static List<Ground> lands(LandSurvey.Asked asked, int many, long seed) {
+		return LANDS.computeIfAbsent(asked.name() + seed + " " + many, key -> {
+			LandSurvey survey = new LandSurvey(seed);
+			return survey.ask(asked, many).spots().stream().map(spot -> survey.ground(spot, asked.place().wet())).sorted(Comparator.comparingInt((Ground land) -> -land.mended().spread(24))).toList();
+		});
+	}
+
+	/** On the steepest lands of real worlds that were accepted for it. */
+	public static List<Laid> real(String name, LandSurvey.Asked asked, int many, int steepest, Consumer<Sketch> drawn) {
+		List<Laid> all = new ArrayList<>();
+		for (long seed : LandSurvey.SEEDS) {
+			List<Ground> lands = lands(asked, many, seed);
+			for (int i = 0; i < Math.min(steepest, lands.size()); i++) {
+				Ground raw = lands.get(i), land = raw.mended();
+				Sketch s = new Sketch(land, seed + i, Rotation.values()[i % 4], i % 2 == 0 ? Mirror.NONE : Mirror.FRONT_BACK);
+				drawn.accept(s);
+				// Seen as it is drawn: from the south, and never mirrored.
+				Sketch there = new Sketch(raw, seed + i, s.turn(), i % 2 == 0 ? Mirror.NONE : Mirror.FRONT_BACK);
+				Ground seen = Ground.measure((x, z) -> (int) Math.round(s.before(x, z)), land.cover());
+				Sketch straight = new Sketch(seen, seed + i, Rotation.NONE, Mirror.NONE);
+				drawn.accept(straight);
+				PlacePictures world = new PlacePictures(List.of());
+				world.lay(straight, (x, z) -> (int) Math.round(there.before(x, z)));
+				all.add(new Laid(name + ", world " + seed + ", " + land.spread(14) + " and " + land.spread(24) + " high", straight, world));
+			}
 		}
 		return all;
 	}
@@ -124,7 +160,7 @@ public final class Walks {
 			for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
 				if (Math.abs(i) + Math.abs(j) + Math.abs(k) == 3 || Math.abs(x + i) > EDGE || Math.abs(z + j) > EDGE || y + k < -DEEP || y + k >= TALL - DEEP) continue;
 				int to = index(x + i, y + k, z + j);
-				if (held[to] || laid.world.at(x + i, y + k, z + j) == null) continue;
+				if (held[to] || laid.world.at(x + i, y + k, z + j) == null || laid.world.at(x + i, y + k, z + j).is(Blocks.WATER)) continue;
 				held[to] = true;
 				next[known++] = to;
 			}
@@ -132,7 +168,7 @@ public final class Walks {
 		List<String> hanging = new ArrayList<>();
 		for (int x = -EDGE; x <= EDGE; x++) for (int z = -EDGE; z <= EDGE; z++) for (int y = -DEEP; y < TALL - DEEP; y++) {
 			BlockState state = laid.world.at(x, y, z);
-			if (state != null && !state.is(Blocks.LIGHT) && !held[index(x, y, z)]) hanging.add(x + "," + y + "," + z + " " + state.getBlock().getDescriptionId().replace("block.minecraft.", ""));
+			if (state != null && !state.is(Blocks.LIGHT) && !state.is(Blocks.WATER) && !state.is(Blocks.LILY_PAD) && !held[index(x, y, z)]) hanging.add(x + "," + y + "," + z + " " + state.getBlock().getDescriptionId().replace("block.minecraft.", ""));
 		}
 		return hanging;
 	}

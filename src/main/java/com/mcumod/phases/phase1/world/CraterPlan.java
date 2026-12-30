@@ -191,7 +191,9 @@ final class CraterPlan {
 		if (away < 1.5) return;
 		boolean lit = grain.at(x, 26, z) < 0.42 - away * 0.015;
 		s.soil(x, z, Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE), Blocks.SMOOTH_BASALT);
-		s.rest(x, -2, z, lit ? Blocks.SEA_LANTERN : Blocks.PACKED_ICE);
+		// Not over the head of whoever walks in a tunnel dug there.
+		boolean dug = Math.min(Math.abs(x), Math.abs(z)) <= 2 && s.feet(x, z) > DECK + 1;
+		if (!dug) s.rest(x, -2, z, lit ? Blocks.SEA_LANTERN : Blocks.PACKED_ICE);
 	}
 
 	/** Trees and stones, all of them outwards. */
@@ -263,6 +265,7 @@ final class CraterPlan {
 		boolean east = Math.abs(x) > Math.abs(z);
 		int in = east ? -Integer.signum(x) : -Integer.signum(z);
 		int base = s.feet(x, z);
+		for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s.land(x + i, z + j, base, 1);
 		for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i == 0 || j == 0) s.rest(x + i, 0, z + j, i == 0 && j == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE_SLAB);
 		for (int y = base; y <= base + 9; y++) s.put(x, y, z, y < base + 3 ? Blocks.POLISHED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE_WALL);
 		// The lamps are held from behind, by plates no thicker than they need to be.

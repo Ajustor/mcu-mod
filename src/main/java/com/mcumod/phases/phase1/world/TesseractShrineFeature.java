@@ -25,7 +25,7 @@ public record TesseractShrineFeature() implements Place {
 
 	@Override
 	public boolean suits(Ground ground) {
-		return ground.spread(14) <= 6 && ground.spread(24) <= 11;
+		return ground.spread(14) <= 11 && ground.spread(24) <= 18;
 	}
 
 	@Override

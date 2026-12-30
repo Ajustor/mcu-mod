@@ -128,7 +128,7 @@ src/main/java/com/mcumod/core/energy/*                      energy basedome:use 
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
-src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world
+src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:*
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation

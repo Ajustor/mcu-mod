@@ -3,12 +3,14 @@ package com.mcumod.gametest;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.gametest.FirstPlacesScenes.Found;
 import com.mcumod.phases.phase1.block.MjolnirRockBlock;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.block.WorldTreeBlock;
 import com.mcumod.phases.phase1.block.WorldTreeBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Keeper;
 import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -43,7 +45,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** What lives in the first places, where the world put them: who is there and what they do, what one finds and reads, and what opens. Parts: crater, church. */
+/** What lives in the first places, where the world put them: who is there and what they do, what one finds and reads, and what opens. Parts: crater, church, land. */
 final class PlaceRulesScenes extends HeroScenes {
 
 	private static final List<String> HEARD = new CopyOnWriteArrayList<>();
@@ -61,6 +63,7 @@ final class PlaceRulesScenes extends HeroScenes {
 			for (String c : List.of("gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "gamerule natural_health_regeneration false", "difficulty normal", "time set noon", "weather clear", "gamemode survival @a")) rules.command(c);
 			ctx.runOnClient(mc -> mc.options.renderDistance().set(6));
 			if (part.equals("crater")) rules.crater();
+			else if (part.equals("land")) rules.land();
 			else rules.church();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", rules.failures);
 		}
@@ -254,6 +257,47 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("the worthy lift it", until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
 	}
 
+	// ------------------------------------------------------------------------------------------------ where they stand
+
+	/** One the land pushed away from the spot the world drew for it: whoever looks for it must not be sent to the spot. */
+	private void land() {
+		String id = "mcu:sanctum", reached = com.mcumod.phases.story.Goal.deed(com.mcumod.phases.story.Goal.Kind.REACH, id);
+		go("sanctum", found -> Math.hypot(found.middle().getX() - drawn(found).getX(), found.middle().getZ() - drawn(found).getZ()) > 30);
+		BlockPos drawn = drawn(place), middle = place.middle();
+		McuMod.LOGGER.info("[check] drawn at {}, stands at {}", drawn.toShortString(), middle.toShortString());
+		command("gamemode creative @a");
+		command("effect give @a minecraft:slow_falling infinite 0 true");
+		HEARD.clear();
+		command("tp @a " + (middle.getX() + 40) + " 200 " + middle.getZ());
+		// Only from there on does the journal look for the nearest.
+		command("execute as @a run mcu story skip mcu:darkness/hela");
+		ctx.runOnClient(mc -> mc.player.connection.sendCommand("locate structure " + id));
+		check("the command leads to it: " + HEARD, until(1200, () -> HEARD.stream().anyMatch(line -> line.contains(middle.getX() + ", ~, " + middle.getZ()))));
+		check("and so does the journal", until(1200, () -> on(level -> known(level, id)).equals(middle.atY(0))));
+
+		// What the journal of an older version told.
+		act(level -> {
+			var player = level.players().getFirst();
+			player.setAttached(McuAttachments.STORY, Stories.progress(player).found(id, new com.mcumod.phases.story.StoryProgress.Place("minecraft:overworld", drawn.getX(), drawn.getZ())));
+		});
+		command("tp @a " + drawn.getX() + " 200 " + drawn.getZ());
+		check("whoever was sent to the spot is told where it stands", until(1200, () -> on(level -> known(level, id)).equals(middle.atY(0))));
+		check("but is not there yet", on(level -> Stories.progress(level.players().getFirst()).deed(reached)) == 0);
+		command("tp @a " + (middle.getX() + 24) + " 200 " + middle.getZ());
+		check("a few steps from its middle, they are", until(200, () -> on(level -> Stories.progress(level.players().getFirst()).deed(reached)) == 1));
+		check("and the place is really there", !blocks((level, pos) -> level.getBlockState(pos).is(Blocks.GOLD_BLOCK)).isEmpty());
+	}
+
+	private BlockPos drawn(Found found) {
+		return on(level -> level.structureManager().startsForStructure(found.middle().getX() >> 4, found.middle().getZ() >> 4, structure -> structure instanceof LaidStructure).stream()
+				.filter(start -> LaidStructure.feet(start.getBoundingBox().getCenter()).equals(found.middle())).findFirst().orElseThrow().getChunkPos().getMiddleBlockPosition(0));
+	}
+
+	private static BlockPos known(ServerLevel level, String id) {
+		var at = Stories.progress(level.players().getFirst()).places().get(id);
+		return at == null ? BlockPos.ZERO : new BlockPos(at.x(), 0, at.z());
+	}
+
 	// ------------------------------------------------------------------------------------------------ the church
 
 	private BlockPos eye, low, upper;
@@ -315,8 +359,16 @@ final class PlaceRulesScenes extends HeroScenes {
 	}
 
 	private void face(BlockPos at) {
-		stand(place.at(0, -6, -5.6), Vec3.atCenterOf(at));
-		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at)));
+		Vec3 feet = place.at(0, -6, -5.6);
+		stand(feet, Vec3.atCenterOf(at));
+		until(100, () -> ctx.computeOnClient(mc -> mc.player.position().distanceTo(feet) < 0.3 && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at)));
+	}
+
+	/** Until something comes of it: before that, all looks as still as it will be in the end. */
+	private void touch() {
+		face(eye);
+		tap(Keys.USE, 0);
+		check("the eye answers", soon(60, () -> !still()));
 	}
 
 	private float out() {
@@ -351,20 +403,18 @@ final class PlaceRulesScenes extends HeroScenes {
 
 		// Somebody in the way.
 		Vec3 within = Vec3.atBottomCenterOf(low);
-		face(eye);
-		tap(Keys.USE, 0);
+		touch();
 		command("tp @a " + within.x + " " + within.y + " " + within.z);
 		check("it shuts on nobody", soon(200, this::still) && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
 		check("and opens again for the eyes too", soon(100, () -> out() == 1));
-		face(eye);
-		tap(Keys.USE, 0);
+		touch();
 		check("touched again, it shuts", soon(300, () -> !open(low) && !open(upper)));
 		check("for the eyes too", soon(40, () -> out() == 0));
 
 		// A world left half way.
-		tap(Keys.USE, 0);
+		touch();
 		soon(200, () -> open(low) && still());
-		tap(Keys.USE, 0);
+		touch();
 		check("on its way back", soon(20, () -> out() < 0.95f));
 		away();
 		stand(place.at(0, -6, -5.6), Vec3.atCenterOf(eye));
@@ -372,8 +422,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("whatever happened meanwhile, it stands still", until(200, this::still) && open(low) == open(upper));
 		check("and what one sees is what there is", soon(60, () -> out() == (open(low) ? 1 : 0)));
 		if (open(low)) {
-			face(eye);
-			tap(Keys.USE, 0);
+			touch();
 			until(300, () -> !open(low));
 		}
 
@@ -381,8 +430,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("a pickaxe goes through", mined(low) && holds(hidden, Phase1Blocks.TESSERACT));
 		stand(place.at(0, -6, -6), Vec3.atCenterOf(hidden));
 		check("and one reaches it by that hole", until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(hidden))));
-		face(eye);
-		tap(Keys.USE, 0);
+		touch();
 		check("what is left of the wall still answers", soon(40, () -> open(upper)));
 		soon(200, this::still);
 		check("without its eye", mined(eye));

@@ -71,6 +71,17 @@ public final class Sketch {
 		within = reach;
 	}
 
+	private int sea = Integer.MIN_VALUE;
+
+	/** Under that, whatever is left open where the land was is water. */
+	void sea(int level) {
+		sea = level;
+	}
+
+	int sea() {
+		return sea;
+	}
+
 	Rotation turn() {
 		return turn;
 	}

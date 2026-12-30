@@ -4,11 +4,14 @@ import static com.mcumod.core.world.Walks.each;
 import static com.mcumod.core.world.Walks.near;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mcumod.core.world.LandSurvey;
+import com.mcumod.core.world.Sketch;
 import com.mcumod.core.world.Walks;
 import com.mcumod.core.world.Walks.Laid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
@@ -27,7 +30,11 @@ class SecondPlacesTest {
 
 	private static List<Laid> sanctums() {
 		List<Laid> all = new ArrayList<>();
-		for (KamarTajPlan.Kind kind : KamarTajPlan.Kind.values()) all.addAll(Walks.all(kind.name(), new double[] {0, 0.15, -0.3, 0.4}, s -> KamarTajPlan.draw(s, kind, Blocks.CARTOGRAPHY_TABLE.defaultBlockState())));
+		for (KamarTajPlan.Kind kind : KamarTajPlan.Kind.values()) {
+			Consumer<Sketch> drawn = s -> KamarTajPlan.draw(s, kind, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+			all.addAll(Walks.all(kind.name(), new double[] {0, 0.15, -0.3, 0.4}, drawn));
+			all.addAll(Walks.real(kind.name(), new LandSurvey.Asked("sanctum", "sanctum", new SanctumFeature()), 14, 2, drawn));
+		}
 		return all;
 	}
 

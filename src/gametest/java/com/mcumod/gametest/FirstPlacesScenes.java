@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.world.Ground;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.phase1.world.MjolnirCraterFeature;
@@ -16,7 +17,6 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
 /** The crater of Mjolnir and the church of Tønsberg where the world put them. */
@@ -57,11 +57,7 @@ final class FirstPlacesScenes {
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, 100, false);
 			long searched = System.nanoTime();
 			if (found == null) return null;
-			int cx = found.getFirst().getX() >> 4, cz = found.getFirst().getZ() >> 4;
-			StructureStart start = level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(holder.value());
-			if (start == null || !start.isValid()) return null;
-			BlockPos middle = start.getBoundingBox().getCenter();
-			middle = new BlockPos(middle.getX(), start.getBoundingBox().minY() + 24, middle.getZ());
+			BlockPos middle = LaidStructure.feet(found.getFirst());
 			Sketch sketch = new Sketch(new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS), Place.seed(level.getSeed(), middle.getX(), middle.getZ()));
 			Ground.Cover cover = Place.cover(level.getBiome(middle));
 			String kind = switch (name) {

@@ -29,6 +29,11 @@ public interface Place extends Feature {
 	/** What it digs under the ground of its middle. A world that is not deep enough gets a hill. */
 	int depth();
 
+	/** Whether it stands in water as well: its land is then the bottom, its middle no lower than the sea, and what it opens under that fills up. */
+	default boolean wet() {
+		return false;
+	}
+
 	void draw(Sketch sketch);
 
 	static Ground.Cover cover(Holder<Biome> biome) {
@@ -50,8 +55,9 @@ public interface Place extends Feature {
 				? (dx, dz) -> generator.getFirstFreeHeight(x + dx, z + dz, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getLevel().getChunkSource().randomState())
 				: (dx, dz) -> Stamp.natural(level, x + dx, z + dz) + 1;
 		Ground.Cover cover = cover(level.getBiome(origin));
-		int base = Math.max(Ground.measure(heights, cover).level(12), level.getMinY() + depth() + 3);
+		int base = Math.max(Ground.measure(heights, cover).level(12), Math.max(level.getMinY() + depth() + 3, wet() ? level.getSeaLevel() : level.getMinY()));
 		Sketch sketch = new Sketch(Ground.measure((dx, dz) -> heights.at(dx, dz) - base, cover), seed(level.getSeed(), x, z));
+		if (wet()) sketch.sea(level.getSeaLevel() - base);
 		BoundingBox all = new BoundingBox(x - Sketch.REACH, level.getMinY(), z - Sketch.REACH, x + Sketch.REACH, level.getMaxY(), z + Sketch.REACH);
 		ChunkPos here = ChunkPos.containing(origin);
 		if (making) sketch.within(16 + Math.min(Math.min(x - here.getMinBlockX(), here.getMaxBlockX() - x), Math.min(z - here.getMinBlockZ(), here.getMaxBlockZ() - z)));

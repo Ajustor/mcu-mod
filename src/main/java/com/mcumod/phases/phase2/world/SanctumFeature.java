@@ -5,7 +5,6 @@ import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mcumod.village.McuVillagers;
 import com.mojang.serialization.MapCodec;
-import java.util.Arrays;
 import java.util.Locale;
 
 /** A Sanctum of Kamar-Taj, its court, its library and its relics: see {@link KamarTajPlan}. */
@@ -27,8 +26,7 @@ public record SanctumFeature() implements Place {
 
 	@Override
 	public boolean suits(Ground ground) {
-		int middle = ground.level(12);
-		return Arrays.stream(ground.heights()).allMatch(high -> Math.abs(high - middle) <= CLIMB + 3) && ground.spread(16) <= CLIMB;
+		return ground.spread(16) <= CLIMB && ground.spread(26) <= CLIMB + 9;
 	}
 
 	@Override

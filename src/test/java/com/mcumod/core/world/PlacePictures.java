@@ -10,10 +10,12 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.zip.ZipFile;
 import javax.imageio.ImageIO;
@@ -22,6 +24,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -58,6 +62,41 @@ public final class PlacePictures {
 	}
 
 	/** What {@link Stamp} does, on this land. */
+	/**
+	 * What the main of a class of pictures does: {@code <folder> <jar of the game client> <place> <variant> <cover> <seed> <slope, or
+	 * seed of a world/how many steeper lands to leave> [<x,y,z>:<x,y,z>:<fov>:<name>]...}.
+	 */
+	public static void take(String[] args, LandSurvey.Asked asked, Consumer<Sketch> drawn) throws IOException {
+		long seed = Long.parseLong(args[5]);
+		Ground.Cover cover = Ground.Cover.valueOf(args[4]);
+		Ground.Heights land;
+		Ground ground;
+		if (args[6].contains("/")) {
+			String[] world = args[6].split("/");
+			Ground raw = Walks.lands(asked, 40, Long.parseLong(world[0])).get(Integer.parseInt(world[1]));
+			land = (x, z) -> (int) Math.round(raw.at(x, z));
+			ground = new Ground(raw.mended().heights(), cover);
+		} else {
+			double slope = Double.parseDouble(args[6]);
+			Grain hills = new Grain(seed + 7);
+			land = (x, z) -> (int) Math.round(x * slope + (hills.patch(x, z, 22) - 0.5) * 24 * Math.abs(slope));
+			ground = Ground.measure(land, cover);
+		}
+		Sketch s = new Sketch(ground, seed, Rotation.NONE, Mirror.NONE);
+		if (asked.place().wet()) s.sea(0);
+		drawn.accept(s);
+		PlacePictures pictures = new PlacePictures(List.of(Path.of(args[1]), Path.of("src/main/resources"), Path.of("src/main/generated")));
+		pictures.lay(s, land);
+		for (int i = 7; i < args.length; i++) {
+			String[] view = args[i].split(":");
+			pictures.picture(new File(args[0], view[3] + ".png"), point(view[0]), point(view[1]), Double.parseDouble(view[2]), 1100, 700);
+		}
+	}
+
+	private static double[] point(String text) {
+		return Arrays.stream(text.split(",")).mapToDouble(Double::parseDouble).toArray();
+	}
+
 	public void lay(Sketch sketch, Ground.Heights heights) {
 		BlockState skin = switch (sketch.ground.cover()) {
 			case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
@@ -71,6 +110,7 @@ public final class PlacePictures {
 			int before = heights.at(x, z), land = c == null || c.weight <= 0 ? before : Sketch.land(c, before);
 			for (int y = LOW; y < land; y++) set(x, y, z, y < land - 4 ? Blocks.STONE.defaultBlockState() : y < land - 1 ? c != null && c.under != null ? c.under : Blocks.DIRT.defaultBlockState() : c != null && c.top != null ? c.top : skin);
 			feet.put((long) x << 32 | z & 0xFFFFFFFFL, land);
+			for (int y = land; y < sketch.sea(); y++) set(x, y, z, Blocks.WATER.defaultBlockState());
 		}
 		sketch.fixed.forEach((at, state) -> set(BlockPos.getX(at), BlockPos.getY(at), BlockPos.getZ(at), state));
 		sketch.resting.forEach((at, state) -> set(BlockPos.getX(at), BlockPos.getY(at) + feet.get((long) BlockPos.getX(at) << 32 | BlockPos.getZ(at) & 0xFFFFFFFFL), BlockPos.getZ(at), state));
@@ -189,7 +229,7 @@ public final class PlacePictures {
 		while (t < far) {
 			if (y < LOW - 1 || y > HIGH && sy > 0 || Math.abs(x) > REACH + 60 || Math.abs(z) > REACH + 60) return null;
 			BlockState state = at(x, y, z);
-			if (state != null) {
+			if (state != null && !state.is(Blocks.WATER)) {
 				Hit hit = inside(state, x, y, z, ox, oy, oz, d);
 				if (hit != null && !(shadow && hit.t < 1e-4)) {
 					if ((hit.colour >>> 24) > 200 || shadow) return hit;
@@ -288,6 +328,9 @@ public final class PlacePictures {
 						light *= 1 - Math.max(0, near - 7) * 0.035;
 					}
 					int c = hit.colour, out = 0;
+					BlockState before = at((int) Math.floor(hx + hit.face.getStepX() * 0.5), (int) Math.floor(hy + hit.face.getStepY() * 0.5), (int) Math.floor(hz + hit.face.getStepZ() * 0.5));
+					// Seen through water.
+					if (before != null && before.is(Blocks.WATER)) c = ((c & 0xFEFEFE) >> 1) + 0x1A3866;
 					for (int shift = 0; shift <= 16; shift += 8) out |= Math.clamp((int) ((c >> shift & 255) * light), 0, 255) << shift;
 					colour = out;
 				}

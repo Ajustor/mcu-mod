@@ -253,22 +253,18 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
 				BlockPos middle = new BlockPos(200, -60, 200);
 				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 2).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
-				long began = System.nanoTime();
 				var tree = com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE;
 				var part = com.mcumod.phases.phase1.block.WorldTreeBlock.PART;
-				for (int i = 0; i < 2; i++) {
-					for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 12, 14))) {
-						var state = home.getBlockState(pos);
-						if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
-						BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
-						var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
-						com.mcumod.McuMod.LOGGER.info("[duo] church there after {} ms", (System.nanoTime() - began) / 1_000_000);
-						DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
-						return;
-					}
-					server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:tesseract_shrine 200 -60 200");
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 12, 14))) {
+					var state = home.getBlockState(pos);
+					if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
+					BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
+					var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+					DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
+					return;
 				}
-				throw new IllegalStateException("no church");
+				// Done after this command, not within it: whoever asks again gets the answer.
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:tesseract_shrine 200 -60 200");
 			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {

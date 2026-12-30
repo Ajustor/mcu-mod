@@ -114,7 +114,8 @@ public final class Stamp {
 	}
 
 	private void clear(BlockPos pos) {
-		if (!level.getBlockState(pos).isAir()) level.setBlock(pos, AIR, QUIET);
+		boolean drowned = sketch.sea() != Integer.MIN_VALUE && pos.getY() < middle.getY() + sketch.sea();
+		if (drowned ? !level.getBlockState(pos).is(Blocks.WATER) : !level.getBlockState(pos).isAir()) level.setBlock(pos, drowned ? Blocks.WATER.defaultBlockState() : AIR, QUIET);
 	}
 
 	private void set(BlockPos pos, BlockState state) {

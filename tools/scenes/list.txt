@@ -236,6 +236,7 @@ worldgen                    300   19  -         world    -
 ruins                       900   14  enough    world    -
 firstplaces:rules_crater    600   24  finished  world    -
 firstplaces:rules_church    600   40  finished  world    -
+firstplaces:rules_land      600    6  finished  world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -

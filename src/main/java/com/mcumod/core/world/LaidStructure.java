@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.lang.ref.SoftReference;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -13,24 +14,30 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 /**
  * A {@link Place} as the game knows it: wider than what one chunk may write to, so every chunk draws its own part, and whichever comes
- * first changes nothing. The land under it is measured before anything is announced, from the seed alone, and kept with it: a place that
- * would not fit there is refused, one that was announced is always drawn. It comes after what grows, which it can then make room in.
+ * first changes nothing. The land is looked at before anything is announced, from the seed alone ({@link Site}): a place that would fit
+ * nowhere around is refused, one that was announced is always drawn. It comes after what grows, which it can then make room in.
  */
 public final class LaidStructure extends Structure {
 
@@ -59,24 +66,76 @@ public final class LaidStructure extends Structure {
 		// Costs little, and most places are elsewhere.
 		if (!context.couldValidBiomeExistOnTopOfChunkCenter()) return Optional.empty();
 		if (!(context.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(ResourceKey.create(Registries.FEATURE, feature)) instanceof Place place)) return Optional.empty();
-		int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
-		int high = height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
-		int dry = place.dry();
-		if (height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG) != high) return Optional.empty();
-		for (int px = x - dry; px <= x + dry; px += 7) for (int pz = z - dry; pz <= z + dry; pz += 7) {
-			if (height(context, px, pz, Heightmap.Types.WORLD_SURFACE_WG) != height(context, px, pz, Heightmap.Types.OCEAN_FLOOR_WG)) return Optional.empty();
+		Site.Land around = new Around(context);
+		Site.Spot spot = Site.find(place, around, context.seed(), context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ());
+		if (spot == null) return Optional.empty();
+		int x = spot.x(), z = spot.z(), about = spot.base();
+		if (about + ABOVE + 4 > context.heightAccessor().getMaxY() || about - UNDER - 4 < context.heightAccessor().getMinY()) return Optional.empty();
+		// The land is only measured as a whole once the place is really made.
+		return Optional.of(new GenerationStub(new BlockPos(x, about, z), builder -> {
+			Ground.Cover cover = Place.cover(context.biomeResolver().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(about), QuartPos.fromBlock(z)));
+			Ground land = Ground.measure((dx, dz) -> place.wet() ? around.floor(x + dx, z + dz) : around.top(x + dx, z + dz), cover).mended();
+			int base = place.wet() ? Math.max(land.level(12), around.sea()) : land.level(12);
+			builder.addPiece(new Piece(feature, new BlockPos(x, base, z), land, Place.seed(context.seed(), x, z)));
+		}));
+	}
+
+	/** The land as the generator will make it. */
+	private static final class Around implements Site.Land {
+
+		/** What it calls depth is 1 every so many blocks, and 0 a little under the ground. */
+		private static final double DEPTH = 128, UNDERGROUND = 2.2;
+
+		private final GenerationContext context;
+		private final DensityFunction depth;
+
+		Around(GenerationContext context) {
+			this.context = context;
+			this.depth = context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().noiseRouter().depth() : null;
 		}
-		var biome = context.biomeResolver().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(high), QuartPos.fromBlock(z));
-		// Its needles of clay rise after the heights are known.
-		if (biome.is(Biomes.ERODED_BADLANDS)) return Optional.empty();
-		Ground.Cover cover = Place.cover(biome);
-		Ground.Heights heights = (dx, dz) -> height(context, x + dx, z + dz, Heightmap.Types.WORLD_SURFACE_WG);
-		Ground land = Ground.measure(heights, cover);
-		if (!place.suits(land)) return Optional.empty();
-		int base = land.level(12);
-		if (base + ABOVE > context.heightAccessor().getMaxY() || base - UNDER < context.heightAccessor().getMinY()) return Optional.empty();
-		BlockPos middle = new BlockPos(x, base, z);
-		return Optional.of(new GenerationStub(middle, builder -> builder.addPiece(new Piece(feature, middle, land, Place.seed(context.seed(), x, z)))));
+
+		@Override
+		public int top(int x, int z) {
+			return height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
+		}
+
+		@Override
+		public int floor(int x, int z) {
+			return height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG);
+		}
+
+		@Override
+		public double about(int x, int z) {
+			return depth == null ? top(x, z) : context.randomState().sampleBlockValueUncached(depth, x, 0, z) * DEPTH + UNDERGROUND;
+		}
+
+		@Override
+		public boolean belongs(int x, int y, int z) {
+			var biome = context.biomeResolver().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
+			// Needles of clay rise there after the heights are known.
+			return context.validBiome().test(biome) && !biome.is(Biomes.ERODED_BADLANDS);
+		}
+
+		@Override
+		public int sea() {
+			return context.chunkGenerator().getSeaLevel();
+		}
+	}
+
+	/** What feet stand on in the middle of one, from the middle of its box. */
+	public static BlockPos feet(BlockPos middle) {
+		return middle.below((ABOVE - UNDER + 1) / 2);
+	}
+
+	/** Where the one drawn for that chunk stands, null if there is none. */
+	public static BlockPos middle(LevelReader level, ChunkPos chunk, Structure structure) {
+		StructureStart start = level.getChunk(chunk.x(), chunk.z(), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
+		return start == null || !start.isValid() ? null : start.getBoundingBox().getCenter();
+	}
+
+	/** The middles of those that chunk is a part of, whichever chunk they were drawn for. */
+	public static List<BlockPos> around(ServerLevel level, ChunkPos chunk, Structure structure) {
+		return level.structureManager().startsForStructure(chunk.x(), chunk.z(), one -> one == structure).stream().filter(StructureStart::isValid).map(start -> start.getBoundingBox().getCenter()).toList();
 	}
 
 	private static int height(GenerationContext context, int x, int z, Heightmap.Types type) {
@@ -124,16 +183,17 @@ public final class LaidStructure extends Structure {
 
 		@Override
 		public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunk, ChunkPos chunkPos, BlockPos reference) {
-			if (level.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(ResourceKey.create(Registries.FEATURE, feature)) instanceof Place place) Stamp.put(sketch(place), level, middle, chunk);
+			if (level.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(ResourceKey.create(Registries.FEATURE, feature)) instanceof Place place) Stamp.put(sketch(place, level.getSeaLevel()), level, middle, chunk);
 			else McuMod.LOGGER.error("Unknown place {}", feature);
 		}
 
-		private synchronized Sketch sketch(Place place) {
+		private synchronized Sketch sketch(Place place, int sea) {
 			Sketch drawn = sketch.get();
 			if (drawn == null) {
 				int[] around = land.heights().clone();
 				for (int i = 0; i < around.length; i++) around[i] -= middle.getY();
 				drawn = new Sketch(new Ground(around, land.cover()), seed);
+				if (place.wet()) drawn.sea(sea - middle.getY());
 				place.draw(drawn);
 				sketch = new SoftReference<>(drawn);
 			}

@@ -364,7 +364,8 @@ final class ChapelPlan {
 					roofed(x, y + 1, z, shingle(x, y + 1, z, in));
 				}
 			}
-			if (!hole(0, z)) {
+			// What sticks out over the gables hangs from it.
+			if (!hole(0, z) || z <= z0 || z >= z1) {
 				s.put(0, eaves + 1 + half * 2, z, Blocks.DARK_OAK_PLANKS);
 				s.put(0, eaves + 2 + half * 2, z, Blocks.DARK_OAK_SLAB);
 			}
