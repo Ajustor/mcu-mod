@@ -59,6 +59,8 @@ src/client/java/com/mcumod/client/compat/voicechat/*        voices
 src/client/java/com/mcumod/client/compat/modmenu/*          start
 src/client/java/com/mcumod/client/config/*                  start helmet jarvis conflicts
 src/client/java/com/mcumod/client/fx/Platform*              platform:* duo:platform
+src/client/java/com/mcumod/client/fx/Line*                  line:look duo:line
+src/client/java/com/mcumod/client/gui/jarvis/Line*          line:screen duo:line
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
 src/client/java/com/mcumod/client/gui/*                     start skills skills:map controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story:
@@ -75,6 +77,8 @@ src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
 src/client/java/com/mcumod/client/render/station/*          station:* stations suitup:checks duo:station duo:suitup
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
+src/client/java/com/mcumod/client/render/Line*              line:look duo:line
+src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
 src/client/java/com/mcumod/client/render/ArmorGantry*       platform:gantry
 src/client/java/com/mcumod/client/render/dormammu/*         dormammu:* duo:dormammu
 src/client/java/com/mcumod/client/render/hela/*             hela hela:* asgard duo:hela
@@ -124,6 +128,7 @@ src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mar
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
+src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup
 src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther
 src/main/java/com/mcumod/core/*                             wide
@@ -137,6 +142,7 @@ src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther du
 src/main/java/com/mcumod/phases/story/*                     story hydra:* loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
+src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes:

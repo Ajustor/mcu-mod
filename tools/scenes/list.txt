@@ -90,6 +90,14 @@ platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
+line:place                  300   24  finished  stark    -
+line:make                   600   34  finished  stark    -
+line:chests                 480   19  finished  stark    -
+line:stops                  480   40  finished  stark    -
+line:jarvis                 420   29  finished  stark    -
+line:screen                 420   24  finished  stark    -
+line:save                   420   15  finished  stark    -
+line:look                   480    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
 serverscreen                600  146  finished  stark    -
@@ -245,6 +253,7 @@ duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
+duo:line                    480   30  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -301,6 +310,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films
 nanites:sheet                 -    -  -         local    -  # pictures to look at

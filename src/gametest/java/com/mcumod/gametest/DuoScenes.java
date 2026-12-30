@@ -129,6 +129,7 @@ final class DuoScenes {
 		else if ("basevoice".equals(System.getenv("MCU_DUO_STORY"))) baseVoice();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
+		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
@@ -4280,6 +4281,135 @@ final class DuoScenes {
 		server("platform " + report);
 		await(report);
 		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** Tony has a suit made and Steve looks on: the same pieces, the same moment. The line is not his, and it goes on without him or Tony. */
+	private void line() {
+		quiet();
+		round("line", null, null);
+		if (host) {
+			server("line put");
+			place(TONY, "minecraft:overworld", "59.5 -60 4.0 180 25");
+			place(STEVE, "minecraft:overworld", "61.4 -60 4.0 180 25");
+		}
+		check("the line is there for both", until(80, () -> makes() != null));
+		pause(20);
+		meet("shown");
+		if (!host) {
+			tap(Keys.USE);
+			check("Steve is told whose it is: " + told(), until(40, () -> told().contains("Tony")) && ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		}
+		meet("refused");
+		if (host) {
+			tap(Keys.USE);
+			check("Tony's opens", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.jarvis.LineScreen)));
+			String name = ctx.computeOnClient(mc -> com.mcumod.assistant.Suits.name("mark3").getString());
+			press(name);
+			pause(15);
+			shot("l_screen");
+			press("Make");
+		}
+		check("it starts, for both", until(100, () -> makes().sequence().isRunning() && makes().suit().equals("mark3")));
+		if (host) ctx.runOnClient(mc -> mc.setScreenAndShow(null));
+		together("boots", 300);
+		check("the boots stand there, for both", until(200, () -> standing() == 1));
+		meet("boots");
+
+		if (!host) {
+			leave();
+			signal("line_gone", "");
+			await("line_two");
+			connect();
+			check("back, Steve sees what was made without him", until(100, () -> makes() != null && standing() == 2 && makes().sequence().isRunning()));
+		} else {
+			await("line_gone");
+			server("line hurry");
+			check("a piece more without him", until(500, () -> standing() == 2));
+			signal("line_two", "");
+		}
+		meet("again");
+		together("torso", 100);
+		if (host) {
+			// Nobody of the house is there any more: it goes on.
+			leave();
+			signal("line_alone", "");
+			await("line_seen");
+			connect();
+		} else {
+			await("line_alone");
+			server("line hurry");
+			check("it goes on without Tony", until(500, () -> standing() == 3));
+			signal("line_seen", "");
+		}
+		meet("back");
+		if (host) server("line hurry");
+		check("the helmet begins", until(200, () -> makes() != null && standing() >= 3));
+		if (host) {
+			pause(20);
+			server("line hurry");
+		}
+		check("the suit is whole and the line at rest, for both", until(500, () -> makes().hasAll() && !makes().sequence().isRunning()));
+		shot("l_done");
+		meet("done");
+		if (host) {
+			place(TONY, "minecraft:overworld", "62.4 -60 4.0 180 25");
+			pause(15);
+			tap(Keys.USE);
+		}
+		check("he takes it: the stand is empty for both", until(60, () -> standing() == 0));
+		if (host) {
+			pause(10);
+			server("line line_end");
+			await("line_end");
+			String[] now = read("line_end").split(" ");
+			check("once, whatever happened: " + String.join(" ", now), now[0].equals("4") && now[1].equals(now[2]));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private com.mcumod.phases.stark.line.ProductionLineBlockEntity makes() {
+		return ctx.computeOnClient(mc -> mc.level != null && mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0)) instanceof com.mcumod.phases.stark.line.ProductionLineBlockEntity line ? line : null);
+	}
+
+	private int standing() {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			if (mc.level != null && mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0)) instanceof com.mcumod.phases.stark.line.ProductionLineBlockEntity line) for (SuitPiece piece : SuitPiece.values()) if (!line.piece(piece).isEmpty()) n++;
+			return n;
+		});
+	}
+
+	/** Both games are at the same moment of the same piece, all along. */
+	private void together(String name, int ticks) {
+		double least = Double.MAX_VALUE, most = -Double.MAX_VALUE;
+		for (int i = 0; i < ticks; i++) {
+			double began = ctx.computeOnClient(mc -> {
+				var line = (com.mcumod.phases.stark.line.ProductionLineBlockEntity) mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0));
+				return mc.level.getGameTime() - (double) line.sequence().ticks() - (double) line.sequence().piece().ordinal() * com.mcumod.core.suit.LineSequence.TICKS;
+			});
+			least = Math.min(least, began);
+			most = Math.max(most, began);
+			if (i % 60 == 30) shot("l_" + name + "_" + (100 + i));
+			pause(1);
+		}
+		signal((host ? "tony" : "steve") + "_line_" + name, least + " " + most);
+		await((host ? "steve" : "tony") + "_line_" + name);
+		String[] theirs = read((host ? "steve" : "tony") + "_line_" + name).split(" ");
+		double apart = Math.max(Math.abs(most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - least));
+		check("the " + name + ": both see it at the same moment, " + apart + " ticks apart at most", apart <= 8);
+	}
+
+	/** A button of the screen that is open, with the real cursor. */
+	private void press(String text) {
+		double[] spot = ctx.computeOnClient(mc -> mc.gui.screen() == null ? null : mc.gui.screen().children().stream().filter(one -> one instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.getMessage().getString().equals(text))
+				.map(one -> (net.minecraft.client.gui.components.AbstractWidget) one).map(one -> new double[] {(one.getX() + one.getWidth() / 2.0) * mc.getWindow().getGuiScale(), (one.getY() + one.getHeight() / 2.0) * mc.getWindow().getGuiScale()}).findFirst().orElse(null));
+		check("there is \"" + text + "\"", spot != null);
+		if (spot == null) return;
+		ctx.getInput().setCursorPos(spot[0], spot[1]);
+		pause(1);
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		pause(1);
 	}
 
 	/** Tony sends a suit that closes on Steve, who uses it, leaves it, and cannot keep it. */
