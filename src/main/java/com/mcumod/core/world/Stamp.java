@@ -56,21 +56,21 @@ public final class Stamp {
 	}
 
 	private void all() {
-		Map<Long, List<Map.Entry<Integer, BlockState>>> fixed = byColumn(sketch.fixed), resting = byColumn(sketch.resting);
+		Map<Long, List<Map.Entry<Integer, BlockState>>> fixed = sketch.columns(false), resting = sketch.columns(true);
 		Map<Long, Integer> feet = new HashMap<>();
 		for (int x = Math.max(within.minX(), middle.getX() - Sketch.REACH); x <= Math.min(within.maxX(), middle.getX() + Sketch.REACH); x++) {
 			for (int z = Math.max(within.minZ(), middle.getZ() - Sketch.REACH); z <= Math.min(within.maxZ(), middle.getZ() + Sketch.REACH); z++) {
 				int dx = x - middle.getX(), dz = z - middle.getZ();
 				Sketch.Column column = sketch.columnAt(dx, dz);
 				if (column == null) continue;
-				long key = key(dx, dz);
+				long key = Sketch.key(dx, dz);
 				feet.put(key, column(column, x, z, fixed.getOrDefault(key, List.of()), resting.getOrDefault(key, List.of())));
 			}
 		}
 		Rotation turn = sketch.turn();
 		for (Sketch.Late late : sketch.late) {
 			BlockPos at = middle.offset(late.at());
-			if (late.onGround()) at = new BlockPos(at.getX(), feet.getOrDefault(key(late.at().getX(), late.at().getZ()), middle.getY()) + late.at().getY(), at.getZ());
+			if (late.onGround()) at = new BlockPos(at.getX(), feet.getOrDefault(Sketch.key(late.at().getX(), late.at().getZ()), middle.getY()) + late.at().getY(), at.getZ());
 			if (at.getX() >= within.minX() && at.getX() <= within.maxX() && at.getZ() >= within.minZ() && at.getZ() <= within.maxZ()) late.touch().apply(level, at, turn);
 		}
 		// Fences and walls hold hands once those of the next chunk are there as well.
@@ -78,16 +78,6 @@ public final class Stamp {
 			if (level.getLevel() != level) level.getChunk(pos).markPosForPostProcessing(pos);
 			else level.setBlock(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), QUIET);
 		}
-	}
-
-	private static long key(int x, int z) {
-		return (long) x << 32 | z & 0xFFFFFFFFL;
-	}
-
-	private static Map<Long, List<Map.Entry<Integer, BlockState>>> byColumn(Map<Long, BlockState> blocks) {
-		Map<Long, List<Map.Entry<Integer, BlockState>>> columns = new HashMap<>();
-		blocks.forEach((at, state) -> columns.computeIfAbsent(key(BlockPos.getX(at), BlockPos.getZ(at)), k -> new ArrayList<>()).add(Map.entry(BlockPos.getY(at), state)));
-		return columns;
 	}
 
 	/** @return where feet are there now */

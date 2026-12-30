@@ -2,6 +2,7 @@ package com.mcumod.phases.story.entity;
 
 import java.util.UUID;
 import com.mcumod.phases.story.item.StoryItems;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,13 +29,17 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and never a player. */
+/**
+ * Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and never a player. Those who guard a place of theirs let everybody
+ * in as well, but answer whoever hits them, for as long as it lasts.
+ */
 public class ShieldAgent extends Trooper {
 
-	private static final int LINES = 4, STAYS = 1200;
+	private static final int LINES = 4, STAYS = 1200, GUARD_LINES = 5, GRUDGE = 400, CHASE = 24;
 
 	/** One who was brought back: goes home after that long. 0 for those who stay. */
 	private int leaves;
+	private boolean guard;
 	/** The player who called for help, or null: gone with them. */
 	private UUID caller;
 
@@ -57,8 +62,42 @@ public class ShieldAgent extends Trooper {
 		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8f));
 		goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 		targetSelector.addGoal(1, new HurtByTargetGoal(this, Player.class));
+		targetSelector.addGoal(1, new Answer());
 		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, HydraAgent.class, true));
 		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
+	}
+
+	/** Stands there, and comes back there. */
+	public void guards(BlockPos post, int radius) {
+		guard = true;
+		setHomeTo(post, radius);
+	}
+
+	/** Only the player who hit them, only them, and not for ever nor to the end of the world. */
+	private final class Answer extends HurtByTargetGoal {
+		Answer() {
+			super(ShieldAgent.this);
+		}
+
+		private boolean minds(LivingEntity by) {
+			return guard && by instanceof Player && tickCount - getLastHurtByMobTimestamp() < GRUDGE && by.blockPosition().closerThan(getHomePosition(), CHASE);
+		}
+
+		@Override
+		public boolean canUse() {
+			return minds(getLastHurtByMob()) && super.canUse();
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return minds(getTarget()) && super.canContinueToUse();
+		}
+
+		@Override
+		public void stop() {
+			super.stop();
+			setLastHurtByMob(null);
+		}
 	}
 
 	/** In the place of somebody who has just come to. */
@@ -120,12 +159,14 @@ public class ShieldAgent extends Trooper {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putInt("leaves", leaves);
+		output.putBoolean("guard", guard);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		leaves = input.getIntOr("leaves", 0);
+		guard = input.getBooleanOr("guard", false);
 	}
 
 	@Override
@@ -144,7 +185,7 @@ public class ShieldAgent extends Trooper {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (hand != InteractionHand.MAIN_HAND || getTarget() != null) return super.mobInteract(player, hand);
-		if (player instanceof ServerPlayer visitor) visitor.sendOverlayMessage(Component.translatable("message.mcu.shield_agent." + random.nextInt(LINES)));
+		if (player instanceof ServerPlayer visitor) visitor.sendOverlayMessage(Component.translatable(guard ? "message.mcu.camp_agent." + random.nextInt(GUARD_LINES) : "message.mcu.shield_agent." + random.nextInt(LINES)));
 		return InteractionResult.SUCCESS;
 	}
 }

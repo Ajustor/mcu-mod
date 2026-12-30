@@ -278,6 +278,15 @@ def main():
                 if not glows:
                     del data["textures"]["glow"]
                 dump(ASSETS / "models" / "block" / f"world_tree_{part}{name}.json", data)
+    # What opens slides into the wall, half to each side: a little smaller than the stones it goes into.
+    for part in (WIDE + 2, 2 * WIDE + 2):
+        for name, x0, x1 in (("low", 0, 8), ("high", 8, 16)):
+            data = face(f"world_tree_{part}", True)
+            for element in data["elements"]:
+                element["from"], element["to"] = [x0, element["from"][1], element["from"][2] + 0.3], [x1, 16, 0.3 if element["to"][2] == 0 else 15.7]
+                for side in element["faces"].values():
+                    side.pop("cullface", None)
+            dump(ASSETS / "models" / "block" / f"world_tree_{part}_{name}.json", data)
     if len(sys.argv) > 1:
         image = Image.fromarray(whole).convert("RGBA")
         image.alpha_composite(Image.fromarray(light, "RGBA"))

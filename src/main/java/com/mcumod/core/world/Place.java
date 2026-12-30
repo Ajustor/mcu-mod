@@ -52,9 +52,10 @@ public interface Place extends Feature {
 		Ground.Cover cover = cover(level.getBiome(origin));
 		int base = Math.max(Ground.measure(heights, cover).level(12), level.getMinY() + depth() + 3);
 		Sketch sketch = new Sketch(Ground.measure((dx, dz) -> heights.at(dx, dz) - base, cover), seed(level.getSeed(), x, z));
-		draw(sketch);
 		BoundingBox all = new BoundingBox(x - Sketch.REACH, level.getMinY(), z - Sketch.REACH, x + Sketch.REACH, level.getMaxY(), z + Sketch.REACH);
 		ChunkPos here = ChunkPos.containing(origin);
+		if (making) sketch.within(16 + Math.min(Math.min(x - here.getMinBlockX(), here.getMaxBlockX() - x), Math.min(z - here.getMinBlockZ(), here.getMaxBlockZ() - z)));
+		draw(sketch);
 		Stamp.put(sketch, level, new BlockPos(x, base, z), !making ? all : new BoundingBox(Math.max(all.minX(), here.getMinBlockX() - 16), all.minY(), Math.max(all.minZ(), here.getMinBlockZ() - 16),
 				Math.min(all.maxX(), here.getMaxBlockX() + 16), all.maxY(), Math.min(all.maxZ(), here.getMaxBlockZ() + 16)));
 		return true;

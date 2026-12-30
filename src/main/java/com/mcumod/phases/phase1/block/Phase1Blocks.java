@@ -51,7 +51,7 @@ public final class Phase1Blocks {
 	public static final Block URU_ORE = ore("uru_ore", 30f, SoundType.DEEPSLATE);
 
 	public static final Block MJOLNIR_ROCK = block("mjolnir_rock", MjolnirRockBlock::new, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 5).sound(SoundType.STONE));
+			.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().randomTicks().lightLevel(s -> 5).sound(SoundType.STONE));
 	public static final Block TESSERACT = block("tesseract", TesseractBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.DIAMOND).strength(3f, 1200f).noOcclusion().randomTicks().lightLevel(s -> 15).sound(SoundType.AMETHYST));
 	public static final BlockItem TESSERACT_ITEM = registerBlockItem(TESSERACT,
@@ -60,6 +60,9 @@ public final class Phase1Blocks {
 	/** The wall that hides it. */
 	public static final WorldTreeBlock WORLD_TREE = (WorldTreeBlock) block("world_tree", WorldTreeBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.DEEPSLATE).strength(3f, 6f).noLootTable().noOcclusion().lightLevel(state -> 9).sound(SoundType.DEEPSLATE_TILES));
+
+	public static final BlockEntityType<WorldTreeBlockEntity> WORLD_TREE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("world_tree"),
+			FabricBlockEntityTypeBuilder.create(WorldTreeBlockEntity::new, WORLD_TREE).build());
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {

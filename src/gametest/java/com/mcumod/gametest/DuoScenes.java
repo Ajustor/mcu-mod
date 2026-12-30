@@ -130,6 +130,7 @@ final class DuoScenes {
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
+		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
@@ -4148,6 +4149,106 @@ final class DuoScenes {
 
 	private float[] bar() {
 		return ctx.computeOnClient(mc -> new float[]{mc.player.getHealth(), mc.player.getMaxHealth()});
+	}
+
+	// ------------------------------------------------------------------------------------------------ the first places
+
+	private net.minecraft.core.BlockPos leaf;
+
+	/** How far the wall of the crypt is open in this game: -1 when it does not know. */
+	private float wall() {
+		return ctx.computeOnClient(mc -> mc.level.getBlockEntity(leaf) instanceof com.mcumod.phases.phase1.block.WorldTreeBlockEntity half ? half.out(0) : -1f);
+	}
+
+	private boolean passes() {
+		return ctx.computeOnClient(mc -> {
+			var state = mc.level.getBlockState(leaf);
+			return state.is(com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE) && state.getValue(com.mcumod.phases.phase1.block.WorldTreeBlock.OPEN);
+		});
+	}
+
+	private void facing(String player, Vec3 feet, Vec3 at) {
+		server("execute in minecraft:overworld run tp " + player + " " + feet.x + " " + feet.y + " " + feet.z + " facing " + at.x + " " + at.y + " " + at.z);
+	}
+
+	/** The church of Tønsberg: what one of them opens, the other sees, whoever touches it, when, and wherever they come from. */
+	private void places() {
+		quiet();
+		if (host) {
+			server("gamemode creative @a");
+			place(TONY, "minecraft:overworld", "200.5 -30 200.5 0 0");
+			place(STEVE, "minecraft:overworld", "202.5 -30 200.5 0 0");
+			pause(60);
+			server("fresco fresco");
+		}
+		await("fresco");
+		int[] at = java.util.Arrays.stream(read("fresco").trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+		var eye = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);
+		leaf = new net.minecraft.core.BlockPos(at[3], at[4], at[5]);
+		Vec3 before = Vec3.atBottomCenterOf(leaf).add(at[6] * 2.4, -1, at[7] * 2.4), aside = new Vec3(-at[7], 0, at[6]).scale(0.8);
+		Vec3 mine = before.add(aside.scale(host ? 1 : -1));
+		meet("church");
+		facing(host ? TONY : STEVE, mine, Vec3.atCenterOf(eye));
+		java.util.function.BooleanSupplier aimed = () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(eye));
+		check("both stand before the wall, and it is shut", until(200, aimed) && wall() == 0 && !passes());
+
+		meet("shut");
+		if (!host) tap(Keys.USE);
+		check("Steve touches the eye, both see it slide", until(60, () -> wall() > 0.05f && wall() < 0.95f));
+		check("and open", until(100, () -> wall() == 1) && passes());
+		shot("pl_open");
+
+		meet("open");
+		pause(10);
+		if (host) tap(Keys.USE);
+		check("Tony touches it, both see it come back", until(60, () -> wall() > 0.05f && wall() < 0.95f));
+		check("and shut", until(100, () -> wall() == 0 && !passes()));
+
+		meet("together");
+		tap(Keys.USE);
+		check("both touch it at once: it opens, and stays open", until(120, () -> wall() == 1) && passes());
+		pause(50);
+		check("half a second later as well", wall() == 1 && passes());
+
+		// One of them stands in it.
+		meet("within");
+		Vec3 inside = Vec3.atBottomCenterOf(leaf);
+		if (host) facing(TONY, inside, inside.add(at[6] * 3, 1.6, at[7] * 3));
+		else until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).position().distanceTo(inside) < 0.3));
+		meet("inside");
+		if (!host) tap(Keys.USE);
+		check("it begins to shut", until(60, () -> wall() < 0.9f));
+		check("and opens again on whoever stands there, for both", until(200, () -> wall() == 1) && passes());
+		if (host) check("who is well", ctx.computeOnClient(mc -> mc.player.isAlive() && mc.player.position().distanceTo(inside) < 1.2));
+
+		// One of them comes back from afar.
+		meet("far");
+		if (host) facing(TONY, mine, Vec3.atCenterOf(eye));
+		else {
+			place(STEVE, "minecraft:overworld", "900.5 -40 200.5 0 0");
+			until(400, () -> wall() == -1);
+		}
+		meet("gone_far");
+		if (host) {
+			until(100, aimed);
+			tap(Keys.USE);
+			until(200, () -> wall() == 0 && !passes());
+			pause(5);
+			tap(Keys.USE);
+			check("opened while he is away", until(200, () -> wall() == 1));
+		}
+		meet("opened");
+		if (!host) {
+			facing(STEVE, mine, Vec3.atCenterOf(eye));
+			until(400, () -> wall() >= 0);
+			check("whoever comes back finds it open, without seeing it open again", wall() == 1 && passes());
+		}
+		meet("mined");
+		// The eye is gone; the wall is not stuck.
+		if (host) server("setblock " + eye.getX() + " " + eye.getY() + " " + eye.getZ() + " minecraft:air destroy");
+		check("the eye broken, it stays as it was, for both", until(100, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(eye).isAir())) && wall() == 1 && passes());
+		meet("end");
+		if (!host) leave();
 	}
 
 	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */

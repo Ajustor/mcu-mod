@@ -1,0 +1,395 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.gametest.FirstPlacesScenes.Found;
+import com.mcumod.phases.phase1.block.MjolnirRockBlock;
+import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.block.WorldTreeBlock;
+import com.mcumod.phases.phase1.block.WorldTreeBlockEntity;
+import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.story.entity.Keeper;
+import com.mcumod.phases.story.entity.ShieldAgent;
+import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.entity.Trooper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** What lives in the first places, where the world put them: who is there and what they do, what one finds and reads, and what opens. Parts: crater, church. */
+final class PlaceRulesScenes extends HeroScenes {
+
+	private static final List<String> HEARD = new CopyOnWriteArrayList<>();
+	private static boolean listens;
+
+	private PlaceRulesScenes(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		super(ctx, sp, 0);
+	}
+
+	static void play(ClientGameTestContext ctx, String part) {
+		if (!listens) ClientReceiveMessageEvents.GAME.register((message, overlay) -> HEARD.add((overlay ? "!" : "") + message.getString()));
+		listens = true;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(McuShowcaseClientGameTest.seed(null))).create()) {
+			PlaceRulesScenes rules = new PlaceRulesScenes(ctx, sp);
+			for (String c : List.of("gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "gamerule natural_health_regeneration false", "difficulty normal", "time set noon", "weather clear", "gamemode survival @a")) rules.command(c);
+			ctx.runOnClient(mc -> mc.options.renderDistance().set(6));
+			if (part.equals("crater")) rules.crater();
+			else rules.church();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", rules.failures);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ tools
+
+	private Found place;
+
+	/** The first of that name that is what one wants. */
+	private void go(String name, Predicate<Found> wanted) {
+		for (int i = 0; i < 20; i++) {
+			double angle = i * 2.4, away = i * 500;
+			Found found = FirstPlacesScenes.find(sp, name, BlockPos.containing(Math.cos(angle) * away, 0, Math.sin(angle) * away));
+			if (found == null || !wanted.test(found)) continue;
+			place = found;
+			return;
+		}
+		throw new AssertionError("no such place: " + name);
+	}
+
+	private BlockPos block(int x, int up, int z) {
+		return BlockPos.containing(place.at(x, up + 0.5, z));
+	}
+
+	/** Feet there, eyes towards that. */
+	private void stand(Vec3 feet, Vec3 at) {
+		command("tp @a " + feet.x + " " + feet.y + " " + feet.z + " facing " + at.x + " " + at.y + " " + at.z);
+	}
+
+	private <T> T on(Function<ServerLevel, T> asked) {
+		return sp.getServer().computeOnServer(s -> asked.apply(s.overworld()));
+	}
+
+	private void act(java.util.function.Consumer<ServerLevel> done) {
+		sp.getServer().runOnServer(s -> done.accept(s.overworld()));
+	}
+
+	private AABB around() {
+		return new AABB(place.middle()).inflate(40);
+	}
+
+	private <T extends Entity> List<T> all(EntityType<T> type) {
+		return on(level -> new ArrayList<>(level.getEntities(type, e -> e.isAlive() && around().contains(e.position()))));
+	}
+
+	/** Every block of the place that answers to that. */
+	private List<BlockPos> blocks(java.util.function.BiPredicate<ServerLevel, BlockPos> wanted) {
+		return on(level -> {
+			List<BlockPos> found = new ArrayList<>();
+			for (BlockPos pos : BlockPos.betweenClosed(place.middle().offset(-28, -14, -28), place.middle().offset(28, 26, 28))) if (wanted.test(level, pos)) found.add(pos.immutable());
+			return found;
+		});
+	}
+
+	/** Every tick: for what lasts only a few. */
+	private boolean soon(int limit, java.util.function.BooleanSupplier done) {
+		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
+		return done.getAsBoolean();
+	}
+
+	private void loot(int barrels, String table) {
+		List<BlockPos> full = blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity box && box.getLootTable() != null && box.getLootTable().identifier().getPath().equals("chests/" + table));
+		check("so many to open, all of them " + table + ": " + full.size(), full.size() == barrels);
+		check("and nothing else to open", blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity).size() == barrels);
+		String in = on(level -> {
+			StringBuilder all = new StringBuilder();
+			for (BlockPos pos : full) {
+				RandomizableContainerBlockEntity box = (RandomizableContainerBlockEntity) level.getBlockEntity(pos);
+				box.unpackLootTable(level.players().getFirst());
+				int things = 0;
+				for (ItemStack stack : box) if (!stack.isEmpty()) things++;
+				all.append(things).append(' ');
+			}
+			return all.toString();
+		});
+		check("with something in each: " + in, !in.isEmpty() && !(" " + in).contains(" 0 "));
+	}
+
+	private void book(String name, int pages) {
+		List<BlockPos> read = blocks((level, pos) -> level.getBlockEntity(pos) instanceof LecternBlockEntity lectern && lectern.hasBook());
+		check("one book to read", read.size() == 1);
+		if (read.isEmpty()) return;
+		check("it is the one, " + pages + " pages long", on(level -> {
+			ItemStack book = ((LecternBlockEntity) level.getBlockEntity(read.getFirst())).getBook();
+			var text = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+			return book.getHoverName().equals(Component.translatable("book.mcu." + name)) && text != null && text.pages().size() == pages;
+		}));
+		BlockPos at = read.getFirst();
+		Vec3 front = Vec3.atBottomCenterOf(at.relative(on(level -> level.getBlockState(at).getValue(net.minecraft.world.level.block.LecternBlock.FACING))));
+		stand(front, Vec3.atCenterOf(at));
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at)));
+		tap(Keys.USE, 1);
+		check("it opens in the hands of whoever uses it", until(100, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.LecternScreen)));
+		ctx.setScreen(() -> null);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the crater
+
+	private void crater() {
+		go("mjolnir_crater", found -> found.kind().equals("camp"));
+		Vec3 deck = place.at(-4, 2, 1);
+		stand(deck, place.at(4, 3, 0));
+		check("four agents guard it", until(2400, () -> all(StoryEntities.SHIELD_AGENT).size() == 4));
+		check("they stand where they can: " + on(level -> level.getEntities(StoryEntities.SHIELD_AGENT, a -> true).stream().map(a -> a.blockPosition().subtract(place.middle()).toShortString()).toList()),
+				all(StoryEntities.SHIELD_AGENT).stream().allMatch(a -> on(level -> level.noCollision(a)) && a.isPersistenceRequired()));
+		until(400, () -> all(StoryEntities.SHIELD_AGENT).stream().allMatch(Entity::onGround));
+		ShieldAgent near = all(StoryEntities.SHIELD_AGENT).stream().min(java.util.Comparator.comparingDouble(a -> a.position().distanceTo(place.at(4, 2, 0)))).orElseThrow();
+		// Right in front of one, long enough for him to make up his mind.
+		stand(near.position().add(place.at(-1.5, 0, 0).subtract(place.at(0, 0, 0))), near.getEyePosition());
+		ctx.waitTicks(80);
+		check("nobody takes aim at a visitor", targets().equals("nobody"));
+
+		HEARD.clear();
+		Vec3 before = near.position();
+		act(level -> near.interact(level.players().getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, before));
+		check("he has a word for him: " + HEARD, until(40, () -> HEARD.stream().anyMatch(s -> s.startsWith("!"))));
+
+		act(level -> near.hurtServer(level, level.damageSources().playerAttack(level.players().getFirst()), 2));
+		check("the one who was hit answers, and only him: " + targets(), soon(60, () -> targets().equals("one")));
+		server(p -> p.setHealth(p.getMaxHealth()));
+		check("and shoots", until(600, () -> ownHealth() < 20));
+		server(p -> p.setHealth(p.getMaxHealth()));
+		command("gamemode creative @a");
+		check("he does not bear a grudge", until(900, () -> targets().equals("nobody")));
+		command("gamemode survival @a");
+		ctx.waitTicks(60);
+		check("not even once one could be hit again", targets().equals("nobody"));
+
+		loot(2, "shield_camp");
+		book("camp_log", 5);
+		storm();
+		hammer();
+
+		act(level -> level.getEntities(StoryEntities.SHIELD_AGENT, a -> true).forEach(Entity::discard));
+		away();
+		stand(deck, place.at(4, 3, 0));
+		until(2400, () -> on(level -> level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.containing(place.middle()).pack()) && level.isPositionEntityTicking(place.middle())));
+		ctx.waitTicks(40);
+		check("those who are gone are not made again", all(StoryEntities.SHIELD_AGENT).isEmpty());
+	}
+
+	/** So far that nothing is left of it in the memory of the game. */
+	private void away() {
+		command("tp @a " + (place.middle().getX() + 3000) + " 200 " + place.middle().getZ());
+		command("effect give @a minecraft:slow_falling infinite 0 true");
+		check("left behind", until(3000, () -> on(level -> !level.hasChunkAt(place.middle()))));
+	}
+
+	private String targets() {
+		List<ShieldAgent> angry = all(StoryEntities.SHIELD_AGENT).stream().filter(a -> a.getTarget() instanceof net.minecraft.world.entity.player.Player).toList();
+		return angry.isEmpty() ? "nobody" : angry.size() == 1 ? "one" : angry.size() + " of them";
+	}
+
+	private void storm() {
+		BlockPos rock = blocks((level, pos) -> level.getBlockState(pos).is(Phase1Blocks.MJOLNIR_ROCK)).getFirst();
+		check("the hammer is at the bottom of the hole", rock.getY() < place.middle().getY() - 4);
+		stand(place.at(1.4, rock.getY() - place.middle().getY() - 1, 1.4), Vec3.atCenterOf(rock));
+		until(100, () -> test(Entity::onGround));
+		server(p -> p.setHealth(p.getMaxHealth()));
+		List<BlockPos> burning = blocks((level, pos) -> level.getBlockState(pos).getBlock() instanceof BaseFireBlock);
+		act(level -> ((MjolnirRockBlock) Phase1Blocks.MJOLNIR_ROCK).storm(level, rock));
+		check("a storm gathers", on(level -> level.getBlockTicks().hasScheduledTick(rock, Phase1Blocks.MJOLNIR_ROCK)));
+		List<? extends LightningBolt>[] bolts = new List[] {List.of()};
+		check("lightning strikes the hammer", soon(6000, () -> !(bolts[0] = all(EntityTypes.LIGHTNING_BOLT)).isEmpty()) && bolts[0].stream().allMatch(b -> b.blockPosition().closerThan(rock, 2)));
+		check("it is over one day", soon(12000, () -> !on(level -> level.getBlockTicks().hasScheduledTick(rock, Phase1Blocks.MJOLNIR_ROCK)) && all(EntityTypes.LIGHTNING_BOLT).isEmpty()));
+		check("nothing burns", blocks((level, pos) -> level.getBlockState(pos).getBlock() instanceof BaseFireBlock).equals(burning));
+		check("and whoever stood there is well (" + ownHealth() + ")", ownHealth() == 20);
+	}
+
+	/** As it always was. */
+	private void hammer() {
+		BlockPos rock = blocks((level, pos) -> level.getBlockState(pos).is(Phase1Blocks.MJOLNIR_ROCK)).getFirst();
+		stand(place.at(1.4, rock.getY() - place.middle().getY() - 1, 1.4), Vec3.atCenterOf(rock));
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(0));
+		});
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(rock)));
+		tap(Keys.USE, 10);
+		check("the unworthy leave it there", on(level -> level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)) && !holds(Phase1Items.MJOLNIR));
+		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+		tap(Keys.USE, 1);
+		check("the worthy lift it", until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
+	}
+
+	// ------------------------------------------------------------------------------------------------ the church
+
+	private BlockPos eye, low, upper;
+
+	private void church() {
+		go("tesseract_shrine", found -> found.kind().equals("kept"));
+		stand(place.at(0, 1, 3), place.at(0, 3, -8));
+		check("somebody keeps it", until(2400, () -> all(StoryEntities.KEEPER).size() == 1));
+		Keeper keeper = all(StoryEntities.KEEPER).getFirst();
+		check("in the church: " + keeper.blockPosition().subtract(place.middle()).toShortString(), on(level -> level.noCollision(keeper)));
+		// Still, for a talk.
+		act(level -> keeper.setNoAi(true));
+		stand(keeper.position().add(place.at(-1.2, 0, 0.3).subtract(place.at(0, 0, 0))), keeper.getEyePosition());
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper));
+		HEARD.clear();
+		for (int i = 0; i < Keeper.LINES; i++) {
+			int said = i;
+			tap(Keys.USE, 1);
+			check("he says something, " + (i + 1), until(60, () -> HEARD.size() > said));
+			ctx.waitTicks(4);
+		}
+		check("each time something else, and in the end where to put one's hand: " + HEARD, HEARD.stream().distinct().count() == Keeper.LINES
+				&& HEARD.getLast().contains(ctx.computeOnClient(mc -> Component.translatable("message.mcu.keeper." + (Keeper.LINES - 1)).getString())));
+		act(level -> keeper.hurtServer(level, level.damageSources().playerAttack(level.players().getFirst()), 1000));
+		check("nobody can silence him", keeper.isAlive() && keeper.getHealth() == keeper.getMaxHealth());
+		act(level -> keeper.setNoAi(false));
+
+		loot(1, "tonsberg_sacristy");
+		book("parish", 4);
+		List<BlockPos> signs = blocks((level, pos) -> level.getBlockEntity(pos) instanceof SignBlockEntity sign && sign.isWaxed() && sign.getText(SignTextSlot.FRONT).hasMessage(false));
+		check("and what nobody can carry away, by the wall", signs.size() == 1);
+
+		bell(keeper);
+		wall();
+	}
+
+	private void bell(Keeper keeper) {
+		BlockPos bell = blocks((level, pos) -> level.getBlockState(pos).is(Blocks.BELL)).getFirst();
+		stand(place.at(0, 1, 6), place.at(0, 2, 11));
+		check("quiet all day", !on(level -> ((BellBlockEntity) level.getBlockEntity(bell)).shaking));
+		command("time set midnight");
+		check("he goes to the rope", until(1500, () -> keeper.action() == Trooper.SWAY));
+		check("the bell rings when night falls", soon(200, () -> on(level -> ((BellBlockEntity) level.getBlockEntity(bell)).shaking)));
+		check("then he keeps to his room", until(2400, () -> keeper.action() == Trooper.NONE && keeper.blockPosition().closerThan(keeper.getHomePosition(), 3) && keeper.getHomeRadius() < 4));
+		command("time set noon");
+		check("and again in the morning", until(1500, () -> keeper.action() == Trooper.SWAY) && soon(200, () -> on(level -> ((BellBlockEntity) level.getBlockEntity(bell)).shaking)));
+	}
+
+	private BlockPos part(int part) {
+		return blocks((level, pos) -> level.getBlockState(pos).is(Phase1Blocks.WORLD_TREE) && level.getBlockState(pos).getValue(WorldTreeBlock.PART) == part).stream().findFirst().orElse(null);
+	}
+
+	private boolean open(BlockPos pos) {
+		return on(level -> level.getBlockState(pos).is(Phase1Blocks.WORLD_TREE) && level.getBlockState(pos).getValue(WorldTreeBlock.OPEN));
+	}
+
+	private boolean still() {
+		return on(level -> !level.getBlockTicks().hasScheduledTick(low, Phase1Blocks.WORLD_TREE) && !level.getBlockTicks().hasScheduledTick(upper, Phase1Blocks.WORLD_TREE));
+	}
+
+	private void face(BlockPos at) {
+		stand(place.at(0, -6, -5.6), Vec3.atCenterOf(at));
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(at)));
+	}
+
+	private float out() {
+		return ctx.computeOnClient(mc -> mc.level.getBlockEntity(low) instanceof WorldTreeBlockEntity half ? half.out(0) : -1f);
+	}
+
+	private boolean holds(BlockPos pos, net.minecraft.world.level.block.Block block) {
+		return on(level -> level.getBlockState(pos).is(block));
+	}
+
+	private void wall() {
+		eye = part(WorldTreeBlock.EYE);
+		low = part(WorldTreeBlock.LOW);
+		upper = part(WorldTreeBlock.UPPER);
+		BlockPos hidden = block(0, -5, -9);
+		check("the whole wall is there, and the Tesseract behind it", eye != null && low != null && upper != null && holds(hidden, Phase1Blocks.TESSERACT)
+				&& blocks((level, pos) -> level.getBlockState(pos).is(Phase1Blocks.WORLD_TREE)).size() == WorldTreeBlock.WIDE * WorldTreeBlock.HIGH);
+		face(low);
+		tap(Keys.USE, 10);
+		check("the tree itself does nothing", !open(low) && !open(upper));
+		check("seen from there, the wall hides it", ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(low)));
+
+		face(eye);
+		tap(Keys.USE, 0);
+		check("the eye of the serpent opens it", soon(40, () -> open(low) && open(upper)));
+		check("its halves slide, they do not jump", soon(40, () -> out() > 0.05f && out() < 0.95f));
+		tap(Keys.USE, 2);
+		check("an impatient hand changes nothing", soon(200, this::still) && open(low) && open(upper));
+		check("both halves are gone into the stones", soon(60, () -> out() == 1));
+		stand(place.at(0, -6, -6), Vec3.atCenterOf(hidden));
+		check("one sees the Tesseract, and reaches it", until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(hidden))));
+
+		// Somebody in the way.
+		Vec3 within = Vec3.atBottomCenterOf(low);
+		face(eye);
+		tap(Keys.USE, 0);
+		command("tp @a " + within.x + " " + within.y + " " + within.z);
+		check("it shuts on nobody", soon(200, this::still) && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
+		check("and opens again for the eyes too", soon(100, () -> out() == 1));
+		face(eye);
+		tap(Keys.USE, 0);
+		check("touched again, it shuts", soon(300, () -> !open(low) && !open(upper)));
+		check("for the eyes too", soon(40, () -> out() == 0));
+
+		// A world left half way.
+		tap(Keys.USE, 0);
+		soon(200, () -> open(low) && still());
+		tap(Keys.USE, 0);
+		check("on its way back", soon(20, () -> out() < 0.95f));
+		away();
+		stand(place.at(0, -6, -5.6), Vec3.atCenterOf(eye));
+		until(2400, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(eye).is(Phase1Blocks.WORLD_TREE)) && on(level -> level.isPositionEntityTicking(eye)));
+		check("whatever happened meanwhile, it stands still", until(200, this::still) && open(low) == open(upper));
+		check("and what one sees is what there is", soon(60, () -> out() == (open(low) ? 1 : 0)));
+		if (open(low)) {
+			face(eye);
+			tap(Keys.USE, 0);
+			until(300, () -> !open(low));
+		}
+
+		// Whoever knows the old way: a pickaxe.
+		check("a pickaxe goes through", mined(low) && holds(hidden, Phase1Blocks.TESSERACT));
+		stand(place.at(0, -6, -6), Vec3.atCenterOf(hidden));
+		check("and one reaches it by that hole", until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(hidden))));
+		face(eye);
+		tap(Keys.USE, 0);
+		check("what is left of the wall still answers", soon(40, () -> open(upper)));
+		soon(200, this::still);
+		check("without its eye", mined(eye));
+		check("nothing falls, nothing else moves", holds(upper, Phase1Blocks.WORLD_TREE) && open(upper));
+		check("and the rest can be dug as well", mined(upper) && mined(part(0)));
+		check("the Tesseract is dug out as it always was", mined(hidden) && until(200, () -> test(p -> p.getInventory().countItem(Phase1Blocks.TESSERACT_ITEM) == 1 || !p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(hidden).inflate(4), e -> e.getItem().is(Phase1Blocks.TESSERACT_ITEM)).isEmpty())));
+	}
+
+	/** By hand, with a pickaxe. */
+	private boolean mined(BlockPos pos) {
+		server(p -> {
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+			p.gameMode.destroyBlock(pos);
+		});
+		return on(level -> level.getBlockState(pos).isAir());
+	}
+}

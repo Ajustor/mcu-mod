@@ -249,6 +249,24 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				tony.setPos(where);
 				DuoScenes.signal(words[1], lost.toString());
 			}
+			case "fresco" -> {
+				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
+				BlockPos middle = new BlockPos(200, -60, 200);
+				var tree = com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE;
+				var part = com.mcumod.phases.phase1.block.WorldTreeBlock.PART;
+				for (int i = 0; i < 2; i++) {
+					for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 12, 14))) {
+						var state = home.getBlockState(pos);
+						if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
+						BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
+						var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+						DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
+						return;
+					}
+					server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:tesseract_shrine 200 -60 200");
+				}
+				throw new IllegalStateException("no church");
+			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");
