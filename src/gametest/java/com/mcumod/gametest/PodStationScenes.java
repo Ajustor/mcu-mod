@@ -1027,12 +1027,14 @@ final class PodStationScenes extends HeroScenes {
 		went("dead while it comes for the suit: it goes home without", until(400, () -> phase() == Phase.HOME) && station(s -> s.isEmpty() && s.isReserved()), Phase.HOME, Phase.FETCHES, Phase.RETURNS, Phase.HOME);
 		check("the suit is on the ground", until(20, () -> everywhereNow() == SUIT && onTheGround() == SUIT) && on() == 0);
 		List<ItemStack> lying = sp.getServer().computeOnServer(s -> {
-			List<ItemStack> all = new ArrayList<>();
-			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item && one(item.getItem()) > 0) {
-				all.add(item.getItem().copy());
+			// All of them first: taken away one by one while the world goes through them, one is passed over now and then.
+			List<ItemEntity> there = new ArrayList<>();
+			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item && one(item.getItem()) > 0) there.add(item);
+			return there.stream().map(item -> {
+				ItemStack stack = item.getItem().copy();
 				item.discard();
-			}
-			return all;
+				return stack;
+			}).toList();
 		});
 		for (ItemStack piece : lying) click(piece, false, null);
 		boolean whole = station(s -> s.isWhole() && !s.isReserved());
