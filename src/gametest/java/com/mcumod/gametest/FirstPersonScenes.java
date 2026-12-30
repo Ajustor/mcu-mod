@@ -363,12 +363,9 @@ final class FirstPersonScenes extends HeroScenes {
 		enemy(ability.equals(Hulkbuster.GRIP) ? -3 : -8);
 		ctx.getInput().holdKey(key);
 		List<String> ticks = new ArrayList<>();
-		// One after the other: a repulsor rests for 12 ticks, and a slow machine may go through 10 of them before it draws the arm.
-		boolean[] left = {false};
 		boolean fired = soon(LONG, () -> {
 			ticks.add(state(ability, key));
-			left[0] |= started(ability);
-			return left[0] && drawnAll(arms);
+			return started(ability) && drawnAll(arms);
 		});
 		shot("fp_" + name);
 		int up = raised();
