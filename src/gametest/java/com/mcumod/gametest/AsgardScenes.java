@@ -658,7 +658,8 @@ final class AsgardScenes extends HeroScenes {
 	}
 
 	private int count(Asgardian.Role role) {
-		return sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).size());
+		// The dead lie where they fell until their land lives again: they are nobody any more.
+		return sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.isAlive() && a.role() == role).size());
 	}
 
 	private void interact(Asgardian.Role role) {
