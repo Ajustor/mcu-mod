@@ -6,6 +6,8 @@ public final class ShipFlight {
 	public static final double CRUISE = 1.8, SPACE_CRUISE = 3.2, REVERSE = 0.35, STRAFE = 0.45, LIFT = 0.5;
 	/** Share of the way to the asked speed covered each tick: slow to get going, quicker to stop. */
 	private static final double THRUST = 0.045, BRAKE = 0.1, GRIP = 0.16;
+	/** Share of what is left before land that has yet to come that it may cover in one tick: it stops short of it without a jolt. */
+	private static final double WARY = 0.15;
 	private static final float TURN = 6f, LAG = 0.16f, MAX_PITCH = 68f;
 	/** Without a pilot it settles down gently; a wreck falls. */
 	private static final double SETTLE = -0.28, FALL = -1.6;
@@ -54,6 +56,17 @@ public final class ShipFlight {
 
 	public static double cruise(boolean space) {
 		return space ? SPACE_CRUISE : CRUISE;
+	}
+
+	/** From how far away, in blocks, land that is missing slows it down at that speed. */
+	public static double brakesFrom(double speed) {
+		return speed / WARY;
+	}
+
+	/** @param clear blocks left that way before land that has yet to come */
+	public static Motion wary(Motion now, double clear) {
+		double speed = now.length(), most = clear * WARY;
+		return speed <= most ? now : new Motion(now.x * most / speed, now.y * most / speed, now.z * most / speed);
 	}
 
 	/** Nobody at the controls, in space: it stops where it is. */

@@ -81,7 +81,7 @@ firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -
 firstperson:nano            420   97  finished  iron     -
 firstperson:others          420   71  finished  iron     -
-firstperson:settings        420  196  finished  iron     -
+firstperson:settings        420  192  finished  iron     -
 firstperson:early           900  205  finished  iron     -
 firstperson:middle          900  243  finished  iron     -
 firstperson:late            900  224  finished  iron     -
@@ -117,6 +117,7 @@ basecreate:without          420   10  finished  stark    -
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
+leaving                     300   26  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
@@ -168,6 +169,7 @@ vormir                      360   14  finished  mystic   -
 spells                      300    7  -         mystic   -
 distant                     300    8  -         mystic   -
 nether                      300   16  -         mystic   -
+nether:gone                 420   24  finished  mystic   -
 places                      300   12  -         mystic   -
 portal                      300   20  -         mystic   -
 ravine                      420   29  -         mystic   -
@@ -243,6 +245,7 @@ titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
+space:late                  420   20  finished  space    -
 voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
@@ -257,7 +260,7 @@ firstplaces:rules_mystics   600   22  finished  world    -
 firstplaces:rules_vault     600   24  finished  world    -
 pack                        300    9  -         world    -
 
-duo:portals                 420   29  -         duo      -
+duo:portals                 420   30  -         duo      -
 duo:fight                   540   47  -         duo      -
 duo:heroes                  960   75  -         duo      -
 duo:arsenal                 660   28  -         duo      -
@@ -275,7 +278,7 @@ duo:asgard                  360   17  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
-duo:void                    420   20  -         duo      -
+duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -

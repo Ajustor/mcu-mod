@@ -509,11 +509,6 @@ class HydraFights extends HeroScenes {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().totalExperience);
 	}
 
-	/** Who or what one would act upon. */
-	private String faced() {
-		return ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() instanceof NickFury ? "Fury" : hit.getEntity().toString() : mc.hitResult == null ? "nothing" : mc.hitResult.getType().toString());
-	}
-
 	/** Pages Nick Fury from the lawn in front of that base, and has a word with him. */
 	void handIn(int x, String shot) {
 		command("kill @e[type=item]");
@@ -535,9 +530,6 @@ class HydraFights extends HeroScenes {
 		});
 		ctx.waitTicks(3);
 		if (fury != null) face(fury);
-		// Whoever has just been struck down lies there for a second, and would take the word meant for him.
-		String before = faced();
-		if (!soon(60, () -> faced().equals("Fury")) || !before.equals("Fury")) McuMod.LOGGER.info("[check] note: in front of Fury: {}, then {}", before, faced());
 		use();
 		ctx.waitTicks(60);
 		shot(shot);
