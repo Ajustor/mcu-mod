@@ -128,7 +128,7 @@ branches:spider_acrobat     360   17  finished  heroes   -
 branches:spider_weaver      360   18  finished  heroes   -
 branches:ant_colossus       360   29  finished  heroes   -
 branches:ant_tiny           360   20  finished  heroes   -
-branches:boss_attack        360     8  finished  heroes   -
+branches:boss_attack        360     9  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -

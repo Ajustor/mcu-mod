@@ -446,11 +446,15 @@ class LastBranchScenes extends BranchScenes {
 		raiseSkull(-6);
 		view(CameraType.FIRST_PERSON, 180, 5);
 		rest();
-		// He is awake and walks: he is aimed at where he is now, and the server knows of that look before the key.
-		nurse(-6);
-		ctx.waitTicks(1);
-		faceSkull();
-		ctx.waitTicks(1);
+		// Awake he walks aside, faster than a late game knows of it: he stands still for as long as he is aimed at.
+		server(p -> {
+			skull(p).setNoAi(true);
+			skull(p).snapTo(60.5, y, -6, 0, 0);
+		});
+		check("the boss is in sight", soon(100, () -> {
+			faceSkull();
+			return test(p -> PantherTactics.aimed(p) == skull(p));
+		}));
 		tap(Keys.SLOT_6, 0);
 		boolean hunted = soon(20, () -> test(p -> PantherTactics.prey(p) == skull(p)));
 		if (!hunted) McuMod.LOGGER.info("[check] note: hunted {}, aimed at {}, the boss at {}, {} to wait", sp.getServer().computeOnServer(s -> {
@@ -459,6 +463,7 @@ class LastBranchScenes extends BranchScenes {
 		}), sp.getServer().computeOnServer(s -> String.valueOf(PantherTactics.aimed(s.getPlayerList().getPlayers().getFirst()))),
 				sp.getServer().computeOnServer(s -> String.valueOf(skull(s.getPlayerList().getPlayers().getFirst()).position())), cooldown(PantherTactics.HUNT));
 		check("the boss is hunted", hunted);
+		server(p -> skull(p).setNoAi(false));
 		Tally tally = Tally.now = new Tally();
 		allOut(400, new java.util.LinkedHashMap<>(java.util.Map.of(Keys.PRIMARY, PantherAbilities.CLAWS, Keys.SECONDARY, PantherAbilities.BURST, Keys.UTILITY, PantherAbilities.POUNCE)));
 		shot("86_hunter_and_boss");

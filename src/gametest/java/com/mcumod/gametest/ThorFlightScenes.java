@@ -123,9 +123,16 @@ final class ThorFlightScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		tap(Keys.UTILITY, 3);
+		List<String> ticks = new java.util.ArrayList<>();
 		jumpTwice();
-		ctx.waitTicks(12);
-		check("in the middle of a dash as well", flying());
+		for (int i = 0; i < 12; i++) {
+			ctx.waitTick();
+			ticks.add(ctx.computeOnClient(mc -> (mc.player.getAbilities().mayfly ? "may" : "may not") + (mc.player.getAbilities().flying ? " flies" : "") + (mc.player.onGround() ? " ground " : " ") + "%.2f".formatted(mc.player.getY() - y))
+					+ onServer(p -> (p.getAbilities().mayfly ? "/may" : "/may not") + (p.getAbilities().flying ? " flies" : "") + (p.onGround() ? " ground " : " ") + "%.2f".formatted(p.getY() - y)));
+		}
+		boolean stays = flying();
+		if (!stays) McuMod.LOGGER.info("[check] note: the game/the server, tick by tick: {}", ticks);
+		check("in the middle of a dash as well", stays);
 		land();
 	}
 
@@ -153,11 +160,15 @@ final class ThorFlightScenes extends HeroScenes {
 
 		// Under ten, not even a hop; from ten, again.
 		stamina(0);
-		for (int i = 0; i < 20 && test(p -> p.getAbilities().mayfly); i++) ctx.waitTicks(1); // just after the server counted: ten ticks at five points
+		// It comes back meanwhile, ten in twenty ticks: emptied again once the server and the game both know that there is nothing to fly with.
+		boolean empty = soon(60, () -> {
+			stamina(0);
+			return !test(p -> p.getAbilities().mayfly) && !ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly);
+		});
 		jumpTwice();
 		ctx.waitTicks(2);
 		int left = Math.round(stamina() * 100);
-		check("not with " + left, left < 10 && !flying());
+		check("not with " + left, empty && left < 10 && !flying());
 		until(60, () -> test(p -> p.onGround()));
 		until(60, () -> stamina() >= 0.12f);
 		ctx.waitTicks(10);
@@ -928,6 +939,10 @@ final class ThorFlightScenes extends HeroScenes {
 		jumpTwice();
 		ctx.waitTicks(4);
 		return flying();
+	}
+
+	private String onServer(java.util.function.Function<net.minecraft.server.level.ServerPlayer, String> what) {
+		return sp.getServer().computeOnServer(s -> what.apply(s.getPlayerList().getPlayers().getFirst()));
 	}
 
 	private boolean flying() {
