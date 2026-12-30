@@ -64,6 +64,7 @@ final class DormammuFights extends HydraFights {
 			case "reload" -> twice(ctx, DormammuFights::new, DormammuFights::leaving, DormammuFights::leavingAgain);
 			case "bodies" -> hard(ctx);
 			case "story" -> twice(ctx, DormammuFights::new, DormammuFights::chapter, null);
+			case "rifts" -> twice(ctx, DormammuFights::new, DormammuFights::rifts, null);
 			case "strays" -> twice(ctx, DormammuFights::new, DormammuFights::strays, null);
 			case "spirit" -> twice(ctx, DormammuFights::new, DormammuFights::spirit, null);
 			case "face" -> twice(ctx, DormammuFights::new, DormammuFights::himself, null);
@@ -947,6 +948,57 @@ final class DormammuFights extends HydraFights {
 	}
 
 	/** Pushed or walked away from the rift: he follows up to where his fight ends, leaves after a while, and waits for whoever returns. */
+	/** Whoever stands in one goes where it leads, and nobody goes back by himself into the one he came by. */
+	private void rifts() {
+		ground(0, 0, 40);
+		put(0.5, high, 0.5);
+		arm();
+		server(p -> {
+			DarkRift.open(p.level(), new Vec3(8.5, high, 0.5), DarkRift.Kind.MIRROR, DarkRift.LONG);
+			DarkRift.open(p.level(), new Vec3(8.5, high, 0.5), DarkRift.Kind.DARK, DarkRift.LONG);
+		});
+		ctx.waitTicks(40);
+		check("two of them are never on the same spot", test(p -> {
+			var all = p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive);
+			return all.size() == 2 && all.get(0).position().subtract(all.get(1).position()).horizontalDistance() >= 2.5;
+		}));
+		into(DarkRift.Kind.DARK);
+		check("the dark one leads to the dark", within(60, p -> DarkDimension.isDark(p.level())));
+		ctx.waitTicks(80);
+		returns();
+		ctx.waitTicks(60);
+		check("back in it, he stays in the world", test(p -> p.level() == p.level().getServer().overworld() && inside(p, DarkRift.Kind.DARK)));
+		put(0.5, high, 0.5);
+		ctx.waitTicks(5);
+		into(DarkRift.Kind.DARK);
+		check("out and in again, it takes him", within(60, p -> DarkDimension.isDark(p.level())));
+		ctx.waitTicks(80);
+		returns();
+		ctx.waitTicks(5);
+
+		into(DarkRift.Kind.MIRROR);
+		check("the other one leads to the mirror", within(60, p -> MirrorDimension.isMirror(p.level())));
+		ctx.waitTicks(80);
+		returns();
+		ctx.waitTicks(60);
+		check("back in that one too, he stays", test(p -> !MirrorDimension.isMirror(p.level()) && inside(p, DarkRift.Kind.MIRROR)));
+		put(0.5, high, 0.5);
+		ctx.waitTicks(5);
+		server(p -> p.setPortalCooldown(40));
+		into(DarkRift.Kind.MIRROR);
+		ctx.waitTicks(20);
+		check("not so soon after another passage", test(p -> !MirrorDimension.isMirror(p.level())));
+		check("but then, without moving", within(60, p -> MirrorDimension.isMirror(p.level())));
+	}
+
+	private void into(DarkRift.Kind kind) {
+		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.isAlive() && r.kind() == kind).stream().findFirst().ifPresent(r -> p.teleportTo(r.getX(), r.getY(), r.getZ())));
+	}
+
+	private static boolean inside(ServerPlayer p, DarkRift.Kind kind) {
+		return p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == kind).stream().anyMatch(r -> r.position().distanceTo(p.position()) < 0.6);
+	}
+
 	private void strays() {
 		ground(0, 0, 60);
 		put(0.5, high, 0.5);

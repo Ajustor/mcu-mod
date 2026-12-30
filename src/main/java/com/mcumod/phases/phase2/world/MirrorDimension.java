@@ -6,6 +6,7 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.energy.Besieger;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
+import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.outriders.entity.Lieutenant;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.MysticTactics;
@@ -158,7 +159,10 @@ public final class MirrorDimension {
 		Vec3 at = freeSpot(entity, to);
 		entity.resetFallDistance();
 		Entity arrived = entity.teleport(new TeleportTransition(to, at, Vec3.ZERO, entity.getYRot(), entity.getXRot(), TeleportTransition.DO_NOTHING));
-		if (arrived instanceof ServerPlayer player) FallGuard.protect(player, 100); // no tower on the other side
+		if (arrived instanceof ServerPlayer player) {
+			FallGuard.protect(player, 100); // no tower on the other side
+			DarkRift.arrived(player);
+		}
 		flash(to, at);
 		return arrived;
 	}

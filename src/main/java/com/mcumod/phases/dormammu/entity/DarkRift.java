@@ -4,6 +4,7 @@ import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
+import com.mcumod.phases.story.world.Garrison;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -53,13 +54,17 @@ public class DarkRift extends Entity {
 	/** Of opening and of closing. */
 	public static final int OPENS = 20;
 	private static final int KEEPS = 24, MEETS = 60;
+	/** Between the middles of two of them, so that nobody ever stands in both. */
+	private static final double APART = 2.5;
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(DarkRift.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> CLOSING = SynchedEntityData.defineId(DarkRift.class, EntityDataSerializers.BOOLEAN);
 
 	private int left = SHORT;
 	private boolean beaten;
-	/** Those in it already: one has to come out of it before it takes them. */
+	/** Read from the save: whoever came back near it may have come back into it. */
+	private boolean old;
+	/** Those who arrived in it: they have to come out of it before it takes them. */
 	private final Set<UUID> inside = new HashSet<>();
 
 	public DarkRift(EntityType<? extends DarkRift> type, Level level) {
@@ -75,6 +80,7 @@ public class DarkRift extends Entity {
 			one.left = Math.max(one.left, lasts);
 			return one;
 		}
+		at = aside(level, at);
 		one = new DarkRift(DormammuEntities.RIFT, level);
 		one.entityData.set(KIND, kind.ordinal());
 		one.left = lasts;
@@ -84,6 +90,24 @@ public class DarkRift extends Entity {
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2f, 0.4f);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.35f, 1.4f);
 		return one;
+	}
+
+	/** There, or beside it if another one stands there already: of two on the same spot, the older would take everybody. */
+	private static Vec3 aside(ServerLevel level, Vec3 at) {
+		for (int i = 0; i < 40; i++) {
+			Vec3 spot = i == 0 ? at : Garrison.spot(level, at, APART, 7, 1);
+			if (spot != null && level.getEntitiesOfClass(DarkRift.class, new AABB(spot, spot).inflate(APART, 3, APART), r -> r.position().subtract(spot).horizontalDistance() < APART).isEmpty()) return spot;
+		}
+		return at;
+	}
+
+	/** That player was just set down there, by something else than walking: a rift they stand in does not take them at once. */
+	public static void arrived(ServerPlayer player) {
+		for (DarkRift one : player.level().getEntitiesOfClass(DarkRift.class, player.getBoundingBox().inflate(1), r -> r.holds(player))) one.inside.add(player.getUUID());
+	}
+
+	private boolean holds(ServerPlayer player) {
+		return player.getBoundingBox().intersects(getBoundingBox().inflate(-0.3, 0, -0.3));
 	}
 
 	static DarkRift find(ServerLevel level, Vec3 at, Kind kind, double within) {
@@ -123,12 +147,16 @@ public class DarkRift extends Entity {
 		if (tickCount % 80 == 10) level.playSound(null, blockPosition(), SoundEvents.PORTAL_AMBIENT, SoundSource.HOSTILE, 0.4f, 0.6f);
 		if (kind() == Kind.BACK && !beaten && tickCount % MEETS == MEETS - 1 && level.getDifficulty() != Difficulty.PEACEFUL
 				&& level.players().stream().anyMatch(p -> Stories.takesPart(p) && p.distanceTo(this) < 20)) Kaecilius.meet(level, position());
-		if (tickCount < OPENS || isClosing()) return;
+		boolean opening = tickCount < OPENS;
+		if (opening && !old || isClosing()) return;
 		Set<UUID> now = new HashSet<>();
 		for (ServerPlayer player : List.copyOf(level.players())) {
-			if (!Stories.takesPart(player) || !player.getBoundingBox().intersects(getBoundingBox().inflate(-0.3, 0, -0.3))) continue;
+			if (!Stories.takesPart(player) || !holds(player)) continue;
+			boolean stays = inside.contains(player.getUUID()) || old && tickCount == 1;
+			// Too soon after another passage: taken as soon as that is over, without having to step out and in again.
+			if (!stays && (opening || player.isOnPortalCooldown())) continue;
 			now.add(player.getUUID());
-			if (!inside.contains(player.getUUID()) && !player.isOnPortalCooldown()) take(level, player);
+			if (!stays) take(level, player);
 		}
 		inside.clear();
 		inside.addAll(now);
@@ -174,6 +202,7 @@ public class DarkRift extends Entity {
 		entityData.set(KIND, input.getIntOr("kind", 0));
 		left = input.getIntOr("left", SHORT);
 		beaten = input.getBooleanOr("beaten", false);
+		old = true;
 	}
 
 	@Override
