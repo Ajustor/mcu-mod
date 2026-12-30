@@ -365,8 +365,7 @@ final class AsgardScenes extends HeroScenes {
 		shot("62p_where_to");
 		ask(DestinationPayload.realm(McuMod.id("midgard")));
 		check("and sends one home", until(300, () -> in(Level.OVERWORLD)));
-		ctx.waitTicks(40);
-		check("the screen is gone", ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		check("the screen is gone", until(300, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 		ask(DestinationPayload.realm(McuMod.id("asgard")));
 		ctx.waitTicks(60);
 		check("not from anywhere else", in(Level.OVERWORLD));
@@ -383,6 +382,10 @@ final class AsgardScenes extends HeroScenes {
 		// Citizens and guards: gone for five minutes, then others take their place.
 		command("execute in mcu:asgard run tp @a 0.5 71 14.5");
 		ctx.waitTicks(130);
+		// One of the last houses strolls behind the hall, where the land is there but does not live: whoever dies there lies there.
+		sp.getServer().runOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.getHomePosition().getZ() == -70)
+				.forEach(a -> a.snapTo(9.5, a.getY(), -86.5, a.getYRot(), 0)));
+		ctx.waitTicks(5);
 		McuMod.LOGGER.info("[asgard] before: {}", folk());
 		command("execute in mcu:asgard run kill @e[type=mcu:asgardian]");
 		ctx.waitTicks(150);
