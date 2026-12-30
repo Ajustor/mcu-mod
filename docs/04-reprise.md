@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 29 décembre 2026, version **1.10.4** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 30 décembre 2026, version **1.10.5** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -56,7 +56,7 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-**La 1.10.5** : JARVIS dans la base, circuits et écran sont faits, sur `feat/jarvis-dans-la-base`. Restent, chacun sur sa branche : les nanites (`wip/nanites`), les noms de joueurs à la voix (`wip/ordres`), l'arrivée de la Mark VII (`wip/mark7`, section L du [plan](plans/2026-12-29-jarvis-dans-la-base.md)). Puis la 1.10.6 (chaîne de production des armures), puis les branches de Black Panther, Spider-Man et Ant-Man. À trancher aussi : les armures seules traversent les plafonds.
+**La 1.10.6**, l'atelier Stark ([plan](plans/2026-12-29-atelier-stark.md)) : la plateforme d'enfilage est faite, sur `wip/atelier`. Restent la station de pod (`wip/station-pod`) et la chaîne de production (`wip/chaine`). Puis la 1.10.7, les branches de Black Panther, Spider-Man et Ant-Man, et la suite dans la [feuille de route](plans/2026-12-26-feuille-de-route.md). À trancher aussi : les armures seules traversent les plafonds.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
