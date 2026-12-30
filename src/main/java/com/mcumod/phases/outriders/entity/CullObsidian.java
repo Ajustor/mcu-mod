@@ -26,6 +26,9 @@ public class CullObsidian extends Lieutenant {
 	public static final int SLAM_LASTS = 24, SWEEP_LASTS = 16, HURL_LASTS = 2 * OutriderNumbers.CHAIN_OUT + 12;
 	private static final int EMBER = 0xFF8A3D;
 
+	/** His blow is for somebody above him: he jumps to them first. */
+	private boolean up;
+
 	public CullObsidian(EntityType<? extends CullObsidian> type, Level level) {
 		super(type, level, BossEvent.BossBarColor.YELLOW);
 	}
@@ -63,7 +66,9 @@ public class CullObsidian extends Lieutenant {
 
 	@Override
 	protected void strike(double away) {
-		int next = OutriderNumbers.giant(before, away, random.nextDouble());
+		double over = getTarget() == null ? 0 : getTarget().getY() - getY();
+		up = OutriderNumbers.jumps(away, over);
+		int next = OutriderNumbers.giant(before, away, over, random.nextDouble());
 		begin(next);
 		playSound(next == SLAM ? SoundEvents.RAVAGER_ROAR : SoundEvents.HOGLIN_ANGRY, 1.4f, next == HURL ? 0.5f : 0.6f);
 	}
@@ -71,7 +76,10 @@ public class CullObsidian extends Lieutenant {
 	@Override
 	protected void fight(ServerLevel level, List<ServerPlayer> here, LivingEntity target) {
 		switch (action()) {
-			case SLAM -> slam(level, target);
+			case SLAM -> {
+				if (up) rise(level, target);
+				else slam(level, target);
+			}
 			case SWEEP -> sweep(level, target);
 			case HURL -> hurl(level, target);
 			case JUMP -> jump(level);
@@ -83,6 +91,33 @@ public class CullObsidian extends Lieutenant {
 	private Vec3 ahead() {
 		Vec3 way = Vec3.directionFromRotation(0, getYRot());
 		return position().add(way.x * 2.4, 0, way.z * 2.4);
+	}
+
+	/** The same sign and the same blow, up there: the ring is drawn around where they were when he jumps. */
+	private void rise(ServerLevel level, LivingEntity target) {
+		int sign = OutriderNumbers.SLAM_SIGN;
+		if (clock <= sign - OutriderNumbers.SET) aim = target.position();
+		turnTo(aim);
+		if (clock % 4 == 0) ring(level, aim, OutriderNumbers.SLAMS);
+		if (clock < sign) return;
+		if (mayStand(aim)) super.leap(level, aim);
+		else end();
+	}
+
+	@Override
+	protected void leap(ServerLevel level, Vec3 to) {
+		up = false;
+		super.leap(level, to);
+	}
+
+	@Override
+	protected void jump(ServerLevel level) {
+		if (up && clock == JUMPS) {
+			fly(level, JUMPS, 0.6);
+			blow(level, OutriderNumbers.SLAMS, OutriderNumbers.SLAM);
+			up = false;
+			end();
+		} else super.jump(level);
 	}
 
 	private void slam(ServerLevel level, LivingEntity target) {

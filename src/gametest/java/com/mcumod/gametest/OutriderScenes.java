@@ -819,8 +819,8 @@ final class OutriderScenes extends HydraFights {
 		arm();
 		for (double height : new double[]{10, 20, 30}) {
 			hovers(OutriderEntities.PROXIMA, "Proxima", height, true);
-			hovers(OutriderEntities.CULL_OBSIDIAN, "Cull Obsidian", height, height < 15);
-			hovers(com.mcumod.phases.hela.entity.HelaEntities.FENRIS, "Fenris", height, height < 15);
+			hovers(OutriderEntities.CULL_OBSIDIAN, "Cull Obsidian", height, true);
+			hovers(com.mcumod.phases.hela.entity.HelaEntities.FENRIS, "Fenris", height, true);
 		}
 	}
 
