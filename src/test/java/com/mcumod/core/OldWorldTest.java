@@ -61,8 +61,7 @@ class OldWorldTest {
 			Map.entry("ForeignWorlds.leftLevel", "between two packets"),
 			Map.entry("ForeignWorlds.leftPlayer", "between two packets"),
 			Map.entry("McuKeyMappings.HELD", "by its own tick, without a player"),
-			Map.entry("PortalOpening.lastTick", "only whether it is another one"),
-			Map.entry("PodSight.ALL", "OldWorld.forget is still to come there"));
+			Map.entry("PortalOpening.lastTick", "only whether it is another one"));
 	/** A number that is an hour of the clock of a world, by what the class puts in it. Other numbers, and what is only true or false, do not say what they are about. */
 	private static final Pattern NUMBER = Pattern.compile("static (?:final )?(?:volatile )?(?:long|double|float|int)(?:\\[\\])? ([^;]*);");
 	private static final Pattern MANY = Pattern.compile("static final ((?:List|Set|Map|Deque|Queue|Collection)<[^=;]*>) (\\w+) = (?!new WeakHashMap|new java\\.util\\.WeakHashMap|Collections\\.newSetFromMap\\(new WeakHashMap|List\\.of|Map\\.of|Set\\.of)");
@@ -81,7 +80,7 @@ class OldWorldTest {
 		for (Path file : classes) {
 			String source = Files.readString(file), of = file.getFileName().toString().replace(".java", "");
 			// Said by the thread of the network, and what it asks the game to run then is dropped.
-			if (source.contains("ClientPlayConnectionEvents.DISCONNECT") && !of.equals("PodSight")) deaf.add(of);
+			if (source.contains("ClientPlayConnectionEvents.DISCONNECT")) deaf.add(of);
 			for (Matcher numbers = NUMBER.matcher(source); numbers.find();) for (Matcher name = Pattern.compile("(\\w+)(?: = |,|$)").matcher(numbers.group(1)); name.find();) {
 				String field = name.group(1);
 				// "long left = ..." is another one, of a method.
