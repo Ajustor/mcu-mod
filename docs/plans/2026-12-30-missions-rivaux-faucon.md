@@ -10,7 +10,7 @@
 5. **Missions personnelles** : oui, pour raconter un peu plus.
 6. **Rivaux** : oui, un ennemi attitré qui revient.
 
-Tout ce qui suit est une **proposition**, à valider avant de coder.
+Le reste du plan a été validé dans ses grandes lignes (dernière section). Les chiffres et les branches restent à confirmer en jouant.
 
 ## 1. Captain America
 - **Où** : dans un avant-poste du S.H.I.E.L.D., à côté de Fury, une fois l'acte I terminé. Il arrive hors de vue, comme les autres.
@@ -82,16 +82,20 @@ L'humain ordinaire n'a pas de rival tant qu'il n'a pas de pouvoir. Thor, l'agent
 Aucun bloc cassé, demi-dégâts entre joueurs, dégâts plafonnés sur les boss, aucune nouvelle touche, arrivées hors de vue ou animées, cinq emplacements de capacités, rien n'apparaît dans la Dimension Miroir.
 
 ## 7. Étapes
+**1.12.0**
 1. **Captain America et le Faucon** : modèles montrés d'abord, puis les ailes, le vol, le drone, la mission.
 2. **Le Soldat de l'hiver** : le personnage et son combat, puis le sérum, le bras, les branches.
+
+**1.12.1**
+
 3. **Le socle des rivaux** (`phases/rival`) : une seule mécanique de retour, de fuite et d'adaptation, partagée par tous ; Crossbones en premier.
 4. **Les quatre autres rivaux**, en parallèle.
 5. **Les missions personnelles**, qui réunissent le tout.
 
 Code et modèles d'abord, scènes et captures à la fin.
 
-## À valider
-1. La liste des cinq rivaux.
-2. Le Soldat de l'hiver : sauvé avec Captain America, ou gardé par HYDRA avec Zemo.
+## Validé par l'auteur, le 30 décembre 2026
+1. Les cinq rivaux : Whiplash, Crossbones, Mordo, Abomination, Killmonger.
+2. Le Soldat de l'hiver : sauvé avec Captain America, ou gardé par HYDRA avec Zemo, au choix du joueur.
 3. L'agressivité : plus de dégâts, mais plus fragile, sans perte de contrôle.
-4. Une seule version 1.12, ou deux : Faucon et Soldat de l'hiver d'abord, missions et rivaux ensuite.
+4. **Deux versions** : la **1.12.0** avec Captain America, le Faucon et le Soldat de l'hiver ; la **1.12.1** avec les rivaux et les missions personnelles.
