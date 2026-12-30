@@ -24,6 +24,14 @@ Elle remplace le portique. L'idée retenue : une plateforme de 5 blocs sur 5 dan
 
 ## 3. Chaîne de production
 Décidée avec la 1.10.5 : elle fabrique les armures avec ce qu'il y a dans les coffres, circuits compris.
+- **Forme** : un banc de 5 blocs de long, 2 de large, environ 2,5 de haut avec ses bras. Un tapis en acier sombre, une presse à l'entrée, deux bras de l'atelier qui soudent et vissent, un présentoir au bout. Mêmes matières et même lumière bleu clair que la plateforme et le serveur JARVIS. Posée d'un coup, reprise d'un coup ; refus en mots s'il manque de la place.
+- **Ce qu'elle fabrique** : les armures dont les quatre pièces se font à l'établi, de la Mark II à la Mark 47. Pas la Mark I (faite à la main dans une grotte), ni les nanites (boîtiers et table de forgeron).
+- **Avec quoi** : les vraies recettes du jeu, telles qu'elles sont chargées, sans liste à part ; un pack de données qui les change change la chaîne. Les mêmes conditions que l'établi (déblocages) pour celui qui commande. Les ingrédients viennent des coffres et tonneaux collés à la chaîne.
+- **Courant** : par câble Stark, par pièce ; sans courant elle s'arrête et reprend.
+- **Déroulé** : une pièce à la fois, bottes, jambes, torse, casque, environ 20 s chacune. Les ingrédients d'une pièce sont pris d'un coup au début de cette pièce, et rendus si l'on arrête ou casse la machine. La pièce se forme sur le tapis : plaques pressées, assemblées par les bras avec étincelles, peinture, lampes qui s'allument, puis elle rejoint l'armure sur le présentoir.
+- **Commande** : un écran (choix de l'armure, vue de l'armure, ce qu'il faut, ce qui manque, avancement, arrêt), ou JARVIS : « fabrique la Mark 43 », « où en est la fabrication ? », « arrête la fabrication ». Il annonce ce qui manque, puis la fin.
+- **Fin** : l'armure attend sur le présentoir, où on la prend à la main. Seul le propriétaire de la chaîne ou les personnes autorisées de la base s'en servent.
+- Une armure par commande ; rien ne se perd ni ne se double (arrêt, casse, courant, monde quitté au milieu).
 
 ## Ordre
 1. Les bras mécaniques communs, puis la plateforme ; images, puis GIFs montrés à l'auteur avant d'aller plus loin.
