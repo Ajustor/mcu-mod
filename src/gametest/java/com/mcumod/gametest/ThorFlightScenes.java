@@ -24,11 +24,13 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
@@ -134,6 +136,15 @@ final class ThorFlightScenes extends HeroScenes {
 		if (!stays) McuMod.LOGGER.info("[check] note: the game/the server, tick by tick: {}", ticks);
 		check("in the middle of a dash as well", stays);
 		land();
+		refill();
+		drop(60.5, 8, 0.5, 180, 5);
+		tap(Keys.JUMP, 1); // too early to count with the two others: from here on nothing is waited for
+		boolean low = soon(40, () -> ctx.computeOnClient(mc -> mc.player.getY() - y < 3.4));
+		jumpTwice();
+		double caught = ctx.computeOnClient(mc -> mc.player.getY() - y);
+		ctx.waitTicks(6);
+		check("falling onto the ground too (" + caught + ")", low && flying() && pulled());
+		land();
 	}
 
 	private void endurance() {
@@ -159,16 +170,14 @@ final class ThorFlightScenes extends HeroScenes {
 		check("out of strength: down from " + HIGH + " blocks, unhurt", landed(500) && unhurt());
 
 		// Under ten, not even a hop; from ten, again.
-		stamina(0);
-		// It comes back meanwhile, ten in twenty ticks: emptied again once the server and the game both know that there is nothing to fly with.
-		boolean empty = soon(60, () -> {
-			stamina(0);
-			return !test(p -> p.getAbilities().mayfly) && !ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly);
-		});
+		// It comes back meanwhile, ten in twenty ticks: taken away at every tick, for as long as the keys take to get there.
+		drained(true);
+		boolean empty = soon(60, () -> !test(p -> p.getAbilities().mayfly) && !ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly));
 		jumpTwice();
 		ctx.waitTicks(2);
 		int left = Math.round(stamina() * 100);
 		check("not with " + left, empty && left < 10 && !flying());
+		drained(false);
 		until(60, () -> test(p -> p.onGround()));
 		until(60, () -> stamina() >= 0.12f);
 		ctx.waitTicks(10);
@@ -606,6 +615,18 @@ final class ThorFlightScenes extends HeroScenes {
 		check("nor does it for a suit", takeOff() && !pulled() && !gesture());
 		land();
 		thor(true);
+	}
+
+	private static boolean drains, watched;
+
+	/** Nothing left to fly with, and nothing that comes back. */
+	private void drained(boolean on) {
+		drains = on;
+		if (watched) return;
+		watched = true;
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (drains) for (ServerPlayer p : server.getPlayerList().getPlayers()) p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(com.mcumod.core.abilities.ResourceType.STAMINA, -100000f));
+		});
 	}
 
 	/** The arm and the hammer are those of the spin, the body is that of the flight; then the pull comes back. */

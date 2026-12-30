@@ -140,7 +140,7 @@ rebound                     420   55  finished  heroes   -
 hammerspin:rules            720   42  finished  heroes   -
 hammerspin:throws           900   36  finished  heroes   -
 hammerspin:look             900    5  finished  heroes   -
-thorflight:rules           1200   45  finished  heroes   -
+thorflight:rules           1200   46  finished  heroes   -
 thorflight:look             900   17  finished  heroes   -
 thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
