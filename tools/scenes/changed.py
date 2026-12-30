@@ -119,6 +119,25 @@ def since(base, head):
     return why, compiles, '\n'.join(out) + '\n'
 
 
+def own(base, head):
+    """The scenes that are new in the list, or whose own class has changed: they are not proven yet."""
+    known = played.scenes()
+    plays = classes(known)
+    names = set()
+    for path in git('diff', '--name-only', '--no-renames', base, head, '--', f'{TESTS}*.java').splitlines():
+        name = pathlib.PurePosixPath(path).stem
+        names |= plays.get(name, set()) if name not in SAME else set()
+    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, head, '--', 'tools/scenes/list.txt').splitlines():
+        if re.match(r'\+\w', line):
+            names.add(line[1:].split()[0])
+    return sorted(n for n in names if n in known and not known[n]['local'])
+
+
+def said(names):
+    """With a colon, that is the scene and not the group that has its name."""
+    return ' '.join(f'{n}:' if ':' not in n else n for n in sorted(names))
+
+
 def base(branch, head):
     """Asks GitHub, with gh. A scene that failed is played again until it passes: only a green run moves this commit."""
     asked = subprocess.run(['gh', 'api', f'repos/{os.environ.get("GITHUB_REPOSITORY", "{owner}/{repo}")}/actions/workflows/changes.yml/runs?branch={branch}&event=push&status=success&per_page=50',
@@ -196,6 +215,7 @@ def hasty(base):
             for wait, look, what in waits((ROOT / path).read_text(encoding='utf-8')) if wait in new or look in new]
 
 
+FEW = 12  # scenes that are played several times on a slow machine
 PICTURES = {'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
 
 
@@ -207,10 +227,13 @@ if __name__ == '__main__':
         print(told, file=sys.stderr)
         with open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a', encoding='utf-8') as summary:
             summary.write(told)
+        unproven = own(sys.argv[2], (sys.argv + ['HEAD'])[3])
         with open(os.environ.get('GITHUB_OUTPUT', os.devnull), 'a', encoding='utf-8') as output:
-            output.write(f'compile={"true" if compiling else "false"}\n')
-        # With a colon, that is the scene and not the group that has its name.
-        print(' '.join(f'{n}:' if ':' not in n else n for n in sorted(chosen)) or 'none')
+            # Many at once: that is a class of many scenes, or a merge, and each has been through it.
+            output.write(f'compile={"true" if compiling else "false"}\nrough={said(unproven)}\ntimes={3 if len(unproven) <= FEW else 1}\n')
+        if unproven:
+            print(f'Also on a slow machine, new or changed themselves: {said(unproven)}', file=sys.stderr)
+        print(said(chosen) or 'none')
     elif sys.argv[1:2] == ['base'] and len(sys.argv) > 2:
         print(base(sys.argv[2], (sys.argv + ['HEAD'])[3]))
     elif sys.argv[1:2] == ['check']:

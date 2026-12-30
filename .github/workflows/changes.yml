@@ -31,22 +31,32 @@ jobs:
     outputs:
       scenes: ${{ steps.since.outputs.scenes }}
       compile: ${{ steps.since.outputs.compile }}
+      rough: ${{ steps.since.outputs.rough }}
+      times: ${{ steps.since.outputs.times }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      - name: Every folder and every scene has its place
-        run: python3 tools/scenes/changed.py check
-      - name: What the changes concern
-        id: since
+      - name: Since when
+        id: base
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
         run: |
           if [ -n "$BRANCH" ]; then base=$(python3 tools/scenes/changed.py base "$BRANCH"); else base=$(git merge-base origin/master HEAD); fi
-          scenes=$(python3 tools/scenes/changed.py since "$base")
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - name: Every folder and every scene has its place, and what is new waits for what it checks
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: python3 tools/scenes/changed.py check "$BASE"
+      - name: What the changes concern
+        id: since
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: |
+          scenes=$(python3 tools/scenes/changed.py since "$BASE")
           echo "scenes=$scenes" >> "$GITHUB_OUTPUT"
 
   play:
@@ -56,3 +66,16 @@ jobs:
     with:
       scenes: ${{ needs.what.outputs.scenes }}
       tests: true
+
+  # A scene that is new, or changed itself, has to hold on a slow machine with a slow network too (Rough.java).
+  rough:
+    name: slow machine
+    needs: what
+    if: needs.what.outputs.rough != ''
+    uses: ./.github/workflows/scenes.yml
+    with:
+      scenes: ${{ needs.what.outputs.rough }}
+      repeat: ${{ needs.what.outputs.times }}
+      rough: any
+      machines: "10"
+      prefix: rough-

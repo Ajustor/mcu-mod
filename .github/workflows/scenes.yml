@@ -211,4 +211,4 @@ jobs:
           path: |
             table.txt
             verdicts.json
-          retention-days: 3
+          retention-days: 14 # night.py counts with them how often a scene is red
