@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 30 décembre 2026, version **1.10.5** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 30 décembre 2026, version **1.10.8** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -51,7 +51,7 @@
 | À la première personne, on voit ce qui tire : les deux bras, les épaules, les canons flottants, les pattes d'Iron Spider (scène `firstperson`, `MCU_PART` : `hands`, `body`, `nano`, `others`, `settings`, `early`, `middle`, `late`, `films`) | codé, joué sauf `early`, `middle`, `late` et `films` (1.10.5) |
 | Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | Nanites : deux coups sur le réacteur, trous d'une armure abîmée, partage selon ce que l'on fait (scène `nanites`, `MCU_PART` : `rules`, `look`, `films` ; duo `nanites`) | codé (1.10.5), scène jouée ; duo joué |
-| Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) | 1.10.8, en chantier |
+| Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) : cratère, chapelle de Tønsberg, météorite, Kamar-Taj, base d'HYDRA | fait (1.10.8) ; Morag et le monolithe sont refaits aussi, mais **n'apparaissent plus sur Terre** (voir la feuille de route) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -65,7 +65,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 |---|---|---|
 | 1.10.6, l'atelier Stark | `master` | Publiée le 30 décembre 2026 |
 | 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `master` | Publiée le 30 décembre 2026 |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2`, `wip/station-pod`, `ci/suite` | Cratère, chapelle, sanctuaire et Morag faits (première branche) ; météorite et monolithe faits, base d'HYDRA écrite mais jamais jouée (seconde branche) ; corrections du pod et scènes plus stables (deux dernières). **Restent** : HYDRA en jeu, fusion des quatre branches, essais, publication |
+| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `master` | Publiée le 30 décembre 2026. **Restent, côté tests** : `story:rest` rouge à chaque fois depuis la 1.10.8 (le premier clic sur Fury après la base d'HYDRA ne donne rien, le suivant valide bien la mission 3 ; cause inconnue, laissée de côté car le système de missions est retravaillé en 1.11) ; l'attente partagée des scènes (`Heard`) fausse `hammerspin:throws` et `thorflight:rules` ; `podstation:mishaps` rouge une fois, sans explication |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
 

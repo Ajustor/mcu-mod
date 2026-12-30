@@ -28,6 +28,7 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.12 | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
 | 1.13 | War Machine ([notes](2026-12-28-war-machine-faucon.md)), Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |
 | 1.14 | La Dimension Miroir durable (bases, voyages, cachettes, vue à sens unique), de nouvelles planètes, Captain Marvel, les Gardiens de la Galaxie |
+| Version à fixer | Le monde de **Morag** (pierre du Pouvoir) et celui des **Elfes noirs** (monolithe, pierre de Réalité). Les deux lieux sont construits, mais ne vont pas sur Terre : d'ici là, ces deux pierres sont hors d'atteinte en survie, ainsi que le claquement de doigts et leurs progrès |
 | Ensuite | Autres événements |
 
 ## Règles
