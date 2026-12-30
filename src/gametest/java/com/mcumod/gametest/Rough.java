@@ -6,7 +6,9 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.util.ReferenceCountUtil;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
@@ -50,6 +52,12 @@ public final class Rough {
 	private static volatile int far, sleepy;
 	private static volatile boolean inWorld;
 
+	/** Of a player where there is no land yet: how often it happened to them, until when it does not come, and whether it still has not. */
+	private record Arrival(int world, int times, int until, boolean waits) {
+	}
+
+	private static final Map<UUID, Arrival> ARRIVALS = new ConcurrentHashMap<>();
+
 	private Rough() {
 	}
 
@@ -64,7 +72,7 @@ public final class Rough {
 		SERVER.world = GAME.world = 0;
 		far = below(3, PACKETS, "", 0, 0);
 		sleepy = 2 + below(5, LAND, "", 0, 0);
-		McuMod.LOGGER.info("[rough] {} with {}: what the server sends comes {} ticks late and more, its land stops for a while {} times out of 10", one, SEED, far, sleepy);
+		McuMod.LOGGER.info("[rough] {} with {}: what the server sends comes {} ticks late and more, its land is long to come {} times out of 10", one, SEED, far, sleepy);
 	}
 
 	static void server() {
@@ -120,13 +128,22 @@ public final class Rough {
 		return far + (below(5, WAVERS, GAME) == 0 ? 1 : 0);
 	}
 
-	/** Whether the server sends no land at this tick: it is not drawn yet, or the computer of the player has not taken in what came before. */
-	public static boolean landSleeps() {
-		if (!ON) return false;
-		int part = SERVER.tick / 100, in = SERVER.tick % 100;
-		if (below(10, ASLEEP, SERVER.name, SERVER.world, part) >= sleepy) return false;
+	/**
+	 * Whether the server sends no land to that player at this tick: the computer has not taken in what came before. Now and then for the land
+	 * around, and more often when they have just been sent where nothing is there yet: that land has to be made or read first.
+	 */
+	public static boolean landSleeps(UUID player, boolean inTheVoid) {
+		int part = SERVER.tick / 100, in = SERVER.tick % 100, who = player.hashCode() * 31;
+		Arrival last = ARRIVALS.get(player);
+		if (last == null || last.world != SERVER.world) ARRIVALS.put(player, last = new Arrival(SERVER.world, 0, 0, false));
+		if (inTheVoid && !last.waits) {
+			int ticks = below(10, ASLEEP, SERVER.name, SERVER.world, who + last.times) < sleepy + 2 ? 10 + below(50, ASLEEP_FOR, SERVER.name, SERVER.world, who + last.times) : 0;
+			ARRIVALS.put(player, last = new Arrival(SERVER.world, last.times + 1, SERVER.tick + ticks, true));
+		} else if (!inTheVoid && last.waits) ARRIVALS.put(player, last = new Arrival(SERVER.world, last.times, last.until, false));
+		if (SERVER.tick < last.until) return true;
+		if (below(20, ASLEEP, SERVER.name, SERVER.world, part) >= sleepy) return false;
 		int from = below(60, ASLEEP_AT, SERVER.name, SERVER.world, part);
-		return in >= from && in < from + 10 + below(50, ASLEEP_FOR, SERVER.name, SERVER.world, part);
+		return in >= from && in < from + 10 + below(30, ASLEEP_FOR, SERVER.name, SERVER.world, part);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the line to the server
