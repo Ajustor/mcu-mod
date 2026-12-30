@@ -31,18 +31,23 @@ public record ContractView(List<Offer> offers, long renewed, Optional<Current> c
 	 * @param total   0 when there is nothing to count
 	 * @param members their names, whoever has left the game too
 	 * @param until   the game time at which it is lost
+	 * @param rival   whether they are there to stop those it was given to: all of the above is then theirs, not of the others
 	 */
-	public record Current(String contract, boolean there, BlockPos goal, String task, int count, int total, List<String> members, long until) {
+	public record Current(String contract, boolean there, BlockPos goal, String task, int count, int total, List<String> members, long until, boolean rival) {
 		static final StreamCodec<ByteBuf, Current> CODEC = StreamCodec.composite(
 				ByteBufCodecs.STRING_UTF8, Current::contract, ByteBufCodecs.BOOL, Current::there, BlockPos.STREAM_CODEC, Current::goal, ByteBufCodecs.STRING_UTF8, Current::task,
 				ByteBufCodecs.VAR_INT, Current::count, ByteBufCodecs.VAR_INT, Current::total, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Current::members,
-				ByteBufCodecs.VAR_LONG, Current::until, Current::new);
+				ByteBufCodecs.VAR_LONG, Current::until, ByteBufCodecs.BOOL, Current::rival, Current::new);
 	}
 
-	/** @param joins whether saying yes also means joining the side it is for @param until the game time at which it is too late */
-	public record Invitation(String contract, String from, boolean joins, long until) {
+	/**
+	 * @param joins whether saying yes also means joining the side it is for
+	 * @param until the game time at which it is too late
+	 * @param rival whether they are called to stop it
+	 */
+	public record Invitation(String contract, String from, boolean joins, long until, boolean rival) {
 		static final StreamCodec<ByteBuf, Invitation> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Invitation::contract, ByteBufCodecs.STRING_UTF8, Invitation::from,
-				ByteBufCodecs.BOOL, Invitation::joins, ByteBufCodecs.VAR_LONG, Invitation::until, Invitation::new);
+				ByteBufCodecs.BOOL, Invitation::joins, ByteBufCodecs.VAR_LONG, Invitation::until, ByteBufCodecs.BOOL, Invitation::rival, Invitation::new);
 	}
 
 	public static final StreamCodec<ByteBuf, ContractView> STREAM_CODEC = StreamCodec.composite(

@@ -66,6 +66,11 @@ public record Contract(Side side, String giver, Kind kind, int rank, String wher
 			Mission.Reward.CODEC.listOf().optionalFieldOf("rewards", List.of()).forGetter(Contract::rewards)
 	).apply(i, Contract::new));
 
+	/** What is said of it to those who are called to stop it: they do not see it as the others do. */
+	public static String rivalKey(Contract contract) {
+		return "contract.mcu.rival." + contract.kind().id() + "." + contract.side().id();
+	}
+
 	/** What its texts start with. @param id {@code namespace:name} */
 	public static String key(String id) {
 		return "contract." + id.replace(':', '.').replace('/', '.');

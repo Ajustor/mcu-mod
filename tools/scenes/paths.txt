@@ -83,7 +83,7 @@ src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platf
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
 src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
 src/client/java/com/mcumod/client/render/ArmorGantry*       platform:gantry
-src/client/java/com/mcumod/client/render/contract/*         contracts:retrieve contracts:extraction contracts:defence
+src/client/java/com/mcumod/client/render/contract/*         contracts:retrieve contracts:extraction contracts:defence contracts:rival
 src/client/java/com/mcumod/client/render/dormammu/*         dormammu:* duo:dormammu
 src/client/java/com/mcumod/client/render/hela/*             hela hela:* asgard duo:hela
 src/client/java/com/mcumod/client/render/invasion/*         invasion invasion:* duo:invasion
@@ -144,8 +144,8 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
-src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts
-src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story
+src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts duo:rivals
+src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story duo:rivals
 src/main/java/com/mcumod/phases/story/*                     story hydra:* sides loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform

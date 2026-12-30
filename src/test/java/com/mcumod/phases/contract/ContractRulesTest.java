@@ -12,12 +12,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.mcumod.phases.side.Side;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
 class ContractRulesTest {
@@ -152,10 +156,70 @@ class ContractRulesTest {
 
 	@Test
 	void untilWhenOneMayJoin() {
-		assertTrue(ContractRules.mayJoin(100, NEVER, 100));
-		assertTrue(ContractRules.mayJoin(100, NEVER, 699));
-		assertFalse(ContractRules.mayJoin(100, NEVER, 700));
-		assertFalse(ContractRules.mayJoin(100, 150, 151), "somebody is there already");
+		assertTrue(ContractRules.mayJoin(100, false, 100));
+		assertTrue(ContractRules.mayJoin(100, false, 699));
+		assertFalse(ContractRules.mayJoin(100, false, 700));
+		assertFalse(ContractRules.mayJoin(100, true, 151), "somebody is there already");
+	}
+
+	// ------------------------------------------------------------------------------------------------ two sides for one
+
+	@Test
+	void onlyTheOtherSideIsCalledToStopIt() {
+		assertTrue(ContractRules.isRival(SHIELD, HYDRA, false, true, 300));
+		assertTrue(ContractRules.isRival(HYDRA, SHIELD, false, true, 0));
+		assertFalse(ContractRules.isRival(SHIELD, HYDRA, false, true, 301), "too far");
+		assertFalse(ContractRules.isRival(SHIELD, HYDRA, true, true, 10), "busy");
+		assertFalse(ContractRules.isRival(SHIELD, HYDRA, false, false, 10), "players may not fight");
+		for (Side side : new Side[]{SHIELD, HYDRA}) {
+			assertFalse(ContractRules.isRival(side, side, false, true, 10));
+			assertFalse(ContractRules.isRival(side, FREE, false, true, 10), "nobody's are nobody's rivals");
+		}
+	}
+
+	@Test
+	void aDisputedOneIsWorthHalfAsMuchAgain() {
+		assertEquals(List.of(180, 360, 600), List.of(ContractRules.experience(120, true, true), ContractRules.experience(240, true, true), ContractRules.experience(400, true, true)));
+		assertEquals(6, ContractRules.items(4, true));
+		assertEquals(8, ContractRules.items(5, true), "rounded up");
+		assertEquals(2, ContractRules.items(1, true));
+		assertEquals(0, ContractRules.items(0, true));
+		assertEquals(2, ContractRules.trusted(true));
+	}
+
+	@Test
+	void theOthersKeepAQuarterOfTheExperience() {
+		assertEquals(List.of(30, 60, 100), List.of(ContractRules.experience(120, true, false), ContractRules.experience(240, true, false), ContractRules.experience(400, true, false)));
+	}
+
+	@Test
+	void whenNoRivalCameItIsWorthWhatItSays() {
+		assertEquals(120, ContractRules.experience(120, false, true));
+		assertEquals(0, ContractRules.experience(120, false, false));
+		assertEquals(5, ContractRules.items(5, false));
+		assertEquals(1, ContractRules.trusted(false));
+	}
+
+	@Test
+	void theyBringItFarFromOneAnotherIfTheLandAllows() {
+		assertEquals(150, ContractRules.apart(0));
+		assertEquals(100, ContractRules.apart(10));
+		assertEquals(60, ContractRules.apart(1000));
+	}
+
+	/** Saved before there were rivals. */
+	@Test
+	void anOlderContractHasNoRivals() {
+		JobState job = new JobState(ONE, "mcu:shield_samples", 5, 9, new BlockPos(1, 2, 3), true, 1, List.of(new JobState.Member(ONE, "Alex")), List.of(), 2, new CompoundTag(),
+				List.of(new JobState.Member(OTHER, "Sam")), 40);
+		CompoundTag saved = (CompoundTag) JobState.CODEC.encodeStart(NbtOps.INSTANCE, job).getOrThrow();
+		assertEquals(job, JobState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+		saved.remove("rivals");
+		saved.remove("disputed");
+		JobState older = JobState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+		assertEquals(List.of(), older.rivals());
+		assertEquals(NEVER, older.disputed());
+		assertEquals(job.members(), older.members());
 	}
 
 	// ------------------------------------------------------------------------------------------------ who fell

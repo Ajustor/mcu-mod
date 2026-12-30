@@ -5,10 +5,14 @@ import static com.mcumod.phases.side.Side.HYDRA;
 import static com.mcumod.phases.side.Side.SHIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SideRulesTest {
@@ -116,5 +120,27 @@ class SideRulesTest {
 		for (int i = 0; i < 5; i++) assertFalse(blows.land(40));
 		assertFalse(blows.land(60));
 		assertTrue(blows.land(80));
+	}
+
+	// ------------------------------------------------------------------------------------------------ beating somebody of the other side
+
+	@Test
+	void eachOpponentCountsOnceADay() {
+		UUID one = new UUID(1, 1), other = new UUID(1, 2);
+		Beaten first = Beaten.NOBODY.beat(one, 7);
+		assertNotSame(Beaten.NOBODY, first);
+		assertSame(first, first.beat(one, 7), "the same twice");
+		Beaten second = first.beat(other, 7);
+		assertEquals(Set.of(one, other), second.who(), "a second one");
+		assertSame(second, second.beat(one, 7));
+		assertEquals(new Beaten(8, Set.of(one)), second.beat(one, 8), "a new day");
+		assertNotSame(Beaten.NOBODY, Beaten.NOBODY.beat(one, 0), "the very first day too");
+	}
+
+	@Test
+	void whoWasBeatenIsSavedAndAnOlderPlayerBeatNobody() {
+		Beaten some = Beaten.NOBODY.beat(new UUID(1, 1), 7).beat(new UUID(3, 2), 7);
+		assertEquals(some, Beaten.CODEC.parse(JsonOps.INSTANCE, Beaten.CODEC.encodeStart(JsonOps.INSTANCE, some).getOrThrow()).getOrThrow());
+		assertEquals(Beaten.NOBODY, Beaten.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow());
 	}
 }

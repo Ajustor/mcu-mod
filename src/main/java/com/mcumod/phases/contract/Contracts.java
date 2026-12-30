@@ -1,7 +1,9 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.SideRules;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.StoryProgress;
@@ -54,8 +56,8 @@ public final class Contracts {
 	/** On the overworld: those that go on. */
 	private static final AttachmentType<List<JobState>> RUNNING = AttachmentRegistry.create(McuMod.id("running_contracts"), b -> b.persistent(JobState.CODEC.listOf()));
 
-	/** Not saved: nobody answers half a minute later in another session. */
-	private record Asked(UUID job, String from, long when) {
+	/** Not saved: nobody answers half a minute later in another session. @param rival whether they are called to stop it */
+	private record Asked(UUID job, String from, long when, boolean rival) {
 	}
 
 	private static final Map<ServerLevel, List<Job>> NOW = new WeakHashMap<>();
@@ -189,8 +191,8 @@ public final class Contracts {
 		List<ContractView.Offer> offers = offers(player);
 		Asked asked = asked(player);
 		Job job = of(player), other = asked == null ? null : job(player.level().getServer(), asked.job());
-		ContractView view = new ContractView(offers, !hasMet(player, ContractRules.worksFor(Sides.side(player))) ? 0 : (ContractRules.day(time(player)) + 1) * ContractRules.DAY, Optional.ofNullable(job).map(Job::view),
-				Optional.ofNullable(other).map(one -> new ContractView.Invitation(one.name(), asked.from(), Sides.side(player) != one.contract().side(), asked.when() + ContractRules.ANSWERS)));
+		ContractView view = new ContractView(offers, !hasMet(player, ContractRules.worksFor(Sides.side(player))) ? 0 : (ContractRules.day(time(player)) + 1) * ContractRules.DAY, Optional.ofNullable(job).map(one -> one.view(player)),
+				Optional.ofNullable(other).map(one -> new ContractView.Invitation(one.name(), asked.from(), !asked.rival() && Sides.side(player) != one.contract().side(), asked.when() + ContractRules.ANSWERS, asked.rival())));
 		if (!view.equals(view(player))) player.setAttached(VIEW, view);
 	}
 
@@ -226,7 +228,12 @@ public final class Contracts {
 		jobs(level); // they are read before one is added
 		NOW.get(level).add(job);
 		enter(player, job);
-		for (ServerPlayer other : level.players()) if (other != player && Stories.takesPart(other)) ask(other, player, job);
+		boolean disputed = type.mayBeDisputed(contract);
+		for (ServerPlayer other : level.players()) {
+			if (other == player || !Stories.takesPart(other)) continue;
+			ask(other, player, job);
+			if (disputed) call(other, player, job);
+		}
 		return null;
 	}
 
@@ -241,7 +248,7 @@ public final class Contracts {
 		ASKED.remove(player.getUUID());
 		job.join(player);
 		save(job.level());
-		job.online().forEach(Contracts::refresh);
+		job.refresh();
 	}
 
 	private static void taken(ServerPlayer player, String id) {
@@ -251,8 +258,17 @@ public final class Contracts {
 
 	private static void ask(ServerPlayer player, ServerPlayer by, Job job) {
 		if (!ContractRules.isInvited(job.contract().side(), Sides.side(player), of(player) != null || asked(player) != null, player.distanceTo(by))) return;
-		ASKED.put(player.getUUID(), new Asked(job.id(), by.getGameProfile().name(), job.accepted()));
+		ASKED.put(player.getUUID(), new Asked(job.id(), by.getGameProfile().name(), job.accepted(), false));
 		player.sendOverlayMessage(Component.translatable("message.mcu.contract.asked" + (Sides.side(player) == Side.FREE ? ".joins" : ""), by.getDisplayName(), Component.translatable(Contract.key(job.name()))));
+		refresh(player);
+	}
+
+	/** Somebody of the other side, to stop it. */
+	private static void call(ServerPlayer player, ServerPlayer by, Job job) {
+		if (!ContractRules.isRival(job.contract().side(), Sides.side(player), of(player) != null || asked(player) != null, Combat.canHit(player, by) && Combat.canHit(by, player), player.distanceTo(by))) return;
+		if (!hasMet(player, Sides.side(player))) return;
+		ASKED.put(player.getUUID(), new Asked(job.id(), by.getGameProfile().name(), job.accepted(), true));
+		player.sendOverlayMessage(Component.translatable("message.mcu.contract.called", Component.translatable(Contract.key(job.name()))));
 		refresh(player);
 	}
 
@@ -261,7 +277,8 @@ public final class Contracts {
 		Asked asked = ASKED.get(player.getUUID());
 		if (asked == null) return null;
 		Job job = job(player.level().getServer(), asked.job());
-		if (job != null && ContractRules.mayJoin(asked.when(), job.arrived(), time(player)) && ContractRules.maySide(job.contract().side(), Sides.side(player))) return asked;
+		if (job != null && ContractRules.mayJoin(asked.when(), job.isReached(), time(player))
+				&& (asked.rival() ? SideRules.areFoes(job.contract().side(), Sides.side(player)) : ContractRules.maySide(job.contract().side(), Sides.side(player)))) return asked;
 		ASKED.remove(player.getUUID());
 		return null;
 	}
@@ -278,6 +295,14 @@ public final class Contracts {
 		}
 		if (!Stories.takesPart(player)) return "message.mcu.contract.not_now";
 		if (of(player) != null) return "message.mcu.contract.busy";
+		if (asked.rival()) {
+			// Not one of their own offers: it is not counted among them.
+			ASKED.remove(player.getUUID());
+			job.oppose(player);
+			save(job.level());
+			job.refresh();
+			return null;
+		}
 		String no = side(player, job.contract());
 		if (no != null) return no;
 		enter(player, job);
@@ -314,9 +339,9 @@ public final class Contracts {
 		return jobs(server.overworld()).stream().filter(job -> job.id().equals(id)).findFirst().orElse(null);
 	}
 
-	/** The one that player is on, or null. */
+	/** The one that player is on, be it to stop it, or null. */
 	public static Job of(ServerPlayer player) {
-		return jobs(player.level().getServer().overworld()).stream().filter(job -> job.has(player.getUUID())).findFirst().orElse(null);
+		return jobs(player.level().getServer().overworld()).stream().filter(job -> job.isOn(player.getUUID())).findFirst().orElse(null);
 	}
 
 	static void save(ServerLevel level) {
@@ -342,12 +367,12 @@ public final class Contracts {
 
 	/** Somebody uses what is there for a contract. @return whether they are on it, and that did something */
 	public static boolean use(ServerPlayer player, Entity what) {
-		return Crew.job(player.level(), what) instanceof Job job && job.isThere() && job.has(player.getUUID()) && Stories.takesPart(player) && job.errand().use(player, what);
+		return Crew.job(player.level(), what) instanceof Job job && job.isReached() && job.isOn(player.getUUID()) && Stories.takesPart(player) && job.errand().use(player, what);
 	}
 
 	/** Somebody uses the radio of a base. @return whether they are there for that: then it is for their contract to say what happens */
 	public static boolean use(ServerPlayer player, BlockPos radio) {
-		return of(player) instanceof Job job && job.level() == player.level() && job.errand().use(player, radio);
+		return of(player) instanceof Job job && job.level() == player.level() && job.has(player.getUUID()) && job.errand().use(player, radio);
 	}
 
 	/** Somebody they called to their help: there for the same reason, but nobody asks for them. */

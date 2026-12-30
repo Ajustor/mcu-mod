@@ -656,6 +656,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					station.accept(tony.getUUID(), pieces);
 				}
 			}
+			case "rivals" -> {
+				// rivals met: each has been to see somebody of their own side who gives work
+				com.mcumod.phases.contract.Contracts.met(server.getPlayerList().getPlayerByName("Tony"), "nick_fury");
+				com.mcumod.phases.contract.Contracts.met(server.getPlayerList().getPlayerByName("Steve"), "zemo");
+			}
 			case "legion" -> {
 				// legion put|<signal>: Tony goes the way of the legion, with eight suits in their stations; then LegionScenes.report
 				if (words[1].equals("put")) {

@@ -72,6 +72,11 @@ public final class ContractsPage {
 		return accent(one == null ? Side.FREE : one.side());
 	}
 
+	/** The same, but for a rival: they are there for their own side. */
+	public static int accent(LocalPlayer player, String contract, boolean rival) {
+		return rival ? accent(Sides.side(player)) : accent(player, contract);
+	}
+
 	/** Of the side of the player. */
 	int accent() {
 		return accent(Sides.side(Minecraft.getInstance().player));
@@ -84,6 +89,15 @@ public final class ContractsPage {
 	private static Contract contract(String id) {
 		RegistryAccess registries = Minecraft.getInstance().player.registryAccess();
 		return Contracts.get(registries, id);
+	}
+
+	/** Whether the one that is shown is to be stopped, not fulfilled. */
+	private boolean isRival(Choice one) {
+		return switch (one.kind()) {
+			case OFFER -> false;
+			case CURRENT -> view.current().filter(ContractView.Current::rival).isPresent();
+			case INVITATION -> view.invitation().filter(ContractView.Invitation::rival).isPresent();
+		};
 	}
 
 	private static int rank(String id) {
@@ -220,7 +234,7 @@ public final class ContractsPage {
 		if (chosen.kind() == Kind.CURRENT) {
 			first.setMessage(text(sure > 0 ? "abandon.sure" : "abandon"));
 			if (sure > 0) first.ink = HOSTILE;
-		} else first.color = may ? accent(Minecraft.getInstance().player, chosen.contract()) : 0;
+		} else first.color = may ? accent(Minecraft.getInstance().player, chosen.contract(), isRival(chosen)) : 0;
 	}
 
 	/** The one that is picked. */
@@ -296,15 +310,16 @@ public final class ContractsPage {
 		int x = pane(), wide = JournalScreen.WIDTH - JournalScreen.LIST - 20, y = body();
 		Contract contract = contract(chosen.contract());
 		int rank = rank(chosen.contract());
+		boolean rival = isRival(chosen);
 		Sheet.title(g, font, title(chosen.contract()), x, y, wide - 12, rankColour(rank));
 		y += 21;
 		if (contract != null) {
-			Component giver = Component.translatableWithFallback("screen.mcu.contracts.giver." + contract.giver(), contract.giver());
+			Component giver = rival ? text("against." + contract.side().id()) : Component.translatableWithFallback("screen.mcu.contracts.giver." + contract.giver(), contract.giver());
 			g.text(font, Sheet.fit(font, text("rank_giver", text("rank." + rank), giver), wide), x, y, Sheet.SOFT, false);
 		}
 		y += 13;
 		g.enableScissor(x, y, x + wide, y + 42); // a data pack may write whatever it likes
-		y += Math.min(40, Sheet.paragraph(g, font, Component.translatable(Contract.key(chosen.contract()) + ".brief"), x, y, wide, 40, Sheet.INK)) + 6;
+		y += Math.min(40, Sheet.paragraph(g, font, Component.translatable(rival && contract != null ? Contract.rivalKey(contract) : Contract.key(chosen.contract()) + ".brief"), x, y, wide, 40, Sheet.INK)) + 6;
 		g.disableScissor();
 		switch (chosen.kind()) {
 			case OFFER -> {
@@ -320,7 +335,7 @@ public final class ContractsPage {
 			case INVITATION -> {
 				if (view.invitation().isEmpty()) return;
 				ContractView.Invitation one = view.invitation().get();
-				y += Sheet.paragraph(g, font, text("asks", one.from()), x, y, wide, 20, Sheet.WHITE) + 3;
+				y += Sheet.paragraph(g, font, text(one.rival() ? "asks.rival" : "asks", one.from()), x, y, wide, 20, Sheet.WHITE) + 3;
 				g.text(font, text("left.seconds", ContractSums.seconds(one.until(), now())), x, y, Sheet.SOFT, false);
 				note(g, one.joins() ? text("joins") : null, SHIELD);
 			}

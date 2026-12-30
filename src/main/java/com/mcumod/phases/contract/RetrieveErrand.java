@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A crate that others hold: taken from them, then brought to two of one's own who wait elsewhere, while more of them come after it. The crate is
- * there from beginning to end: it follows whoever has it, and lies where they were as soon as they do not.
+ * there from beginning to end: it follows whoever has it, and lies where they were as soon as they do not. The rivals are after it too, for those of
+ * theirs who wait elsewhere again: it is guarded by their own, who mind the others only.
  */
 final class RetrieveErrand extends Errand {
 
@@ -38,6 +38,11 @@ final class RetrieveErrand extends Errand {
 		public boolean isPossible(Contract contract) {
 			return contract.where().equals(Contract.WILD) && Muster.isPossible(contract, 0);
 		}
+
+		@Override
+		public boolean mayBeDisputed(Contract contract) {
+			return contract.where().equals(Contract.WILD);
+		}
 	};
 
 	private static final Identifier BURDEN = McuMod.id("contract_crate");
@@ -47,18 +52,19 @@ final class RetrieveErrand extends Errand {
 	private static final int PATIENCE = 100;
 
 	private final Muster muster;
-	private final Meeting meeting;
+	private final Meeting meeting, theirs;
 	private Haul haul = new Haul();
 	private UUID crate;
 	/** Where it is, and where whoever has it last had both feet on the ground. */
 	private BlockPos at, safe;
-	private boolean lost;
+	private boolean lost, stopped;
 	private int waited;
 
 	private RetrieveErrand(Job job) {
 		super(job);
 		muster = new Muster(job);
 		meeting = new Meeting(job, Haul.NEAR, Haul.FAR);
+		theirs = new Meeting(job, Haul.NEAR, Haul.FAR, true);
 	}
 
 	// ------------------------------------------------------------------------------------------------ who may do what
@@ -72,7 +78,12 @@ final class RetrieveErrand extends Errand {
 
 	/** Whether that player may have it on the back, now and for as long as they do. */
 	private boolean mayCarry(ServerPlayer player) {
-		return player != null && job.has(player.getUUID()) && player.level() == job.level() && Stories.takesPart(player);
+		return player != null && job.isOn(player.getUUID()) && player.level() == job.level() && Stories.takesPart(player);
+	}
+
+	/** Whether it is on the back of a rival. */
+	private boolean isStolen() {
+		return haul.carrier() != null && job.isRival(haul.carrier());
 	}
 
 	private ServerPlayer player(UUID one) {
@@ -98,7 +109,8 @@ final class RetrieveErrand extends Errand {
 			return;
 		}
 		muster.send(0, type -> job.send(type, false));
-		meeting.tick(haul.isTaken());
+		meeting.tick(haul.isTaken(), theirs.at());
+		if (job.isOpposed()) theirs.tick(haul.isTaken(), meeting.at());
 		Crate box = crate();
 		if (box != null) {
 			if (haul.carrier() == null) lie(box);
@@ -139,7 +151,8 @@ final class RetrieveErrand extends Errand {
 			fall();
 			return;
 		}
-		haul.carry();
+		boolean stolen = isStolen();
+		if (!stolen) haul.carry(); // nobody comes after it meanwhile
 		// Whoever has it may be far away at once, and the land there not ready for it: it is not to be left behind in what is no longer loaded.
 		if (!job.level().isPositionEntityTicking(carrier.blockPosition())) {
 			job.level().getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(box.blockPosition()), 2);
@@ -148,10 +161,12 @@ final class RetrieveErrand extends Errand {
 		box.snapTo(carrier.position());
 		at = carrier.blockPosition();
 		if (carrier.onGround()) safe = at;
-		if (!meeting.isReached(carrier.position())) return;
+		Meeting to = stolen ? theirs : meeting;
+		if (!to.isReached(carrier.position())) return;
 		burden(carrier, false);
 		haul.bring();
-		Mob host = meeting.host(carrier.position());
+		stopped = stolen;
+		Mob host = to.host(carrier.position());
 		if (host != null) box.follow(host);
 		else box.release();
 		sound(SoundEvents.CHEST_CLOSE, 0.8f);
@@ -183,18 +198,18 @@ final class RetrieveErrand extends Errand {
 		job.level().playSound(null, at, sound, SoundSource.PLAYERS, 0.8f, pitch);
 	}
 
-	/** Those who come after it, wherever it is by then; not to the home of whoever went off with it. */
+	/** Those who come after it, wherever it is by then; not to the home of whoever went off with it. A rival who has it is one of theirs. */
 	private void pursue() {
 		ServerLevel level = job.level();
+		ServerPlayer carrier = isStolen() ? null : player(haul.carrier());
 		boolean around = Sites.flat(at, job.place().getX() + 0.5, job.place().getZ() + 0.5) <= Haul.FAR + UNTIL;
-		if (haul.carrier() != null && around) for (int wave = 1; wave <= haul.groups(meeting.left(at)); wave++) {
+		if (haul.carrier() != null && !isStolen() && around) for (int wave = 1; wave <= haul.groups(meeting.left(at)); wave++) {
 			if (muster.isComplete(wave)) continue;
 			Mob one = muster.send(wave, type -> level.isPositionEntityTicking(at) ? job.put(type, false, Sites.unseen(level, at, 0, Math.PI, FROM, UNTIL), at, 8) : null);
-			if (one != null) one.setTarget(player(haul.carrier()));
+			if (one != null) one.setTarget(carrier);
 			break;
 		}
 		if (level.getGameTime() % 20 != 0) return;
-		LivingEntity carrier = player(haul.carrier());
 		for (Mob one : job.foes()) {
 			// Those who held it stay where they were, once they have lost sight of it.
 			if (one.hasHome() && !one.getHomePosition().equals(job.place())) one.setHomeTo(at, 8);
@@ -211,9 +226,9 @@ final class RetrieveErrand extends Errand {
 		burden(player, true);
 		sound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.7f);
 		// Not behind their backs.
-		if (job.foes().stream().anyMatch(one -> one.distanceTo(player) <= Haul.HEARD)) job.foes().stream().filter(one -> one.distanceTo(player) <= SEES).forEach(one -> one.setTarget(player));
+		if (!isStolen() && job.foes().stream().anyMatch(one -> one.distanceTo(player) <= Haul.HEARD)) job.foes().stream().filter(one -> one.distanceTo(player) <= SEES).forEach(one -> one.setTarget(player));
 		Contracts.save(job.level());
-		job.online().forEach(Contracts::refresh);
+		job.refresh();
 		return true;
 	}
 
@@ -221,7 +236,7 @@ final class RetrieveErrand extends Errand {
 	public void drop(ServerPlayer player) {
 		if (!player.getUUID().equals(haul.carrier())) return;
 		fall();
-		job.online().forEach(Contracts::refresh);
+		job.refresh();
 	}
 
 	@Override
@@ -234,12 +249,27 @@ final class RetrieveErrand extends Errand {
 	@Override
 	public BlockPos goal() {
 		if (at == null) return job.place();
-		return haul.carrier() != null && meeting.at() != null ? meeting.at() : at;
+		return haul.carrier() != null && !isStolen() && meeting.at() != null ? meeting.at() : at;
+	}
+
+	@Override
+	public BlockPos heart() {
+		return at == null ? job.place() : at;
+	}
+
+	@Override
+	public BlockPos rivalGoal() {
+		return isStolen() && theirs.at() != null ? theirs.at() : heart();
 	}
 
 	@Override
 	public String task() {
-		return !job.isThere() || !haul.isTaken() ? super.task() : "contract.mcu.task.retrieve." + (haul.carrier() == null ? "again" : "bring");
+		return !job.isThere() || !haul.isTaken() ? super.task() : "contract.mcu.task.retrieve." + (haul.carrier() == null ? "again" : isStolen() ? "taken" : "bring");
+	}
+
+	@Override
+	public String rivalTask() {
+		return !haul.isTaken() ? super.rivalTask() : "contract.mcu.task.retrieve.rival." + (haul.carrier() == null ? "again" : isStolen() ? "bring" : "taken");
 	}
 
 	@Override
@@ -249,7 +279,12 @@ final class RetrieveErrand extends Errand {
 
 	@Override
 	public boolean finished() {
-		return haul.isBrought();
+		return haul.isBrought() && !stopped;
+	}
+
+	@Override
+	public boolean stopped() {
+		return stopped;
 	}
 
 	@Override
@@ -270,6 +305,7 @@ final class RetrieveErrand extends Errand {
 		CompoundTag saved = new CompoundTag();
 		muster.save(saved);
 		meeting.save(saved);
+		theirs.save(saved);
 		saved.putBoolean("taken", haul.isTaken());
 		saved.putInt("carried", haul.carried());
 		if (crate == null) return saved;
@@ -283,6 +319,7 @@ final class RetrieveErrand extends Errand {
 	public void load(CompoundTag saved) {
 		muster.load(saved);
 		meeting.load(saved);
+		theirs.load(saved);
 		haul = new Haul(saved.getBooleanOr("taken", false), saved.getIntOr("carried", 0));
 		crate = saved.read("crate", UUIDUtil.CODEC).orElse(null);
 		at = BlockPos.of(saved.getLongOr("at", 0));

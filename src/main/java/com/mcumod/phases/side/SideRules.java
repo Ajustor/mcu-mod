@@ -14,6 +14,8 @@ public final class SideRules {
 	public static final int LASTS = 3600;
 	/** What the life of one of one's own costs. */
 	public static final int LIFE = 2;
+	/** What beating a player of the other side is worth, in experience and in trust: once a day for each of them. */
+	public static final int DUEL = 60, HONOUR = 1;
 
 	private SideRules() {
 	}

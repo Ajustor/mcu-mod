@@ -629,7 +629,7 @@ class ContractScenes extends HydraFights {
 		ctx.waitTicks(3);
 	}
 
-	private String answer(String contract, boolean yes) {
+	String answer(String contract, boolean yes) {
 		String no = sp.getServer().computeOnServer(s -> String.valueOf(Contracts.answer(doll(s), contract, yes)));
 		ctx.waitTicks(3);
 		return no;

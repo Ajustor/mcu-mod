@@ -24,6 +24,7 @@ public final class Sides {
 
 	public static void register() {
 		Reprisals.register();
+		Duels.register();
 		SideCommands.register();
 	}
 

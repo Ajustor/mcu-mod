@@ -50,6 +50,11 @@ public abstract class Errand {
 			return true;
 		}
 
+		/** Whether the other side may be called to stop it: then the errand says what they have to do, and when they have done it. */
+		default boolean mayBeDisputed(Contract contract) {
+			return false;
+		}
+
 		/** Whether there may be such a place around: asked every second, so nothing is looked for. */
 		default boolean mayBe(ServerLevel level, Vec3 from, Contract contract) {
 			return true;
@@ -89,7 +94,7 @@ public abstract class Errand {
 	public void fell(UUID one) {
 	}
 
-	/** One of the players, on the spot, uses something that is there for it. @return whether that did something */
+	/** One of the players, a rival too, on the spot, uses something that is there for it. @return whether that did something */
 	public boolean use(ServerPlayer player, Entity what) {
 		return false;
 	}
@@ -99,7 +104,7 @@ public abstract class Errand {
 		return false;
 	}
 
-	/** One of the players lets go of what they carry. */
+	/** One of the players, a rival too, lets go of what they carry. */
 	public void drop(ServerPlayer player) {
 	}
 
@@ -113,6 +118,21 @@ public abstract class Errand {
 		return "contract.mcu.task." + job.contract().kind().id() + (job.isThere() ? ".there" : ".go");
 	}
 
+	/** Where what it is about is by now: whoever is there has arrived. */
+	public BlockPos heart() {
+		return job.place();
+	}
+
+	/** {@link #goal} for the rivals. */
+	public BlockPos rivalGoal() {
+		return heart();
+	}
+
+	/** {@link #task} for the rivals. */
+	public String rivalTask() {
+		return "contract.mcu.task." + job.contract().kind().id() + ".rival" + (job.isDisputed() ? ".there" : ".go");
+	}
+
 	public int count() {
 		return job.roster().fallen();
 	}
@@ -122,6 +142,11 @@ public abstract class Errand {
 
 	/** Only asked once somebody is there. They are paid as soon as one of them is alive to be. */
 	public abstract boolean finished();
+
+	/** Whether the rivals have done what they came for. */
+	public boolean stopped() {
+		return false;
+	}
 
 	/** Whether it cannot be done any more. */
 	public boolean lost() {

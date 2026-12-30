@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 class ContractSumsTest {
 
 	private static final ContractView.Offer LOCKED = new ContractView.Offer("a:hard", 1, false), OPEN = new ContractView.Offer("a:simple", 0, true);
-	private static final ContractView.Current CURRENT = new ContractView.Current("a:now", false, BlockPos.ZERO, "task", 0, 0, List.of("Alex"), 100);
-	private static final ContractView.Invitation INVITATION = new ContractView.Invitation("a:asked", "Alex", true, 100);
+	private static final ContractView.Current CURRENT = new ContractView.Current("a:now", false, BlockPos.ZERO, "task", 0, 0, List.of("Alex"), 100, false);
+	private static final ContractView.Invitation INVITATION = new ContractView.Invitation("a:asked", "Alex", true, 100, false);
 
 	private static Choice chosen(ContractView view, Choice wanted) {
 		return ContractSums.chosen(ContractSums.choices(view), wanted);
