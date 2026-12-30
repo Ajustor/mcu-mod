@@ -49,6 +49,9 @@ public class Keeper extends Trooper {
 		super(type, level);
 		hold(Items.LANTERN);
 		getNavigation().setCanOpenDoors(true);
+		// From behind the church, the way to his room goes all around it: he would stop against the wall, and stay there all night.
+		getNavigation().setRequiredPathLength(120);
+		getNavigation().setMaxVisitedNodesMultiplier(5);
 	}
 
 	public static AttributeSupplier.Builder attributes() {
