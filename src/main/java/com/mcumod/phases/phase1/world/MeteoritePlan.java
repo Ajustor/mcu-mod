@@ -292,8 +292,8 @@ final class MeteoritePlan {
 	private Block matter(double[] in, int x, int y, int z) {
 		double skin = in[0], behind = in[1], v = in[2], w = in[3], roll = grain.at(x, y, z);
 		// Cracks of light, on the faces of the split first, and a few that reach the outside.
-		if (behind < 1.1) return Math.abs(grain.patch(w * 0.9 + 80, v + w * 0.4, 2.8) - 0.5) < 0.12 ? vein : roll < 0.4 ? Blocks.AMETHYST_BLOCK : roll < 0.46 ? Blocks.CRYING_OBSIDIAN : roll < 0.75 ? Blocks.SMOOTH_BASALT : Blocks.DEEPSLATE;
-		if (skin < 1.1 && Math.abs(grain.patch(w + 20, v - w * 0.5 + x * 0.6, 4.5) - 0.5) < 0.06 - kind.old * 0.04) return roll < 0.75 ? vein : Blocks.AMETHYST_BLOCK;
+		if (behind < 1.1) return Math.abs(grain.patch(w * 0.9 + 80, v + w * 0.4, 2.8) - 0.5) < 0.075 ? vein : roll < 0.4 ? Blocks.AMETHYST_BLOCK : roll < 0.46 ? Blocks.CRYING_OBSIDIAN : roll < 0.75 ? Blocks.SMOOTH_BASALT : Blocks.DEEPSLATE;
+		if (skin < 1.1 && Math.abs(grain.patch(w + 20, v - w * 0.5 + x * 0.6, 4.5) - 0.5) < 0.045 - kind.old * 0.025) return roll < 0.75 ? vein : Blocks.AMETHYST_BLOCK;
 		return stone(v + w * 0.35, w - v * 0.3, x, y, z);
 	}
 
@@ -313,7 +313,7 @@ final class MeteoritePlan {
 		for (int x = x0 - 4; x <= x0 + 4; x++) for (int z = z0 - 4; z <= z0 + 4; z++) for (int y = -2; y <= 4; y++) {
 			double u = x - x0 + y * 0.35, v = y - 0.6, w = z - z0;
 			if (body(u * k, v * k, w * k) > 0 || u < -1.2) continue;
-			boolean lit = Math.abs(grain.patch(w + 5, v + 90, 2.2) - 0.5) < 0.14;
+			boolean lit = Math.abs(grain.patch(w + 5, v + 90, 2.2) - 0.5) < 0.08;
 			s.put(x, base + y, z, u < -0.2 ? lit ? vein : grain.at(x, y + 20, z) < 0.5 ? Blocks.AMETHYST_BLOCK : Blocks.SMOOTH_BASALT : stone(v + w * 0.4, w, x, y, z));
 		}
 	}
@@ -626,6 +626,14 @@ final class MeteoritePlan {
 			int feet = s.feet(x, z);
 			boolean open = s.resting(x, 0, z) == null;
 			for (int y = feet - 1; y <= feet + 1; y++) open &= s.get(x, y, z) == null;
+			// Nor in a hole under the rock.
+			for (int y = feet + 2; y <= feet + 6; y++) open &= !solid(x, y, z);
+			// Not on a ledge: one climbs there from the foot of the rock.
+			for (int i = 1, low = feet; i <= 3 && away - i > kind.radius - 0.5; i++) {
+				int next = s.feet((int) Math.round(x - (x - SPLIT) / away * i), (int) Math.round(z - (z - MIDDLE) / away * i));
+				open &= low - next <= 1;
+				low = next;
+			}
 			if (open) spots.add(new BlockPos(x, 0, z));
 		}
 		spots.sort(Comparator.comparingDouble(pos -> grain.at(pos.getX(), 71, pos.getZ())));

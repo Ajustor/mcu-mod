@@ -29,7 +29,7 @@ class MonolithPlanTest {
 	private static void each(BiConsumer<PlaceChecks, MonolithPlan.Held> look) {
 		// One walks through its light, as through nothing.
 		BlockState light = Blocks.STRUCTURE_VOID.defaultBlockState();
-		for (MonolithPlan.Kind kind : MonolithPlan.Kind.values()) PlaceChecks.onEveryLand(kind.name(), s -> MonolithPlan.draw(s, kind, Blocks.OCHRE_FROGLIGHT, light, Blocks.BEACON.defaultBlockState()), look);
+		for (MonolithPlan.Kind kind : MonolithPlan.Kind.values()) PlaceChecks.onEveryLand(kind.name(), new DarkMonolithFeature(), s -> MonolithPlan.draw(s, kind, Blocks.OCHRE_FROGLIGHT, light, Blocks.BEACON.defaultBlockState()), look);
 	}
 
 	@Test

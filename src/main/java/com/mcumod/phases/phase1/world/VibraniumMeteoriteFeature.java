@@ -37,9 +37,14 @@ public record VibraniumMeteoriteFeature() implements Place {
 		return MeteoritePlan.kind(sketch).name().toLowerCase(Locale.ROOT);
 	}
 
+	/** Where feet are in its heart, from the middle of the land. */
+	public static int floor(Sketch sketch) {
+		return MeteoritePlan.floor(MeteoritePlan.kind(sketch));
+	}
+
 	@Override
 	public boolean suits(Ground ground) {
-		return ground.spread(14) <= 9 && ground.spread(26) <= 15;
+		return ground.spread(14) <= 12 && ground.spread(26) <= 20;
 	}
 
 	@Override

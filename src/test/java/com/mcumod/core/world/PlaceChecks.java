@@ -23,13 +23,18 @@ public record PlaceChecks(String name, Sketch sketch, PlacePictures world) {
 
 	private static final int EDGE = 34, WIDE = EDGE * 2 + 1, DEEP = 17, TALL = 63;
 
-	/** On four kinds of ground, each flat, sloping, and steeper; one after the other, for a land is big. With what the drawing gave back. */
-	public static <T> void onEveryLand(String name, Function<Sketch, T> draw, BiConsumer<PlaceChecks, T> look) {
-		for (double slope : new double[] {0, 0.08, 0.14}) for (int seed = 0; seed < 6; seed++) {
+	/** On four kinds of ground, each flat, sloping, and as steep as the place takes; one after the other, for a land is big. With what the drawing gave back. */
+	public static <T> void onEveryLand(String name, Place place, Function<Sketch, T> draw, BiConsumer<PlaceChecks, T> look) {
+		for (double slope : new double[] {0, 0.08, 0.16, 0.26}) for (int seed = 0; seed < 6; seed++) {
 			Grain hills = new Grain(seed + 70);
 			int middle = (int) Math.round((hills.patch(0, 0, 22) - 0.5) * 24 * slope);
 			Ground.Heights land = (x, z) -> (int) Math.round(x * slope + (hills.patch(x, z, 22) - 0.5) * 24 * slope) - middle;
-			Sketch s = new Sketch(Ground.measure(land, Ground.Cover.values()[seed % 4]), seed, Rotation.NONE, Mirror.NONE);
+			Ground ground = Ground.measure(land, Ground.Cover.values()[seed % 4]);
+			if (!place.suits(ground)) {
+				if (slope < 0.2) throw new IllegalStateException(name + " refuses a slope of " + slope);
+				continue;
+			}
+			Sketch s = new Sketch(ground, seed, Rotation.NONE, Mirror.NONE);
 			T drawn = draw.apply(s);
 			PlacePictures world = new PlacePictures(List.of());
 			world.lay(s, land);

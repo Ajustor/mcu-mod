@@ -34,12 +34,12 @@ public record DarkMonolithFeature() implements Place {
 
 	@Override
 	public boolean suits(Ground ground) {
-		return ground.spread(12) <= 7 && ground.spread(20) <= 12;
+		return ground.spread(12) <= 9 && ground.spread(20) <= 15;
 	}
 
 	@Override
 	public int dry() {
-		return 21;
+		return 14;
 	}
 
 	@Override

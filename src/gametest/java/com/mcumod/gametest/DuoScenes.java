@@ -21,6 +21,7 @@ import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.world.AetherLightBlockEntity;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -131,6 +132,7 @@ final class DuoScenes {
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
+		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
@@ -4431,6 +4433,62 @@ final class DuoScenes {
 		server("platform " + report);
 		await(report);
 		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** The stones of the monolith: the same ones at the same height for both, and they come down for both once somebody puts the light out. */
+	private void rocks() {
+		quiet();
+		round("rocks", null, null);
+		if (host) {
+			server("execute in minecraft:overworld run place feature mcu:dark_monolith 60 -60 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 38.5 0 10");
+			place(STEVE, "minecraft:overworld", "84.5 -30 60.5 90 10");
+		}
+		check("the stones are there for both", until(200, () -> adrift() != null));
+		if (adrift() == null) throw new AssertionError("no stone around the monolith");
+		meet("stones");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		net.minecraft.core.BlockPos heart = adrift();
+		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().hashCode());
+		signal(who + "_stones", mine);
+		await(other + "_stones");
+		check("the same stones in both games: " + mine, mine.equals(read(other + "_stones")));
+		// By the time of the world, and of this computer: where one of them is once the other game was asked as well.
+		String now = ctx.computeOnClient(mc -> System.currentTimeMillis() + " " + mc.level.getGameTime());
+		signal(who + "_when", now);
+		await(other + "_when");
+		String[] here = now.split(" "), there = read(other + "_when").split(" ");
+		double apart = Math.abs(Long.parseLong(here[1]) - Long.parseLong(there[1]) - (Long.parseLong(here[0]) - Long.parseLong(there[0])) / 50.0);
+		check("at the same height, " + apart + " ticks apart", apart <= 8);
+		shot("r_stones");
+		meet("seen");
+		if (host) server("setblock " + heart.getX() + " " + heart.getY() + " " + heart.getZ() + " minecraft:air destroy");
+		check("they fall in both games", until(100, () -> falling() > 0));
+		shot("r_fall");
+		check("and are on the ground at the end", until(400, () -> falling() == 0) && adrift() == null);
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The light that holds the stones, as this game knows it, once it knows which; null without any. */
+	private net.minecraft.core.BlockPos adrift() {
+		return ctx.computeOnClient(mc -> {
+			if (mc.level == null) return null;
+			for (int cx = 2; cx <= 5; cx++) for (int cz = 2; cz <= 5; cz++) {
+				if (!(mc.level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+				for (var one : chunk.getBlockEntities().values()) if (one instanceof AetherLightBlockEntity heart && !heart.stones().isEmpty()) return heart.getBlockPos();
+			}
+			return null;
+		});
+	}
+
+	private int falling() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.FallingBlockEntity) seen++;
+			return seen;
+		});
 	}
 
 	/** Tony has a suit made and Steve looks on: the same pieces, the same moment. The line is not his, and it goes on without him or Tony. */

@@ -234,6 +234,7 @@ wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
 ruins                       900   14  enough    world    -
+rocks:rules                 420   24  finished  world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
@@ -263,6 +264,7 @@ duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
 duo:podstation              480   28  -         duo      -
 duo:line                    480   30  -         duo      -
+duo:rocks                   420    8  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -282,6 +284,9 @@ legion                        -    -  -         local    -  # pictures only, to 
 mark3                         -    -  -         local    -  # pictures only, to be looked at
 landscapes                    -    -  -         local    -  # pictures only, to be looked at
 firstplaces                   -    -  -         local    -  # pictures only, to be looked at
+rocks                         -    -  -         local    -  # pictures only, to be looked at
+rocks:films                   -    -  -         local    -  # makes films
+rocks:costs                   -    -  -         local    -  # figures only, to be read
 portraits                     -    -  -         local    -  # pictures only, to be looked at
 portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at

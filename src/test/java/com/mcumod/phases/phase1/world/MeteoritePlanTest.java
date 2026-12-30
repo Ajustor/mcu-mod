@@ -31,7 +31,7 @@ class MeteoritePlanTest {
 
 	private static void each(Look look) {
 		for (MeteoritePlan.Kind kind : MeteoritePlan.Kind.values()) {
-			PlaceChecks.onEveryLand(kind.name(), s -> MeteoritePlan.draw(s, kind, Blocks.EMERALD_ORE, Blocks.PEARLESCENT_FROGLIGHT), (laid, spots) -> look.at(kind, laid, spots));
+			PlaceChecks.onEveryLand(kind.name(), new VibraniumMeteoriteFeature(), s -> MeteoritePlan.draw(s, kind, Blocks.EMERALD_ORE, Blocks.PEARLESCENT_FROGLIGHT), (laid, spots) -> look.at(kind, laid, spots));
 		}
 	}
 

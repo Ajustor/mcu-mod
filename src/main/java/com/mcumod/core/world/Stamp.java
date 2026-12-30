@@ -96,6 +96,8 @@ public final class Stamp {
 		int base = middle.getY(), surface = natural(level, x, z), land = c.weight > 0 ? base + Sketch.land(c, surface + 1 - base) - 1 : surface;
 		BlockState skin = level.getBlockState(pos.set(x, surface, z));
 		if (c.cleared) for (int y = surface + 1; y <= surface + PLANTS; y++) if (level.getBlockState(pos.set(x, y, z)).is(BlockTags.LOGS) && !drawn(pos)) fell(pos.immutable());
+		// Bamboo is no tree, and nothing holds the top of it once its foot is gone.
+		if (c.cleared) for (int y = surface + 1; y <= surface + PLANTS; y++) if (level.getBlockState(pos.set(x, y, z)).is(Blocks.BAMBOO)) clear(pos);
 		// Built below the ground, or the ground itself moved: what grew there goes with it.
 		boolean moved = land != surface || c.top != null;
 		int lowest = fixed.stream().mapToInt(e -> e.getKey() + base).min().orElse(Integer.MAX_VALUE);
@@ -169,7 +171,9 @@ public final class Stamp {
 			// Snow lying on it, vines hanging from it.
 			for (Direction way : Direction.values()) {
 				BlockState state = level.getBlockState(pos.relative(way));
-				if (state.is(Blocks.SNOW) || state.is(Blocks.VINE) || state.is(Blocks.COCOA)) level.setBlock(pos.relative(way), AIR, QUIET);
+				if (state.is(Blocks.SNOW) || state.is(Blocks.VINE) || state.is(Blocks.COCOA) || state.is(Blocks.PALE_HANGING_MOSS)) level.setBlock(pos.relative(way), AIR, QUIET);
+				// All that hung from it, down to the last bit.
+				if (state.is(Blocks.VINE) || state.is(Blocks.PALE_HANGING_MOSS)) for (BlockPos low = pos.relative(way).below(); level.getBlockState(low).is(state.getBlock()) && !level.getBlockState(low).canSurvive(level, low); low = low.below()) level.setBlock(low, AIR, QUIET);
 			}
 		});
 	}
