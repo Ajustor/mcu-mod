@@ -266,7 +266,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		check("teleported home", until(100, () -> in(Level.OVERWORLD) && screenless()));
 		pause(10);
-		check("the server agrees again", until(60, () -> agrees(STEVE)));
+		check("the server agrees again", agreeSoon(STEVE));
 		signal("steve_teleported", "");
 		await("tony_back");
 		check("Tony came back, once", until(40, () -> players(here()) == 2) && beyond(Level.NETHER, EntityTypes.PLAYER) == 0);
@@ -1566,7 +1566,7 @@ final class DuoScenes {
 			ctx.getInput().releaseKey(options -> options.keyUp);
 			pause(40);
 			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", seated() && mine.distanceTo(me()) > 25);
-			check("the server agrees again", until(60, () -> agrees(STEVE)));
+			check("the server agrees again", agreeSoon(STEVE));
 			meet("handed");
 			// Gone with it, back with it.
 			Vec3 parked = me();
@@ -1594,7 +1594,7 @@ final class DuoScenes {
 		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
 		check(way + ": the view goes on through it (" + ShipScenes.Watch.carrying() + ")", ShipScenes.Watch.carried());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
-		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
+		check(way + ": the server agrees", agreeSoon(host ? TONY : STEVE));
 	}
 
 	/** Tony takes Steve to space and back. */
@@ -1697,7 +1697,7 @@ final class DuoScenes {
 		if (host) check("seen in the suit from the ship", ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Oxygen.suited(other(mc))));
 		shot("x_suit");
 		if (!host) {
-			check("the server agrees outside", until(60, () -> agrees(STEVE)));
+			check("the server agrees outside", agreeSoon(STEVE));
 			climbAboard();
 			check("Steve aboard", until(60, this::seated));
 		}
@@ -1718,7 +1718,7 @@ final class DuoScenes {
 		ShipScenes.Watch.on = false;
 		check("they jump together (" + from.distanceTo(me()) + ")", from.distanceTo(me()) > 1200 && seated() && players(here()) == 2);
 		check("frames out of the seat: " + ShipScenes.Watch.alone + ", beside it: " + ShipScenes.Watch.loose, ShipScenes.Watch.alone + ShipScenes.Watch.loose <= 4);
-		check("the server agrees after it", until(60, () -> agrees(host ? TONY : STEVE)));
+		check("the server agrees after it", agreeSoon(host ? TONY : STEVE));
 		shot("x_jumped");
 		meet("jumped");
 		passenger();
@@ -1766,7 +1766,7 @@ final class DuoScenes {
 		check(String.format(java.util.Locale.ROOT, "he is not stuck in his seat (%d ticks of %d), nor in the look he had (%.1f behind)", stuck, steps.size(), behind), stuck == 0 && behind < ShipScenes.TURNS * 1.5);
 		// Word of the ship may come late, and is made up for over three ticks: a third of that way at once, never all of it.
 		check(String.format(java.util.Locale.ROOT, "no step back and no leap for the passenger (%.2f back, %.2f at once)", back, most), back < 0.3 && most < com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 3);
-		check("the server agrees with the passenger", until(60, () -> agrees(STEVE)));
+		check("the server agrees with the passenger", agreeSoon(STEVE));
 	}
 
 	private boolean landed() {
@@ -5376,7 +5376,7 @@ final class DuoScenes {
 			release(Keys.FORWARD);
 			await("kicked");
 			pause(40);
-			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && agreeSoon(STEVE));
 		}
 		meet("kick_done");
 		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
@@ -5581,6 +5581,15 @@ final class DuoScenes {
 			return w[1].equals(mine) && off < 0.05;
 		}
 		return false;
+	}
+
+	/** Asked again until they do. An order counts for twenty ticks, and the server throws out whoever has ten of them on their account: no faster than that. */
+	private boolean agreeSoon(String name) {
+		for (int i = 0; i < 9; i++) {
+			if (agrees(name)) return true;
+			pause(20);
+		}
+		return agrees(name);
 	}
 
 	// ------------------------------------------------------------------ time and steps
