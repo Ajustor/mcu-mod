@@ -383,8 +383,10 @@ final class AsgardScenes extends HeroScenes {
 		// Citizens and guards: gone for five minutes, then others take their place.
 		command("execute in mcu:asgard run tp @a 0.5 71 14.5");
 		ctx.waitTicks(130);
+		McuMod.LOGGER.info("[asgard] before: {}", folk());
 		command("execute in mcu:asgard run kill @e[type=mcu:asgardian]");
 		ctx.waitTicks(150);
+		McuMod.LOGGER.info("[asgard] after: {}", folk());
 		check("the streets stay empty for a while", count(Asgardian.Role.CITIZEN) == 0 && count(Asgardian.Role.GUARD) == 0);
 		// The game's own "tick sprint" does not go any faster here: the framework paces the ticks.
 		int empty = sp.getServer().computeOnServer(s -> Asgard.keeper().hasten(3000));
@@ -641,6 +643,15 @@ final class AsgardScenes extends HeroScenes {
 		});
 		at(eye.x + 0.2, eye.y - 0.2, eye.z - 2.6, 0, 3, name);
 		sp.getServer().runOnServer(s -> s.getLevel(Asgard.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == role).getFirst().setNoAi(false));
+	}
+
+	/** Everybody there: who, whose post, where, and for how many ticks. */
+	private String folk() {
+		return sp.getServer().computeOnServer(s -> {
+			var level = s.getLevel(Asgard.KEY);
+			return level.getGameTime() + " " + level.getEntities(Phase3Entities.ASGARDIAN, a -> true).stream()
+					.map(a -> a.role() + " of " + a.getHomePosition().toShortString() + " at " + a.blockPosition().toShortString() + (a.isAlive() ? "" : " dead") + " for " + a.tickCount).toList();
+		});
 	}
 
 	private int count(Asgardian.Role role) {
