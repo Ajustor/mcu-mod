@@ -1,10 +1,10 @@
 """The production line at work, drawn without starting the game from its own models and from where the rig puts them.
 
-First:  MCU_LINE_PICTURES=1 ./gradlew test --tests '*Line*Test'   -> build/line/frames.json, mark3.json, mark43.json and mark44.json
+First:  MCU_LINE_PICTURES=1 ./gradlew test --tests '*Line*Test'   -> build/line/frames_plain.json, frames_wide.json, mark3.json, mark43.json and mark44.json
 Usage: python tools/preview_line.py              -> build/line/sheet.png and each picture by itself
        python tools/preview_line.py --film       -> build/line/film.gif, a torso from start to end at the pace of the game
        python tools/preview_line.py --at chest 230 20 14 5   -> build/line/at.png: a piece, a tick, then yaw, pitch and distance, and perhaps another suit
-       python tools/preview_line.py --screen     -> build/line/screen.png, what its screen could be, in the smallest window
+       python tools/preview_line.py --screen     -> build/line/screen.png, what its screen could be, in the smallest window; after the sheet, which is behind it
 
 The suits are the very faces that LinePlates draws in the game.
 """
@@ -239,10 +239,13 @@ DATA = {}
 
 def load(suit):
     if not DATA:
-        DATA.update(things=Things(), frames=json.loads((OUT / "frames.json").read_text()), suits={}, still={})
+        DATA.update(things=Things(), frames={}, suits={}, still={})
     if suit not in DATA["suits"]:
         DATA["suits"][suit] = Suit(suit)
-    return DATA["things"], DATA["frames"], DATA["suits"][suit]
+    size = "wide" if suit == "mark44" else "plain"
+    if size not in DATA["frames"]:
+        DATA["frames"][size] = json.loads((OUT / f"frames_{size}.json").read_text())
+    return DATA["things"], DATA["frames"][size], DATA["suits"][suit]
 
 
 def models(some, things):

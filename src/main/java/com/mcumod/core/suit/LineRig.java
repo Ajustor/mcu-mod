@@ -12,7 +12,7 @@ public final class LineRig {
 
 	/** The suits it makes are of two sizes. */
 	public enum Size {
-		PLAIN(38f,
+		PLAIN(41f,
 				new Form(0f, 5.5f, 4.8f, 3.6f, 0.15f, new float[][]{{-1.9f, 1.2f, -3.7f}, {4.8f, 2.9f, 0}, {-1.9f, 3.6f, -3}, {4.1f, 5, 0}, {1.9f, 1.2f, -3.7f}, {-4.8f, 2.9f, 0}, {1.9f, 3.6f, -3}, {-4.1f, 5, 0}}),
 				new Form(0f, 15f, 4.7f, 2.9f, 0.36f, new float[][]{{-1.9f, 8.6f, -2.8f}, {4.7f, 9.5f, 0}, {-2.5f, 13.9f, -2.7f}, {4.2f, 13.5f, 0}, {1.9f, 8.6f, -2.8f}, {-4.7f, 9.5f, 0}, {2.5f, 13.9f, -2.7f}, {-4.2f, 13.5f, 0}}),
 				new Form(12f, 25.1f, 9.2f, 3.3f, 0.24f, new float[][]{{-2.5f, 21, -3.4f}, {8.9f, 23, -0.5f}, {-1.5f, 17.6f, -3}, {9.2f, 15.6f, 0}, {2.5f, 21, -3.4f}, {-8.9f, 23, -0.5f}, {1.5f, 17.6f, -3}, {-9.2f, 15.6f, 0}}),
@@ -275,7 +275,7 @@ public final class LineRig {
 		}
 		tip.add(new Vector3f(back.normalize()).mul(0.199f * off + 0.1025f * hop));
 		// Up before it goes over the piece, and up again as it leaves it.
-		tip = new Vector3f(waits).lerp(tip, out).add(sided(arm, -0.046f, 0.49f, -0.07f).mul((float) Math.sin(Math.PI * out)));
+		tip = new Vector3f(waits).lerp(tip, out).add(sided(arm, -0.046f, t > SHUT ? 0.56f : 0.49f, -0.07f).mul((float) Math.sin(Math.PI * out)));
 		return new Arm(reach(arm, tip, folded.lerp(back, out)), 1f - off);
 	}
 

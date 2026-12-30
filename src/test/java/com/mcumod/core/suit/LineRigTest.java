@@ -82,7 +82,7 @@ class LineRigTest {
 	/** What does not depend on the piece, and what moves. */
 	private static List<Box> machine(Size size, SuitPiece piece, float t) {
 		float gate = LineRig.gate(t), hoist = LineRig.hoist(t), half = LineRig.GATE_HALF, press = LineRig.press(t);
-		return List.of(new Box("belt", LineRig.END, 0f, -0.6f, 2.5f, LineRig.BELT - 0.02f, 0.6f), new Box("bench", -0.85f, 0f, 0.625f, 2.5f, LineRig.RAIL_Y - 0.1f, 1f),
+		return List.of(new Box("belt", LineRig.END, 0f, -0.6f, 2.5f, LineRig.BELT - 0.02f, 0.6f), new Box("bench", -0.85f, 0f, 0.625f, 2.5f, LineRig.RAIL_Y - 0.09f, 1f),
 				new Box("columns", LineRig.PRESS - 0.5f, 0f, 0.62f, LineRig.PRESS + 0.5f, 2.42f, 1f), new Box("press", LineRig.PRESS - 0.56f, press, -0.5f, LineRig.PRESS + 0.56f, press + 0.16f, 0.62f),
 				new Box("beam", -2.4f, LineRig.BEAM, -0.08f, 1.2f, 2.6f, 0.08f), new Box("back", -2.5f, 0f, 0.8f, -1.15f, 1.95f, 1f),
 				new Box("gate", gate - 0.03f, LineRig.BELT, half, gate + 0.03f, 2.17f, half + 0.06f), new Box("gate", gate - 0.03f, LineRig.BELT, -half - 0.06f, gate + 0.03f, 2.17f, -half),

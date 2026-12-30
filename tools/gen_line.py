@@ -119,7 +119,7 @@ def arms():
     out += [box(a - 0.2, low - 0.8, 9.9, b, low, BACK + 0.1, M_STEEL, ("north", "south", "up", "west")), *plates(a + 0.6, low, RAIL_Z - 0.7, b, low + 0.35, RAIL_Z + 0.7, M_RIBS, ("up", "north", "south", "west"))]
     out += plates(a + 1.4, 14.6, 9.88, b, 15, 10, "cyan", ("north",))
     # What feeds them, behind.
-    return out + [box(x - 1.6, low, RAIL_Z + 1.6, x + 1.6, low + 1.2, BACK - 0.4, M_DARK) for x in (-9.8, 9.8)] + plates(a + 1, low, BACK - 1.6, b, low + 0.9, BACK - 0.7, M_DARK, ("up", "north", "south", "west"))
+    return out + [box(x - 1.6, low, RAIL_Z + 1.6, x + 1.6, low + 0.35, BACK - 0.4, M_DARK) for x in (-9.8, 9.8)] + plates(a + 1, low, BACK - 1.6, b, low + 0.3, BACK - 0.7, M_DARK, ("up", "north", "south", "west"))
 
 
 def stand():

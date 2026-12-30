@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.mcumod.core.suit.LineRig;
 import com.mcumod.core.suit.LineSequence;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.core.suit.WorkshopArm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -98,6 +100,37 @@ class LinePlatesTest {
 			}
 		}
 		assertTrue(worst.isEmpty(), () -> String.join("\n", worst.values()));
+	}
+
+	/** Nor through the plates still held out, on any suit, but for a graze of less than half a pixel: LineRigTest only knows closed pieces of simple shapes. */
+	@Test
+	void theArmsStayOutOfThePlates() {
+		TreeMap<String, String> worst = new TreeMap<>();
+		Map<String, Float> deepest = new HashMap<>();
+		for (String id : SUITS) {
+			LinePlates plates = new LinePlates(id);
+			for (SuitPiece piece : SuitPiece.values()) for (float t = 116f; t <= 284f; t += 1f) {
+				List<Face> faces = drawn(plates, piece, t);
+				for (int arm = 0; arm < 2; arm++) {
+					WorkshopArm b = LineRig.arm(plates.size, piece, arm, t).bones();
+					float upper = through(b.foot(), b.elbow(), 0.055f, faces), fore = through(b.elbow(), b.wrist(), 0.045f, faces), gap = Math.min(upper, fore);
+					String what = id + " " + piece + " " + arm;
+					if (gap >= deepest.getOrDefault(what, -0.4f * LineRig.PIXEL - 0.002f)) continue;
+					deepest.put(what, gap);
+					worst.put(what, what + (upper < fore ? " upper " : " fore ") + gap + " at " + t);
+				}
+			}
+		}
+		assertTrue(worst.isEmpty(), () -> String.join("\n", worst.values()));
+	}
+
+	private static float through(Vector3f a, Vector3f b, float thick, List<Face> faces) {
+		float least = Float.MAX_VALUE;
+		for (int i = 0; i <= 16; i++) {
+			Vector3f p = new Vector3f(a).lerp(b, i / 16f);
+			for (Face face : faces) least = Math.min(least, gap(p, face));
+		}
+		return least - thick;
 	}
 
 	/** Every plate is held apart, then shut; and what the machine is said to take, 5 blocks by 2 and 2.6 high, is enough for all of them. */

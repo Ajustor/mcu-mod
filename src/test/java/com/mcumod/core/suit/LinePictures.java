@@ -17,23 +17,27 @@ final class LinePictures {
 
 	static void write(Path folder) throws IOException {
 		Files.createDirectories(folder);
+		for (Size size : Size.values()) Files.writeString(folder.resolve("frames_" + size.name().toLowerCase(Locale.ROOT) + ".json"), frames(size));
+	}
+
+	private static String frames(Size size) {
 		StringBuilder out = new StringBuilder("{\"bench\": ");
 		models(out, LineParts::bench);
 		for (SuitPiece piece : SuitPiece.values()) {
 			out.append(",\n\"").append(piece.name().toLowerCase(Locale.ROOT)).append("\": [");
 			for (int t = 0; t <= LineSequence.TICKS; t++) {
 				float now = t;
-				models(out.append(t > 0 ? ",\n" : "").append("{\"models\": "), to -> LineParts.moving(Size.PLAIN, piece, now, to));
+				models(out.append(t > 0 ? ",\n" : "").append("{\"models\": "), to -> LineParts.moving(size, piece, now, to));
 				out.append(", \"tools\": [");
 				for (int arm = 0; arm < 2; arm++) {
-					Vector3f tip = LineRig.arm(Size.PLAIN, piece, arm, t).bones().tip();
-					out.append(arm > 0 ? ", " : "").append(String.format(Locale.ROOT, "[%f, %f, %f, %f]", tip.x, tip.y, tip.z, LineRig.arm(Size.PLAIN, piece, arm, t).hold()));
+					Vector3f tip = LineRig.arm(size, piece, arm, t).bones().tip();
+					out.append(arm > 0 ? ", " : "").append(String.format(Locale.ROOT, "[%f, %f, %f, %f]", tip.x, tip.y, tip.z, LineRig.arm(size, piece, arm, t).hold()));
 				}
 				out.append(String.format(Locale.ROOT, "], \"press\": %f, \"gate\": %f}", LineRig.press(t), LineRig.gate(t)));
 			}
 			out.append(']');
 		}
-		Files.writeString(folder.resolve("frames.json"), out.append("}\n"));
+		return out.append("}\n").toString();
 	}
 
 	private static void models(StringBuilder out, Consumer<PlatformParts.Painter> drawn) {
