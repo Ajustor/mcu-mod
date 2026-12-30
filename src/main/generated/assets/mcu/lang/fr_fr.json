@@ -1723,6 +1723,7 @@
   "message.mcu.transmitter_silent": "Cet émetteur est déjà coupé",
   "message.mcu.ultron_core_known": "Vos armures se réparent déjà seules",
   "message.mcu.ultron_core_used": "Vos armures savent désormais se réparer seules",
+  "message.mcu.ultron_left": "Ultron est parti. Il reviendra dès que vous serez de retour sur la place",
   "message.mcu.ultron_stands": "Le corps d'Ultron est debout, vide : un lien neuronal vous y fait entrer",
   "message.mcu.unknown_path": "Voie inconnue : %s",
   "message.mcu.unworthy": "Vous n'êtes plus digne.",

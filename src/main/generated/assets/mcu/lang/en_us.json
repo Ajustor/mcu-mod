@@ -1723,6 +1723,7 @@
   "message.mcu.transmitter_silent": "This transmitter is already off",
   "message.mcu.ultron_core_known": "Your suits already mend themselves",
   "message.mcu.ultron_core_used": "Your suits have learned to mend themselves",
+  "message.mcu.ultron_left": "Ultron has left. He will be back as soon as you return to the square",
   "message.mcu.ultron_stands": "Ultron's body stands, empty: a neural link lets you in",
   "message.mcu.unknown_path": "Unknown path: %s",
   "message.mcu.unworthy": "You are no longer worthy.",

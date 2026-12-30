@@ -106,7 +106,7 @@ public class Kaecilius extends StoryBoss {
 
 	@Override
 	protected boolean isLevelWith(double higher) {
-		return Math.abs(higher) < 14;
+		return Math.abs(higher) < OPEN_AIR;
 	}
 
 	// ------------------------------------------------------------------------------------------------ the fight
