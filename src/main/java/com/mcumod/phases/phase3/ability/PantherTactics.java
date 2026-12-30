@@ -17,9 +17,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -80,7 +80,7 @@ public final class PantherTactics {
 			WOUNDS.entrySet().removeIf(wound -> bleed(wound.getKey(), wound.getValue()));
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> Wakandan.dismissed(from, player));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Wakandan.dismissed(handler.player.level(), handler.player));
+		ServerPlayerEvents.LEAVE.register(player -> Wakandan.dismissed(player.level(), player));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			HUNTS.clear();
 			WOUNDS.clear();
