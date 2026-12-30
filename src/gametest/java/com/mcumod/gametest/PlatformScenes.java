@@ -787,7 +787,9 @@ final class PlatformScenes extends HeroScenes {
 		rounds();
 		check("they stay, with no reactor", wears(Phase1Suits.MARK_I, SuitPiece.values()) && all(Phase1Suits.MARK_I) == SUIT);
 
-		for (SuitPiece piece : SuitPiece.values()) click(armour(piece), ContainerInput.QUICK_MOVE);
+		click(armour(SuitPiece.HELMET), ContainerInput.QUICK_MOVE);
+		check("its plates are seen leaving", soon(() -> ctx.computeOnClient(mc -> BodyAnim.leaving(mc.player, 0f).stream().anyMatch(piece -> isOf(piece.stack(), Phase1Suits.MARK_I)))));
+		for (SuitPiece piece : SuitPiece.values()) if (piece != SuitPiece.HELMET) click(armour(piece), ContainerInput.QUICK_MOVE);
 		check("shift and a click take each off", until(20, () -> wears(Phase1Suits.MARK_I) && carried(Phase1Suits.MARK_I) == SUIT));
 		for (int slot = PACK; slot < HOTBAR + 9; slot++) click(slot, ContainerInput.QUICK_MOVE); // some only go from the pack to the hotbar: a second time
 		check("shift and a click put each on", until(20, () -> wears(Phase1Suits.MARK_I, SuitPiece.values())));
@@ -1010,7 +1012,9 @@ final class PlatformScenes extends HeroScenes {
 		});
 		if (!suit.travelsInPieces()) {
 			until(200, () -> test(p -> SuitSentry.left(p, suit) != null && !SuitSentry.left(p, suit).isBusy()));
-			stand(near.getX() + 0.5, near.getZ() + 4.5, 0, 0);
+			stand(near.getX() + 0.5, near.getZ() - 1.5, 0, 0);
+			call();
+			check(suit.id() + " comes when called", until(400, () -> test(p -> SuitSentry.left(p, suit).distanceTo(p) < 4 && SuitSentry.left(p, suit).mode() == com.mcumod.core.suit.SuitStance.Mode.GROUND)));
 			server(p -> p.interactOn(SuitSentry.left(p, suit), InteractionHand.MAIN_HAND, Vec3.ZERO));
 		} else {
 			call();
