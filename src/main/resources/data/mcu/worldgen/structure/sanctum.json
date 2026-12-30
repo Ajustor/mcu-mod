@@ -3,5 +3,7 @@
   "biomes": "#mcu:has_structure/sanctum",
   "feature": "mcu:sanctum",
   "spawn_overrides": {},
-  "step": "top_layer_modification"
+  "step": "top_layer_modification",
+  "spacing": 16,
+  "separation": 5
 }
