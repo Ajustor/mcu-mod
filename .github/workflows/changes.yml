@@ -71,7 +71,7 @@ jobs:
   rough:
     name: slow machine
     needs: what
-    if: needs.what.outputs.rough != ''
+    if: false # until 1.10.8 is out: needs.what.outputs.rough != ''
     uses: ./.github/workflows/scenes.yml
     with:
       scenes: ${{ needs.what.outputs.rough }}
