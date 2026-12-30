@@ -41,8 +41,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PodStep {
 
-	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere. */
+	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere, until the ground there has come. */
 	private static final int GRACE = 5;
+	/** Ticks it may be ahead of the server, rather than go back. */
+	private static final int AHEAD = 10;
 	/** Ticks it takes to lie flat, or to be on one's feet again; what a pod on its own keeps of its speed each tick. */
 	private static final float TIPS = 8f, KEEPS = 0.88f;
 
@@ -52,6 +54,10 @@ public final class PodStep {
 	private UUID wearer;
 	/** When it was lost sight of, or less than 0. */
 	private long gone = -1;
+	/** The last time there was no ground yet under them, since then. */
+	private long lost = -1;
+	/** Ticks it is ahead of its entity, which has come back a little behind what was shown without it; less than 0 until that is known. */
+	private int ahead = -1;
 	/** Its clock on the last tick. */
 	private float was = -1f;
 	private float prone, before;
@@ -94,6 +100,7 @@ public final class PodStep {
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
+			for (PodStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = level.getGameTime();
 			ALL.removeIf(step -> step.isOver(level.getGameTime()));
 			for (Player player : level.players()) if (of(player) instanceof PodStep step) step.tick(level, player);
 			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
@@ -105,7 +112,11 @@ public final class PodStep {
 	private boolean isOver(long time) {
 		if (carrier.isAlive() && !carrier.isRemoved()) return !carrier.isPod();
 		if (gone < 0) gone = time;
-		return Math.abs(time - gone) > GRACE;
+		return isTooLate(time);
+	}
+
+	private boolean isTooLate(long time) {
+		return Math.abs(time - Math.max(gone, lost)) > GRACE;
 	}
 
 	/** The one that began last. */
@@ -120,17 +131,28 @@ public final class PodStep {
 		if (!carrier.isRemoved() && carrier.level() == player.level()) {
 			if (carrier.podWearerId() != player.getId()) return false;
 			wearer = player.getUUID();
-			gone = -1;
+			gone = lost = -1;
+			if (ahead < 0) goesOn(player);
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
 			if (gone < 0) gone = player.level().getGameTime();
-			if (Math.abs(player.level().getGameTime() - gone) > GRACE) return false;
+			if (isTooLate(player.level().getGameTime())) return false;
 		}
 		return player.isAlive() && !player.isSpectator() && ticks(player, 0f) * carrier.pace() < PodSequence.GONE;
 	}
 
+	/** From what was shown of it while its entity was not there. */
+	private void goesOn(Player player) {
+		ahead = 0;
+		for (PodStep step : ALL) {
+			if (step == this || step.gone < 0 || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
+			int behind = Math.round(step.ticks(player, 0f) - ticks(player, 0f));
+			if (behind > 0 && behind <= AHEAD) ahead = behind;
+		}
+	}
+
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + (gone < 0 || player == null ? 0f : Math.min(GRACE, player.level().getGameTime() - gone));
+		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 || player == null ? 0f : player.level().getGameTime() - gone);
 	}
 
 	private float at(Player player, float partial) {

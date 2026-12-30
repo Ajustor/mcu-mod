@@ -88,6 +88,10 @@ final class Mark7Scenes extends HeroScenes {
 	private static float clock, lay;
 	/** How far the pod goes in a tick from the body it is around, at its most, once it is there. */
 	private static double strays;
+	/** Ticks its land had not come yet, for whoever was sent elsewhere. */
+	private static int groundless;
+	/** Tick by tick, for the log when it is not what it should be. */
+	private static final List<String> TICKS = new ArrayList<>();
 	private static Vec3 pod;
 	private static Function<Vec3, Vec3[]> camera;
 	private static boolean watching;
@@ -193,8 +197,12 @@ final class Mark7Scenes extends HeroScenes {
 			Vec3[] at = camera.apply(mc.player.position());
 			FixedCamera.put(mc, at[0], at[1], 50);
 		}
+		if (!mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z())) groundless++;
 		PodPose.Frame frame = PodStep.frame(mc.player, 1f);
 		int on = on(mc.player);
+		StringBuilder there = new StringBuilder();
+		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) there.append(' ').append(carrier.getId()).append(" on ").append(carrier.podWearerId()).append(" at ").append(carrier.played(0f)).append(carrier.isRemoved() ? " removed" : "");
+		TICKS.add(mc.level.getGameTime() + (frame == null ? "" : " t " + frame.t()) + " x " + mc.player.getBlockX() + (mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z()) ? "" : " no ground") + " [" + there + "]");
 		String now = PodStep.isPlaying(mc.player) ? "held" : on == SUIT ? "worn" : on == 0 ? "bare" : "in pieces";
 		if (SEEN.isEmpty() || !SEEN.getLast().equals(now)) SEEN.add(now);
 		// What was over the body stays there, whoever draws it.
@@ -237,6 +245,8 @@ final class Mark7Scenes extends HeroScenes {
 			clock = -1f;
 			lay = 0f;
 			strays = 0;
+			groundless = 0;
+			TICKS.clear();
 			pod = null;
 		});
 	}
@@ -332,6 +342,7 @@ final class Mark7Scenes extends HeroScenes {
 		int now = sp.getServer().computeOnServer(Mark7Scenes::everywhere);
 		check(what + ": " + pieces + " pieces at every tick (" + least + " to " + most + "), none on its own in the air", least == pieces && most == pieces && now == pieces && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN)), wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
+		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
 		if (seen != null) check(what + ": nothing else is seen on the way " + was + " " + wrong + ", the pod goes by " + strays + " at most in a tick", was.equals(seen) && wrong.isEmpty() && strays < 1);
 	}
 
@@ -603,9 +614,17 @@ final class Mark7Scenes extends HeroScenes {
 			ctx.waitTicks(20);
 
 			half(storing);
-			command("tp @a 460.5 " + (y + 1) + " 0.5");
+			server(p -> {
+				late(p);
+				p.teleportTo(460.5, y + 1, 0.5);
+			});
 			check("sent far away, " + way, until(160, () -> (storing ? stored() : worn()) && carriers() == 0));
-			whole("sent far away, " + way, SUIT, null);
+			ctx.waitTicks(10);
+			whole("sent far away, " + way, SUIT, storing ? List.of("worn", "held", "bare") : List.of("bare", "held", "worn"));
+			McuMod.LOGGER.info("[check] note: {}, {} looks without the ground under them", way, ctx.computeOnClient(mc -> groundless));
+			check("their land was late to come", ctx.computeOnClient(mc -> groundless > 8));
+			command("tp @a " + X + " " + y + " " + Z);
+			check("back from there", until(200, () -> ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.getX() < 100)));
 
 			half(storing);
 			command("kill @e[type=mcu:suit_carrier]");
@@ -615,6 +634,19 @@ final class Mark7Scenes extends HeroScenes {
 			whole("its entity destroyed, " + way, SUIT, null);
 		}
 		away();
+	}
+
+	/** The next land they are sent to takes some twelve ticks to come, as it does from a server that is far or slow. */
+	private static void late(ServerPlayer p) {
+		try {
+			for (String name : List.of("desiredChunksPerTick", "batchQuota")) {
+				var field = p.connection.chunkSender.getClass().getDeclaredField(name);
+				field.setAccessible(true);
+				field.setFloat(p.connection.chunkSender, name.equals("batchQuota") ? -0.2f : 0.1f);
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/** Somebody else leaves the game half way, then comes back. */
