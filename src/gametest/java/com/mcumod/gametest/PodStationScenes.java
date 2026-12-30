@@ -110,7 +110,7 @@ final class PodStationScenes extends HeroScenes {
 	private static Player viewer;
 	/** The largest change of its move, the largest move, and the farthest from where it was said to be. */
 	private static double jolt, fastest, behind;
-	/** It has been to be seen since its ramp is there: until then, those it is around may be long to come, and it comes with them. */
+	/** It has been to be seen since its ramp is there: whoever arrives while it is around somebody may have their land, and them, well after that. */
 	private static boolean shown;
 	/** Ticks it was not to be seen; and ticks its ramp was not, since it was: back from the dead, everything around is read again. */
 	private static int gap, blind;
@@ -320,7 +320,7 @@ final class PodStationScenes extends HeroScenes {
 		if (now != null) viewer = mc.player;
 		shown |= now != null;
 		if (now == null) {
-			if (phase == Phase.SERVES && (shown || mc.level.getEntity(station.target()) != null) || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
+			if (phase == Phase.SERVES && shown || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
 			pod = speed = null;
 			return;
 		}
@@ -1208,6 +1208,7 @@ final class PodStationScenes extends HeroScenes {
 		if (stop == Stop.AWAY) {
 			check("stopped while it was away: it comes", until(900, this::worn));
 			command("tp @a " + X + " " + y + " " + Z + " 180 0");
+			check("and what brought it is gone", until(200, () -> carriers() == 0 && ctx.computeOnClient(mc -> PodStep.frame(mc.player, 0f) == null)));
 		} else if (stop == Stop.SHUTTING) {
 			check("stopped while it shut on them: it is on them", until(300, () -> worn() && carriers() == 0));
 		}
