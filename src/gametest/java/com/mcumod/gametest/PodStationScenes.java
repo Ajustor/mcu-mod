@@ -1,13 +1,16 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.PodPose;
 import com.mcumod.client.anim.PodSight;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.assistant.AssistantHud;
 import com.mcumod.client.config.ModLanguage;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.PodSortie.Phase;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
@@ -289,7 +292,9 @@ final class PodStationScenes extends HeroScenes {
 			blind++;
 			return;
 		}
-		if (both[0] != null && both[1] != null && !(falls && phase == Phase.LEAVES)) wrong("two pods in " + phase);
+		int drawn = drawn(mc, station, sight);
+		if (phase.isOut() && drawn > 1 && !(falls && phase == Phase.LEAVES)) wrong(drawn + " pods in " + phase + " " + station.sortie().ticks());
+		if (drawn == 0 && (both[0] != null || both[1] != null)) wrong("none in " + phase + " " + station.sortie().ticks());
 		Vec3 now = both[0] != null ? both[0] : both[1];
 		boolean again = viewer != mc.player && viewer != null && now != null;
 		if (again) {
@@ -319,6 +324,18 @@ final class PodStationScenes extends HeroScenes {
 		}
 		blind = 0;
 		pod = now;
+	}
+
+	/** By each of those that draw one, whatever they know of one another: the ramp, around each player, and around nobody. */
+	private static int drawn(Minecraft mc, PodStationBlockEntity station, PodSight sight) {
+		int all = sight != null && !station.isRemoved() && sight.hull(1f) != null ? 1 : 0;
+		for (Player player : mc.level.players()) if (draws(PodStep.frame(player, 1f))) all++;
+		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier && draws(PodStep.alone(carrier, 1f))) all++;
+		return all;
+	}
+
+	private static boolean draws(PodPose.Frame frame) {
+		return frame != null && (frame.storing() ? frame.t() > 0 : frame.t() < PodSequence.GONE);
 	}
 
 	private static void wrong(String what) {
