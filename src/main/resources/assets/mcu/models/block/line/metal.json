@@ -1,0 +1,80 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "mcu:block/platform_metal",
+  "metal": "mcu:block/platform_metal",
+  "light": "mcu:block/platform_light",
+  "hot": "mcu:block/line_hot"
+ },
+ "elements": [
+  {
+   "from": [
+    -16,
+    0,
+    -16
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    },
+    "south": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    },
+    "east": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    },
+    "west": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    },
+    "up": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    },
+    "down": {
+     "uv": [
+      0.5,
+      0.5,
+      15.5,
+      15.5
+     ],
+     "texture": "#hot"
+    }
+   },
+   "light_emission": 15
+  }
+ ]
+}

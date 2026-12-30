@@ -25,7 +25,8 @@ import net.minecraft.server.level.ServerPlayer;
 final class BaseAlerts {
 
 	/** What is worth being interrupted for. That a chest is empty is only told when the base is asked how it is. */
-	private static final Set<Identifier> SPOKEN = Set.of(JarvisAlert.PALLADIUM_LOW, JarvisAlert.OVERSTRESSED, JarvisAlert.SUIT_DAMAGED, JarvisAlert.ON_RESERVE);
+	private static final Set<Identifier> SPOKEN = Set.of(JarvisAlert.PALLADIUM_LOW, JarvisAlert.OVERSTRESSED, JarvisAlert.SUIT_DAMAGED, JarvisAlert.ON_RESERVE,
+			JarvisAlert.LINE_LACKS, JarvisAlert.LINE_DONE);
 	/** Minutes of palladium without which it would soon be said again: a few more ingots are no end to it. */
 	private static final int PLENTY = 2 * JarvisRules.PALLADIUM_LOW;
 	static final int PERIOD = 20;
@@ -58,6 +59,7 @@ final class BaseAlerts {
 		if (base.device(device) == null) return Now.OVER; // taken away, or cut off
 		Reading now = base.read(device);
 		if (now.state() == Reading.State.UNKNOWN) return Now.UNSEEN;
+		if (alert.what().equals(JarvisAlert.LINE_DONE)) return BaseLines.isDone(base, device) ? Now.WRONG : Now.OVER;
 		if (now.troubles().contains(alert.what())) return Now.WRONG;
 		return alert.what().equals(JarvisAlert.PALLADIUM_LOW) && now.measure(Probes.PALLADIUM) instanceof Measure left && left.value() < PLENTY ? Now.BETTER : Now.OVER;
 	}
@@ -73,7 +75,8 @@ final class BaseAlerts {
 			}
 			Device device = base.device(alert.device().get());
 			Reading now = base.read(device.pos());
-			if (alert.what().equals(JarvisAlert.OVERSTRESSED)) stopped.add(device.label());
+			if (alert.what().equals(JarvisAlert.LINE_DONE) || alert.what().equals(JarvisAlert.LINE_LACKS)) said.addAll(BaseLines.tells(base, device));
+			else if (alert.what().equals(JarvisAlert.OVERSTRESSED)) stopped.add(device.label());
 			else if (alert.what().equals(JarvisAlert.PALLADIUM_LOW)) said.add(Line.ALERT_PALLADIUM.with(device.label(), value(now, Probes.PALLADIUM)));
 			else said.add(Line.ALERT_SUIT.with(BaseReport.label(device, now), value(now, Probes.CONDITION)));
 		}

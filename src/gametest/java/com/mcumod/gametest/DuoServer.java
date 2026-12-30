@@ -536,6 +536,34 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], now[0] + " " + now[1] + " " + least + " " + most);
 				}
 			}
+			case "line" -> {
+				// line put|hurry|<signal>: Tony's, with a Mark III in its chest and current; the piece it is at is nearly done; then the pieces there are, and the fewest and the most things there were, a piece being worth what it is made of
+				BlockPos at = new BlockPos(60, -60, 0);
+				var suit = Phase1Suits.MARK_III;
+				if (words[1].equals("put")) {
+					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+					kit(tony, "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					com.mcumod.phases.stark.line.ProductionLineItem.set(home, at, net.minecraft.core.Direction.SOUTH, tony);
+					TestPower.fill(home, at);
+					home.setBlockAndUpdate(at.north(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+					for (SuitPiece piece : SuitPiece.values()) LineScenes.fill(home, at.north(), suit, piece);
+					least = most = LineScenes.sum(home, at, suit);
+					net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+						if (home.getBlockEntity(at) instanceof com.mcumod.phases.stark.line.ProductionLineBlockEntity) TestPower.fill(home, at);
+						if (s.getPlayerList().getPlayerByName("Tony") == null) return; // what he has taken is with him
+						int now = LineScenes.sum(home, at, suit);
+						least = Math.min(least, now);
+						most = Math.max(most, now);
+					});
+				} else if (words[1].equals("hurry")) {
+					var line = (com.mcumod.phases.stark.line.ProductionLineBlockEntity) home.getBlockEntity(at);
+					TestPower.fill(home, at);
+					LineScenes.hurry(line);
+				} else {
+					DuoScenes.signal(words[1], LineScenes.pieces(home, at) + " " + least + " " + most);
+				}
+			}
 			case "guard" -> {
 				// guard put|<signal>: Tony's station, with a Mark 46; then as for the station, what Steve wears of it, its charge, and whether he gained anything
 				ServerPlayer steve = server.getPlayerList().getPlayerByName("Steve");

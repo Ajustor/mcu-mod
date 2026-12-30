@@ -4,6 +4,8 @@ import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import com.mcumod.phases.stark.jarvis.talk.BaseTalk;
+import com.mcumod.phases.stark.line.LinePayloads;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
@@ -30,6 +32,9 @@ public final class StarkModule {
 		CrouchClick.register(StarkBlocks.GENERATOR, ArcGeneratorBlock::takes);
 		CrouchClick.register(StarkBlocks.PLATFORM, SuitPlatformBlockEntity::takes);
 		SuitPlatformBlock.register();
+		CrouchClick.register(StarkBlocks.LINE, stack -> false);
+		ProductionLineBlock.register();
+		LinePayloads.register();
 		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);
 		SuitCharge.register();

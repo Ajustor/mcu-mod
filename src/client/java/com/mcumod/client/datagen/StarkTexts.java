@@ -68,6 +68,45 @@ final class StarkTexts {
 		add("suit_missing.mcu.chest", "the chestplate", "le plastron");
 		add("suit_missing.mcu.legs", "the leggings", "les jambières");
 		add("suit_missing.mcu.boots", "the boots", "les bottes");
+		McuTranslations.block("production_line", "Suit Production Line", "Chaîne de production");
+		add("tooltip.mcu.production_line", "5 blocks long, 2 deep, 3 high. Makes the suits Mark II to 47 whole, out of the chests that touch it, with current",
+				"5 blocs de long, 2 de profondeur, 3 de haut. Fabrique les armures Mark II à 47 entières, avec ce que contiennent les coffres qui la touchent et du courant");
+		line("height", "It would go out of the world", "Elle sortirait du monde");
+		line("far", "The ground is not loaded that far", "Le terrain n'est pas chargé jusque-là");
+		line("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		line("room", "It takes 5 blocks by 2, and 3 high: %s is in the way at %s", "Il faut 5 blocs sur 2, et 3 de haut : %s gêne en %s");
+		line("somebody", "%s is in the way", "%s gêne");
+		line("theirs", "This production line belongs to %s", "Cette chaîne de production est à %s");
+		line("full", "Your inventory has no room: it takes %s free slots", "Votre inventaire est plein : il faut %s emplacements libres");
+		line("full_one", "Your inventory is full", "Votre inventaire est plein");
+		line("busy", "It is already making a suit", "Elle fabrique déjà une armure");
+		line("taken", "Take what is on the stand first", "Prenez d'abord ce qui est sur le support");
+		line("other", "It cannot make this one", "Elle ne sait pas fabriquer celle-là");
+		line("unknown", "You do not know its recipes yet", "Vous ne connaissez pas encore ses recettes");
+		line("idle", "It is not making anything", "Elle ne fabrique rien");
+		line("lacks", "Missing: %s", "Il manque : %s");
+		onLine("title", "PRODUCTION", "PRODUCTION");
+		onLine("ready", "Ready", "Prête");
+		onLine("running", "Running", "En marche");
+		onLine("no_current", "No current", "Sans courant");
+		onLine("stopped", "Stopped", "Arrêtée");
+		onLine("needs", "It takes", "Il faut");
+		onLine("left", "Still to take", "Reste à prendre");
+		onLine("nothing_left", "Everything is taken", "Tout est pris");
+		onLine("boots", "Boots", "Bottes");
+		onLine("legs", "Legs", "Jambes");
+		onLine("chest", "Torso", "Torse");
+		onLine("helmet", "Helmet", "Casque");
+		onLine("make", "Make", "Fabriquer");
+		onLine("stop", "Stop", "Arrêter");
+		onLine("time", "4 pieces, 1 min 20 s", "4 pièces, 1 min 20 s");
+		onLine("seconds", "%s s to go", "Encore %s s");
+		onLine("waits", "Ingredients are missing for the next piece", "Il manque des ingrédients pour la suite");
+		onLine("take", "Take the suit from its stand", "Prenez l'armure sur son support");
+		onLine("closed", "You do not know its recipes yet", "Vous ne connaissez pas encore ses recettes");
+		onLine("no_chest", "Put a chest against the machine", "Posez un coffre contre la machine");
+		onLine("lack", "%s ingredients missing", "Il manque %s ingrédients");
+		onLine("lack_one", "1 ingredient missing", "Il manque 1 ingrédient");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
 		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
 				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
@@ -137,6 +176,7 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
 		add("jarvis.mcu.unnamed.pod_station", "Pod station at %s %s %s", "Station de pod en %s %s %s");
+		add("jarvis.mcu.unnamed.line", "Production line at %s %s %s", "Chaîne de production en %s %s %s");
 		add("jarvis.mcu.unnamed.platform", "Suit-up platform at %s %s %s", "Plateforme d'enfilage en %s %s %s");
 		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
 		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");
@@ -173,6 +213,7 @@ final class StarkTexts {
 		measure("pod.out", "Pod in the air", "Pod en vol");
 		measure("pod.waits", "The ramp waits for its suit", "La rampe attend son armure");
 		measure("pod.lacks", "Missing: %s", "Il manque %s");
+		measure("making", "Made: %3$s %%", "Fabriquée à %3$s %%");
 		measure("charge", "Charge: %3$s %%", "Charge : %3$s %%");
 		measure("condition", "State: %3$s %%", "État : %3$s %%");
 		measure("energy", "%1$s FE out of %2$s (%3$s %%)", "%1$s FE sur %2$s (%3$s %%)");
@@ -215,6 +256,15 @@ final class StarkTexts {
 
 	private static void platform(String key, String en, String fr) {
 		add("message.mcu.platform." + key, en, fr);
+	}
+
+	private static void line(String key, String en, String fr) {
+		add("message.mcu.line." + key, en, fr);
+	}
+
+	/** On its screen. */
+	private static void onLine(String key, String en, String fr) {
+		add("screen.mcu.line." + key, en, fr);
 	}
 
 	private static void station(String key, String en, String fr) {

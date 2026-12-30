@@ -8,7 +8,7 @@ import java.util.List;
  * @param names the relays, sensors or routines it may be about, as they were named; more than one when it is not clear which, unless {@code all}
  * @param all   every one of them is meant
  * @param level for {@link Kind#LEVEL}, 0 to 15; {@link #NONE} when it was not said, or makes no sense
- * @param about for {@link Kind#SUITS} the suit, {@code mark43}, for {@link Kind#MACHINE} one of {@link #MACHINES}, for {@link Kind#NOWHERE} what was named; empty otherwise
+ * @param about for {@link Kind#SUITS} and {@link Kind#MAKE_SUIT} the suit, {@code mark43}, for {@link Kind#MACHINE} one of {@link #MACHINES}, for {@link Kind#NOWHERE} what was named; empty otherwise
  */
 public record BaseRequest(Kind kind, List<String> names, boolean all, int level, String about) {
 
@@ -22,6 +22,8 @@ public record BaseRequest(Kind kind, List<String> names, boolean all, int level,
 		/** How the base is; how the suits are, or one of them. */
 		BASE, SUITS,
 		ROUTINE,
+		/** Its production line: a suit is to be made, how far it is, no more of it. */
+		MAKE_SUIT, MAKING, STOP_MAKING,
 		/** Something was to be done to a thing that nobody knows here. */
 		NOWHERE,
 		/** Said to the base, and not understood. */

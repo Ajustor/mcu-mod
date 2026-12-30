@@ -1,0 +1,193 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "mcu:block/platform_metal",
+  "metal": "mcu:block/platform_metal",
+  "light": "mcu:block/platform_light",
+  "hot": "mcu:block/line_hot"
+ },
+ "elements": [
+  {
+   "from": [
+    -1.08,
+    -0.6,
+    -6.9
+   ],
+   "to": [
+    1.08,
+    0,
+    -2.85
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "south": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "east": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "west": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "up": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "down": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.35,
+    -0.3,
+    -6.5
+   ],
+   "to": [
+    0.35,
+    0.02,
+    -3.25
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      12.02,
+      8.04,
+      15.98,
+      15.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  },
+  {
+   "from": [
+    -1.08,
+    -0.6,
+    2.85
+   ],
+   "to": [
+    1.08,
+    0,
+    6.9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "south": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "east": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "west": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "up": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "down": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.35,
+    -0.3,
+    3.25
+   ],
+   "to": [
+    0.35,
+    0.02,
+    6.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      12.02,
+      8.04,
+      15.98,
+      15.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  }
+ ]
+}

@@ -63,8 +63,9 @@ final class DeviceRows {
 			case STATION -> 3;
 			case POD_STATION -> 4;
 			case PLATFORM -> 5;
-			case SPEAKER -> 6;
-			case SERVER -> 7;
+			case LINE -> 6;
+			case SPEAKER -> 7;
+			case SERVER -> 8;
 		};
 	}
 

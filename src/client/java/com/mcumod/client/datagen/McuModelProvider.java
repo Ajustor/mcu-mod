@@ -68,6 +68,7 @@ import com.mcumod.phases.stark.jarvis.JarvisRelayBlock;
 import com.mcumod.phases.stark.jarvis.JarvisSensorBlock;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisSpeakerBlock;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.station.PodCells;
 import com.mcumod.phases.stark.station.PodStationBlock;
@@ -135,6 +136,7 @@ public class McuModelProvider extends FabricModelProvider {
 		station(blocks);
 		platform(blocks);
 		podStation(blocks);
+		line(blocks);
 		jarvis(blocks);
 		com.mcumod.phases.dormammu.dark.DarkBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_dormammu.py
 		// tools/gen_invasion.py
@@ -253,6 +255,13 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(all);
 	}
 
+	/** Written by tools/gen_line.py: five of its blocks, over the ground at the back, draw all that never moves; the others are there to be bumped into. */
+	private static void line(BlockModelGenerators blocks) {
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.LINE).with(PropertyDispatch.initial(ProductionLineBlock.X, ProductionLineBlock.Y, ProductionLineBlock.Z)
+				.generate((x, y, z) -> BlockModelGenerators.plainVariant(McuMod.id("block/line/" + (y == 1 && z == 1 ? "bench_" + x : "cell")))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+	}
+
 	/** One of its blocks, counted from the middle. */
 	private static ConditionBuilder platform(int x, int z) {
 		return new ConditionBuilder().term(SuitPlatformBlock.X, x + PlatformCells.REACH).term(SuitPlatformBlock.Z, z + PlatformCells.REACH);
@@ -296,6 +305,7 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item circuit : StarkItems.circuits()) items.generateFlatItem(circuit, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(StarkBlocks.PLATFORM.asItem(), ItemModelUtils.plainModel(McuMod.id("block/platform/item"))); // tools/gen_platform.py
 		items.itemModelOutput.accept(StarkBlocks.POD_STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/podstation/item"))); // tools/gen_podstation.py
+		items.itemModelOutput.accept(StarkBlocks.LINE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/line/item"))); // tools/gen_line.py
 		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
 		for (Block block : List.of(StarkBlocks.JARVIS_SERVER, StarkBlocks.JARVIS_SPEAKER, StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR)) {
 			items.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(McuMod.id("block/" + BuiltInRegistries.BLOCK.getKey(block).getPath() + "_item")));

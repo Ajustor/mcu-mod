@@ -8,6 +8,7 @@
 |---|---|---|
 | Réacteur pectoral | `p1_arc_reactor_layer.bbmodel` | `textures/entity/p1_arc_reactor_layer_emissive.png` |
 | Plateforme d'enfilage | aucun : modèles et textures écrits par `tools/gen_platform.py` | `models/block/platform/`, `textures/block/platform_*.png` |
+| Chaîne de production | aucun : modèles et texture écrits par `tools/gen_line.py` | `models/block/line/`, `textures/block/line_hot.png` |
 | Armures | — (toutes faites en code : `tools/gen_suit_models.py`) | `textures/entity/suit/<suit>.png` + `<suit>_emissive.png` (3D), `textures/entity/equipment/humanoid/<suit>.png` (à plat) |
 | Bouclier | — (fait en code : `tools/gen_shield_model.py`) | `textures/item/vibranium_shield_{front,back,strap}.png` |
 | Phase 2 | — (fait en code : `tools/gen_phase2_assets.py`) | `textures/entity/{mandala,portal_ring,portal_swirl}.png` |

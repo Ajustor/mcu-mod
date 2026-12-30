@@ -8,6 +8,8 @@ import com.mcumod.phases.stark.jarvis.Roster.Found;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook;
 import com.mcumod.phases.stark.jarvis.talk.Departures;
 import com.mcumod.phases.stark.jarvis.talk.Routines;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
+import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
@@ -292,6 +294,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				BlockEntity there = here.getBlockEntity(machine);
 				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, "", 0));
 				else if (PodStationBlock.of(here, machine) instanceof PodStationBlockEntity ramp) found.put(ramp.getBlockPos(), new Found(DeviceKind.POD_STATION, machine, "", 0));
+				else if (ProductionLineBlock.of(here, machine) instanceof ProductionLineBlockEntity line) found.put(line.getBlockPos(), new Found(DeviceKind.LINE, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
 				else if (there instanceof JarvisServerBlockEntity server) {
 					servers.add(machine);
@@ -353,6 +356,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				case STATION -> there instanceof SuitStationBlockEntity && !(there instanceof PodStationBlockEntity);
 				case POD_STATION -> there instanceof PodStationBlockEntity;
 				case PLATFORM -> there instanceof SuitPlatformBlockEntity;
+				case LINE -> there instanceof ProductionLineBlockEntity;
 				case SERVER -> there instanceof JarvisServerBlockEntity;
 				case SPEAKER, RELAY, SENSOR -> false;
 			}) return false;

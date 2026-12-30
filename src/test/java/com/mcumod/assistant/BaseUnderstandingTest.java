@@ -125,6 +125,29 @@ class BaseUnderstandingTest {
 		assertEquals(BaseRequest.of(Kind.ON, List.of("Porte du hangar"), false), BaseUnderstanding.read("ouvre la porte du hangar", true, List.of("Porte", "Porte du hangar"), List.of(), false));
 	}
 
+	/** What a production line is told. */
+	@Test
+	void hasSuitsMade() {
+		for (String sentence : List.of("fabrique la Mark 43", "fabrique la mark quarante trois", "fabriquez une Mark 43", "tu peux fabriquer la mark 43 ?", "construis-moi une mark 43", "lance la fabrication de la mark 43", "fabrique l'armure 43", "fabrique-moi la mark 43 s'il te plaît")) assertEquals(BaseRequest.about(Kind.MAKE_SUIT, "mark43"), french(sentence), sentence);
+		for (String sentence : List.of("make the Mark 43", "make the mark forty three", "could you build a mark 43?", "produce a mark 43", "start production of the mark 43", "make me a mark 43, please")) assertEquals(BaseRequest.about(Kind.MAKE_SUIT, "mark43"), english(sentence), sentence);
+		for (String sentence : List.of("fabrique une armure", "lance la fabrication", "démarre la production")) assertEquals(BaseRequest.about(Kind.MAKE_SUIT, ""), french(sentence), sentence);
+		for (String sentence : List.of("make a suit", "start the production")) assertEquals(BaseRequest.about(Kind.MAKE_SUIT, ""), english(sentence), sentence);
+		for (String sentence : List.of("où en est la fabrication ?", "où en est la chaîne de production", "où en est la fabrication de la mark 43", "avancement de la fabrication", "la fabrication est bientôt finie ?", "état de la fabrication")) assertEquals(BaseRequest.of(Kind.MAKING), french(sentence), sentence);
+		for (String sentence : List.of("how far is the production?", "how is the production line doing", "is the production finished?", "progress of the production", "status of the production line")) assertEquals(BaseRequest.of(Kind.MAKING), english(sentence), sentence);
+		for (String sentence : List.of("arrête la fabrication", "stoppe la production", "annule la fabrication de la mark 43", "arrête de fabriquer", "arrête la chaîne de production")) assertEquals(BaseRequest.of(Kind.STOP_MAKING), french(sentence), sentence);
+		for (String sentence : List.of("stop the production", "cancel the production", "stop the production line", "abort the production of the mark 43")) assertEquals(BaseRequest.of(Kind.STOP_MAKING), english(sentence), sentence);
+	}
+
+	@Test
+	void makesNothingThatWasNotAskedFor() {
+		for (String sentence : List.of("ne fabrique pas la mark 43", "n'arrête pas la fabrication", "fabrique un gâteau", "fabrique la mark 43 [unk] jamais", "fabrique")) assertFalse(french(sentence) instanceof BaseRequest one && List.of(Kind.MAKE_SUIT, Kind.STOP_MAKING).contains(one.kind()), sentence);
+		for (String sentence : List.of("don't make the mark 43", "do not stop the production", "make a cake", "make")) assertFalse(english(sentence) instanceof BaseRequest one && List.of(Kind.MAKE_SUIT, Kind.STOP_MAKING).contains(one.kind()), sentence);
+		// What someone has named goes first.
+		assertEquals(BaseRequest.of(Kind.OFF, List.of("Fabrication"), false), BaseUnderstanding.read("arrête la fabrication", true, List.of("Fabrication"), List.of(), false));
+		// To have a suit on, or come, is another matter.
+		for (String sentence : List.of("mets la mark 43", "envoie la mark 43", "où est la mark 43")) assertFalse(french(sentence) instanceof BaseRequest one && one.kind() == Kind.MAKE_SUIT, sentence);
+	}
+
 	@Test
 	void takesTheAnswer() {
 		List<String> doors = List.of("Porte du hangar", "Porte de la prison", "Porte 3");
