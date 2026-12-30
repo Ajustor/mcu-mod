@@ -131,10 +131,15 @@ final class Heard {
 		waits(true);
 	}
 
-	/** Whoever was sent elsewhere has nothing to act upon until the land around them is there. */
+	/** Whoever was sent elsewhere has nothing to act upon until the land around them is there; and the server lets them do nothing until they have said that they are there. */
 	private void stands() {
-		for (int i = 0; i < LAND && line != null && game.computeOnClient(mc -> mc.player != null && mc.level != null
+		int i = 0;
+		for (; i < LAND && line != null && game.computeOnClient(mc -> mc.player != null && mc.level != null
 				&& !mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z())); i++) game.waitTick();
+		isHeard();
+		if (i == 0) return;
+		hears();
+		isHeard();
 	}
 
 	/** The server: all that the game has said so far. */
