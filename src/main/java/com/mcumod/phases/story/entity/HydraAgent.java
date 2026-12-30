@@ -67,8 +67,8 @@ public class HydraAgent extends Trooper implements Enemy {
 		if (!level.isClientSide()) think();
 	}
 
-	/** Not {@code registerGoals}: the rank is not known yet when that is called. */
-	private void think() {
+	/** Not {@code registerGoals}: the rank is not known yet when that is called. Nothing of a subclass is either. */
+	protected void think() {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		if (rank == Rank.OFFICER) goalSelector.addGoal(1, new CallGoal());
 		goalSelector.addGoal(2, switch (rank) {

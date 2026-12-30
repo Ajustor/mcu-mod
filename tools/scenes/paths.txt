@@ -142,7 +142,7 @@ src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gaun
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
 src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides
-src/main/java/com/mcumod/phases/side/*                      sides contracts:* story: hydra:boss guard:attack
+src/main/java/com/mcumod/phases/side/*                      sides contracts:* story: hydra:boss hydra:givers hydra:story guard:attack
 src/main/java/com/mcumod/phases/story/*                     story hydra:* sides loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform

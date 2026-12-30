@@ -173,6 +173,8 @@ story:world                 300   10  finished  story    -
 hydra:helmet                300    4  finished  story    -
 hydra:kinds                 300   18  finished  story    -
 hydra:boss                  360   24  finished  story    -
+hydra:givers                600   32  finished  story    -
+hydra:story                 600   28  finished  story    -
 sides                       480   85  finished  story    -
 contracts:target            720  120  finished  story    -
 contracts:land              420   15  finished  story    -

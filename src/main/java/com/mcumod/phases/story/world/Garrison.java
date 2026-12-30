@@ -1,5 +1,6 @@
 package com.mcumod.phases.story.world;
 
+import com.mcumod.phases.story.entity.Baron;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
@@ -54,7 +55,7 @@ public final class Garrison {
 			caller.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1f, 0.6f);
 			return;
 		}
-		int crowd = level.getEntitiesOfClass(HydraAgent.class, new AABB(caller.blockPosition()).inflate(32)).size();
+		int crowd = level.getEntitiesOfClass(HydraAgent.class, new AABB(caller.blockPosition()).inflate(32), one -> !(one instanceof Baron)).size();
 		for (int i = 0; i < count && crowd + i < CROWD; i++) {
 			Vec3 at = spot(level, caller.position(), 2, 7, 40);
 			if (at == null) return;

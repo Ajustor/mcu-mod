@@ -64,6 +64,7 @@ final class McuTranslations {
 		StoryTexts.write();
 		SideTexts.write();
 		ContractTexts.write();
+		HydraTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
 		UltronTexts.write();

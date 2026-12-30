@@ -1,0 +1,164 @@
+package com.mcumod.phases.story.world;
+
+import com.mcumod.McuMod;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.Baron;
+import com.mcumod.phases.story.entity.RedSkull;
+import com.mcumod.phases.story.entity.StoryBoss;
+import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.story.item.InsigniaItem;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Whoever receives those of HYDRA in a base: Strucker, Zemo, and the Red Skull on his throne. One for each, whatever becomes of him: its radio remembers which
+ * one he is and when he was beaten, and it looks for him each time somebody comes, so that a base from before he existed has him too.
+ */
+public final class Hosts {
+
+	private static final long NEVER = -1;
+	/** Ticks: the time it takes the garrison to come back; how long a comrade who comes right after waits; and how long they may stand where he is to appear. */
+	private static final int DAYS = 24000 * 3, SOON = 200, WAITS = 10;
+	private static final double UNSEEN = 14;
+	private static final BlockPos STRUCKER = new BlockPos(-3, -10, 6), ZEMO = new BlockPos(-3, -12, 5);
+	/** Towards whoever comes in. */
+	private static final float NORTH = 180;
+
+	/** @param who the one of this base, once there was one @param beaten when he last was */
+	private record Host(UUID who, long beaten) {
+		private static final Codec<Host> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.optionalFieldOf("who", net.minecraft.util.Util.NIL_UUID).forGetter(Host::who),
+				Codec.LONG.optionalFieldOf("beaten", NEVER).forGetter(Host::beaten)
+		).apply(i, Host::new));
+	}
+
+	private static final Host NOBODY = new Host(net.minecraft.util.Util.NIL_UUID, NEVER);
+	/** On the machine of the base. */
+	private static final AttachmentType<Host> HOST = AttachmentRegistry.create(McuMod.id("host"), b -> b.persistent(Host.CODEC));
+	/** How many times in a row he could not come because somebody was looking. */
+	private static final Map<BlockPos, Integer> LOOKED_AT = new HashMap<>();
+
+	private Hosts() {
+	}
+
+	public static void register() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOOKED_AT.clear());
+	}
+
+	private static BlockPos spot(Post post) {
+		return switch (post) {
+			case HYDRA_BASE -> STRUCKER;
+			case HYDRA_LABORATORY -> ZEMO;
+			default -> null;
+		};
+	}
+
+	/** Which way he looks when nobody is there. */
+	public static float facing(Baron one) {
+		return NORTH;
+	}
+
+	/** Whether that is the one his base knows. Those of no base are nobody's concern. */
+	public static boolean knows(ServerLevel level, Baron one) {
+		if (one.base() == null || !level.isLoaded(one.base()) || !(level.getBlockEntity(one.base()) instanceof TransmitterBlockEntity radio)) return true;
+		return radio.getAttachedOrElse(HOST, NOBODY).who().equals(one.getUUID());
+	}
+
+	/** He fell back, or fell: not before a few days for whoever did that. */
+	public static void beaten(ServerLevel level, BlockPos base) {
+		if (base == null || !(level.getBlockEntity(base) instanceof TransmitterBlockEntity radio)) return;
+		radio.setAttached(HOST, new Host(radio.getAttachedOrElse(HOST, NOBODY).who(), level.getGameTime()));
+	}
+
+	/** Once a second while somebody is there, everybody of the base being loaded. @param manned when its garrison last came */
+	static void tend(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, long manned) {
+		Post post = radio.post();
+		if (post != Post.HYDRA_FORTRESS && spot(post) == null) return;
+		Host host = radio.getAttachedOrElse(HOST, NOBODY);
+		boolean friends = near.stream().anyMatch(p -> !Sides.shoots(Side.HYDRA, p)), foes = near.stream().anyMatch(p -> Sides.shoots(Side.HYDRA, p));
+		long since = level.getGameTime() - host.beaten();
+		boolean first = host.beaten() == NEVER;
+		if (post == Post.HYDRA_FORTRESS) {
+			if (!friends || !first && since < DAYS || level.getDifficulty() == Difficulty.PEACEFUL) return;
+			if (level.getEntitiesOfClass(StoryBoss.class, post.grounds(origin), StoryBoss::isAlive).isEmpty()) sit(level, radio, origin, near);
+			return;
+		}
+		if (level.getEntity(host.who()) instanceof Baron one && one.isAlive()) return;
+		boolean guest = near.stream().anyMatch(InsigniaItem::isGuest), silent = radio.getBlockState().getValue(TransmitterBlock.SILENT);
+		// A base that was silenced stays without him for those who fight it, but not for whoever comes to talk.
+		if (!first && manned <= host.beaten() && !(friends && !foes && since > SOON) && !(since > DAYS && (guest || !silent))) return;
+		BlockPos at = origin.offset(spot(post));
+		Vec3 feet = free(level, at);
+		if (feet == null || waits(level, radio, near, feet)) return;
+		EntityType<Baron> type = post == Post.HYDRA_BASE ? StoryEntities.STRUCKER : StoryEntities.ZEMO;
+		Baron one = type.create(level, EntitySpawnReason.STRUCTURE);
+		if (one == null) return;
+		put(one, feet, NORTH);
+		one.station(radio.getBlockPos(), at, 6);
+		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
+		level.addFreshEntity(one);
+		if (isSeen(near, feet)) one.smoke(level, 24);
+	}
+
+	private static void sit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {
+		Vec3 seat = RedSkull.seat(origin);
+		if (waits(level, radio, near, seat)) return;
+		RedSkull skull = new RedSkull(StoryEntities.RED_SKULL, level);
+		put(skull, seat, 0);
+		skull.station(radio.getBlockPos(), origin.offset(0, Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
+		skull.sit();
+		level.addFreshEntity(skull);
+		if (isSeen(near, seat)) skull.appear(level);
+	}
+
+	private static void put(Trooper one, Vec3 at, float turn) {
+		one.snapTo(at.x, at.y, at.z, turn, 0);
+		one.setYHeadRot(turn);
+		one.setYBodyRot(turn);
+	}
+
+	/** Players may have built there since. */
+	private static Vec3 free(ServerLevel level, BlockPos at) {
+		Vec3 feet = Vec3.atBottomCenterOf(at);
+		return level.noCollision(new AABB(feet.x - 0.35, feet.y, feet.z - 0.35, feet.x + 0.35, feet.y + 2, feet.z + 0.35)) ? feet : Garrison.spot(level, feet, 0, 3, 30);
+	}
+
+	/** Not while they look, for a while: then he comes all the same, out of smoke. */
+	private static boolean waits(ServerLevel level, TransmitterBlockEntity radio, List<ServerPlayer> near, Vec3 feet) {
+		if (isSeen(near, feet) && LOOKED_AT.merge(radio.getBlockPos(), 1, Integer::sum) <= WAITS) return true;
+		LOOKED_AT.remove(radio.getBlockPos());
+		return false;
+	}
+
+	/** Whether one of them would see him appear, or go. */
+	public static boolean isSeen(List<ServerPlayer> near, Vec3 feet) {
+		return near.stream().anyMatch(p -> {
+			Vec3 eyes = p.getEyePosition(), to = feet.add(0, 1, 0).subtract(eyes);
+			if (to.length() > UNSEEN && to.dot(p.getLookAngle()) < 0) return false;
+			for (double up : new double[]{0.4, 1.7}) {
+				if (p.level().clip(new ClipContext(eyes, feet.add(0, up, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return true;
+			}
+			return false;
+		});
+	}
+}

@@ -56,7 +56,7 @@ public final class Phase2Items {
 			p -> new StoneVesselItem(p, () -> EYE_OF_AGAMOTTO, () -> Phase2Items.TIME_STONE, false), ItemHints.hint(single(Rarity.RARE).fireResistant(), "vessel_empty"));
 
 	public static final Item SHIELD_BADGE = Phase1Items.register("shield_badge",
-			p -> new PathItem(p, AgentAbilities.PATH), single(Rarity.UNCOMMON));
+			p -> new com.mcumod.phases.side.BadgeItem(p, AgentAbilities.PATH), ItemHints.hint(single(Rarity.UNCOMMON), "shield_badge"));
 	public static final Item WIDOW_BITE = Phase1Items.register("widow_bite", Item::new, single(Rarity.UNCOMMON));
 	public static final Item GRAPPLE_GUN = Phase1Items.register("grapple_gun", Item::new, single(Rarity.UNCOMMON));
 

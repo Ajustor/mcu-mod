@@ -144,7 +144,7 @@ public enum Post implements StringRepresentable {
 	}
 
 	/** Whether that is where one meets the master of the place: his hall, not the stairs that lead to it. */
-	boolean isInHall(BlockPos origin, Vec3 at) {
+	public boolean isInHall(BlockPos origin, Vec3 at) {
 		double x = at.x - origin.getX() - 0.5, y = at.y - origin.getY(), z = at.z - origin.getZ() - 0.5;
 		if (this == GLASS_TOWER) return y > TERRACE - 0.5 && y < TERRACE + 12 && Math.abs(x) < 13 && Math.abs(z) < 13 && !isOverStairs(x, z);
 		if (this != HYDRA_FORTRESS) return false;

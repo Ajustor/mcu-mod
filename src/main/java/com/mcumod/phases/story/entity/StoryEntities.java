@@ -16,6 +16,11 @@ public final class StoryEntities {
 	public static final EntityType<HydraAgent> HYDRA_RIFLEMAN = hydra("hydra_rifleman", HydraAgent.Rank.RIFLEMAN, 0.6f, 1.95f);
 	public static final EntityType<HydraAgent> HYDRA_HEAVY = hydra("hydra_heavy", HydraAgent.Rank.HEAVY, 0.7f, 2.05f);
 	public static final EntityType<HydraAgent> HYDRA_OFFICER = hydra("hydra_officer", HydraAgent.Rank.OFFICER, 0.6f, 1.95f);
+	/** Those who give its orders. They are there in a peaceful world too: one may talk to them. */
+	public static final EntityType<Baron> STRUCKER = register("strucker",
+			EntityType.Builder.<Baron>of(Baron::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
+	public static final EntityType<Baron> ZEMO = register("zemo",
+			EntityType.Builder.<Baron>of(Baron::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
 	public static final EntityType<RedSkull> RED_SKULL = register("red_skull",
 			EntityType.Builder.<RedSkull>of(RedSkull::new, MobCategory.MONSTER).sized(0.65f, 2f).eyeHeight(1.78f).clientTrackingRange(10).fireImmune().notInPeaceful());
 	public static final EntityType<ShieldAgent> SHIELD_AGENT = register("shield_agent",
@@ -51,6 +56,8 @@ public final class StoryEntities {
 	}
 
 	public static void bootstrap() {
+		FabricDefaultAttributeRegistry.register(STRUCKER, Baron.attributes());
+		FabricDefaultAttributeRegistry.register(ZEMO, Baron.attributes());
 		FabricDefaultAttributeRegistry.register(RED_SKULL, RedSkull.attributes());
 		FabricDefaultAttributeRegistry.register(LOKI, Loki.attributes());
 		FabricDefaultAttributeRegistry.register(LOKI_DOUBLE, LokiDouble.attributes());

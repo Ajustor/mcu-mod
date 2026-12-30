@@ -3,6 +3,7 @@ package com.mcumod.phases.story.entity;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.side.Vows;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.story.world.Post;
@@ -99,6 +100,7 @@ public class NickFury extends Trooper {
 		}
 		if (player instanceof ServerPlayer visitor) {
 			Stories.met(visitor, Post.SHIELD_OUTPOST.structure());
+			if (Vows.isBack(visitor)) Stories.hear(visitor, getDisplayName(), "story.mcu.nick_fury.back");
 			Stories.talk(visitor, ID, getDisplayName());
 			Contracts.met(visitor, ID);
 			Stories.lend(visitor, getDisplayName());

@@ -41,7 +41,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 
 	/** What each wears besides their clothes. */
 	private enum Look {
-		HYDRA_RIFLEMAN(false, true), HYDRA_HEAVY(false, true), HYDRA_OFFICER(true, true), RED_SKULL(true, true),
+		HYDRA_RIFLEMAN(false, true), HYDRA_HEAVY(false, true), HYDRA_OFFICER(true, true), RED_SKULL(true, true), STRUCKER(true, true), ZEMO(true, true),
 		SHIELD_AGENT(false, false), NICK_FURY(true, false), ENTHRALLED_AGENT(false, false), LOKI(true, false);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
@@ -70,10 +70,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		private final ModelPart coat, cape;
 		private final ModelPart[] horns;
 		private final Look look;
+		/** Of the only one who sits. */
+		private final BentLegs legs;
 
 		Model(ModelPart root, Look look) {
 			super(root);
 			this.look = look;
+			legs = look == Look.RED_SKULL ? new BentLegs(root) : null;
 			coat = look.sculpted ? null : body.getChild("coat");
 			cape = look.sculpted ? null : body.getChild("cape");
 			horns = look.sculpted ? new ModelPart[0] : new ModelPart[]{head.getChild("right_horn"), head.getChild("left_horn")};
@@ -108,8 +111,10 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			ModelPart main = mirrored ? leftArm : rightArm, other = mirrored ? rightArm : leftArm;
 			float side = mirrored ? -1 : 1;
 			float t = state.time, in = Mth.clamp(t / 5f, 0f, 1f), breath = Mth.sin(state.ageInTicks * 0.08f) * 0.03f;
+			if (legs != null) sit(state.action == Trooper.SIT || state.action == Trooper.RISE, state, breath);
 			switch (state.action) {
-				case Trooper.AIM, Trooper.VOLLEY, Trooper.BEAM -> aim(in, look != Look.HYDRA_OFFICER && look != Look.RED_SKULL || state.action == Trooper.BEAM);
+				case Trooper.SIT, Trooper.RISE -> { }
+				case Trooper.AIM, Trooper.VOLLEY, Trooper.BEAM -> aim(in, !look.sculpted || !look.coat || state.action == Trooper.BEAM);
 				case Trooper.CHARGE -> {
 					float shake = Mth.sin(t * 2.2f) * 0.04f * Mth.clamp(t / 30f, 0f, 1f);
 					arms(in, -1.05f + shake, -0.15f, -1.15f + shake, 0.7f);
@@ -192,6 +197,28 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			}
 		}
 
+		/** On his throne, hands on his knees; then up, leaning over them. */
+		private void sit(boolean sits, State state, float breath) {
+			float up = state.action == Trooper.RISE ? Mth.clamp(state.time / 20f, 0f, 1f) : 0, bent = 1 - up * up * (3 - 2 * up);
+			float down = legs.pose(sits, bent);
+			if (!sits) return;
+			for (ModelPart part : new ModelPart[]{body, head, rightArm, leftArm}) part.y += down;
+			// Now and then a finger's worth of impatience.
+			float idle = (float) Math.pow(Math.max(0, Mth.sin(state.ageInTicks * 0.035f)), 6) * 0.1f, lean = Mth.sin(up * Mth.PI) * 0.4f;
+			rightArm.xRot = (-0.66f - idle) * bent;
+			leftArm.xRot = -0.62f * bent;
+			rightArm.zRot = (0.16f + breath) * bent;
+			leftArm.zRot = (-0.16f - breath) * bent;
+			rightArm.yRot = leftArm.yRot = 0;
+			head.zRot = idle * 0.6f;
+			if (lean == 0) return;
+			body.xRot += lean;
+			for (ModelPart part : new ModelPart[]{body, head, rightArm, leftArm}) {
+				part.y += lean * 3;
+				part.z -= lean * 9;
+			}
+		}
+
 		/** Along the look; the other hand under the barrel of what takes two. */
 		private void aim(float in, boolean both) {
 			rightArm.xRot = Mth.lerp(in, rightArm.xRot, -Mth.HALF_PI + head.xRot);
@@ -244,11 +271,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 
 	public static void register() {
 		ModelLayerRegistry.registerModelLayer(LAYER, Model::layer);
-		for (Look look : Look.values()) if (look.sculpted) ModelLayerRegistry.registerModelLayer(look.layer, () -> SuitModelLoader.load(look.id, "all"));
+		for (Look look : Look.values()) if (look.sculpted) ModelLayerRegistry.registerModelLayer(look.layer, () -> look == Look.RED_SKULL ? BentLegs.layer(look.id) : SuitModelLoader.load(look.id, "all"));
 		register(StoryEntities.HYDRA_RIFLEMAN, Look.HYDRA_RIFLEMAN);
 		register(StoryEntities.HYDRA_HEAVY, Look.HYDRA_HEAVY);
 		register(StoryEntities.HYDRA_OFFICER, Look.HYDRA_OFFICER);
 		register(StoryEntities.RED_SKULL, Look.RED_SKULL);
+		register(StoryEntities.STRUCKER, Look.STRUCKER);
+		register(StoryEntities.ZEMO, Look.ZEMO);
 		register(StoryEntities.SHIELD_AGENT, Look.SHIELD_AGENT);
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);

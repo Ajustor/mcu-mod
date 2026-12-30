@@ -3,6 +3,7 @@
 Entity textures are 128 x 64: the body of a player on the left (one arm and one leg, mirrored), the parts of TrooperRenderer on the right.
 Usage: python tools/gen_hydra.py
 """
+import math
 import sys
 from pathlib import Path
 
@@ -207,6 +208,30 @@ def icons():
         if 4 <= y <= 7 and 4 < x < 11:
             return rgba("#A8E07A") if y in (5, 6) and x in (6, 7, 9) else rgba("#35502B")
         return rgba("#C23A35") if y in (10, 11) and x in (5, 6) else rgba("#D8DDE2") if y in (10, 11) and x in (9, 10) else rgba("#24272C")
+
+    def insignia(x, y):
+        """A round badge: a head without a face over six arms that curl, all of it red on black."""
+        u, v = (x - 15.5) / 14.5, (y - 15.5) / 14.5
+        r, m = math.hypot(u, v), abs(u)
+        if r > 1.03:
+            return CLEAR
+        if r > 0.93:
+            return rgba("#1B1C20")
+        light = 1.12 - 0.28 * (y / 32)
+        if r > 0.80:
+            return shade(rgba("#8E959E"), light * (1.1 if u + v < 0 else 0.8))
+        red = shade(rgba("#C0272F"), light)
+        if (m / 0.27) ** 2 + ((v + 0.30) / 0.33) ** 2 < 1 or m < 0.17 and -0.1 < v < 0.14:
+            return red
+        # The arms leave the neck, go down and outwards, and end in a hook.
+        for out, low, bend in ((0.55, 0.02, 0.17), (0.40, 0.33, 0.15), (0.13, 0.56, 0.12)):
+            if m < out and abs(v - (low - 0.02 + (low - 0.02) * 0.4 * (m / out - 1))) < 0.062 and m > 0.08:
+                return red
+            d = math.hypot(m - out, v - low + bend)
+            if abs(d - bend) < 0.062 and m > out - 0.03:
+                return red
+        return shade(rgba("#17181C"), 1 + 0.5 * max(0, -v) + 0.1 * noise(x, y, 5))
+    write_png(TEX / "item" / "hydra_insignia.png", 32, 32, insignia)
     write_png(TEX / "item" / "tesseract_cell.png", 16, 16, cell)
     write_png(TEX / "item" / "fury_pager.png", 16, 16, pager)
 
@@ -279,6 +304,9 @@ def loot():
     body("hydra_rifleman", [item("mcu:tesseract_cell", 1, 0, 1), item("minecraft:iron_nugget", 1, 0, 4)], "mcu:hydra_rifle", 0.08)
     body("hydra_heavy", [item("mcu:tesseract_cell", 1, 1, 2), item("minecraft:iron_ingot", 1, 0, 3)], "mcu:hydra_cannon", 0.15)
     body("hydra_officer", [item("mcu:tesseract_cell", 1, 0, 2), item("minecraft:emerald", 1, 0, 2)], "mcu:hydra_pistol", 0.25)
+    # They fall back, and leave no more than an officer.
+    for baron in ("strucker", "zemo"):
+        body(baron, [item("mcu:tesseract_cell", 1, 0, 2), item("minecraft:emerald", 1, 0, 2)], "mcu:hydra_pistol", 0.25)
     body("red_skull", [item("mcu:red_skull_pistol"), item("mcu:tesseract"), item("mcu:tesseract_cell", 1, 4, 8), item("minecraft:diamond", 1, 3, 6)])
 
 

@@ -133,6 +133,7 @@ e9314218ece998924999122b7e7372b727e910c6 assets/mcu/items/gold_titanium_ingot.js
 bc5dcf06e51e2d437a502a8ec5a47466b62e8011 assets/mcu/items/heart_shaped_herb.json
 f3f67d284ab97bcd8841a37aee7fbab4d291a830 assets/mcu/items/hela_helmet.json
 91372c37b7c76abe1fd1a91a9afb1bf3c2846ddf assets/mcu/items/hydra_cannon.json
+0da33c9ab85f493f9463c98f73666af343d79c94 assets/mcu/items/hydra_insignia.json
 e776a9955b6ca648027c1e452bfd635b0afde633 assets/mcu/items/hydra_pistol.json
 3e2992661bfd9e0bb8814a375458d757f9c9cabf assets/mcu/items/hydra_rifle.json
 663f79a632a42cdc08c1c5719befb0598353c940 assets/mcu/items/icer.json
@@ -379,6 +380,7 @@ a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json
 f06fc82c4222ac90abde11ae50f4fdba7a5bcd6f assets/mcu/models/item/groot_branch.json
 6a311ece52e97167eaa92c829097793bdefb3ce1 assets/mcu/models/item/heart_shaped_elixir.json
 f6ffe9db621f07968470c64ae2dc101c948d9c37 assets/mcu/models/item/hela_helmet.json
+f9e254793dcb4e0927440218bbd85fe8bd5261ac assets/mcu/models/item/hydra_insignia.json
 c27c5c3bed7238cb45638b5389bd1a6e881ca22f assets/mcu/models/item/icer.json
 44b1d93f241672018b56e18cf3b9aee35b1acd48 assets/mcu/models/item/infinity_gauntlet.json
 c64f923759a7db116ab92ec82079432e85a4493b assets/mcu/models/item/iron_spider_boots.json

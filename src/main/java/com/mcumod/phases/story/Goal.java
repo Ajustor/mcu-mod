@@ -25,7 +25,9 @@ public record Goal(Kind kind, String target, int count, String place, String wor
 		REACH,
 		DEFEAT,
 		OBTAIN,
-		USE;
+		USE,
+		/** Handed over to whoever gives the mission, all at once, and gone from the bag. */
+		DELIVER;
 
 		static final Codec<Kind> CODEC = Codec.STRING.xmap(name -> valueOf(name.toUpperCase(Locale.ROOT)), Kind::id);
 
