@@ -12,8 +12,8 @@ final class FixedCamera extends Camera {
 
 	private static Camera own;
 
-	private final Vec3 at;
-	private final float yaw, pitch;
+	private Vec3 at;
+	private float yaw, pitch;
 
 	private FixedCamera(Vec3 at, float yaw, float pitch) {
 		this.at = at;
@@ -29,18 +29,28 @@ final class FixedCamera extends Camera {
 
 	/** The same without waiting: for a camera that moves, from one tick to the next. */
 	static void follow(ClientGameTestContext ctx, Vec3 at, Vec3 towards, int fov) {
+		ctx.runOnClient(mc -> put(mc, at, towards, fov));
+	}
+
+	/** The same for whoever is on the thread of the client already. */
+	static void put(Minecraft mc, Vec3 at, Vec3 towards, int fov) {
 		Vec3 way = towards.subtract(at);
 		float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z)), pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
-		ctx.runOnClient(mc -> {
-			if (own == null) own = mc.gameRenderer.mainCamera();
-			FixedCamera camera = new FixedCamera(at, yaw, pitch);
-			camera.setLevel(mc.level);
-			camera.setEntity(mc.player);
-			put(mc, camera);
-			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-			mc.options.fov().set(fov);
-			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
-		});
+		if (mc.gameRenderer.mainCamera() instanceof FixedCamera there) { // it only moves
+			there.at = at;
+			there.yaw = yaw;
+			there.pitch = pitch;
+			return;
+		}
+		if (own == null) own = mc.gameRenderer.mainCamera();
+		FixedCamera camera = new FixedCamera(at, yaw, pitch);
+		camera.setLevel(mc.level);
+		camera.setEntity(mc.player);
+		camera.tick();
+		put(mc, camera);
+		mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		mc.options.fov().set(fov);
+		if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
 	}
 
 	static void leave(ClientGameTestContext ctx) {

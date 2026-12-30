@@ -100,9 +100,9 @@ public final class CaseStep {
 		return CaseSequence.at(ticks(player, partial), carrier.isStoring());
 	}
 
-	/** The case is unfolding on that player, or folding back. */
+	/** The case is unfolding on that player, or folding back; or the pod of the Mark VII has them. */
 	public static boolean isPlaying(Player player) {
-		return of(player) != null;
+		return of(player) != null || PodStep.isPlaying(player);
 	}
 
 	/** One's feet stay where they are. */

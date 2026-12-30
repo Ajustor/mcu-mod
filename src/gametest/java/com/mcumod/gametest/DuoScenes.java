@@ -94,6 +94,7 @@ final class DuoScenes {
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
 		else if ("motion".equals(System.getenv("MCU_DUO_STORY"))) motion();
 		else if ("suitup".equals(System.getenv("MCU_DUO_STORY"))) suitUp();
+		else if ("mark7".equals(System.getenv("MCU_DUO_STORY"))) mark7();
 		else if ("health".equals(System.getenv("MCU_DUO_STORY"))) lifeBars();
 		else if ("arsenal".equals(System.getenv("MCU_DUO_STORY"))) arsenal();
 		else if ("nano".equals(System.getenv("MCU_DUO_STORY"))) nano();
@@ -730,12 +731,12 @@ final class DuoScenes {
 					: id.equals("mark5") ? com.mcumod.phases.phase1.item.Phase1Suits.MARK_V : Phase2Suits.HULKBUSTER;
 			if (host) tap(Keys.SLOT_5);
 			// The pods take a while to come down.
-			boolean suitcase = id.equals("mark5"); // nothing flies then, it unfolds on him
-			until(120, () -> beyond(here(), suitcase ? Phase2Entities.SUIT_CARRIER : Phase2Entities.FLYING_SUIT_PIECE) > 0);
+			boolean suitcase = id.equals("mark5"), pod = id.equals("mark7"); // nothing flies then, it unfolds on him, or shuts on him
+			until(120, () -> beyond(here(), suitcase || pod ? Phase2Entities.SUIT_CARRIER : Phase2Entities.FLYING_SUIT_PIECE) > 0);
 			float arms = 0;
-			for (int i = 0; i < 50; i++) {
+			for (int i = 0; i < 70; i++) {
 				pause(1);
-				arms = Math.max(arms, suitcase ? ctx.computeOnClient(mc -> {
+				arms = Math.max(arms, pod ? mark7(0)[1] : suitcase ? ctx.computeOnClient(mc -> {
 					var frame = com.mcumod.client.anim.CaseStep.frame(host ? mc.player : other(mc), 1f);
 					return frame == null ? 0f : com.mcumod.core.suit.CaseSequence.spread(frame.t);
 				}) : body()[0]);
@@ -750,6 +751,75 @@ final class DuoScenes {
 			shot("u_" + id + "_ready");
 			pause(40);
 			check(id + ": at ease afterwards (" + body()[0] + ")", body()[0] < 0.05f);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Of the pod of the Mark VII around Tony, on this screen: its clock (-1 without one), how far it holds him, how flat he lies, how far it is from him. */
+	private float[] mark7(int partial) {
+		return ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			var frame = tony == null ? null : com.mcumod.client.anim.PodStep.frame(tony, partial);
+			if (frame == null) return new float[]{-1, 0, 0, 0};
+			var base = new com.mcumod.client.anim.PodPose.Base(tony.position(), tony.yBodyRot, com.mcumod.client.anim.PodPose.lean(com.mcumod.client.anim.BodyAnim.lean(tony, partial), frame.prone()), 1f);
+			var at = (frame.base() == null ? base : frame.base()).matrix().mul(com.mcumod.core.suit.PodRig.place(com.mcumod.core.suit.PodRig.Shell.HULL, frame.t(),
+					com.mcumod.client.anim.PodPose.rest(com.mcumod.core.suit.CaseRig.Limb.BODY, frame.t()), frame.load(base.lean()))).transformPosition(new org.joml.Vector3f(0f, 12f, 0f));
+			return new float[]{frame.t(), com.mcumod.core.suit.PodSequence.held(frame.t()), frame.prone(), at.length()};
+		});
+	}
+
+	/** The Mark VII shuts on Tony, in front of Steve, who sees the same as he does: on the ground, taken away, in a fall, and by whoever comes late. */
+	private void mark7() {
+		quiet();
+		round("start", null, null);
+		for (String way : new String[]{"ground", "away", "fall", "late"}) {
+			boolean away = way.equals("away"), fall = way.equals("fall"), late = way.equals("late");
+			if (!away) onStage("m7_" + way, "mark7");
+			else meet("m7_away");
+			if (fall && host) {
+				place(TONY, "minecraft:overworld", "61.5 90 -3.5 90 0");
+				place(STEVE, "minecraft:overworld", "61.5 -60 4.5 180 -60");
+			}
+			if (late && host) place(STEVE, "minecraft:overworld", "560.5 -60 0.5 180 0");
+			if (fall) until(100, () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)) instanceof Player tony && tony.getY() > 60 && tony.getY() < 88));
+			if (late) {
+				if (!host) until(100, () -> ctx.computeOnClient(mc -> other(mc) == null));
+				meet("m7_gone");
+			}
+			if (host) {
+				pause(late ? 5 : 1);
+				ctx.getInput().pressKey(com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.SLOT_5));
+			}
+			if (late && host) {
+				until(60, () -> mark7(1)[0] > 14f);
+				place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			}
+			check(way + ": the pod is there, for both", until(120, () -> mark7(1)[0] >= 0f));
+			float before = mark7(1)[0], first = before, back = 0, laid = 0, far = 0;
+			int missing = 0;
+			for (int i = 0; i < 130; i++) {
+				if (i % 6 == 0) shot("m7_" + way + "_" + i / 6);
+				pause(1);
+				float[] now = mark7(1);
+				if (now[0] < 0f) break;
+				back = Math.max(back, away ? now[0] - before : before - now[0]);
+				before = now[0];
+				laid = Math.max(laid, now[2]);
+				if (now[0] > 14f && now[0] < 59f) far = Math.max(far, now[3]);
+				if (!away && now[0] >= 38f && wears(com.mcumod.phases.phase1.item.Phase1Suits.MARK_VII) < SuitPiece.values().length
+						&& ctx.computeOnClient(mc -> com.mcumod.client.anim.PodStep.frame(host ? mc.player : other(mc), 1f) instanceof com.mcumod.client.anim.PodPose.Frame frame && frame.drawn().isEmpty())) missing++;
+			}
+			check(way + ": its clock never goes back (" + back + ", from " + first + ")", back < 1.5f);
+			check(way + ": it stays with him (" + far + " blocks at most)", far < 5f);
+			check(way + ": the armour never goes missing (" + missing + ")", missing == 0);
+			check(way + ": he lies in the air in a fall only (" + laid + ")", fall ? laid > 0.95f : laid == 0f);
+			if (late && !host) check("late: seen from there on, not from the start (" + first + ")", first > 14f);
+			check(way + (away ? ": taken off, for both" : ": worn, for both"), until(80, () -> wears(com.mcumod.phases.phase1.item.Phase1Suits.MARK_VII) == (away ? 0 : SuitPiece.values().length)));
+			check(way + ": nothing is left of the pod, for both", until(80, () -> mark7(1)[0] < 0f && beyond(here(), Phase2Entities.SUIT_CARRIER) == 0));
+			if (fall) check("fall: the suit holds him up, for both", ctx.computeOnClient(mc -> (host ? mc.player : other(mc)).getY() > -55));
+			shot("m7_" + way + "_end");
+			pause(30);
 		}
 		meet("end");
 		if (!host) leave();
