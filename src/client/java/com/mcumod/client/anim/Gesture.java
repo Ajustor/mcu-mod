@@ -29,6 +29,7 @@ import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.stark.ward.Legion;
 import java.util.HashMap;
 import java.util.Map;
@@ -93,6 +94,8 @@ public enum Gesture {
 	CROSS(16, (a, p) -> p.right(-1.4f, -0.75f, 0f).left(-1.4f, 0.75f, 0f).aim()),
 	/** Arms crossed on the chest, then thrown open. */
 	RELEASE(16, (a, p) -> a < 5 ? p.right(-1.15f, -0.95f, 0f).left(-1.15f, 0.95f, 0f).lean(10f) : p.right(-0.3f, 0f, 1.3f).left(-0.3f, 0f, -1.3f).legs(0.18f).lean(-8f)),
+	/** Fists crossed on the chest, chin up: the salute of Wakanda. */
+	SALUTE(20, (a, p) -> p.right(-1.15f, -0.95f, 0f).left(-1.15f, 0.95f, 0f).legs(0.08f).lean(a < 4 ? 8f : -5f)),
 	/** One claw, then the other. */
 	CLAW(12, (a, p) -> p.right(a < 2 ? -2.6f : -0.9f, a < 2 ? 0.5f : -0.9f, 0f).left(a < 6 ? -2.4f : -0.9f, a < 6 ? -0.5f : 0.9f, 0f).lean(9f)),
 	/** Hand to the side of the helmet. */
@@ -259,6 +262,8 @@ public enum Gesture {
 		put(RELEASE, PantherAbilities.BURST);
 		put(LEAP, PantherAbilities.POUNCE);
 		put(TEMPLE, PantherAbilities.SIGHT);
+		put(SALUTE, PantherTactics.ROYAL_GUARD);
+		put(POINT, PantherTactics.HUNT);
 		put(TEMPLE, Phase3SuitWeapons.ANALYSIS);
 		put(LIFTING, Phase3SuitWeapons.RESCUE);
 		put(SLASH, NanoSuit.Weapon.BLADE.id);

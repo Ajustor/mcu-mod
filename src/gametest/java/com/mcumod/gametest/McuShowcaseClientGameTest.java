@@ -308,7 +308,7 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 			if ("branches".equals(System.getenv("MCU_SHOWCASE"))) {
-				new BranchScenes(ctx, sp, ground).play();
+				if (!new LastBranchScenes(ctx, sp, ground).plays(System.getenv().getOrDefault("MCU_PART", ""))) new BranchScenes(ctx, sp, ground).play();
 				return;
 			}
 			if ("assign".equals(System.getenv("MCU_SHOWCASE"))) {

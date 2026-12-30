@@ -196,6 +196,16 @@ final class McuTranslations {
 		skill("vibranium_weave", "Vibranium Weave", "Tissage de vibranium", "+20% energy kept per rank", "+20 % d'énergie retenue par rang");
 		skill("panther_strength", "Strength of the Panther", "Force de la panthère", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("panther_grace", "Grace of the Panther", "Grâce de la panthère", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("protector_king", "Protector King", "Roi protecteur", "The suit also keeps the energy of the blows your allies take within 12 blocks. But you walk 5% slower", "La combinaison garde aussi l'énergie des coups reçus par vos alliés à moins de 12 blocs. Mais vous marchez 5 % moins vite");
+		skill("royal_guard", "Royal Guard", "Garde royale", "Two Dora Milaje fight at your side for twenty-five seconds", "Deux Dora Milaje se battent à vos côtés pendant vingt-cinq secondes");
+		skill("royal_weave", "Royal Weave", "Tissage royal", "+10% energy kept per rank", "+10 % d'énergie retenue par rang");
+		skill("sheltering_burst", "Sheltering Burst", "Onde protectrice", "Allies touched by the Kinetic Burst take 40% less damage for five seconds", "Les alliés touchés par l'Onde cinétique subissent 40 % de dégâts en moins pendant cinq secondes");
+		skill("panther_hunter", "Hunter", "Chasseur", "A pounce that kills is ready again at once, and costs nothing. But the suit keeps 30% less energy", "Un bond qui tue est aussitôt prêt à nouveau, et ne coûte rien. Mais la combinaison garde 30 % d'énergie en moins");
+		skill("panther_hunt", "Tracking", "Traque", "For forty-five seconds the prey you aim at shows through everything, up to 64 blocks away, and takes 15% more damage from you. One prey at a time; a player knows they are hunted", "Pendant quarante-cinq secondes, la proie visée se voit à travers tout, jusqu'à 64 blocs, et subit 15 % de dégâts en plus de votre part. Une seule proie à la fois ; un joueur sait qu'il est traqué");
+		skill("deep_claws", "Deep Claws", "Griffes profondes", "Claws make the enemy bleed, two more seconds per rank", "Les griffes font saigner l'ennemi, deux secondes de plus par rang");
+		skill("second_leap", "Second Leap", "Second bond", "Pounce also works in mid-air, once before you land", "Le Bond de panthère part aussi en l'air, une fois avant de retomber");
+		add("message.mcu.hunted", "Black Panther is hunting you", "Black Panther vous traque");
+		add("message.mcu.prey_lost", "The trail is lost", "La piste est perdue");
 		advancement("heart_shaped_herb", "Gift of Bast", "Le don de Bast", "Pick a heart-shaped herb beside a vibranium meteorite", "Cueillez une herbe-cœur près d'une météorite de vibranium");
 		advancement("heart_shaped_elixir", "The Ancestral Plane", "Le plan ancestral", "Drink the elixir of the Black Panther", "Buvez l'élixir de la Panthère noire");
 		advancement("black_panther", "Wakanda Forever", "Wakanda pour toujours", "Weave the vibranium suit", "Tissez la combinaison en vibranium");
