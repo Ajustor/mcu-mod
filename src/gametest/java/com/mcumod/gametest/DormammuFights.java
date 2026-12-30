@@ -411,6 +411,9 @@ final class DormammuFights extends HydraFights {
 		int[] waits = {36, 34, 14};
 		for (int round = 0; round < 14 && !(did[0] && did[1] && did[2]); round++) for (int i = 0; i < 3; i++) {
 			int action = actions[i];
+			// Who fights beside the way out is thrown into it sooner or later, and all the rest happens without him.
+			server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) < 5).stream().findFirst()
+					.ifPresent(r -> p.teleportTo(r.getX() + 7, r.getY(), r.getZ())));
 			if (did[i] || !seen(k -> k.action() == action, 60)) continue;
 			did[i] = true;
 			face(sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).getFirst().getEyePosition()));
@@ -439,7 +442,7 @@ final class DormammuFights extends HydraFights {
 		}
 		for (int i = 0; i < 3; i++) check("he uses his " + names[i], did[i]);
 		told(did[0] || did[1] || did[2]);
-		// He once was gone by here, for a reason that was never seen: see where one stands, and go on beside the rift. How far he follows: strays.
+		// See where one stands, and go on beside the rift. How far he follows: strays.
 		double strayed = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			var back = p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK);
