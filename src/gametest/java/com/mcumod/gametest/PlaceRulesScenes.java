@@ -148,12 +148,6 @@ final class PlaceRulesScenes extends HeroScenes {
 				+ " " + mc.player.position() + " " + mc.player.getYRot() + " " + mc.player.getXRot() + " " + (mc.gui.screen() == null ? "" : mc.gui.screen().getClass().getSimpleName()));
 	}
 
-	/** Every tick: for what lasts only a few. */
-	private boolean soon(int limit, java.util.function.BooleanSupplier done) {
-		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
-		return done.getAsBoolean();
-	}
-
 	private void loot(String... tables) {
 		List<BlockPos> full = blocks((level, pos) -> level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity);
 		List<String> held = on(level -> full.stream().map(pos -> ((RandomizableContainerBlockEntity) level.getBlockEntity(pos)).getLootTable()).map(table -> table == null ? "nothing" : table.identifier().getPath()).sorted().toList());
