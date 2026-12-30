@@ -11,6 +11,7 @@ import com.mcumod.core.combo.TeamComboTracker.Match;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.phases.combo.ComboEffect.Shown;
+import com.mcumod.phases.loki.WalkingDouble;
 import com.mcumod.phases.phase1.ability.ShieldGuard;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -90,9 +91,14 @@ public final class TeamCombos {
 	private record Frame(Gesture gesture, Map<LivingEntity, Float> hits) {
 	}
 
+	/** One key of one player. */
+	private record Press(UUID who, String what) {
+	}
+
 	private static final Map<String, ComboEffect> EFFECTS = new HashMap<>();
 	private static final TeamComboTracker TRACKER = new TeamComboTracker(TeamCombos::partners);
-	private static final Map<UUID, Gesture> HELD = new HashMap<>();
+	/** The last one of each key: what goes on after it is still the same. */
+	private static final Map<Press, Gesture> HELD = new HashMap<>();
 	private static final Map<Entity, Gesture> FLYING = new WeakHashMap<>();
 	/** What flies strikes in the middle of its own move: seen to once everybody has moved. */
 	private static final Map<Gesture, Map<LivingEntity, Float>> STRUCK = new LinkedHashMap<>();
@@ -128,7 +134,7 @@ public final class TeamCombos {
 		ServerTickEvents.END_SERVER_TICK.register(TeamCombos::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			TRACKER.forget(handler.player.getUUID());
-			HELD.remove(handler.player.getUUID());
+			HELD.keySet().removeIf(press -> press.who.equals(handler.player.getUUID()));
 		});
 		ServerLifecycleEvents.SERVER_STARTED.register(started -> server = started);
 		ServerLifecycleEvents.SERVER_STOPPED.register(stopped -> {
@@ -173,6 +179,8 @@ public final class TeamCombos {
 	/** Runs what an ability does. @param counts whether that is when it takes effect: at once, or for a held one as its charge ends */
 	public static boolean during(ServerPlayer player, AbilityId ability, boolean counts, BooleanSupplier act) {
 		if (quiet) return act.getAsBoolean();
+		Press press = new Press(player.getUUID(), ability.toString());
+		Gesture before = HELD.get(press);
 		Frame outer = frame, own = frame = new Frame(gesture(player, ability.toString(), counts), new LinkedHashMap<>());
 		boolean done;
 		try {
@@ -180,8 +188,18 @@ public final class TeamCombos {
 		} finally {
 			frame = outer;
 		}
+		// Pressed for nothing in the middle of it: what goes on is still what was begun.
+		if (counts && !done && before != null) HELD.put(press, before);
 		settle(own.gesture, counts && done, own.hits);
 		return done;
+	}
+
+	/** What that same press still does once its cast is over, one blow after the other: a row of claws, blades that fall. All of it is one gesture. */
+	public static void still(ServerPlayer player, AbilityId ability, Runnable act) {
+		during(player, ability, false, () -> {
+			act.run();
+			return true;
+		});
 	}
 
 	/** What an ability does once its cast is over, other than by something it threw: a kick that lands, a ball that bursts. */
@@ -216,9 +234,9 @@ public final class TeamCombos {
 		return false;
 	}
 
-	/** Somebody is caught in a web of that player. */
+	/** Somebody is caught in a web of that player. There is nobody in a double: nothing comes of it, as of the blows it takes. */
 	public static void wrapped(ServerPlayer spider, LivingEntity target) {
-		if (!quiet) WRAPPED.put(target, spider);
+		if (!quiet && !(target instanceof WalkingDouble)) WRAPPED.put(target, spider);
 	}
 
 	static boolean isQuiet() {
@@ -226,10 +244,11 @@ public final class TeamCombos {
 	}
 
 	private static Gesture gesture(ServerPlayer player, String what, boolean counts) {
-		Gesture held = HELD.get(player.getUUID());
-		if (!counts && held != null && held.who == player && held.what.equals(what) && time(player) - held.since < AGAIN) return held;
+		Press press = new Press(player.getUUID(), what);
+		Gesture held = HELD.get(press);
+		if (!counts && held != null && held.who == player && time(player) - held.since < AGAIN) return held;
 		Gesture gesture = new Gesture(player, what);
-		HELD.put(player.getUUID(), gesture);
+		HELD.put(press, gesture);
 		return gesture;
 	}
 

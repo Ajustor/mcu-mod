@@ -8,6 +8,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.entity.HeavyMissile;
@@ -98,11 +99,12 @@ final class ClawWard {
 		return ArmTasks.NONE;
 	}
 
-	/** Not one's own, nor what goes back to a hand, nor too heavy for a claw. */
+	/** Not one's own, nor what a friend or anybody else sends past them, nor what goes back to a hand, nor too heavy for a claw. */
 	private static boolean threatens(ServerPlayer player, Projectile shot) {
 		if (shot.getOwner() == player || shot.isRemoved() || shot.onGround()) return false;
 		if (shot instanceof FishingHook || shot instanceof ThrownEnderpearl || shot instanceof ThrownMjolnir || shot instanceof ThrownShield) return false;
-		return !isHeavy(shot) && !(shot.getOwner() instanceof Player other && !other.canHarmPlayer(player));
+		Entity by = shot.getOwner();
+		return !isHeavy(shot) && (by == null || Combat.canHit(by, player) && !Combat.isFriend(player, by));
 	}
 
 	private static boolean isHeavy(Entity shot) {

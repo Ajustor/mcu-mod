@@ -137,7 +137,7 @@ src/main/java/com/mcumod/village/*                          villagers asgard wak
 src/main/java/com/mcumod/core/energy/*                      energy basedome:use wakanda:* outriders outriders:* duo:basedome duo:wakanda duo:outriders
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
-src/main/java/com/mcumod/core/combo/*                       combos duo:combos
+src/main/java/com/mcumod/core/combo/*                       combos combos:powers duo:combos
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:* rocks:rules hydrabase:rules duo:rocks
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
@@ -152,7 +152,7 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
-src/main/java/com/mcumod/phases/combo/*                     combos duo:combos
+src/main/java/com/mcumod/phases/combo/*                     combos combos:powers duo:combos
 src/main/java/com/mcumod/phases/side/*                      sides story: hydra:boss guard:attack
 src/main/java/com/mcumod/phases/story/*                     story mirror hydra:* hydrabase:rules sides loki loki:* start duo:story duo:hydrabase duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
@@ -160,9 +160,9 @@ src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbas
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
-src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear
-src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull
-src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath
+src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers
+src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers
+src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places
 src/main/java/com/mcumod/phases/phase1/block/WorldTree*     firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_crater heroes:

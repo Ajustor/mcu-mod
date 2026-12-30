@@ -89,8 +89,8 @@ public final class GivenBack implements ComboEffect {
 		Entity direct = source.getDirectEntity();
 		if (direct instanceof ThrownShield) return feeds(friend, panther, SHIELD, amount, touched(panther, direct.position()), direct);
 		if (direct instanceof ThrownMjolnir) return feeds(friend, panther, TeamCombos.HAMMER, amount, touched(panther, direct.position()), direct);
-		// The powers that strike in the name of somebody are no blow of their arm.
-		if (direct != friend || swing == null || swing.by != friend || swing.at != panther || swing.when != TeamCombos.time(friend)) return false;
+		// The powers that strike in the name of somebody are no blow of their arm, even at the very moment they strike too.
+		if (direct != friend || Combat.isBurning() || swing == null || swing.by != friend || swing.at != panther || swing.when != TeamCombos.time(friend)) return false;
 		Vec3 eye = friend.getEyePosition();
 		return feeds(friend, panther, TeamCombos.MELEE, amount, panther.getBoundingBox().clip(eye, eye.add(friend.getLookAngle().scale(8))).orElseGet(() -> touched(panther, eye)), null);
 	}

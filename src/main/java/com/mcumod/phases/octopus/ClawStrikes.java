@@ -3,6 +3,7 @@ package com.mcumod.phases.octopus;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.octopus.Rig.Blow;
 import java.util.Iterator;
@@ -66,7 +67,10 @@ final class ClawStrikes {
 		ServerPlayer player = rig.player;
 		LivingEntity target = blow.target() == null ? aimed(player, REACH) : blow.target();
 		if (target == null || target.level() != rig.level || !Combat.canHit(player, target) || target.distanceTo(player) > REACH + LATE + target.getBbWidth() / 2) return;
-		Combat.burn(target, rig.level, player.damageSources().playerAttack(player), Octopus.damage(player, target, blow.damage()));
+		Runnable hit = () -> Combat.burn(target, rig.level, player.damageSources().playerAttack(player), Octopus.damage(player, target, blow.damage()));
+		// Those that strike by themselves are no blow of theirs, for the combos.
+		if (blow.job() == Job.STRIKE) TeamCombos.still(player, Octopus.STRIKE, hit);
+		else hit.run();
 		if (!Combat.isMassive(target)) Combat.knock(target, target.position().subtract(player.position()), PUSH, LIFT);
 		Vec3 at = target.getBoundingBox().getCenter();
 		rig.level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 6, 0.2, 0.3, 0.2, 0.15);

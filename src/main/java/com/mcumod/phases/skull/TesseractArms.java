@@ -2,6 +2,7 @@ package com.mcumod.phases.skull;
 
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.skull.SkullAttachments.Marks;
 import com.mcumod.phases.skull.SkullAttachments.Ray;
@@ -190,8 +191,8 @@ public final class TesseractArms {
 
 	static void tick(ServerPlayer player) {
 		if (!(player.level() instanceof ServerLevel level)) return;
-		salvo(player, level);
-		burst(player, level);
+		if (player.hasAttached(SkullAttachments.SALVO)) TeamCombos.still(player, SkullPath.VOLLEY, () -> salvo(player, level));
+		if (player.hasAttached(SkullAttachments.MARKS)) TeamCombos.later(player, SkullPath.MARKS, () -> burst(player, level));
 	}
 
 	/** Nothing of what was begun goes on. */

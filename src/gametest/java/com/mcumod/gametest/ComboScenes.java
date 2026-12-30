@@ -16,8 +16,15 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.combo.ComboEffect.Shown;
+import com.mcumod.phases.combo.DoubleHit;
 import com.mcumod.phases.combo.Fan;
 import com.mcumod.phases.combo.ShoulderRide;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.WalkingDouble;
+import com.mcumod.phases.octopus.ClawGrab;
+import com.mcumod.phases.octopus.Octopus;
+import com.mcumod.phases.octopus.OctopusArms;
+import com.mcumod.phases.octopus.OctopusItems;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.ShieldGuard;
@@ -26,11 +33,14 @@ import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.gear.GearSlot;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
+import com.mcumod.phases.skull.SkullPath;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -44,6 +54,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -68,6 +79,10 @@ final class ComboScenes extends HydraFights {
 			heirs();
 			return;
 		}
+		if ("powers".equals(Played.part())) {
+			powers();
+			return;
+		}
 		opposed();
 		assault();
 		overcharge();
@@ -90,6 +105,21 @@ final class ComboScenes extends HydraFights {
 		hammers();
 	}
 
+	/** Doctor Octopus, Loki and the Red Skull among them. */
+	private void powers() {
+		counted("octopus", p -> way(p, Octopus.PATH, Octopus.STEEL), Octopus.STRIKE, "four claws in a row");
+		counted("loki", p -> way(p, LokiPath.PATH, LokiPath.CONQUEROR), LokiPath.BLADES, "blades that fall four times");
+		counted("skull", p -> { }, SkullPath.VOLLEY, "a volley");
+		counted("skull", p -> { }, SkullPath.MARKS, "circles that burst");
+		clawed();
+		byThemselves();
+		passers();
+		noRoom();
+		nobody();
+		flawed();
+		fists();
+	}
+
 	// ------------------------------------------------------------------------------------------------ tools
 
 	private void doll(java.util.function.Consumer<ServerPlayer> what) {
@@ -103,6 +133,7 @@ final class ComboScenes extends HydraFights {
 	/** Me at the middle, looking north; the other one there, looking at that. */
 	private void round(String mine, String theirs, Vec3 other, Vec3 at) {
 		command("kill @e[type=!minecraft:player]");
+		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY)));
 		server(p -> DuoServer.kit(p, mine));
 		doll(p -> DuoServer.kit(p, theirs));
 		command("tp @a[name=!" + Doll.NAME + "] 0.5 " + y + " 0.5 180 0");
@@ -171,6 +202,7 @@ final class ComboScenes extends HydraFights {
 	}
 
 	private void says(String name) {
+		soon(10, () -> told().startsWith(name + ":")); // it comes after the blow
 		String told = told();
 		check("its name is said (" + told + ")", told.startsWith(name + ":"));
 	}
@@ -542,10 +574,10 @@ final class ComboScenes extends HydraFights {
 		tap(Keys.PRIMARY, 0);
 		check("he is small", until(40, () -> test(p -> PymSize.isSmall(p) && p.getBbHeight() < 0.3)));
 		face(feet.add(0, 0.7, 0));
-		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)));
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK)));
 		use();
 		check("not with something in hand", !aboard());
-		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY));
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		doll(p -> p.setShiftKeyDown(true));
 		use();
 		check("not if the other one crouches", !aboard());
@@ -595,7 +627,7 @@ final class ComboScenes extends HydraFights {
 		until(40, () -> test(p -> p.getBbHeight() < 0.3));
 		climb(feet);
 		var chest = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayerByName(Doll.NAME).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy());
-		doll(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
+		doll(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY));
 		off("the other one takes the suit off");
 		doll(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest));
 		ctx.waitTicks(4);
@@ -698,6 +730,197 @@ final class ComboScenes extends HydraFights {
 		check("the hammer lights the threads as well", soon(30, () -> ctx.computeOnClient(mc -> ComboFx.threads() > 0)));
 		check("up to the other one (" + before + " -> " + hp(other) + ")", soon(10, () -> hp(other) < before - 3));
 		says("Charged web");
+	}
+
+	// ------------------------------------------------------------------------------------------------ among the new powers
+
+	/** At their last level, gone that way. */
+	private static void way(ServerPlayer p, String path, String way) {
+		p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+		HeroPowers.grantPath(p, path);
+		HeroPowers.addXp(p, path, 1_000_000);
+		p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(SkillTree.get(way)));
+		HeroScenes.maxOut(p, path);
+	}
+
+	/** Two gestures on the same one, and it shows that a third is awaited: so theirs, whatever it is made of, is one of them, and no more than one. */
+	private void counted(String theirs, java.util.function.Consumer<ServerPlayer> learnt, AbilityId ability, String what) {
+		round("iron_man", theirs, at(3.5, 0, -6.5), at(0.5, 0.2, -6.5));
+		doll(learnt);
+		husk("a", 0.5, -6.5, 400);
+		rested();
+		ctx.waitTicks(4);
+		doll(p -> cast(p, ability));
+		check(what + " hurt", soon(60, () -> hp("a") < 400));
+		ctx.waitTicks(19); // on purpose: all of it has struck by now
+		alone(what, "a");
+	}
+
+	private void alone(String what, String name) {
+		check(what + " is one gesture (" + hp(name) + ")", glowing(name) == 0);
+		face(sp.getServer().computeOnServer(s -> find(s, name).getBoundingBox().getCenter()));
+		tap(Keys.PRIMARY, 0);
+		check("and counts with that of a friend", soon(16, () -> glowing(name) == 1));
+	}
+
+	/** The one who is held is swung at another, then thrown at them. */
+	private void clawed() {
+		round("iron_man", "octopus", at(3.5, 0, -8.5), at(3.5, 0.6, -12.5));
+		doll(p -> way(p, Octopus.PATH, Octopus.STEEL));
+		husk("a", 3.5, -12.5, 100);
+		husk("b", 0.5, -7.5, 400);
+		husk("c", -2.5, -10.5, 400);
+		command("execute as @e[tag=a] run data merge entity @s {NoAI:0b}");
+		command("execute as @e[tag=a] run attribute @s minecraft:movement_speed base set 0");
+		rested();
+		doll(p -> cast(p, Octopus.GRAB));
+		check("a claw holds the first one", soon(60, () -> sp.getServer().computeOnServer(s -> ClawGrab.isHeld(find(s, "a")) && find(s, "a").getY() > y + 0.3)));
+		doll(p -> p.lookAt(EntityAnchorArgument.Anchor.EYES, at(0.5, 1.4, -7.5)));
+		ctx.waitTicks(16);
+		doll(p -> cast(p, Octopus.STRIKE));
+		check("swung, they hurt the other one", soon(20, () -> hp("b") < 400));
+		alone("one who is swung", "b");
+		doll(p -> p.lookAt(EntityAnchorArgument.Anchor.EYES, at(-2.5, 1.4, -10.5)));
+		ctx.waitTicks(16);
+		rested();
+		doll(p -> cast(p, Octopus.GRAB));
+		check("thrown, they hurt whoever stands there", soon(30, () -> hp("c") < 400));
+		alone("one who is thrown", "c");
+	}
+
+	/** Arms that fight on their own are no more a friend's blow than ants are. */
+	private void byThemselves() {
+		round("iron_man", "octopus", at(3.5, 0, -6.5), at(3.5, 1, -12.5));
+		doll(p -> way(p, Octopus.PATH, Octopus.ENGINEER));
+		husk("a", 0.5, -6.5, 400);
+		sp.getServer().runOnServer(s -> ((Mob) find(s, "a")).setTarget(s.getPlayerList().getPlayerByName(Doll.NAME)));
+		rested();
+		doll(p -> cast(p, Octopus.FREE));
+		check("the arms fight on their own", soon(60, () -> hp("a") < 390));
+		float before = hp("a");
+		face(sp.getServer().computeOnServer(s -> find(s, "a").getBoundingBox().getCenter()));
+		tap(Keys.PRIMARY, 10); // on purpose: it would show by now
+		check("which is no blow of a friend (" + before + " -> " + hp("a") + ")", glowing("a") == 0 && hp("a") < before - 7);
+	}
+
+	/** An arrow that goes by, half a block away, to somebody behind me. */
+	private void arrow(java.util.function.Function<net.minecraft.server.MinecraftServer, net.minecraft.world.entity.Entity> from) {
+		sp.getServer().runOnServer(s -> {
+			var shot = EntityTypes.ARROW.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			shot.setPos(1.05, y + 1, 3.5);
+			shot.setOwner(from.apply(s));
+			shot.setNoGravity(true);
+			shot.setDeltaMovement(0, 0, -1);
+			s.overworld().addFreshEntity(shot);
+		});
+	}
+
+	/** Claws stop what comes at their wearer, not what a friend sends at somebody else. */
+	private void passers() {
+		round("octopus", "agent", at(1.5, 0, 4.5), at(1.05, 1, -2.5));
+		husk("a", 1.05, -2.5);
+		husk("archer", 1.05, 8.5);
+		check("I wear the arms", soon(20, () -> test(OctopusArms::isPowered)));
+		arrow(s -> s.getPlayerList().getPlayerByName(Doll.NAME));
+		check("a friend's arrow goes by, to whoever it is for", soon(20, () -> hp("a") < 100));
+		float before = hp("a");
+		ctx.waitTicks(20);
+		arrow(s -> find(s, "archer"));
+		ctx.waitTicks(20); // on purpose: it would be there by now
+		check("an enemy's does not (" + before + " -> " + hp("a") + ")", hp("a") == before);
+		server(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY));
+		check("I have no arms any more", soon(40, () -> !test(OctopusArms::wears)));
+		arrow(s -> find(s, "archer"));
+		check("but for the claws it would have", soon(20, () -> hp("a") < before));
+	}
+
+	private void arms(boolean on) {
+		doll(p -> Gear.set(p, GearSlot.BACK, on ? new ItemStack(OctopusItems.ARMS) : ItemStack.EMPTY));
+		check("the other one " + (on ? "wears arms" : "has no arms any more"), soon(40, () -> dolls(OctopusArms::wears) == on));
+	}
+
+	/** Mechanical arms leave no room on a shoulder. */
+	private void noRoom() {
+		round("ant_man", "iron_man", at(0.5, 0, -2.5), at(0.5, 1.6, -12.5));
+		Vec3 feet = at(0.5, 0, -2.5);
+		tap(Keys.PRIMARY, 0);
+		check("he is small again", until(40, () -> test(p -> PymSize.isSmall(p) && p.getBbHeight() < 0.3)));
+		arms(true);
+		command("tp @a[name=!" + Doll.NAME + "] 0.5 " + y + " -0.9 180 0");
+		face(feet.add(0, 0.7, 0));
+		use();
+		ctx.waitTicks(6); // on purpose: he would be up there by now
+		check("no room beside the arms", !aboard());
+		arms(false);
+		climb(feet);
+		arms(true);
+		off("the other one puts arms on");
+		arms(false);
+		climb(feet);
+		server(p -> Gear.set(p, GearSlot.BACK, new ItemStack(OctopusItems.ARMS)));
+		off("he puts some on himself");
+	}
+
+	/** There is nobody in a double of Loki. */
+	private void nobody() {
+		round("spider_man", "thor", at(4.5, 0, -1.5), at(4.5, 1.6, -12.5));
+		doll(p -> {
+			HeroPowers.grantPath(p, LokiPath.PATH);
+			HeroScenes.maxOut(p, LokiPath.PATH);
+		});
+		ctx.waitTicks(10); // his magic comes
+		rested();
+		husk("a", 0.5, -5.5);
+		husk("b", -2.5, -5.5);
+		doll(p -> cast(p, LokiPath.DOUBLE));
+		check("a double walks", soon(20, () -> dolls(p -> WalkingDouble.of(p).size() == 1)));
+		server(p -> SpiderAbilities.bind(p, find(p.level().getServer(), "a"), 200));
+		ctx.waitTicks(2);
+		doll(p -> SpiderAbilities.bind(p.level().getServer().getPlayerList().getPlayers().getFirst(), WalkingDouble.of(p).getFirst(), 200));
+		ctx.waitTicks(12); // on purpose: it would show by now
+		check("in a web, it is still nobody", glowing(Shown.TARGET) == 0 && dolls(p -> WalkingDouble.of(p).size() == 1));
+		server(p -> SpiderAbilities.bind(p, find(p.level().getServer(), "b"), 200));
+		check("where somebody would show", soon(20, () -> glowing(Shown.TARGET) > 0));
+	}
+
+	/** The serum of the Red Skull: a shield can be held up as before, never thrown. */
+	private void flawed() {
+		round("iron_man", "skull", at(0.5, 0, -6.5), at(0.5, 1.6, 0.5));
+		doll(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD)));
+		husk("a", 3.5, -1.5);
+		check("nobody awaits a throw of theirs", !offered());
+		raise();
+		float a = hp("a");
+		tap(Keys.PRIMARY, 0);
+		check("their shield spreads a beam (" + a + " -> " + hp("a") + ")", soon(10, () -> hp("a") < a - 6));
+		says("Fan");
+		doll(p -> {
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			DuoServer.kit(p, "soldier");
+		});
+		check("as one awaits that of a soldier", offered());
+	}
+
+	private boolean offered() {
+		return dolls(p -> new DoubleHit().offers(p.level().getServer().getPlayerList().getPlayers().getFirst(), p, null));
+	}
+
+	/** The suit of the panther keeps the blow of an arm of flesh; not what a power does in the same instant. */
+	private void fists() {
+		round("panther", "octopus", at(0.5, 0, -2.5), at(0.5, 1, 0.5));
+		doll(p -> way(p, Octopus.PATH, Octopus.ENGINEER));
+		ctx.waitTicks(10); // the arms are there
+		rested();
+		float health = mine();
+		doll(p -> p.attack(p.level().getServer().getPlayerList().getPlayers().getFirst()));
+		ctx.waitTicks(4); // on purpose: it would have hurt by now
+		check("the suit keeps a fist (" + kinetic() + ", " + mine() + ")", kinetic() > 0 && mine() >= health);
+		doll(p -> {
+			ServerPlayer me = p.level().getServer().getPlayerList().getPlayers().getFirst();
+			p.attack(me);
+			com.mcumod.core.combat.Combat.burn(me, p.level(), p.damageSources().playerAttack(p), 8); // as claws and rays do
+		});
+		check("not a power that strikes in that same instant (" + health + " -> " + mine() + ")", mine() < health);
 	}
 
 	/** He is off, on both sides, where he can stand. */

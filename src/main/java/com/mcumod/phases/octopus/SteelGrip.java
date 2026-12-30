@@ -3,6 +3,7 @@ package com.mcumod.phases.octopus;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -32,7 +33,7 @@ final class SteelGrip {
 		if (held == null) return;
 		if (now < rig.squeezed) squeeze(rig, held, now);
 		if (rig.swung < 0) return;
-		if (now - rig.swung == HITS) hit(rig, held);
+		if (now - rig.swung == HITS) TeamCombos.still(rig.player, Octopus.STRIKE, () -> hit(rig, held));
 		if (now - rig.swung >= SWING) rig.swung = -1;
 	}
 
@@ -40,7 +41,7 @@ final class SteelGrip {
 		if (held instanceof Mob mob) mob.setTarget(null);
 		if ((rig.squeezed - now) % EVERY != 0) return;
 		float damage = SQUEEZE * (1 + HARDER * HeroPowers.rank(rig.player, Octopus.VICE));
-		Combat.burn(held, rig.level, rig.player.damageSources().playerAttack(rig.player), Octopus.damage(rig.player, held, damage));
+		TeamCombos.still(rig.player, Octopus.EMBRACE, () -> Combat.burn(held, rig.level, rig.player.damageSources().playerAttack(rig.player), Octopus.damage(rig.player, held, damage)));
 		Vec3 at = held.getBoundingBox().getCenter();
 		rig.level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 5, 0.25, 0.4, 0.25, 0.1);
 		OctopusPowers.sound(rig.player, SoundEvents.CHAIN_STEP, 1f, 0.5f);

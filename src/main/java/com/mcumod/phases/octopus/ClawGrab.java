@@ -2,6 +2,7 @@ package com.mcumod.phases.octopus;
 
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.loki.LokiModule;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.story.entity.StoryBoss;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * One claw closes on somebody and holds them off the ground in front of its wearer, who throws them where they look; or on something that lies
  * there, and brings it back. Never a boss nor what is as strong as one, never a friend, never a block.
  */
-final class ClawGrab {
+public final class ClawGrab {
 
 	static final double REACH = 7;
 	/** Blocks between the eyes and whoever is held; and how low they hang. */
@@ -69,7 +70,7 @@ final class ClawGrab {
 	}
 
 	/** In any claw. */
-	static boolean isHeld(Entity who) {
+	public static boolean isHeld(Entity who) {
 		for (Rig rig : OctopusPowers.all()) if (rig.held == who) return true;
 		return false;
 	}
@@ -209,15 +210,19 @@ final class ClawGrab {
 		for (LivingEntity other : Combat.around(one.by(), who.getBoundingBox().inflate(0.35))) {
 			if (other == who || one.met().contains(other)) continue;
 			one.met().add(other);
-			Combat.burn(other, one.level(), one.by().damageSources().playerAttack(one.by()), Octopus.damage(one.by(), other, STRUCK));
+			struck(one, other, STRUCK);
 			if (!Combat.isMassive(other)) Combat.knock(other, who.getDeltaMovement(), 0.7, 0.25);
 		}
 		boolean stopped = age > SAFE && (who.horizontalCollision || who.onGround() || who.isInWater()) || !one.met().isEmpty();
 		if (!stopped) return false;
-		if (Combat.canHit(one.by(), who) && !who.isInWater()) Combat.burn(who, one.level(), one.by().damageSources().playerAttack(one.by()), Octopus.damage(one.by(), who, CRASH));
+		if (Combat.canHit(one.by(), who) && !who.isInWater()) struck(one, who, CRASH);
 		one.level().sendParticles(ParticleTypes.POOF, who.getX(), who.getY() + 0.3, who.getZ(), 10, 0.4, 0.2, 0.4, 0.05);
 		one.level().playSound(null, who.blockPosition(), SoundEvents.MACE_SMASH_GROUND, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.2f);
 		return true;
+	}
+
+	private static void struck(Thrown one, LivingEntity target, float damage) {
+		TeamCombos.later(one.by(), Octopus.GRAB, () -> Combat.burn(target, one.level(), one.by().damageSources().playerAttack(one.by()), Octopus.damage(one.by(), target, damage)));
 	}
 
 	static final class Grab extends Octopus.Power {

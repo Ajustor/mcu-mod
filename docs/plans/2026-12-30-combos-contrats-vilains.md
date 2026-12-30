@@ -157,7 +157,7 @@ Base : les quatre pattes d'Iron Spider (`IronSpider`, `SuitLimbsLayer`) et `Wall
 
 **Incompatibles** (`PathConflicts`), proposé : Loki va avec tout sauf Hulk ; Docteur Octopus va avec tout sauf Hulk et Spider-Man ; la variante de Crâne Rouge suit les règles du sérum.
 
-Leurs combos, en 1.11.2 : **Mirage** (Loki trompe, un allié frappe dans le dos) et **Lancer d'acier** (Docteur Octopus lance un allié).
+Leurs combos, plus tard : **Mirage** (Loki trompe, un allié frappe dans le dos) et **Lancer d'acier** (Docteur Octopus lance un allié).
 
 ## 5. Dans le code
 - **Paquets à part**, pour ne pas gêner l'autre ordinateur : `phases/side` (camps), `phases/contract`, `core/combo`, textes dans leurs propres classes. Dans les fichiers communs, une ligne d'enregistrement chacun.
@@ -176,19 +176,19 @@ Leurs combos, en 1.11.2 : **Mirage** (Loki trompe, un allié frappe dans le dos)
 - **Camp contre camp** : `Player.canHarmPlayer` décide déjà ; le mod n'autorise jamais ce que le serveur refuse. Les victoires sur un joueur vont dans une table datée, comme `WINS`.
 
 ## 6. Étapes
-Trois versions, chacune se joue et se publie seule.
+Une seule version, la 1.11.0, en trois chantiers.
 
-**1.11.0, les camps et les contrats**
+**Les camps et les contrats**
 1. `Side`, qui vise qui, bases par joueur. Tests unitaires d'abord.
 2. Contrats : données, offres, onglet du journal, les cinq types côté S.H.I.E.L.D., puis leurs miroirs.
 3. L'insigne, Strucker, Zemo, Crâne Rouge sur son trône, la suite d'HYDRA. Captures et GIF à montrer.
 4. Contrats disputés et primes de camp contre camp.
 
-**1.11.1, les combos d'équipe**
+**Les combos d'équipe**
 5. `TeamComboTracker`, les huit combos, leurs effets. Un GIF chacun.
 6. Les trois combos des héros de la 1.10.7, une fois celle-ci publiée.
 
-**1.11.2, trois pouvoirs de plus**
+**Trois pouvoirs de plus**
 7. Loki : tronc, branches, icônes, sons.
 8. La variante de Crâne Rouge : le sérum, les armes, les branches, le visage.
 9. Docteur Octopus : les bras (modèle, mouvement, recette) montrés d'abord, puis la voie.
@@ -214,7 +214,7 @@ Trois versions, chacune se joue et se publie seule.
 3. Strucker, Zemo et Crâne Rouge donnent tous les trois du travail, chacun dans son lieu.
 4. Les joueurs de camps opposés peuvent se battre, et gagner rapporte un bonus.
 5. Pas de combo en solo.
-6. Trois versions : 1.11.0, 1.11.1, 1.11.2.
+6. Une seule version, décidée ensuite : tout sort en 1.11.0.
 
 Reste une proposition à confirmer en jouant : les chiffres (récompenses, bonus du vainqueur) et les incompatibilités des nouveaux pouvoirs.
 

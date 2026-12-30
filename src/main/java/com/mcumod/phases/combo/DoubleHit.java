@@ -1,5 +1,6 @@
 package com.mcumod.phases.combo;
 
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.combo.Deed;
 import com.mcumod.core.combo.Deed.Way;
 import com.mcumod.core.combo.Relay;
@@ -13,6 +14,7 @@ import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -30,9 +32,11 @@ public final class DoubleHit implements ComboEffect {
 		return combo;
 	}
 
+	/** Whoever holds a shield may not know how to throw it: the flawed serum teaches no such thing. */
 	@Override
 	public boolean offers(ServerPlayer first, ServerPlayer ally, Deed deed) {
-		return ThrowableWeapon.hand(ally) != null;
+		InteractionHand hand = ThrowableWeapon.hand(ally);
+		return hand != null && ally.getItemInHand(hand).getItem() instanceof ThrowableWeapon weapon && new PlayerCaster(ally).isUnlocked(weapon.throwAbility());
 	}
 
 	/** Thrown their way, more or less, and nothing between. */

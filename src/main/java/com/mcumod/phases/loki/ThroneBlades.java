@@ -2,6 +2,7 @@ package com.mcumod.phases.loki;
 
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -52,7 +53,7 @@ final class ThroneBlades {
 			long age = rain.level().getGameTime() - rain.sign() - LokiPathRules.SIGN;
 			if (age == -LokiPathRules.COMING) LokiFx.show(rain.level(), LokiFx.Kind.BLADES, null, rain.at(), rain.at(), (float) LokiPathRules.RAIN, rain.blades());
 			if (age < 0) return false;
-			if (age % LokiPathRules.FALL == 0) fall(rain, player);
+			if (age % LokiPathRules.FALL == 0) TeamCombos.still(player, LokiPath.BLADES, () -> fall(rain, player));
 			return age >= LokiPathRules.FALL * (LokiPathRules.FALLS - 1);
 		});
 	}

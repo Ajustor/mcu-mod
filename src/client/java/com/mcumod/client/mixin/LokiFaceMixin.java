@@ -2,7 +2,9 @@ package com.mcumod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mcumod.client.render.McuRenderData;
 import com.mcumod.client.render.loki.FaceView;
+import com.mcumod.core.dimension.Ghosts;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.world.entity.Entity;
@@ -19,7 +21,9 @@ public abstract class LokiFaceMixin {
 		Entity shown = FaceView.of(entity, partial);
 		if (shown == entity) return original.call(self, entity, partial);
 		try {
-			return original.call(self, shown, partial);
+			EntityRenderState state = original.call(self, shown, partial);
+			if (Ghosts.isGhost(entity)) state.setData(McuRenderData.GHOST, true); // seen from the mirror, no more there than the others
+			return state;
 		} catch (RuntimeException e) { // the game would stop there
 			FaceView.failed(entity, e);
 			return original.call(self, entity, partial);

@@ -3,6 +3,8 @@ package com.mcumod.phases.combo;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.octopus.ClawGrab;
+import com.mcumod.phases.octopus.OctopusArms;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -208,6 +210,8 @@ public final class ShoulderRide {
 	private static boolean over(ServerPlayer rider, ServerPlayer carrier) {
 		return !carrier.isAlive() || carrier.isRemoved() || carrier.isSpectator() || carrier.isPassenger() || carrier.isSleeping() || Astral.is(carrier) || !isArmored(carrier)
 				|| rider.level() != carrier.level() || !rider.isAlive() || rider.isSpectator() || Astral.is(rider)
+				// The arms take the place of whoever sits there, and those a claw holds go where it wants.
+				|| OctopusArms.wears(carrier) || OctopusArms.wears(rider) || ClawGrab.isHeld(carrier) || ClawGrab.isHeld(rider)
 				|| !AntAbilities.able(rider) || !PymSize.isSmall(rider) || rider.getBbHeight() > TALLEST || !TeamCombos.partners(rider, carrier);
 	}
 

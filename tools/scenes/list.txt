@@ -119,6 +119,7 @@ basecreate:without          420   10  finished  stark    -
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
 combos                     1080  125  finished  heroes   -
+combos:powers               480   49  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
@@ -164,7 +165,7 @@ storm                       300   12  -         heroes   -
 villagers                   300   10  -         heroes   -
 
 mystic                      300   41  finished  mystic   -
-mirror                      480   35  finished  mystic   -
+mirror                      480   36  finished  mystic   -
 astral                      300   18  finished  mystic   -
 stones                      300   26  finished  mystic   -
 synth                       480   75  finished  mystic   -

@@ -1,11 +1,18 @@
 package com.mcumod.gametest;
 
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.dormammu.entity.DormammuEntities;
 import com.mcumod.phases.dormammu.entity.Kaecilius;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.WalkingDouble;
 import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Stories;
@@ -204,6 +211,17 @@ final class MirrorScenes extends HydraFights {
 		command("execute in mcu:mirror_world run setblock " + at(spawner.north(3).east(2)) + " minecraft:air");
 		command("execute in mcu:mirror_world run summon minecraft:zombie " + at(spawner.north(8)));
 		check("a command too", mirrored(EntityTypes.ZOMBIE) == 1);
+		server(p -> {
+			HeroPowers.grantPath(p, LokiPath.PATH);
+			maxOut(p, LokiPath.PATH);
+		});
+		ctx.waitTicks(10); // his magic comes
+		server(p -> {
+			fill(p);
+			McuCore.PIPELINE.cast(LokiPath.DOUBLE, new AbilityContext(new ServerPlayerCaster(p), ActionSlot.PRIMARY, AbilitySource.INNATE, 1));
+		});
+		check("so does a double of Loki", soon(20, () -> test(p -> WalkingDouble.of(p).stream().anyMatch(one -> one.isAlive() && MirrorDimension.isMirror(one.level())))));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW));
 		check("no shrieker brings a warden", !sp.getServer().computeOnServer(s -> {
 			ServerLevel level = s.getLevel(MirrorDimension.KEY);
 			Mob one = EntityTypes.WARDEN.create(level, EntitySpawnReason.TRIGGERED);
