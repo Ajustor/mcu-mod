@@ -21,7 +21,7 @@ class PodFlightTest {
 	private record Owner(float x, float y, float z, float yaw, boolean falls, float turn, float pace) {
 
 		Matrix4f body() {
-			return new Matrix4f().translation(x, y, z).rotateY((float) Math.toRadians(180f - yaw)).translate(0f, 0.75f, 0f).rotateX(falls ? (float) -Math.PI / 2 : 0f).translate(0f, -0.75f, 0f).scale(-P, -P, P).translate(0f, -24f, 0f);
+			return new Matrix4f().translation(x, y, z).rotateY((float) Math.toRadians(180f - yaw)).translate(0f, 0.9f, 0f).rotateX(falls ? (float) -Math.PI / 2 : 0f).translate(0f, -0.9f, 0f).scale(-P, -P, P).translate(0f, -24f, 0f);
 		}
 
 		Load load() {

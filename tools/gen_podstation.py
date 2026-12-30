@@ -154,7 +154,7 @@ def box(x1, y1, z1, x2, y2, z2, skin, only=SIDES, turn=None, **faces):
     out = {"from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {side: SHEET.patch(faces.get(side, skin), *sizes[side]) for side in only}}
     if turn:
         (x, z), angle = turn
-        out["rotation"] = {"origin": [x, (y1 + y2) / 2, z], "axis": "y", "angle": angle}
+        out["rotation"] = {"origin": [x, (y1 + y2) / 2, z], "axis": "y", "angle": (angle + 180) % 360 - 180}
     if skin in LIT:
         out["light_emission"] = 15
     return out
