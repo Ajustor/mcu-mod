@@ -20,7 +20,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -121,9 +123,23 @@ final class FirstPlacesScenes {
 	/** What is left of them where a world begun with an older version still announces one: only the chunks around are at hand. */
 	private void clipped() {
 		for (String name : List.of("mjolnir_crater", "tesseract_shrine")) {
-			// Good land, next to a whole one.
+			// Dry land it would have been given, next to a whole one.
 			Found near = first(name, name.equals("mjolnir_crater") ? "camp" : "kept");
-			BlockPos at = near.middle.offset(90, 0, 0);
+			BlockPos at = sp.getServer().computeOnServer(s -> {
+				var level = s.overworld();
+				var generator = level.getChunkSource().getGenerator();
+				Place place = (Place) s.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(McuMod.id(name));
+				for (int i = 0; i < 400; i++) {
+					BlockPos there = near.middle.offset((int) (Math.cos(i * 2.4) * (90 + i * 4)), 0, (int) (Math.sin(i * 2.4) * (90 + i * 4)));
+					Ground.Heights heights = (dx, dz) -> generator.getFirstFreeHeight(there.getX() + dx, there.getZ() + dz, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
+					int base = heights.at(0, 0);
+					Ground ground = Ground.measure((dx, dz) -> heights.at(dx, dz) - base, Ground.Cover.GRASS);
+					boolean dry = true;
+					for (int dx = -Ground.REACH; dx <= Ground.REACH; dx += 8) for (int dz = -Ground.REACH; dz <= Ground.REACH; dz += 8) dry &= heights.at(dx, dz) > level.getSeaLevel();
+					if (dry && place.suits(ground)) return there;
+				}
+				throw new AssertionError("no land for a clipped " + name);
+			});
 			command("tp @a " + at.getX() + " " + (at.getY() + 40) + " " + at.getZ());
 			ctx.waitFor(mc -> mc.level.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.FULL, false) != null, 6000);
 			Found cut = sp.getServer().computeOnServer(s -> {
@@ -148,20 +164,20 @@ final class FirstPlacesScenes {
 	private void films() {
 		Found taj = first("sanctum", "monastery");
 		day();
-		aim(taj, 70, 9, 5, 14, -2, 2, 2);
+		aim(taj, 65, 0, 4, 13, 0, 2, -4);
 		Film.start(ctx, "kamar_taj_entrainement").roll(200).stop();
-		aim(taj, 60, -30, 22, 36, 0, 8, -8);
+		aim(taj, 70, 13, 11, 17, 0, 6, -10);
 		command("time set 12800");
 		Film.start(ctx, "kamar_taj_soir").roll(160).stop();
 
 		Found morag = first("morag_vault", "temple");
 		day();
-		aim(morag, 60, 22, 12, 32, 0, 5, -4);
+		aim(morag, 75, 0, 10, 25, 0, 6, -4);
 		Film.start(ctx, "morag_cascades").roll(80).stop();
 		night();
 		ctx.waitTicks(40);
 		Film.start(ctx, "morag_nuit").roll(80).stop();
-		aim(morag, 80, 1.5, 3, -1.5, 0, 2.4, -14);
+		aim(morag, 80, 0, 3, -2.5, 0, 2, -14);
 		Vec3 stone = morag.at(7, 0, -6);
 		Film film = Film.start(ctx, "morag_lumiere").roll(20);
 		command("summon minecraft:armor_stand " + stone.x + " " + stone.y + " " + stone.z + " {Tags:[\"weight\"]}");
@@ -183,12 +199,33 @@ final class FirstPlacesScenes {
 
 		Found crater = first("mjolnir_crater", "camp");
 		night();
-		aim(crater, 65, -20, 14, 22, 0, 0, 0);
+		// No storm for a spectator.
+		command("gamemode creative @a");
 		sp.getServer().runOnServer(s -> {
-			for (BlockPos pos : BlockPos.betweenClosed(crater.middle.offset(-6, -14, -6), crater.middle.offset(6, 2, 6)))
-				if (s.overworld().getBlockState(pos).getBlock() instanceof MjolnirRockBlock rock) rock.storm(s.overworld(), pos.immutable());
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.getAbilities().flying = true;
+			player.onUpdateAbilities();
 		});
-		Film.start(ctx, "cratere_orage").roll(260).stop();
+		aim(crater, 75, 22, 14, -28, 0, 5, 0);
+		// From the first bolt on, and with another one whenever it was the last.
+		for (int i = 0; i < 6000 && !strikes(crater); i++) ctx.waitTicks(1);
+		film = Film.start(ctx, "cratere_orage");
+		for (int i = 0; i < 160; i++) {
+			strikes(crater);
+			film.roll(1);
+		}
+		film.stop();
+		command("gamemode spectator @a");
+	}
+
+	/** Keeps the storm going. @return whether a bolt falls */
+	private boolean strikes(Found crater) {
+		return sp.getServer().computeOnServer(s -> {
+			var level = s.overworld();
+			for (BlockPos pos : BlockPos.betweenClosed(crater.middle.offset(-6, -14, -6), crater.middle.offset(6, 2, 6)))
+				if (level.getBlockState(pos).getBlock() instanceof MjolnirRockBlock rock) rock.storm(level, pos.immutable());
+			return !level.getEntities(EntityTypes.LIGHTNING_BOLT, bolt -> true).isEmpty();
+		});
 	}
 
 	private void touch(Found church) {

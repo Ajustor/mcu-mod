@@ -67,6 +67,10 @@ final class PlaceRulesScenes extends HeroScenes {
 			PlaceRulesScenes rules = new PlaceRulesScenes(ctx, sp);
 			for (String c : List.of("gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "gamerule natural_health_regeneration false", "difficulty normal", "time set noon", "weather clear", "gamemode survival @a")) rules.command(c);
 			ctx.runOnClient(mc -> mc.options.renderDistance().set(6));
+			// Until it has heard that they see the world, or three seconds later, the server ignores all they click on.
+			int began = sp.getServer().computeOnServer(s -> s.getTickCount());
+			rules.check("the server listens to them", rules.until(600, () -> rules.test(p -> p.connection.hasClientLoaded())));
+			McuMod.LOGGER.info("[check] it did not for {} ticks", sp.getServer().computeOnServer(s -> s.getTickCount()) - began);
 			if (part.equals("crater")) rules.crater();
 			else if (part.equals("land")) rules.land();
 			else if (part.equals("mystics")) rules.mystics();
@@ -314,7 +318,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("two or three learn there", until(2400, () -> all(Phase2Entities.APPRENTICE).size() >= 2) && all(Phase2Entities.APPRENTICE).size() <= 3);
 		int learn = all(Phase2Entities.APPRENTICE).size();
 		var master = net.minecraft.world.entity.EntityTypes.VILLAGER;
-		check("one master, who is of the trade", all(master).size() == 1 && on(level -> all(master).getFirst().getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key())));
+		// Not in the same chunk as they are.
+		check("one master, who is of the trade", until(400, () -> all(master).size() == 1) && on(level -> all(master).getFirst().getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key())));
 		check("each has room: " + on(level -> level.getEntities(Phase2Entities.APPRENTICE, a -> true).stream().map(a -> a.blockPosition().subtract(place.middle()).toShortString()).toList()),
 				all(Phase2Entities.APPRENTICE).stream().allMatch(a -> on(level -> level.noCollision(a)) && a.isPersistenceRequired()));
 		check("by day they train", soon(2400, () -> all(Phase2Entities.APPRENTICE).stream().anyMatch(a -> a.action() == Trooper.SWAY)));
