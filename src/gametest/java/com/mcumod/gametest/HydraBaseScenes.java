@@ -245,9 +245,9 @@ final class HydraBaseScenes extends HydraFights {
 		check("every lamp turns, " + all[0] + " of " + all[1], all[0] == all[1]);
 		check("the lamp of the tower is on him", within(40, p -> p.level().getBlockState(base.light()).getValue(SearchlightBlock.LIT)));
 		shot("b2_alarm");
-		// The others were asleep: they come now.
+		// The others were asleep: they come now. Not the officer: he calls more of them, whether it rings or not.
 		here(level -> guard.watches(rounds));
-		here(level -> agents(level).forEach(agent -> agent.setNoAi(false)));
+		here(level -> agents(level).stream().filter(agent -> agent.rank() != HydraAgent.Rank.OFFICER).forEach(agent -> agent.setNoAi(false)));
 		Vec3 hall = on(level -> agents(level).stream().filter(agent -> agent.rank() == HydraAgent.Rank.HEAVY).findFirst().orElseThrow().position());
 		check("the big one leaves his room", within(600, p -> agents(p.level()).stream().filter(agent -> agent.rank() == HydraAgent.Rank.HEAVY).findFirst().orElseThrow().position().distanceTo(hall) > 6));
 		check("nobody was made for it", on(level -> agents(level).size()) == 5);
@@ -403,7 +403,7 @@ final class HydraBaseScenes extends HydraFights {
 		int a = base.side(), b = -a;
 		command("time set 3500");
 		picture(id + "1_loin", 55, a * 10, 17, 44, 0, 2, 6);
-		picture(id + "2_porte", 70, b * 3, 2.4, 25, 0, 2, 9);
+		picture(id + "2_porte", 70, b, 2.4, 25, 0, 2, 9);
 		picture(id + "3_cour", 75, a * 15, 5, 24, b * 6, 1, 11);
 		picture(id + "4_butte", 65, 24, 14, -20, 2, 4, 4);
 		picture(id + "5_salle_de_garde", 85, -4.2, 0.4, 7.6, -10, -1.4, 4);
@@ -415,7 +415,7 @@ final class HydraBaseScenes extends HydraFights {
 		command("time set 17500");
 		picture(id + "9_nuit", 60, b * 14, 9, 36, a * 5, 3, 9);
 		here(level -> radio(level).alarm().raise(level, base.block(0, 0, 18)));
-		picture(id + "9b_alarme", 75, b * 8, 3, 23, a * 3, 3, 9);
+		picture(id + "9b_alarme", 75, b, 4, 25, a * 2, 3, 9);
 		picture(id + "9c_alarme_labo", 85, 6.6, -6.4, -8.6, -4, -7.4, -13);
 		here(level -> radio(level).alarm().calm(level));
 	}
@@ -426,14 +426,16 @@ final class HydraBaseScenes extends HydraFights {
 		film("hydra-projecteur", 320, 65, b * 15, 9, 34, a * 4, 3, 12);
 		film("hydra-laboratoire", 100, 85, 6.6, -6.4, -8.6, -4, -7.4, -13);
 		// Somebody in the yard: it rings, and they come.
-		aim(70, b * 9, 5, 25, a * 2, 1, 11);
+		aim(70, b, 5, 26, a * 2, 1.5, 10);
 		Film alarm = Film.start(ctx, "hydra-alarme");
 		alarm.roll(20);
 		here(level -> radio(level).alarm().raise(level, base.block(0, 0, 17)));
 		alarm.roll(180).stop();
 		here(level -> radio(level).alarm().calm(level));
-		aim(85, -5, -8, -3.4, -8, -9, 3);
 		Prisoner man = on(level -> level.getEntitiesOfClass(Prisoner.class, new AABB(base.radio()).inflate(40)).getFirst());
+		// From the side his door does not hide when it opens.
+		double held = on(level -> IntStream.of(-3, 1, 5).boxed().min(java.util.Comparator.comparingDouble(z -> base.at(-9, -10, z).distanceTo(man.position()))).orElseThrow());
+		aim(80, -5, -8, held > 2 ? -3.4 : 6.4, -6.6, -9, held);
 		here(level -> agents(level).forEach(Entity::discard));
 		Film free = Film.start(ctx, "hydra-prisonnier");
 		free.roll(20);
