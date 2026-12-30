@@ -225,6 +225,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			FirstPlacesScenes.play(ctx);
 			return;
 		}
+		if ("hydrabase".equals(Played.scene())) {
+			HydraBaseScenes.play(ctx);
+			return;
+		}
 		if ("rocks".equals(Played.scene())) {
 			RockScenes.play(ctx);
 			return;

@@ -55,6 +55,8 @@ import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Post;
+import com.mcumod.phases.story.world.AlarmBlock;
+import com.mcumod.phases.story.world.HydraBlocks;
 import com.mcumod.phases.story.world.StoryBlocks;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.ultron.UltronItems;
@@ -130,6 +132,14 @@ public class McuModelProvider extends FabricModelProvider {
 		// tools/gen_hydra.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StoryBlocks.TRANSMITTER).with(PropertyDispatch.initial(TransmitterBlock.POST, TransmitterBlock.SILENT)
 				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post == Post.DRONE_FACTORY ? "ultron" : post.isHydra() ? "hydra" : "shield"))))));
+		// tools/gen_hydra_base.py
+		for (Block block : List.of(HydraBlocks.ALARM_LAMP, HydraBlocks.ALARM_SWITCH, HydraBlocks.SIREN)) {
+			String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+			blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(AlarmBlock.LIT)
+					.generate(lit -> BlockModelGenerators.plainVariant(McuMod.id("block/" + name + (lit && block != HydraBlocks.SIREN ? "_on" : ""))))).with(BlockModelGenerators.ROTATION_FACING));
+		}
+		existing(blocks, HydraBlocks.SEARCHLIGHT);
+		existing(blocks, HydraBlocks.CHARGE);
 		// tools/gen_ultron.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.CORE).with(PropertyDispatch.initial(CoreBlock.LIT)
 				.generate(lit -> BlockModelGenerators.plainVariant(McuMod.id("block/sokovia_core_" + (lit ? "lit" : "off"))))));

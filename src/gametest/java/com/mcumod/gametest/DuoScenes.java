@@ -134,6 +134,7 @@ final class DuoScenes {
 		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
+		else if ("hydrabase".equals(System.getenv("MCU_DUO_STORY"))) hydraBase();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
@@ -4580,6 +4581,112 @@ final class DuoScenes {
 		check("and are on the ground at the end", until(400, () -> falling() == 0) && adrift() == null);
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The base of HYDRA: one alarm for both, that either of them ends; one man to free, and what he gives is given once, even to two who come at the same time. */
+	private void hydraBase() {
+		quiet();
+		round("hydrabase", null, null);
+		if (host) {
+			server("difficulty normal");
+			server("execute in minecraft:overworld run fill 26 -41 26 94 -41 94 minecraft:grass_block");
+			server("execute in minecraft:overworld run place feature mcu:hydra_base 60 -40 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 60.5 0 10");
+			place(STEVE, "minecraft:overworld", "62.5 -30 60.5 90 10");
+		}
+		check("the base is there for both", until(300, () -> bunker() != null));
+		Bunker base = bunker();
+		if (base == null) throw new AssertionError("no base of HYDRA");
+		check("and the man in his cell", until(200, () -> captives() == 1));
+		meet("base");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		// Where the lamp of the tower points at a given moment of the world: the same for both, since nobody is told.
+		String aims = ctx.computeOnClient(mc -> {
+			var lamp = (com.mcumod.phases.story.world.SearchlightBlockEntity) mc.level.getBlockEntity(base.light());
+			return java.util.stream.IntStream.range(0, 8).mapToObj(i -> lamp.aim(i * 80L, 0).toString()).collect(java.util.stream.Collectors.joining(" "));
+		});
+		signal(who + "_aims", aims);
+		await(other + "_aims");
+		check("the lamp of the tower looks at the same place in both games", aims.equals(read(other + "_aims")) && aims.length() > 20);
+		if (host) {
+			// Nobody to shoot at them: this is about the two of them.
+			server("kill @e[type=mcu:hydra_rifleman]");
+			server("kill @e[type=mcu:hydra_heavy]");
+			server("kill @e[type=mcu:hydra_officer]");
+			server("gamemode creative @a");
+			server("hydrabase raise");
+		}
+		check("the alarm turns for both", until(200, () -> red(base) > 5));
+		shot("y_alarm");
+		meet("rings");
+		if (host) stand(TONY, base, -8, -2, 5, -10, -0.5, 7);
+		if (host) stand(STEVE, base, -8, -2, 7, -10, -0.5, 7);
+		pause(20);
+		meet("at_the_box");
+		if (!host) tap(Keys.USE);
+		check("Steve ends it for both", until(200, () -> red(base) == 0));
+		meet("silence");
+
+		int cell = ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) for (int z : new int[] {-3, 1, 5}) if (base.at(-9, -10, z).distanceTo(e.position()) < 1.6) return z;
+			return 99;
+		});
+		check("the same cell in both games, " + cell, cell != 99);
+		if (host) {
+			// The door stands open, one on each side of him.
+			net.minecraft.core.BlockPos lever = base.block(-6, -9, cell + 1);
+			server("setblock " + base.block(-7, -10, cell).getX() + " " + base.block(-7, -10, cell).getY() + " " + base.block(-7, -10, cell).getZ() + " minecraft:air");
+			server("setblock " + lever.getX() + " " + lever.getY() + " " + lever.getZ() + " minecraft:air");
+			stand(TONY, base, -8, -10, cell, -9, -8.9, cell);
+			stand(STEVE, base, -9, -10, cell + 1, -9, -8.9, cell);
+		}
+		pause(20);
+		shot("y_prisoner");
+		meet("to_the_cell");
+		tap(Keys.USE);
+		check("he is free for both", until(200, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) return e.position().distanceTo(base.at(-9, -10, cell)) > 1.5;
+			return true;
+		})));
+		meet("freed");
+		tap(Keys.USE);
+		pause(20);
+		int mine = ctx.computeOnClient(mc -> mc.player.getInventory().countItem(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL));
+		signal(who + "_got", mine + "");
+		await(other + "_got");
+		int lying = ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity item && item.getItem().is(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)) seen += item.getItem().getCount();
+			return seen;
+		});
+		int got = mine + Integer.parseInt(read(other + "_got"));
+		check("two cells for the two of them, not four: " + got + " and " + lying + " on the ground", got + lying == 2);
+		meet("end");
+		if (!host) leave();
+	}
+
+	private void stand(String who, Bunker base, double x, double y, double z, double atX, double atY, double atZ) {
+		Vec3 from = base.at(x, y, z), to = base.at(atX, atY, atZ);
+		server("execute in minecraft:overworld run tp " + who + " " + from.x + " " + from.y + " " + from.z + " facing " + to.x + " " + to.y + " " + to.z);
+	}
+
+	private Bunker bunker() {
+		return ctx.computeOnClient(mc -> mc.level == null ? null : Bunker.near(mc.level, new net.minecraft.core.BlockPos(60, -40, 60)));
+	}
+
+	private int captives() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) seen++;
+			return seen;
+		});
+	}
+
+	/** Lamps of the alarm that turn, as this game sees them. */
+	private int red(Bunker base) {
+		return ctx.computeOnClient(mc -> (int) net.minecraft.core.BlockPos.betweenClosedStream(base.radio().offset(-32, 0, -32), base.radio().offset(32, 22, 32))
+				.filter(pos -> mc.level.getBlockState(pos).is(com.mcumod.phases.story.world.HydraBlocks.ALARM_LAMP) && mc.level.getBlockState(pos).getValue(com.mcumod.phases.story.world.AlarmBlock.LIT)).count());
 	}
 
 	/** The light that holds the stones, as this game knows it, once it knows which; null without any. */

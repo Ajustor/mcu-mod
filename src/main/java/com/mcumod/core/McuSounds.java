@@ -36,6 +36,8 @@ public final class McuSounds {
 	/** What one hears near the monolith: words that nobody says, and a heart in the stone. */
 	public static final SoundEvent AETHER_WHISPER = add("aether_whisper");
 	public static final SoundEvent AETHER_PULSE = add("aether_pulse");
+	/** The alarm of a base of HYDRA, one turn of the crank: up, and down again. */
+	public static final SoundEvent SIREN = add("siren");
 
 	private McuSounds() {
 	}

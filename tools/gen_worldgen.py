@@ -88,7 +88,7 @@ structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"], laid=True)  
 structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"], laid=True)      # Himalaya
 structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], in_water=True)      # a flooded world
 structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], laid=True, away_from="woodland_mansions")
-structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], away_from="pillager_outposts")  # Sokovia
+structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], laid=True, away_from="pillager_outposts")  # Sokovia
 structure("benatar_wreck", 28, ["plains", "sunflower_plains", "savanna", "snowy_plains", "flower_forest"])   # wherever a jump ended badly
 # The story. HYDRA's bases share one set, so that none is ever built over another; both keep clear of whatever else may stand there.
 OTHERS = ["mcu:mjolnir_crater", "mcu:tesseract_shrine", "mcu:vibranium_meteorite", "mcu:sanctum", "mcu:dark_monolith", "mcu:hydra_base", "mcu:benatar_wreck",

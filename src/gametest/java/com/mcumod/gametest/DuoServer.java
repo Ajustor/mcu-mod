@@ -286,6 +286,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					player.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, piece)));
 				}
 			}
+			case "hydrabase" -> {
+				// hydrabase raise: somebody was seen in the yard
+				Bunker base = Bunker.near(home, new BlockPos(60, -40, 60));
+				((com.mcumod.phases.story.world.TransmitterBlockEntity) home.getBlockEntity(base.radio())).alarm().raise(home, base.block(0, 0, 18));
+			}
 			case "base" -> {
 				// base <signal> <x> <y> <z>: who holds the place whose origin that is, and what is left of it
 				String[] w = words[1].split(" ");

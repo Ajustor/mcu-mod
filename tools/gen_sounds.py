@@ -324,6 +324,17 @@ def aether_pulse(rng, v):
     return room(drive(mix(1.5, (0, 1.0, beat(46, 0.4)), (0.3, 0.75, beat(41, 0.45)), (0.05, 0.10, grit)), 1.5), rng, 0.6, 0.15, 900)
 
 
+def siren(rng, v):
+    """Turned by hand, one push of the crank: it climbs, holds, and sinks. Two horns, one a little lower."""
+    n = 3.0
+    climb = points(n, (0, 210), (1.1, 520), (1.7, 540), (n, 230))
+    loud = points(n, (0, 0.25), (0.8, 1), (1.9, 1), (n, 0.25))
+    horn = tone(climb, shape="saw") + 0.7 * tone(climb * 0.84, shape="saw") + 0.25 * tone(climb * 2.01, shape="square")
+    teeth = 1 + 0.18 * tone(climb / 9)
+    breath = noise(rng, n, 500, 2600)[:len(horn)] * 0.10
+    return room(band(drive(horn * teeth * loud * 0.5, 1.8), 180, 3400) + breath * loud, rng, 1.1, 0.35, 3000)
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -334,6 +345,7 @@ SOUNDS = {
     # Always at the end: the place of a sound is what its noise is drawn from.
     "hammer_spin": (hammer_spin, 1, -21), "hammer_hurl": (hammer_hurl, 1, -15),
     "aether_whisper": (aether_whisper, 3, -24), "aether_pulse": (aether_pulse, 1, -20),
+    "siren": (siren, 1, -18),
 }
 LOOPS = {"thrusters", "hammer_spin"}
 

@@ -125,5 +125,11 @@
     "sounds": [
       "mcu:aether_pulse"
     ]
+  },
+  "siren": {
+    "subtitle": "subtitles.mcu.siren",
+    "sounds": [
+      "mcu:siren"
+    ]
   }
 }

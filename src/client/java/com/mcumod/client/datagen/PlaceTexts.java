@@ -12,6 +12,7 @@ final class PlaceTexts {
 	static void write() {
 		kamarTaj();
 		rocks();
+		hydra();
 	}
 
 	/** The meteorite and the monolith. */
@@ -30,6 +31,32 @@ final class PlaceTexts {
 				"Ce matin, une femme se tenait en haut de mon escalier. Le crâne rasé, une lance, et pas un bruit.\n\nElle savait comment s'appelle ce métal. Elle ne me l'a pas dit. Elle a dit qu'il n'était pas perdu, et que personne ne m'avait demandé de le trouver.");
 		add("book.mcu.miner.5", "She gave me until tonight. I leave the bed, the cart and the chest.\n\nIf you read this: take what is useful to you, and do not try to see where they come from. I looked. There is nothing there but trees. Too many trees.",
 				"Elle m'a laissé jusqu'à ce soir. Je laisse le lit, le wagonnet et le coffre.\n\nSi vous lisez ceci : prenez ce qui vous est utile, et n'essayez pas de voir d'où ils viennent. J'ai regardé. Il n'y a que des arbres. Beaucoup trop d'arbres.");
+	}
+
+	/** The bunker where HYDRA keeps the scepter. */
+	private static void hydra() {
+		block("alarm_lamp", "Alarm Lamp", "Gyrophare d'alarme");
+		block("siren", "Siren", "Sirène");
+		block("alarm_switch", "Alarm Switch", "Coupe-alarme");
+		block("searchlight", "Searchlight", "Projecteur");
+		block("unstable_charge", "Unstable Charge", "Charge instable");
+		for (net.minecraft.world.item.DyeColor colour : net.minecraft.world.item.DyeColor.values()) add("block.mcu.banner.hydra." + colour.getName(), "Many Heads", "Têtes multiples");
+		add("subtitles.mcu.siren", "Siren wails", "Sirène qui hurle");
+		add("entity.mcu.hydra_prisoner", "Prisoner", "Prisonnier");
+		add("message.mcu.alarm", "You have been seen. Pull a red box, or stay hidden for thirty seconds.", "Vous avez été vu. Abaissez un boîtier rouge, ou restez caché trente secondes.");
+		add("message.mcu.alarm_off", "The siren stops.", "La sirène se tait.");
+		add("message.mcu.alarm_quiet", "The alarm is not ringing.", "L'alarme ne sonne pas.");
+		add("message.mcu.prisoner.thanks", "Thank you, %s. Take this, they never found it. I know the way out.", "Merci, %s. Prenez ceci, ils ne l'ont jamais trouvé. Je connais la sortie.");
+		add("message.mcu.prisoner.leaving", "Do not wait for me. Go.", "Ne m'attendez pas. Partez.");
+		add("book.mcu.hydra_orders", "Standing Orders", "Consignes de garde");
+		add("book.mcu.hydra_orders.0", "To all posts.\n\nWhoever sees somebody raises the alarm before he shoots. It takes two seconds. The man of last Tuesday shot first, and nobody heard him.",
+				"À tous les postes.\n\nQui voit quelqu'un donne l'alarme avant de tirer. Cela prend deux secondes. L'homme de mardi dernier a tiré d'abord, et personne ne l'a entendu.");
+		add("book.mcu.hydra_orders.1", "The searchlight takes thirty-two seconds to come back to the same spot. I counted. Others can count.\n\nThe alarm is stopped at the red boxes: one here, one in the laboratory. Not by you.",
+				"Le projecteur met trente-deux secondes à revenir au même endroit. Je l'ai compté. D'autres savent compter.\n\nL'alarme se coupe aux boîtiers rouges : un ici, un au laboratoire. Pas par vous.");
+		add("book.mcu.hydra_orders.2", "The grating of the air shaft, behind the bushes on the mound, has still not been put back. A man goes through it. I have asked three times.",
+				"La grille du puits d'aération, derrière les buissons de la butte, n'a toujours pas été remise. Un homme y passe. Je l'ai demandé trois fois.");
+		add("book.mcu.hydra_orders.3", "Nobody touches the jar in the laboratory. Nobody speaks to the one in the cell: he only wants to know what time the guard changes.\n\nHail HYDRA.",
+				"Personne ne touche au bocal du laboratoire. Personne ne parle à celui de la cellule : il veut seulement savoir à quelle heure change la garde.\n\nHail HYDRA.");
 	}
 
 	private static void kamarTaj() {
