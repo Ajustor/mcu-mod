@@ -267,8 +267,8 @@ final class FirstPlacesScenes {
 		shot(f, id + "2_ouest", 55, -30, 26, 48, 0, 4, -6);
 		shot(f, id + "3_chaussee", 70, 3, 4, 26, 0, 4, -4);
 		shot(f, id + "4_salle", 75, 0, 3, -4, 0, 3, -20);
-		shot(f, id + "5_choeur", 75, 0, 12, -10, 0, 2, -19);
-		shot(f, id + "6_pierre", 75, 8, 3, -3, -4, 3, -9);
+		shot(f, id + "5_choeur", 85, 3.2, 10.4, -3.4, -0.6, 8.8, -9);
+		shot(f, id + "6_pierre", 85, 8.6, 2.6, -4.5, 5.6, 0.6, -7.2);
 		shot(f, id + "7_orbe", 80, 0, 3, -13, 0, 1, -18);
 		night();
 		shot(f, id + "8_nuit", 60, 22, 14, 34, 0, 5, -4);
