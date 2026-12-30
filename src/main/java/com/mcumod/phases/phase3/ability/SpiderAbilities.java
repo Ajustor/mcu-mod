@@ -304,7 +304,7 @@ public final class SpiderAbilities {
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			WebLine line = player.getAttached(McuAttachments.WEB_LINE);
 			if (line == null || !line.world().equals(level.dimension().identifier().toString())) return false;
-			if (line.anchor().distanceTo(player.position()) > line.length() + 16) return false; // was taken elsewhere
+			if (!WebSwing.holds(line.anchor().distanceTo(player.position()), line.length(), tick)) return false; // was taken elsewhere
 			if (level.noCollision(AABB.ofSize(line.anchor(), 0.3, 0.3, 0.3))) return false; // what held it is gone
 			FallGuard.protect(player, 100);
 			player.resetFallDistance();
