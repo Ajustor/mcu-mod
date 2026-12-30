@@ -39,7 +39,7 @@ public record DarkMonolithFeature() implements Place {
 
 	@Override
 	public int dry() {
-		return 14;
+		return 21;
 	}
 
 	@Override
