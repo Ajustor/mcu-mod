@@ -41,6 +41,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	private static final double RETURN_SPEED = 1.4;
 	private static final double CATCH_RADIUS = 1.6;
 	private static final double BOUNCE_RANGE = 9.0;
+	private static final int CHASES = 20;
 
 	private final Set<UUID> alreadyHit = new HashSet<>();
 	private int flightTicks;
@@ -50,6 +51,9 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	private float gain;
 	/** Called back with enough strength to hit on the way. */
 	private boolean cutting;
+	/** Whom it goes to by itself, and nobody else until then; null for wherever it was thrown. */
+	private LivingEntity quarry;
+	private float harder;
 
 	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, Level level) {
 		super(type, level);
@@ -94,6 +98,28 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		return damage;
 	}
 
+	/** Goes to that one by itself, and hits so many times harder. */
+	public void seek(LivingEntity target, float harder) {
+		quarry = target;
+		this.harder = harder;
+	}
+
+	/** Turns to it little by little. It is given a while longer to get there. */
+	private void chase() {
+		if (!quarry.isAlive() || quarry.level() != level() || flightTicks > maxOutboundTicks() + CHASES) {
+			quarry = null;
+			return;
+		}
+		Vec3 to = quarry.getBoundingBox().getCenter().subtract(position()).normalize(), velocity = getDeltaMovement();
+		double speed = Math.max(1.2, velocity.length());
+		redirect(velocity.normalize().lerp(to, 0.4).normalize().scale(speed));
+	}
+
+	/** That one is not touched, not even on its way back. */
+	public void spare(Entity friend) {
+		alreadyHit.add(friend.getUUID());
+	}
+
 	protected abstract int maxOutboundTicks();
 
 	protected abstract void onStrike(ServerLevel level, LivingEntity target);
@@ -123,8 +149,9 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	public void tick() {
 		flightTicks++;
 		if (!isReturning()) {
+			if (quarry != null) chase();
 			super.tick();
-			if (!level().isClientSide() && !isRemoved() && flightTicks > maxOutboundTicks()) startReturn();
+			if (!level().isClientSide() && !isRemoved() && quarry == null && flightTicks > maxOutboundTicks()) startReturn();
 			return;
 		}
 		Entity owner = getOwner();
@@ -150,7 +177,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 
 	@Override
 	protected boolean canHitEntity(Entity entity) {
-		return !isReturning() && super.canHitEntity(entity) && entity != getOwner() && !alreadyHit.contains(entity.getUUID());
+		return !isReturning() && super.canHitEntity(entity) && entity != getOwner() && !alreadyHit.contains(entity.getUUID()) && (quarry == null || quarry == entity);
 	}
 
 	@Override
@@ -159,7 +186,12 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		if (!(level() instanceof ServerLevel server)) return;
 		Entity target = hit.getEntity();
 		alreadyHit.add(target.getUUID());
-		target.hurtServer(server, damageSources().thrown(this, getOwner()), against(target, damage));
+		float sought = target == quarry ? harder : 1;
+		if (target == quarry) {
+			quarry.damageCooldownTime = 0; // what stunned them has just hurt them
+			quarry = null;
+		}
+		target.hurtServer(server, damageSources().thrown(this, getOwner()), against(target, damage) * sought);
 		target.push(getDeltaMovement().normalize().scale(0.5));
 		if (target instanceof LivingEntity living) onStrike(server, living);
 		impactSound(true);
@@ -170,6 +202,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	protected void onHitBlock(BlockHitResult hit) {
 		super.onHitBlock(hit);
 		if (level().isClientSide()) return;
+		quarry = null;
 		impactSound(false);
 		if (bounces <= 0 || !glances()) {
 			startReturn();

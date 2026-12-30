@@ -6,7 +6,9 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.CastEventPayload;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.ability.NanoMatter;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,6 +53,11 @@ public final class ServerPlayerCaster extends PlayerCaster {
 		int form = ability != null && McuCore.ABILITIES.get(ability).orElse(null) instanceof PlayerAbility own ? own.form(player) : 0;
 		player.setAttached(McuAttachments.CHANNEL,
 				ability == null ? ChannelState.NONE : new ChannelState(ability.toString(), gameTime() - ahead, form));
+	}
+
+	@Override
+	public boolean perform(Ability ability, boolean counts, BooleanSupplier act) {
+		return TeamCombos.during(player, ability.id(), counts, act);
 	}
 
 	@Override

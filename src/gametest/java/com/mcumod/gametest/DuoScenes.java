@@ -15,6 +15,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.combo.ComboEffect.Shown;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.entity.Phase1Entities;
@@ -60,6 +61,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -114,6 +116,7 @@ final class DuoScenes {
 		else if ("void".equals(System.getenv("MCU_DUO_STORY"))) outside();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
 		else if ("heroes".equals(System.getenv("MCU_DUO_STORY"))) heroes();
+		else if ("combos".equals(System.getenv("MCU_DUO_STORY"))) combos();
 		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
@@ -2015,6 +2018,272 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	// ------------------------------------------------------------------ the team combos
+
+	/** All eight, each prepared by one and set off by the other, with their keys. */
+	private void combos() {
+		if (host) prepare();
+		round("start", null, null);
+		if (host) {
+			server("gamerule fall_damage true");
+			server("execute as Tony run mcu side hydra");
+			server("execute as Steve run mcu side shield");
+		}
+
+		ready("opposed", "iron_man", "thor", "65.5 -60 0.5 148 4", "a 60.5 -7.5");
+		blows();
+		pause(15);
+		check("two of opposed sides make nothing together (" + told() + ")", !told().startsWith("Coordinated"));
+		check("and are shown nothing", !shows(Shown.TARGET));
+		meet("no_combo");
+		if (host) {
+			server("execute as Tony run mcu side free");
+			server("execute as Steve run mcu side free");
+		}
+
+		ready("assault", "iron_man", "thor", "65.5 -60 0.5 148 4", "a 60.5 -7.5");
+		blows();
+		says("Coordinated assault");
+
+		ready("overcharge", "iron_man", "thor", "67.5 -60 0.5 90 17.6", "a 60.5 -7.5", "b 61.7 -9.5");
+		if (host) {
+			float before = life("b");
+			heed("struck");
+			hurt("Iron Man is not hurt by the lightning of a friend", false);
+			check("he is seen to be charged", until(20, () -> shows(Shown.TARGET)));
+			shot("combo_overcharged");
+			tell("charged");
+			tap(Keys.PRIMARY);
+			shot("combo_overcharge");
+			check("the repulsor is wider (" + before + " -> " + life("b") + ")", until(20, () -> life("b") < before - 8));
+		} else {
+			tap(Keys.PRIMARY);
+			tell("struck");
+			check("Thor sees it too", until(30, () -> shows(Shown.TARGET)));
+			heed("charged");
+			pause(4);
+			shot("combo_overcharge");
+		}
+		says("Overcharge");
+
+		ready("gong", "thor", "soldier", null, "a 63.5 -5.5", "b 57.5 -3.5");
+		if (host) {
+			float a = life("a"), b = life("b");
+			heed("guards");
+			check("the shield shows that it is ready", until(30, () -> shows(Shown.SHIELD)));
+			shot("combo_shield_ready");
+			tell("sees");
+			throwHeld();
+			pause(3);
+			shot("combo_gong");
+			check("the shield rings all around (" + a + " -> " + life("a") + ", " + b + " -> " + life("b") + ")", until(30, () -> life("a") < a - 4 && life("b") < b - 4));
+			check("Mjolnir comes back", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
+			tell("rang");
+		} else {
+			guards("sees");
+			until(40, () -> told().startsWith("Gong"));
+			shot("combo_gong");
+			heed("rang");
+			hurt("whoever holds the shield feels nothing", false);
+			release(Keys.USE);
+		}
+		says("Gong");
+
+		// Where players may not fight: the beam would go through a friend.
+		if (host) server("gamerule pvp false");
+		ready("fan", "iron_man", "soldier", null, "a 63.5 -1.5", "b 57.5 -0.5", "behind 60.5 -9.5");
+		if (host) {
+			float a = life("a"), b = life("b"), behind = life("behind");
+			heed("guards");
+			tell("sees");
+			pause(4);
+			tap(Keys.PRIMARY);
+			shot("combo_fan");
+			check("the beam leaves the shield for both (" + a + " -> " + life("a") + ", " + b + " -> " + life("b") + ")", until(30, () -> life("a") < a - 6 && life("b") < b - 6));
+			check("and not for who is behind it", life("behind") == behind);
+			server("gamerule pvp true");
+			tell("shot");
+		} else {
+			guards("sees");
+			until(40, () -> told().startsWith("Fan"));
+			shot("combo_fan");
+			heed("shot");
+			hurt("whoever holds the shield feels nothing", false);
+			release(Keys.USE);
+		}
+		says("Fan");
+
+		ready("springboard", "none", "soldier", null);
+		if (host) {
+			heed("guards");
+			tell("sees");
+			ctx.getInput().holdKey(Keys.FORWARD);
+			until(80, () -> me().z < -3.3);
+			ctx.getInput().holdKey(Keys.JUMP);
+			pause(2);
+			ctx.getInput().releaseKey(Keys.JUMP);
+			ctx.getInput().releaseKey(Keys.FORWARD);
+			double top = 0;
+			for (int i = 0; i < 140 && !(i > 30 && ctx.computeOnClient(mc -> mc.player.onGround())); i++) {
+				top = Math.max(top, me().y + 60);
+				if (i == 12) shot("combo_springboard");
+				if (i == 12) says("Springboard");
+				pause(1);
+			}
+			check("thrown up high (" + top + ")", top > 8);
+			hurt("without a fall to pay for", false);
+			tell("landed");
+		} else {
+			guards("sees");
+			check("Steve sees him go up", until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).getY() > -54)));
+			shot("combo_springboard");
+			heed("landed");
+			release(Keys.USE);
+		}
+
+		ready("thunder", "hulk", "thor", "68.5 -60 1.5 108.4 7.3", "a 60.5 -6.5", "b 64.5 -11", "c 67.5 -16");
+		if (host) {
+			float c = life("c");
+			transform();
+			heed("struck");
+			check("it shows where the lightning came down", until(20, () -> shows(Shown.GROUND)));
+			tell("claps");
+			tap(Keys.PRIMARY);
+			shot("combo_thunder");
+			check("the lightning goes out of reach of the clap (" + c + " -> " + life("c") + ")", until(20, () -> life("c") < c - 5));
+		} else {
+			heed("changed");
+			tap(Keys.PRIMARY);
+			tell("struck");
+			heed("claps");
+			pause(3);
+			shot("combo_thunder");
+		}
+		says("Thunder");
+
+		ready("vice", "hulk", "mystic", "64.5 -60 -1.5 126.9 7", "a 60.5 -4.5", "b 57.5 -0.5");
+		if (host) {
+			transform();
+			heed("bound");
+			check("whoever is bound shows it", until(20, () -> shows(Shown.TARGET)));
+			float a = life("a"), b = life("b");
+			tell("smashes");
+			tap(Keys.SECONDARY);
+			shot("combo_vice");
+			check("they take far more than the one next to them (" + a + " -> " + life("a") + ", " + b + " -> " + life("b") + ")", until(20, () -> a - life("a") > 1.4f * (b - life("b")) && life("b") < b));
+		} else {
+			heed("changed");
+			tap(Keys.SLOT_5);
+			tell("bound");
+			heed("smashes");
+			pause(4);
+			shot("combo_vice");
+		}
+		says("Vice");
+
+		ready("double", "soldier", "agent", "63.5 -60 -4.5 143 7", "a 60.5 -8.5");
+		if (host) {
+			place(TONY, "minecraft:overworld", "60.5 -60 4.5 145 0");
+			pause(10);
+			tell("aside");
+			heed("bit");
+			check("whoever is stunned shows it", until(20, () -> shows(Shown.TARGET)));
+			float a = life("a");
+			throwHeld();
+			pause(3);
+			shot("combo_double_hit");
+			tell("threw");
+			check("the shield finds them (" + a + " -> " + life("a") + ")", until(40, () -> life("a") < a - 10));
+			check("and comes back", until(100, this::holdsShield));
+		} else {
+			heed("aside");
+			tap(Keys.PRIMARY);
+			tell("bit");
+			heed("threw");
+			shot("combo_double_hit");
+		}
+		says("Double hit");
+		meet("combos_done");
+	}
+
+	/** A round with whoever is to be hit. @param steve where he stands, null for where he always does; @param husks name, x and z of each */
+	private void ready(String name, String tony, String steves, String steve, String... husks) {
+		if (host) server("kill @e[type=minecraft:husk]");
+		step = name;
+		round(name, tony, steves);
+		if (host) {
+			if (steve != null) place(STEVE, "minecraft:overworld", steve);
+			for (String husk : husks) {
+				String[] w = husk.split(" ");
+				server("summon minecraft:husk " + w[1] + " -60 " + w[2] + " {NoAI:1b,Silent:1b,PersistenceRequired:1b,CustomName:\"" + w[0] + "\",attributes:[{id:\"minecraft:max_health\",base:100}],Health:100f}");
+			}
+		}
+		check("they are there", until(60, () -> java.util.Arrays.stream(husks).allMatch(husk -> life(husk.split(" ")[0]) == 100)));
+		pause(10);
+		meet(name + "_stands");
+	}
+
+	/** Health of the one of that name, as this game knows it. */
+	private float life(String name) {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof LivingEntity living && e.getType() == EntityTypes.HUSK && e.getCustomName() != null && e.getCustomName().getString().equals(name)) return living.getHealth();
+			return 0f;
+		});
+	}
+
+	private boolean shows(Shown shown) {
+		return ctx.computeOnClient(mc -> com.mcumod.client.fx.ComboFx.glowing(shown, null) > 0);
+	}
+
+	private void says(String name) {
+		check("both are told its name (" + told() + ")", until(30, () -> told().startsWith(name + ":")));
+	}
+
+	/** Steve strikes, then Tony twice. */
+	private void blows() {
+		if (host) {
+			heed("struck");
+			tap(Keys.PRIMARY);
+			pause(10);
+			tap(Keys.PRIMARY);
+			shot("combo_blows_" + step);
+		} else {
+			tap(Keys.PRIMARY);
+			tell("struck");
+			pause(16);
+			shot("combo_blows_" + step);
+		}
+	}
+
+	/** The combo being played: what they tell each other is said once for each. */
+	private String step = "";
+
+	private void tell(String what) {
+		signal((host ? "tony_" : "steve_") + step + "_" + what, "");
+	}
+
+	/** The other one has said so. */
+	private void heed(String what) {
+		await((host ? "steve_" : "tony_") + step + "_" + what);
+	}
+
+	/** Steve holds his shield up until Tony has seen it. */
+	private void guards(String seen) {
+		ctx.getInput().holdKey(Keys.USE);
+		pause(12);
+		tell("guards");
+		heed(seen);
+	}
+
+	private void transform() {
+		tap(Keys.ULTIMATE);
+		pause(60);
+		server("heal");
+		pause(5);
+		pendingHealth = health();
+		tell("changed");
 	}
 
 	private void heroes() {

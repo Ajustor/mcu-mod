@@ -11,6 +11,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
@@ -98,9 +99,10 @@ public final class ThorAbilities {
 	static void bolt(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, Vec3 at, double radius, float damage, Predicate<LivingEntity> spare) {
 		light(player, level, at);
 		Mark85Weapons.struck(level, at, radius);
-		List<LivingEntity> hit = Combat.inRadius(player, at, radius).stream().filter(spare.negate()).toList();
+		Predicate<LivingEntity> spared = spare.or(TeamCombos.lightning(player, at));
+		List<LivingEntity> hit = Combat.inRadius(player, at, radius).stream().filter(spared.negate()).toList();
 		for (LivingEntity e : hit) shock(player, level, might, e, damage);
-		if (!hit.isEmpty()) chain(player, level, might, hit.getFirst(), damage * 0.5f, spare);
+		if (!hit.isEmpty()) chain(player, level, might, hit.getFirst(), damage * 0.5f, spared);
 	}
 
 	static void light(ServerPlayer player, ServerLevel level, Vec3 at) {

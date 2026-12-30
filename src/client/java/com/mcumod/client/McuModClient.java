@@ -102,6 +102,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.anim.HammerSpinView.register();
 		com.mcumod.client.anim.MatterView.register();
 		CastFxHandler.register();
+		com.mcumod.client.fx.ComboFx.register();
 		ChannelFx.register();
 		BeamRenderer.register();
 		DynamicLights.register();

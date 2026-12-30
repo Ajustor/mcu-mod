@@ -215,6 +215,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			HydraFights.hydra(ctx);
 			return;
 		}
+		if ("combos".equals(Played.scene())) {
+			ComboScenes.play(ctx);
+			return;
+		}
 		if ("sides".equals(Played.scene())) {
 			SideScenes.play(ctx);
 			return;

@@ -84,7 +84,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	}
 
 	/** Turns a player into that hero, at full level and with what they carry. */
-	private static void kit(ServerPlayer p, String path) {
+	static void kit(ServerPlayer p, String path) {
 		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
 		p.setAttached(McuAttachments.STEALTH, false);

@@ -1,5 +1,6 @@
 package com.mcumod.mixin;
 
+import com.mcumod.phases.combo.Springboard;
 import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.stark.ward.Wards;
 import net.minecraft.network.chat.Component;
@@ -11,13 +12,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** A suit that was lent leaves whoever dies in it before what they had is dropped, or kept. The player list believes in a disguised Vision. */
+/** A suit that was lent leaves whoever dies in it before what they had is dropped, or kept. The player list believes in a disguised Vision. A jump may be at a raised shield. */
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
 
 	@Inject(method = "die", at = @At("HEAD"))
 	private void mcu$givesBackTheSuit(DamageSource source, CallbackInfo ci) {
 		Wards.detach((ServerPlayer) (Object) this, Wards.Why.DIED);
+	}
+
+	@Inject(method = "jumpFromGround", at = @At("TAIL"))
+	private void mcu$springboard(CallbackInfo ci) {
+		Springboard.jumped((ServerPlayer) (Object) this);
 	}
 
 	@Inject(method = "getTabListDisplayName", at = @At("HEAD"), cancellable = true)

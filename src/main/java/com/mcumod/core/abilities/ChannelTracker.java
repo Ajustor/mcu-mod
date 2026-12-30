@@ -63,7 +63,7 @@ public final class ChannelTracker {
 			return;
 		}
 		a.elapsed++;
-		if (!a.ability.channelTick(ctx, a.elapsed) || a.elapsed >= a.ability.maxTicks()) end(caster);
+		if (!caster.perform(a.ability, a.elapsed == a.ability.chargeTicks() + 1, () -> a.ability.channelTick(ctx, a.elapsed)) || a.elapsed >= a.ability.maxTicks()) end(caster);
 	}
 
 	/** The key that started the channel was released. */
@@ -89,7 +89,10 @@ public final class ChannelTracker {
 		AbilityContext ctx = context(caster, a);
 		String id = a.ability.id().toString();
 		boolean wasted = a.ability.wasted(ctx, a.elapsed);
-		a.ability.channelEnd(ctx, a.elapsed);
+		caster.perform(a.ability, false, () -> {
+			a.ability.channelEnd(ctx, a.elapsed);
+			return true;
+		});
 		if (wasted) {
 			ResourcePool pool = caster.resources().add(ResourceType.OVERHEAT, -a.heat);
 			caster.setResources(a.ability.cost().resource() == null ? pool : pool.add(a.ability.cost().resource(), a.paid));

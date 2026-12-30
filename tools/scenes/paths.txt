@@ -38,7 +38,7 @@ src/gametest/java/com/mcumod/gametest/Silence.java          wide
 src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
-src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight
+src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
@@ -62,6 +62,7 @@ src/client/java/com/mcumod/client/config/*                  start helmet jarvis 
 src/client/java/com/mcumod/client/fx/Platform*              platform:* duo:platform
 src/client/java/com/mcumod/client/fx/Line*                  line:look duo:line
 src/client/java/com/mcumod/client/gui/jarvis/Line*          line:screen duo:line
+src/client/java/com/mcumod/client/fx/Combo*                 combos duo:combos
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
 src/client/java/com/mcumod/client/gui/*                     start skills skills:map controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story:
@@ -127,6 +128,7 @@ src/main/java/com/mcumod/village/*                          villagers asgard wak
 src/main/java/com/mcumod/core/energy/*                      energy basedome:use wakanda:* outriders outriders:* duo:basedome duo:wakanda duo:outriders
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
+src/main/java/com/mcumod/core/combo/*                       combos duo:combos
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
@@ -140,6 +142,7 @@ src/main/java/com/mcumod/phases/outriders/*                 outriders outriders:
 src/main/java/com/mcumod/phases/thanos/*                    thanos thanos:* gauntlet titan duo:thanos duo:snap
 src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:ultron
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
+src/main/java/com/mcumod/phases/combo/*                     combos duo:combos
 src/main/java/com/mcumod/phases/side/*                      sides story: hydra:boss guard:attack
 src/main/java/com/mcumod/phases/story/*                     story hydra:* sides loki loki:* start duo:story duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
