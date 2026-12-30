@@ -44,7 +44,6 @@ class OldWorldTest {
 			Map.entry("HelmetHud.SEEN", "made again each tick"),
 			Map.entry("AsteroidSky.seen", "made again each frame"),
 			Map.entry("BreachFx.VEINS", "with the world of each frame"),
-			Map.entry("DomeVeil.KNOWN", "with the domes of each frame"),
 			Map.entry("DomeView.SHOWN", "with the world of each frame"),
 			Map.entry("DomeView.WAVING", "with the world of each frame"),
 			Map.entry("DomeView.TO_DRAW", "made again each frame"),

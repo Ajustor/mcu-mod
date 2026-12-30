@@ -1,5 +1,6 @@
 package com.mcumod.client.render.energy;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.portal.SodiumBridge;
 import com.mcumod.core.energy.DomeGaps;
@@ -48,6 +49,11 @@ public final class DomeVeil {
 	private static List<LongSet> opened = List.of();
 
 	private DomeVeil() {
+	}
+
+	/** Only a frame with a dome in it lets go of the others: there may be none in the next world. */
+	static void register() {
+		OldWorld.forget(KNOWN::clear);
 	}
 
 	/** The middle of a column of terrain counts, not its corners: what is left over stands in the meadow around the city. */
