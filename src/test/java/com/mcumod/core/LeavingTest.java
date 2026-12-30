@@ -20,7 +20,7 @@ class LeavingTest {
 	 */
 	@Test
 	void nobodyListensToTheEndOfTheConnection() throws IOException {
-		List<String> deaf = new ArrayList<>();
+		List<String> deaf = new ArrayList<>(), forgetful = new ArrayList<>();
 		int told = 0;
 		List<Path> classes;
 		try (Stream<Path> files = Files.walk(Path.of("src/main/java/com/mcumod"))) {
@@ -29,9 +29,11 @@ class LeavingTest {
 		for (Path file : classes) {
 			String source = Files.readString(file);
 			if (source.matches("(?s).*Server(Play|Configuration|Login)ConnectionEvents\\s*\\.\\s*DISCONNECT\\b.*") || source.matches("(?s).*import static [^;]*ConnectionEvents\\.(DISCONNECT|\\*);.*")) deaf.add(file.getFileName().toString());
-			if (source.contains("ServerPlayerEvents.LEAVE.register(")) told++;
+			if (source.contains("ServerPlayerEvents.LEAVE") && !source.contains("ServerLifecycleEvents.SERVER_STOPPING.register(")) forgetful.add(file.getFileName().toString());
+			if (source.contains("Leaving.listen(")) told++;
 		}
-		assertEquals(List.of(), deaf, "ServerPlayerEvents.LEAVE is the way to be told: on the thread of the server, once, before they are saved");
-		assertTrue(told >= 10, "it looks at them (" + told + ")");
+		assertEquals(List.of(), deaf, "Leaving.listen is the way to be told: on the thread of the server, once, before they are saved");
+		assertEquals(List.of(), forgetful, "a server that stops saves everybody before they leave, if they leave at all: Leaving.listen knows");
+		assertTrue(told >= 8, "it looks at them (" + told + ")");
 	}
 }

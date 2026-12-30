@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityId;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -82,7 +82,7 @@ public final class SpiderTactics {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (slows(player)) watch(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> WebTrap.forsaken(player, from));
-		ServerPlayerEvents.LEAVE.register(player -> WebTrap.forsaken(player, player.level()));
+		Leaving.listen(player -> WebTrap.forsaken(player, player.level()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			KICKING.clear();
 			SLOWED.clear();

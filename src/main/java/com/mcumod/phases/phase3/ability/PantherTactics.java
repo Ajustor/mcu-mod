@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.ability;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.Leaving;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -80,7 +80,7 @@ public final class PantherTactics {
 			WOUNDS.entrySet().removeIf(wound -> bleed(wound.getKey(), wound.getValue()));
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> Wakandan.dismissed(from, player));
-		ServerPlayerEvents.LEAVE.register(player -> Wakandan.dismissed(player.level(), player));
+		Leaving.listen(player -> Wakandan.dismissed(player.level(), player));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			HUNTS.clear();
 			WOUNDS.clear();

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityId;
@@ -67,7 +68,7 @@ public final class Artillery {
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
 			if (isFiring(player)) McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 		});
-		ServerPlayerEvents.LEAVE.register(player -> {
+		Leaving.listen(player -> {
 			if (isFiring(player)) overheat(player);
 		});
 		// Death forgets how long things rest, but not this one.
