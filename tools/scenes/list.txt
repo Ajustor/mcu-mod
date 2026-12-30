@@ -237,6 +237,8 @@ ruins                       900   14  enough    world    -
 firstplaces:rules_crater    600   24  finished  world    -
 firstplaces:rules_church    600   40  finished  world    -
 firstplaces:rules_land      600    6  finished  world    -
+firstplaces:rules_mystics   600   22  finished  world    -
+firstplaces:rules_vault     600   24  finished  world    -
 pack                        300    9  -         world    -
 
 duo:portals                 420   29  -         duo      -
@@ -265,7 +267,7 @@ duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
 duo:podstation              480   28  -         duo      -
-duo:places                  480   10  -         duo      -
+duo:places                  480   30  -         duo      -
 duo:line                    480   30  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -

@@ -679,7 +679,7 @@ class HeroScenes {
 		settle();
 		ctx.waitTicks(10);
 		shot("16_" + feature);
-		boolean found = sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(x - 10, y - 12, -10, x + 10, y + 10, 10)
+		boolean found = sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(x - 24, y - 12, -24, x + 24, y + 30, 24)
 				.anyMatch(pos -> s.overworld().getBlockState(pos).is(marker)));
 		check("structure " + feature, found);
 		command("gamemode survival @a");

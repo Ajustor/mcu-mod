@@ -92,15 +92,21 @@ public final class Walks {
 
 	/** Feet in that block: on the one below, or on half a block. */
 	private static boolean stands(Laid laid, int x, int y, int z) {
+		if (water(laid, x, y, z)) return free(laid, x, y + 1, z);
 		double here = top(laid, x, y, z);
 		return here <= 0.51 && free(laid, x, y + 1, z) && (here >= 0.2 ? free(laid, x, y + 2, z) : top(laid, x, y - 1, z) == 1);
+	}
+
+	private static boolean water(Laid laid, int x, int y, int z) {
+		BlockState there = laid.world.at(x, y, z);
+		return there != null && there.is(Blocks.WATER);
 	}
 
 	private static boolean ladder(Laid laid, BlockPos at) {
 		return laid.world.at(at.getX(), at.getY(), at.getZ()) instanceof BlockState state && state.getBlock() instanceof LadderBlock;
 	}
 
-	/** Everywhere one gets to from outside, without a tool. */
+	/** Everywhere one gets to from outside, on foot or swimming, without a tool. */
 	public static Set<BlockPos> walked(Laid laid) {
 		Set<BlockPos> been = new HashSet<>();
 		ArrayDeque<BlockPos> next = new ArrayDeque<>();
@@ -123,6 +129,7 @@ public final class Walks {
 				BlockPos to = at.relative(way);
 				if ((ladder(laid, to) || ladder(laid, to.below()) || ladder(laid, to.below(2))) && free(laid, to.getX(), to.getY(), to.getZ()) && free(laid, to.getX(), to.getY() + 1, to.getZ())) next.add(to);
 			}
+			if (water(laid, at.getX(), at.getY(), at.getZ()) && stands(laid, at.getX(), at.getY() + 1, at.getZ())) next.add(at.above());
 			for (int up = -1; up <= 1; up += 2) {
 				BlockPos to = at.above(up);
 				if (ladder(laid, to) || up < 0 && ladder(laid, to.below()) || ladder(laid, at)) if (free(laid, to.getX(), to.getY(), to.getZ()) && free(laid, to.getX(), to.getY() + 1, to.getZ())) next.add(to);

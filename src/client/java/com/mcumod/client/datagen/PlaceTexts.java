@@ -10,6 +10,28 @@ final class PlaceTexts {
 
 	static void write() {
 		kamarTaj();
+		morag();
+	}
+
+	private static void morag() {
+		add("block.mcu.morag_field", "Field of Light", "Champ de lumière");
+		add("block.mcu.morag_rune", "Rune of Morag", "Rune de Morag");
+		add("entity.mcu.orloni", "Orloni", "Orloni");
+		add("sign.mcu.morag.0", "The light", "La lumière");
+		add("sign.mcu.morag.1", "comes from", "vient de");
+		add("sign.mcu.morag.2", "the stone", "la pierre");
+		add("sign.mcu.morag.3", "one follows", "que l'on suit");
+		add("book.mcu.morag_log", "Ship's Log", "Journal de bord");
+		add("book.mcu.morag_log.0", "DAY 1\n\nMorag. The sea goes down once in three hundred years, and for a few days there is a temple.\n\nThe others look for gold. I look where I put my feet.",
+				"JOUR 1\n\nMorag. La mer se retire une fois tous les trois cents ans, et pendant quelques jours, il y a un temple.\n\nLes autres cherchent de l'or. Moi, je regarde où je mets les pieds.");
+		add("book.mcu.morag_log.1", "DAY 2\n\nThe vermin here are called orloni. They run off if one comes close, and come back for the boots.\n\nOne of them makes a decent microphone.",
+				"JOUR 2\n\nLa vermine d'ici s'appelle orloni. Elle s'enfuit quand on approche, et revient pour les bottes.\n\nÇa fait un micro très correct.");
+		add("book.mcu.morag_log.2", "DAY 3\n\nA wall of light at the end of the hall. Two of us ran at it. They lie by the stair, if anybody asks.\n\nIt hums. The signs on the floor hum with it.",
+				"JOUR 3\n\nUn mur de lumière au bout du couloir. Deux des nôtres ont foncé dedans. Ils sont près de l'escalier, si on les demande.\n\nIl bourdonne. Les signes au sol bourdonnent avec lui.");
+		add("book.mcu.morag_log.3", "DAY 4\n\nThe signs make a line, and the line goes to a stone in the room to the east. It sinks a little under the foot.\n\nEight seconds. I counted.",
+				"JOUR 4\n\nLes signes forment une ligne, et la ligne mène à une pierre dans la salle à l'est. Elle s'enfonce un peu sous le pied.\n\nHuit secondes. J'ai compté.");
+		add("book.mcu.morag_log.4", "DAY 5\n\nThe water is back up to the third step. What we could not carry stays in our hole, behind the waterfall, to the left of the gate.\n\nWhoever took the Orb: we know your ship.",
+				"JOUR 5\n\nL'eau est remontée jusqu'à la troisième marche. Ce que nous n'avons pas pu porter reste dans notre trou, derrière la cascade, à gauche de la porte.\n\nÀ qui a pris l'Orbe : nous connaissons votre vaisseau.");
 	}
 
 	private static void kamarTaj() {

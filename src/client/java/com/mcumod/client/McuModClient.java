@@ -90,6 +90,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.ultron.UltronView.register();
 		com.mcumod.client.render.dormammu.DormammuView.register();
 		com.mcumod.client.render.hela.HelaView.register();
+		com.mcumod.client.render.OrloniRenderer.register();
 		com.mcumod.client.render.outriders.OutriderView.register();
 		com.mcumod.client.render.thanos.ThanosView.register();
 		com.mcumod.client.render.stark.ReactorAim.register();

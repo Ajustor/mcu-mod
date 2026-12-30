@@ -38,6 +38,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.mcumod.phases.phase2.synth.CradleBlock;
 import net.minecraft.world.item.Item;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.morag.LightFieldBlock;
+import com.mcumod.phases.phase2.morag.LightRuneBlock;
+import com.mcumod.phases.phase2.morag.MoragBlocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
@@ -106,6 +109,12 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Phase1Blocks.WORLD_TREE).with(PropertyDispatch.initial(WorldTreeBlock.PART, WorldTreeBlock.OPEN)
 				.generate((part, open) -> BlockModelGenerators.plainVariant(McuMod.id("block/world_tree_" + part + (open && (part == WorldTreeBlock.LOW || part == WorldTreeBlock.UPPER) ? "_open" : "")))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		// tools/gen_morag.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(MoragBlocks.RUNE).with(PropertyDispatch.initial(LightRuneBlock.OPEN)
+				.generate(open -> BlockModelGenerators.plainVariant(McuMod.id("block/morag_rune" + (open ? "_open" : ""))))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(MoragBlocks.FIELD).with(PropertyDispatch.initial(LightFieldBlock.OPEN)
+				.generate(open -> BlockModelGenerators.plainVariant(McuMod.id("block/morag_field" + (open ? "_open" : "")))))
+				.with(PropertyDispatch.modify(LightFieldBlock.AXIS).select(Direction.Axis.X, BlockModelGenerators.NOP).select(Direction.Axis.Z, BlockModelGenerators.Y_ROT_90)));
 		existing(blocks, Phase3Blocks.HEART_SHAPED_HERB); // tools/gen_phase3_assets.py
 		for (Block block : List.of(AsgardBlocks.GOLD, AsgardBlocks.TRIM, AsgardBlocks.PILLAR, AsgardBlocks.LEAVES, AsgardBlocks.SEA_FALL)) existing(blocks, block); // tools/gen_asgard_world.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(AsgardBlocks.BRIDGE).with(PropertyDispatch.initial(RainbowBridgeBlock.HUE)

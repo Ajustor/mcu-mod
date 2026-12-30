@@ -155,7 +155,10 @@ src/main/java/com/mcumod/phases/phase1/*                    suits heroes duo:hea
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
-src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen duo:portals duo:astral duo:phase3
+src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen duo:portals duo:astral duo:phase3 firstplaces:* duo:places
+src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places
+src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vault
+src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics
 src/main/java/com/mcumod/phases/phase2/gear/*               gear gear2 conflicts spider ant panther heroes: duo:heroes
 src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
