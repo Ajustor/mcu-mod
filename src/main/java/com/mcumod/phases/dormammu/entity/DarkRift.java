@@ -7,13 +7,16 @@ import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.world.Garrison;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +59,13 @@ public class DarkRift extends Entity {
 	private static final int KEEPS = 24, MEETS = 60;
 	/** Between the middles of two of them, so that nobody ever stands in both. */
 	private static final double APART = 2.5;
+	/** Ticks the land may take to come around who arrives. */
+	private static final int ARRIVES = 400;
+
+	private record Arrival(ResourceKey<Level> world, Vec3 at, int tick) {
+	}
+
+	private static final Map<ServerPlayer, Arrival> ARRIVED = new WeakHashMap<>();
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(DarkRift.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> CLOSING = SynchedEntityData.defineId(DarkRift.class, EntityDataSerializers.BOOLEAN);
@@ -103,11 +113,18 @@ public class DarkRift extends Entity {
 
 	/** That player was just set down there, by something else than walking: a rift they stand in does not take them at once. */
 	public static void arrived(ServerPlayer player) {
-		for (DarkRift one : player.level().getEntitiesOfClass(DarkRift.class, player.getBoundingBox().inflate(1), r -> r.holds(player))) one.inside.add(player.getUUID());
+		ARRIVED.put(player, new Arrival(player.level().dimension(), player.position(), player.tickCount));
 	}
 
-	private boolean holds(ServerPlayer player) {
-		return player.getBoundingBox().intersects(getBoundingBox().inflate(-0.3, 0, -0.3));
+	/** The land is still coming when one arrives, and this one with it: it is told where that was, whenever it wakes. */
+	private boolean cameInto(ServerPlayer player) {
+		Arrival last = ARRIVED.remove(player);
+		int since = last == null ? -1 : player.tickCount - last.tick();
+		return since >= 0 && since < ARRIVES && last.world() == level().dimension() && holds(player.getDimensions(player.getPose()).makeBoundingBox(last.at()));
+	}
+
+	private boolean holds(AABB body) {
+		return body.intersects(getBoundingBox().inflate(-0.3, 0, -0.3));
 	}
 
 	static DarkRift find(ServerLevel level, Vec3 at, Kind kind, double within) {
@@ -147,12 +164,13 @@ public class DarkRift extends Entity {
 		if (tickCount % 80 == 10) level.playSound(null, blockPosition(), SoundEvents.PORTAL_AMBIENT, SoundSource.HOSTILE, 0.4f, 0.6f);
 		if (kind() == Kind.BACK && !beaten && tickCount % MEETS == MEETS - 1 && level.getDifficulty() != Difficulty.PEACEFUL
 				&& level.players().stream().anyMatch(p -> Stories.takesPart(p) && p.distanceTo(this) < 20)) Kaecilius.meet(level, position());
+		if (isClosing()) return;
 		boolean opening = tickCount < OPENS;
-		if (opening && !old || isClosing()) return;
 		Set<UUID> now = new HashSet<>();
 		for (ServerPlayer player : List.copyOf(level.players())) {
-			if (!Stories.takesPart(player) || !holds(player)) continue;
-			boolean stays = inside.contains(player.getUUID()) || old && tickCount == 1;
+			if (!Stories.takesPart(player) || !holds(player.getBoundingBox())) continue;
+			// In that order: what is known of an arrival serves once.
+			boolean stays = cameInto(player) || inside.contains(player.getUUID());
 			// Too soon after another passage: taken as soon as that is over, without having to step out and in again.
 			if (!stays && (opening || player.isOnPortalCooldown())) continue;
 			now.add(player.getUUID());

@@ -1016,8 +1016,8 @@ final class DormammuFights extends HydraFights {
 		check("out and in again, it takes him", within(60, p -> DarkDimension.isDark(p.level())));
 		ctx.waitTicks(80);
 		returns();
-		ctx.waitTicks(5);
-
+		// As soon as the land has it again, before it has lived a single tick there.
+		within(100, p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.MIRROR).stream().findAny().isPresent());
 		into(DarkRift.Kind.MIRROR);
 		check("the other one leads to the mirror", within(60, p -> MirrorDimension.isMirror(p.level())));
 		ctx.waitTicks(80);
