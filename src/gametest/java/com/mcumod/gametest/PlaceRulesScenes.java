@@ -213,6 +213,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		command("gamemode creative @a");
 		// A target in creative mode is none, but he only lets go when he thinks again.
 		check("he does not bear a grudge", until(900, () -> targets().equals("nobody") && on(level -> near.getLastHurtByMob() == null)));
+		// He has no target the very moment the mode changes, and the game may have forgotten the blow by itself: leave him the time to think of it.
+		ctx.waitTicks(10);
 		command("gamemode survival @a");
 		ctx.waitTicks(60);
 		check("not even once one could be hit again", targets().equals("nobody"));
@@ -270,8 +272,9 @@ final class PlaceRulesScenes extends HeroScenes {
 		tap(Keys.USE, 10);
 		check("the unworthy leave it there", on(level -> level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)) && !holds(Phase1Items.MJOLNIR));
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000)));
+		String before = aimed();
 		tap(Keys.USE, 1);
-		check("the worthy lift it", until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
+		check("the worthy lift it, from " + before, until(60, () -> test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1)) && on(level -> !level.getBlockState(rock).is(Phase1Blocks.MJOLNIR_ROCK)));
 	}
 
 	// ------------------------------------------------------------------------------------------------ where they stand
