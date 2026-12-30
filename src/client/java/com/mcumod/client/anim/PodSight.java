@@ -471,7 +471,10 @@ public final class PodSight {
 		}
 		Frame frame = raw(0f);
 		float takes = dives && frame != null ? Math.max(PodCatchUp.TICKS, (PodSequence.PRESS - frame.t()) / shows.pace()) : PodCatchUp.blocks(ends, now) < SLIGHT && !late.isOver() ? SLIGHTLY : PodCatchUp.takes(PodCatchUp.blocks(ends, should), faster.length());
-		late.begins(ends, should, faster, Math.max(takes, late.left()));
+		takes = Math.max(takes, late.left());
+		// As the suit touches them it is where they are, all of a sudden if anything is left by then.
+		if (frame != null && !frame.storing() && frame.t() < PodSequence.PRESS) takes = Math.min(takes, Math.max(SLIGHTLY, (PodSequence.PRESS - frame.t()) / shows.pace()));
+		late.begins(ends, should, faster, takes);
 	}
 
 	private static Vector3f speed(Matrix4f from, Matrix4f to) {
