@@ -64,8 +64,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | Version | Branche | Où elle en est |
 |---|---|---|
 | 1.10.6, l'atelier Stark | `master` | Publiée le 30 décembre 2026 |
-| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Six branches jouables et finies, 1.10.6 fusionnée dedans. **Restent** : derniers essais, notes, publication |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2` | Cratère et chapelle faits, allure validée par l'auteur ; météorite et monolithe en cours (seconde branche, pas encore poussée) ; sanctuaire, Morag et HYDRA ensuite. Les lieux doivent rester aussi fréquents qu'avant |
+| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `master` | Publiée le 30 décembre 2026 |
+| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2`, `wip/station-pod`, `ci/suite` | Cratère, chapelle, sanctuaire et Morag faits (première branche) ; météorite et monolithe faits, base d'HYDRA écrite mais jamais jouée (seconde branche) ; corrections du pod et scènes plus stables (deux dernières). **Restent** : HYDRA en jeu, fusion des quatre branches, essais, publication |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
 
