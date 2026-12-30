@@ -6,7 +6,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
-/** While the city is attacked its guards stand behind the gate, all but those of the throne and of the mine. */
+/**
+ * While the city is attacked its guards gather behind the gate, all but those of the throne and of the mine. They go out through the dome
+ * after whoever they see, which comes first, and walk back in here when nobody is left within their reach.
+ */
 class RallyGoal extends Goal {
 
 	private final Wakandan guard;
