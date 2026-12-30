@@ -131,7 +131,7 @@ src/main/java/com/mcumod/core/alert/*                       story duo:story duo:
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
-src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther
+src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther platform:hand
 src/main/java/com/mcumod/core/*                             wide
 src/main/java/com/mcumod/phases/dormammu/*                  dormammu:* duo:dormammu
 src/main/java/com/mcumod/phases/hela/*                      hela hela:* asgard duo:hela
@@ -148,7 +148,7 @@ src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:stati
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes:
 src/main/java/com/mcumod/phases/phase1/block/ArmorGantry*   platform:gantry stations
-src/main/java/com/mcumod/phases/phase1/*                    suits heroes duo:health duo:phase3
+src/main/java/com/mcumod/phases/phase1/*                    suits heroes platform:hand duo:health duo:phase3
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap

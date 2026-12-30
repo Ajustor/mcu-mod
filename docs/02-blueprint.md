@@ -85,7 +85,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `ProjectionZone` | Zone/ancre temporaire (centre, rayon, expiration). Champs de confinement → Dimension Miroir. |
 | `TrajectorySolver` | Réflexion (ricochet), *homing* (rappel), capture. Bouclier → Mjolnir → portails courts. |
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
-| `SuitEquipMode` | `MANUAL` (prototype), `STATION_ONLY` (Mark I–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark VIII à X, 39, 43, 45, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). `SuitDefinition.isAutonomous()` : `WALK_IN`, `POD` et `MODULAR_ASSEMBLY`, donc toutes à partir de la Mark VII sauf la Hulkbuster et les nanites. |
+| `SuitEquipMode` | `MANUAL` (prototype), `PLATE_BY_PLATE` (Mark I : à la main ou par la plateforme), `STATION_ONLY` (Mark II–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark VIII à X, 39, 43, 45, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). `SuitDefinition.isAutonomous()` : `WALK_IN`, `POD` et `MODULAR_ASSEMBLY`, donc toutes à partir de la Mark VII sauf la Hulkbuster et les nanites. |
 | `PlatformSequence` | Horloge pure de la plateforme d'enfilage (repos, pose, retrait, abandon), testée unitairement. `PlatformRig` en tire la pose de chaque bras, `PlatformCells` les 25 blocs. |
 | `SuitPlatformBlockEntity` | Au milieu des 25 blocs : le sol remplacé, les 4 pièces, l'horloge, le courant et le porteur. Serveur autoritaire, client interpolé. |
 | `LineSequence` | Horloge pure de la chaîne de production : 4 pièces de 400 tics, attente, abandon. `LineRig` en tire tout ce qui bouge, `LineCells` les 30 blocs, `LineMatch` quel objet va dans quelle case d'une recette. |
@@ -112,7 +112,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Suit | Id | Pièces | Enfilage | PRIMARY (gantelets) | UTILITY (bottes) |
 |---|---|---|---|---|---|
 | Prototype de vol (armature répulseurs) | `prototype_rig` | plastron (harnais + gantelets), bottes | `MANUAL` | `repulsor_shot` | aucune* |
-| Mark I (grotte, ferraille) | `mark1` | 4 | `STATION_ONLY` | `flamethrower` | `rocket_jump` |
+| Mark I (grotte, ferraille) | `mark1` | 4 | `PLATE_BY_PLATE` | `flamethrower` | `rocket_jump` |
 | Mark II (argent) | `mark2` | 4 | `STATION_ONLY` | `repulsor_shot` | aucune* |
 | Mark III (rouge & or) | `mark3` | 4 | `STATION_ONLY` | `repulsor_shot` | aucune* |
 | Mark IV (*Iron Man 2*) | `mark4` | 4 | `STATION_ONLY` | comme la Mark III | aucune* |

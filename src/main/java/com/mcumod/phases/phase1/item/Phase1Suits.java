@@ -18,7 +18,7 @@ import java.util.Set;
  *   <li>{@link #PROTOTYPE_RIG} — the bare repulsor frame Tony uses for flight tests: palm repulsors on a harness
  *       (CHEST) + boot jets (BOOTS). Worn by hand. Required in the Mark II and Mark III recipes.</li>
  *   <li>{@link #MARK_I} — cave-built scrap iron suit. Heavy, no repulsors: flamethrower, one rocket at a time,
- *       escape rockets, and nothing to protect the back.</li>
+ *       escape rockets, and nothing to protect the back. Put on plate by plate, by hand or by the platform.</li>
  *   <li>{@link #MARK_II} — silver prototype, first suit with repulsors and flight. Ices up at high altitude.</li>
  *   <li>{@link #MARK_III} — red &amp; gold, the first complete suit.</li>
  *   <li>{@link #MARK_IV}, {@link #MARK_VI} — its successors of Iron Man 2, still worn through the gantry.</li>
@@ -38,7 +38,7 @@ public final class Phase1Suits {
 			EnumSet.of(SuitPiece.CHEST, SuitPiece.BOOTS), Map.of(
 					ActionSlot.PRIMARY, IronManAbilities.REPULSOR), true);
 
-	public static final SuitDefinition MARK_I = new SuitDefinition("mark1", SuitEquipMode.STATION_ONLY, FULL, Map.of(
+	public static final SuitDefinition MARK_I = new SuitDefinition("mark1", SuitEquipMode.PLATE_BY_PLATE, FULL, Map.of(
 			ActionSlot.PRIMARY, IronManAbilities.FLAMETHROWER,
 			ActionSlot.SECONDARY, SuitWeapons.SCRAP_ROCKET,
 			ActionSlot.UTILITY, IronManAbilities.ROCKET_JUMP));
