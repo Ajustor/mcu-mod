@@ -632,7 +632,8 @@ final class UltronFights extends HydraFights {
 		double[] near = {1e9};
 		int[] felt = {0};
 		boolean stays = true;
-		for (int i = 0; i < 700 && stays; i++) {
+		// Longer than it takes him to forget somebody, and until he has leapt up there: which attack comes is drawn by lot.
+		for (int i = 0; i < 4000 && stays && (i < 700 || near[0] >= 5 || felt[0] == 0); i++) {
 			if (i % 20 == 0) put(TOWN + 0.5, high + 40, 14.5);
 			stays = test(p -> {
 				near[0] = Math.min(near[0], he.distanceTo(p));
