@@ -49,6 +49,8 @@ public final class PodStep {
 	private static final float TIPS = 8f, KEEPS = 0.88f;
 
 	private static final List<PodStep> ALL = new ArrayList<>();
+	/** Ticks of this game: the time of the world is said by the server now and then, and goes back when that comes late. */
+	private static long now;
 
 	private final SuitCarrier carrier;
 	private UUID wearer;
@@ -98,10 +100,13 @@ public final class PodStep {
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof SuitCarrier carrier) ALL.add(new PodStep(carrier));
 		});
+		ClientTickEvents.START_LEVEL_TICK.register(level -> {
+			if (!ForeignWorlds.isActing()) now++;
+		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
-			for (PodStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = level.getGameTime();
-			ALL.removeIf(step -> step.isOver(level.getGameTime()));
+			for (PodStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = now;
+			ALL.removeIf(step -> step.isOver());
 			for (Player player : level.players()) if (of(player) instanceof PodStep step) step.tick(level, player);
 			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
 		});
@@ -109,14 +114,14 @@ public final class PodStep {
 		PodSight.register(); // after this one every tick: it looks at where the pod is then
 	}
 
-	private boolean isOver(long time) {
+	private boolean isOver() {
 		if (carrier.isAlive() && !carrier.isRemoved()) return !carrier.isPod();
-		if (gone < 0) gone = time;
-		return isTooLate(time);
+		if (gone < 0) gone = now;
+		return isTooLate();
 	}
 
-	private boolean isTooLate(long time) {
-		return Math.abs(time - Math.max(gone, lost)) > GRACE;
+	private boolean isTooLate() {
+		return now - Math.max(gone, lost) > GRACE;
 	}
 
 	/** The one that began last. */
@@ -135,8 +140,8 @@ public final class PodStep {
 			if (ahead < 0) goesOn(player);
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
-			if (gone < 0) gone = player.level().getGameTime();
-			if (isTooLate(player.level().getGameTime())) return false;
+			if (gone < 0) gone = now;
+			if (isTooLate()) return false;
 		}
 		return player.isAlive() && !player.isSpectator() && ticks(player, 0f) * carrier.pace() < PodSequence.GONE;
 	}
@@ -152,7 +157,7 @@ public final class PodStep {
 	}
 
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 || player == null ? 0f : player.level().getGameTime() - gone);
+		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 || player == null ? 0f : now - gone);
 	}
 
 	private float at(Player player, float partial) {
