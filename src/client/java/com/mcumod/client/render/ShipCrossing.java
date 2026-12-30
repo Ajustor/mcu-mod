@@ -1,5 +1,6 @@
 package com.mcumod.client.render;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Orbit;
@@ -8,7 +9,6 @@ import com.mcumod.phases.phase3.space.ShipCrossingPayload;
 import com.mcumod.phases.phase3.space.ShipDeparture;
 import com.mcumod.phases.phase3.space.Space;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -60,7 +60,7 @@ public final class ShipCrossing {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (DEPARTURE.isPending() && mc.player == before && (mc.player == null || ship.isRemoved() || mc.player.getVehicle() != ship) || DEPARTURE.tick()) stay();
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> mc.execute(ShipCrossing::forget));
+		OldWorld.forget(ShipCrossing::forget);
 		SpaceView.register();
 	}
 

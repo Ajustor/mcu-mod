@@ -1,6 +1,7 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.BifrostRenderer;
 import com.mcumod.client.gui.DestinationScreen;
@@ -10,7 +11,6 @@ import com.mcumod.phases.phase3.bifrost.BifrostColumn;
 import com.mcumod.phases.phase3.bifrost.BifrostSequence;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -53,7 +53,7 @@ public final class BifrostFx {
 			left = context.client().level;
 			from = context.player().position();
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> stop());
+		OldWorld.forget(BifrostFx::stop);
 		ClientTickEvents.END_CLIENT_TICK.register(BifrostFx::tick);
 		HudElementRegistry.addLast(McuMod.id("bifrost"), BifrostFx::hud);
 	}

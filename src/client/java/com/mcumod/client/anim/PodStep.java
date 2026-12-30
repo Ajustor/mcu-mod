@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.anim.PodPose.Base;
 import com.mcumod.client.anim.PodPose.Frame;
 import com.mcumod.client.fx.CastFxHandler;
@@ -25,7 +26,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -98,7 +98,7 @@ public final class PodStep {
 			for (Player player : level.players()) if (of(player) instanceof PodStep step) step.tick(level, player);
 			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
 		PodSight.register(); // after this one every tick: it looks at where the pod is then
 	}
 

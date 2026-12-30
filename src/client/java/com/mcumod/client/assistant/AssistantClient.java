@@ -11,6 +11,7 @@ import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.Suits;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.assistant.voice.Place;
 import com.mcumod.client.assistant.voice.Speaker;
@@ -35,7 +36,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -74,7 +74,7 @@ public final class AssistantClient {
 				.executes(context -> typed(""))
 				.then(ClientCommands.argument("sentence", StringArgumentType.greedyString()).executes(context -> typed(StringArgumentType.getString(context, "sentence"))))));
 		ClientTickEvents.END_CLIENT_TICK.register(AssistantClient::tick);
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> mc.execute(AssistantClient::leave));
+		OldWorld.forget(AssistantClient::leave);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			Listener.close();
 			Speaker.close();
