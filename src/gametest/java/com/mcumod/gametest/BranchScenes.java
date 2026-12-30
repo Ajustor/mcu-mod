@@ -67,7 +67,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	void play() {
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		if (part.isEmpty() || part.equals("hulk")) {
 			experience();
 			screen();
@@ -210,11 +210,15 @@ class BranchScenes extends HeroScenes {
 		check("the second does", zombies() < hp);
 
 		rage(20);
-		float before = rage();
 		zombie(-3);
-		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10000)));
-		ctx.waitTicks(3);
-		check("beating somebody feeds the rage (" + (rage() - before) + ")", rage() - before > 12);
+		// There and then: it burns on every tick.
+		float fed = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			float had = p.getAttachedOrCreate(McuAttachments.RESOURCES).get(HulkAbilities.RAGE);
+			husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10000));
+			return p.getAttachedOrCreate(McuAttachments.RESOURCES).get(HulkAbilities.RAGE) - had;
+		});
+		check("beating somebody feeds the rage (" + fed + ")", fed > 12);
 		server(HulkAbilities::calm);
 		ctx.waitTicks(40);
 
@@ -223,7 +227,7 @@ class BranchScenes extends HeroScenes {
 		check("transformed with 20 rage", transformed());
 		server(p -> p.setAttached(McuAttachments.FIGHTING, 0L));
 		rage(60);
-		before = rage();
+		float before = rage();
 		ctx.waitTicks(100);
 		check("the professor stays himself away from a fight", rage() >= before);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);

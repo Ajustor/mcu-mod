@@ -68,7 +68,7 @@ final class SuitUpScenes extends HeroScenes {
 			sp.getConnection().waitForChunksRender();
 			SuitUpScenes scenes = new SuitUpScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
 			scenes.stage();
-			String part = System.getenv().getOrDefault("MCU_PART", "");
+			String part = Played.part("");
 			if (part.isEmpty() || part.equals("checks")) scenes.checks();
 			if (part.isEmpty() || part.equals("films")) scenes.films();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);

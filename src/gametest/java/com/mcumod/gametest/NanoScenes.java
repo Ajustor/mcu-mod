@@ -44,7 +44,7 @@ final class NanoScenes extends HeroScenes {
 		command("gamerule spawn_mobs false");
 		command("gamemode survival @a");
 		command("time set noon");
-		String only = System.getenv("MCU_PART");
+		String only = Played.part();
 		if (only == null || only.isEmpty() || only.equals("more")) more();
 		if ("more".equals(only)) {
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);

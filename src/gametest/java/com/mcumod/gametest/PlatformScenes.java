@@ -103,7 +103,7 @@ final class PlatformScenes extends HeroScenes {
 		counting = true;
 		int ground, failures;
 		TestWorldSave save;
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));

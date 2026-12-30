@@ -190,6 +190,7 @@ fbbff74532698a9d00f99ad36f5cc7a273988b57 data/mcu/advancement/recipes/misc/vibra
 274096db0a9ec9d3384095b43d753bd692189ded data/mcu/advancement/recipes/redstone/jarvis_speaker.json
 e7cb5aa1825d9dcbc50fc6881833426aab4129aa data/mcu/advancement/recipes/redstone/particle_accelerator.json
 a856d32b5cde3d5aef89f41e9497b14252b02362 data/mcu/advancement/recipes/redstone/pod_station.json
+366a0f403f889fe7968e75e7364ec1e371c286f6 data/mcu/advancement/recipes/redstone/production_line.json
 b95b1615be3dc2fb9f6aeba5c546ac1fbb2379fe data/mcu/advancement/recipes/redstone/stark_cable.json
 2187cf58029549e9deb0b14cc7c4cf932abef1de data/mcu/advancement/recipes/redstone/suit_platform.json
 12866cead8c29e0f219d09fa4c8bd2be961222b1 data/mcu/advancement/recipes/redstone/suit_station.json
@@ -340,6 +341,7 @@ e7e894f9ec6e1a0fd17f23bcae69858e7bb65719 data/mcu/recipe/pod_station.json
 fef23480c76b57421c1f200327a353e6ae00a353 data/mcu/recipe/portal_device.json
 72faf80c68065804ab52ffcbe76ef34eb533cf84 data/mcu/recipe/power_orb.json
 67f170c455c3c21336c88b979315b9dd385ad551 data/mcu/recipe/power_stone.json
+df2da0f82875b3b841b5e7275101c42114802657 data/mcu/recipe/production_line.json
 5dc7e0fa6ba8bbdca771dc0b8d49eaf70061a38d data/mcu/recipe/prototype_rig_boots.json
 e292c228449c90996d4f3ee3cda981b75d6ab6cc data/mcu/recipe/prototype_rig_chestplate.json
 92bc8eabf7ed60adbfb2468b2ed9f7b3a0c0fb99 data/mcu/recipe/pym_particles.json

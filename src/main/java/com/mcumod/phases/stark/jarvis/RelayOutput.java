@@ -10,7 +10,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** Something a relay acts on besides the redstone around it. Each relay has one of each kind, idle until it is set. See {@link RelayOutputs}. */
 public interface RelayOutput {
 
-	/** What the relay gives from now on, 0 to 15. Also said once when the relay has just been put there or loaded. */
+	/** What the relay gives from now on, 0 to 15. Also said when the relay has just been put there or loaded, and again when its land has slept. */
 	void emit(ServerLevel level, BlockPos relay, int strength);
 
 	/** The relay is taken away, or its land is not loaded any more. */

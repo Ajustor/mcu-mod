@@ -81,6 +81,7 @@ final class BaseCreateScenes extends HeroScenes {
 				scenes.overstress();
 				scenes.asleep();
 				scenes.link();
+				scenes.dozes();
 				scenes.leavesNothing();
 			} else scenes.without();
 			failures = scenes.failures;
@@ -308,6 +309,39 @@ final class BaseCreateScenes extends HeroScenes {
 		check("set again", until(40, () -> received(heard) == 7) && links() == 1);
 	}
 
+	/** Its land sleeps for a moment while another link changes, and comes back before the game has let go of it: it is the same relay, that was never removed. */
+	private void dozes() {
+		BlockPos far = new BlockPos(120, y, 8); // the nearest land that stays loaded without holding that of the relay
+		set(far, "create:redstone_link[facing=up,receiver=true,powered=false]{Transmitter:0b}");
+		ItemStack first = new ItemStack(Items.DIAMOND), last = new ItemStack(Items.BONE);
+		act(l -> CreateSide.frequency(l, far, first, last));
+		check("two links hear it", until(40, () -> received(far) == 7 && received(heard) == 7) && links() == 1);
+		Object before = level(l -> l.getBlockEntity(relay));
+		command("gamemode creative @a");
+		command("execute in minecraft:the_nether run tp @a 0 100 0");
+		check("nobody is there", until(200, () -> sp.getServer().computeOnServer(s -> s.overworld().players().isEmpty())));
+		sp.getServer().runOnServer(s -> s.tickRateManager().requestGameToSprint(1000000)); // no time to spare: it lets go of no land
+		command("forceload remove 48 -16 111 15");
+		check("its land sleeps", until(1200, () -> isAsleep(relay)));
+		act(l -> {
+			CreateSide.frequency(l, far, last, first);
+			CreateSide.frequency(l, far, first, last);
+		});
+		check("Create has dropped it", links() == 0);
+		keep(true);
+		check("it is the same relay again", until(1200, () -> !isAsleep(relay)) && level(l -> l.getBlockEntity(relay)) == before);
+		sp.getServer().runOnServer(s -> s.tickRateManager().stopSprinting());
+		boolean again = until(100, () -> received(heard) == 7 && received(far) == 7 && links() == 1);
+		check("it is heard again, once: " + onTheAir() + ", far " + received(far), again);
+		set(far, "minecraft:air");
+		command("execute in minecraft:overworld run tp @a 64.5 " + y + " 3.5");
+		command("gamemode survival @a");
+	}
+
+	private String onTheAir() {
+		return "relay " + strength() + " on the air " + links() + " time(s), heard " + received(heard);
+	}
+
 	private void leavesNothing() {
 		act(l -> l.destroyBlock(relay, false));
 		check("broken, it is silent and forgotten", until(40, () -> received(heard) == 0) && links() == 0);
@@ -329,7 +363,8 @@ final class BaseCreateScenes extends HeroScenes {
 		keep(true);
 		command("execute in minecraft:overworld run tp @a 64.5 " + y + " 3.5");
 		command("gamemode survival @a");
-		check("awake again, it is heard again, once", until(1200, () -> received(heard) == 7 && links() == 1));
+		boolean again = until(1200, () -> received(heard) == 7 && links() == 1);
+		check("awake again, it is heard again, once: " + onTheAir(), again);
 	}
 
 	private void without() {

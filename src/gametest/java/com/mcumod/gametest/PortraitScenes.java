@@ -47,19 +47,19 @@ class PortraitScenes extends HeroScenes {
 		if (!ctx.computeOnClient(mc -> mc.gui.hud.isHidden())) ctx.runOnClient(mc -> mc.gui.hud.toggle());
 		check("no interface on the pictures", ctx.computeOnClient(mc -> mc.gui.hud.isHidden()));
 
-		if ("costumes".equals(System.getenv("MCU_PART"))) {
+		if ("costumes".equals(Played.part())) {
 			costumes();
 			return;
 		}
-		if ("hydra".equals(System.getenv("MCU_PART"))) {
+		if ("hydra".equals(Played.part())) {
 			for (var type : List.of(StoryEntities.HYDRA_RIFLEMAN, StoryEntities.HYDRA_HEAVY, StoryEntities.HYDRA_OFFICER, StoryEntities.RED_SKULL)) soldier(type);
 			return;
 		}
-		if ("story".equals(System.getenv("MCU_PART"))) {
+		if ("story".equals(Played.part())) {
 			for (var type : List.of(StoryEntities.SHIELD_AGENT, StoryEntities.ENTHRALLED_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI)) soldier(type);
 			return;
 		}
-		boolean heroes = "heroes".equals(System.getenv("MCU_PART")); // without the suits of Stark
+		boolean heroes = "heroes".equals(Played.part()); // without the suits of Stark
 		for (SuitDefinition suit : heroes ? List.<SuitDefinition>of() : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III,
 				Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII,
 				Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase2Suits.MARK_42, Phase2Suits.MARK_43, com.mcumod.phases.phase3.item.Phase3Suits.MARK_45, com.mcumod.phases.phase3.item.Phase3Suits.MARK_85, Phase2Suits.HULKBUSTER)) {

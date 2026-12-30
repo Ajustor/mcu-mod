@@ -48,7 +48,7 @@ final class ThanosScenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "look" -> twice(ctx, ThanosScenes::new, ThanosScenes::portraits, null);
 			case "poses" -> twice(ctx, ThanosScenes::new, ThanosScenes::poses, null);
 			case "call" -> twice(ctx, ThanosScenes::new, ThanosScenes::call, null);

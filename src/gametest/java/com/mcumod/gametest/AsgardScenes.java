@@ -23,6 +23,7 @@ import com.mcumod.phases.phase3.nidavellir.NidavellirPlan;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.resources.ResourceKey;
@@ -34,6 +35,9 @@ import net.minecraft.world.level.Level;
 
 /** Stormbreaker, and the roads it opens. */
 final class AsgardScenes extends HeroScenes {
+
+	private static boolean listening;
+	private static volatile boolean loading;
 
 	AsgardScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -263,7 +267,7 @@ final class AsgardScenes extends HeroScenes {
 
 	/** The first world of the road: reached for the first time, looked at, fallen from, left without Stormbreaker. */
 	void asgard() {
-		if ("views".equals(System.getenv("MCU_PART"))) {
+		if ("views".equals(Played.part())) {
 			views();
 			return;
 		}
@@ -487,7 +491,7 @@ final class AsgardScenes extends HeroScenes {
 		there(3, 126.5, 116, -60, 0, "65g_eitri");
 		there(-45, 127, 110, 60, 0, "65h_deck");
 		there(0.5, 128, 60, 0, 0, "65i_from_the_star");
-		if ("views".equals(System.getenv("MCU_PART"))) return;
+		if ("views".equals(Played.part())) return;
 		command("gamemode survival @a");
 		command("effect give @a minecraft:instant_health 1 5 true");
 		command("execute in mcu:nidavellir run tp @a 0.5 124 118.5 180 20");
@@ -666,11 +670,15 @@ final class AsgardScenes extends HeroScenes {
 
 	/** @param look a picture of the screen the game shows while it changes worlds */
 	private void ride(boolean look) {
+		if (!listening) ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> loading |= screen instanceof LevelLoadingScreen);
+		listening = true;
+		loading = false;
 		ctx.waitTicks(100);
 		refill();
 		ctx.getInput().holdKey(Keys.SLOT_6);
 		if (look) {
-			boolean seen = until(200, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LevelLoadingScreen));
+			// Told by the screen itself: it may come and go between two ticks.
+			boolean seen = until(200, () -> loading);
 			shot("61g_between_worlds");
 			McuMod.LOGGER.info("[check] {} the loading screen was up", seen ? "ok" : "FAIL");
 		} else {

@@ -34,7 +34,7 @@ final class MotorScenes extends HeroScenes {
 	void play() {
 		command("gamerule spawn_mobs false");
 		command("time set noon");
-		if ("looks".equals(System.getenv("MCU_PART"))) {
+		if ("looks".equals(Played.part())) {
 			looks();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;

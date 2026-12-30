@@ -79,9 +79,14 @@ public final class ThorAbilities {
 	}
 
 	static void shock(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity target, float damage) {
+		shock(player, level, might, target, damage, Float.MAX_VALUE);
+	}
+
+	/** @param most what a player feels of it at most */
+	static void shock(ServerPlayer player, ServerLevel level, ThorWeaponItem.Might might, LivingEntity target, float damage, float most) {
 		if (Mark85Weapons.absorbs(target)) return;
-		float share = target instanceof Player ? might.players() : 1f;
-		float felt = HeroPowers.damage(player, PATH, damage) * share * ThorTactics.lightning(player);
+		float all = HeroPowers.damage(player, PATH, damage) * ThorTactics.lightning(player);
+		float felt = target instanceof Player ? Math.min(all * might.players(), most) : all;
 		ThorTactics.lightning(() -> Combat.burn(target, level, player.damageSources().playerAttack(player), felt));
 	}
 

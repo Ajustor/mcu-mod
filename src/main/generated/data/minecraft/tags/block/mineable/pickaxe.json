@@ -35,6 +35,7 @@
     "mcu:suit_station",
     "mcu:suit_platform",
     "mcu:pod_station",
+    "mcu:production_line",
     "mcu:jarvis_server",
     "mcu:jarvis_speaker",
     "mcu:jarvis_relay",

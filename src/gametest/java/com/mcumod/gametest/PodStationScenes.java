@@ -171,7 +171,7 @@ final class PodStationScenes extends HeroScenes {
 
 	static void play(ClientGameTestContext ctx) {
 		follow(new BlockPos(60, 0, -12));
-		String part = System.getenv().getOrDefault("MCU_PART", "");
+		String part = Played.part("");
 		boolean all = part.isEmpty();
 		int ground, failures;
 		TestWorldSave save;

@@ -3,11 +3,12 @@
 # Scenes, groups and those that stay here: tools/scenes/list.txt. Prints a line for each scene, what went wrong and the link of the run;
 # exit code 1 if anything did. "changed" stands for what the commits of this branch concern (tools/scenes/paths.txt): since its last push whose
 # scenes all passed on GitHub, or else since it left master. REPEAT=5 before it: five times each, to know whether they are steady.
-# The whole logs, and the pictures of a scene that failed: gh run download <run> -n scene-<scene>_<part>
+# "ship+guard:wear" plays them in one start of the game. Beyond twenty scenes they share machines, and most of them share starts too.
+# The whole logs, and the pictures of a scene that failed: gh run download <run> -n scene-<scene>_<part>, or what the table says after "its log".
 # Needs gh, signed in, and python. Stopping this script does not stop the run: gh run cancel <run>
 { # read whole before it starts: the branch may change while it waits
 cd "$(git rev-parse --show-toplevel)" || exit 1
-[ $# -gt 0 ] || { sed -n '2,8s/^# //p' "$0"; exit 1; }
+[ $# -gt 0 ] || { sed -n '2,9s/^# //p' "$0"; exit 1; }
 B=$(git branch --show-current); [ -n "$B" ] || { echo "NOT ON A BRANCH"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "NOT COMMITTED"; exit 1; }
 git fetch -q origin "$B" 2>/dev/null && [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)" ] || { echo "NOT PUSHED: git push origin $B"; exit 1; }

@@ -56,7 +56,7 @@ final class DormammuFights extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		switch (System.getenv().getOrDefault("MCU_PART", "")) {
+		switch (Played.part("")) {
 			case "breach" -> twice(ctx, DormammuFights::new, DormammuFights::breach, null);
 			case "kaecilius" -> twice(ctx, DormammuFights::new, DormammuFights::kaecilius, null);
 			case "loop" -> twice(ctx, DormammuFights::new, DormammuFights::loop, null);
