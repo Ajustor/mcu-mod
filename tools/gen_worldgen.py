@@ -52,7 +52,7 @@ def structure(name, spacing, biomes, laid=False, in_water=False, away_from="vill
     tags.write_text(json.dumps({"values": [b.replace("#", "#minecraft:") if b[0] == "#" else f"minecraft:{b}" for b in biomes]}, indent=2) + "\n", encoding="utf-8")
     data = {"type": "mcu:ruin", "biomes": f"#mcu:has_structure/{name}", "feature": f"mcu:{name}", "spawn_overrides": {}, "step": "surface_structures"}
     if laid:
-        data.update(type="mcu:laid", step="top_layer_modification")
+        data.update(type="mcu:laid", step="top_layer_modification", spacing=spacing, separation=spacing // 3)   # as in its set: two of them never touch
     if in_water:
         data["in_water"] = True
     if apart_from:
