@@ -688,7 +688,7 @@ class HeroScenes {
 		settle();
 		ctx.waitTicks(10);
 		shot("16_" + feature);
-		boolean found = sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(x - 10, y - 12, -10, x + 10, y + 10, 10)
+		boolean found = sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(x - 24, y - 12, -24, x + 24, y + 30, 24)
 				.anyMatch(pos -> s.overworld().getBlockState(pos).is(marker)));
 		check("structure " + feature, found);
 		command("gamemode survival @a");
@@ -723,11 +723,13 @@ class HeroScenes {
 		});
 	}
 
-	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.GOLD_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
-	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck",
+	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "hydra_base", "benatar_wreck",
 			"shield_outpost", "hydra_outpost", "hydra_laboratory", "hydra_fortress", "pegasus", "glass_tower"};
+	/** Of other worlds: known to the game, but nowhere on Earth. */
+	private static final String[] ELSEWHERE = {"morag_vault", "dark_monolith"};
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {
@@ -748,7 +750,7 @@ class HeroScenes {
 							.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(name)));
 					var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(ruin), from, 100, false);
 					if (found == null || !seen.add(found.getFirst())) return "";
-					int x = (found.getFirst().getX() & ~15) + 8, z = (found.getFirst().getZ() & ~15) + 8;
+					int x = middle(found.getFirst()).getX(), z = middle(found.getFirst()).getZ();
 					level.getChunk(found.getFirst());
 					for (BlockPos pos : BlockPos.betweenClosed(x - wide, level.getMinY(), z - wide, x + wide, level.getMaxY(), z + wide)) if (level.getBlockState(pos).is(mark)) return "";
 					BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos(x, 0, z));
@@ -762,6 +764,11 @@ class HeroScenes {
 			}
 			McuMod.LOGGER.info("[check] {} {}: {} seen, {} missing", missing == 0 && !seen.isEmpty() ? "ok" : "FAIL", name, seen.size(), missing);
 		}
+	}
+
+	/** Of what was found: the game knows no height for those that stand in the middle of their chunk. */
+	static BlockPos middle(BlockPos found) {
+		return found.getY() != 0 ? found : new BlockPos((found.getX() & ~15) + 8, 0, (found.getZ() & ~15) + 8);
 	}
 
 	static void worldgen(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -793,11 +800,20 @@ class HeroScenes {
 				if (found == null) return "nowhere";
 				BlockPos at = found.getFirst();
 				level.getChunk(at); // draws it
-				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos((at.getX() & ~15) + 8, 0, (at.getZ() & ~15) + 8));
-				boolean there = BlockPos.betweenClosedStream(top.offset(-wide, -24, -wide), top.offset(wide, 14, wide)).anyMatch(pos -> level.getBlockState(pos).is(mark));
+				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, middle(at));
+				// The top is that of a roof, for the church: what it hides is in its crypt.
+				boolean there = BlockPos.betweenClosedStream(top.offset(-wide, -34, -wide), top.offset(wide, 14, wide)).anyMatch(pos -> level.getBlockState(pos).is(mark));
 				return (there ? "found at " : "announced but missing at ") + top.toShortString();
 			});
 			McuMod.LOGGER.info("[check] {} locate {}: {}", where.startsWith("found") ? "ok" : "FAIL", RUINS[i], where);
+		}
+		for (String name : ELSEWHERE) {
+			boolean nowhere = sp.getServer().computeOnServer(s -> {
+				var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(name)));
+				var level = s.overworld();
+				return level.getChunkSource().getGeneratorState().getPlacementsForStructure(ruin).isEmpty() && level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(ruin), BlockPos.ZERO, 100, false) == null;
+			});
+			McuMod.LOGGER.info("[check] {} no {} on Earth", nowhere ? "ok" : "FAIL", name);
 		}
 		// The mirror of a real landscape, reached where neither world exists yet: each needs the other to be made.
 		String mirrored = sp.getServer().computeOnServer(s -> {

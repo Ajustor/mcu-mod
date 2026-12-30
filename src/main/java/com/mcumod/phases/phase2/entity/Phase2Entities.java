@@ -41,6 +41,12 @@ public final class Phase2Entities {
 	public static final EntityType<ReturnPortal> RETURN_PORTAL = register("return_portal",
 			EntityType.Builder.<ReturnPortal>of(ReturnPortal::new, MobCategory.MISC).sized(1f, 2.6f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave());
 
+	public static final EntityType<Apprentice> APPRENTICE = register("apprentice",
+			EntityType.Builder.<Apprentice>of(Apprentice::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.7f).clientTrackingRange(10).noLootTable());
+
+	public static final EntityType<Orloni> ORLONI = register("orloni",
+			EntityType.Builder.<Orloni>of(Orloni::new, MobCategory.MISC).sized(0.5f, 0.45f).eyeHeight(0.3f).clientTrackingRange(8).noLootTable());
+
 	private Phase2Entities() {
 	}
 
@@ -52,5 +58,7 @@ public final class Phase2Entities {
 	public static void bootstrap() {
 		FabricDefaultAttributeRegistry.register(SUIT_SENTRY, SuitSentry.attributes());
 		FabricDefaultAttributeRegistry.register(SYNTHEZOID, Synthezoid.attributes());
+		FabricDefaultAttributeRegistry.register(APPRENTICE, Apprentice.attributes());
+		FabricDefaultAttributeRegistry.register(ORLONI, Orloni.attributes());
 	}
 }

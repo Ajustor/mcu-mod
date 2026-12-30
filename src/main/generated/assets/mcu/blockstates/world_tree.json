@@ -1,0 +1,604 @@
+{
+  "variants": {
+    "facing=east,open=false,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 90
+    },
+    "facing=east,open=false,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 90
+    },
+    "facing=east,open=false,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 90
+    },
+    "facing=east,open=false,part=12": {
+      "model": "mcu:block/world_tree_12",
+      "y": 90
+    },
+    "facing=east,open=false,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 90
+    },
+    "facing=east,open=false,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 90
+    },
+    "facing=east,open=false,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 90
+    },
+    "facing=east,open=false,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 90
+    },
+    "facing=east,open=false,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 90
+    },
+    "facing=east,open=false,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 90
+    },
+    "facing=east,open=false,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 90
+    },
+    "facing=east,open=false,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 90
+    },
+    "facing=east,open=false,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 90
+    },
+    "facing=east,open=false,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 90
+    },
+    "facing=east,open=false,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 90
+    },
+    "facing=east,open=false,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 90
+    },
+    "facing=east,open=false,part=7": {
+      "model": "mcu:block/world_tree_7",
+      "y": 90
+    },
+    "facing=east,open=false,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 90
+    },
+    "facing=east,open=false,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 90
+    },
+    "facing=east,open=true,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 90
+    },
+    "facing=east,open=true,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 90
+    },
+    "facing=east,open=true,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 90
+    },
+    "facing=east,open=true,part=12": {
+      "model": "mcu:block/world_tree_12_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 90
+    },
+    "facing=east,open=true,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 90
+    },
+    "facing=east,open=true,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 90
+    },
+    "facing=east,open=true,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 90
+    },
+    "facing=east,open=true,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 90
+    },
+    "facing=east,open=true,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 90
+    },
+    "facing=east,open=true,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 90
+    },
+    "facing=east,open=true,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 90
+    },
+    "facing=east,open=true,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 90
+    },
+    "facing=east,open=true,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 90
+    },
+    "facing=east,open=true,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 90
+    },
+    "facing=east,open=true,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 90
+    },
+    "facing=east,open=true,part=7": {
+      "model": "mcu:block/world_tree_7_open",
+      "y": 90
+    },
+    "facing=east,open=true,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 90
+    },
+    "facing=east,open=true,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 90
+    },
+    "facing=north,open=false,part=0": {
+      "model": "mcu:block/world_tree_0"
+    },
+    "facing=north,open=false,part=1": {
+      "model": "mcu:block/world_tree_1"
+    },
+    "facing=north,open=false,part=10": {
+      "model": "mcu:block/world_tree_10"
+    },
+    "facing=north,open=false,part=11": {
+      "model": "mcu:block/world_tree_11"
+    },
+    "facing=north,open=false,part=12": {
+      "model": "mcu:block/world_tree_12"
+    },
+    "facing=north,open=false,part=13": {
+      "model": "mcu:block/world_tree_13"
+    },
+    "facing=north,open=false,part=14": {
+      "model": "mcu:block/world_tree_14"
+    },
+    "facing=north,open=false,part=15": {
+      "model": "mcu:block/world_tree_15"
+    },
+    "facing=north,open=false,part=16": {
+      "model": "mcu:block/world_tree_16"
+    },
+    "facing=north,open=false,part=17": {
+      "model": "mcu:block/world_tree_17"
+    },
+    "facing=north,open=false,part=18": {
+      "model": "mcu:block/world_tree_18"
+    },
+    "facing=north,open=false,part=19": {
+      "model": "mcu:block/world_tree_19"
+    },
+    "facing=north,open=false,part=2": {
+      "model": "mcu:block/world_tree_2"
+    },
+    "facing=north,open=false,part=3": {
+      "model": "mcu:block/world_tree_3"
+    },
+    "facing=north,open=false,part=4": {
+      "model": "mcu:block/world_tree_4"
+    },
+    "facing=north,open=false,part=5": {
+      "model": "mcu:block/world_tree_5"
+    },
+    "facing=north,open=false,part=6": {
+      "model": "mcu:block/world_tree_6"
+    },
+    "facing=north,open=false,part=7": {
+      "model": "mcu:block/world_tree_7"
+    },
+    "facing=north,open=false,part=8": {
+      "model": "mcu:block/world_tree_8"
+    },
+    "facing=north,open=false,part=9": {
+      "model": "mcu:block/world_tree_9"
+    },
+    "facing=north,open=true,part=0": {
+      "model": "mcu:block/world_tree_0"
+    },
+    "facing=north,open=true,part=1": {
+      "model": "mcu:block/world_tree_1"
+    },
+    "facing=north,open=true,part=10": {
+      "model": "mcu:block/world_tree_10"
+    },
+    "facing=north,open=true,part=11": {
+      "model": "mcu:block/world_tree_11"
+    },
+    "facing=north,open=true,part=12": {
+      "model": "mcu:block/world_tree_12_open"
+    },
+    "facing=north,open=true,part=13": {
+      "model": "mcu:block/world_tree_13"
+    },
+    "facing=north,open=true,part=14": {
+      "model": "mcu:block/world_tree_14"
+    },
+    "facing=north,open=true,part=15": {
+      "model": "mcu:block/world_tree_15"
+    },
+    "facing=north,open=true,part=16": {
+      "model": "mcu:block/world_tree_16"
+    },
+    "facing=north,open=true,part=17": {
+      "model": "mcu:block/world_tree_17"
+    },
+    "facing=north,open=true,part=18": {
+      "model": "mcu:block/world_tree_18"
+    },
+    "facing=north,open=true,part=19": {
+      "model": "mcu:block/world_tree_19"
+    },
+    "facing=north,open=true,part=2": {
+      "model": "mcu:block/world_tree_2"
+    },
+    "facing=north,open=true,part=3": {
+      "model": "mcu:block/world_tree_3"
+    },
+    "facing=north,open=true,part=4": {
+      "model": "mcu:block/world_tree_4"
+    },
+    "facing=north,open=true,part=5": {
+      "model": "mcu:block/world_tree_5"
+    },
+    "facing=north,open=true,part=6": {
+      "model": "mcu:block/world_tree_6"
+    },
+    "facing=north,open=true,part=7": {
+      "model": "mcu:block/world_tree_7_open"
+    },
+    "facing=north,open=true,part=8": {
+      "model": "mcu:block/world_tree_8"
+    },
+    "facing=north,open=true,part=9": {
+      "model": "mcu:block/world_tree_9"
+    },
+    "facing=south,open=false,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 180
+    },
+    "facing=south,open=false,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 180
+    },
+    "facing=south,open=false,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 180
+    },
+    "facing=south,open=false,part=12": {
+      "model": "mcu:block/world_tree_12",
+      "y": 180
+    },
+    "facing=south,open=false,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 180
+    },
+    "facing=south,open=false,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 180
+    },
+    "facing=south,open=false,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 180
+    },
+    "facing=south,open=false,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 180
+    },
+    "facing=south,open=false,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 180
+    },
+    "facing=south,open=false,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 180
+    },
+    "facing=south,open=false,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 180
+    },
+    "facing=south,open=false,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 180
+    },
+    "facing=south,open=false,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 180
+    },
+    "facing=south,open=false,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 180
+    },
+    "facing=south,open=false,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 180
+    },
+    "facing=south,open=false,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 180
+    },
+    "facing=south,open=false,part=7": {
+      "model": "mcu:block/world_tree_7",
+      "y": 180
+    },
+    "facing=south,open=false,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 180
+    },
+    "facing=south,open=false,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 180
+    },
+    "facing=south,open=true,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 180
+    },
+    "facing=south,open=true,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 180
+    },
+    "facing=south,open=true,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 180
+    },
+    "facing=south,open=true,part=12": {
+      "model": "mcu:block/world_tree_12_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 180
+    },
+    "facing=south,open=true,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 180
+    },
+    "facing=south,open=true,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 180
+    },
+    "facing=south,open=true,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 180
+    },
+    "facing=south,open=true,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 180
+    },
+    "facing=south,open=true,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 180
+    },
+    "facing=south,open=true,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 180
+    },
+    "facing=south,open=true,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 180
+    },
+    "facing=south,open=true,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 180
+    },
+    "facing=south,open=true,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 180
+    },
+    "facing=south,open=true,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 180
+    },
+    "facing=south,open=true,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 180
+    },
+    "facing=south,open=true,part=7": {
+      "model": "mcu:block/world_tree_7_open",
+      "y": 180
+    },
+    "facing=south,open=true,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 180
+    },
+    "facing=south,open=true,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 180
+    },
+    "facing=west,open=false,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 270
+    },
+    "facing=west,open=false,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 270
+    },
+    "facing=west,open=false,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 270
+    },
+    "facing=west,open=false,part=12": {
+      "model": "mcu:block/world_tree_12",
+      "y": 270
+    },
+    "facing=west,open=false,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 270
+    },
+    "facing=west,open=false,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 270
+    },
+    "facing=west,open=false,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 270
+    },
+    "facing=west,open=false,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 270
+    },
+    "facing=west,open=false,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 270
+    },
+    "facing=west,open=false,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 270
+    },
+    "facing=west,open=false,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 270
+    },
+    "facing=west,open=false,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 270
+    },
+    "facing=west,open=false,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 270
+    },
+    "facing=west,open=false,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 270
+    },
+    "facing=west,open=false,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 270
+    },
+    "facing=west,open=false,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 270
+    },
+    "facing=west,open=false,part=7": {
+      "model": "mcu:block/world_tree_7",
+      "y": 270
+    },
+    "facing=west,open=false,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 270
+    },
+    "facing=west,open=false,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 270
+    },
+    "facing=west,open=true,part=0": {
+      "model": "mcu:block/world_tree_0",
+      "y": 270
+    },
+    "facing=west,open=true,part=1": {
+      "model": "mcu:block/world_tree_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=10": {
+      "model": "mcu:block/world_tree_10",
+      "y": 270
+    },
+    "facing=west,open=true,part=11": {
+      "model": "mcu:block/world_tree_11",
+      "y": 270
+    },
+    "facing=west,open=true,part=12": {
+      "model": "mcu:block/world_tree_12_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=13": {
+      "model": "mcu:block/world_tree_13",
+      "y": 270
+    },
+    "facing=west,open=true,part=14": {
+      "model": "mcu:block/world_tree_14",
+      "y": 270
+    },
+    "facing=west,open=true,part=15": {
+      "model": "mcu:block/world_tree_15",
+      "y": 270
+    },
+    "facing=west,open=true,part=16": {
+      "model": "mcu:block/world_tree_16",
+      "y": 270
+    },
+    "facing=west,open=true,part=17": {
+      "model": "mcu:block/world_tree_17",
+      "y": 270
+    },
+    "facing=west,open=true,part=18": {
+      "model": "mcu:block/world_tree_18",
+      "y": 270
+    },
+    "facing=west,open=true,part=19": {
+      "model": "mcu:block/world_tree_19",
+      "y": 270
+    },
+    "facing=west,open=true,part=2": {
+      "model": "mcu:block/world_tree_2",
+      "y": 270
+    },
+    "facing=west,open=true,part=3": {
+      "model": "mcu:block/world_tree_3",
+      "y": 270
+    },
+    "facing=west,open=true,part=4": {
+      "model": "mcu:block/world_tree_4",
+      "y": 270
+    },
+    "facing=west,open=true,part=5": {
+      "model": "mcu:block/world_tree_5",
+      "y": 270
+    },
+    "facing=west,open=true,part=6": {
+      "model": "mcu:block/world_tree_6",
+      "y": 270
+    },
+    "facing=west,open=true,part=7": {
+      "model": "mcu:block/world_tree_7_open",
+      "y": 270
+    },
+    "facing=west,open=true,part=8": {
+      "model": "mcu:block/world_tree_8",
+      "y": 270
+    },
+    "facing=west,open=true,part=9": {
+      "model": "mcu:block/world_tree_9",
+      "y": 270
+    }
+  }
+}

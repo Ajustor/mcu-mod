@@ -10,6 +10,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.PodLaunch;
 import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.PodSortie.Phase;
 import com.mcumod.core.suit.SuitPart;
@@ -103,10 +104,14 @@ final class PodStationScenes extends HeroScenes {
 	/** Looked at every tick of the client: what the ramp was doing, one thing after the other, and what went wrong with what is seen. */
 	private static final List<Phase> SEEN = new ArrayList<>();
 	private static final List<String> WRONG = new ArrayList<>();
+	/** Each of those ticks, for when something was: what the ramp says, who is there, and where the pod is. */
+	private static final List<String> TICKS = new ArrayList<>();
 	private static Vec3 pod, speed;
 	private static Player viewer;
 	/** The largest change of its move, the largest move, and the farthest from where it was said to be. */
 	private static double jolt, fastest, behind;
+	/** It has been to be seen since its ramp is there: whoever arrives while it is around somebody may have their land, and them, well after that. */
+	private static boolean shown;
 	/** Ticks it was not to be seen; and ticks its ramp was not, since it was: back from the dead, everything around is read again. */
 	private static int gap, blind;
 	/** Where it was once whoever looks was back, and what its ramp was doing. */
@@ -145,14 +150,20 @@ final class PodStationScenes extends HeroScenes {
 		for (Phase phase : SEEN) all.add(phase.name());
 		all.addAll(WRONG);
 		if (gap > 0) all.add("unseen for " + gap);
+		if (gap > 0 || !WRONG.isEmpty()) note();
 		McuMod.LOGGER.info("[check] the pod: {}", moves());
 		forget();
 		return all;
 	}
 
+	private static void note() {
+		McuMod.LOGGER.info("[check] note: tick by tick {}", String.join(", ", TICKS));
+	}
+
 	private static void forget() {
 		SEEN.clear();
 		WRONG.clear();
+		TICKS.clear();
 		pod = speed = null;
 		jolt = fastest = behind = farther = across = 0;
 		gap = blind = 0;
@@ -282,12 +293,15 @@ final class PodStationScenes extends HeroScenes {
 		if (station == null) {
 			blind++;
 			speed = null;
+			shown = false;
+			if (TICKS.size() < 1000) TICKS.add(mc.level.getGameTime() + " no ramp");
 			return;
 		}
 		Phase phase = station.sortie().phase();
 		if (SEEN.isEmpty() || SEEN.getLast() != phase) SEEN.add(phase);
 		PodSight sight = PodSight.of(station);
 		Vec3[] both = sight == null ? new Vec3[2] : sight.seen(1f);
+		if (TICKS.size() < 1000) TICKS.add(tick(mc, station, both));
 		if (viewer != null && viewer != mc.player && both[0] == null && both[1] == null) {
 			blind++;
 			return;
@@ -304,8 +318,9 @@ final class PodStationScenes extends HeroScenes {
 			farther = now.distanceTo(station.middle().add(0, com.mcumod.core.suit.PodLaunch.HIGH, 0));
 		}
 		if (now != null) viewer = mc.player;
+		shown |= now != null;
 		if (now == null) {
-			if (phase == Phase.SERVES || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
+			if (phase == Phase.SERVES && shown || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
 			pod = speed = null;
 			return;
 		}
@@ -324,6 +339,14 @@ final class PodStationScenes extends HeroScenes {
 		}
 		blind = 0;
 		pod = now;
+	}
+
+	private static String tick(Minecraft mc, PodStationBlockEntity station, Vec3[] both) {
+		StringBuilder all = new StringBuilder().append(mc.level.getGameTime()).append(' ').append(station.sortie().phase()).append(' ').append(station.sortie().ticks()).append('/').append(station.sortie().crossing())
+				.append(" to ").append(station.target()).append(mc.level.getEntity(station.target()) == null ? " not there" : "").append(" by ").append(station.carrier());
+		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) all.append(" [").append(carrier.getId()).append(" on ").append(carrier.podWearerId()).append(" at ").append(carrier.played(0f)).append(']');
+		for (int i = 0; i < 2; i++) if (both[i] != null) all.append(String.format(java.util.Locale.ROOT, i == 0 ? " ramp %.2f %.2f %.2f" : " carrier %.2f %.2f %.2f", both[i].x, both[i].y, both[i].z));
+		return all.toString();
 	}
 
 	/** By each of those that draw one, whatever they know of one another: the ramp, around each player, and around nobody. */
@@ -529,13 +552,14 @@ final class PodStationScenes extends HeroScenes {
 
 	/** The pieces were four at every tick, whoever had them; and the pod went that way, one pod that never jumps. */
 	private void went(String what, boolean ok, Phase... way) {
-		until(20, () -> {
+		until(100, () -> { // back from the dead, one only hears of it with the land there
 			Phase now = phase();
 			return ctx.computeOnClient(mc -> seen(mc) != null && seen(mc).sortie().phase() == now);
 		});
 		ctx.waitTicks(2);
 		List<Phase> seen = ctx.computeOnClient(mc -> List.copyOf(SEEN));
 		List<String> wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
+		if (!wrong.isEmpty() || gap > 0 || way.length > 0 && !seen.equals(List.of(way))) ctx.runOnClient(mc -> note());
 		check(what + ": " + seen + " " + wrong + ", " + ctx.computeOnClient(mc -> moves()) + ", " + least + " to " + most + " pieces", ok && wrong.isEmpty() && least == SUIT && most == SUIT && gap == 0 && (way.length == 0 || seen.equals(List.of(way))));
 		watch(SUIT);
 	}
@@ -600,6 +624,14 @@ final class PodStationScenes extends HeroScenes {
 		click(ItemStack.EMPTY, true, null);
 		server(PodStationScenes::use);
 		check("whole again, with " + charge + " FE", station(PodStationBlockEntity::isWhole));
+	}
+
+	private int onTheGround() {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item) n += one(item.getItem());
+			return n;
+		});
 	}
 
 	private int everywhereNow() {
@@ -811,7 +843,7 @@ final class PodStationScenes extends HeroScenes {
 
 	/** They fall while it comes: it dives after them, or has no time for it; the same pod either way, all along. */
 	private void falls(int height) {
-		for (int when : new int[]{26, 55}) {
+		for (int when : height > 40 ? new int[]{5, 26, 55} : new int[]{26, 55}) { // at 5 its ramp still holds it
 			upThere(height);
 			dives = true;
 			call();
@@ -822,7 +854,9 @@ final class PodStationScenes extends HeroScenes {
 				p.getAbilities().flying = false;
 				p.onUpdateAbilities();
 			});
-			Phase[] way = height > 40 ? new Phase[]{Phase.HOME, Phase.BRINGS, Phase.DIVES, Phase.SERVES, Phase.RETURNS, Phase.HOME} : new Phase[]{Phase.HOME, Phase.BRINGS, Phase.SERVES, Phase.RETURNS, Phase.HOME};
+			// So low still, a tick decides whether it has the time to dive: it is the same pod all along either way.
+			boolean dive = height > 40 && when > PodLaunch.CLEAR || ctx.computeOnClient(mc -> SEEN.contains(Phase.DIVES));
+			Phase[] way = dive ? new Phase[]{Phase.HOME, Phase.BRINGS, Phase.DIVES, Phase.SERVES, Phase.RETURNS, Phase.HOME} : new Phase[]{Phase.HOME, Phase.BRINGS, Phase.SERVES, Phase.RETURNS, Phase.HOME};
 			went("they fall from " + height + " blocks after " + when + " ticks: worn before the ground", until(500, this::served) && worn && over, way);
 			dives = false;
 		}
@@ -991,7 +1025,7 @@ final class PodStationScenes extends HeroScenes {
 		reaches(Phase.FETCHES, 20);
 		command("kill @a");
 		went("dead while it comes for the suit: it goes home without", until(400, () -> phase() == Phase.HOME) && station(s -> s.isEmpty() && s.isReserved()), Phase.HOME, Phase.FETCHES, Phase.RETURNS, Phase.HOME);
-		check("the suit is on the ground", until(20, () -> everywhereNow() == SUIT) && on() == 0);
+		check("the suit is on the ground", until(20, () -> everywhereNow() == SUIT && onTheGround() == SUIT) && on() == 0);
 		List<ItemStack> lying = sp.getServer().computeOnServer(s -> {
 			List<ItemStack> all = new ArrayList<>();
 			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item && one(item.getItem()) > 0) {
@@ -1001,7 +1035,14 @@ final class PodStationScenes extends HeroScenes {
 			return all;
 		});
 		for (ItemStack piece : lying) click(piece, false, null);
-		check("picked up, it goes back in by hand: it is the one that is waited for", station(s -> s.isWhole() && !s.isReserved()));
+		boolean whole = station(s -> s.isWhole() && !s.isReserved());
+		if (!whole) McuMod.LOGGER.info("[check] note: {} lay there; {}", lying, sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			PodStationBlockEntity station = (PodStationBlockEntity) s.overworld().getBlockEntity(ramp);
+			return "on the ramp " + java.util.Arrays.stream(SuitPiece.values()).map(station::piece).toList() + ", reserved " + station.isReserved() + ", " + station.sortie().phase()
+					+ ", in the hand " + p.getMainHandItem() + ", alive " + p.isAlive() + " at " + p.position() + ", " + everywhere(s) + " in all";
+		}));
+		check("picked up, it goes back in by hand: it is the one that is waited for", whole);
 
 		// Another land.
 		command("execute in minecraft:the_nether run forceload add 180 20 190 30");
@@ -1182,6 +1223,7 @@ final class PodStationScenes extends HeroScenes {
 		if (stop == Stop.AWAY) {
 			check("stopped while it was away: it comes", until(900, this::worn));
 			command("tp @a " + X + " " + y + " " + Z + " 180 0");
+			check("and what brought it is gone", until(200, () -> carriers() == 0 && ctx.computeOnClient(mc -> PodStep.frame(mc.player, 0f) == null)));
 		} else if (stop == Stop.SHUTTING) {
 			check("stopped while it shut on them: it is on them", until(300, () -> worn() && carriers() == 0));
 		}

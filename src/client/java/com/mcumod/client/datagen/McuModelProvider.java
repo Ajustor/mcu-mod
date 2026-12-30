@@ -22,6 +22,7 @@ import com.mcumod.phases.wakanda.item.WakandaItems;
 import com.mcumod.McuMod;
 import com.mcumod.core.suit.PlatformCells;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase1.block.WorldTreeBlock;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -37,6 +38,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.mcumod.phases.phase2.synth.CradleBlock;
 import net.minecraft.world.item.Item;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.morag.LightFieldBlock;
+import com.mcumod.phases.phase2.morag.LightRuneBlock;
+import com.mcumod.phases.phase2.morag.MoragBlocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
@@ -54,6 +58,8 @@ import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Post;
+import com.mcumod.phases.story.world.AlarmBlock;
+import com.mcumod.phases.story.world.HydraBlocks;
 import com.mcumod.phases.story.world.StoryBlocks;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.ultron.UltronItems;
@@ -101,6 +107,17 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block ore : Phase1Blocks.ores()) existing(blocks, ore);
 		existing(blocks, Phase1Blocks.TESSERACT);
 		existing(blocks, Phase1Blocks.MJOLNIR_ROCK);
+		for (Block block : List.of(Phase1Blocks.VIOLET_VEIN, com.mcumod.phases.phase2.world.AetherBlocks.VEIN, com.mcumod.phases.phase2.world.AetherBlocks.LIGHT)) existing(blocks, block); // tools/gen_veins.py
+		// tools/gen_fresco.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Phase1Blocks.WORLD_TREE).with(PropertyDispatch.initial(WorldTreeBlock.PART, WorldTreeBlock.OPEN)
+				.generate((part, open) -> BlockModelGenerators.plainVariant(McuMod.id("block/world_tree_" + part + (open && (part == WorldTreeBlock.LOW || part == WorldTreeBlock.UPPER) ? "_open" : "")))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		// tools/gen_morag.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(MoragBlocks.RUNE).with(PropertyDispatch.initial(LightRuneBlock.OPEN)
+				.generate(open -> BlockModelGenerators.plainVariant(McuMod.id("block/morag_rune" + (open ? "_open" : ""))))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(MoragBlocks.FIELD).with(PropertyDispatch.initial(LightFieldBlock.OPEN)
+				.generate(open -> BlockModelGenerators.plainVariant(McuMod.id("block/morag_field" + (open ? "_open" : "")))))
+				.with(PropertyDispatch.modify(LightFieldBlock.AXIS).select(Direction.Axis.X, BlockModelGenerators.NOP).select(Direction.Axis.Z, BlockModelGenerators.Y_ROT_90)));
 		existing(blocks, Phase3Blocks.HEART_SHAPED_HERB); // tools/gen_phase3_assets.py
 		for (Block block : List.of(AsgardBlocks.GOLD, AsgardBlocks.TRIM, AsgardBlocks.PILLAR, AsgardBlocks.LEAVES, AsgardBlocks.SEA_FALL)) existing(blocks, block); // tools/gen_asgard_world.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(AsgardBlocks.BRIDGE).with(PropertyDispatch.initial(RainbowBridgeBlock.HUE)
@@ -124,6 +141,14 @@ public class McuModelProvider extends FabricModelProvider {
 		// tools/gen_hydra.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StoryBlocks.TRANSMITTER).with(PropertyDispatch.initial(TransmitterBlock.POST, TransmitterBlock.SILENT)
 				.generate((post, silent) -> BlockModelGenerators.plainVariant(McuMod.id("block/transmitter_" + (silent ? "off" : post == Post.DRONE_FACTORY ? "ultron" : post.isHydra() ? "hydra" : "shield"))))));
+		// tools/gen_hydra_base.py
+		for (Block block : List.of(HydraBlocks.ALARM_LAMP, HydraBlocks.ALARM_SWITCH, HydraBlocks.SIREN)) {
+			String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+			blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(AlarmBlock.LIT)
+					.generate(lit -> BlockModelGenerators.plainVariant(McuMod.id("block/" + name + (lit && block != HydraBlocks.SIREN ? "_on" : ""))))).with(BlockModelGenerators.ROTATION_FACING));
+		}
+		existing(blocks, HydraBlocks.SEARCHLIGHT);
+		existing(blocks, HydraBlocks.CHARGE);
 		// tools/gen_ultron.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(UltronBlocks.CORE).with(PropertyDispatch.initial(CoreBlock.LIT)
 				.generate(lit -> BlockModelGenerators.plainVariant(McuMod.id("block/sokovia_core_" + (lit ? "lit" : "off"))))));

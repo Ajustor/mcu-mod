@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** The Infinity Stones: out of what held them, their powers, and where the Mind Stone waits. */
 final class StoneScenes extends HeroScenes {
@@ -220,6 +221,14 @@ final class StoneScenes extends HeroScenes {
 		command("kill @e[type=husk]");
 	}
 
+	/** From one point of the bunker to another, as its drawing counts them. */
+	private void look(Bunker bunker, double x, double y, double z, double atX, double atY, double atZ) {
+		Vec3 from = bunker.at(x, y, z), to = bunker.at(atX, atY, atZ);
+		command("tp @a " + from.x + " " + (from.y - 1.62) + " " + from.z + " facing " + to.x + " " + to.y + " " + to.z);
+		ctx.waitTicks(10);
+		settle();
+	}
+
 	private void base() {
 		int y = this.y + 14; // the flat world is not deep enough
 		server(p -> reset(p));
@@ -230,25 +239,24 @@ final class StoneScenes extends HeroScenes {
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
 		});
-		command("fill 305 " + (y - 1) + " -10 336 " + (y - 1) + " 10 minecraft:grass_block");
+		command("fill 286 " + (y - 1) + " -34 354 " + (y - 1) + " 34 minecraft:grass_block");
 		command("place feature mcu:hydra_base 320 " + y + " 0");
 		ctx.waitTicks(10);
 		settle();
+		Bunker bunker = sp.getServer().computeOnServer(s -> Bunker.near(s.overworld(), new BlockPos(320, y, 0)));
+		look(bunker, 9, 8, 34, 0, 1, 6);
 		shot("s9_hydra_blockhouse");
-		AABB all = new AABB(300, y - 14, -20, 340, y + 10, 20);
+		AABB all = new AABB(290, y - 14, -30, 350, y + 16, 30);
 		command("gamemode creative @a");
 		ctx.waitTicks(30);
 		check("five soldiers of HYDRA who stay", test(p -> p.level().getEntitiesOfClass(com.mcumod.phases.story.entity.HydraAgent.class, all, e -> e.isPersistenceRequired() && e.base() != null).size() == 5));
 		command("gamemode spectator @a");
-		command("tp @a 320.5 " + (y - 9) + " -1.5 0 5");
-		ctx.waitTicks(10);
-		settle();
+		look(bunker, 6, -6, -8.6, -3, -7.5, -14);
 		shot("s10_hydra_laboratory");
-		command("tp @a 325.5 " + (y - 8) + " 7.5 140 15");
-		ctx.waitTicks(10);
+		look(bunker, -5.4, -8, 6, -8, -9, -2);
 		shot("s11_hydra_cells");
 		check("the scepter is in the chest, without the stone that was already found", test(p -> {
-			for (BlockPos pos : BlockPos.betweenClosed(310, y - 14, -5, 330, y, 12)) {
+			for (BlockPos pos : java.util.List.of(bunker.chest())) {
 				if (p.level().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
 					chest.unpackLootTable(p);
 					return chest.countItem(Phase2Items.SCEPTER_EMPTY) == 1;

@@ -1,7 +1,9 @@
 {
-  "type": "mcu:ruin",
+  "type": "mcu:laid",
   "biomes": "#mcu:has_structure/tesseract_shrine",
   "feature": "mcu:tesseract_shrine",
   "spawn_overrides": {},
-  "step": "surface_structures"
+  "step": "top_layer_modification",
+  "spacing": 26,
+  "separation": 8
 }

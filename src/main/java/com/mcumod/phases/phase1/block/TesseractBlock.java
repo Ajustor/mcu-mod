@@ -4,6 +4,7 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
@@ -84,11 +86,13 @@ public class TesseractBlock extends Block {
 		if (shrine == null) return false;
 		for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
 			StructureStart start = level.getChunk((pos.getX() >> 4) + x, (pos.getZ() >> 4) + z).getStartForStructure(shrine);
-			if (start == null || !start.isValid()) continue;
-			BlockPos middle = start.getBoundingBox().getCenter();
-			if (Math.abs(middle.getX() - pos.getX()) <= 12 && Math.abs(middle.getZ() - pos.getZ()) <= 12) return true;
+			if (start != null && start.isValid() && isNear(start.getBoundingBox().getCenter(), pos)) return true;
 		}
-		return false;
+		return LaidStructure.around(level, ChunkPos.containing(pos), shrine).stream().anyMatch(middle -> isNear(middle, pos));
+	}
+
+	private static boolean isNear(BlockPos middle, BlockPos pos) {
+		return Math.abs(middle.getX() - pos.getX()) <= 12 && Math.abs(middle.getZ() - pos.getZ()) <= 12;
 	}
 
 	/** Mined, it comes along whole. Crouching, one breaks it for good, and only what it held is left. */

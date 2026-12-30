@@ -37,6 +37,51 @@ final class StoryTexts {
 		add("message.mcu.shield_agent.1", "HYDRA, here? I thought we had buried them.", "HYDRA, ici ? Je les croyais enterrés.");
 		add("message.mcu.shield_agent.2", "Stay behind something when their heavies take aim.", "Mettez-vous à couvert quand leurs lourds visent.");
 		add("message.mcu.shield_agent.3", "Their officers call for help. Hit them first.", "Leurs officiers appellent des renforts. Frappez-les d'abord.");
+		camp();
+		church();
+	}
+
+	/** Around Mjolnir. */
+	private static void camp() {
+		add("message.mcu.camp_agent.0", "It came down in the last storm. Nobody has moved it since.", "Il est tombé pendant le dernier orage. Personne ne l'a bougé depuis.");
+		add("message.mcu.camp_agent.1", "Go on, try to lift it. Everybody does.", "Allez-y, essayez de le soulever. Tout le monde essaie.");
+		add("message.mcu.camp_agent.2", "When a cloud gathers over the hole, look up. It is worth it.", "Quand un nuage se forme au-dessus du trou, levez les yeux. Cela vaut le coup.");
+		add("message.mcu.camp_agent.3", "The site log is in the white tent, if you like reading.", "Le journal du site est dans la tente blanche, si vous aimez lire.");
+		add("message.mcu.camp_agent.4", "You may look around. Just keep your hands off us.", "Vous pouvez faire le tour. Gardez seulement vos mains loin de nous.");
+		add("book.mcu.camp_log", "Site Log", "Journal du site");
+		add("book.mcu.camp_log.0", "SITE LOG\n\nDay 1.\nSomething fell from a clear sky last night. The hole is still warm, and the ground around it has turned to glass. The fence was up before dawn.",
+				"JOURNAL DU SITE\n\nJour 1.\nQuelque chose est tombé d'un ciel sans nuage cette nuit. Le trou est encore chaud, et la terre autour s'est changée en verre. La clôture était debout avant l'aube.");
+		add("book.mcu.camp_log.1", "Day 2.\nIt is a hammer. Eleven agents, one truck and one steel cable have tried to lift it. The cable gave first.\n\nWe are building over it, since we cannot take it away.",
+				"Jour 2.\nC'est un marteau. Onze agents, un camion et un câble d'acier ont essayé de le soulever. Le câble a cédé en premier.\n\nNous construisons par-dessus, puisque nous ne pouvons pas l'emporter.");
+		add("book.mcu.camp_log.2", "Day 4.\nNow and then a cloud gathers right above it, and nowhere else. Lightning strikes the hammer itself. Nothing burns, nobody is hurt.\n\nAs if somebody were calling it.",
+				"Jour 4.\nDe temps en temps, un nuage se forme juste au-dessus, et nulle part ailleurs. La foudre frappe le marteau lui-même. Rien ne brûle, personne n'est blessé.\n\nComme si quelqu'un l'appelait.");
+		add("book.mcu.camp_log.3", "Day 6.\nThe runes speak of whoever is worthy. New orders: let people in, let them try, be polite.\n\nShoot back only if you must.",
+				"Jour 6.\nLes runes parlent de celui qui en est digne. Nouveaux ordres : laisser entrer les gens, les laisser essayer, rester polis.\n\nNe répondre que si l'on nous attaque.");
+		add("book.mcu.camp_log.4", "Day 7.\nThe archives have found another file from the same shelf: a church, a tree carved in stone, and a blue light under the floor. 1942.\n\nOne thing at a time.",
+				"Jour 7.\nLes archives ont trouvé un autre dossier sur la même étagère : une église, un arbre sculpté dans la pierre, et une lumière bleue sous le sol. 1942.\n\nChaque chose en son temps.");
+	}
+
+	/** Around the Tesseract. */
+	private static void church() {
+		add("entity.mcu.tonsberg_keeper", "Old Keeper", "Vieux gardien");
+		add("message.mcu.keeper.0", "Good day to you. Mind the step, it is older than all the rest.", "Bien le bonjour. Attention à la marche, elle est plus vieille que tout le reste.");
+		add("message.mcu.keeper.1", "My father kept this church, and his father before him. Nobody ever asks what there is to keep.", "Mon père gardait cette église, et son père avant lui. Personne ne demande jamais ce qu'il y a à garder.");
+		add("message.mcu.keeper.2", "There is a stair in the west aisle. Go down and look at the tree of the world, it is a fine piece of work.", "Il y a un escalier dans le bas-côté ouest. Descendez voir l'arbre-monde, c'est un bel ouvrage.");
+		add("message.mcu.keeper.3", "We used to polish the whole serpent, every spring. All but its eye: one does not touch its eye without a reason.", "Chaque printemps, nous polissions tout le serpent. Tout, sauf son œil : on ne touche pas à son œil sans raison.");
+		add("message.mcu.keeper.4", "At night the floor of the choir turns blue. If you want to know why, put your hand on the eye of the serpent.", "La nuit, le sol du chœur devient bleu. Si vous voulez savoir pourquoi, posez la main sur l'œil du serpent.");
+		add("book.mcu.parish", "Register of the Parish", "Registre de la paroisse");
+		add("book.mcu.parish.0", "REGISTER OF THE PARISH OF TØNSBERG\n\nThe first keepers came by sea. They had with them a light that they did not want to leave in the open.",
+				"REGISTRE DE LA PAROISSE DE TØNSBERG\n\nLes premiers gardiens vinrent par la mer. Ils portaient une lumière qu'ils ne voulaient pas laisser au grand jour.");
+		add("book.mcu.parish.1", "They dug under the choir. On the north wall of the crypt they carved the tree of the world, and the serpent that holds it. Behind the tree, they put the light.",
+				"Ils creusèrent sous le chœur. Sur le mur nord de la crypte, ils sculptèrent l'arbre-monde, et le serpent qui l'entoure. Derrière l'arbre, ils mirent la lumière.");
+		add("book.mcu.parish.2", "March 1942.\nThey came with machines, and asked where it was. We showed them the tomb. They broke what they could, and never looked at the wall.",
+				"Mars 1942.\nIls sont venus avec des machines, et ont demandé où elle était. Nous leur avons montré le tombeau. Ils ont cassé ce qu'ils ont pu, sans jamais regarder le mur.");
+		add("book.mcu.parish.3", "To whoever keeps this church after me.\n\nTouch the eye of the serpent. The tree opens. Touch it again, and it closes.\n\nNever tell anybody who does not ask.",
+				"À qui gardera cette église après moi.\n\nTouchez l'œil du serpent. L'arbre s'ouvre. Touchez-le encore, et il se referme.\n\nN'en parlez jamais à qui ne demande rien.");
+		add("sign.mcu.serpent.0", "The serpent", "Le serpent");
+		add("sign.mcu.serpent.1", "opens to those", "s'ouvre à qui");
+		add("sign.mcu.serpent.2", "who touch", "touche");
+		add("sign.mcu.serpent.3", "its eye", "son œil");
 	}
 
 	private static void things() {

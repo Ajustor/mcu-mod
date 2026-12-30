@@ -120,6 +120,11 @@ public class SuitCarrier extends Entity {
 		return PodReach.falls(owner);
 	}
 
+	/** The same if it only begins in so many ticks. */
+	public static boolean falls(Player owner, int ticks) {
+		return PodReach.spare(owner) >= ticks;
+	}
+
 	/** Ticks a pod that comes from there may take to catch up with them in that fall, 0 when the ground is too near for it. */
 	public static int dive(Player owner, PodFlight.Moving from, Matrix4f body) {
 		return PodFlight.dive(from, body, ticks -> PodReach.fallen(owner, ticks), PodReach.spare(owner));

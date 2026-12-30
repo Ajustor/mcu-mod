@@ -69,6 +69,11 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 		return place.equals(all.put(structure, place)) ? this : new StoryProgress(deeds, done, all, quiet);
 	}
 
+	public StoryProgress lost(String structure) {
+		Map<String, Place> all = new HashMap<>(places);
+		return all.remove(structure) == null ? this : new StoryProgress(deeds, done, all, quiet);
+	}
+
 	public StoryProgress quiet(boolean quiet) {
 		return new StoryProgress(deeds, done, places, quiet);
 	}

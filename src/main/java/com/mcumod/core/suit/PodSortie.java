@@ -49,6 +49,9 @@ public final class PodSortie {
 		/** They fall, long enough for it to shut on them before the ground. */
 		boolean isFalling();
 
+		/** Their fall is long enough for all of that to begin in so many ticks only. */
+		boolean falls(int ticks);
+
 		/** Ticks for it to catch up with them in that fall, from where it is, see {@link PodFlight#dive}; 0 when the ground is too near. */
 		int dive();
 
@@ -131,7 +134,11 @@ public final class PodSortie {
 					return Step.NONE;
 				}
 				if (brings && sight.isFalling()) { // the ground would come first
-					if (ticks <= PodLaunch.LIFT) { // still held by its ramp: as when it is called in a fall
+					if (ticks <= PodLaunch.LIFT && sight.falls(PodLaunch.LIFT + 1 - ticks)) { // its ramp lets go of it first
+						ticks++;
+						return Step.NONE;
+					}
+					if (ticks <= PodLaunch.LIFT) { // no time for that: as when it is called in a fall
 						set(Phase.LEAVES, ticks, 0);
 						return Step.DELIVER;
 					}
