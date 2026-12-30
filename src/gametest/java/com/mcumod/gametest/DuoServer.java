@@ -50,6 +50,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
 		SteadyServer.register();
 		DuoPace.server();
+		Rough.server();
+		Rough.begin("duo:" + System.getenv("MCU_DUO_STORY"));
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
 					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());

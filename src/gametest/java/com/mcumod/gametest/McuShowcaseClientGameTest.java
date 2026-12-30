@@ -10,6 +10,7 @@ import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import java.nio.file.Path;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -38,8 +39,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		SteadyServer.register();
+		Rough.server();
+		if (Rough.ON) ctx.runOnClient(mc -> {
+			ClientTickEvents.START_CLIENT_TICK.register(game -> Rough.gameLate(game.level != null));
+			ClientTickEvents.END_CLIENT_TICK.register(game -> Rough.gameGoesOn());
+		});
 		ctx.runOnClient(mc -> Keys.find());
 		if (System.getenv("MCU_DUO_ADDRESS") != null) {
+			Rough.begin("duo:" + System.getenv("MCU_DUO_STORY"));
 			new DuoScenes(ctx, "tony".equals(System.getenv("MCU_DUO_ROLE"))).run();
 			return;
 		}
