@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilitySource;
@@ -25,7 +26,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -49,13 +49,15 @@ final class LeavingScenes extends HeroScenes {
 
 	/** Who was said to leave, by which thread, and whether they were still in the world. */
 	private static final ConcurrentLinkedQueue<Gone> GONE = new ConcurrentLinkedQueue<>();
+	private static boolean registered;
 
 	private LeavingScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		ServerPlayerEvents.LEAVE.register(player -> GONE.add(new Gone(player.getPlainTextName(), player.level().getServer().isSameThread(), !player.isRemoved())));
+		if (!registered) Leaving.listen(player -> GONE.add(new Gone(player.getPlainTextName(), player.level().getServer().isSameThread(), !player.isRemoved())));
+		registered = true;
 		int failures;
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
@@ -65,6 +67,7 @@ final class LeavingScenes extends HeroScenes {
 			scenes.leaves("cut off on their way to another world", false, true);
 			scenes.thrownOut();
 			scenes.join();
+			sp.getServer().runOnServer(s -> Doll.slow(player(s, GUNNER)));
 			failures = scenes.failures;
 			save = sp.getWorldSave();
 		}
