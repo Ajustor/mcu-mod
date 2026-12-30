@@ -422,11 +422,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				if (w[1].equals("stone")) who.getInventory().setItem(5, new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE));
 				if (w[1].equals("touch")) com.mcumod.phases.thanos.ThanosModule.touch(who);
 				var he = titan.getEntities(com.mcumod.phases.thanos.entity.ThanosEntities.THANOS, net.minecraft.world.entity.Entity::isAlive).stream().findFirst().orElse(null);
+				boolean felt = false;
 				if (w[1].equals("blow") && he != null) {
 					he.damageCooldownTime = 0;
-					he.hurtServer(titan, titan.damageSources().playerAttack(who), Float.parseFloat(w[3]));
+					felt = he.hurtServer(titan, titan.damageSources().playerAttack(who), Float.parseFloat(w[3]));
 				}
-				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth()));
+				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth())
+						+ (who == null ? "" : " felt=" + felt + " he=" + he.position() + " who=" + who.position() + "@" + who.level().dimension().identifier() + " health=" + who.getHealth() + " tick=" + titan.getGameTime()));
 			}
 			case "dome" -> {
 				// dome <signal> put|tell: the generator of Tony at 0 -60 0, with a reactor; what the server knows of it

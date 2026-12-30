@@ -3487,7 +3487,7 @@ final class DuoScenes {
 		else {
 			// Wherever the fight threw him, back in the arena: a blow from further away is worth nothing.
 			place(STEVE, "mcu:titan", "3.5 64 8.5 180 0");
-			for (int i = 0; i < 3; i++) square("blow Steve 1");
+			for (int i = 0; i < 3; i++) McuMod.LOGGER.info("[check] note: a blow, {}", String.join(" ", square("blow Steve 1")));
 		}
 		check("Steve stops him, both see it", until(60, () -> seesThanos(he -> he.action() == com.mcumod.phases.story.entity.Trooper.DAZED)));
 		meet("stopped");
