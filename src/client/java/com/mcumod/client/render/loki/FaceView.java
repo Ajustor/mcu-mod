@@ -24,7 +24,7 @@ public final class FaceView {
 	private FaceView() {
 	}
 
-	private static void forget() {
+	static void forget() {
 		STANDS.clear();
 	}
 

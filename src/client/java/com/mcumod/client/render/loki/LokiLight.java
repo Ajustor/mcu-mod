@@ -1,5 +1,6 @@
 package com.mcumod.client.render.loki;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.fx.BeamRenderer;
@@ -105,6 +106,7 @@ final class LokiLight {
 	}
 
 	static void register() {
+		OldWorld.forget(LokiLight::forget);
 		ClientPlayNetworking.registerGlobalReceiver(LokiFx.TYPE, (payload, context) -> {
 			ClientLevel level = context.client().level;
 			if (level != null) show(level, payload);

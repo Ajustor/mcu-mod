@@ -1,5 +1,6 @@
 package com.mcumod.client.render.loki;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.loki.LokiPathRules;
 import com.mcumod.phases.loki.Vanish;
@@ -17,6 +18,7 @@ public final class LokiPathClient {
 
 	public static void register() {
 		LokiLight.register();
+		OldWorld.forget(FaceView::forget);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.level == null || client.isPaused()) return;
 			FaceView.tick();
