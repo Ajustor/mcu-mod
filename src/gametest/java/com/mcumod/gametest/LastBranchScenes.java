@@ -444,17 +444,14 @@ class LastBranchScenes extends BranchScenes {
 		wear(Phase3Suits.BLACK_PANTHER);
 		command(sword);
 		raiseSkull(-6);
-		view(CameraType.FIRST_PERSON, 180, 5);
-		rest();
-		// Awake he walks aside, faster than a late game knows of it: he stands still for as long as he is aimed at.
+		// Awake he walks aside, and is drawn where he was: he stands still in front of the hunter for as long as he is aimed at.
 		server(p -> {
 			skull(p).setNoAi(true);
 			skull(p).snapTo(60.5, y, -6, 0, 0);
 		});
-		check("the boss is in sight", soon(100, () -> {
-			faceSkull();
-			return test(p -> PantherTactics.aimed(p) == skull(p));
-		}));
+		view(CameraType.FIRST_PERSON, 180, 5);
+		rest();
+		check("the boss is in sight", soon(100, () -> test(p -> PantherTactics.aimed(p) == skull(p))));
 		tap(Keys.SLOT_6, 0);
 		boolean hunted = soon(20, () -> test(p -> PantherTactics.prey(p) == skull(p)));
 		if (!hunted) McuMod.LOGGER.info("[check] note: hunted {}, aimed at {}, the boss at {}, {} to wait", sp.getServer().computeOnServer(s -> {
