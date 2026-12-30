@@ -163,6 +163,15 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		return carrier;
 	}
 
+	/** Where that one stood when it was last told, and turned where to: they may be long to come for whoever has just arrived here. */
+	public Vec3 at() {
+		return at;
+	}
+
+	public float yaw() {
+		return yaw;
+	}
+
 	/** Where the pod has begun the way it is on, in the space of the ramp; null when it is on its ramp, or was not told. */
 	public Moving from() {
 		return from;
@@ -412,6 +421,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 	}
 
 	@Override
+	public boolean falls(int ticks) {
+		return whom() instanceof Player player && SuitCarrier.falls(player, ticks);
+	}
+
+	@Override
 	public boolean isCarried() {
 		return carrier >= 0 && level.getEntity(carrier) instanceof SuitCarrier shows && shows.isPodAround();
 	}
@@ -488,6 +502,13 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		sortie.follow();
 	}
 
+	/** On that side too: whoever it goes to has died, and that may be known well before what this ramp makes of it. @param at, yaw where they were */
+	public void turnBack(Vec3 at, float yaw) {
+		this.at = at;
+		this.yaw = yaw;
+		sortie.turnBack(this);
+	}
+
 	// ------------------------------------------------------------------------------------------------ one thing of twelve blocks
 
 	private boolean stands(ServerLevel server) {
@@ -547,6 +568,8 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		awaited = in.read("awaited", UUIDUtil.CODEC).orElse(PodMark.NONE);
 		target = in.getIntOr("target", -1);
 		carrier = in.getIntOr("carrier", -1);
+		at = new Vec3(in.getDoubleOr("x", 0), in.getDoubleOr("y", 0), in.getDoubleOr("z", 0));
+		yaw = in.getFloatOr("yaw", 0f);
 		Phase[] all = Phase.values();
 		Phase phase = all[Math.clamp(in.getIntOr("phase", 0), 0, all.length - 1)];
 		from = in.getIntArray("from").map(PodStationBlockEntity::read).orElse(null);
@@ -559,6 +582,12 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		CompoundTag tag = super.getUpdateTag(registries);
 		tag.putInt("target", target);
 		tag.putInt("carrier", carrier);
+		if (target >= 0) {
+			tag.putDouble("x", at.x);
+			tag.putDouble("y", at.y);
+			tag.putDouble("z", at.z);
+			tag.putFloat("yaw", yaw);
+		}
 		tag.putInt("phase", sortie.phase().ordinal());
 		tag.putInt("ticks", sortie.ticks());
 		tag.putInt("crossing", sortie.crossing());

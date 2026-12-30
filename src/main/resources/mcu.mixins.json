@@ -35,6 +35,7 @@
 		"AnvilMenuMixin",
 		"GrindstoneMenuMixin",
 		"ServerExplosionMixin",
+		"ChunkGeneratorMixin",
 		"octopus.BlowMixin",
 		"octopus.DiggerMixin",
 		"octopus.DiggingAccessor"

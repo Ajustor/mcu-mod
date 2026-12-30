@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase1.world;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.world.RuinStructure;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
@@ -26,6 +27,7 @@ public final class Phase1Features {
 
 	public static void register() {
 		RuinStructure.bootstrap();
+		LaidStructure.bootstrap();
 		type("mjolnir_crater", MjolnirCraterFeature.CODEC);
 		type("vibranium_meteorite", VibraniumMeteoriteFeature.CODEC);
 		type("tesseract_shrine", TesseractShrineFeature.CODEC);

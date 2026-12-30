@@ -1,6 +1,7 @@
 package com.mcumod.client.render.octopus;
 
 import com.mcumod.client.OldWorld;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.octopus.ArmsLift;
 import com.mcumod.phases.octopus.LiftMotion;
 import com.mcumod.phases.octopus.LiftRules.Support;
@@ -51,6 +52,10 @@ public final class ArmsWalk {
 		if (player != body) {
 			forget();
 			body = player;
+		}
+		if (player.getAttachedOrElse(McuAttachments.WEBBED, 0L) > player.level().getGameTime()) { // a web holds the claws as well
+			player.setDeltaMovement(Vec3.ZERO);
+			return;
 		}
 		ArmsLift.State state = player.getAttached(ArmsLift.STATE);
 		Options keys = mc.options;

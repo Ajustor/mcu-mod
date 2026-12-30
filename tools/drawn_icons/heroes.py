@@ -632,6 +632,9 @@ def draw():
     branches_of_the_reactor(new)
     octopus.arms(new)
     green_magic(new)
+    branches_of_the_panther(new)
+    branches_of_the_spider(new)
+    branches_of_the_ant(new)
     return {name: d.image() for name, d in out.items()}
 
 
@@ -814,6 +817,167 @@ def branches_of_the_reactor(new):
         a = math.radians(45 * i + 22.5)
         d.oval(16 + 11.4 * math.cos(a), 16 + 11.4 * math.sin(a), 2.8, 2.8, red)
     mask(16, 16, 1.16)
+
+
+def branches_of_the_panther(new):
+    suit, violet, pale, silver, gold, blood = "#5A5484", "#A66BFF", "#E2D0FF", "#C9D2E0", "#F0B63C", "#D8283C"
+
+    def cat(d, x, y, s, colour=suit):
+        """The mask, from the front."""
+        d.poly([(x + a * s, y + b * s) for a, b in ((-8, -10), (-3.4, -7), (3.4, -7), (8, -10), (8.6, 1), (5, 8), (0, 10.6), (-5, 8), (-8.6, 1))], colour, round_=1.4)
+        for k in (-1, 1):
+            d.poly([(x + k * a * s, y + b * s) for a, b in ((1.6, 1.6), (6.6, -2.4), (5.6, 2.4))], WHITE, flat=True, outline=.4)
+
+    def claws(d, x, y, s, colour, w=2.6):
+        for i in (-1, 0, 1):
+            top, low = (x + (i * 6 + 3.6) * s, y - 10 * s), (x + (i * 6 - 3.6) * s, y + 10 * s)
+            d.poly([top, (low[0] + (3.6 + w / 2) * s, y), low, (low[0] + (3.6 - w / 2) * s, y)], colour, round_=.7)
+    d = new("protector_king")
+    d.poly([(5, 10), (2.6, .8), (10, 5.6), (16, 0), (22, 5.6), (29.4, .8), (27, 10)], gold, round_=1)
+    cat(d, 16, 20.6, 1.02)
+    d = new("royal_guard")
+    for x in (7.6, 24.4):
+        d.path([(x + (3.6 if x > 16 else -3.6), 3), (x + (3.6 if x > 16 else -3.6), 30)], 1.6, silver, round_=.5)
+        someone(d, x, 15.6, 1.05, blood)
+    d.poly([(4, 0), (1.6, 5.6), (6.4, 5.6)], silver, round_=.6).poly([(28, 0), (25.6, 5.6), (30.4, 5.6)], silver, round_=.6)
+    cat(d, 16, 21, .7)
+    d = new("royal_weave")
+    for i in range(3):
+        for k in range(3):
+            x, y = 7.4 + 8.6 * k, 7.4 + 8.6 * i
+            d.poly([(x, y - 5), (x + 4.6, y), (x, y + 5), (x - 4.6, y)], violet if (i + k) % 2 == 0 else suit, round_=.9)
+    d = new("sheltering_burst")
+    ring(d, 16, 16, 13.6, violet, 2.4)
+    d.rays(16, 16, 8.6, 12.6, 16, 2, pale)
+    for x in (11.4, 20.6):
+        someone(d, x, 15.4, .72, gold)
+    d = new("panther_hunter")
+    cat(d, 16, 13, 1.12)
+    for k in (-1, 0, 1):
+        d.poly([(16 + k * 6 - 1.6, 24), (16 + k * 6 + 1.6, 24), (16 + k * 6, 31.6)], silver, round_=.6)
+    d = new("panther_hunt")
+    ring(d, 16, 16, 11, violet, 2.2)
+    for a, b in (((16, 0), (16, 8)), ((16, 24), (16, 32)), ((0, 16), (8, 16)), ((24, 16), (32, 16))):
+        d.path([a, b], 2.2, violet, round_=.6)
+    someone(d, 16, 14.4, .92, blood)
+    d = new("deep_claws")
+    claws(d, 15, 14, 1.2, silver, 3)
+    for x, y, r in ((8, 26.6, 2.6), (17, 28.4, 2), (24.6, 24.4, 2.3)):
+        d.oval(x, y, r, r, blood, round_=.7).poly([(x - r * .7, y - r * .5), (x, y - r * 2.4), (x + r * .7, y - r * .5)], blood, flat=True, outline=0)
+    d = new("second_leap")
+    d.arc(8, 27, 10, 190, 320, 2.4, suit, outline=.5)
+    d.arc(20, 17, 9, 190, 300, 2.8, violet, outline=.5)
+    d.poly([(29.6, 13), (20.6, 9.6), (28, 3.6)], violet, round_=.8)
+    ring(d, 14, 22, 1.6, pale, 1.6, rx=6)
+
+
+def branches_of_the_spider(new):
+    def web(d, cx, cy, r, w=.9, colour=WEB):
+        for a in range(0, 360, 45):
+            d.path([(cx, cy), (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))], w, colour, flat=True, outline=0)
+        for k in (.42, .78):
+            d.path([(cx + r * k * math.cos(math.radians(a)), cy + r * k * math.sin(math.radians(a))) for a in range(0, 361, 45)], w, colour, flat=True, outline=0)
+    foe = "#6FA84E"
+    d = new("spider_acrobat")
+    for y, x in ((9, 1), (15, 0), (21, 3)):
+        d.path([(x, y), (x + 8, y)], 1.7, SPARK, round_=.6)
+    spidey(d, (24.6, 8.4), (21, 12.6), (14.6, 17.6), [[(21, 12.6), (28.6, 15.4)], [(21, 12.6), (15, 7.4), (18, 3)]],
+           [[(14.6, 17.6), (19, 22.4), (14.6, 28)], [(14.6, 17.6), (9, 21), (4.6, 27)]])
+    d = new("swing_kick")
+    d.path([(5, 0), (9, 8.6)], 1.3, WEB, flat=True, outline=0)
+    spidey(d, (7.4, 13), (10.6, 16), (16, 18.6), [[(10.6, 16), (9.6, 8.6)], [(10.6, 16), (7, 21.4)]],
+           [[(16, 18.6), (20, 18), (26, 17)], [(16, 18.6), (17, 24), (12.6, 26.6)]])
+    d.rays(28, 16.6, 1.6, 6.4, 10, 1.8, YELLOW, 12)
+    d = new("nimble_dodge")
+    d.oval(9, 9.6, 3.4, 3.8, "#7E2A3C").limbs((5, "#4A3A6A", [(9, 14.4), (9, 21)]), (3, "#4A3A6A", [(9, 21), (6.6, 29)]), (3, "#4A3A6A", [(9, 21), (11.6, 29)]))
+    spidey(d, (23.6, 8.6), (21.6, 13.4), (19.4, 20), [[(21.6, 13.4), (28, 17)], [(21.6, 13.4), (16, 16.6)]],
+           [[(19.4, 20), (24, 24), (22.6, 30)], [(19.4, 20), (16, 24.6), (15, 30)]])
+    d.path([(0, 13.4), (16, 13.4)], 1.7, YELLOW, flat=True, outline=.4)
+    d = new("keen_sense")
+    d.mask(20.6, 17.6, 1.02)
+    for x, y in ((4, 9), (2, 17), (5, 25)):
+        d.path([(x, y), (x + 5, y)], 2, STEEL, round_=.6).poly([(x + 10, y), (x + 5, y - 2.4), (x + 5, y + 2.4)], YELLOW, round_=.6)
+    for a in (-120, -90, -60):
+        d.wave(20.6 + 11.4 * math.cos(math.radians(a)), 17.6 + 11.4 * math.sin(math.radians(a)), a, 5, WHITE, 1.3)
+    d = new("spider_weaver")
+    web(d, 16, 16, 15.6, 1)
+    d.oval(16, 19, 4.4, 5.4, RED).oval(16, 11.6, 3, 2.8, RED)
+    for k in (-1, 1):
+        for a, b in (((8, 7), (10.4, 2.4)), ((9.4, 13), (13, 11)), ((9.4, 19), (13, 22)), ((8, 24), (10, 29))):
+            d.path([(16 + k * 3, 16), (16 + k * a[0], a[1]), (16 + k * b[0], b[1])], 1.4, RED, round_=.5, outline=.4)
+    d = new("web_trap")
+    for x in (3, 29):
+        d.poly([(x - 3, 0), (x + 3, 0), (x + 3, 32), (x - 3, 32)], ROCK, round_=1.2)
+    for a, b in (((6, 4), (26, 8)), ((6, 12), (26, 13)), ((6, 20), (26, 19)), ((6, 28), (26, 25))):
+        d.path([a, (16, (a[1] + b[1]) / 2 + 1), b], 1.2, WEB, flat=True, outline=0)
+    for x in (11, 16, 21):
+        d.path([(x, 5), (x + 1, 12.6), (x - 1, 20), (x, 27)], 1, WEB, flat=True, outline=0)
+    someone(d, 16, 14.8, .95, foe)
+    d = new("more_webs")
+    for x, y, s in ((25.6, 6, .62), (27, 17, .62), (22, 27.2, .5)):
+        d.path([(4, 16), (x, y)], 1.3, WEB, flat=True, outline=0)
+        someone(d, x, y - 1, s, foe)
+    d.path([(0, 16), (5, 16)], 5, RED, round_=1)
+    d = new("dragged_along")
+    for x, y in ((9, 7.4), (9, 21.6)):
+        d.path([(x, y), (19, 15)], 1.3, WEB, flat=True, outline=0)
+        someone(d, x - 2, y, .62, "#8A93A2")
+    someone(d, 18.4, 14.6, .95, foe)
+    d.path([(22, 15.6), (28, 15.6)], 2.6, WEB, round_=.6)
+    d.poly([(31.6, 15.6), (25.6, 11.4), (25.6, 19.8)], WEB, round_=.8)
+
+
+def branches_of_the_ant(new):
+    suit, metal, blue, red = "#C4352B", "#C9D2E0", "#4FA8FF", "#FF5A3C"
+
+    def helmet(d, x, y, s):
+        d.poly([(x + a * s, y + b * s) for a, b in ((-7, -7), (0, -10), (7, -7), (8, 1), (5, 9), (-5, 9), (-8, 1))], metal, round_=1.4)
+        for k in (-1, 1):
+            d.oval(x + k * 3.6 * s, y - .6 * s, 2.7 * s, 2.9 * s, suit, round_=.7)
+            d.path([(x + k * 3 * s, y - 8 * s), (x + k * 6 * s, y - 13 * s)], 1.3 * s, metal, round_=.5)
+        d.path([(x - 2.4 * s, y + 5.4 * s), (x + 2.4 * s, y + 5.4 * s)], 1.8 * s, "#5E6A7A", flat=True, outline=0)
+
+    def arrows(d, colour, out):
+        for m in (-1, 1):
+            a, b = (9.6, 15) if out else (15, 9.6)
+            d.path([(16 + m * a, 16), (16 + m * (a + (b - a) * .5), 16)], 2.4, colour, round_=.6)
+            d.poly([(16 + m * b, 16), (16 + m * (a + (b - a) * .3), 11.6), (16 + m * (a + (b - a) * .3), 20.4)], colour, round_=.7)
+    d = new("colossus")
+    for x, h in ((3.6, 9), (28.4, 12)):
+        d.poly([(x - 3.6, 32), (x - 3.6, 32 - h), (x + 3.6, 32 - h), (x + 3.6, 32)], "#7C8799", round_=1)
+    d.limbs((5.4, suit, [(13, 21), (11, 30)]), (5.4, suit, [(19, 21), (21, 30)]), (10, suit, [(16, 13), (16, 19)]), (4.4, suit, [(10, 11.4), (5.4, 18)]), (4.4, suit, [(22, 11.4), (26.6, 18)]))
+    helmet(d, 16, 6, .52)
+    d = new("pym_projection")
+    d.poly([(13, 1), (24, 0), (30.4, 7), (28, 16.4), (18, 18.6), (11, 12)], ROCK, round_=2)
+    for x, y in ((8, 5), (6, 11), (10, 17.4)):
+        d.path([(x, y), (x - 4, y - 3.4)], 1.5, red, flat=True, outline=0)
+    d.oval(23.4, 25.6, 5.6, 5.6, red).oval(23.4, 25.6, 3, 3, "#FFD0B8", flat=True, outline=.3)
+    someone(d, 9, 25.4, .6, "#6FA84E")
+    d = new("heavy_blows")
+    d.fist(11, 15.6, .92, suit, "#7A1E1A")
+    for x, w in ((21, 5), (25.4, 8), (29.8, 11)):
+        d.arc(x - 8, 15.6, 8, -w * 5, w * 5, 2.2, YELLOW, outline=.4)
+    d = new("sudden_growth")
+    d.rays(16, 16, 9.6, 16, 14, 3, red)
+    d.oval(16, 16, 9.6, 9.6, "#7A1E1A")
+    helmet(d, 16, 17.6, .72)
+    d = new("infinitesimal")
+    ring(d, 16, 16, 13.6, blue, 2)
+    ring(d, 16, 16, 8.6, blue, 1.6)
+    helmet(d, 16, 17, .42)
+    d = new("pass_through")
+    someone(d, 16, 13.6, 1.35, "#6FA84E")
+    d.path([(0, 16), (9, 16)], 2.4, blue, round_=.6).oval(16, 16, 3, 3, "#0E1A2E", flat=True, outline=.5)
+    d.path([(21, 16), (25, 16)], 2.4, blue, round_=.6).poly([(31.6, 16), (24.6, 11.4), (24.6, 20.6)], blue, round_=.8)
+    d = new("quick_steps")
+    helmet(d, 21, 17, .78)
+    for y, x in ((10, 3), (16, 0), (22, 3)):
+        d.path([(x, y), (x + 9, y)], 2, blue, round_=.6)
+    d = new("free_resize")
+    d.fist(16, 15, .62, suit, "#7A1E1A")
+    arrows(d, blue, True)
+    d.poly([(16, .6), (11.6, 6), (20.4, 6)], red, round_=.7)
+    d.poly([(16, 31.4), (11.6, 26.4), (20.4, 26.4)], red, round_=.7)
 
 
 def things():

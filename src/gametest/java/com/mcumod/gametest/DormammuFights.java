@@ -59,6 +59,7 @@ final class DormammuFights extends HydraFights {
 		switch (Played.part("")) {
 			case "breach" -> twice(ctx, DormammuFights::new, DormammuFights::breach, null);
 			case "kaecilius" -> twice(ctx, DormammuFights::new, DormammuFights::kaecilius, null);
+			case "above" -> twice(ctx, DormammuFights::new, DormammuFights::above, null);
 			case "loop" -> twice(ctx, DormammuFights::new, DormammuFights::loop, null);
 			case "rewards" -> twice(ctx, DormammuFights::new, DormammuFights::rewards, DormammuFights::rewardsAgain);
 			case "reload" -> twice(ctx, DormammuFights::new, DormammuFights::leaving, DormammuFights::leavingAgain);
@@ -353,6 +354,43 @@ final class DormammuFights extends HydraFights {
 
 	// ------------------------------------------------------------------------------------------------ through the mirror
 
+	private static Object get(Object of, String field) {
+		for (Class<?> c = of.getClass(); c != null; c = c.getSuperclass()) try {
+			var f = c.getDeclaredField(field);
+			f.setAccessible(true);
+			return f.get(of);
+		} catch (ReflectiveOperationException e) {
+			// higher up
+		}
+		return "no " + field;
+	}
+
+	/** What the game does with the chunks around him, for whoever reads why nothing moves there any more. */
+	private static String state(ServerPlayer p) {
+		var level = p.level();
+		StringBuilder out = new StringBuilder(level.dimension().identifier() + " " + p.position() + " at " + p.chunkPosition());
+		for (var l : List.of(level.getServer().overworld(), level.getServer().getLevel(MirrorDimension.KEY))) {
+			Object map = get(l.getChunkSource(), "chunkMap"), dist = get(map, "distanceManager");
+			Object throttle = get(dist, "ticketDispatcher");
+			out.append("\n  ").append(l.dimension().identifier()).append(" throttle ").append(get(throttle, "chunkPositionsInExecution")).append(" sleeping ").append(get(throttle, "sleeping")).append(" toRelease ").append(get(dist, "ticketsToRelease"))
+					.append(" toUpdate ").append(((java.util.Set<?>) get(dist, "chunksToUpdateFutures")).size()).append(" players ").append(((java.util.Map<?, ?>) get(dist, "playersPerChunk")).keySet())
+					.append(" pendingMain ").append(l.getChunkSource().getPendingTasksCount()).append(" pendingGen ").append(((java.util.Collection<?>) get(map, "pendingGenerationTasks")).size());
+			for (String d : new String[]{"worldgenTaskDispatcher", "lightTaskDispatcher"}) out.append(" ").append(d).append(" sleeping ").append(get(get(map, d), "sleeping")).append(" work ").append(((net.minecraft.server.level.ChunkTaskDispatcher) get(map, d)).hasWork());
+			for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+				long at = net.minecraft.world.level.ChunkPos.pack(p.chunkPosition().x() + x, p.chunkPosition().z() + z);
+				Object holder = ((java.util.Map<?, ?>) get(map, "updatingChunkMap")).get(at);
+				out.append("\n    ").append(x).append(",").append(z).append(": ").append(holder == null ? "none" : "level " + get(holder, "ticketLevel") + " old " + get(holder, "oldTicketLevel") + " full " + get(holder, "fullChunkFuture") + " ticking " + get(holder, "tickingChunkFuture") + " entity " + get(holder, "entityTickingChunkFuture") + " latest " + ((net.minecraft.server.level.ChunkHolder) holder).getLatestStatus())
+						.append(" tickets ").append(((net.minecraft.world.level.TicketStorage) get(dist, "ticketStorage")).getTickets(at));
+			}
+		}
+		return out.toString();
+	}
+
+	private void told(boolean fine) {
+		if (!fine) server(p -> McuMod.LOGGER.info("[check] note: ticking {}, age {}, cooldown {}, {}; rifts {}", p.level().isPositionEntityTicking(p.blockPosition()), p.tickCount, p.getPortalCooldown(), state(p),
+				p.level().getEntities(DormammuEntities.RIFT, r -> true).stream().map(r -> r.kind() + " " + r.position() + " age " + r.tickCount).toList()));
+	}
+
 	private boolean seen(java.util.function.Predicate<Kaecilius> how, int ticks) {
 		return within(ticks, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(how));
 	}
@@ -368,12 +406,16 @@ final class DormammuFights extends HydraFights {
 		check("anybody can walk into the mirror", within(100, p -> MirrorDimension.isMirror(p.level())));
 		check("a rift leads back out", within(100, p -> p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive).stream().anyMatch(r -> r.kind() == DarkRift.Kind.BACK)));
 		check("he waits beside it", seen(k -> true, 300));
+		// Who fights beside the way out is thrown into it sooner or later, and all the rest would happen without him: it lets him by meanwhile.
+		server(p -> p.setPortalCooldown(20000));
 		boolean[] did = new boolean[3];
 		int[] actions = {Kaecilius.BLADES, Kaecilius.FOLD, Kaecilius.WIND_UP};
 		String[] names = {"blades", "fold", "rush"};
 		int[] waits = {36, 34, 14};
 		for (int round = 0; round < 14 && !(did[0] && did[1] && did[2]); round++) for (int i = 0; i < 3; i++) {
 			int action = actions[i];
+			server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
+					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ())));
 			if (did[i] || !seen(k -> k.action() == action, 60)) continue;
 			did[i] = true;
 			face(sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).getFirst().getEyePosition()));
@@ -401,7 +443,8 @@ final class DormammuFights extends HydraFights {
 			shot("k_" + names[i]);
 		}
 		for (int i = 0; i < 3; i++) check("he uses his " + names[i], did[i]);
-		// He once was gone by here, for a reason that was never seen: see where one stands, and go on beside the rift. How far he follows: strays.
+		told(did[0] || did[1] || did[2]);
+		// See where one stands, and go on beside the rift. How far he follows: strays.
 		double strayed = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			var back = p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK);
@@ -414,7 +457,17 @@ final class DormammuFights extends HydraFights {
 		check("he is still there, or comes back for whoever returns", seen(k -> k.action() != Kaecilius.AWAKEN, 300));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.setHealth(k.getMaxHealth() * 0.52f)));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.hurtServer(p.level(), p.damageSources().playerAttack(p), 20)));
-		check("half beaten, he calls his own", within(1200, p -> !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty()));
+		check("a blow brings him down to half", within(40, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(k -> k.getHealth() <= k.getMaxHealth() / 2)));
+		boolean calls = within(1200, p -> {
+			// Blow after blow, whoever stands still ends up out of his arena, and he goes.
+			p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
+					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ()));
+			return !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty();
+		});
+		if (!calls) server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, e -> true).forEach(k -> McuMod.LOGGER.info("[check] note: {} of {}, does {} for {}, at {}, home {}, looks for {}, he sees them {}; one is at {}, room {}",
+				k.getHealth(), k.getMaxHealth(), k.action(), k.actionTime(), k.position(), k.getHomePosition(), k.getTarget(), k.getTarget() != null && k.hasLineOfSight(k.getTarget()), p.position(),
+				com.mcumod.phases.story.world.Garrison.spot(p.level(), k.position(), 3, 8, 30))));
+		check("half beaten, he calls his own", calls);
 		shot("k_second");
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> {
 			k.setHealth(1);
@@ -425,10 +478,17 @@ final class DormammuFights extends HydraFights {
 		check("the zealots he called go with him", within(100, p -> p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty()));
 		check("the dark is open where he stood", within(60, p -> p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive).stream().anyMatch(r -> r.kind() == DarkRift.Kind.DARK)));
 		check("he does not come back", !seen(k -> true, 160));
+		server(p -> p.setPortalCooldown(0));
 		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.DARK).stream().findFirst().ifPresent(r -> p.teleportTo(r.getX(), r.getY(), r.getZ())));
 		check("and leads to the Dark Dimension", within(100, p -> DarkDimension.isDark(p.level())));
 		check("the way home is the world, not the mirror", test(DarkDimension::leave) && within(40, p -> p.level() == p.level().getServer().overworld()));
 		check("the pages open it again", pages());
+	}
+
+	private void above() {
+		ground(0, 0, 40);
+		arm();
+		for (double height : new double[]{20, 30}) hovers(DormammuEntities.KAECILIUS, "Kaecilius", height, true);
 	}
 
 	private boolean pages() {
@@ -859,6 +919,7 @@ final class DormammuFights extends HydraFights {
 		check("gone, it opens again too", again(DarkRift.Kind.DARK));
 		through(DarkRift.Kind.DARK);
 		check("in the Dark Dimension", within(120, p -> DarkDimension.isDark(p.level())));
+		told(test(p -> DarkDimension.isDark(p.level())));
 		check("the loop begins", phase(Phase.LOOP, 300));
 		// He has to be able to die of it.
 		command("effect clear @a minecraft:resistance");
@@ -974,8 +1035,8 @@ final class DormammuFights extends HydraFights {
 		check("out and in again, it takes him", within(60, p -> DarkDimension.isDark(p.level())));
 		ctx.waitTicks(80);
 		returns();
-		ctx.waitTicks(5);
-
+		// As soon as the land has it again, before it has lived a single tick there.
+		within(100, p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.MIRROR).stream().findAny().isPresent());
 		into(DarkRift.Kind.MIRROR);
 		check("the other one leads to the mirror", within(60, p -> MirrorDimension.isMirror(p.level())));
 		ctx.waitTicks(80);

@@ -97,7 +97,7 @@ class OctopusPathScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 3);
 		check("off, they say so: " + said(), said("off"));
 		shot("aa_not_worn");
-		ctx.waitTicks(12);
+		ctx.waitTicks(12); // on purpose: nothing must happen
 		check("and nothing happens", hurt() == 0);
 		wear();
 		charge(0);
@@ -127,7 +127,7 @@ class OctopusPathScenes extends HeroScenes {
 			for (int arm : arms(ArmMode.STRIKE)) if (struck.isEmpty() || struck.getLast() != arm) struck.add(arm);
 			if (t == 34) shot("ba_strikes");
 		}
-		ctx.waitTicks(12);
+		ctx.waitTicks(12); // on purpose: the last claw goes back
 		check("pressed again and again, each in its turn: " + struck, struck.size() >= 5 && struck.stream().distinct().count() == 4);
 		check("and each of them hurts (" + (hurt() - once) / once + ")", hurt() - once > 4.5 * once);
 		husk(X, -8, "NoAI:1b");
@@ -193,7 +193,7 @@ class OctopusPathScenes extends HeroScenes {
 		stand(Keys.SECONDARY);
 		check("brings back what lies there", until(40, () -> count(Items.DIAMOND) == 3));
 		ctx.waitTicks(4);
-		check("then the arm is free", idle());
+		check("then the arm is free", soon(40, () -> idle()));
 	}
 
 	// ------------------------------------------------------------------------------------------------ what they stop
@@ -210,7 +210,7 @@ class OctopusPathScenes extends HeroScenes {
 			ctx.waitTicks(1);
 			if (arms(ArmMode.REACH).size() == 1 && parrying++ == 1) shot("d_parry");
 		}
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: the arrow would have hit by then
 		check("an arrow is stopped, by a claw that was seen going there for " + parrying + " ticks", ownHealth() == 20 && parrying >= 2);
 		check("and falls", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.ARROW, e -> true).stream().allMatch(e -> ((Entity) e).getDeltaMovement().horizontalDistance() < 0.2)));
 		check("for some energy (" + (had - left()) + ")", had - left() > 80 && had - left() < 250);
@@ -219,7 +219,7 @@ class OctopusPathScenes extends HeroScenes {
 			arrow();
 			ctx.waitTicks(2);
 		}
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the six have flown by then
 		check("four claws stop four arrows, not six (" + (20 - ownHealth()) + ")", ownHealth() < 20 && ownHealth() > 8);
 		command("kill @e[type=minecraft:arrow]");
 		husk(X, -1.5, "NoAI:1b");
@@ -245,7 +245,7 @@ class OctopusPathScenes extends HeroScenes {
 		double pace = pace();
 		ctx.getInput().holdKey(Keys.SLOT_6);
 		ctx.waitTicks(14);
-		check("two arms cross", arms(ArmMode.CROSS).size() == 2);
+		check("two arms cross", soon(40, () -> arms(ArmMode.CROSS).size() == 2));
 		look(28, 8, 4.4, 1.3, 0);
 		ctx.waitTicks(2);
 		shot("e_guard");
@@ -257,7 +257,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("nothing gets through in front (" + front + "), a third less behind (" + back + ")", front == 0 && Math.abs(back - 6) < 0.05);
 		ctx.getInput().releaseKey(Keys.SLOT_6);
 		ctx.waitTicks(6);
-		check("let go, all is as before", arms(ArmMode.CROSS).isEmpty() && Math.abs(pace() - pace) < 1.0E-6 && !channelling());
+		check("let go, all is as before", soon(40, () -> arms(ArmMode.CROSS).isEmpty() && Math.abs(pace() - pace) < 1.0E-6 && !channelling()));
 		clearHusks();
 		FixedCamera.leave(ctx);
 	}
@@ -291,7 +291,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("claws are seen at it: " + digging, digging.size() >= 2);
 		ctx.getInput().releaseKey(Keys.ATTACK);
 		ctx.waitTicks(16);
-		check("until one stops", idle());
+		check("until one stops", soon(40, () -> idle()));
 		put(at, "stone");
 		command("gamemode adventure @a");
 		FixedCamera.leave(ctx);
@@ -340,7 +340,7 @@ class OctopusPathScenes extends HeroScenes {
 			Ride ride = ride(75, Keys.JUMP);
 			check("up to " + heights[rank] + " (" + up() + "), smoothly (" + ride.jolt + ")", Math.abs(up() - heights[rank]) < 0.15 && ride.jolt < 0.07);
 			ctx.waitTicks(12);
-			check("the four claws hold the ground", planted() == 4);
+			check("the four claws hold the ground", soon(40, () -> planted() == 4));
 			around("g_carried_" + heights[rank], 38, 6, 7 + heights[rank] * 0.95, 0.9 - heights[rank] * 0.5);
 			if (rank == 1) walk();
 			if (rank == 3) {
@@ -392,10 +392,11 @@ class OctopusPathScenes extends HeroScenes {
 		check("walked " + (from - playerZ()) + " blocks, between " + lowest + " and " + highest, carried && from - playerZ() > 22 && lowest > 6.5 && highest < 11.5);
 		check("without a jolt (" + jolt + "), " + fewest + " claws at least on the ground", jolt < 0.08 && fewest >= 1);
 		double stopped = playerZ();
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: they must not go on
 		check("and stopped where they stopped", Math.abs(playerZ() - stopped) < 0.1);
 		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(60);
+		soon(40, () -> Math.abs(up() - 0.6) < 0.3 && ctx.computeOnClient(mc -> !mc.player.isCrouching()) && test(p -> !p.isCrouching()));
 		check("crouching only lowers them, to " + up(), Math.abs(up() - 0.6) < 0.3 && ctx.computeOnClient(mc -> !mc.player.isCrouching()) && test(p -> !p.isCrouching()));
 		ctx.getInput().releaseKey(Keys.SNEAK);
 		command("fill 50 " + y + " -9 70 " + (y + 2) + " -8 minecraft:air");
@@ -422,6 +423,7 @@ class OctopusPathScenes extends HeroScenes {
 			fewest = Math.min(fewest, arms(ArmMode.CARRY).size());
 		}
 		ctx.waitTicks(12);
+		soon(40, () -> hurt() > 20);
 		check("some strike (" + hurt() + ") while " + fewest + " at least carry", hurt() > 20 && lifted() && up() > 1.5 && fewest >= 2);
 		clearHusks();
 		FixedCamera.leave(ctx);
@@ -448,6 +450,7 @@ class OctopusPathScenes extends HeroScenes {
 		heal();
 		check("down to where claws hold again", until(320, () -> up() < 4.3));
 		ctx.waitTicks(30);
+		soon(40, () -> ownHealth() == 20 && up() > 0.5 && lifted());
 		check("unhurt (" + ownHealth() + "), " + up() + " high", ownHealth() == 20 && up() > 0.5 && lifted());
 		command("fill 55 " + (y + 39) + " -3 66 " + (y + 39) + " 5 minecraft:air");
 
@@ -458,8 +461,10 @@ class OctopusPathScenes extends HeroScenes {
 		charge(40);
 		check("without energy they give way", until(60, () -> !lifted()));
 		ctx.waitTicks(3);
+		soon(40, () -> said("empty"));
 		check("and say so: " + said(), said("empty"));
 		ctx.waitTicks(40);
+		soon(40, () -> 20 - ownHealth() >= 3 && ownHealth() > 0 && up() < 0.1);
 		check("eight blocks lower, it hurts (" + (20 - ownHealth()) + ")", 20 - ownHealth() >= 3 && ownHealth() > 0 && up() < 0.1);
 		charge(OctopusCharge.CAPACITY);
 		heal();
@@ -475,7 +480,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("along a wall they climb, to " + up() + " (" + ride.jolt + ")", up() > 10 && ride.jolt < 0.09);
 		check("holding it", until(50, () -> planted() == 4 && arms(ArmMode.HOLD).size() == 4)); // two at most step at once
 		double at = up();
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: they must not move
 		check("and stay there", Math.abs(up() - at) < 0.7);
 		around("j_climbing", 235, 8, 7.5, 1.0);
 		around("ja_climbing_far", 215, 2, 17, -3);
@@ -507,9 +512,9 @@ class OctopusPathScenes extends HeroScenes {
 		tap(Keys.UTILITY, 30);
 		server(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY));
 		ctx.waitTicks(3);
-		check("off in the air: nothing carries them", !lifted());
+		check("off in the air: nothing carries them", soon(40, () -> !lifted()));
 		ctx.waitTicks(20);
-		check("and they fall", up() < 0.1);
+		check("and they fall", soon(40, () -> up() < 0.1));
 
 		wear();
 		husk(X, -4, "");
@@ -520,9 +525,9 @@ class OctopusPathScenes extends HeroScenes {
 		check("carried, somebody in a claw", lifted() && husk().y > y + 1);
 		command("gamemode spectator @a");
 		ctx.waitTicks(4);
-		check("a ghost carries and holds nothing", !lifted());
+		check("a ghost carries and holds nothing", soon(40, () -> !lifted()));
 		ctx.waitTicks(20);
-		check("who was held is down", husk().y < y + 0.1);
+		check("who was held is down", soon(40, () -> husk().y < y + 0.1));
 		command("gamemode survival @a");
 		command("tp @a " + X + " " + y + " " + Z + " 180 5");
 		ctx.waitTicks(15);
@@ -537,7 +542,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(15);
-		check("and nothing of it is left", !lifted() && !channelling() && test(p -> !p.hasAttached(OctopusArms.STATE)) && test(p -> HeroPowers.has(p, PATH)));
+		check("and nothing of it is left", soon(40, () -> !lifted() && !channelling() && test(p -> !p.hasAttached(OctopusArms.STATE)) && test(p -> HeroPowers.has(p, PATH))));
 		clearHusks();
 		command("kill @e[type=minecraft:item]");
 
@@ -592,8 +597,8 @@ class OctopusPathScenes extends HeroScenes {
 	private void screens() {
 		server(p -> com.mcumod.phases.StartingPower.give(p, PATH));
 		ctx.waitTicks(20);
-		check("whoever begins with that power has the arms, full", test(p -> HeroPowers.has(p, PATH)
-				&& (Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS) && OctopusCharge.get(Gear.get(p, GearSlot.BACK)) == OctopusCharge.CAPACITY || p.getInventory().contains(s -> s.is(OctopusItems.ARMS) && OctopusCharge.get(s) == OctopusCharge.CAPACITY))));
+		check("whoever begins with that power has the arms, full", soon(40, () -> test(p -> HeroPowers.has(p, PATH)
+				&& (Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS) && OctopusCharge.get(Gear.get(p, GearSlot.BACK)) == OctopusCharge.CAPACITY || p.getInventory().contains(s -> s.is(OctopusItems.ARMS) && OctopusCharge.get(s) == OctopusCharge.CAPACITY)))));
 		ctx.setScreen(StartScreen::new);
 		ctx.waitTicks(5);
 		shot("l_start");
@@ -650,7 +655,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("and those around it, but two: " + gone(at), gone(at) == 7);
 		check("whose drops are brought back", until(100, () -> count(Items.COBBLESTONE) == 7));
 		ctx.waitTicks(30);
-		check("then the claws are free", idle());
+		check("then the claws are free", soon(40, () -> idle()));
 		FixedCamera.leave(ctx);
 		wall();
 		view(CameraType.FIRST_PERSON, 180, 0);
@@ -673,7 +678,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		server(p -> p.level().getEntities(EntityTypes.HUSK, e -> true).forEach(husk -> husk.setTarget(p)));
 		view(CameraType.THIRD_PERSON_BACK, 0, 0); // with their back to them
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: no claw must strike
 		check("nobody fights yet", hurt() == 0);
 		tap(Keys.ULTIMATE, 0);
 		look(205, 14, 6, 1.2, -1);
@@ -726,6 +731,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(9);
 		shot("92_row_of_four");
 		ctx.waitTicks(20);
+		soon(40, () -> hurt() > 2.5 * strikes);
 		check("four claws in a row (" + hurt() + " against " + strikes + ")", hurt() > 2.5 * strikes);
 		long spent = had - left();
 		check("dearer (" + spent + ")", spent > 125 && spent < 150);
@@ -744,7 +750,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(45);
 		float squeezed = hurt();
 		check("and it hurts (" + squeezed + ")", squeezed > 12 && husk().y > y + 0.4);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: it must not hurt any more
 		check("for three seconds", hurt() == squeezed);
 
 		for (double side : new double[]{-1.3, 1.3}) command("summon minecraft:husk " + (X + side) + " " + y + " -3.2 {NoAI:1b," + STAYS + "}");

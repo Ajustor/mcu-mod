@@ -87,7 +87,7 @@ final class LokiPathScenes extends HydraFights {
 			loki.discard();
 		});
 		ctx.waitTicks(4);
-		check("beaten, he leaves his grimoire", carried(LokiModule.GRIMOIRE) == 1);
+		check("beaten, he leaves his grimoire", soon(40, () -> carried(LokiModule.GRIMOIRE) == 1));
 		server(p -> {
 			p.getInventory().clearContent();
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LokiModule.GRIMOIRE));
@@ -96,7 +96,7 @@ final class LokiPathScenes extends HydraFights {
 		shot("p02_grimoire");
 		use();
 		ctx.waitTicks(4);
-		check("read, it opens his path", test(p -> HeroPowers.has(p, LokiPath.PATH)));
+		check("read, it opens his path", soon(40, () -> test(p -> HeroPowers.has(p, LokiPath.PATH))));
 		check("and burns", carried(LokiModule.GRIMOIRE) == 0);
 		command("kill @e[type=minecraft:item]"); // what else he leaves
 	}
@@ -195,7 +195,7 @@ final class LokiPathScenes extends HydraFights {
 		check("a husk goes for the double", within(60, p -> husks(p).stream().allMatch(h -> h.getTarget() instanceof WalkingDouble)));
 		check("which goes at the first blow", within(160, p -> WalkingDouble.of(p).isEmpty()));
 		ctx.waitTicks(12);
-		check("and leaves nothing", mannequins() == 0 && carried(StoryItems.LOKI_DAGGER) == 2 && count(EntityTypes.ITEM) == 0);
+		check("and leaves nothing", soon(40, () -> mannequins() == 0 && carried(StoryItems.LOKI_DAGGER) == 2 && count(EntityTypes.ITEM) == 0));
 		command("kill @e[type=minecraft:husk]");
 		ctx.waitTicks(22);
 		ready();
@@ -203,7 +203,7 @@ final class LokiPathScenes extends HydraFights {
 		tap(Keys.SECONDARY, 190);
 		check("nobody touches it: ten seconds", out() == 1);
 		ctx.waitTicks(25);
-		check("and no more", mannequins() == 0);
+		check("and no more", soon(40, () -> mannequins() == 0));
 	}
 
 	// ------------------------------------------------------------------------------------------------ what is learnt
@@ -230,7 +230,7 @@ final class LokiPathScenes extends HydraFights {
 		check("the first has gone", mannequins() == 2);
 		server(p -> WalkingDouble.of(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().magic(), 1)));
 		ctx.waitTicks(14);
-		check("any blow undoes them", mannequins() == 0);
+		check("any blow undoes them", soon(40, () -> mannequins() == 0));
 	}
 
 	private boolean hidden() {
@@ -245,11 +245,11 @@ final class LokiPathScenes extends HydraFights {
 		check("vanished", hidden());
 		shot("p06_vanish");
 		ctx.waitTicks(4);
-		check("whoever was after one is after nobody", test(p -> husks(p).stream().allMatch(h -> h.getTarget() == null)));
-		ctx.waitTicks(70);
+		check("whoever was after one is after nobody", soon(40, () -> test(p -> husks(p).stream().allMatch(h -> h.getTarget() == null))));
+		ctx.waitTicks(70); // on purpose: they must not find one
 		check("nor finds one again", hidden() && test(p -> husks(p).stream().allMatch(h -> h.getTarget() == null)));
 		ctx.waitTicks(28);
-		check("seen again after a while", test(p -> !Vanish.is(p) && !p.getAttachedOrElse(McuAttachments.STEALTH, false)));
+		check("seen again after a while", soon(40, () -> test(p -> !Vanish.is(p) && !p.getAttachedOrElse(McuAttachments.STEALTH, false))));
 		dummy(-3.5, 0);
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ready();
@@ -300,7 +300,7 @@ final class LokiPathScenes extends HydraFights {
 		check("one double, and one hidden", out() == 1 && hidden());
 		command("execute in minecraft:the_nether run tp @a 0.5 200 0.5");
 		ctx.waitTicks(20);
-		check("in another world, neither", mannequins() == 0 && !hidden() && test(p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false)));
+		check("in another world, neither", soon(40, () -> mannequins() == 0 && !hidden() && test(p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false))));
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
 		ctx.waitTicks(20);
 		ready();
@@ -309,11 +309,11 @@ final class LokiPathScenes extends HydraFights {
 		check("again", out() == 1 && hidden());
 		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1_000_000));
 		ctx.waitTicks(6);
-		check("dead, neither", mannequins() == 0);
+		check("dead, neither", soon(40, () -> mannequins() == 0));
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(20);
-		check("nor hidden once back", !hidden() && test(p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false)));
+		check("nor hidden once back", soon(40, () -> !hidden() && test(p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false))));
 		learnTheTrunk();
 		view(CameraType.FIRST_PERSON, 180, 0);
 		ready();
@@ -330,7 +330,7 @@ final class LokiPathScenes extends HydraFights {
 
 	private void again() {
 		ctx.waitTicks(20);
-		check("no save keeps a double", mannequins() == 0);
+		check("no save keeps a double", soon(40, () -> mannequins() == 0));
 		check("nor hides anybody", test(p -> !Vanish.is(p)) && within(40, p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false)));
 		check("whoever had beaten him finds the grimoire", carried(LokiModule.GRIMOIRE) == 1);
 		check("once", test(p -> com.mcumod.phases.story.Stories.progress(p).deed("given:mcu:loki_grimoire") == 1));

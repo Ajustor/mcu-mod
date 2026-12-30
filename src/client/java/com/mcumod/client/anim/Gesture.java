@@ -9,7 +9,9 @@ import com.mcumod.phases.phase3.ability.Mark45Weapons;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
+import com.mcumod.phases.phase3.ability.AntTactics;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
@@ -31,6 +33,7 @@ import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.stark.ward.Legion;
 import java.util.HashMap;
 import java.util.Map;
@@ -95,6 +98,8 @@ public enum Gesture {
 	CROSS(16, (a, p) -> p.right(-1.4f, -0.75f, 0f).left(-1.4f, 0.75f, 0f).aim()),
 	/** Arms crossed on the chest, then thrown open. */
 	RELEASE(16, (a, p) -> a < 5 ? p.right(-1.15f, -0.95f, 0f).left(-1.15f, 0.95f, 0f).lean(10f) : p.right(-0.3f, 0f, 1.3f).left(-0.3f, 0f, -1.3f).legs(0.18f).lean(-8f)),
+	/** Fists crossed on the chest, chin up: the salute of Wakanda. */
+	SALUTE(20, (a, p) -> p.right(-1.15f, -0.95f, 0f).left(-1.15f, 0.95f, 0f).legs(0.08f).lean(a < 4 ? 8f : -5f)),
 	/** One claw, then the other. */
 	CLAW(12, (a, p) -> p.right(a < 2 ? -2.6f : -0.9f, a < 2 ? 0.5f : -0.9f, 0f).left(a < 6 ? -2.4f : -0.9f, a < 6 ? -0.5f : 0.9f, 0f).lean(9f)),
 	/** Hand to the side of the helmet. */
@@ -113,6 +118,8 @@ public enum Gesture {
 	HANG(1, (a, p) -> p.right(-3.0f, 0f, 0.12f).left(-0.5f, 0f, -0.35f).legs(0.06f)),
 	/** The same by the feet: one hand on the line, knees apart, the other hand hanging. */
 	HEAD_DOWN(1, (a, p) -> p.right(-0.25f, 0f, 0.05f).left(-2.7f, 0f, -0.25f).legs(0.3f)),
+	/** Letting go of the web feet first: lying back in the air, one leg straight out. */
+	FLYING_KICK(18, (a, p) -> p.right(0.7f, 0f, 0.75f).left(-0.9f, 0f, -0.9f).lean(-38f).kick(a < 15 ? 1f : 0f)),
 	/** On a wall: one hand after the other. */
 	CRAWL(1, (a, p) -> p.right(-2.5f + 0.5f * (float) Math.sin(a * 0.45), 0f, 0.35f).left(-2.5f - 0.5f * (float) Math.sin(a * 0.45), 0f, -0.35f).legs(0.3f)),
 	/** One hand held out towards what it carries. */
@@ -138,7 +145,7 @@ public enum Gesture {
 	/** Where a gesture wants the body; angles in radians, lean in degrees (forward). */
 	public static final class Target {
 		final float[] right = new float[3], left = new float[3];
-		float rightWeight, leftWeight, aim, lean, legs;
+		float rightWeight, leftWeight, aim, lean, legs, kick;
 
 		Target right(float x, float y, float z) {
 			right[0] = x;
@@ -164,6 +171,7 @@ public enum Gesture {
 			other.aim = aim;
 			other.lean = lean;
 			other.legs = legs;
+			other.kick = kick;
 			return other;
 		}
 
@@ -180,6 +188,12 @@ public enum Gesture {
 
 		Target legs(float apart) {
 			legs = apart;
+			return this;
+		}
+
+		/** The right leg straight out in front. */
+		Target kick(float out) {
+			kick = out;
 			return this;
 		}
 	}
@@ -270,6 +284,8 @@ public enum Gesture {
 		put(RELEASE, PantherAbilities.BURST);
 		put(LEAP, PantherAbilities.POUNCE);
 		put(TEMPLE, PantherAbilities.SIGHT);
+		put(SALUTE, PantherTactics.ROYAL_GUARD);
+		put(POINT, PantherTactics.HUNT);
 		put(TEMPLE, Phase3SuitWeapons.ANALYSIS);
 		put(LIFTING, Phase3SuitWeapons.RESCUE);
 		put(SLASH, NanoSuit.Weapon.BLADE.id);
@@ -285,6 +301,8 @@ public enum Gesture {
 		put(POINT, SpiderAbilities.SHOT);
 		put(PULLING, SpiderAbilities.PULL);
 		put(HANG, SpiderAbilities.SWING);
+		put(FLYING_KICK, SpiderTactics.KICK);
+		put(BOTH, SpiderTactics.TRAP);
 		put(TEMPLE, SpiderAbilities.SENSE);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 		put(BRACE, Mark45Weapons.DARTS);
@@ -299,6 +317,8 @@ public enum Gesture {
 		put(THROW, SpiderGadgets.Gadget.WEB_GRENADE.id);
 		put(CHEST, SpiderGadgets.Gadget.SCOUT_DRONE.id);
 		put(FOUR_LEGS, IronSpider.LEGS);
+		put(THROW, AntTactics.PROJECTION);
+		put(LEAP, AntTactics.PASS);
 		put(BOTH, WaspAbilities.STING);
 		put(LEAP, WaspAbilities.DIVE);
 	}

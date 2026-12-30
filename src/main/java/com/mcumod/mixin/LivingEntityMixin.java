@@ -10,7 +10,10 @@ import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import com.mcumod.phases.phase3.ability.AntTactics;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.phase3.ability.PymSize;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mcumod.core.attachment.McuAttachments;
@@ -80,6 +83,9 @@ public abstract class LivingEntityMixin {
 	private float mcu$weakSpots(float damage, ServerLevel level, DamageSource source) {
 		damage = Phase3SuitWeapons.studied((LivingEntity) (Object) this, source, damage);
 		damage = ThorTactics.blow(source, damage);
+		damage = PantherTactics.hunted((LivingEntity) (Object) this, source, damage);
+		damage = SpiderTactics.blow((LivingEntity) (Object) this, source, damage);
+		damage = AntTactics.blow((LivingEntity) (Object) this, source, damage);
 		damage = AgentTactics.marked((LivingEntity) (Object) this, source, damage);
 		damage = SoldierTactics.shared((LivingEntity) (Object) this, level, source, damage);
 		damage = SkullPath.blow((LivingEntity) (Object) this, level, source, damage);

@@ -32,6 +32,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase2.world.AetherBlocks;
 import com.mcumod.phases.phase2.world.DarkMonolithFeature;
 import com.mcumod.phases.phase2.world.HydraBaseFeature;
 import com.mcumod.phases.phase2.world.MirrorDimension;
@@ -63,9 +64,11 @@ public final class Phase2Module implements PhaseModule {
 	@Override
 	public void register() {
 		Phase2Items.bootstrap();
+		AetherBlocks.bootstrap();
 		Gear.register();
 		UnderSuit.register();
 		Phase2Entities.bootstrap();
+		com.mcumod.phases.phase2.morag.MoragBlocks.bootstrap();
 		Phase2Abilities.register();
 		MirrorDimension.register();
 		structures();

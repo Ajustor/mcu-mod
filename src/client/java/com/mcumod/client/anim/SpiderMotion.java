@@ -3,6 +3,7 @@ package com.mcumod.client.anim;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.WebLine;
 import com.mcumod.core.network.GripPayload;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.ability.WebSwing;
 import com.mcumod.phases.phase3.ability.WebWings;
@@ -28,6 +29,9 @@ public final class SpiderMotion {
 	private static boolean headDown;
 	/** Still carried by the last swing. */
 	private static boolean coasting;
+	/** Whom a kick is for, until it is over; and whether it has just reached them. */
+	private static net.minecraft.world.entity.LivingEntity kicked;
+	private static boolean touches;
 	private static int free;
 	private static boolean jumped;
 	private static int told;
@@ -48,6 +52,7 @@ public final class SpiderMotion {
 				body = player;
 				line = null;
 				coasting = false;
+				kicked = null;
 				told = WallCrawl.own = WallCrawl.NONE;
 			}
 			boolean jump = mc.options.keyJump.isDown();
@@ -86,10 +91,14 @@ public final class SpiderMotion {
 			coasting = true;
 		} else if (line != null) {
 			// Let go: thrown where one looks, a little upwards.
-			Vec3 look = player.getLookAngle();
-			if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * 0.22, 0.28, look.z * 0.22));
+			Vec3 look = player.getLookAngle(), kick = SpiderTactics.aims(player);
+			if (kick != null) {
+				player.setDeltaMovement(kick);
+				kicked = SpiderTactics.ahead(player);
+			} else if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * 0.22, 0.28, look.z * 0.22));
 		}
 		line = now;
+		land(player);
 		if (now == null && coasting) {
 			coasting = !player.onGround() && !player.isInWater() && !player.getAbilities().flying && !player.isFallFlying() && WallCrawl.own == WallCrawl.NONE;
 			player.setDeltaMovement(player.getDeltaMovement().multiply(0.985, 0.99, 0.985));
@@ -97,6 +106,23 @@ public final class SpiderMotion {
 		} else if (now != null) {
 			player.setDiscardFriction(true); // the air would stop a swing in half a second
 		}
+	}
+
+	/** The kick stops on whoever it is for, and does not go through them while the server makes up its mind. */
+	private static void land(LocalPlayer player) {
+		if (kicked == null) return;
+		Vec3 going = player.getDeltaMovement(), to = kicked.getBoundingBox().getCenter().subtract(player.getBoundingBox().getCenter());
+		if (touches) {
+			player.setDeltaMovement(-to.x * 0.2, 0.5, -to.z * 0.2);
+		} else if (line == null && kicked.isAlive() && !player.onGround() && player.level() == kicked.level()) {
+			if (!player.getBoundingBox().expandTowards(going).inflate(0.2).intersects(kicked.getBoundingBox())) return;
+			double near = to.length();
+			player.setDeltaMovement(to.scale(Math.max(0, near - 0.9) / Math.max(0.01, near)));
+			touches = true;
+			return;
+		}
+		touches = false;
+		kicked = null;
 	}
 
 	/** The web wings brake; the first wall in the way is there to be held. */

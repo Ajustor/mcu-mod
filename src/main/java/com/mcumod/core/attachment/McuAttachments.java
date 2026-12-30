@@ -209,6 +209,12 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> WALL_GRIP = AttachmentRegistry.create(McuMod.id("wall_grip"),
 			b -> b.initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** Black Panther: the number of the prey he hunts, and whether he has leapt in the air since he last stood. For the player's own screen. Never saved. */
+	public static final AttachmentType<Integer> PREY = AttachmentRegistry.create(McuMod.id("prey"),
+			b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
+	public static final AttachmentType<Boolean> LEAPT = AttachmentRegistry.create(McuMod.id("leapt"),
+			b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+
 	/** Any living thing: wrapped in webs until that time. Synced to everyone. Never saved. */
 	public static final AttachmentType<Long> WEBBED = AttachmentRegistry.create(McuMod.id("webbed"),
 			b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));

@@ -62,6 +62,7 @@ final class UltronFights extends HydraFights {
 			case "kinds" -> twice(ctx, UltronFights::new, UltronFights::kinds, null);
 			case "walk" -> twice(ctx, UltronFights::new, UltronFights::ways, null);
 			case "event" -> twice(ctx, UltronFights::new, UltronFights::event, UltronFights::eventAgain);
+			case "above" -> twice(ctx, UltronFights::new, UltronFights::above, null);
 			case "boss" -> twice(ctx, UltronFights::new, UltronFights::boss, UltronFights::bossAgain);
 			case "world" -> landscape(ctx);
 			default -> twice(ctx, UltronFights::new, UltronFights::act, UltronFights::actAgain);
@@ -598,7 +599,8 @@ final class UltronFights extends HydraFights {
 		return false;
 	}
 
-	private void boss() {
+	/** Everything up to his coming down on the square. */
+	private void comes() {
 		build("sokovia", TOWN);
 		story("wakanda", "factory");
 		arm();
@@ -614,6 +616,84 @@ final class UltronFights extends HydraFights {
 		check("which is held", stageAfterWaves());
 		put(TOWN + 0.5, high, 14.5);
 		check("Ultron comes", within(300, p -> ultron(p.level()) != null));
+	}
+
+	/** Whoever flies over the square is in the fight as well. Whoever goes away is told that he left, and he comes again. */
+	private void above() {
+		comes();
+		check("on the square", within(300, p -> ultron(p.level()).onGround() && ultron(p.level()).action() != Trooper.AWAKEN));
+		Ultron he = sp.getServer().computeOnServer(s -> ultron(s.overworld()));
+		server(p -> {
+			p.getAbilities().mayfly = p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			drones(p.level()).forEach(Entity::discard);
+		});
+		// Thrown about by what reaches them, they go back up: it is the place that is tried.
+		double[] near = {1e9};
+		int[] felt = {0};
+		boolean stays = true;
+		// Longer than it takes him to forget somebody, and until he has leapt up there: which attack comes is drawn by lot.
+		for (int i = 0; i < 4000 && stays && (i < 700 || near[0] >= 5 || felt[0] == 0); i++) {
+			if (i % 20 == 0) put(TOWN + 0.5, high + 40, 14.5);
+			stays = test(p -> {
+				near[0] = Math.min(near[0], he.distanceTo(p));
+				if (p.hurtTime > 0) felt[0]++;
+				p.setHealth(p.getMaxHealth());
+				return !he.isRemoved();
+			});
+			ctx.waitTick();
+		}
+		shot("c01_above");
+		check("40 blocks over the square, one is still in the fight", stays);
+		check("and not out of his reach: " + near[0] + " from him at the nearest, hurt for " + felt[0] + " ticks", near[0] < 5 && felt[0] > 0);
+		check("nor is he out of theirs", within(200, p -> {
+			if (he.action() == Trooper.AWAKEN) return false;
+			float had = he.getHealth();
+			he.damageCooldownTime = 0;
+			he.hurtServer(p.level(), p.damageSources().playerAttack(p), 20);
+			return he.getHealth() < had;
+		}));
+
+		put(TOWN + 0.5, high, 14.5);
+		check("his bar is there", until(100, () -> bars().contains("Ultron")));
+		put(TOWN + 90, high + 4, 0);
+		check("nobody there any more: he leaves", within(400, p -> he.isRemoved()) && !test(p -> he.isDeadOrDying()));
+		String told = net.minecraft.network.chat.Component.translatable("message.mcu.ultron_left").getString();
+		check("which is said to whoever fought him: " + overlay(), until(40, () -> overlay().equals(told)));
+		check("no bar is left: " + bars(), until(40, () -> bars().isEmpty()));
+		check("he does not come for somebody who is not back", !within(200, p -> ultron(p.level()) != null));
+		put(TOWN + 0.5, high, 14.5);
+		check("he does when they are", within(300, p -> ultron(p.level()) != null && ultron(p.level()) != he));
+		check("with his bar: " + bars(), until(100, () -> bars().contains("Ultron")));
+	}
+
+	private String overlay() {
+		return ctx.computeOnClient(mc -> {
+			try {
+				var field = net.minecraft.client.gui.Hud.class.getDeclaredField("overlayMessageString");
+				field.setAccessible(true);
+				return field.get(mc.gui.hud) instanceof net.minecraft.network.chat.Component text ? text.getString() : "";
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+	}
+
+	/** What the bars at the top of the screen say. */
+	private List<String> bars() {
+		return ctx.computeOnClient(mc -> {
+			try {
+				var field = net.minecraft.client.gui.components.BossHealthOverlay.class.getDeclaredField("events");
+				field.setAccessible(true);
+				return ((java.util.Map<?, ?>) field.get(mc.gui.hud.getBossOverlay())).values().stream().map(b -> ((net.minecraft.world.BossEvent) b).getName().getString()).toList();
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+	}
+
+	private void boss() {
+		comes();
 		face(new Vec3(TOWN + 0.5, high + 7, 9));
 		ctx.waitTicks(22);
 		shot("b01_descent");
@@ -704,6 +784,8 @@ final class UltronFights extends HydraFights {
 				Ultron he = ultron(p.level());
 				he.damageCooldownTime = 0;
 				he.hurtServer(p.level(), p.damageSources().playerAttack(p), 60);
+				Vec3 home = Vec3.atBottomCenterOf(he.hasHome() ? he.getHomePosition() : he.blockPosition());
+				McuMod.LOGGER.info("[ultron] {} of {}, does {} at {}, {} is at {}, {} from home, fights {}", he.getHealth(), he.getMaxHealth(), he.action(), he.position().subtract(home), p.getName().getString(), p.position().subtract(home), home.distanceTo(p.position()), Stories.takesPart(p));
 			});
 			ctx.waitTicks(10);
 		}
@@ -729,8 +811,10 @@ final class UltronFights extends HydraFights {
 		check("and flees again", does(UltronEntities.ULTRON, Ultron.HUSK, 120));
 		check("left alone, he comes back stronger", within(UltronRules.AWAY + 60, p -> ultron(p.level()).isVibranium() && ultron(p.level()).getHealth() > ultron(p.level()).getMaxHealth() * 0.55));
 		within(300, p -> ultron(p.level()).action() != Trooper.AWAKEN);
+		Ultron he = sp.getServer().computeOnServer(s -> ultron(s.overworld()));
 		drain(0);
-		check("he falls", within(200, p -> ultron(p.level()) == null));
+		// One who sees nobody any more leaves, and that is no victory.
+		check("he falls", within(200, p -> ultron(p.level()) == null) && test(p -> he.isDeadOrDying()));
 		ctx.waitTicks(15);
 		shot("b11_the_end");
 		check("and it counts", deed("defeat:mcu:ultron") == 1);

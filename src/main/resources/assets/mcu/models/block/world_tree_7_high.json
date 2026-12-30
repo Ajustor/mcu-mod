@@ -1,0 +1,62 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "particle": "minecraft:block/deepslate_tiles",
+  "stone": "minecraft:block/deepslate_tiles",
+  "front": "mcu:block/world_tree_7",
+  "glow": "mcu:block/world_tree_7_glow"
+ },
+ "elements": [
+  {
+   "from": [
+    8,
+    0,
+    0.3
+   ],
+   "to": [
+    16,
+    16,
+    15.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    0,
+    0.29
+   ],
+   "to": [
+    16,
+    16,
+    0.3
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "north": {
+     "texture": "#glow"
+    }
+   }
+  }
+ ]
+}

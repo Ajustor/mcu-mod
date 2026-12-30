@@ -169,7 +169,7 @@ public final class WalkingDouble extends Mannequin implements OwnableEntity {
 		}
 		if (stopped) setJumping(false);
 		setSpeed(PACE);
-		zza = stopped ? 0 : 1;
+		zza = stopped || getAttachedOrElse(McuAttachments.WEBBED, 0L) > level.getGameTime() ? 0 : 1; // a web holds them like anybody
 		setXRot(getXRot() * 0.8f);
 	}
 

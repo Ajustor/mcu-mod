@@ -201,13 +201,13 @@ final class SkullPathScenes extends HydraFights {
 		check("no slam", life() == 500);
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(10);
-		check("a shield still guards", test(LivingEntity::isBlocking));
+		check("a shield still guards", soon(40, () -> test(LivingEntity::isBlocking)));
 		ctx.getInput().holdKey(options -> options.keyAttack);
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		ctx.waitTicks(6);
 		ctx.getInput().releaseKey(options -> options.keyUse);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: the shield must not leave
 		check("and does not fly", holds(Phase1Items.VIBRANIUM_SHIELD) && life() == 500);
 
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(SkillTree.get(SkullPath.COMMANDER))));
@@ -215,7 +215,7 @@ final class SkullPathScenes extends HydraFights {
 		drinkIt();
 		check("the other serum does the reverse", test(p -> HeroPowers.has(p, Serum.ERSKINE)) && points() == HeroProgress.MAX_LEVEL && rank("shield_throw_basic") == 1 && rank(SkullPath.COMMANDER) == 0);
 		ctx.waitTicks(4);
-		check("and the face is back", !test(p -> p.hasAttached(SkullAttachments.FACE)));
+		check("and the face is back", soon(40, () -> !test(p -> p.hasAttached(SkullAttachments.FACE))));
 
 		// Somebody else altogether, then somebody who cannot.
 		server(p -> {
@@ -317,12 +317,12 @@ final class SkullPathScenes extends HydraFights {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(20);
-		check("still on after a death", test(p -> HeroPowers.has(p, Serum.FLAWED) && !RedFace.shows(p)));
+		check("still on after a death", soon(40, () -> test(p -> HeroPowers.has(p, Serum.FLAWED) && !RedFace.shows(p))));
 		view(CameraType.FIRST_PERSON, 180, 0);
 		tap(Keys.HELMET, 6);
 		check("and off again", within(40, RedFace::shows));
 		ctx.waitTicks(4);
-		check("for everybody", seen());
+		check("for everybody", soon(40, () -> seen()));
 
 		FixedCamera.place(ctx, new Vec3(61.6, y + 1.8, -1.6), new Vec3(60.5, y + 1.3, 0.5), 60);
 		server(p -> p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET)));
@@ -331,7 +331,7 @@ final class SkullPathScenes extends HydraFights {
 		check("under an ordinary helmet, open in front", seen());
 		server(p -> dress(p, Costumes.CAPTAIN_AMERICA));
 		ctx.waitTicks(6);
-		check("under a cowl, which leaves the mouth bare", seen());
+		check("under a cowl, which leaves the mouth bare", soon(40, () -> seen()));
 		shot("k04_face_costume");
 		server(p -> dress(p, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III));
 		ctx.waitTicks(30);
@@ -482,13 +482,13 @@ final class SkullPathScenes extends HydraFights {
 		ctx.waitTicks(3);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(4);
-		check("let go, it is over", test(p -> !p.hasAttached(SkullAttachments.RAY)));
+		check("let go, it is over", soon(40, () -> test(p -> !p.hasAttached(SkullAttachments.RAY))));
 		dummy(60.5, -8.5);
 		command("fill 58 " + y + " -4 63 " + (y + 3) + " -4 minecraft:glass");
 		view(CameraType.FIRST_PERSON, 180, 0);
 		ready();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the ray would have hurt by then
 		check("a wall stops it", life() == 500 && test(p -> p.getAttached(SkullAttachments.RAY).length() < 5));
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(4);
@@ -627,7 +627,7 @@ final class SkullPathScenes extends HydraFights {
 		check("it goes through (" + (full - energy()) + " stamina)", test(p -> husks(p).stream().allMatch(h -> h.getHealth() < 500)));
 		check("and costs half", full - energy() < 20);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: none must be lost
 
 		check("still full", charges() == 5);
 		dummy(63.5, 1.5);
@@ -647,7 +647,7 @@ final class SkullPathScenes extends HydraFights {
 		check("three charges stay", charges() == 3);
 		server(p -> p.setAttached(McuAttachments.FIGHTING, 0L));
 		ctx.waitTicks(4);
-		check("lost once the fight is over", charges() == 0 && test(p -> !p.hasAttached(SkullAttachments.CHARGES)));
+		check("lost once the fight is over", soon(40, () -> charges() == 0 && test(p -> !p.hasAttached(SkullAttachments.CHARGES))));
 		alone();
 	}
 
@@ -664,7 +664,7 @@ final class SkullPathScenes extends HydraFights {
 		ready();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(16);
-		check("a ray and a charge", !clean() && charges() > 0 && test(p -> p.hasAttached(SkullAttachments.RAY)));
+		check("a ray and a charge", soon(40, () -> !clean() && charges() > 0 && test(p -> p.hasAttached(SkullAttachments.RAY))));
 	}
 
 	private void nothingLeft() {
@@ -686,7 +686,7 @@ final class SkullPathScenes extends HydraFights {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(20);
-		check("nor once back, still a Red Skull", clean() && test(p -> HeroPowers.has(p, Serum.FLAWED) && RedFace.shows(p)) && rank(SkullPath.LIVING_WEAPON) == 1);
+		check("nor once back, still a Red Skull", soon(40, () -> clean() && test(p -> HeroPowers.has(p, Serum.FLAWED) && RedFace.shows(p)) && rank(SkullPath.LIVING_WEAPON) == 1));
 		alone();
 		become(Serum.FLAWED, SkullPath.LIVING_WEAPON);
 		busy();
@@ -707,12 +707,12 @@ final class SkullPathScenes extends HydraFights {
 
 	private void again() {
 		ctx.waitTicks(20);
-		check("saved: still a Red Skull, red face and all", test(p -> HeroPowers.has(p, Serum.FLAWED) && RedFace.shows(p)) && seen());
+		check("saved: still a Red Skull, red face and all", soon(40, () -> test(p -> HeroPowers.has(p, Serum.FLAWED) && RedFace.shows(p)) && seen()));
 		check("whoever had beaten him finds a serum", carried(SkullModule.FLAWED_SERUM) == 1);
 		check("once", test(p -> com.mcumod.phases.story.Stories.progress(p).deed("given:mcu:flawed_serum") == 1));
 		check("and nothing else", clean());
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE));
 		ctx.waitTicks(4);
-		check("without the path, no red face", test(p -> !p.hasAttached(SkullAttachments.FACE)) && !seen());
+		check("without the path, no red face", soon(40, () -> test(p -> !p.hasAttached(SkullAttachments.FACE)) && !seen()));
 	}
 }

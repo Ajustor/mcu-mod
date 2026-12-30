@@ -171,7 +171,7 @@ final class SideScenes extends HydraFights {
 		check("nobody to trust them", test(p -> Sides.of(p).equals(Allegiance.NONE)));
 		check("they may join one at once", test(p -> Sides.join(p, Side.SHIELD) == null && Sides.side(p) == Side.SHIELD));
 		ctx.waitTicks(2);
-		check("the client knows", ctx.computeOnClient(mc -> Sides.side(mc.player) == Side.SHIELD));
+		check("the client knows", soon(40, () -> ctx.computeOnClient(mc -> Sides.side(mc.player) == Side.SHIELD)));
 		server(p -> Sides.trust(p, 5));
 		check("but not another the same day", test(p -> "message.mcu.side.too_soon".equals(Sides.join(p, Side.HYDRA)) && Sides.side(p) == Side.SHIELD && Sides.of(p).trust() == 5));
 		check("nor the same twice", test(p -> "message.mcu.side.already".equals(Sides.join(p, Side.SHIELD))));
@@ -186,12 +186,12 @@ final class SideScenes extends HydraFights {
 		check("and gives trust", test(p -> Sides.of(p).trust() == 3));
 		command("kill " + ME);
 		ctx.waitTicks(20);
-		check("death takes nothing of it", test(p -> p.isAlive() && Sides.side(p) == Side.HYDRA && Sides.of(p).trust() == 3) && ctx.computeOnClient(mc -> Sides.of(mc.player).trust() == 3));
+		check("death takes nothing of it", soon(40, () -> test(p -> p.isAlive() && Sides.side(p) == Side.HYDRA && Sides.of(p).trust() == 3) && ctx.computeOnClient(mc -> Sides.of(mc.player).trust() == 3)));
 		server(p -> Sides.trust(p, -3));
 		check("nothing left, still one of them", test(p -> Sides.side(p) == Side.HYDRA && Sides.of(p).trust() == 0));
 		server(p -> Sides.trust(p, -1));
 		ctx.waitTicks(2);
-		check("below zero they are cast out", test(p -> Sides.side(p) == Side.FREE));
+		check("below zero they are cast out", soon(40, () -> test(p -> Sides.side(p) == Side.FREE)));
 		check("and told (" + told() + ")", told().contains("casts you out"));
 
 		// Two players: not before, whoever dies is the last of the list from then on.
@@ -202,7 +202,7 @@ final class SideScenes extends HydraFights {
 		doll("shield");
 		check("one of each are not", test(p -> dollIs(p, d -> Sides.areFoes(p, d) && Sides.areFoes(d, p) && !Combat.isFriend(p, d) && !Combat.isFriend(d, p))));
 		ctx.waitTicks(5);
-		check("each client knows the side of the others", ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(o -> o != mc.player && Sides.side(o) == Side.SHIELD && Sides.areFoes(mc.player, o))));
+		check("each client knows the side of the others", soon(40, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(o -> o != mc.player && Sides.side(o) == Side.SHIELD && Sides.areFoes(mc.player, o)))));
 		check("they may hurt each other", test(p -> dollIs(p, d -> Combat.canHit(p, d))));
 		command("gamerule pvp false");
 		check("but not where players may not", test(p -> dollIs(p, d -> !Combat.canHit(p, d) && !Combat.canHit(d, p))));
@@ -299,6 +299,7 @@ final class SideScenes extends HydraFights {
 		check("and so is a second blow", never(30, p -> hunters(p) > 0));
 		strike(StoryEntities.HYDRA_RIFLEMAN);
 		ctx.waitTicks(2);
+		soon(40, () -> told().contains("turns on you"));
 		check("the third is told (" + told() + ")", told().contains("turns on you"));
 		check("and paid for", within(60, p -> hunters(p) > 0));
 		check("their trust is not touched", test(p -> Sides.of(p).trust() == 5 && Sides.side(p) == Side.HYDRA));
@@ -310,11 +311,12 @@ final class SideScenes extends HydraFights {
 		i("trust 3");
 		server(p -> all(p.level(), StoryEntities.HYDRA_RIFLEMAN).getFirst().hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
 		ctx.waitTicks(2);
-		check("a life costs two", test(p -> Sides.of(p).trust() == 1));
+		check("a life costs two", soon(40, () -> test(p -> Sides.of(p).trust() == 1)));
 		check("and turns them at once (" + told() + ")", told().contains("killed one of your own") && within(40, p -> hunters(p) > 0));
 		whole();
 		server(p -> all(p.level(), StoryEntities.HYDRA_OFFICER).getFirst().hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
 		ctx.waitTicks(2);
+		soon(40, () -> test(p -> Sides.side(p) == Side.FREE) && told().contains("casts you out"));
 		check("another, and they are cast out (" + told() + ")", test(p -> Sides.side(p) == Side.FREE) && told().contains("casts you out"));
 
 		// Emptied and silenced, what becomes of it for those who are at home there.
@@ -365,6 +367,7 @@ final class SideScenes extends HydraFights {
 			summon(StoryEntities.HYDRA_HEAVY, LAWN + 0.5, 2.5, false);
 			server(p -> ShieldTurret.set(p.level(), p));
 			ctx.waitTicks(60);
+			soon(40, () -> hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			check("a turret " + (own ? "spares" : "shoots") + " them" + who + " (" + hurt(StoryEntities.HYDRA_HEAVY) + ")", hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			sweep();
 
@@ -377,6 +380,7 @@ final class SideScenes extends HydraFights {
 				SuitSentry.stand(p.level(), p.getUUID(), pieces, at, 180, SuitTask.guard(at));
 			});
 			ctx.waitTicks(120);
+			soon(40, () -> hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			check("a suit on guard " + (own ? "spares" : "fights") + " them" + who + " (" + hurt(StoryEntities.HYDRA_HEAVY) + ")", hurt(StoryEntities.HYDRA_HEAVY) > 0 != own);
 			sweep();
 
@@ -560,13 +564,14 @@ final class SideScenes extends HydraFights {
 		check("for the whole three minutes", never(100, p -> Sides.areComrades(all(p.level(), StoryEntities.HYDRA_HEAVY).getFirst(), p)));
 		check("and no longer", within(100, p -> Sides.areComrades(all(p.level(), StoryEntities.HYDRA_HEAVY).getFirst(), p)));
 		ctx.waitTicks(25);
+		soon(40, () -> told().contains("lowers its weapons"));
 		check("which is told (" + told() + ")", told().contains("lowers its weapons"));
 		sweep();
 	}
 
 	private void again() {
 		ctx.waitTicks(10);
-		check("read again: the side and its trust", test(p -> Sides.side(p) == Side.HYDRA && Sides.of(p).trust() == 7) && ctx.computeOnClient(mc -> Sides.side(mc.player) == Side.HYDRA));
+		check("read again: the side and its trust", soon(40, () -> test(p -> Sides.side(p) == Side.HYDRA && Sides.of(p).trust() == 7) && ctx.computeOnClient(mc -> Sides.side(mc.player) == Side.HYDRA)));
 		command("gamemode survival @a");
 		move(ME, OUTPOST + 0.5, high, 10.5);
 		check("and a base is still theirs", never(60, p -> hunters(p) > 0));

@@ -58,6 +58,11 @@ public final class McuModClient implements ClientModInitializer {
 			}
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.phase2.world.AetherBlocks.LIGHT_ENTITY, com.mcumod.client.render.AdriftStonesRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.story.world.HydraBlocks.SEARCHLIGHT_ENTITY, com.mcumod.client.render.SearchlightRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.story.world.HydraBlocks.ALARM_ENTITY, com.mcumod.client.render.AlarmLampRenderer::new);
+		com.mcumod.phases.story.world.SearchlightBlockEntity.shine = com.mcumod.client.render.SearchlightRenderer::shine;
+		com.mcumod.client.render.WorldTreeRenderer.register();
 		com.mcumod.client.render.SuitPlatformRenderer.register();
 		com.mcumod.client.render.PodStationRenderer.register();
 		com.mcumod.client.render.ProductionLineRenderer.register();
@@ -91,6 +96,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.ultron.UltronView.register();
 		com.mcumod.client.render.dormammu.DormammuView.register();
 		com.mcumod.client.render.hela.HelaView.register();
+		com.mcumod.client.render.OrloniRenderer.register();
 		com.mcumod.client.render.outriders.OutriderView.register();
 		com.mcumod.client.render.thanos.ThanosView.register();
 		com.mcumod.client.render.stark.ReactorAim.register();

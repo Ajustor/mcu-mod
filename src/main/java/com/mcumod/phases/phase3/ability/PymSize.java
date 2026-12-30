@@ -32,7 +32,7 @@ public final class PymSize {
 	/** How long a giant lasts, and how much longer per rank. */
 	private static final int GIANT_TICKS = 500, GIANT_RANK = 100;
 
-	private static final Identifier SIZE = McuMod.id("pym_size"), BODY = McuMod.id("pym_body"), DISC = McuMod.id("pym_disc");
+	private static final Identifier SIZE = McuMod.id("pym_size"), BODY = McuMod.id("pym_body"), DISC = McuMod.id("pym_disc"), RECOIL = McuMod.id("pym_recoil");
 	private static final Map<ServerPlayer, Integer> GIANT_FOR = new WeakHashMap<>();
 	/** Highest fall of a giant still in the air. */
 	private static final Map<ServerPlayer, Double> FALLING = new WeakHashMap<>();
@@ -79,9 +79,16 @@ public final class PymSize {
 			}
 			if (at.distanceToSqr(player.position()) > 1.0e-6) player.teleportTo(at.x, at.y, at.z);
 		}
+		int from = of(player);
 		player.setAttached(McuAttachments.PYM_SIZE, size);
 		if (size == GIANT) GIANT_FOR.put(player, 0);
+		AntTactics.resized(player, from, size);
 		return true;
+	}
+
+	/** Small at once, then back to the size wanted within a few ticks, by {@link #update}. */
+	static void dip(ServerPlayer player) {
+		set(player, SIZE, SMALL_SCALE);
 	}
 
 	/** Where this body would fit once so many times larger, as near as possible. Null if nowhere. */
@@ -133,7 +140,7 @@ public final class PymSize {
 		}
 		if (size == GIANT) {
 			int since = GIANT_FOR.merge(player, 1, Integer::sum);
-			if (since > GIANT_TICKS + GIANT_RANK * com.mcumod.core.progression.HeroPowers.rank(player, AntAbilities.ENDURANCE)) {
+			if (since > (GIANT_TICKS + GIANT_RANK * com.mcumod.core.progression.HeroPowers.rank(player, AntAbilities.ENDURANCE)) * AntTactics.lasts(player)) {
 				// Too long at that size wears one out.
 				player.setAttached(McuAttachments.PYM_SIZE, NORMAL);
 				player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 160, 1, false, false, true));
@@ -141,7 +148,7 @@ public final class PymSize {
 				size = NORMAL;
 			}
 		}
-		step(player, SIZE, scale(size), size == GIANT || current(player, SIZE) > 1 ? 1.16 : 1.42);
+		step(player, SIZE, AntTactics.isPassing(player) ? SMALL_SCALE : scale(size), size == GIANT || current(player, SIZE) > 1 ? 1.16 : 1.42);
 		body(player, size);
 		if (size == GIANT) stomp(player);
 		else FALLING.remove(player);
@@ -153,7 +160,9 @@ public final class PymSize {
 		boolean small = size == SMALL, giant = size == GIANT;
 		// A grown man's strength on a needle's point.
 		HeroStats.set(player, Attributes.ATTACK_DAMAGE, BODY, size != NORMAL, small ? 4 : 11, Operation.ADD_VALUE);
-		HeroStats.set(player, Attributes.MOVEMENT_SPEED, BODY, size != NORMAL, small ? -0.3 : 0.5, Operation.ADD_MULTIPLIED_BASE);
+		HeroStats.set(player, Attributes.MOVEMENT_SPEED, BODY, size != NORMAL, small ? AntTactics.quick(player) - 0.3 : AntTactics.strides(player), Operation.ADD_MULTIPLIED_BASE);
+		double recoil = AntTactics.recoil(player);
+		HeroStats.set(player, Attributes.ATTACK_KNOCKBACK, RECOIL, recoil > 0, recoil, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.FALL_DAMAGE_MULTIPLIER, BODY, size != NORMAL, -1, Operation.ADD_MULTIPLIED_TOTAL);
 		HeroStats.set(player, Attributes.JUMP_STRENGTH, BODY, giant, 0.3, Operation.ADD_VALUE);
 		HeroStats.set(player, Attributes.STEP_HEIGHT, BODY, giant, 1.9, Operation.ADD_VALUE);

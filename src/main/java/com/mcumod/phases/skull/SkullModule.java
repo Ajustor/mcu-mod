@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.item.ItemHints;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.RedSkull;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
@@ -53,7 +54,7 @@ public final class SkullModule {
 			}
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
-			if (taken > 0 && source.getEntity() instanceof ServerPlayer player && victim != player) LivingWeapon.struck(player);
+			if (taken > 0 && !PantherTactics.isBleeding() && source.getEntity() instanceof ServerPlayer player && victim != player) LivingWeapon.struck(player);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
 			if (source.getEntity() instanceof ServerPlayer player && victim != player) LivingWeapon.struck(player);

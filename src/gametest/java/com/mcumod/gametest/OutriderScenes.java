@@ -78,6 +78,7 @@ final class OutriderScenes extends HydraFights {
 			case "look" -> twice(ctx, OutriderScenes::new, OutriderScenes::portraits, null);
 			case "event" -> asked(ctx, OutriderScenes::event);
 			case "lieutenants" -> asked(ctx, OutriderScenes::lieutenants);
+			case "above" -> twice(ctx, OutriderScenes::new, OutriderScenes::above, null);
 			case "rewards" -> twice(ctx, OutriderScenes::new, OutriderScenes::rewards, null);
 			case "amplifier" -> twice(ctx, OutriderScenes::new, OutriderScenes::amplifier, OutriderScenes::amplifierAgain);
 			case "crowd" -> twice(ctx, OutriderScenes::new, OutriderScenes::crowd, null);
@@ -810,6 +811,17 @@ final class OutriderScenes extends HydraFights {
 		fell(OutriderEntities.CULL_OBSIDIAN, "again_cull");
 		ctx.waitTicks(60);
 		check("one spear is enough", test(p -> p.getInventory().countItem(OutriderItems.SPEAR) == 1 && p.getInventory().countItem(OutriderItems.AMPLIFIER) == 1));
+	}
+
+	/** Those two and the wolf of Hela, against somebody who flies. */
+	private void above() {
+		ground(0, 0, 40);
+		arm();
+		for (double height : new double[]{10, 20, 30}) {
+			hovers(OutriderEntities.PROXIMA, "Proxima", height, true);
+			hovers(OutriderEntities.CULL_OBSIDIAN, "Cull Obsidian", height, true);
+			hovers(com.mcumod.phases.hela.entity.HelaEntities.FENRIS, "Fenris", height, true);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ what they leave, and what comes afterwards

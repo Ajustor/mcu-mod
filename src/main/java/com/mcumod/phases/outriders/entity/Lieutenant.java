@@ -68,7 +68,7 @@ public abstract class Lieutenant extends StoryBoss implements Besieger {
 
 	@Override
 	protected boolean isLevelWith(double higher) {
-		return Math.abs(higher) < 14;
+		return Math.abs(higher) < OPEN_AIR;
 	}
 
 	@Override

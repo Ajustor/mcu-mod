@@ -50,6 +50,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				? com.mcumod.core.McuConfig.CHOICE : com.mcumod.core.McuConfig.NONE);
 		SteadyServer.register();
 		DuoPace.server();
+		Rough.server();
+		Rough.begin("duo:" + System.getenv("MCU_DUO_STORY"));
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
 					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
@@ -236,6 +238,23 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES)
 						.with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, Float.parseFloat(w[2])));
 			}
+			case "branch" -> {
+				// branch <player> <hero> <way>: that hero at their last level, gone that way, in their suit
+				String[] w = words[1].split(" ");
+				ServerPlayer player = server.getPlayerList().getPlayerByName(w[0]);
+				kit(player, "none");
+				player.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+				HeroPowers.grantPath(player, w[1]);
+				HeroPowers.addXp(player, w[1], 1_000_000);
+				player.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(player).buy(com.mcumod.core.progression.SkillTree.get(w[2])));
+				HeroScenes.maxOut(player, w[1]);
+				HeroScenes.dress(player, switch (w[1]) {
+					case "panther" -> com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER;
+					case "spider" -> com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN;
+					default -> com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN;
+				});
+				heal(player);
+			}
 			case "dive" -> {
 				// dive <signal>: what Steve, then a golem, lose to dives of Tony from as high, seen landing 2.7 blocks up and on the ground; then from higher
 				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
@@ -295,6 +314,38 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				com.mcumod.core.combat.Combat.burn(victim, home, home.damageSources().playerAttack(tony), 10);
 				DuoScenes.signal(words[1], held + " " + (full - held - victim.getHealth()));
 			}
+			case "fresco" -> {
+				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
+				BlockPos middle = new BlockPos(200, -60, 200);
+				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 2).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
+				var tree = com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE;
+				var part = com.mcumod.phases.phase1.block.WorldTreeBlock.PART;
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 12, 14))) {
+					var state = home.getBlockState(pos);
+					if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
+					BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
+					var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+					DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
+					return;
+				}
+				// Done after this command, not within it: whoever asks again gets the answer.
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:tesseract_shrine 200 -60 200");
+			}
+			case "vault" -> {
+				// vault <signal>: puts the temple of Morag there; its stone, the middle of the light, the stone within and a spot in the hall
+				BlockPos middle = new BlockPos(200, -60, 300);
+				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 3).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 16, 14))) {
+					if (!home.getBlockState(pos).is(com.mcumod.phases.phase2.morag.MoragBlocks.FIELD)) continue;
+					var turned = new com.mcumod.core.world.Sketch(new com.mcumod.core.world.Ground(new int[com.mcumod.core.world.Ground.SIDE * com.mcumod.core.world.Ground.SIDE], com.mcumod.core.world.Ground.Cover.GRASS), com.mcumod.core.world.Place.seed(home.getSeed(), middle.getX(), middle.getZ()));
+					StringBuilder told = new StringBuilder(pos.getX() + " " + pos.getY() + " " + pos.getZ());
+					// The lowest of the light is at the feet: that is how high the floor is.
+					for (int[] at : new int[][] {{7, -6}, {0, -10}, {2, -13}, {0, -7}}) told.append(' ').append(middle.getX() + turned.turned(at[0], 0, at[1]).getX()).append(' ').append(pos.getY()).append(' ').append(middle.getZ() + turned.turned(at[0], 0, at[1]).getZ());
+					DuoScenes.signal(words[1], told.toString());
+					return;
+				}
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:morag_vault 200 -60 300");
+			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");
@@ -314,6 +365,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				for (SuitPiece piece : SuitPiece.values()) {
 					player.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, piece)));
 				}
+			}
+			case "hydrabase" -> {
+				// hydrabase raise: somebody was seen in the yard
+				Bunker base = Bunker.near(home, new BlockPos(60, -40, 60));
+				((com.mcumod.phases.story.world.TransmitterBlockEntity) home.getBlockEntity(base.radio())).alarm().raise(home, base.block(0, 0, 18));
 			}
 			case "base" -> {
 				// base <signal> <x> <y> <z>: who holds the place whose origin that is, and what is left of it

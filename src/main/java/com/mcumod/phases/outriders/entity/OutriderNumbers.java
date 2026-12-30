@@ -20,6 +20,9 @@ public final class OutriderNumbers {
 	/** Of a lieutenant's health, what the guards never take: whoever came to hold the city has to finish it. */
 	public static final double SPARED = 0.3;
 
+	/** Whoever is that far over the giant is not on the ground he strikes. */
+	public static final double ALOFT = 4;
+
 	private OutriderNumbers() {
 	}
 
@@ -39,10 +42,16 @@ public final class OutriderNumbers {
 	 * @param before what he did last: never the same twice but the sweep, when somebody stays under him
 	 * @param dice   from 0 to 1
 	 */
-	public static int giant(int before, double away, double dice) {
+	public static int giant(int before, double away, double over, double dice) {
+		if (jumps(away, over)) return CullObsidian.SLAM;
 		if (away < 4.2) return before == CullObsidian.SWEEP || dice < 0.45 ? CullObsidian.SLAM : CullObsidian.SWEEP;
 		if (away < 8) return before == CullObsidian.SLAM || dice < 0.4 ? CullObsidian.HURL : CullObsidian.SLAM;
 		return CullObsidian.HURL;
+	}
+
+	/** Too high for his chain: he jumps up there to strike. */
+	public static boolean jumps(double away, double over) {
+		return over > ALOFT && away > CHAIN;
 	}
 
 	/** What she does next. */

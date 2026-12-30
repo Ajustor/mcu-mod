@@ -2,6 +2,7 @@ package com.mcumod.phases.loki;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.item.ItemHints;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.Loki;
 import java.util.UUID;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -47,7 +48,7 @@ public final class LokiModule {
 			ThroneBlades.tick(server);
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
-			if (!(source.getEntity() instanceof ServerPlayer player) || victim == player) return;
+			if (!(source.getEntity() instanceof ServerPlayer player) || victim == player || PantherTactics.isBleeding()) return;
 			unveil(player);
 			TwinDaggers.struck(player, victim, source);
 		});

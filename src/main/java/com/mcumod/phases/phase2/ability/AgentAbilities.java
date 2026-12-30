@@ -14,6 +14,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.phases.loki.Vanish;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.item.Illusion;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -52,7 +53,7 @@ public final class AgentAbilities {
 		// Being hit or striking breaks the cover; the first blow from the shadows hurts more.
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer player && isHidden(player)) reveal(player);
-			if (!(source.getEntity() instanceof ServerPlayer player) || !isHidden(player) || victim == player) return;
+			if (!(source.getEntity() instanceof ServerPlayer player) || !isHidden(player) || victim == player || PantherTactics.isBleeding()) return;
 			int rank = HeroPowers.rank(player, AgentTactics.TACTICIAN) > 0 ? 0 : HeroPowers.rank(player, AMBUSH);
 			reveal(player); // before the extra damage, or it would trigger itself
 			if (rank > 0 && victim.isAlive()) {

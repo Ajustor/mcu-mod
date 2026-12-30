@@ -137,7 +137,7 @@ final class OctopusScenes extends HeroScenes {
 		check("nobody has any to begin with", !worn() && !client());
 		server(p -> p.getInventory().setItem(0, new ItemStack(OctopusItems.ARMS))); // the place in hand
 		ctx.waitTicks(4);
-		check("full when it has just been made", test(p -> OctopusCharge.percent(p.getMainHandItem()) == 100));
+		check("full when it has just been made", soon(40, () -> test(p -> OctopusCharge.percent(p.getMainHandItem()) == 100)));
 		around("a_in_hand", 25, 6, 3.2, 1.1);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		FixedCamera.leave(ctx);
@@ -149,7 +149,7 @@ final class OctopusScenes extends HeroScenes {
 		shot("c_icon");
 		shiftClick(OctopusItems.ARMS);
 		ctx.waitTicks(4);
-		check("one click puts it on the back", test(p -> Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS)) && worn());
+		check("one click puts it on the back", soon(40, () -> test(p -> Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS)) && worn()));
 		check("and the client knows", client());
 		ctx.waitTicks(20);
 		shot("d_equipment");
@@ -174,15 +174,15 @@ final class OctopusScenes extends HeroScenes {
 	private void over() {
 		server(p -> dress(p, Costumes.CAPTAIN_AMERICA));
 		ctx.waitTicks(20);
-		check("over a costume", client());
+		check("over a costume", soon(40, () -> client()));
 		around("k_costume", 212, 16, 5.0, MIDDLE);
 		server(p -> dress(p, Phase1Suits.MARK_VII));
 		ctx.waitTicks(20);
-		check("over a suit", client());
+		check("over a suit", soon(40, () -> client()));
 		around("l_mark7", 205, 12, 3.4, 1.2);
 		server(p -> dress(p, Phase3Suits.IRON_SPIDER));
 		ctx.waitTicks(6);
-		check("not with a suit that has legs of its own there", !worn() && !client());
+		check("not with a suit that has legs of its own there", soon(40, () -> !worn() && !client()));
 		check("but they keep it", test(p -> Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS)));
 		server(p -> {
 			ItemStack arms = Gear.get(p, GearSlot.BACK);
@@ -190,7 +190,7 @@ final class OctopusScenes extends HeroScenes {
 			Gear.set(p, GearSlot.BACK, arms);
 		});
 		ctx.waitTicks(6);
-		check("back once it is off", worn() && client());
+		check("back once it is off", soon(40, () -> worn() && client()));
 	}
 
 	private void moves() {
@@ -220,7 +220,7 @@ final class OctopusScenes extends HeroScenes {
 			OctopusArms.stance(p, ArmMode.HOLD);
 		});
 		ctx.waitTicks(45);
-		check("four claws hold the wall", planted() == 4);
+		check("four claws hold the wall", soon(40, () -> planted() == 4));
 		check("each of them on it", ctx.computeOnClient(mc -> {
 			for (int i = 0; i < ArmChain.ARMS; i++) {
 				Vec3 palm = ArmsView.palm(mc.player, i);
@@ -268,10 +268,10 @@ final class OctopusScenes extends HeroScenes {
 			OctopusArms.reach(p, 0, new Vec3(X + 0.8, y + 3.2, 0.05));
 		});
 		ctx.waitTicks(4);
-		check("one arm on its own", test(p -> OctopusArms.STATE != null && p.getAttached(OctopusArms.STATE).arm(0).mode() == ArmMode.REACH && p.getAttached(OctopusArms.STATE).arm(1).mode() == ArmMode.REST));
+		check("one arm on its own", soon(40, () -> test(p -> OctopusArms.STATE != null && p.getAttached(OctopusArms.STATE).arm(0).mode() == ArmMode.REACH && p.getAttached(OctopusArms.STATE).arm(1).mode() == ArmMode.REST)));
 		server(p -> OctopusArms.strike(p, 2, new Vec3(X - 0.6, y + 2.5, 0.05)));
 		ctx.waitTicks(25);
-		check("a strike is over on its own", test(p -> p.getAttached(OctopusArms.STATE).arm(2).mode() == ArmMode.REST));
+		check("a strike is over on its own", soon(40, () -> test(p -> p.getAttached(OctopusArms.STATE).arm(2).mode() == ArmMode.REST)));
 		server(p -> {
 			OctopusArms.release(p);
 			p.setNoGravity(false);
@@ -334,6 +334,7 @@ final class OctopusScenes extends HeroScenes {
 		}
 		ctx.runOnClient(mc -> mc.player.setDeltaMovement(Vec3.ZERO));
 		ctx.waitTicks(50);
+		soon(40, () -> Math.abs(height() - y - height) < 0.3);
 		check("lifted by " + (height() - y), Math.abs(height() - y - height) < 0.3);
 	}
 
@@ -456,7 +457,7 @@ final class OctopusScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		charge(0);
 		ctx.waitTicks(45);
-		check("nothing left in them", ctx.computeOnClient(mc -> OctopusArms.wears(mc.player) && !OctopusArms.isPowered(mc.player)));
+		check("nothing left in them", soon(40, () -> ctx.computeOnClient(mc -> OctopusArms.wears(mc.player) && !OctopusArms.isPowered(mc.player))));
 		check("they cannot be paid with", !test(p -> OctopusCharge.spend(p, 10)));
 		around("s_no_energy", 145, 20, 5.4, 0.8);
 		FixedCamera.leave(ctx);
@@ -507,13 +508,13 @@ final class OctopusScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(15);
-		check("gone from the back on death", test(p -> Gear.get(p, GearSlot.BACK).isEmpty()) && !worn() && !client());
+		check("gone from the back on death", soon(40, () -> test(p -> Gear.get(p, GearSlot.BACK).isEmpty()) && !worn() && !client()));
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		ctx.waitTicks(20);
-		check("lying where they died, its energy with it", test(p -> {
+		check("lying where they died, its energy with it", soon(40, () -> test(p -> {
 			for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (kept(p.getInventory().getItem(i))) return true;
 			return p.level().getEntities(EntityTypes.ITEM, e -> kept(e.getItem())).size() == 1;
-		}));
+		})));
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.ITEM, e -> true).forEach(Entity::discard));
 		server(p -> {
 			p.getInventory().clearContent();

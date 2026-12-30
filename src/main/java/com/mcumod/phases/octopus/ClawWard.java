@@ -12,6 +12,7 @@ import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.entity.HeavyMissile;
 import com.mcumod.phases.phase1.entity.HulkRock;
+import com.mcumod.phases.phase3.entity.GrownPebble;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.entity.ThrownShield;
 import com.mcumod.phases.story.entity.StoryBoss;
@@ -105,7 +106,7 @@ final class ClawWard {
 	}
 
 	private static boolean isHeavy(Entity shot) {
-		return shot instanceof HeavyMissile || shot instanceof HulkRock;
+		return shot instanceof HeavyMissile || shot instanceof HulkRock || shot instanceof GrownPebble;
 	}
 
 	/** An arm for that, paid for, that then has to rest; or {@link ArmTasks#NONE}. */

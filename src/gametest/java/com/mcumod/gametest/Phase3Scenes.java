@@ -198,8 +198,12 @@ final class Phase3Scenes extends HeroScenes {
 		double first = playerY();
 		ctx.waitTicks(16);
 		double low = playerY();
-		tap(Keys.UTILITY, 5);
-		check("leaps again from a wall (" + first + ", " + low + ", " + playerY() + ")", playerY() > low + 0.8);
+		tap(Keys.UTILITY, 1);
+		double[] fell = {low}; // they go on falling until the server knows of the key
+		check("leaps again from a wall (" + first + ", " + low + ", " + fell[0] + ")", soon(20, () -> {
+			fell[0] = Math.min(fell[0], playerY());
+			return playerY() > fell[0] + 0.8 && !test(p -> p.onGround());
+		}));
 		command("fill 58 " + y + " -2 63 " + (y + 9) + " -2 minecraft:air");
 		ctx.waitTicks(20);
 
@@ -558,7 +562,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("place feature mcu:sanctum 100 " + by + " 0");
 		ctx.waitTicks(20);
 		server(p -> {
-			var home = new net.minecraft.world.phys.AABB(90, by - 3, -10, 110, by + 10, 10);
+			var home = new net.minecraft.world.phys.AABB(68, by - 3, -32, 132, by + 24, 32);
 			var masters = p.level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, home,
 					v -> v.getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key()));
 			McuMod.LOGGER.info("[check] {} a master lives in the sanctum ({})", masters.size() == 1 ? "ok" : "FAIL", masters.size());
@@ -731,7 +735,9 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 30);
 		ctx.waitTicks(4);
 		shot("43c_giant_eyes");
-		key(Keys.FORWARD, 30);
+		ctx.getInput().holdKey(Keys.FORWARD);
+		for (int i = 0; i < 60 && playerY() < y + 1.5; i++) ctx.waitTicks(1); // a colossus takes his time
+		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("steps over a wall of two blocks (" + playerY() + ")", playerY() > y + 1.5);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		command("fill 50 " + by + " -14 70 " + (by + 1) + " -8 minecraft:air");

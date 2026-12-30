@@ -28,6 +28,9 @@ public final class HelaRules {
 	public static final int STORM = 360, CALM = 700;
 	public static final double WAKES = 12;
 
+	/** Whoever is that far over the wolf is out of the reach of his teeth and of his run. */
+	public static final double ALOFT = 4;
+
 	private HelaRules() {
 	}
 
@@ -76,7 +79,9 @@ public final class HelaRules {
 	}
 
 	/** The same for Fenris. @param company of the dead around him */
-	public static int prowl(int before, double away, int company, double roll) {
+	public static int prowl(int before, double away, double over, int company, double roll) {
+		// Only his leap goes up there, and it goes as far as he sees them.
+		if (over > ALOFT) return before != Fenris.HOWL && company < 2 && roll > 0.7 ? Fenris.HOWL : Fenris.POUNCE;
 		int[] all = {Fenris.BITE, Fenris.BITE, Fenris.POUNCE, Fenris.RUN, Fenris.HOWL};
 		int[] fit = Arrays.stream(all).filter(a -> a != before && (a != Fenris.BITE || away < 4.5) && (a != Fenris.POUNCE || away > 4 && away < 15) && (a != Fenris.RUN || away > 5) && (a != Fenris.HOWL || company < 2)).toArray();
 		return fit.length == 0 ? away < 4.5 ? Fenris.BITE : Fenris.RUN : fit[Math.min(fit.length - 1, (int) (roll * fit.length))];

@@ -56,9 +56,18 @@ class HelaRulesTest {
 	@Test
 	void fenrisAlwaysFindsSomethingToDo() {
 		for (int before : new int[]{Fenris.BITE, Fenris.POUNCE, Fenris.RUN, Fenris.HOWL, 0}) for (double away = 0.5; away < 40; away += 0.5) for (int company = 0; company < 4; company++) {
-			int next = HelaRules.prowl(before, away, company, 0.99);
+			int next = HelaRules.prowl(before, away, 0, company, 0.99);
 			if (next == Fenris.BITE) assertTrue(away < 4.5);
 			if (next == Fenris.HOWL) assertTrue(company < 2);
+		}
+	}
+
+	@Test
+	void theWolfLeapsAtWhoeverFlies() {
+		for (int before : new int[]{Fenris.BITE, Fenris.POUNCE, Fenris.RUN, Fenris.HOWL, 0}) for (double over = 5; over < 48; over++) for (int company = 0; company < 4; company++) {
+			assertEquals(Fenris.POUNCE, HelaRules.prowl(before, over, over, company, 0.5));
+			int next = HelaRules.prowl(before, over, over, company, 0.9);
+			assertTrue(next == Fenris.POUNCE || next == Fenris.HOWL && before != Fenris.HOWL && company < 2);
 		}
 	}
 
