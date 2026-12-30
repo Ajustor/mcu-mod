@@ -32,6 +32,8 @@ final class Heard {
 	private long said = -1, pressed = -1, sent = -1;
 	/** Several ticks went by at once since the game was last known to have heard everything. */
 	private boolean rested;
+	/** The player may have been sent elsewhere since a key was last pressed. */
+	private boolean moved;
 
 	private Heard(ClientGameTestContext game) {
 		this.game = game;
@@ -44,10 +46,8 @@ final class Heard {
 	private ClientGameTestContext context() {
 		TestInput keys = as(TestInput.class, (what, call) -> {
 			if (!what.startsWith("release")) {
-				if (said >= 0 || rested) {
-					hears();
-					stands();
-				}
+				if (said >= 0 || rested) hears();
+				if (moved) stands();
 				pressed = now;
 			}
 			return call.go(game.getInput());
@@ -63,6 +63,7 @@ final class Heard {
 				int ticks = (int) call.with()[0];
 				now += ticks;
 				rested |= ticks > 1;
+				moved |= ticks > 1;
 				yield call.go(game);
 			}
 			case "waitFor", "waitForScreen" -> {
@@ -97,7 +98,10 @@ final class Heard {
 			// A key is seen by the game at its next tick, and what it says then may come one tick later.
 			if (pressed >= 0 && now == pressed + 1 || sent >= 0 && now <= sent + 1) isHeard();
 			Object answer = call.go(server);
-			if (what.startsWith("run")) said = now;
+			if (what.startsWith("run")) {
+				said = now;
+				moved = true;
+			}
 			return answer;
 		});
 		TestServerConnection looked = as(TestServerConnection.class, (what, call) -> {
@@ -133,6 +137,7 @@ final class Heard {
 
 	/** Whoever was sent elsewhere has nothing to act upon until the land around them is there; and the server lets them do nothing until they have said that they are there. */
 	private void stands() {
+		moved = false;
 		int i = 0;
 		for (; i < LAND && line != null && game.computeOnClient(mc -> mc.player != null && mc.level != null
 				&& !mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z())); i++) game.waitTick();
