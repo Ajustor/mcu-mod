@@ -63,7 +63,7 @@ final class CaseScenes extends HeroScenes {
 	private static final List<String> SEEN = new ArrayList<>();
 	/** The same tick by tick, for the log when it is not what it should be. */
 	private static final List<String> TICKS = new ArrayList<>();
-	private static float clock, fastest, biggest;
+	private static float clock, fastest, back, biggest;
 	private static boolean watching;
 
 	private CaseScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -167,7 +167,10 @@ final class CaseScenes extends HeroScenes {
 			clock = -1f;
 			return;
 		}
-		if (clock >= 0f) fastest = Math.max(fastest, Math.abs(frame.t - clock));
+		if (clock >= 0f) {
+			fastest = Math.max(fastest, Math.abs(frame.t - clock));
+			back = Math.max(back, frame.storing ? frame.t - clock : clock - frame.t);
+		}
 		clock = frame.t;
 		for (CaseRig.Plate plate : CaseRig.plates()) for (Vector3f side : new Vector3f[]{new Vector3f(1f, 0f, 0f), new Vector3f(0f, 1f, 0f), new Vector3f(0f, 0f, 1f)}) {
 			biggest = Math.max(biggest, plate.place(frame.t).transformDirection(side).length());
@@ -184,7 +187,7 @@ final class CaseScenes extends HeroScenes {
 			SEEN.clear();
 			TICKS.clear();
 			clock = -1f;
-			fastest = biggest = 0f;
+			fastest = back = biggest = 0f;
 		});
 	}
 
@@ -202,6 +205,7 @@ final class CaseScenes extends HeroScenes {
 		if (seen != null && jump > 2f) McuMod.LOGGER.info("[check] note: {} it was out of sight for {} looks, {} of them without the ground", what, ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("unfolding") && t.endsWith("[]")).count()), ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("no ground")).count()));
 		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
 		if (seen != null) check(what + ": nothing else is seen on the way " + was + ", " + fastest + " tick at a time", was.equals(seen) && fastest <= jump + Rough.leap());
+		if (seen != null) check(what + ": it never steps back (" + back + ")", back < 0.01f);
 	}
 
 	private static final List<String> UP = List.of("bare", "unfolding", "worn"), DOWN = List.of("worn", "unfolding", "bare");

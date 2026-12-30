@@ -95,7 +95,12 @@ final class Heard {
 			return answer;
 		});
 		TestServerConnection looked = as(TestServerConnection.class, (what, call) -> {
-			if (what.startsWith("waitForChunks") && (rested || said >= 0)) hears();
+			if (what.startsWith("waitForChunks") && (rested || said >= 0)) {
+				// Whoever was sent elsewhere is only told at the next tick which land is around them now: until then, all of the old one is there.
+				hears();
+				game.waitTicks(2);
+				hears();
+			}
 			return call.go(there);
 		});
 		return as(TestSingleplayerContext.class, (what, call) -> switch (what) {
