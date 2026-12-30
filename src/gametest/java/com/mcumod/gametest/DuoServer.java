@@ -52,7 +52,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		DuoPace.server();
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
-					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName(), p.position(), p.level().getGameTime());
+					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
 		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
