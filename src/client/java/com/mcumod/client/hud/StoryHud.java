@@ -1,8 +1,13 @@
 package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.gui.ContractSums;
+import com.mcumod.client.gui.ContractsPage;
 import com.mcumod.client.gui.Sheet;
+import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.hud.HudSpace;
+import com.mcumod.phases.contract.ContractView;
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.Story;
@@ -17,7 +22,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** The reminder: what to do next and which way, small, on the left edge at mid height: the corners and the bottom belong to helmets and gauges. The journal hides it, for good if one likes. */
+/** The reminder: what to do next and which way, small, on the left edge at mid height: the corners and the bottom belong to helmets and gauges. The journal hides it, for good if one likes. A contract takes the place of the missions there. */
 public final class StoryHud {
 
 	/** What there is to do now, and where, as far as is known. */
@@ -54,6 +59,10 @@ public final class StoryHud {
 	public static Component distance(LocalPlayer player, Next next) {
 		StoryProgress.Place at = next.place();
 		if (at == null) return Component.translatable(next.entry().place(next.goal()).isEmpty() ? "hud.mcu.story_anywhere" : "hud.mcu.story_unknown");
+		return distance(player, at);
+	}
+
+	public static Component distance(LocalPlayer player, StoryProgress.Place at) {
 		if (!here(player, at)) return Component.translatable("hud.mcu.story_elsewhere");
 		return Component.translatable("hud.mcu.story_away", Math.round(Math.hypot(at.x() + 0.5 - player.getX(), at.z() + 0.5 - player.getZ())));
 	}
@@ -85,20 +94,63 @@ public final class StoryHud {
 		g.pose().popMatrix();
 	}
 
+	/** What the reminder says. @param under the way there, or how to answer @param place where to, if that is known @param edge 0 for the plain one */
+	public record Note(Component text, Component under, StoryProgress.Place place, int edge) {
+	}
+
+	/** What there is to do in a contract, how far one is included. */
+	public static Component task(ContractView.Current contract) {
+		return Component.translatable(contract.task(), contract.count(), contract.total());
+	}
+
+	public static StoryProgress.Place place(ContractView.Current contract) {
+		return new StoryProgress.Place(Goal.OVERWORLD, contract.goal().getX(), contract.goal().getZ());
+	}
+
+	/** Where one has to go now, as told by the reminder: null when nobody knows, or wants to be told. */
+	public static StoryProgress.Place place(LocalPlayer player) {
+		Note note = note(player);
+		return note == null ? null : note.place();
+	}
+
+	/** A contract was asked for: it goes before the missions, and is told even to those who hide them. Null when there is nothing to say. */
+	public static Note note(LocalPlayer player) {
+		ContractView view = Contracts.view(player);
+		if (view.current().isPresent()) {
+			ContractView.Current contract = view.current().get();
+			StoryProgress.Place at = place(contract);
+			return new Note(task(contract), distance(player, at), at, ContractsPage.accent(player, contract.contract()));
+		}
+		if (view.invitation().isPresent()) {
+			ContractView.Invitation one = view.invitation().get();
+			return new Note(Component.translatable("hud.mcu.contract_asked", one.from()), Component.translatable("hud.mcu.contract_answer",
+					McuKeyMappings.journalKey().getTranslatedKeyMessage(), ContractSums.seconds(one.until(), player.level().getGameTime())), null, ContractsPage.accent(player, one.contract()));
+		}
+		StoryProgress progress = Stories.progress(player);
+		Next next = progress.quiet() ? null : next(player);
+		return next == null ? null : new Note(next.text(progress, Stories.of(player.registryAccess())), distance(player, next), next.place(), 0);
+	}
+
+	/** On a sheet: how far it is, with an arrow and the exact place when it is in this world. */
+	public static void way(GuiGraphicsExtractor g, Font font, LocalPlayer player, StoryProgress.Place at, Component distance, int x, int y) {
+		boolean near = at != null && here(player, at);
+		if (near) arrow(g, x + 6, y + 7, bearing(player, at), Sheet.WHITE);
+		g.text(font, distance, x + (near ? 18 : 0), y, Sheet.INK, false);
+		if (near) g.text(font, Component.translatable("hud.mcu.story_at", at.x(), at.z()), x + 18, y + 10, Sheet.SOFT, false);
+	}
+
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null || player.isSpectator() || mc.gui.screen() != null) return;
-		StoryProgress progress = Stories.progress(player);
-		if (progress.quiet()) return;
-		Next next = next(player);
-		if (next == null) return;
+		Note note = note(player);
+		if (note == null) return;
 		Font font = mc.font;
-		List<net.minecraft.util.FormattedCharSequence> lines = font.split(next.text(progress, Stories.of(player.registryAccess())), WIDTH - 26);
-		List<net.minecraft.util.FormattedCharSequence> way = font.split(distance(player, next), WIDTH - 12);
+		List<net.minecraft.util.FormattedCharSequence> lines = font.split(note.text(), WIDTH - 26);
+		List<net.minecraft.util.FormattedCharSequence> way = font.split(note.under(), WIDTH - 12);
 		int h = 9 + (lines.size() + way.size()) * 10, x = 0, y = top(g.guiHeight(), h);
 		Sheet.plate(g, x, y, WIDTH, h, HelmetHud.on() ? 0x60081824 : 0xB0111B26, 6, 0);
-		g.fill(x, y, x + 2, y + h, HelmetHud.on() ? 0xC05FE6FF : Sheet.EDGE);
+		g.fill(x, y, x + 2, y + h, note.edge() != 0 ? note.edge() : HelmetHud.on() ? 0xC05FE6FF : Sheet.EDGE);
 		int line = y + 4;
 		for (var row : lines) {
 			g.text(font, row, x + 7, line, Sheet.INK, false);
@@ -108,7 +160,7 @@ public final class StoryHud {
 			g.text(font, row, x + 7, line + 1, HelmetHud.on() ? 0xFFAEEFFF : Sheet.SOFT, false);
 			line += 10;
 		}
-		if (next.place() != null && here(player, next.place())) arrow(g, x + WIDTH - 11, y + h / 2f, bearing(player, next.place()), Sheet.WHITE);
+		if (note.place() != null && here(player, note.place())) arrow(g, x + WIDTH - 11, y + h / 2f, bearing(player, note.place()), Sheet.WHITE);
 	}
 
 	/** In the middle of the left edge, or just under a map that is there already. */

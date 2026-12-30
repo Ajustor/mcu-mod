@@ -134,6 +134,12 @@ public final class Sheet {
 		return Math.ceilDiv(font.split(text, width * whole / step).size() * 10 * step, whole);
 	}
 
+	/** On one line, cut short with an ellipsis when it would not fit. */
+	public static String fit(Font font, Component text, int width) {
+		String all = text.getString();
+		return font.width(all) <= width ? all : font.plainSubstrByWidth(all, width - font.width("…")).stripTrailing() + "…";
+	}
+
 	/** The colour of the hero an ability belongs to; grey for that of an object. */
 	public static int color(AbilityId ability) {
 		SkillNode node = SkillTree.forAbility(ability);
@@ -152,6 +158,8 @@ public final class Sheet {
 
 		/** 0: outlined. */
 		public int color;
+		/** Of the text, when outlined. */
+		public int ink = INK;
 
 		public Press(int x, int y, int w, int h, Component text, int color, OnPress onPress) {
 			super(x, y, w, h, text, onPress, DEFAULT_NARRATION);
@@ -168,7 +176,7 @@ public final class Sheet {
 			plate(g, getX(), getY(), width, height, isHoveredOrFocused() ? HOVER : WELL, 4, 0);
 			frame(g, getX(), getY(), width, height, isHoveredOrFocused() ? WHITE : EDGE, 4, 0);
 			String text = font.plainSubstrByWidth(getMessage().getString(), width - 6);
-			g.text(font, text, getX() + (width - font.width(text)) / 2, getY() + (height - 8) / 2, INK, false);
+			g.text(font, text, getX() + (width - font.width(text)) / 2, getY() + (height - 8) / 2, ink, false);
 		}
 	}
 }

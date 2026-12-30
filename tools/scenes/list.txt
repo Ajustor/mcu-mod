@@ -178,6 +178,7 @@ hydra:story                 600   28  finished  story    -
 sides                       480   85  finished  story    -
 contracts:target            720  120  finished  story    -
 contracts:land              420   15  finished  story    -
+journal:contracts           600   81  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -

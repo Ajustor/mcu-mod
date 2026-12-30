@@ -172,7 +172,7 @@ public final class Contracts {
 		List<ContractView.Offer> offers = offers(player);
 		Asked asked = asked(player);
 		Job job = of(player), other = asked == null ? null : job(player.level().getServer(), asked.job());
-		ContractView view = new ContractView(offers, offers.isEmpty() ? 0 : (ContractRules.day(time(player)) + 1) * ContractRules.DAY, Optional.ofNullable(job).map(Job::view),
+		ContractView view = new ContractView(offers, !hasMet(player, ContractRules.worksFor(Sides.side(player))) ? 0 : (ContractRules.day(time(player)) + 1) * ContractRules.DAY, Optional.ofNullable(job).map(Job::view),
 				Optional.ofNullable(other).map(one -> new ContractView.Invitation(one.name(), asked.from(), Sides.side(player) != one.contract().side(), asked.when() + ContractRules.ANSWERS)));
 		if (!view.equals(view(player))) player.setAttached(VIEW, view);
 	}
