@@ -55,7 +55,6 @@ public class PodStationRenderer implements BlockEntityRenderer<PodStationBlockEn
 		for (String name : new String[]{"arm", "finger", "veins", "veins_crown", "beacon", "blast", "lamp", "lamp_low"}) MODELS.put(name, ExtraModelKey.create(() -> "mcu:podstation/" + name));
 		ModelLoadingPlugin.register(plugin -> MODELS.forEach((name, key) -> plugin.addModel(key, SimpleUnbakedExtraModel.blockStateModel(McuMod.id("block/podstation/" + name)))));
 		BlockEntityRendererRegistry.register(StarkBlocks.POD_STATION_ENTITY, PodStationRenderer::new);
-		PodSight.register();
 	}
 
 	public static class State extends BlockEntityRenderState {

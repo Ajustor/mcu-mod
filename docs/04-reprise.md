@@ -51,6 +51,7 @@
 | À la première personne, on voit ce qui tire : les deux bras, les épaules, les canons flottants, les pattes d'Iron Spider (scène `firstperson`, `MCU_PART` : `hands`, `body`, `nano`, `others`, `settings`, `early`, `middle`, `late`, `films`) | codé, joué sauf `early`, `middle`, `late` et `films` (1.10.5) |
 | Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | Nanites : deux coups sur le réacteur, trous d'une armure abîmée, partage selon ce que l'on fait (scène `nanites`, `MCU_PART` : `rules`, `look`, `films` ; duo `nanites`) | codé (1.10.5), scène jouée ; duo joué |
+| Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) | 1.10.8, en chantier |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -58,7 +59,22 @@
 L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-de-route.md`](plans/2026-12-26-feuille-de-route.md). Une version mineure est publiée à la fin de chacune.
 
 ### Tout de suite
-**La 1.10.6**, l'atelier Stark ([plan](plans/2026-12-29-atelier-stark.md)) : la plateforme d'enfilage est faite, sur `wip/atelier`. Restent la station de pod (`wip/station-pod`) et la chaîne de production (`wip/chaine`). Puis la 1.10.7, les branches de Black Panther, Spider-Man et Ant-Man, et la suite dans la [feuille de route](plans/2026-12-26-feuille-de-route.md). À trancher aussi : les armures seules traversent les plafonds.
+État au 30 décembre 2026 au matin. Tout est sur GitHub, sauf ce que la dernière colonne signale.
+
+| Version | Branche | Où elle en est |
+|---|---|---|
+| 1.10.6, l'atelier Stark ([plan](plans/2026-12-29-atelier-stark.md)) | `feat/atelier-stark` | Réunis : plateforme, station de pod, chaîne de production, Mark I à la main, relais Create, plongeon de Thor. **Restent** : le pod ne saute plus jamais en vol (`wip/station-pod`, pas encore poussé) ; le jeu du joueur oublie l'ancien monde quand on en change, et la valise de la Mark V qui se déplie parfois deux fois (`ci/suite`). Puis `pack` avec les mods de l'auteur, notes, publication |
+| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Les six branches sont jouables. **Restent** : dômes respectés par la projection et la croissance soudaine, un coût pour la Guêpe en voie Infime, un vrai boss combattu, deux GIF à refaire |
+| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md), validé par l'auteur) | `wip/structures` | Seul le plan est poussé ; cratère et chapelle en chantier. L'allure des deux est validée par l'auteur ; les cinq autres suivent (`wip/structures`, `wip/structures-2`) |
+| 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
+
+### À deux ordinateurs
+- **Un chantier, un ordinateur.** Celui qui a commencé la 1.10.6, la 1.10.7 et la 1.10.8 les termine et les publie. L'autre prend la suite, en commençant par la 1.11, dans une branche à lui : `feat/combos-et-contrats`, partie de `docs/reprise`, ou de `master` une fois la 1.10.6 publiée.
+- **Un seul publie à la fois** : `release.sh` refuse de partir si `master` a avancé ; fusionner alors `master`, rejouer, recommencer. La version de `gradle.properties` ne se change qu'au moment de réunir une version.
+- Pousser chaque soir, et avant de changer de poste ; ne jamais réécrire une branche déjà poussée.
+- Fichiers que tout le monde touche (textes, recettes, `StarkBlocks`, `list.txt`, `paths.txt`, README, ce fichier) : de petites lignes à soi. Fichiers générés en conflit : garder un côté, puis `./gradlew runDatagen`.
+- Une poussée annule l'essai en cours sur la même branche, et vingt scènes au plus se jouent à la fois sur GitHub, pour les deux postes ensemble.
+- Mods à réunir soi-même dans un dossier pour la scène `pack` (`MODS=`) : Sodium, Lithium, Voxy, Entity Model et Texture Features, Entity Culling, GeckoLib, Forge Config API Port, LambDynamicLights, Particle Rain, Physics, Spawn Animations, Streams Reflowing, Fancy Door Anim, Kaleidoscope Cookery, Diorama. Diorama prend la touche **B** : l'enlever, avec Diorama Maps, pour toute scène qui appuie dessus.
 
 ### Finitions
 À voir ensemble. Points déjà relevés :
@@ -97,7 +113,13 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **HYDRA** : fusilier, lourd, officier et Crâne Rouge ont un corps modelé comme les armures (`tools/hydra_bodies.py`, `suit_models/`, scène `portraits` avec `MCU_PART=hydra`). L'agent du S.H.I.E.L.D., Nick Fury, l'agent envoûté et le Loki de l'acte 2 gardent l'ancien corps en basse définition (`gen_hydra.py`, `gen_loki.py`).
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
-- **Publier** : l'auteur autorise d'avance commit, poussée, étiquette et release à la fin de chaque étape de la feuille de route, une fois ses tests passés. Toujours une vraie release (titre, notes en français, `.jar`, captures), jamais une étiquette seule. Installer le mod dans son modpack se demande à part.
+- **Publier** : l'auteur autorise d'avance (29 décembre 2026) la publication de chaque version **jusqu'à la 1.14 comprise**, chacune une fois toutes ses scènes vertes ; un échec sans remède : ne pas publier, et l'expliquer. Redemander ensuite. Toujours une vraie release (titre « 1.10.x : … », notes en français, `.jar`, captures et GIF), jamais une étiquette seule. Ne rien installer dans son modpack.
+- **Montrer** : le plan de chaque version avant de la coder, sans attendre la réponse. Faire ensuite tout le code et toutes les images d'une traite ; une fois que tout est bon, montrer les captures ensemble (toute animation en GIF) et retoucher les images d'après elles si besoin.
+- **Arrivées et vols toujours animés** : rien n'apparaît ni ne saute d'un endroit à l'autre sous les yeux de quelqu'un.
+- **Lieux** : une silhouette, des abords qui épousent le terrain, un intérieur à explorer, des habitants, de la lumière et du mouvement.
+- **Mark I** : elle s'enfile à la main, pièce par pièce, ou sur la plateforme. Mark II, III, IV et VI : la plateforme seulement.
+- **Symbiotes** : à faire sur les nanites qui se déplacent (`core/matter/MovingMatter`).
+- **Plafonds** : les armures seules les traversent, accepté pour l'instant. L'expérience demandée par niveau ne s'adoucit pas.
 - **Tests** : ne lancer que les scènes liées à ce qui a changé, et dire ce qui n'a pas été rejoué.
 - **Une seule** Pierre de l'Infini de chaque par monde.
 - **Personnages et armures** : tous au même niveau de détail ; montrer des captures à l'auteur avant de publier.

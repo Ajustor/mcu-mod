@@ -12,6 +12,8 @@ public final class PodSortie {
 		HOME,
 		/** In full view, to its owner, with the suit in it. */
 		BRINGS,
+		/** They have begun to fall on the way: it leaves its path, and catches up with them. */
+		DIVES,
 		/** Around somebody: a carrier has taken over what is seen of it. */
 		SERVES,
 		/** Up and out of sight; somewhere up there; back down from there. */
@@ -47,10 +49,13 @@ public final class PodSortie {
 		/** They fall, long enough for it to shut on them before the ground. */
 		boolean isFalling();
 
+		/** Ticks for it to catch up with them in that fall, from where it is, see {@link PodFlight#dive}; 0 when the ground is too near. */
+		int dive();
+
 		/** The carrier still shows it. */
 		boolean isCarried();
 
-		/** Ticks home from where it is now, see {@link PodFlight#crossing}; 0 when that is out of sight. */
+		/** Ticks home from where it is now, see {@link PodFlight#crossing}; 0 when that is out of sight, never on its way. */
 		int crossing();
 	}
 
@@ -110,7 +115,8 @@ public final class PodSortie {
 
 	/** Goes home from where it is, whatever it was about to do. */
 	public void turnBack(Sight sight) {
-		if (phase == Phase.BRINGS || phase == Phase.FETCHES) home(ticks <= PodLaunch.CLEAR ? 0 : sight.crossing());
+		if (phase == Phase.DIVES) home(sight.crossing());
+		else if (phase == Phase.BRINGS || phase == Phase.FETCHES) home(ticks <= PodLaunch.CLEAR ? 0 : sight.crossing());
 	}
 
 	public Step tick(Sight sight) {
@@ -125,13 +131,26 @@ public final class PodSortie {
 					return Step.NONE;
 				}
 				if (brings && sight.isFalling()) { // the ground would come first
-					if (ticks <= PodLaunch.CLEAR) set(Phase.LEAVES, ticks, 0);
-					else set(Phase.AFAR, 0, 0);
-					return Step.DELIVER;
+					if (ticks <= PodLaunch.LIFT) { // still held by its ramp: as when it is called in a fall
+						set(Phase.LEAVES, ticks, 0);
+						return Step.DELIVER;
+					}
+					int dive = sight.dive();
+					set(dive > 0 ? Phase.DIVES : Phase.SERVES, 0, dive > 0 ? dive : crossing);
+					return dive > 0 ? Step.NONE : Step.DELIVER;
 				}
 				if (++ticks < PodLaunch.CLEAR + crossing) return Step.NONE;
 				set(Phase.SERVES, 0, crossing);
 				return brings ? Step.DELIVER : Step.STORE;
+			}
+			case DIVES -> {
+				if (!sight.isThere()) {
+					turnBack(sight);
+					return Step.NONE;
+				}
+				if (++ticks < crossing) return Step.NONE;
+				set(Phase.SERVES, 0, crossing);
+				return Step.DELIVER;
 			}
 			case SERVES -> {
 				ticks++;
