@@ -472,7 +472,72 @@ final class ShipScenes extends HeroScenes {
 		shot("c2_rock");
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		camera(CameraType.FIRST_PERSON);
+		aPassengersShip(way);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/**
+	 * Somebody else flies, and word of it stops coming: the ship goes on for a moment, but neither into a rock nor for good, and whatever stands in between
+	 * by then does not keep it from coming back.
+	 */
+	private void aPassengersShip(Vec3 way) {
+		Vec3 here = mine();
+		var free = ctx.computeOnClient(mc -> silence(mc, here, way.scale(-2), false));
+		double most = furthest(free), off = free.getLast().distanceTo(free.getFirst());
+		check(String.format(java.util.Locale.ROOT, "without a word, a passenger's ship goes on for a moment (%.1f), then comes back (%.2f off)", most, off), most > 8 && most < 30 && off < 0.2);
+		var rock = ctx.computeOnClient(mc -> silence(mc, here.subtract(way.scale(45)), way.scale(2), false));
+		double near = furthest(rock), left = rock.getLast().distanceTo(rock.getFirst());
+		boolean clear = ctx.computeOnClient(mc -> rock.stream().allMatch(at -> mc.level.noCollision(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(at))));
+		check(String.format(java.util.Locale.ROOT, "not into the rock before it (%.1f further, %.2f off at the end)", near, left), near > 4 && near < most - 2 && left < 0.2 && clear);
+		// Towards the end of the land that this game has, wherever that is behind it: the last word comes nine blocks before.
+		double land = ctx.computeOnClient(mc -> {
+			double far = 0;
+			while (far < 1000 && hasLand(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(here.subtract(way.scale(far + 1))))) far++;
+			return far;
+		});
+		var edge = ctx.computeOnClient(mc -> silence(mc, here.subtract(way.scale(land - 9 - 38)), way.scale(-2), false));
+		double before = furthest(edge), away = edge.getLast().distanceTo(edge.getFirst());
+		boolean over = ctx.computeOnClient(mc -> edge.stream().allMatch(at -> hasLand(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(at))));
+		check(String.format(java.util.Locale.ROOT, "nor onto land that is missing, %.0f blocks away (%.1f further, %.2f off at the end)", land, before, away), land < 1000 && before > 4 && before < most - 2 && away < 0.2 && over);
+		var back = ctx.computeOnClient(mc -> silence(mc, here, way.scale(-2), true));
+		double apart = back.getLast().distanceTo(back.getFirst());
+		check(String.format(java.util.Locale.ROOT, "what has come in between does not keep it from its place (%.2f off)", apart), apart < 0.2);
+	}
+
+	private static double furthest(java.util.List<Vec3> seen) {
+		return seen.stream().mapToDouble(at -> at.distanceTo(seen.getFirst())).max().orElse(0);
+	}
+
+	/** Twenty words of a ship that flies at that pace, then none for a hundred ticks. First where the last word had it, then where it is shown after each of those. */
+	private static java.util.List<Vec3> silence(net.minecraft.client.Minecraft mc, Vec3 from, Vec3 pace, boolean wall) {
+		Benatar ship = new Benatar(Phase3Entities.BENATAR, mc.level);
+		ship.setId(-7001);
+		ship.setPos(from);
+		var pilot = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "pilot"));
+		pilot.setId(-7002);
+		pilot.setPos(from);
+		pilot.startRiding(ship, true, false);
+		var before = mc.player.getVehicle();
+		mc.player.startRiding(ship, true, false);
+		java.util.List<Vec3> seen = new java.util.ArrayList<>();
+		Vec3 word = from;
+		BlockPos between = null;
+		for (int t = 0; t < 120; t++) {
+			if (t < 20) word = from.add(pace.scale(t));
+			if (t == 20) seen.add(word);
+			ship.getPositionCodec().setBase(word);
+			ship.setOldPosAndRot();
+			ship.tick();
+			if (t >= 20) seen.add(ship.position());
+			if (wall && t == 32) {
+				between = BlockPos.containing(word.add(ship.position()).scale(0.5));
+				mc.level.setBlock(between, Blocks.STONE.defaultBlockState(), 0);
+			}
+		}
+		if (between != null) mc.level.setBlock(between, Blocks.AIR.defaultBlockState(), 0);
+		pilot.stopRiding();
+		if (before != null) mc.player.startRiding(before, true, false);
+		return seen;
 	}
 
 	/** From the ground to space and back, without letting go of the key. */
