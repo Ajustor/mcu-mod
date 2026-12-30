@@ -72,6 +72,17 @@ class PortalFrameTest {
 	}
 
 	@Test
+	void oneKnowsWhoCameThrough() {
+		PortalFrame here = new PortalFrame(new Vec3(0, 65, 0), 0f, 1.3), there = new PortalFrame(new Vec3(12, 65, 0), 0f, 1.3);
+		assertTrue(here.leads(there, new Vec3(0, 64, 0.2), new Vec3(12, 64, 0.2), 6), "one step");
+		assertTrue(here.leads(there, new Vec3(0.5, 64, 2), new Vec3(11.5, 64, 1), 6), "told a little late");
+		assertFalse(here.leads(there, new Vec3(0, 64, 0.2), new Vec3(3, 64, 0.2), 6), "a leap beside it");
+		assertFalse(here.leads(there, new Vec3(0, 64, 5), new Vec3(6.5, 64, 3), 6), "sent half the way");
+		assertFalse(here.leads(there, new Vec3(0, 64, 20), new Vec3(12, 64, 1), 6), "sent to the other end from far away");
+		assertFalse(here.leads(there, new Vec3(0, 64, 1), new Vec3(40, 64, 1), 6), "sent somewhere else");
+	}
+
+	@Test
 	void onlyTheFrontOfTheDiscIsAnEntrance() {
 		assertTrue(in.crossed(new Vec3(0, 1, 0.5), new Vec3(0, 1, -0.2)));
 		assertTrue(in.crossed(new Vec3(0, 1, 30), new Vec3(0, 1, -30)), "fast projectile");

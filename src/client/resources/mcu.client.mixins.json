@@ -37,6 +37,7 @@
 		"ParticleGroupAccessor",
 		"SoundManagerMixin",
 		"ClientPacketListenerMixin",
+		"EntityMoveMixin",
 		"LevelLoadingScreenMixin",
 		"EnvironmentAttributeProbeMixin",
 		"SkyRendererMixin",

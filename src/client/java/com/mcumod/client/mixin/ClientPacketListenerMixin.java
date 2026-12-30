@@ -1,11 +1,13 @@
 package com.mcumod.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.client.render.portal.ForeignWorlds;
+import com.mcumod.client.render.portal.PortalPassers;
 import com.mcumod.client.render.portal.VoxyBridge;
 import com.mcumod.phases.phase3.space.Benatar;
 import net.minecraft.client.Minecraft;
@@ -22,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -73,6 +76,13 @@ public abstract class ClientPacketListenerMixin {
 	private Entity mcu$alreadyThere(Entity one) {
 		one.setOldPosAndRot();
 		return one;
+	}
+
+	/** Beyond a certain distance the game does not even have them slide, and leaves whoever sits on them behind for a tick. */
+	@ModifyExpressionValue(method = "handleEntityPositionSync", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/network/protocol/game/ClientboundEntityPositionSyncPacket;position()Lnet/minecraft/world/entity/PositionPath;"))
+	private PositionPath mcu$throughTheRing(PositionPath path, @Local Entity one) {
+		return one.isLocalInstanceAuthoritative() ? path : PortalPassers.follow(one, path);
 	}
 
 	/** The ship says what its pilot has to know itself; and again at each change of world would be too much. */
