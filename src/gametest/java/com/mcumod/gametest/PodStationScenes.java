@@ -103,6 +103,8 @@ final class PodStationScenes extends HeroScenes {
 	/** Looked at every tick of the client: what the ramp was doing, one thing after the other, and what went wrong with what is seen. */
 	private static final List<Phase> SEEN = new ArrayList<>();
 	private static final List<String> WRONG = new ArrayList<>();
+	/** Each of those ticks, for when something was: what the ramp says, who is there, and where the pod is. */
+	private static final List<String> TICKS = new ArrayList<>();
 	private static Vec3 pod, speed;
 	private static Player viewer;
 	/** The largest change of its move, the largest move, and the farthest from where it was said to be. */
@@ -145,6 +147,7 @@ final class PodStationScenes extends HeroScenes {
 		for (Phase phase : SEEN) all.add(phase.name());
 		all.addAll(WRONG);
 		if (gap > 0) all.add("unseen for " + gap);
+		if (gap > 0 || !WRONG.isEmpty()) McuMod.LOGGER.info("[check] note: tick by tick {}", String.join(", ", TICKS));
 		McuMod.LOGGER.info("[check] the pod: {}", moves());
 		forget();
 		return all;
@@ -153,6 +156,7 @@ final class PodStationScenes extends HeroScenes {
 	private static void forget() {
 		SEEN.clear();
 		WRONG.clear();
+		TICKS.clear();
 		pod = speed = null;
 		jolt = fastest = behind = farther = across = 0;
 		gap = blind = 0;
@@ -282,12 +286,14 @@ final class PodStationScenes extends HeroScenes {
 		if (station == null) {
 			blind++;
 			speed = null;
+			if (TICKS.size() < 1000) TICKS.add(mc.level.getGameTime() + " no ramp");
 			return;
 		}
 		Phase phase = station.sortie().phase();
 		if (SEEN.isEmpty() || SEEN.getLast() != phase) SEEN.add(phase);
 		PodSight sight = PodSight.of(station);
 		Vec3[] both = sight == null ? new Vec3[2] : sight.seen(1f);
+		if (TICKS.size() < 1000) TICKS.add(tick(mc, station, both));
 		if (viewer != null && viewer != mc.player && both[0] == null && both[1] == null) {
 			blind++;
 			return;
@@ -324,6 +330,14 @@ final class PodStationScenes extends HeroScenes {
 		}
 		blind = 0;
 		pod = now;
+	}
+
+	private static String tick(Minecraft mc, PodStationBlockEntity station, Vec3[] both) {
+		StringBuilder all = new StringBuilder().append(mc.level.getGameTime()).append(' ').append(station.sortie().phase()).append(' ').append(station.sortie().ticks()).append('/').append(station.sortie().crossing())
+				.append(" to ").append(station.target()).append(mc.level.getEntity(station.target()) == null ? " not there" : "").append(" by ").append(station.carrier());
+		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) all.append(" [").append(carrier.getId()).append(" on ").append(carrier.podWearerId()).append(" at ").append(carrier.played(0f)).append(']');
+		for (int i = 0; i < 2; i++) if (both[i] != null) all.append(String.format(java.util.Locale.ROOT, i == 0 ? " ramp %.2f %.2f %.2f" : " carrier %.2f %.2f %.2f", both[i].x, both[i].y, both[i].z));
+		return all.toString();
 	}
 
 	/** By each of those that draw one, whatever they know of one another: the ramp, around each player, and around nobody. */

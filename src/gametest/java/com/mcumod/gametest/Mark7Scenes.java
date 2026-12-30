@@ -224,7 +224,10 @@ final class Mark7Scenes extends HeroScenes {
 		Matrix4f hull = base.matrix().mul(PodRig.place(PodRig.Shell.HULL, frame.t(), PodPose.rest(Limb.BODY, frame.t()), frame.load(base.lean())));
 		Vector3f at = hull.transformPosition(new Vector3f(0f, 12f, 0f));
 		Vec3 here = base.at().add(at.x, at.y, at.z).subtract(mc.player.position());
-		if (pod != null && frame.t() > PodSequence.THERE && frame.t() < PodSequence.LEAVES + 3f) strays = Math.max(strays, here.distanceTo(pod));
+		if (pod != null && frame.t() > PodSequence.THERE && frame.t() < PodSequence.LEAVES + 3f) {
+			strays = Math.max(strays, here.distanceTo(pod));
+			TICKS.add(String.format(java.util.Locale.ROOT, "lies %.2f, the pod by %.2f", frame.prone(), here.distanceTo(pod)));
+		}
 		pod = here;
 	}
 
@@ -342,7 +345,7 @@ final class Mark7Scenes extends HeroScenes {
 		int now = sp.getServer().computeOnServer(Mark7Scenes::everywhere);
 		check(what + ": " + pieces + " pieces at every tick (" + least + " to " + most + "), none on its own in the air", least == pieces && most == pieces && now == pieces && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN)), wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
-		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
+		if (seen != null && (!was.equals(seen) || !wrong.isEmpty() || strays >= 1)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
 		if (seen != null) check(what + ": nothing else is seen on the way " + was + " " + wrong + ", the pod goes by " + strays + " at most in a tick", was.equals(seen) && wrong.isEmpty() && strays < 1);
 	}
 
