@@ -82,4 +82,14 @@ class MonolithPlanTest {
 			assertTrue(groups.size() >= 2 && groups.size() <= 7 && held.adrift().size() <= 60, groups.size() + " stones, " + held.adrift().size() + " blocks, " + laid.name());
 		});
 	}
+
+	/** They fall with the light: something to see, and not a rain. */
+	@Test
+	void onlyTheBrokenOneHasItsTopInTheAir() {
+		each((laid, held) -> {
+			long hung = held.floating().stream().filter(at -> laid.sketch().get(at.getX(), at.getY(), at.getZ()) != null).count();
+			if (laid.name().startsWith("BROKEN")) assertTrue(hung > 20 && hung < 400, hung + " blocks, " + laid.name());
+			else assertEquals(0, hung, laid.name());
+		});
+	}
 }
