@@ -59,6 +59,7 @@ final class DormammuFights extends HydraFights {
 		switch (Played.part("")) {
 			case "breach" -> twice(ctx, DormammuFights::new, DormammuFights::breach, null);
 			case "kaecilius" -> twice(ctx, DormammuFights::new, DormammuFights::kaecilius, null);
+			case "above" -> twice(ctx, DormammuFights::new, DormammuFights::above, null);
 			case "loop" -> twice(ctx, DormammuFights::new, DormammuFights::loop, null);
 			case "rewards" -> twice(ctx, DormammuFights::new, DormammuFights::rewards, DormammuFights::rewardsAgain);
 			case "reload" -> twice(ctx, DormammuFights::new, DormammuFights::leaving, DormammuFights::leavingAgain);
@@ -477,6 +478,12 @@ final class DormammuFights extends HydraFights {
 		check("and leads to the Dark Dimension", within(100, p -> DarkDimension.isDark(p.level())));
 		check("the way home is the world, not the mirror", test(DarkDimension::leave) && within(40, p -> p.level() == p.level().getServer().overworld()));
 		check("the pages open it again", pages());
+	}
+
+	private void above() {
+		ground(0, 0, 40);
+		arm();
+		for (double height : new double[]{20, 30}) hovers(DormammuEntities.KAECILIUS, "Kaecilius", height, true);
 	}
 
 	private boolean pages() {
