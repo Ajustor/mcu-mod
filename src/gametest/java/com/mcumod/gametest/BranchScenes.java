@@ -604,7 +604,7 @@ class BranchScenes extends HeroScenes {
 	/** Trunk and either way fit in the points of the last level, and ask for most of them. */
 	private void fits(String path, String... ways) {
 		for (String way : ways) {
-			int points = SkillTree.ofPath(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
+			int points = HeroProgress.NEW.tree(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
 			check(way + " can be finished (" + points + ")", points > 20 && points <= 30);
 		}
 	}

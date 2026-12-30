@@ -109,6 +109,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
 		if (entity instanceof Player player) NanoHoles.bare(player, state);
 		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
+		com.mcumod.client.render.skull.RedFaceLayer.extract(entity, state, seen || !(entity instanceof Player));
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
 		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set

@@ -12,6 +12,7 @@ import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.Mastery;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillMap;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
@@ -32,6 +33,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
@@ -65,6 +67,7 @@ public class SkillScreen extends Screen {
 	/** Made for the open path and the size of the window: see {@link #map()}. */
 	private SkillMap map;
 	private String mapped;
+	private Serum mappedFor;
 	/** Mouse button holding the background of the map, or -1; and where it was last. */
 	private int holding = -1;
 	private double heldX, heldY;
@@ -90,6 +93,15 @@ public class SkillScreen extends Screen {
 	public List<HeroPath> paths() {
 		LocalPlayer player = minecraft.player;
 		return player == null ? List.of() : HeroPath.all().stream().filter(p -> HeroPowers.has(player, p.id())).toList();
+	}
+
+	/** Which of two trees a super-soldier has. */
+	private Serum serum() {
+		return minecraft.player == null ? Serum.ERSKINE : HeroPowers.serum(minecraft.player);
+	}
+
+	private List<SkillNode> tree(String of) {
+		return minecraft.player == null ? List.of() : HeroPowers.progress(minecraft.player).tree(of);
 	}
 
 	/** Paths come and go (reactor taken off): never stay on one the player no longer has. Null for an ordinary human. */
@@ -151,11 +163,12 @@ public class SkillScreen extends Screen {
 	/** Of the open path. Another size of the window keeps the place one looks at; opening it shows the skill last looked at. */
 	private SkillMap map() {
 		int w = foldX() - mapX(), h = mapBottom() - mapY();
-		boolean opened = map == null || !path.equals(mapped);
+		boolean opened = map == null || !path.equals(mapped) || serum() != mappedFor;
 		if (!opened && map.width == w && map.height == h && map.stepX == stepX()) return map;
 		boolean seen = opened || map.shows(shown());
-		map = new SkillMap(SkillTree.ofPath(path), stepX(), w, h);
+		map = new SkillMap(tree(path), stepX(), w, h);
 		mapped = path;
+		mappedFor = serum();
 		if (PLACES.containsKey(path)) map.place(PLACES.get(path));
 		if (seen) map.reveal(shown());
 		if (opened) moved();
@@ -169,7 +182,19 @@ public class SkillScreen extends Screen {
 	/** Skill last clicked in this path, or its first one. */
 	private SkillNode shown() {
 		SkillNode last = SkillTree.get(LOOKED_AT.getOrDefault(path, ""));
-		return last != null ? last : SkillTree.ofPath(path).getFirst();
+		return last != null && last.isFor(serum()) ? last : first(path);
+	}
+
+	/** The sign of a hero: for whoever has the flawed serum, not what he shares with the other. */
+	private SkillNode first(String of) {
+		List<SkillNode> tree = tree(of);
+		return tree.stream().filter(node -> node.serum() == Serum.FLAWED).findFirst().orElse(tree.getFirst());
+	}
+
+	/** What a skill does, for this hero: the same one is not always the same thing for both serums. */
+	private Component about(String skill) {
+		String own = "skill.mcu." + skill + "." + HeroPath.RED_SKULL.id();
+		return Component.translatable(serum() == Serum.FLAWED && Language.getInstance().has(own) ? own : "skill.mcu." + skill + ".desc");
 	}
 
 	private void show(SkillNode node) {
@@ -229,7 +254,7 @@ public class SkillScreen extends Screen {
 		LocalPlayer player = minecraft.player;
 		if (player == null || path == null) return List.of();
 		HeroProgress progress = HeroPowers.progress(player);
-		return map().arrows(SkillTree.ofPath(path).stream().filter(progress::canBuy).toList());
+		return map().arrows(tree(path).stream().filter(progress::canBuy).toList());
 	}
 
 	private SkillMap.Arrow arrowAt(double mx, double my) {
@@ -343,7 +368,7 @@ public class SkillScreen extends Screen {
 			return;
 		}
 		HeroProgress progress = HeroPowers.progress(player);
-		HeroPath current = HeroPath.byId(path);
+		HeroPath current = HeroPath.byId(path).as(progress.serum());
 
 		SkillNode hovered = sliding ? null : nodeAt(mouseX, mouseY);
 		SkillNode told = hovered != null && picked == null ? hovered : shown();
@@ -357,7 +382,7 @@ public class SkillScreen extends Screen {
 		links(g, player, current.color());
 		branches(g, progress, current.color());
 		int called = callOut(g, told);
-		for (SkillNode node : SkillTree.ofPath(path)) if (map().shows(node)) node(g, player, progress, node, current.color(), node == told);
+		for (SkillNode node : tree(path)) if (map().shows(node)) node(g, player, progress, node, current.color(), node == told);
 		SkillMap.Arrow pointed = arrowAt(mouseX, mouseY);
 		for (SkillMap.Arrow arrow : arrows()) {
 			Sheet.arrow(g, mapX() + arrow.x(), mapY() + arrow.y(), arrow.width(), arrow.height(), arrow.dx(), arrow.dy(), current.color(), arrow.equals(pointed) && !sliding);
@@ -380,14 +405,14 @@ public class SkillScreen extends Screen {
 
 		if (picked != null) HeroHud.icon(g, picked, mouseX - 8, mouseY - 8, 0xFFFFFFFF);
 		int tab = tabAt(mouseX, mouseY);
-		if (tab >= 0 && picked == null) g.setTooltipForNextFrame(font, HeroPowers.pathName(paths().get(tab).id()), mouseX, mouseY);
+		if (tab >= 0 && picked == null) g.setTooltipForNextFrame(font, HeroPowers.pathName(player, paths().get(tab).id()), mouseX, mouseY);
 		ActionSlot slot = slotAt(mouseX, mouseY);
 		if (slot != null && picked == null) {
 			List<Component> lines = new ArrayList<>();
 			Optional<AbilityId> carried = carried(player, slot);
 			carried.ifPresent(ability -> {
 				lines.add(Component.translatable("skill.mcu." + ability.path()));
-				lines.add(Component.translatable("skill.mcu." + ability.path() + ".desc").withStyle(ChatFormatting.GRAY));
+				lines.add(about(ability.path()).copy().withStyle(ChatFormatting.GRAY));
 			});
 			if (new PlayerCaster(player).assigned(slot).isEmpty()) {
 				lines.add(Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.DARK_GRAY));
@@ -422,8 +447,8 @@ public class SkillScreen extends Screen {
 			g.fill(x, y, left() + (open ? 1 : 0), y + TAB, open ? Sheet.PAPER : i == hovered ? Sheet.HOVER : Sheet.WELL);
 			g.fill(x, y, left(), y + 1, Sheet.EDGE);
 			g.fill(x, y + TAB - 1, left(), y + TAB, Sheet.EDGE);
-			g.fill(x, y, x + (open ? 2 : 1), y + TAB, open ? tab.color() : Sheet.EDGE);
-			HeroHud.icon(g, SkillTree.ofPath(tab.id()).iterator().next().id(), x + (open ? 5 : 3), y + 4, open || i == hovered ? 0xFFFFFFFF : 0xFF707070);
+			g.fill(x, y, x + (open ? 2 : 1), y + TAB, open ? tab.as(serum()).color() : Sheet.EDGE);
+			HeroHud.icon(g, first(tab.id()).id(), x + (open ? 5 : 3), y + 4, open || i == hovered ? 0xFFFFFFFF : 0xFF707070);
 		}
 	}
 
@@ -431,7 +456,7 @@ public class SkillScreen extends Screen {
 		int x = left() + 12, y = top();
 		Component respec = respecLabel();
 		int rx = left() + panelWidth() - font.width(respec) - 16;
-		Sheet.title(g, font, HeroPowers.pathName(path), x, y + 8, rx - x - 10, current.color());
+		Sheet.title(g, font, HeroPowers.pathName(current.id()), x, y + 8, rx - x - 10, current.color());
 		g.fill(x, y + 27, x + 150, y + 28, Sheet.EDGE);
 		g.fill(x, y + 27, x + Math.round(150 * progress.levelProgress(path)), y + 29, current.color());
 		Component level = Component.translatable("screen.mcu.level", progress.level(path));
@@ -460,7 +485,7 @@ public class SkillScreen extends Screen {
 	private void branches(GuiGraphicsExtractor g, HeroProgress progress, int color) {
 		String taken = progress.branch(path);
 		boolean first = true;
-		for (SkillNode node : SkillTree.ofPath(path)) {
+		for (SkillNode node : tree(path)) {
 			if (node.branch() == null || !node.requires().isEmpty()) continue;
 			int x = nodeX(node), y = nodeY(node);
 			if (first) for (int dash = x - 4; dash < foldX() - 4; dash += 6) g.fill(dash, y - 9, dash + 3, y - 8, Sheet.EDGE);
@@ -471,13 +496,13 @@ public class SkillScreen extends Screen {
 
 	/** Name of the other way of this path, for a skill of a branch. */
 	private Component otherWay(SkillNode node) {
-		return SkillTree.ofPath(path).stream().filter(n -> n.branch() != null && !n.branch().equals(node.branch())).findFirst()
+		return tree(path).stream().filter(n -> n.branch() != null && !n.branch().equals(node.branch())).findFirst()
 				.<Component>map(n -> Component.translatable("skill.mcu." + n.branch())).orElse(Component.empty());
 	}
 
 	/** Those of the skills one has over the others, where they share a way. */
 	private void links(GuiGraphicsExtractor g, LocalPlayer player, int color) {
-		for (int pass = 0; pass < 3; pass++) for (SkillNode node : SkillTree.ofPath(path)) {
+		for (int pass = 0; pass < 3; pass++) for (SkillNode node : tree(path)) {
 			for (String parentId : node.requires()) {
 				SkillNode parent = SkillTree.get(parentId);
 				if (!parent.path().equals(path)) continue;
@@ -529,7 +554,7 @@ public class SkillScreen extends Screen {
 	/** On the right: what a skill does, and how to get it or put it on a key. */
 	private void explain(GuiGraphicsExtractor g, LocalPlayer player, HeroProgress progress, SkillNode node, HeroPath current, int mouseX, int mouseY) {
 		int x = foldX() + 8, w = textWidth();
-		Sheet.plan(g, path, left() + panelWidth() - 100, slotY() - 89);
+		Sheet.plan(g, current.id(), left() + panelWidth() - 100, slotY() - 89);
 
 		int y = mapY() + 8;
 		for (var line : font.split(Component.translatable("skill.mcu." + node.id()), w)) {
@@ -556,7 +581,7 @@ public class SkillScreen extends Screen {
 		boolean had = rank > 0 && SkillTree.onKey(node) != null;
 		int tone = ready || had || rank > 0 && node.isTaught() ? Sheet.SOFT : Sheet.REFUSED;
 		if (had) lacks.add(Component.translatable("screen.mcu.assign_tip"));
-		Component what = Component.translatable("skill.mcu." + node.id() + ".desc");
+		Component what = about(node.id());
 		int under = lacks.stream().mapToInt(lack -> Sheet.height(font, lack, w, false)).sum() + (node.maxRank() > 1 ? 12 : 0);
 		boolean tight = Sheet.height(font, what, w, true) > foot - under - y - 6; // then both are smaller, rather than one tiny
 		for (Component lack : lacks) foot -= Sheet.height(font, lack, w, tight);

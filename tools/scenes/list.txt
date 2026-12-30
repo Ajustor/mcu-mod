@@ -120,6 +120,7 @@ conflicts                   300   25  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
+soldier:skull               480   60  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -

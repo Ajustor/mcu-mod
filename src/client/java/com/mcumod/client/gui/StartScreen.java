@@ -4,6 +4,7 @@ import com.mcumod.core.network.ChooseStartPayload;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.StartingPower;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public class StartScreen extends Screen {
 		/** Those that need no skill point: ready from the first minute. Iron Man's are in suits he has yet to build. */
 		List<Component> powers() {
 			if (path.equals(HeroProfile.IRON_MAN)) return List.of();
-			return SkillTree.all().stream().filter(node -> node.path().equals(path) && node.isInnate() && node.ability() != null)
+			return SkillTree.all().stream().filter(node -> node.path().equals(path) && node.isFor(Serum.ERSKINE) && node.isInnate() && node.ability() != null)
 					.map(node -> (Component) Component.translatable("skill.mcu." + node.id())).toList();
 		}
 

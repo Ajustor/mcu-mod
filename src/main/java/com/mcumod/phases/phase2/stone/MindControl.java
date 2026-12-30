@@ -106,7 +106,7 @@ public final class MindControl {
 	}
 
 	/** Some creatures keep their target in their memory, others in a field. */
-	private static void aim(Mob mob, LivingEntity target) {
+	public static void aim(Mob mob, LivingEntity target) {
 		if (mob.getTarget() != target) mob.setTarget(target);
 		if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
 	}

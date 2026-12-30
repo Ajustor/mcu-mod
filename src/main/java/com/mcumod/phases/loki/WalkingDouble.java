@@ -80,6 +80,7 @@ public final class WalkingDouble extends Mannequin implements OwnableEntity {
 		wear(owner, McuAttachments.HERO_PROFILE);
 		wear(owner, McuAttachments.SYNTHETIC);
 		wear(owner, HelaModule.ANTLERED);
+		wear(owner, com.mcumod.phases.skull.SkullAttachments.FACE);
 	}
 
 	private <T> void wear(ServerPlayer owner, AttachmentType<T> what) {

@@ -53,8 +53,13 @@ public final class Combat {
 
 	/** End of the line of sight: the first solid block, a dome of energy seen from outside, or {@code range}. */
 	public static Vec3 lookEnd(LivingEntity from, double range) {
+		return rayEnd(from, from.getLookAngle(), range);
+	}
+
+	/** The same towards somewhere else than where they look. */
+	public static Vec3 rayEnd(LivingEntity from, Vec3 way, double range) {
 		Vec3 eye = from.getEyePosition();
-		Vec3 end = eye.add(from.getLookAngle().scale(range));
+		Vec3 end = eye.add(way.scale(range));
 		HitResult hit = from.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, from));
 		return EnergyDomes.clip(from.level(), eye, hit.getType() == HitResult.Type.MISS ? end : hit.getLocation());
 	}

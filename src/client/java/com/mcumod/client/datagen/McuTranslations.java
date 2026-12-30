@@ -74,6 +74,7 @@ final class McuTranslations {
 		StarkTexts.write();
 		OctopusTexts.write();
 		LokiPathTexts.write();
+		SkullPathTexts.write();
 		JarvisScreenTexts.write();
 	}
 
