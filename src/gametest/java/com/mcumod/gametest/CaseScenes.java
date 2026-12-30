@@ -203,7 +203,7 @@ final class CaseScenes extends HeroScenes {
 		check(what + ": four pieces at every tick (" + least + " to " + most + "), none in the air", least == SUIT && most == SUIT && now == SUIT && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN));
 		if (seen != null && jump > 2f) McuMod.LOGGER.info("[check] note: {} it was out of sight for {} looks, {} of them without the ground", what, ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("unfolding") && t.endsWith("[]")).count()), ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("no ground")).count()));
-		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
+		if (seen != null && (!was.equals(seen) || back > 0.01f)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
 		if (seen != null) check(what + ": nothing else is seen on the way " + was + ", " + fastest + " tick at a time", was.equals(seen) && fastest <= jump + Rough.leap());
 		if (seen != null) check(what + ": it never steps back (" + back + ")", back < 0.01f);
 	}

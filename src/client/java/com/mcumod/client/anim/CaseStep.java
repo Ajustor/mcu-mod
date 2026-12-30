@@ -41,6 +41,8 @@ public final class CaseStep {
 	private static final float NECK = 50f, TURNS = 14f;
 
 	private static final List<CaseStep> ALL = new ArrayList<>();
+	/** Ticks of this game: the time of the world is said by the server now and then, and goes back when that comes late. */
+	private static long now;
 
 	private final SuitCarrier carrier;
 	private UUID wearer;
@@ -61,10 +63,13 @@ public final class CaseStep {
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof SuitCarrier carrier) ALL.add(new CaseStep(carrier));
 		});
+		ClientTickEvents.START_LEVEL_TICK.register(level -> {
+			if (!ForeignWorlds.isActing()) now++;
+		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
-			for (CaseStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = level.getGameTime();
-			ALL.removeIf(step -> step.isOver(level.getGameTime()));
+			for (CaseStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = now;
+			ALL.removeIf(step -> step.isOver(now));
 			for (Player player : level.players()) {
 				CaseStep step = of(player);
 				if (step != null) step.tick(level, player);
@@ -98,8 +103,8 @@ public final class CaseStep {
 			if (ahead < 0) goesOn(player);
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
-			if (gone < 0) gone = player.level().getGameTime();
-			if (isTooLate(player.level().getGameTime())) return false;
+			if (gone < 0) gone = now;
+			if (isTooLate(now)) return false;
 		}
 		return player.isAlive() && ticks(player, 0f) - Math.max(0, ahead) < CaseSequence.LENGTH + CaseSequence.LINGER;
 	}
@@ -115,7 +120,7 @@ public final class CaseStep {
 	}
 
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 ? 0f : player.level().getGameTime() - gone);
+		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 ? 0f : now - gone);
 	}
 
 	private float at(Player player, float partial) {

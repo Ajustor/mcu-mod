@@ -1,7 +1,8 @@
 """Which scenes a change concerns: tools/scenes/paths.txt, and what the classes of the scenes say themselves.
   changed.py since <commit> [head]   their names on one line, "none" if nothing is to be played; why, on the error output and in the summary of the run
   changed.py base <branch> [commit]  the last commit before that one, on that branch, whose run was green; without any, where the branch left master
-  changed.py check                   whether every folder, line and scene has its place in paths.txt; exit code 1 if not"""
+  changed.py check [commit]          whether every folder, line and scene has its place in paths.txt, and whether no line of a scene changed since that
+                                     commit (since master without one) lets a number of ticks go by, then looks once; exit code 1 if not"""
 import fnmatch
 import os
 import pathlib
@@ -155,6 +156,46 @@ def check():
     return wrong
 
 
+WAITS = re.compile(r'(?:ctx\.waitTicks|pause)\((\d+)\);\s*(?://.*)?$')
+PATIENT = re.compile(r'\b(?:until|soon|within|does|attack|waitFor|holds?For)\(')
+MEANT = re.compile(r'//.*\bon purpose: \w+')
+
+
+def added(base):
+    """The lines of the scenes that are new or changed since then: {path: numbers}. What is not committed yet counts."""
+    lines, path = {}, None
+    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
+        if line.startswith('+++ '):
+            path = line[6:]
+        elif line.startswith('@@'):
+            at, _, many = re.search(r'\+(\d+)(,(\d+))?', line).groups()
+            lines.setdefault(path, set()).update(range(int(at), int(at) + int(many or 1)))
+    return lines
+
+
+def waits(text):
+    """Where a check looks only once, right after a number of ticks: (line of the wait, line of the check, its text)."""
+    lines, found = text.splitlines(), []
+    for i, line in enumerate(lines):
+        gone = WAITS.search(line)
+        if not gone or int(gone[1]) < 2 or MEANT.search(line):
+            continue
+        at = next((k for k in range(i + 1, len(lines)) if lines[k].strip() and not lines[k].strip().startswith('//')), None)
+        if at is None or not lines[at].strip().startswith('check('):
+            continue
+        end = next((k for k in range(at, len(lines)) if re.search(r'\);\s*(//.*)?$', lines[k])), at)
+        if not PATIENT.search(' '.join(lines[at:end + 1])) and not MEANT.search(lines[at]):
+            found.append((i + 1, at + 1, lines[at].strip()))
+    return found
+
+
+def hasty(base):
+    """A state is waited for, not a number of ticks: a machine that is slower than the one it was written on sees it later."""
+    return [f'{pathlib.PurePosixPath(path).name}:{wait}: a number of ticks, then one look; wait for what is checked (until, soon), or say why: // on purpose: ...   {what[:90]}'
+            for path, new in added(base).items() if (ROOT / path).exists()
+            for wait, look, what in waits((ROOT / path).read_text(encoding='utf-8')) if wait in new or look in new]
+
+
 PICTURES = {'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
 
 
@@ -172,9 +213,9 @@ if __name__ == '__main__':
         print(' '.join(f'{n}:' if ':' not in n else n for n in sorted(chosen)) or 'none')
     elif sys.argv[1:2] == ['base'] and len(sys.argv) > 2:
         print(base(sys.argv[2], (sys.argv + ['HEAD'])[3]))
-    elif sys.argv[1:] == ['check']:
-        found = check()
-        print('\n'.join(found) or 'every folder, line and scene has its place')
+    elif sys.argv[1:2] == ['check']:
+        found = check() + hasty(sys.argv[2] if len(sys.argv) > 2 else git('merge-base', 'origin/master', 'HEAD').strip())
+        print('\n'.join(found) or 'every folder, line and scene has its place, and waits for what it checks')
         sys.exit(1 if found else 0)
     else:
         sys.exit(__doc__)
