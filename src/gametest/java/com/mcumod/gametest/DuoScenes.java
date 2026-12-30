@@ -1474,6 +1474,8 @@ final class DuoScenes {
 			realm("midgard");
 			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
 			pause(20);
+			// The one of the way, until the land is there.
+			if (!until(300, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null))) McuMod.LOGGER.info("[check] note: {}", (Object) ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
 			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 		} else {
 			check("the other one leaves", until(300, () -> players(here()) == 1));
@@ -5306,7 +5308,10 @@ final class DuoScenes {
 		pendingHealth = health();
 		meet("web_and_kick");
 		if (host) {
-			hurt("the kick finds another player", true);
+			// He is lifted up there, falls, swings and lets go first, each of them in his own time.
+			boolean[] kicked = {false};
+			until(6000, () -> (kicked[0] |= health() < pendingHealth) || Files.exists(file("steve_let_go")));
+			check("the kick finds another player (" + pendingHealth + " -> " + health() + ")", kicked[0] || until(60, () -> health() < pendingHealth));
 			shot("b_kicked");
 			signal("kicked", "");
 		} else {
@@ -5315,8 +5320,11 @@ final class DuoScenes {
 			ctx.getInput().holdKey(Keys.FORWARD);
 			ctx.getInput().holdKey(Keys.UTILITY);
 			for (int i = 0; i < 60 && z() > -11.5; i++) tick();
+			double pace = ctx.computeOnClient(mc -> mc.player.getDeltaMovement().length());
 			release(Keys.UTILITY);
 			release(Keys.FORWARD);
+			McuMod.LOGGER.info("[check] note: lets go at {}, {} blocks a tick", me(), pace);
+			signal("steve_let_go", "");
 			await("kicked");
 			pause(40);
 			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
