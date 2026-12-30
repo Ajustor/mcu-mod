@@ -511,12 +511,16 @@ final class AsgardScenes extends HeroScenes {
 		shot("65j_filled");
 		server(p -> p.getInventory().clearContent());
 		command("effect clear @a");
-		holdHandle(25);
-		shot("65k_iris_open");
-		check("the iris opens, the metal melts, the star burns", sp.getServer().computeOnServer(s -> {
+		holdHandle(0);
+		// The star burns once a second, and whoever has eaten well is healed of it before the next time.
+		boolean burns = soon(60, () -> test(p -> p.getHealth() < p.getMaxHealth()));
+		boolean melts = soon(60, () -> sp.getServer().computeOnServer(s -> {
 			var state = s.getLevel(Nidavellir.KEY).getBlockState(Nidavellir.CRUCIBLE);
 			return state.getValue(com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock.FILL) == 2;
-		}) && test(p -> p.getHealth() < p.getMaxHealth()));
+		}));
+		ctx.waitTicks(20);
+		shot("65k_iris_open");
+		check("the iris opens, the metal melts, the star burns", melts && burns);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(80);
 		check("let go, it closes and cools", standing(Phase3Items.STORMBREAKER) == 0 && sp.getServer().computeOnServer(s ->
