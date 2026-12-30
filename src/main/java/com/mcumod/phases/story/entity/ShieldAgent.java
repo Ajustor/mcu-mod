@@ -69,6 +69,7 @@ public class ShieldAgent extends Trooper {
 	/** In the place of somebody who has just come to. */
 	static ShieldAgent freed(ServerLevel level, Trooper from) {
 		ShieldAgent agent = new ShieldAgent(StoryEntities.SHIELD_AGENT, level);
+		agent.looksLike(from);
 		agent.snapTo(from.getX(), from.getY(), from.getZ(), from.getYRot(), 0);
 		agent.setYHeadRot(from.getYHeadRot());
 		agent.setYBodyRot(from.yBodyRot);

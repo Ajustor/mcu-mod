@@ -12,6 +12,7 @@ import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,7 @@ class ContractFilesTest {
 				case SABOTAGE -> shield ? "mcu:hydra_outpost" : "mcu:shield_outpost";
 				case EXTRACTION -> shield ? "mcu:hydra_laboratory" : "mcu:shield_outpost";
 			}, one.where(), name);
-			for (Contract.Party party : one.met()) assertTrue(shield ? party.who().startsWith("mcu:hydra_") : party.who().equals("mcu:shield_agent"), name + " " + party.who());
+			for (Contract.Party party : one.met()) assertTrue(shield ? party.who().startsWith("mcu:hydra_") : List.of("mcu:shield_agent", "mcu:shield_senior_agent").contains(party.who()), name + " " + party.who());
 			int[] waves = switch (one.kind()) {
 				case TARGET -> new int[]{0};
 				case RETRIEVE, EXTRACTION -> new int[]{0, 1, 2};
@@ -88,6 +89,13 @@ class ContractFilesTest {
 			assertEquals(java.util.Arrays.stream(waves).boxed().collect(java.util.stream.Collectors.toSet()), one.met().stream().map(Contract.Party::wave).collect(java.util.stream.Collectors.toSet()), name);
 			for (Contract.Party party : one.met()) assertTrue(party.count() > 0, name);
 		});
+	}
+
+	/** Whoever leads the last wave against HYDRA shows it, and is the only one who does. */
+	@Test
+	void aSeniorAgentLeadsTheLastWave() throws IOException {
+		all().forEach((name, one) -> assertEquals(one.kind() == Contract.Kind.DEFENCE && one.side() == Side.HYDRA ? 1 : 0,
+				one.met().stream().filter(party -> party.who().equals("mcu:shield_senior_agent") && party.wave() == 3 && party.health() > 1).count(), name));
 	}
 
 	@Test

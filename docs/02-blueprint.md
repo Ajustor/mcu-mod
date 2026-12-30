@@ -618,7 +618,7 @@ Module `phases/story`, scènes `story` (une mission de bout en bout, puis relect
 **Bases** (`Post`, `TransmitterBlock`, `Garrison`) : chaque base a un émetteur incassable, qui dit de quelle base il s'agit et qui la garde. La garnison naît quand un joueur **qui n'y est jamais venu** approche (et trois jours après, sauf émetteur coupé) : le second joueur d'un serveur ne trouve donc ni base ni coffre vides. Coupé, plus de renforts. Les positions de `Post` et les dessins des features vont ensemble.
 - `hydra_bases` : avant-poste, laboratoire et forteresse partagent un seul ensemble de structures, donc jamais l'un sur l'autre. `apart_from` (`RuinStructure`) écarte aussi des autres ruines et structures du jeu. ±15 blocs au plus autour du milieu.
 
-**Soldats** (`Trooper` → `HydraAgent`, `ShieldAgent`, `NickFury`, `RedSkull` ; `TrooperRenderer`, `tools/hydra_bodies.py` pour HYDRA et Crâne Rouge, `tools/gen_hydra.py` pour le S.H.I.E.L.D. et les armes) : l'action en cours est synchronisée, chaque coup s'annonce par une pose. Alliés entre eux (`considersEntityAsAlly`) sauf sous contrôle mental. `EnergyBolt` : se pare au bouclier, n'abîme aucun bloc.
+**Soldats** (`Trooper` → `HydraAgent`, `ShieldAgent`, `NickFury`, `RedSkull` ; `TrooperRenderer`, `tools/hydra_bodies.py` pour HYDRA et Crâne Rouge, `tools/shield_bodies.py` pour le S.H.I.E.L.D., `tools/gen_hydra.py` pour les armes) : l'action en cours est synchronisée, chaque coup s'annonce par une pose. Alliés entre eux (`considersEntityAsAlly`) sauf sous contrôle mental. `EnergyBolt` : se pare au bouclier, n'abîme aucun bloc.
 
 **Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur ; au-delà, un tiers du coup compte, jusqu'à 36. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
 
@@ -644,7 +644,7 @@ Module `phases/invasion`, scène `invasion` (`MCU_PART=waves` : du premier clic 
 
 ### Acte 2 : Loki
 
-Scène `loki` (les trois missions, puis relecture ; `MCU_PART=boss|walk|gear|world`), à deux : `tools/duo/run.sh loki`. Textes : `LokiTexts`. Dessins et butins : `tools/gen_loki.py` (casque : `gen_suit_models.py`).
+Scène `loki` (les trois missions, puis relecture ; `MCU_PART=boss|walk|gear|world`), à deux : `tools/duo/run.sh loki`. Textes : `LokiTexts`. Dagues et butins : `tools/gen_loki.py` ; son corps : `tools/loki_body.py` (casque : `gen_suit_models.py`).
 
 **Missions** (`act/loki.json`) : `pegasus`, `tower`, `invasion`. La première s'ouvre avec `mcu:hydra/fortress`, y compris pour une partie finie en 1.5. Buts propres : `use mcu:freed_agent` (un agent ramené à lui, partagé à 48 blocs), `use mcu:pegasus` (journal lu), `use mcu:portal_device` (portail fermé).
 Personne ne reste coincé :

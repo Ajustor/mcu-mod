@@ -4,6 +4,7 @@ import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.item.InsigniaItem;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -30,6 +31,9 @@ public abstract class Trooper extends PathfinderMob {
 	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9,
 			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14, SIT = 15, RISE = 16;
 
+	/** How many faces the agents of S.H.I.E.L.D. have between them. */
+	public static final int FACES = 4;
+
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Trooper.class, EntityDataSerializers.INT);
 	/** Since when, by one's own age: on both sides. */
 	private int since;
@@ -52,6 +56,17 @@ public abstract class Trooper extends PathfinderMob {
 	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
 		super.onSyncedDataUpdated(data);
 		if (ACTION.equals(data)) since = tickCount;
+	}
+
+	/** Which of these faces: the same for everybody and after a reload, with nothing to save nor to send. */
+	public static int face(UUID id) {
+		return (int) id.getLeastSignificantBits() & FACES - 1;
+	}
+
+	/** The same person from now on: another id, that face. Before anybody has seen them. */
+	void looksLike(Trooper other) {
+		UUID id = getUUID();
+		setUUID(new UUID(id.getMostSignificantBits(), id.getLeastSignificantBits() & -FACES | face(other.getUUID())));
 	}
 
 	public int action() {

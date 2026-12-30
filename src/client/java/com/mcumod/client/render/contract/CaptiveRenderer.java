@@ -1,6 +1,7 @@
 package com.mcumod.client.render.contract;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.render.SuitModelLoader;
 import com.mcumod.phases.contract.entity.Captive;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.story.entity.Trooper;
@@ -28,31 +29,33 @@ import net.minecraft.util.Mth;
 /** An agent or an officer, with the body and the clothes of the others: on the ground with their wrists tied, or on their feet. */
 class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State, CaptiveRenderer.Model> {
 
-	static final ModelLayerLocation PLAIN = new ModelLayerLocation(McuMod.id("captive"), "main"), CUFFS = new ModelLayerLocation(McuMod.id("captive"), "cuffs");
+	static final ModelLayerLocation CUFFS = new ModelLayerLocation(McuMod.id("captive"), "cuffs");
 	/** Made by tools/hydra_bodies.py, and registered with the officers who are free. */
 	private static final ModelLayerLocation OFFICER = new ModelLayerLocation(McuMod.id("hydra_officer"), "main");
+	/** Made by tools/shield_bodies.py: without their vest, with the face they have once they are free again. */
+	static final ModelLayerLocation AGENT = new ModelLayerLocation(McuMod.id("captive_agent"), "main");
 	private static final Identifier ROPE = McuMod.id("textures/entity/cuffs.png");
 	/** From the hips of somebody on their feet to those of somebody on the ground. */
 	private static final float DOWN = 0.6f;
 
 	static final class State extends HumanoidRenderState {
 		private boolean isBound;
-		private int action;
+		private int action, face;
 		private float time;
 	}
 
 	static final class Model extends HumanoidModel<State> {
-		private final boolean plain;
+		private final ModelPart[] faces;
 
-		Model(ModelPart root, boolean plain) {
+		Model(ModelPart root) {
 			super(root);
-			this.plain = plain;
+			faces = SuitModelLoader.faces(head);
 		}
 
 		@Override
 		public void setupAnim(State state) {
 			super.setupAnim(state);
-			if (plain) hat.visible = false;
+			for (int i = 0; i < faces.length; i++) faces[i].visible = i == state.face;
 			if (state.isBound) {
 				float breath = Mth.sin(state.ageInTicks * 0.07f) * 0.02f;
 				rightLeg.xRot = leftLeg.xRot = -1.45f;
@@ -103,8 +106,9 @@ class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State
 	private final Identifier texture;
 
 	CaptiveRenderer(EntityRendererProvider.Context context, Side side) {
-		super(context, new Model(context.bakeLayer(side == Side.HYDRA ? OFFICER : PLAIN), side != Side.HYDRA), 0.5f);
-		texture = McuMod.id("textures/entity/" + (side == Side.HYDRA ? "hydra/hydra_officer" : "trooper/shield_agent") + ".png");
+		super(context, new Model(context.bakeLayer(side == Side.HYDRA ? OFFICER : AGENT)), 0.5f);
+		String body = side == Side.HYDRA ? "hydra/hydra_officer" : "shield/captive_agent";
+		texture = McuMod.id("textures/entity/" + body + ".png");
 		Rope rope = new Rope(context.bakeLayer(CUFFS), getModel());
 		addLayer(new RenderLayer<>(this) {
 			@Override
@@ -113,17 +117,13 @@ class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State
 			}
 		});
 		if (side != Side.HYDRA) return;
-		RenderType glow = RenderTypes.eyes(McuMod.id("textures/entity/hydra/hydra_officer_glow.png"));
+		RenderType glow = RenderTypes.eyes(McuMod.id("textures/entity/" + body + "_glow.png"));
 		addLayer(new EyesLayer<>(this) {
 			@Override
 			public RenderType renderType() {
 				return glow;
 			}
 		});
-	}
-
-	static LayerDefinition plain() {
-		return LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0f), 128, 64);
 	}
 
 	static LayerDefinition cuffs() {
@@ -144,6 +144,7 @@ class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State
 		state.isBound = captive.isBound();
 		state.action = captive.action();
 		state.time = captive.actionTime() + partialTick;
+		state.face = Trooper.face(captive.getUUID());
 	}
 
 	@Override

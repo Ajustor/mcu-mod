@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.phases.story.entity.Trooper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -13,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import net.minecraft.core.Direction;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -160,6 +162,31 @@ public final class SuitModelLoader {
 	/** Model of one armour slot ("head", "chest", "legs", "feet"); parts without boxes stay empty. */
 	public static LayerDefinition load(String suitId, String slot) {
 		return slot(read("/assets/mcu/suit_models/" + suitId + ".json"), slot);
+	}
+
+	/** The body of an agent of S.H.I.E.L.D., and in its head the parts "face_0", "face_1"...: one is to be shown, whoever they are. */
+	public static LayerDefinition loadFaces(String id) {
+		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json"), slots = json.getAsJsonObject("slots");
+		MeshDefinition mesh = mesh(slots.getAsJsonObject("all"));
+		for (int i = 0; i < Trooper.FACES; i++) part(mesh.getRoot().getChild("head"), slots.getAsJsonObject("face_" + i), "head", "face_" + i, PartPose.ZERO, false);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
+	}
+
+	/** Those parts, or none for a body with a head of its own. */
+	public static ModelPart[] faces(ModelPart head) {
+		ModelPart[] faces = new ModelPart[head.hasChild("face_0") ? Trooper.FACES : 0];
+		for (int i = 0; i < faces.length; i++) faces[i] = head.getChild("face_" + i);
+		return faces;
+	}
+
+	/** A body with a cape that moves by itself: the part "cape" of its back, hung there. */
+	static LayerDefinition loadCaped(String id, PartPose at) {
+		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json"), slots = json.getAsJsonObject("slots");
+		MeshDefinition mesh = mesh(slots.getAsJsonObject("all"));
+		part(mesh.getRoot().getChild("body"), slots.getAsJsonObject("cape"), "cape", "cape", at, false);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
 	}
 
 	private static LayerDefinition slot(JsonObject json, String slot) {

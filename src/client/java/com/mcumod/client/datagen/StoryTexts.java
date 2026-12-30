@@ -56,6 +56,7 @@ final class StoryTexts {
 		add("entity.mcu.hydra_officer", "HYDRA Officer", "Officier d'HYDRA");
 		add("entity.mcu.red_skull", "Red Skull", "Crâne Rouge");
 		add("entity.mcu.shield_agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
+		add("entity.mcu.shield_senior_agent", "Senior Agent", "Agent chevronné");
 		add("entity.mcu.nick_fury", "Nick Fury", "Nick Fury");
 		add("entity.mcu.energy_bolt", "Energy Bolt", "Décharge d'énergie");
 		add("alert.mcu.red_skull", "The Red Skull", "Crâne Rouge");

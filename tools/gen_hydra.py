@@ -1,6 +1,6 @@
-"""Everything drawn for the first act of the story: HYDRA's guns, S.H.I.E.L.D., Nick Fury, the transmitter. HYDRA's soldiers: hydra_bodies.py.
+"""Everything drawn for the first act of the story: the guns, the transmitter, what is left behind. Those who hold them: hydra_bodies.py and shield_bodies.py.
 
-Entity textures are 128 x 64: the body of a player on the left (one arm and one leg, mirrored), the parts of TrooperRenderer on the right.
+soldier() is for the entities that still have the body of a player (gen_wakanda.py): 128 x 64, one arm and one leg, mirrored, what they wear on the right.
 Usage: python tools/gen_hydra.py
 """
 import math
@@ -71,8 +71,6 @@ def soldier(look):
             face, i, j = hit
             if j >= 8 or face == "bottom":
                 return shade(cloth(look["gloves"], x, y, 7), 1.2 if j == 8 else 1)
-            if look.get("badge") and face == "right" and 2 <= j <= 4:
-                return rgba(look["badge"] if (i, j) != (1, 3) else "#101114")
             return cloth(look.get("sleeve", look["suit"]), x, y, 7)
         hit = LEG(x, y)
         if hit:
@@ -104,41 +102,6 @@ def soldier(look):
             return rgba(RED) if hit[0] in ("left", "right") and hit[1] == 2 and hit[2] in (1, 2) else metal(look.get("plate", STEEL), x, y, hit[2])
         return CLEAR
     return px
-
-
-def fury(face, i, j):
-    skin, beard = "#6B4530", "#2B2725"
-    if face == "front":
-        if j == 4 and i in (5, 6) or j == 3 and i in (4, 5, 6, 7) or j == 5 and i in (5, 6):
-            return "#0F0F11"                       # the patch, on his left eye
-        if j == 2 and i in (3, 4) or j == 1 and i == 2:
-            return "#0F0F11"                       # its strap
-        if j == 6 and i in (2, 5) or j == 7 and 2 <= i <= 5 or j == 5 and i in (2, 5):
-            return beard
-    if face == "right" and j == 0 or face == "left" and j == 4 or face == "back" and j == 3:
-        return "#0F0F11"
-    return skin if not (face == "front" and j in (3, 4, 5, 6)) else None
-
-
-def roll_neck(face, i, j):
-    return ("#25272C" if j > 1 else "#30333A") if face == "front" and 2 <= i <= 5 and j != 9 else None
-
-
-def vest(face, i, j):
-    if face in ("front", "back") and 1 <= i <= 6 and j < 8:
-        if face == "front" and (i, j) in ((5, 2), (6, 2), (5, 3)):
-            return "#E6EAEE"
-        return "#2A3140" if j % 4 != 3 else "#1D222D"
-    return None
-
-
-def entities():
-    looks = {
-        "shield_agent": dict(skin="#D2A283", eyes="#4A3524", hair="#3B2A20", suit="#1E2736", boots="#14161A", gloves="#14161A", chest=vest, badge="#DDE3EA"),
-        "nick_fury": dict(skin="#6B4530", eyes="#2A1A10", face=fury, suit="#1A1A1D", boots="#101012", gloves="#17171A", chest=roll_neck, coat="#1A1A1D"),
-    }
-    for name, look in looks.items():
-        write_png(TEX / "entity" / "trooper" / f"{name}.png", 128, 64, soldier(look))
 
 
 # ------------------------------------------------------------------------------------------------ guns
@@ -311,7 +274,6 @@ def loot():
 
 
 if __name__ == "__main__":
-    entities()
     gun_textures()
     guns()
     icons()

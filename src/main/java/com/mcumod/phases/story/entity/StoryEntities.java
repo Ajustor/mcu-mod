@@ -25,6 +25,9 @@ public final class StoryEntities {
 			EntityType.Builder.<RedSkull>of(RedSkull::new, MobCategory.MONSTER).sized(0.65f, 2f).eyeHeight(1.78f).clientTrackingRange(10).fireImmune().notInPeaceful());
 	public static final EntityType<ShieldAgent> SHIELD_AGENT = register("shield_agent",
 			EntityType.Builder.<ShieldAgent>of(ShieldAgent::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	/** The one who leads them. An agent like the others, but for the look, the name, and how much of a fight it takes: contracts say. */
+	public static final EntityType<ShieldAgent> SHIELD_SENIOR_AGENT = register("shield_senior_agent",
+			EntityType.Builder.<ShieldAgent>of(ShieldAgent::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<NickFury> NICK_FURY = register("nick_fury",
 			EntityType.Builder.<NickFury>of(NickFury::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<Loki> LOKI = register("loki",
@@ -63,6 +66,7 @@ public final class StoryEntities {
 		FabricDefaultAttributeRegistry.register(LOKI_DOUBLE, LokiDouble.attributes());
 		FabricDefaultAttributeRegistry.register(ENTHRALLED_AGENT, Thrall.attributes());
 		FabricDefaultAttributeRegistry.register(SHIELD_AGENT, ShieldAgent.attributes());
+		FabricDefaultAttributeRegistry.register(SHIELD_SENIOR_AGENT, ShieldAgent.attributes());
 		FabricDefaultAttributeRegistry.register(NICK_FURY, NickFury.attributes());
 	}
 }

@@ -18,6 +18,8 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.ShieldAgent;
+import com.mcumod.phases.story.entity.StoryEntities;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -170,7 +172,8 @@ public final class Stories {
 		if (!(victim.level() instanceof ServerLevel level) || victim instanceof Player || !byPlayers(victim, source)) return;
 		Story story = of(level.registryAccess());
 		List<String> deeds = java.util.stream.Stream.concat(
-				java.util.stream.Stream.of(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString()),
+				// Whatever their rank, an agent is an agent.
+				java.util.stream.Stream.of(BuiltInRegistries.ENTITY_TYPE.getKey(victim instanceof ShieldAgent ? StoryEntities.SHIELD_AGENT : victim.getType()).toString()),
 				victim.getType().builtInRegistryHolder().tags().map(tag -> "#" + tag.location()))
 				.map(target -> Goal.deed(Goal.Kind.DEFEAT, target)).filter(story::asksFor).toList();
 		if (deeds.isEmpty()) return;

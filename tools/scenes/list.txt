@@ -298,6 +298,7 @@ landscapes                    -    -  -         local    -  # pictures only, to 
 portraits                     -    -  -         local    -  # pictures only, to be looked at
 portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
+portraits:agents              -    -  -         local    -  # pictures only, to be looked at
 portraits:story               -    -  -         local    -  # pictures only, to be looked at
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
