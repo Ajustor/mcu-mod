@@ -22,6 +22,7 @@ TITLE = 'Essais de la nuit'
 TOLD = 25  # failures in a comment: the others are in the run
 NIGHTS = 5  # to play all of them on a slow machine
 DAYS = 14  # of plays, to say how often a scene is red: as long as their tables are kept
+SEARCH = 240  # seconds to read these tables, the latest first: the comment must not wait for more
 
 
 def out(*command, text=None):
@@ -82,20 +83,22 @@ def judged(which, ref, folder, jobs, tests=True):
 
 def tables(repo):
     """What was played in the last days, wherever that was: (branch, when, verdict), the oldest first."""
-    found, oldest = [], time.time() - DAYS * 86400
-    for name in ('table', 'first-table', 'second-table', 'rough-table'):
+    found, oldest, until = [], time.time() - DAYS * 86400, time.time() + SEARCH
+    for name in ('rough-table', 'first-table', 'second-table', 'table'):
         for page in range(1, 6):
             kept = json.loads(out('gh', 'api', f'repos/{repo}/actions/artifacts?name={name}&per_page=100&page={page}'))['artifacts']
             for one in kept:
                 when = datetime.strptime(one['created_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp()
-                if one['expired'] or when < oldest:
+                if one['expired'] or when < oldest or time.time() > until:
                     continue
                 got = subprocess.run(['gh', 'api', f'repos/{repo}/actions/artifacts/{one["id"]}/zip'], cwd=ROOT, stdout=subprocess.PIPE)
                 if got.returncode:
                     continue
                 with zipfile.ZipFile(io.BytesIO(got.stdout)) as pack:
-                    if 'verdicts.json' in pack.namelist():
-                        found += [(one['workflow_run']['head_branch'], when, v) for v in json.loads(pack.read('verdicts.json'))]
+                    for v in json.loads(pack.read('verdicts.json')) if 'verdicts.json' in pack.namelist() else []:
+                        # A run that was stopped says nothing of its scenes; and the first tables had one play of each.
+                        if not any('its machine was stopped' in w for w in v['wrong']):
+                            found.append((one['workflow_run']['head_branch'], when, {'runs': 1, 'passes': int(not v['wrong']), **v}))
             if len(kept) < 100:
                 break
     return sorted(found, key=lambda f: f[1])
@@ -145,7 +148,11 @@ def comment(refs_, folder, jobs, seconds, link, trial, found=()):
     if not refs_:
         lines, failures = ['- **rien n\'a été joué** : le choix des branches a échoué'], 1
     result = 'tout est bon' if not failures else f'{failures} échec{"s" if failures > 1 else ""}'
-    shaky = wavering(found)
+    try:
+        shaky = wavering(found)
+    except (KeyError, TypeError) as e:  # how the night went is told whatever the older tables look like
+        shaky = []
+        print(f'the tables of the last days are not understood: {e!r}', file=sys.stderr)
     unsure = f'\n\nRouges puis vertes, sur {DAYS} jours :\n' + '\n'.join('- ' + s for s in shaky[:TOLD]) + (f'\n- et {len(shaky) - TOLD} autres' if len(shaky) > TOLD else '') if shaky else ''
     who = '' if trial else f'@{AUTHOR} '
     return f'{who}Nuit du {time.strftime("%d/%m/%Y")} : **{result}**\n\n' + '\n'.join(lines) + unsure + f'\n\nDurée : {seconds // 60} min. [Voir le lancement]({link})\n'
