@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.suit.PlatformRig;
 import com.mcumod.core.suit.PlatformRig.Load;
@@ -9,7 +10,6 @@ import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,7 +40,7 @@ public final class PlatformStep {
 		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof SuitPlatformBlockEntity platform) ALL.remove(platform);
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
 			for (Player player : level.players()) {

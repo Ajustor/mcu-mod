@@ -1,6 +1,7 @@
 package com.mcumod.client.render.portal;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.client.mixin.LevelExtractorAccessor;
 import com.mcumod.core.network.PortalWorldClosePayload;
@@ -14,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
@@ -85,7 +85,7 @@ public final class ForeignWorlds {
 		ClientPlayNetworking.registerGlobalReceiver(PortalWorldOpenPayload.TYPE, (payload, context) -> open(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(PortalWorldPayload.TYPE, (payload, context) -> receive(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(PortalWorldClosePayload.TYPE, (payload, context) -> WORLDS.remove(payload.dimension()));
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(WORLDS::clear));
+		OldWorld.forget(WORLDS::clear);
 		ClientTickEvents.END_CLIENT_TICK.register(ForeignWorlds::tick);
 	}
 

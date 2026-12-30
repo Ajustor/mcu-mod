@@ -362,12 +362,28 @@ final class FirstPersonScenes extends HeroScenes {
 		KeyMapping key = key(ability);
 		enemy(ability.equals(Hulkbuster.GRIP) ? -3 : -8);
 		ctx.getInput().holdKey(key);
-		boolean fired = soon(LONG, () -> started(ability) && drawnAll(arms));
+		List<String> ticks = new ArrayList<>();
+		boolean fired = soon(LONG, () -> {
+			ticks.add(state(ability, key));
+			return started(ability) && drawnAll(arms);
+		});
 		shot("fp_" + name);
 		int up = raised();
+		if (!fired || up != arms) McuMod.LOGGER.info("[check] note {}, tick by tick: {}", name, String.join("; ", ticks));
 		check(name + ": it fires, from the arms that do (" + up + " for " + arms + ")", fired && up == arms);
 		ctx.getInput().releaseKey(key);
 		soon(LONG, () -> !channelling());
+	}
+
+	/** What decides whether it leaves, on both sides, for the log. */
+	private String state(AbilityId ability, KeyMapping key) {
+		return sp.getServer().computeOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			long now = p.level().getGameTime();
+			return now + " rests " + p.getAttachedOrElse(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY).remaining(ability.toString(), now) + ", holds " + p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability()
+					+ ", " + p.getAttachedOrCreate(McuAttachments.RESOURCES) + ", life " + p.getHealth() + ", chest " + p.getItemBySlot(EquipmentSlot.CHEST).getItem();
+		}) + " / " + ctx.computeOnClient(mc -> mc.level.getGameTime() + " arms " + OwnWeapons.raised(1, 1f) + " " + OwnWeapons.raised(-1, 1f) + ", on the frame " + OwnWeapons.isDrawn(1) + " " + OwnWeapons.isDrawn(-1)
+				+ ", key " + key.isDown() + (mc.gui.screen() == null ? "" : ", " + mc.gui.screen().getClass().getSimpleName()));
 	}
 
 	/** Whether what is made for it is there, all of it; most need nothing. */

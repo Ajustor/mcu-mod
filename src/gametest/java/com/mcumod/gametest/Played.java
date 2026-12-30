@@ -58,6 +58,8 @@ final class Played {
 			part = words.length > 1 ? words[1] : "";
 			McuMod.LOGGER.info("[scene] begin {}", one);
 			play.run();
+			List<String> kept = ctx.computeOnClient(mc -> OldWorldScenes.seen());
+			if (!kept.isEmpty()) McuMod.LOGGER.info("[check] note: the game still keeps something of the world it left: {}", kept);
 			keepPictures(one);
 			McuMod.LOGGER.info("[scene] end {}", one);
 		}

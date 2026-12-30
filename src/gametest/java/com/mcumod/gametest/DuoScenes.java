@@ -4158,7 +4158,7 @@ final class DuoScenes {
 		net.minecraft.core.BlockPos corner = new net.minecraft.core.BlockPos(60, -60, -12);
 		quiet();
 		round("podstation", null, null);
-		ctx.runOnClient(mc -> PodStationScenes.followServed(corner));
+		ctx.runOnClient(mc -> PodStationScenes.follow(corner));
 		if (host) {
 			server("podstation put");
 			place(TONY, "minecraft:overworld", "68.5 -60 -1.5 120 0");
@@ -4204,9 +4204,7 @@ final class DuoScenes {
 		else {
 			check("home", until(300, () -> ramped() == 4 && phase(corner).equals("HOME")));
 			String saw = saw();
-			// Their game stood still while it read the land, then hurried: its ramp may be ahead by two ticks, until the pod is around him.
-			String rest = saw.replaceAll(", in SERVES [12] it goes by [^\\[\\]]*? at \\([^)]*\\)", "");
-			check("seen from there on: " + saw, rest.equals("[FETCHES, SERVES, RETURNS, HOME]"));
+			check("seen from there on: " + saw, saw.equals("[FETCHES, SERVES, RETURNS, HOME]"));
 		}
 		check("whole in it, for both", until(60, () -> ramped() == 4));
 
@@ -4225,7 +4223,7 @@ final class DuoScenes {
 			check("the suit is in its ramp", until(100, () -> ramped() == 4 && wears(suit) == 0));
 			pause(40);
 			server("heal");
-			ctx.runOnClient(mc -> PodStationScenes.followServed(corner));
+			ctx.runOnClient(mc -> PodStationScenes.follow(corner));
 			tap(Keys.SLOT_5);
 			check("it comes again", until(300, () -> wears(suit) == 4));
 			pause(5);

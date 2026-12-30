@@ -1,14 +1,18 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.CaseStep;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
+import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
@@ -32,6 +36,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ServerLevelData;
@@ -42,6 +47,9 @@ final class OldWorldScenes extends HeroScenes {
 	private static final long OLD = 1_000_000;
 	/** A set made of a map does not tell which: OldWorldTest reads in the code those that are not made of a weak one. */
 	private static final Class<?> WEAK = Collections.newSetFromMap(new WeakHashMap<>()).getClass();
+
+	/** What is looked at with the world, or the player, it was made for: it is made again for another. */
+	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
 
 	private OldWorldScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -54,11 +62,12 @@ final class OldWorldScenes extends HeroScenes {
 			scenes.old();
 			failures = scenes.failures;
 		}
-		List<String> kept = remembered();
+		List<String> kept = remembered(), seen = ctx.computeOnClient(mc -> seen());
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			OldWorldScenes scenes = in(ctx, sp);
 			scenes.failures = failures;
 			scenes.check("once it is closed, nobody and nothing of it is remembered: " + kept, kept.isEmpty());
+			scenes.check("nor by the game of the player: " + seen, seen.isEmpty());
 			scenes.young();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
@@ -105,6 +114,8 @@ final class OldWorldScenes extends HeroScenes {
 		check("its flares hide the wearer", covered);
 		server(p -> FallGuard.protect(p, 100));
 		check("and a landing would cost nothing", test(FallGuard::isProtected));
+		server(p -> SuitCarrier.deliver(p.level(), p, Phase1Suits.MARK_V, new ArrayList<>(List.of(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_V, SuitPiece.HELMET))))));
+		check("a suitcase is at work on them, " + ctx.computeOnClient(mc -> seen()), soon(20, () -> ctx.computeOnClient(mc -> CaseStep.isPlaying(mc.player) && seen().contains("CaseStep.ALL"))));
 	}
 
 	private void young() {
@@ -125,13 +136,27 @@ final class OldWorldScenes extends HeroScenes {
 
 	/** Whatever a class of the mod keeps for itself about a player, a creature, a place or a world. What the game lets go of by itself does not count. */
 	private static List<String> remembered() {
+		List<String> found = remembered("core", "phases");
+		lookIn(McuCore.COMBOS, "ComboTracker", found);
+		lookIn(McuCore.PIPELINE.channels(), "ChannelTracker", found);
+		return found;
+	}
+
+	/** The same of what the game of the player keeps, and would still go by in another world. */
+	static List<String> seen() {
+		List<String> found = remembered("client");
+		found.removeAll(COMPARED);
+		return found;
+	}
+
+	private static List<String> remembered(String... folders) {
 		List<String> found = new ArrayList<>();
 		for (Path root : FabricLoader.getInstance().getModContainer(McuMod.MOD_ID).orElseThrow().getRootPaths()) {
-			for (String folder : List.of("core", "phases")) {
+			for (String folder : folders) {
 				Path classes = root.resolve("com/mcumod").resolve(folder);
 				if (!Files.isDirectory(classes)) continue;
 				try (Stream<Path> files = Files.walk(classes)) {
-					for (Path file : files.filter(f -> f.toString().endsWith(".class")).toList()) {
+					for (Path file : files.filter(f -> f.toString().endsWith(".class") && !f.toString().contains("mixin")).toList()) {
 						String name = root.relativize(file).toString().replace('\\', '/').replace('/', '.');
 						look(name.substring(0, name.length() - ".class".length()), found);
 					}
@@ -140,8 +165,6 @@ final class OldWorldScenes extends HeroScenes {
 				}
 			}
 		}
-		lookIn(McuCore.COMBOS, "ComboTracker", found);
-		lookIn(McuCore.PIPELINE.channels(), "ChannelTracker", found);
 		return found;
 	}
 
@@ -169,7 +192,23 @@ final class OldWorldScenes extends HeroScenes {
 		Stream<?> things = kept instanceof Map<?, ?> map ? Stream.concat(map.keySet().stream(), map.values().stream()) : kept instanceof Collection<?> all ? all.stream() : Stream.of();
 		// A place that is written in the mod is not one that was kept.
 		boolean constant = Modifier.isFinal(field.getModifiers());
-		if (!constant && isAlive(kept) || things.anyMatch(OldWorldScenes::isAlive)) found.add(name + "." + field.getName());
+		if (!constant && isAlive(kept) || things.anyMatch(field.getDeclaringClass().getName().startsWith("com.mcumod.client.") ? OldWorldScenes::holds : OldWorldScenes::isAlive)) found.add(name + "." + field.getName());
+	}
+
+	/** It, or what the mod made to keep it in. */
+	private static boolean holds(Object thing) {
+		if (thing == null || isAlive(thing)) return thing != null;
+		if (!thing.getClass().getName().startsWith("com.mcumod.")) return false;
+		for (Field field : thing.getClass().getDeclaredFields()) {
+			if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+			try {
+				field.setAccessible(true);
+				if (isAlive(field.get(thing))) return true;
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				return false;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isAlive(Object thing) {

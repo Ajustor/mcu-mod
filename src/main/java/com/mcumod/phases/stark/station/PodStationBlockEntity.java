@@ -1,7 +1,10 @@
 package com.mcumod.phases.stark.station;
 
 import com.mcumod.core.suit.PodFlight;
+import com.mcumod.core.suit.PodFlight.Moving;
+import com.mcumod.core.suit.PodFlight.Winding;
 import com.mcumod.core.suit.PodRig.Load;
+import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.PodSortie;
 import com.mcumod.core.suit.PodSortie.Phase;
 import com.mcumod.core.suit.PodSortie.Step;
@@ -24,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntFunction;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.core.BlockPos;
@@ -46,6 +50,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import team.reborn.energy.api.EnergyStorage;
 
 /**
@@ -80,8 +85,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 	private int target = -1;
 	private Vec3 at = Vec3.ZERO;
 	private float yaw;
-	/** What shows the pod around them, by number, or -1. */
+	/** What shows the pod around them, by number, or -1; and at what pace. */
 	private int carrier = -1;
+	private float pace = 1f;
+	/** Where the pod has left its path, to go home or after whoever falls: for whoever has not seen it before. Null as long as it has not. */
+	private Moving from;
 	/** Its owner wants something of the pod as soon as it is back. */
 	private boolean asked;
 	/** Its blocks are being taken away; and whoever does gets it back. */
@@ -153,6 +161,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 
 	public int carrier() {
 		return carrier;
+	}
+
+	/** Where the pod has begun the way it is on, in the space of the ramp; null when it is on its ramp, or was not told. */
+	public Moving from() {
+		return from;
 	}
 
 	UUID awaited() {
@@ -260,7 +273,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 
 	/** Where the torso of that body is, from the space of the ramp. */
 	private Matrix4f body() {
-		return turned().invert().translate(at.subtract(middle()).toVector3f()).mul(PodFlight.standing(yaw));
+		return body(PodFlight.standing(yaw));
+	}
+
+	private Matrix4f body(Matrix4f held) {
+		return turned().invert().translate(at.subtract(middle()).toVector3f()).mul(held);
 	}
 
 	private void aim(LivingEntity to) {
@@ -275,7 +292,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 
 	/** It is on its way to its owner, or about to be. */
 	boolean isBringing() {
-		return sortie.phase() == Phase.BRINGS || asked && !isEmpty();
+		return comes() || asked && !isEmpty();
+	}
+
+	private boolean comes() {
+		return sortie.phase() == Phase.BRINGS || sortie.phase() == Phase.DIVES;
 	}
 
 	/** The suit is there, whole, and can pay: its pod takes it to them, now or once it is back on its ramp. */
@@ -328,6 +349,7 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 
 	private void starts() {
 		asked = false;
+		pace = 1f;
 		MOVES.invoker().pod(this, true);
 		Stations.hold((ServerLevel) level, worldPosition);
 		changed();
@@ -341,6 +363,7 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		}
 		SuitCarrier shows = SuitCarrier.deliver((ServerLevel) level, player, SUIT, release(player));
 		carrier = shows == null ? -1 : shows.getId();
+		if (shows != null) pace = shows.pace();
 	}
 
 	/** It is over them: the suit comes off, into the pod. */
@@ -394,8 +417,34 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 	}
 
 	@Override
+	public int dive() {
+		if (!(whom() instanceof Player player)) return 0;
+		from = where();
+		return SuitCarrier.dive(player, from, body(PodFlight.falling(yaw)));
+	}
+
+	@Override
 	public int crossing() {
-		return PodFlight.crossing(isEmpty() ? PodFlight.left(body(), Load.WHOLE) : PodFlight.stored(body(), Load.WHOLE));
+		from = where();
+		return sortie.phase() == Phase.SERVES ? PodFlight.crossing(from) : PodFlight.back(from);
+	}
+
+	/** Where the pod is as far as the server knows, and how it goes: as whoever looks on sees it, but for what they make of whoever turns. */
+	private Moving where() {
+		int ticks = sortie.ticks(), crossing = sortie.crossing();
+		return switch (sortie.phase()) {
+			case BRINGS -> passes(at -> PodFlight.to(at, crossing, body(), Load.WHOLE, 1f), ticks);
+			case FETCHES -> passes(at -> PodFlight.fetch(at, crossing, PodFlight.comes(body(), Load.WHOLE)), ticks);
+			case DIVES -> {
+				Moving left = from;
+				yield passes(at -> PodFlight.dives(at, crossing, left, body(PodFlight.falling(yaw)), 0f, new Winding()), ticks);
+			}
+			default -> isEmpty() ? PodFlight.serves(carrier < 0 ? 0f : ticks * pace, 1, body(), Load.WHOLE) : PodFlight.serves(carrier < 0 ? 0f : PodSequence.GONE - ticks, -1, body(), Load.WHOLE);
+		};
+	}
+
+	private static Moving passes(IntFunction<Matrix4f> way, int ticks) {
+		return Moving.between(way.apply(Math.max(0, ticks - 1)), way.apply(ticks));
 	}
 
 	// ------------------------------------------------------------------------------------------------ ticking
@@ -465,7 +514,7 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		Phase phase = sortie.phase();
 		ServerPlayer owner = level instanceof ServerLevel server && server.getPlayerByUUID(owner()) instanceof ServerPlayer player && player.isAlive() ? player : null;
-		if (owner != null && phase == Phase.BRINGS && !isEmpty() && PodCalls.refusal(owner, chest()) == null) {
+		if (owner != null && comes() && !isEmpty() && PodCalls.refusal(owner, chest()) == null) {
 			finish((ServerLevel) level);
 			List<ItemStack> pieces = release(owner);
 			for (ItemStack piece : pieces) PodMark.remove(piece);
@@ -500,6 +549,7 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		carrier = in.getIntOr("carrier", -1);
 		Phase[] all = Phase.values();
 		Phase phase = all[Math.clamp(in.getIntOr("phase", 0), 0, all.length - 1)];
+		from = in.getIntArray("from").map(PodStationBlockEntity::read).orElse(null);
 		int ticks = in.getIntOr("ticks", 0), crossing = in.getIntOr("crossing", 0);
 		if (phase != sortie.phase() || crossing != sortie.crossing() || Math.abs(ticks - sortie.ticks()) > LAG) sortie.set(phase, ticks, crossing);
 	}
@@ -512,6 +562,26 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 		tag.putInt("phase", sortie.phase().ordinal());
 		tag.putInt("ticks", sortie.ticks());
 		tag.putInt("crossing", sortie.crossing());
+		if (from != null && (sortie.phase() == Phase.DIVES || sortie.phase() == Phase.RETURNS && sortie.crossing() > 0)) tag.putIntArray("from", write(from));
 		return tag;
+	}
+
+	private static int[] write(Moving from) {
+		float[] all = new float[20];
+		from.pod().get(all);
+		all[16] = from.speed().x;
+		all[17] = from.speed().y;
+		all[18] = from.speed().z;
+		all[19] = from.spin();
+		int[] bits = new int[all.length];
+		for (int i = 0; i < all.length; i++) bits[i] = Float.floatToIntBits(all[i]);
+		return bits;
+	}
+
+	private static Moving read(int[] bits) {
+		if (bits.length != 20) return null;
+		float[] all = new float[bits.length];
+		for (int i = 0; i < all.length; i++) all[i] = Float.intBitsToFloat(bits[i]);
+		return new Moving(new Matrix4f().set(all), new Vector3f(all[16], all[17], all[18]), all[19]);
 	}
 }

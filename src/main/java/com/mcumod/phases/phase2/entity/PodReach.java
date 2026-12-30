@@ -44,8 +44,25 @@ final class PodReach {
 	/** The pace at which it has to shut on them in their fall, or 0 if they are not in one that is long enough. */
 	static float fall(Player player) {
 		if (isHeld(player) || player.onClimbable() || player.hasEffect(MobEffects.LEVITATION) || player.getAttached(McuAttachments.WEB_LINE) != null || WebWings.glides(player)) return 0f;
-		double gravity = player.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(player.getGravity(), SLOW) : player.getGravity();
-		return PodFall.pace(air(player), -player.getKnownMovement().y, gravity);
+		return PodFall.pace(air(player), speed(player), gravity(player));
+	}
+
+	private static double speed(Player player) {
+		return -player.getKnownMovement().y;
+	}
+
+	private static double gravity(Player player) {
+		return player.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(player.getGravity(), SLOW) : player.getGravity();
+	}
+
+	/** Ticks a pod may take to catch up with them in their fall, see {@link PodFall#spare}. */
+	static int spare(Player player) {
+		return PodFall.spare(air(player), speed(player), gravity(player));
+	}
+
+	/** Blocks they fall in so many ticks. */
+	static double fallen(Player player, int ticks) {
+		return PodFall.blocks(ticks, speed(player), gravity(player));
 	}
 
 	/** They are in one, and it can shut on them there. */

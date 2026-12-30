@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.client.render.ProductionLineRenderer;
 import com.mcumod.client.render.portal.ForeignWorlds;
@@ -11,7 +12,6 @@ import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
@@ -39,7 +39,7 @@ public final class LineFx {
 		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof ProductionLineBlockEntity line) ALL.remove(line);
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
 			for (ProductionLineBlockEntity line : ALL) if (line.getLevel() == level && !line.isRemoved() && line.sequence().phase() == Phase.MAKING && line.held() == Held.NO) tick(level, line);

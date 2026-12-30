@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.anim.PodPose.Base;
 import com.mcumod.client.anim.PodPose.Frame;
 import com.mcumod.client.fx.CastFxHandler;
@@ -25,13 +26,13 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -40,8 +41,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PodStep {
 
-	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere. */
+	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere, until the ground there has come. */
 	private static final int GRACE = 5;
+	/** Ticks it may be ahead of the server, rather than go back. */
+	private static final int AHEAD = 10;
 	/** Ticks it takes to lie flat, or to be on one's feet again; what a pod on its own keeps of its speed each tick. */
 	private static final float TIPS = 8f, KEEPS = 0.88f;
 
@@ -51,6 +54,10 @@ public final class PodStep {
 	private UUID wearer;
 	/** When it was lost sight of, or less than 0. */
 	private long gone = -1;
+	/** The last time there was no ground yet under them, since then. */
+	private long lost = -1;
+	/** Ticks it is ahead of its entity, which has come back a little behind what was shown without it; less than 0 until that is known. */
+	private int ahead = -1;
 	/** Its clock on the last tick. */
 	private float was = -1f;
 	private float prone, before;
@@ -93,17 +100,23 @@ public final class PodStep {
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
+			for (PodStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = level.getGameTime();
 			ALL.removeIf(step -> step.isOver(level.getGameTime()));
 			for (Player player : level.players()) if (of(player) instanceof PodStep step) step.tick(level, player);
 			for (PodStep step : ALL) if (step.carrier.isAlone() && !step.carrier.isRemoved() && step.carrier.level() == level) step.tick(level, null);
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
+		PodSight.register(); // after this one every tick: it looks at where the pod is then
 	}
 
 	private boolean isOver(long time) {
 		if (carrier.isAlive() && !carrier.isRemoved()) return !carrier.isPod();
 		if (gone < 0) gone = time;
-		return Math.abs(time - gone) > GRACE;
+		return isTooLate(time);
+	}
+
+	private boolean isTooLate(long time) {
+		return Math.abs(time - Math.max(gone, lost)) > GRACE;
 	}
 
 	/** The one that began last. */
@@ -118,17 +131,28 @@ public final class PodStep {
 		if (!carrier.isRemoved() && carrier.level() == player.level()) {
 			if (carrier.podWearerId() != player.getId()) return false;
 			wearer = player.getUUID();
-			gone = -1;
+			gone = lost = -1;
+			if (ahead < 0) goesOn(player);
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
 			if (gone < 0) gone = player.level().getGameTime();
-			if (Math.abs(player.level().getGameTime() - gone) > GRACE) return false;
+			if (isTooLate(player.level().getGameTime())) return false;
 		}
 		return player.isAlive() && !player.isSpectator() && ticks(player, 0f) * carrier.pace() < PodSequence.GONE;
 	}
 
+	/** From what was shown of it while its entity was not there. */
+	private void goesOn(Player player) {
+		ahead = 0;
+		for (PodStep step : ALL) {
+			if (step == this || step.gone < 0 || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
+			int behind = Math.round(step.ticks(player, 0f) - ticks(player, 0f));
+			if (behind > 0 && behind <= AHEAD) ahead = behind;
+		}
+	}
+
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + (gone < 0 || player == null ? 0f : Math.min(GRACE, player.level().getGameTime() - gone));
+		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 || player == null ? 0f : player.level().getGameTime() - gone);
 	}
 
 	private float at(Player player, float partial) {
@@ -149,13 +173,56 @@ public final class PodStep {
 	/** Null when there is nothing of the kind around them. */
 	public static Frame frame(Player player, float partial) {
 		PodStep step = of(player);
-		return step == null ? null : step.frame(player, step.at(player, partial), partial);
+		return step == null ? null : step.late(step.frame(player, step.at(player, partial), partial), partial);
 	}
 
 	/** Of a pod that takes away a suit nobody is in; null for the others. */
 	public static Frame alone(SuitCarrier carrier, float partial) {
 		if (!carrier.isAlone()) return null;
-		for (PodStep step : ALL) if (step.carrier == carrier) return step.frame(null, step.at(null, partial), partial);
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.late(step.frame(null, step.at(null, partial), partial), partial);
+		return null;
+	}
+
+	private Frame late(Frame frame, float partial) {
+		return frame.late(PodSight.late(carrier, frame, partial));
+	}
+
+	/**
+	 * Whatever shows the pod of a ramp around somebody, or null.
+	 *
+	 * @param id     its number, or less than 0: the ramp may hear of it a moment after us
+	 * @param target the number of whoever that pod goes to @param at where they are, when it comes for a suit that nobody is in
+	 */
+	static SuitCarrier around(Level level, int id, int target, Vec3 at) {
+		for (PodStep step : ALL) {
+			SuitCarrier one = step.carrier;
+			if (one.level() != level || !one.isPod()) continue;
+			if (id >= 0 ? one.getId() == id : target >= 0 && (one.podWearerId() == target || one.isAlone() && at != null && one.position().distanceToSqr(at) < 4)) return one;
+		}
+		return null;
+	}
+
+	/** Whom it is on, as long as it is what is seen around them. */
+	static Player wearer(SuitCarrier carrier) {
+		return carrier.level().getEntity(carrier.podWearerId()) instanceof Player player && of(player) instanceof PodStep step && step.carrier == carrier ? player : null;
+	}
+
+	/** It still draws its pod. */
+	static boolean draws(Frame frame) {
+		return frame != null && (frame.storing() ? frame.t() > 0f : frame.t() < PodSequence.GONE);
+	}
+
+	/** Ticks of its sequence since that was over; less than 0 until then. */
+	static float over(SuitCarrier carrier, float partial) {
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.ticks(wearer(carrier), partial) * carrier.pace() - PodSequence.GONE;
+		return 0f;
+	}
+
+	/** Where it has the pod by itself, wherever that is seen. */
+	static Frame raw(SuitCarrier carrier, float partial) {
+		Player wearer = wearer(carrier);
+		if (wearer == null && !carrier.isAlone()) return null;
+		for (PodStep step : ALL) if (step.carrier == carrier) return step.frame(wearer, step.at(wearer, partial), partial);
 		return null;
 	}
 

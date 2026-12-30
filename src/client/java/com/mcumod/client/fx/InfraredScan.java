@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.core.attachment.McuAttachments;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -15,6 +16,10 @@ public final class InfraredScan {
 	public static final int PREY = 0xFFA66BFF;
 	private static final int TICKS = 200;
 	private static long until = Long.MIN_VALUE;
+
+	static {
+		OldWorld.forget(() -> until = Long.MIN_VALUE); // it is an hour of its clock
+	}
 
 	private InfraredScan() {
 	}

@@ -4,6 +4,7 @@ import com.mcumod.core.abilities.hooks.TrajectorySolver;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.PodFall;
+import com.mcumod.core.suit.PodFlight;
 import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /**
  * The big pod of the Hulkbuster coming down from the sky: once open it hands the pieces over one by one ({@link FlyingSuitPiece}), then folds
@@ -81,6 +83,8 @@ public class SuitCarrier extends Entity {
 	private int flown;
 	/** Ticks since what is on somebody began, for whoever decides; and its age when it did, for whoever looks. */
 	private int played, since;
+	/** Its clock is said again a tick after it has begun: a pod, which its ramp has shown until then, would be ahead for that one. */
+	private boolean fresh;
 	/** The thrusters of the suit have lit up. */
 	private boolean lit;
 
@@ -112,6 +116,11 @@ public class SuitCarrier extends Entity {
 	/** The pod of the Mark VII would shut a whole suit on them in their fall. */
 	public static boolean falls(Player owner) {
 		return PodReach.falls(owner);
+	}
+
+	/** Ticks a pod that comes from there may take to catch up with them in that fall, 0 when the ground is too near for it. */
+	public static int dive(Player owner, PodFlight.Moving from, Matrix4f body) {
+		return PodFlight.dive(from, body, ticks -> PodReach.fallen(owner, ticks), PodReach.spare(owner));
 	}
 
 	/** It is still seen here, on its way in or out: from the server. */
@@ -413,7 +422,7 @@ public class SuitCarrier extends Entity {
 
 	/** Ticks since it began, for whoever looks. */
 	public float played(float partial) {
-		return tickCount + partial - since;
+		return tickCount + partial - since - (fresh && isPod() ? 1 : 0);
 	}
 
 	@Override
@@ -425,13 +434,17 @@ public class SuitCarrier extends Entity {
 	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
 		super.recreateFromPacket(packet);
 		since = -packet.getData();
+		fresh = since == 0;
 	}
 
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
 		super.onSyncedDataUpdated(key);
 		// What comes with it when it comes into view was said a while ago.
-		if (CLOCK.equals(key) && level().isClientSide() && tickCount > 0) since = tickCount - entityData.get(CLOCK);
+		if (CLOCK.equals(key) && level().isClientSide() && tickCount > 0) {
+			since = tickCount - entityData.get(CLOCK);
+			fresh = false;
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ the big pod

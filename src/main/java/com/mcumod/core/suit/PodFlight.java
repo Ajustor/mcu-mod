@@ -2,6 +2,7 @@ package com.mcumod.core.suit;
 
 import com.mcumod.core.suit.PodRig.Load;
 import com.mcumod.core.suit.PodRig.Shell;
+import java.util.function.IntToDoubleFunction;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -29,8 +30,15 @@ public final class PodFlight {
 	/** Ticks it takes at least to turn round on the way; how far it may go then: it is well above its owner when it has put the suit on. */
 	private static final int TURNS = 26;
 	private static final float WIDE = NEAR + 32f;
+	/** Blocks a tick as it dives after somebody who falls, at most; the ticks that takes at least, and at most. */
+	private static final float DIVE = 2.5f, STEEPEST = 5f;
+	private static final int SHORT = 10, LONG = 40;
 	/** Parts of the way until its nose is where it goes, and from which it rights itself. */
 	private static final float AHEAD = 0.4f, RIGHTS = 0.55f;
+	/** How high the hips are, in blocks. */
+	private static final float HIPS = 0.9f;
+	/** Somebody who falls lies along the ground: the sky is behind them. */
+	private static final Load LYING = new Load(Load.WHOLE.pieces(), new Vector3f(0f, 0f, 1f), 0f);
 	/** What of a tick is short enough to tell a speed. */
 	private static final float MOMENT = 1f / 16f;
 
@@ -42,20 +50,25 @@ public final class PodFlight {
 		return new Matrix4f().rotateY((float) Math.toRadians(180f - yaw)).scale(-PlatformRig.PIXEL, -PlatformRig.PIXEL, PlatformRig.PIXEL).translate(0f, -24f, 0f);
 	}
 
+	/** The same face down in a fall, around their hips. */
+	public static Matrix4f falling(float yaw) {
+		return new Matrix4f().rotateY((float) Math.toRadians(180f - yaw)).translate(0f, HIPS, 0f).rotateX((float) -Math.PI / 2).translate(0f, -HIPS, 0f).scale(-PlatformRig.PIXEL, -PlatformRig.PIXEL, PlatformRig.PIXEL).translate(0f, -24f, 0f);
+	}
+
 	/** Shut, as it comes to its owner. @param body the torso of its owner, from pixels to the space of the ramp */
 	private static Matrix4f arrives(float t, Matrix4f body, Load load) {
 		return PodRig.place(Shell.HULL, t, body, load);
 	}
 
-	private static Vector3f middle(Matrix4f pod) {
+	static Vector3f middle(Matrix4f pod) {
 		return pod.transformPosition(new Vector3f(MIDDLE));
 	}
 
-	private static Quaternionf turned(Matrix4f pod) {
+	static Quaternionf turned(Matrix4f pod) {
 		return pod.getUnnormalizedRotation(new Quaternionf());
 	}
 
-	private static Matrix4f place(Vector3f middle, Quaternionf turned, float size) {
+	static Matrix4f place(Vector3f middle, Quaternionf turned, float size) {
 		return new Matrix4f().translationRotateScale(middle, turned, size).translate(-MIDDLE.x, -MIDDLE.y, -MIDDLE.z);
 	}
 
@@ -195,10 +208,55 @@ public final class PodFlight {
 		return moving(PodSequence.GONE, -1, body, load);
 	}
 
+	/** Around somebody, at that moment of what is played there. @param way 1 to put a suit on, -1 to take one off */
+	public static Moving serves(float t, int way, Matrix4f body, Load load) {
+		return moving(Math.clamp(t, 0f, PodSequence.GONE), way, body, load);
+	}
+
 	/** Ticks between there and above its ramp, either way; 0 when that is too far to be seen. */
 	public static int crossing(Moving there) {
-		float far = middle(there.pod).distance(middle(above(PodLaunch.CLEAR)));
-		return far > WIDE ? 0 : Math.max(TURNS, Math.round(far / PACE));
+		return far(there) > WIDE ? 0 : back(there);
+	}
+
+	/** The same for one that is in full view on its way: it turns round there, however far that is. */
+	public static int back(Moving there) {
+		return Math.max(TURNS, Math.round(far(there) / PACE));
+	}
+
+	private static float far(Moving there) {
+		return middle(there.pod).distance(middle(above(PodLaunch.CLEAR)));
+	}
+
+	// ------------------------------------------------------------------------------------------------ after somebody who falls
+
+	/**
+	 * Ticks for a pod that is on its way there to catch up with somebody who has begun to fall; 0 when there is no time for it.
+	 *
+	 * @param body   where their torso is now, face down, from pixels to the space of the ramp
+	 * @param fallen how many blocks they fall in so many ticks
+	 * @param time   ticks there are for it
+	 */
+	public static int dive(Moving from, Matrix4f body, IntToDoubleFunction fallen, int time) {
+		int ticks = SHORT;
+		for (int i = 0; i < 4; i++) ticks = Math.clamp(Math.round(under(from, body, fallen, ticks) / DIVE), SHORT, LONG);
+		ticks = Math.min(ticks, time);
+		return ticks < SHORT || under(from, body, fallen, ticks) / ticks > STEEPEST ? 0 : ticks;
+	}
+
+	private static float under(Moving from, Matrix4f body, IntToDoubleFunction fallen, int ticks) {
+		return middle(from.pod).distance(middle(arrives(0f, body, LYING)).sub(0f, (float) fallen.applyAsDouble(ticks), 0f));
+	}
+
+	/**
+	 * It leaves its path from where it is, nose first, and catches up with them: into the first frame of the arrival, above their back.
+	 *
+	 * @param crossing see {@link #dive}
+	 * @param body     where their torso is now, face down
+	 * @param turn     see {@link Load#turn}
+	 */
+	public static Matrix4f dives(float t, int crossing, Moving from, Matrix4f body, float turn, Winding winding) {
+		Load load = new Load(LYING.pieces(), LYING.up(), turn);
+		return t >= crossing ? arrives(t - crossing, body, load) : across(t / crossing, crossing, from, moving(0f, 1, body, load), winding);
 	}
 
 	private static Moving clear(int way) {
@@ -224,7 +282,9 @@ public final class PodFlight {
 
 	/** One curve from the one into the other; its nose turns to where it goes, then to where it has to be. */
 	private static Matrix4f across(float k, int ticks, Moving from, Moving to, Winding winding) {
-		Vector3f a = middle(from.pod), b = middle(to.pod), goes = b.sub(a, new Vector3f()).normalize();
+		Vector3f a = middle(from.pod), b = middle(to.pod), goes = b.sub(a, new Vector3f());
+		if (goes.length() < 1e-3f) goes = nose(turned(from.pod)); // there already
+		goes.normalize();
 		Vector3f at = a.mul((1f + 2f * k) * (1f - k) * (1f - k)).fma(k * k * (3f - 2f * k), b).fma(k * (1f - k) * (1f - k) * ticks, from.speed).fma(k * k * (k - 1f) * ticks, to.speed);
 		Quaternionf first = turned(from.pod), last = turned(to.pod);
 		Quaternionf ahead = tips(nose(first), goes, 1f, first).mul(first), there = tips(nose(last), goes, 1f, last).mul(last);
