@@ -199,6 +199,12 @@ public final class SpiderTactics {
 		return new Vec3(way.x / across, (way.y - fallen) / up, way.z / across);
 	}
 
+	/** One step of a player, who may have gone on, or back, by the end of the tick: whom he kicks on the way, and what he walks into. */
+	public static void steps(ServerPlayer player, Vec3 way) {
+		if (KICKING.containsKey(player)) kick(player);
+		WebTrap.crossed(player, way);
+	}
+
 	private static void kick(ServerPlayer player) {
 		Kick kick = KICKING.get(player);
 		int age = player.tickCount - kick.since();
