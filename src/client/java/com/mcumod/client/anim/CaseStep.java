@@ -33,7 +33,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class CaseStep {
 
-	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere. */
+	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere, until the ground there has come. */
 	private static final int GRACE = 5;
 	/** How far the head turns before the body follows, and how fast that does, in degrees. */
 	private static final float NECK = 50f, TURNS = 14f;
@@ -44,6 +44,8 @@ public final class CaseStep {
 	private UUID wearer;
 	/** When it was lost sight of, or less than 0. */
 	private long gone = -1;
+	/** The last time there was no ground yet under them, since then. */
+	private long lost = -1;
 	/** Its clock on the last tick, and which way the body is held. */
 	private float was = -1f, yaw = Float.NaN;
 
@@ -57,6 +59,7 @@ public final class CaseStep {
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
+			for (CaseStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = level.getGameTime();
 			ALL.removeIf(step -> step.isOver(level.getGameTime()));
 			for (Player player : level.players()) {
 				CaseStep step = of(player);
@@ -69,7 +72,11 @@ public final class CaseStep {
 	private boolean isOver(long time) {
 		if (!carrier.isRemoved()) return false;
 		if (gone < 0) gone = time;
-		return Math.abs(time - gone) > GRACE;
+		return isTooLate(time);
+	}
+
+	private boolean isTooLate(long time) {
+		return Math.abs(time - Math.max(gone, lost)) > GRACE;
 	}
 
 	/** The one that began last. */
@@ -83,17 +90,17 @@ public final class CaseStep {
 		if (!carrier.isRemoved() && carrier.level() == player.level()) {
 			if (carrier.wearerId() != player.getId()) return false;
 			wearer = player.getUUID();
-			gone = -1;
+			gone = lost = -1;
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
 			if (gone < 0) gone = player.level().getGameTime();
-			if (Math.abs(player.level().getGameTime() - gone) > GRACE) return false;
+			if (isTooLate(player.level().getGameTime())) return false;
 		}
 		return player.isAlive() && ticks(player, 0f) < CaseSequence.LENGTH + CaseSequence.LINGER;
 	}
 
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + (gone < 0 ? 0f : Math.min(GRACE, player.level().getGameTime() - gone));
+		return carrier.played(partial) + (gone < 0 ? 0f : player.level().getGameTime() - gone);
 	}
 
 	private float at(Player player, float partial) {
