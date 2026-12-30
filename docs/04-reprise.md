@@ -15,6 +15,7 @@
 | Asgard | fait (alpha.13) |
 | Portails à plat (sol, plafond), minage à travers, « Dernier portail » | fait (alpha.14) |
 | Station d'enfilage : bras qui montent l'armure plaque par plaque | fait (alpha.15), remplacée par la plateforme d'enfilage (1.10.6, scènes `platform:*`, `duo:platform`) |
+| Chaîne de production : une armure entière, des coffres au support, à l'écran ou par JARVIS | fait (1.10.6, scènes `line:*`, `duo:line`) |
 | Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
 | Six pierres, base d'HYDRA, Vormir, Vision, Ultron, esprit transféré, Gant et claquement de doigts | fait (alpha.17) |
