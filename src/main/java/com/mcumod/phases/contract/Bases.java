@@ -1,6 +1,7 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.StoryProgress;
 import com.mcumod.phases.story.world.Post;
@@ -35,6 +36,8 @@ final class Bases {
 	private static final int SEARCH = 6;
 	/** Looked for in vain: not again until that far from there. */
 	private static final double AGAIN = 800;
+	/** Chunks around the place in which its radio is looked for: some follow their land, further than whoever heard of them long ago was told. */
+	private static final int AROUND = 4;
 
 	/** The radios of all that is loaded. */
 	private static final Map<ServerLevel, Set<BlockPos>> RADIOS = new WeakHashMap<>();
@@ -99,8 +102,8 @@ final class Bases {
 			long start = System.nanoTime();
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(wanted.get()), BlockPos.containing(from), SEARCH, false);
 			McuMod.LOGGER.info("Contract: {} {} in {} ms", structure, found == null ? "not found" : "is at " + found.getFirst().toShortString(), (System.nanoTime() - start) / 1_000_000);
-			// The middle of its chunk, where ours stand.
-			if (found != null) at = new BlockPos((found.getFirst().getX() & ~15) + 8, (int) from.y, (found.getFirst().getZ() & ~15) + 8);
+			// Where it stands, or the middle of its chunk for those that never leave it.
+			if (found != null) at = wanted.get().value() instanceof LaidStructure ? found.getFirst().atY((int) from.y) : new BlockPos((found.getFirst().getX() & ~15) + 8, (int) from.y, (found.getFirst().getZ() & ~15) + 8);
 		}
 		if (at == null) IN_VAIN.computeIfAbsent(structure, s -> new ArrayList<>()).add(BlockPos.containing(from));
 		return at;
@@ -109,7 +112,7 @@ final class Bases {
 	/** The radio of the base that is thought to be there, if the land is; null if there is none. */
 	static TransmitterBlockEntity radio(ServerLevel level, BlockPos around, Post post) {
 		TransmitterBlockEntity best = null;
-		for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+		for (int x = -AROUND; x <= AROUND; x++) for (int z = -AROUND; z <= AROUND; z++) {
 			LevelChunk chunk = level.getChunkSource().getChunkNow((around.getX() >> 4) + x, (around.getZ() >> 4) + z);
 			if (chunk == null) continue;
 			for (BlockEntity one : chunk.getBlockEntities().values()) {

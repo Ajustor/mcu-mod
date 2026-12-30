@@ -262,7 +262,7 @@ final class JournalScenes extends HydraFights {
 		picture("n09_reminder");
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(new QuietPayload(true)));
 		check("the missions are hidden", soon(p -> p.getAttachedOrElse(McuAttachments.STORY, com.mcumod.phases.story.StoryProgress.NEW).quiet()));
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: the time it would take to be hidden
 		check("the contract is not", reminder().startsWith("Go to the place marked"));
 
 		server(p -> {
@@ -287,13 +287,13 @@ final class JournalScenes extends HydraFights {
 		press(ours("abandon"));
 		check("asked once more", isThere(ours("abandon.sure")) && !view().current().isEmpty());
 		picture("n11_really");
-		ctx.waitTicks(70);
+		ctx.waitTicks(70); // on purpose: the time it waits for a second click
 		check("which goes back by itself", isThere(ours("abandon")) && test(p -> Contracts.of(p) != null));
 		press(ours("abandon"));
 		press(ours("abandon.sure"));
 		check("given up in two clicks", sees(v -> v.current().isEmpty()) && test(p -> Contracts.of(p) == null));
 		ctx.waitTicks(4);
-		check("what is left is shown", isThere(ours("accept")) && !isThere(ours("abandon")));
+		check("what is left is shown", until(() -> isThere(ours("accept")) && !isThere(ours("abandon"))));
 		picture("n12_after");
 		close();
 		check("no contract, no mission: nothing to say (" + reminder() + ")", reminder().equals("nothing"));
@@ -309,7 +309,7 @@ final class JournalScenes extends HydraFights {
 		check("and is shown", isThere(ours("abandon")));
 		stop();
 		ctx.waitTicks(3);
-		check("then goes, and its button too", !isThere(ours("abandon")) && isThere(ours("accept")));
+		check("then goes, and its button too", until(() -> !isThere(ours("abandon")) && isThere(ours("accept"))));
 		close();
 	}
 
@@ -347,7 +347,7 @@ final class JournalScenes extends HydraFights {
 		press(ours("decline"));
 		check("no, thank you", sees(v -> v.invitation().isEmpty()) && test(p -> Contracts.of(p) == null && Sides.side(p) == Side.FREE));
 		ctx.waitTicks(3);
-		check("its buttons are gone", !isThere(ours("join")) && !isThere(ours("decline")));
+		check("its buttons are gone", until(() -> !isThere(ours("join")) && !isThere(ours("decline"))));
 		close();
 
 		// By the keyboard alone.
@@ -374,7 +374,7 @@ final class JournalScenes extends HydraFights {
 		language("fr_fr");
 		ctx.getInput().resizeWindow(1708, 960);
 		ctx.waitTicks(5);
-		check("as narrow, twice as sharp", ctx.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth()) == 427);
+		check("as narrow, twice as sharp", until(() -> ctx.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth()) == 427));
 		i("side free");
 		sp.getServer().runOnServer(s -> ((net.minecraft.world.level.storage.ServerLevelData) s.overworld().getLevelData()).setGameTime(s.overworld().getGameTime() + 24000));
 		check("three others the next day", sees(v -> v.offers().size() == 3 && v.offers().getFirst().open() && !v.offers().getLast().open()));

@@ -335,7 +335,7 @@ public final class Job {
 		}
 		if (level.getGameTime() % 20 != 0) return;
 		for (Roster.Person person : roster.people()) {
-			if (level.getEntity(person.id()) instanceof Mob one && Crew.follows(one) && nearest(one.position(), 96) instanceof ServerPlayer near) one.setHomeTo(near.blockPosition(), 8);
+			if (level.getEntity(person.id()) instanceof Mob one && Crew.follows(one) && nearest(one.position(), 96) instanceof ServerPlayer near) Crew.goAlong(level, one, near);
 		}
 	}
 

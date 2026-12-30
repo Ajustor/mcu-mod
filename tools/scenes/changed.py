@@ -1,7 +1,8 @@
 """Which scenes a change concerns: tools/scenes/paths.txt, and what the classes of the scenes say themselves.
   changed.py since <commit> [head]   their names on one line, "none" if nothing is to be played; why, on the error output and in the summary of the run
   changed.py base <branch> [commit]  the last commit before that one, on that branch, whose run was green; without any, where the branch left master
-  changed.py check                   whether every folder, line and scene has its place in paths.txt; exit code 1 if not"""
+  changed.py check [commit]          whether every folder, line and scene has its place in paths.txt, and whether no line of a scene changed since that
+                                     commit (since master without one) lets a number of ticks go by, then looks once; exit code 1 if not"""
 import fnmatch
 import os
 import pathlib
@@ -118,6 +119,25 @@ def since(base, head):
     return why, compiles, '\n'.join(out) + '\n'
 
 
+def own(base, head):
+    """The scenes that are new in the list, or whose own class has changed: they are not proven yet."""
+    known = played.scenes()
+    plays = classes(known)
+    names = set()
+    for path in git('diff', '--name-only', '--no-renames', base, head, '--', f'{TESTS}*.java').splitlines():
+        name = pathlib.PurePosixPath(path).stem
+        names |= plays.get(name, set()) if name not in SAME else set()
+    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, head, '--', 'tools/scenes/list.txt').splitlines():
+        if re.match(r'\+\w', line):
+            names.add(line[1:].split()[0])
+    return sorted(n for n in names if n in known and not known[n]['local'])
+
+
+def said(names):
+    """With a colon, that is the scene and not the group that has its name."""
+    return ' '.join(f'{n}:' if ':' not in n else n for n in sorted(names))
+
+
 def base(branch, head):
     """Asks GitHub, with gh. A scene that failed is played again until it passes: only a green run moves this commit."""
     asked = subprocess.run(['gh', 'api', f'repos/{os.environ.get("GITHUB_REPOSITORY", "{owner}/{repo}")}/actions/workflows/changes.yml/runs?branch={branch}&event=push&status=success&per_page=50',
@@ -155,6 +175,47 @@ def check():
     return wrong
 
 
+WAITS = re.compile(r'(?:ctx\.waitTicks|pause)\((\d+)\);\s*(?://.*)?$')
+PATIENT = re.compile(r'\b(?:until|soon|within|does|attack|waitFor|holds?For)\(')
+MEANT = re.compile(r'//.*\bon purpose: \w+')
+
+
+def added(base):
+    """The lines of the scenes that are new or changed since then: {path: numbers}. What is not committed yet counts."""
+    lines, path = {}, None
+    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
+        if line.startswith('+++ '):
+            path = line[6:]
+        elif line.startswith('@@'):
+            at, _, many = re.search(r'\+(\d+)(,(\d+))?', line).groups()
+            lines.setdefault(path, set()).update(range(int(at), int(at) + int(many or 1)))
+    return lines
+
+
+def waits(text):
+    """Where a check looks only once, right after a number of ticks: (line of the wait, line of the check, its text)."""
+    lines, found = text.splitlines(), []
+    for i, line in enumerate(lines):
+        gone = WAITS.search(line)
+        if not gone or int(gone[1]) < 2 or MEANT.search(line):
+            continue
+        at = next((k for k in range(i + 1, len(lines)) if lines[k].strip() and not lines[k].strip().startswith('//')), None)
+        if at is None or not lines[at].strip().startswith('check('):
+            continue
+        end = next((k for k in range(at, len(lines)) if re.search(r'\);\s*(//.*)?$', lines[k])), at)
+        if not PATIENT.search(' '.join(lines[at:end + 1])) and not MEANT.search(lines[at]):
+            found.append((i + 1, at + 1, lines[at].strip()))
+    return found
+
+
+def hasty(base):
+    """A state is waited for, not a number of ticks: a machine that is slower than the one it was written on sees it later."""
+    return [f'{pathlib.PurePosixPath(path).name}:{wait}: a number of ticks, then one look; wait for what is checked (until, soon), or say why: // on purpose: ...   {what[:90]}'
+            for path, new in added(base).items() if (ROOT / path).exists()
+            for wait, look, what in waits((ROOT / path).read_text(encoding='utf-8')) if wait in new or look in new]
+
+
+FEW = 12  # scenes that are played several times on a slow machine
 PICTURES = {'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
 
 
@@ -166,15 +227,18 @@ if __name__ == '__main__':
         print(told, file=sys.stderr)
         with open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a', encoding='utf-8') as summary:
             summary.write(told)
+        unproven = own(sys.argv[2], (sys.argv + ['HEAD'])[3])
         with open(os.environ.get('GITHUB_OUTPUT', os.devnull), 'a', encoding='utf-8') as output:
-            output.write(f'compile={"true" if compiling else "false"}\n')
-        # With a colon, that is the scene and not the group that has its name.
-        print(' '.join(f'{n}:' if ':' not in n else n for n in sorted(chosen)) or 'none')
+            # Many at once: that is a class of many scenes, or a merge, and each has been through it.
+            output.write(f'compile={"true" if compiling else "false"}\nrough={said(unproven)}\ntimes={3 if len(unproven) <= FEW else 1}\n')
+        if unproven:
+            print(f'Also on a slow machine, new or changed themselves: {said(unproven)}', file=sys.stderr)
+        print(said(chosen) or 'none')
     elif sys.argv[1:2] == ['base'] and len(sys.argv) > 2:
         print(base(sys.argv[2], (sys.argv + ['HEAD'])[3]))
-    elif sys.argv[1:] == ['check']:
-        found = check()
-        print('\n'.join(found) or 'every folder, line and scene has its place')
+    elif sys.argv[1:2] == ['check']:
+        found = check() + hasty(sys.argv[2] if len(sys.argv) > 2 else git('merge-base', 'origin/master', 'HEAD').strip())
+        print('\n'.join(found) or 'every folder, line and scene has its place, and waits for what it checks')
         sys.exit(1 if found else 0)
     else:
         sys.exit(__doc__)

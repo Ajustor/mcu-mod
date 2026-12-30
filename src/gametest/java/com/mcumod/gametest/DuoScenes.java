@@ -21,6 +21,7 @@ import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.world.AetherLightBlockEntity;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -130,9 +131,13 @@ final class DuoScenes {
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
+		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
+		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
+		else if ("hydrabase".equals(System.getenv("MCU_DUO_STORY"))) hydraBase();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
+		else if ("branches".equals(System.getenv("MCU_DUO_STORY"))) branches();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if ("rivals".equals(System.getenv("MCU_DUO_STORY"))) rivals();
 		else if (host) tony();
@@ -4389,6 +4394,160 @@ final class DuoScenes {
 		return ctx.computeOnClient(mc -> new float[]{mc.player.getHealth(), mc.player.getMaxHealth()});
 	}
 
+	// ------------------------------------------------------------------------------------------------ the first places
+
+	private net.minecraft.core.BlockPos leaf;
+
+	/** How far the wall of the crypt is open in this game: -1 when it does not know. */
+	private float wall() {
+		return ctx.computeOnClient(mc -> mc.level.getBlockEntity(leaf) instanceof com.mcumod.phases.phase1.block.WorldTreeBlockEntity half ? half.out(0) : -1f);
+	}
+
+	private boolean passes() {
+		return ctx.computeOnClient(mc -> {
+			var state = mc.level.getBlockState(leaf);
+			return state.is(com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE) && state.getValue(com.mcumod.phases.phase1.block.WorldTreeBlock.OPEN);
+		});
+	}
+
+	private void facing(String player, Vec3 feet, Vec3 at) {
+		server("execute in minecraft:overworld run tp " + player + " " + feet.x + " " + feet.y + " " + feet.z + " " + PlaceRulesScenes.turned(feet, at));
+	}
+
+	/** The church of Tønsberg, then Morag: what one of them opens, the other sees, whoever touches it, when, and wherever they come from. */
+	private void places() {
+		quiet();
+		if (host) {
+			server("gamemode creative @a");
+			place(TONY, "minecraft:overworld", "200.5 -30 200.5 0 0");
+			place(STEVE, "minecraft:overworld", "202.5 -30 200.5 0 0");
+			server("forceload add 160 160 240 240");
+			// Answers once there is all the land it takes.
+			for (int i = 0; i < 120 && !Files.exists(file("fresco")); i++) {
+				server("mcutest fresco fresco");
+				pause(20);
+			}
+			signal("built", "");
+		} else until(3000, () -> Files.exists(file("built")));
+		await("fresco");
+		int[] at = java.util.Arrays.stream(read("fresco").trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+		var eye = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);
+		leaf = new net.minecraft.core.BlockPos(at[3], at[4], at[5]);
+		Vec3 before = Vec3.atBottomCenterOf(leaf).add(at[6] * 2.4, -1, at[7] * 2.4), aside = new Vec3(-at[7], 0, at[6]).scale(0.8);
+		Vec3 mine = before.add(aside.scale(host ? 1 : -1));
+		meet("church");
+		facing(host ? TONY : STEVE, mine, Vec3.atCenterOf(eye));
+		java.util.function.BooleanSupplier aimed = () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(eye));
+		check("both stand before the wall, and it is shut", until(200, aimed) && wall() == 0 && !passes());
+
+		meet("shut");
+		if (!host) tap(Keys.USE);
+		check("Steve touches the eye, both see it slide", until(60, () -> wall() > 0.05f && wall() < 0.95f));
+		check("and open", until(100, () -> wall() == 1) && passes());
+		shot("pl_open");
+
+		meet("open");
+		pause(10);
+		if (host) tap(Keys.USE);
+		check("Tony touches it, both see it come back", until(60, () -> wall() > 0.05f && wall() < 0.95f));
+		check("and shut", until(100, () -> wall() == 0 && !passes()));
+
+		meet("together");
+		tap(Keys.USE);
+		check("both touch it at once: it opens, and stays open", until(120, () -> wall() == 1) && passes());
+		pause(50); // on purpose: it must still be open once their second touch has gone by
+		check("half a second later as well", wall() == 1 && passes());
+
+		// One of them stands in it.
+		meet("within");
+		Vec3 inside = Vec3.atBottomCenterOf(leaf);
+		if (host) facing(TONY, inside, inside.add(at[6] * 3, 1.6, at[7] * 3));
+		else until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).position().distanceTo(inside) < 0.3));
+		meet("inside");
+		if (!host) tap(Keys.USE);
+		check("it begins to shut", until(60, () -> wall() < 0.9f));
+		check("and opens again on whoever stands there, for both", until(200, () -> wall() == 1) && passes());
+		if (host) check("who is well", ctx.computeOnClient(mc -> mc.player.isAlive() && mc.player.position().distanceTo(inside) < 1.2));
+
+		// One of them comes back from afar.
+		meet("far");
+		if (host) facing(TONY, mine, Vec3.atCenterOf(eye));
+		else {
+			place(STEVE, "minecraft:overworld", "900.5 -40 200.5 0 0");
+			until(400, () -> wall() == -1);
+		}
+		meet("gone_far");
+		if (host) {
+			until(100, aimed);
+			tap(Keys.USE);
+			until(200, () -> wall() == 0 && !passes());
+			pause(5);
+			tap(Keys.USE);
+			check("opened while he is away", until(200, () -> wall() == 1));
+		}
+		meet("opened");
+		if (!host) {
+			facing(STEVE, mine, Vec3.atCenterOf(eye));
+			until(400, () -> wall() >= 0);
+			check("whoever comes back finds it open, without seeing it open again", wall() == 1 && passes());
+		}
+		meet("mined");
+		// The eye is gone; the wall is not stuck.
+		if (host) server("setblock " + eye.getX() + " " + eye.getY() + " " + eye.getZ() + " minecraft:air destroy");
+		check("the eye broken, it stays as it was, for both", until(100, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(eye).isAir())) && wall() == 1 && passes());
+		meet("vault");
+		light();
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The temple of Morag: the light one of them puts out lets the other go through, and never comes back on either. */
+	private void light() {
+		if (host) {
+			place(TONY, "minecraft:overworld", "200.5 -20 330.5 0 0");
+			place(STEVE, "minecraft:overworld", "202.5 -20 330.5 0 0");
+			server("forceload remove all");
+			server("forceload add 150 250 250 350");
+			for (int i = 0; i < 120 && !Files.exists(file("morag")); i++) {
+				server("mcutest vault morag");
+				pause(20);
+			}
+		} else until(3000, () -> Files.exists(file("morag")));
+		await("morag");
+		int[] at = java.util.Arrays.stream(read("morag").trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+		var light = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);
+		Vec3[] spots = new Vec3[4]; // the stone, the door, the stone within, the hall
+		for (int i = 0; i < 4; i++) spots[i] = new Vec3(at[3 + i * 3] + 0.5, at[4 + i * 3], at[5 + i * 3] + 0.5);
+		java.util.function.Function<Boolean, Boolean> open = wanted -> ctx.computeOnClient(mc -> {
+			var state = mc.level.getBlockState(light);
+			return state.is(com.mcumod.phases.phase2.morag.MoragBlocks.FIELD) && state.getValue(com.mcumod.phases.phase2.morag.LightFieldBlock.OPEN).equals(wanted);
+		});
+		meet("temple");
+		facing(host ? TONY : STEVE, spots[3].add(host ? 0.6 : -0.6, 0, 0), spots[1].add(0, 2, 0));
+		check("a field of light, for both", until(400, () -> open.apply(false)));
+
+		meet("lit");
+		if (!host) facing(STEVE, spots[0], spots[1].add(0, 2, 0));
+		check("Steve on the stone, both see it go out", until(200, () -> open.apply(true)));
+		meet("dark");
+		if (host) facing(TONY, spots[1], spots[2].add(0, 2, 0));
+		else until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).position().distanceTo(spots[1]) < 0.3));
+		meet("door");
+		if (!host) facing(STEVE, spots[3], spots[1].add(0, 2, 0));
+		pause(com.mcumod.phases.phase2.morag.LightFieldBlock.HOLD * 2);
+		check("it does not come back on Tony, for either", open.apply(true));
+		if (host) check("who is well", ctx.computeOnClient(mc -> mc.player.isAlive() && mc.player.position().distanceTo(spots[1]) < 0.5));
+
+		meet("through");
+		// Beyond the light, next to the stone within.
+		Vec3 in = spots[2].add(spots[1].subtract(spots[3]).normalize().scale(1.6));
+		if (host) facing(TONY, in, spots[1].add(0, 2, 0));
+		check("behind him it does, for both", until(400, () -> open.apply(false)));
+		meet("shut_in");
+		if (host) facing(TONY, spots[2], spots[1].add(0, 2, 0));
+		check("he is not locked in: the stone within puts it out, for both", until(200, () -> open.apply(true)));
+	}
+
 	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */
 	/** The ramp of the Mark VII, its suit and what it does, as both see it. */
 	private void podStation() {
@@ -4442,7 +4601,8 @@ final class DuoScenes {
 		else {
 			check("home", until(300, () -> ramped() == 4 && phase(corner).equals("HOME")));
 			String saw = saw();
-			check("seen from there on: " + saw, saw.equals("[FETCHES, SERVES, RETURNS, HOME]"));
+			// The land there may only come once the pod is around them.
+			check("seen from there on: " + saw, saw.equals("[FETCHES, SERVES, RETURNS, HOME]") || saw.equals("[SERVES, RETURNS, HOME]"));
 		}
 		check("whole in it, for both", until(60, () -> ramped() == 4));
 
@@ -4641,7 +4801,7 @@ final class DuoScenes {
 		await((host ? "steve" : "tony") + "_clock_" + name);
 		String[] theirs = read((host ? "steve" : "tony") + "_clock_" + name).split(" ");
 		double apart = Math.max(Math.abs(most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - least));
-		check("both see it at the same moment, " + apart + " ticks apart at most", apart <= 8);
+		check("both see it at the same moment, " + apart + " ticks apart at most", apart <= 8 + Rough.leap()); // no clock is better than its line
 	}
 
 	private static final net.minecraft.core.BlockPos PLATFORM = new net.minecraft.core.BlockPos(60, -61, 0);
@@ -4668,6 +4828,175 @@ final class DuoScenes {
 		server("platform " + report);
 		await(report);
 		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** The stones of the monolith: the same ones at the same height for both, and they come down for both once somebody puts the light out. */
+	private void rocks() {
+		quiet();
+		round("rocks", null, null);
+		if (host) {
+			server("execute in minecraft:overworld run place feature mcu:dark_monolith 60 -60 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 38.5 0 10");
+			place(STEVE, "minecraft:overworld", "84.5 -30 60.5 90 10");
+		}
+		check("the stones are there for both", until(200, () -> adrift() != null));
+		if (adrift() == null) throw new AssertionError("no stone around the monolith");
+		meet("stones");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		net.minecraft.core.BlockPos heart = adrift();
+		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().toString().hashCode());
+		signal(who + "_held", mine);
+		await(other + "_held");
+		check("the same stones in both games: " + mine, mine.equals(read(other + "_held")));
+		// The time of the world in each game, read over the same two seconds: compared where both looked at the same moment.
+		List<long[]> times = new java.util.ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			times.add(ctx.computeOnClient(mc -> new long[] {System.currentTimeMillis(), mc.level.getGameTime()}));
+			ctx.waitTicks(1);
+		}
+		signal(who + "_when", times.stream().map(one -> one[0] + ":" + one[1]).collect(java.util.stream.Collectors.joining(" ")));
+		await(other + "_when");
+		List<long[]> theirs = java.util.Arrays.stream(read(other + "_when").split(" ")).map(one -> new long[] {Long.parseLong(one.split(":")[0]), Long.parseLong(one.split(":")[1])}).toList();
+		long[] gaps = times.stream().flatMapToLong(one -> theirs.stream().filter(it -> Math.abs(it[0] - one[0]) <= 50).mapToLong(it -> Math.abs(it[1] - one[1]))).sorted().toArray();
+		long apart = gaps.length == 0 ? 999 : gaps[gaps.length / 2];
+		check("at the same height, " + apart + " ticks apart", apart <= 8);
+		shot("r_stones");
+		meet("seen");
+		if (host) server("setblock " + heart.getX() + " " + heart.getY() + " " + heart.getZ() + " minecraft:air destroy");
+		check("they fall in both games", until(100, () -> falling() > 0));
+		shot("r_fall");
+		check("and are on the ground at the end", until(400, () -> falling() == 0) && adrift() == null);
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The base of HYDRA: one alarm for both, that either of them ends; one man to free, and what he gives is given once, even to two who come at the same time. */
+	private void hydraBase() {
+		quiet();
+		round("hydrabase", null, null);
+		if (host) {
+			server("difficulty normal");
+			server("execute in minecraft:overworld run fill 26 -41 26 94 -41 94 minecraft:grass_block");
+			server("execute in minecraft:overworld run place feature mcu:hydra_base 60 -40 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 60.5 0 10");
+			place(STEVE, "minecraft:overworld", "62.5 -30 60.5 90 10");
+		}
+		check("the base is there for both", until(300, () -> bunker() != null));
+		Bunker base = bunker();
+		if (base == null) throw new AssertionError("no base of HYDRA");
+		check("and the man in his cell", until(200, () -> captives() == 1));
+		meet("base");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		// Where the lamp of the tower points at a given moment of the world: the same for both, since nobody is told.
+		String aims = ctx.computeOnClient(mc -> {
+			var lamp = (com.mcumod.phases.story.world.SearchlightBlockEntity) mc.level.getBlockEntity(base.light());
+			return java.util.stream.IntStream.range(0, 8).mapToObj(i -> lamp.aim(i * 80L, 0).toString()).collect(java.util.stream.Collectors.joining(" "));
+		});
+		signal(who + "_aims", aims);
+		await(other + "_aims");
+		check("the lamp of the tower looks at the same place in both games", aims.equals(read(other + "_aims")) && aims.length() > 20);
+		if (host) {
+			// Nobody to shoot at them: this is about the two of them.
+			server("kill @e[type=mcu:hydra_rifleman]");
+			server("kill @e[type=mcu:hydra_heavy]");
+			server("kill @e[type=mcu:hydra_officer]");
+			// They have cells on them, like the one who is to be freed.
+			server("kill @e[type=item]");
+			server("gamemode creative @a");
+			server("hydrabase raise");
+		}
+		check("the alarm turns for both", until(200, () -> red(base) > 5));
+		shot("y_alarm");
+		meet("rings");
+		if (host) stand(TONY, base, -8, -2, 5, -10, -0.5, 7);
+		if (host) stand(STEVE, base, -8, -2, 7, -10, -0.5, 7);
+		pause(20);
+		meet("at_the_box");
+		if (!host) tap(Keys.USE);
+		check("Steve ends it for both", until(200, () -> red(base) == 0));
+		meet("silence");
+
+		int cell = ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) for (int z : new int[] {-3, 1, 5}) if (base.at(-9, -10, z).distanceTo(e.position()) < 1.6) return z;
+			return 99;
+		});
+		check("the same cell in both games, " + cell, cell != 99);
+		if (host) {
+			// The door stands open, and neither of them is in it.
+			net.minecraft.core.BlockPos lever = base.block(-6, -9, cell + 1);
+			server("setblock " + base.block(-7, -10, cell).getX() + " " + base.block(-7, -10, cell).getY() + " " + base.block(-7, -10, cell).getZ() + " minecraft:air");
+			server("setblock " + lever.getX() + " " + lever.getY() + " " + lever.getZ() + " minecraft:air");
+			stand(TONY, base, -10, -10, cell, -9, -8.9, cell);
+			stand(STEVE, base, -9, -10, cell + 1, -9, -8.9, cell);
+		}
+		pause(20);
+		shot("y_prisoner");
+		meet("to_the_cell");
+		tap(Keys.USE);
+		check("he is free for both", until(200, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) return e.position().distanceTo(base.at(-9, -10, cell)) > 1.5;
+			return true;
+		})));
+		meet("freed");
+		tap(Keys.USE);
+		pause(20);
+		int mine = ctx.computeOnClient(mc -> mc.player.getInventory().countItem(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL));
+		signal(who + "_got", mine + "");
+		await(other + "_got");
+		int lying = ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity item && item.getItem().is(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)) seen += item.getItem().getCount();
+			return seen;
+		});
+		int got = mine + Integer.parseInt(read(other + "_got"));
+		check("two cells for the two of them, not four: " + got + " and " + lying + " on the ground", got + lying == 2);
+		meet("end");
+		if (!host) leave();
+	}
+
+	private void stand(String who, Bunker base, double x, double y, double z, double atX, double atY, double atZ) {
+		Vec3 from = base.at(x, y, z), to = base.at(atX, atY, atZ);
+		facing(who, from, to);
+	}
+
+	private Bunker bunker() {
+		return ctx.computeOnClient(mc -> mc.level == null ? null : Bunker.near(mc.level, new net.minecraft.core.BlockPos(60, -40, 60)));
+	}
+
+	private int captives() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) seen++;
+			return seen;
+		});
+	}
+
+	/** Lamps of the alarm that turn, as this game sees them. */
+	private int red(Bunker base) {
+		return ctx.computeOnClient(mc -> (int) net.minecraft.core.BlockPos.betweenClosedStream(base.radio().offset(-32, 0, -32), base.radio().offset(32, 22, 32))
+				.filter(pos -> mc.level.getBlockState(pos).is(com.mcumod.phases.story.world.HydraBlocks.ALARM_LAMP) && mc.level.getBlockState(pos).getValue(com.mcumod.phases.story.world.AlarmBlock.LIT)).count());
+	}
+
+	/** The light that holds the stones, as this game knows it, once it knows which; null without any. */
+	private net.minecraft.core.BlockPos adrift() {
+		return ctx.computeOnClient(mc -> {
+			if (mc.level == null) return null;
+			for (int cx = 2; cx <= 5; cx++) for (int cz = 2; cz <= 5; cz++) {
+				if (!(mc.level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+				for (var one : chunk.getBlockEntities().values()) if (one instanceof AetherLightBlockEntity heart && !heart.stones().isEmpty()) return heart.getBlockPos();
+			}
+			return null;
+		});
+	}
+
+	private int falling() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.FallingBlockEntity) seen++;
+			return seen;
+		});
 	}
 
 	/** Tony has a suit made and Steve looks on: the same pieces, the same moment. The line is not his, and it goes on without him or Tony. */
@@ -4784,7 +5113,7 @@ final class DuoScenes {
 		await((host ? "steve" : "tony") + "_line_" + name);
 		String[] theirs = read((host ? "steve" : "tony") + "_line_" + name).split(" ");
 		double apart = Math.max(Math.abs(most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - least));
-		check("the " + name + ": both see it at the same moment, " + apart + " ticks apart at most", apart <= 8);
+		check("the " + name + ": both see it at the same moment, " + apart + " ticks apart at most", apart <= 8 + Rough.leap());
 	}
 
 	/** A button of the screen that is open, with the real cursor. */
@@ -5102,6 +5431,190 @@ final class DuoScenes {
 		check("never two, never none, at any tick: " + java.util.Arrays.toString(now), now[0] == 64 && now[1] == 64 && now[2] == 64);
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The last branches between two players: the hunted one is told, guards and webs know a friend, and nothing is left of whoever goes. */
+	private void branches() {
+		quiet();
+		round("hunters", null, null);
+		if (host) {
+			server("gamerule pvp true");
+			server("gamerule natural_health_regeneration false");
+			server("branch Tony panther panther_hunter");
+			server("branch Steve panther protector_king");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -9.5 0 5");
+		}
+		pause(50);
+		meet("panthers");
+		if (host) {
+			tap(Keys.SLOT_6);
+			check("the hunter has them for prey", until(60, () -> prey() != 0));
+			shot("b_prey");
+		} else {
+			check("the hunted one is told: " + told(), until(60, () -> !told().isEmpty() && told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.hunted").getString())));
+			check("but sees no prey of his own, nor that of the other one", prey() == 0 && ctx.computeOnClient(mc -> mc.level.players().stream().noneMatch(p -> p != mc.player && p.hasAttached(com.mcumod.core.attachment.McuAttachments.PREY))));
+			shot("b_hunted");
+		}
+		meet("hunted");
+		float life = health();
+		if (!host) tap(Keys.SLOT_5);
+		check("two guards are seen", until(60, () -> guards() == 2));
+		if (host) server("damage Steve 1 minecraft:player_attack by Tony");
+		pause(80);
+		shot("b_guards");
+		if (host) check("guards strike no player", health() >= life);
+		meet("guarded");
+		if (host) {
+			await("steve_quit");
+			check("their king gone, so are they", until(100, () -> guards() == 0));
+			check("and the hunt is over", until(100, () -> prey() == 0));
+			signal("nobody_left", "");
+		} else {
+			leave();
+			signal("steve_quit", "");
+			await("nobody_left");
+			connect();
+		}
+		meet("steve_is_back");
+		pause(20); // on purpose: the time they would take to come
+		check("and nobody waits for him", guards() == 0);
+
+		// Two of them on the same way, each with a web.
+		round("weavers", null, null);
+		if (host) {
+			server("branch Tony spider spider_weaver");
+			server("branch Steve spider spider_weaver");
+			server("fill 57 -60 -20 57 -56 -4 minecraft:stone_bricks");
+			server("fill 64 -60 -20 64 -56 -4 minecraft:stone_bricks");
+			server("team add ours");
+			server("team join ours Tony");
+			server("team join ours Steve");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 11");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -19 0 12");
+		}
+		pause(50);
+		meet("walls");
+		tap(Keys.SLOT_5);
+		check("both webs are seen", until(60, () -> webs() == 2));
+		pause(16);
+		shot("b_webs");
+		meet("webs");
+		if (!host) {
+			ctx.getInput().holdKey(Keys.FORWARD);
+			boolean held = false;
+			for (int i = 0; i < 160 && z() < -6; i++) {
+				tick();
+				held |= wrapped();
+			}
+			release(Keys.FORWARD);
+			check("an ally walks through (" + z() + ")", !held && z() >= -6);
+		}
+		meet("ally");
+		if (host) {
+			server("team remove ours");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -19 0 12");
+		}
+		pause(30);
+		meet("no_team_any_more");
+		if (!host) {
+			ctx.getInput().holdKey(Keys.FORWARD);
+			check("an enemy does not", until(160, this::wrapped));
+			release(Keys.FORWARD);
+			check("but for his own (" + z() + ")", z() < -4 && webs() == 2);
+			shot("b_caught");
+			signal("caught", "");
+		} else {
+			await("caught");
+			shot("b_caught");
+			server("branch Tony ant_man infinitesimal");
+		}
+		check("the web of whoever changes hero is gone, the other one is not", until(100, () -> webs() == 1));
+		meet("one_web");
+
+		// Feet first at the other one, off a web.
+		if (host) {
+			server("branch Steve spider spider_acrobat");
+			server("fill 57 -60 -20 57 -56 -4 minecraft:air");
+			server("fill 64 -60 -20 64 -56 -4 minecraft:air");
+			server("fill 58 -36 -20 63 -34 -20 minecraft:stone_bricks");
+			place(TONY, "minecraft:overworld", "60.5 -60 -23.5 0 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 -35");
+		}
+		pause(60);
+		pendingHealth = health();
+		meet("web_and_kick");
+		if (host) {
+			hurt("the kick finds another player", true);
+			shot("b_kicked");
+			signal("kicked", "");
+		} else {
+			place(STEVE, "minecraft:overworld", "60.5 -54 0.5 180 -35");
+			until(40, () -> ctx.computeOnClient(mc -> mc.player.getY()) > -57);
+			ctx.getInput().holdKey(Keys.FORWARD);
+			ctx.getInput().holdKey(Keys.UTILITY);
+			for (int i = 0; i < 60 && z() > -11.5; i++) tick();
+			release(Keys.UTILITY);
+			release(Keys.FORWARD);
+			await("kicked");
+			pause(40);
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
+		}
+		meet("kick_done");
+		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
+
+		// Through the other one.
+		if (host) {
+			server("branch Steve ant_man colossus");
+			// A slime between them would be the one he goes through, and a big one leaves smaller ones.
+			for (int i = 0; i < 3; i++) {
+				server("kill @e[type=!minecraft:player]");
+				pause(25);
+			}
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
+		}
+		pause(60);
+		pendingHealth = health();
+		meet("through");
+		if (host) {
+			tap(Keys.SLOT_6);
+			check("he goes through another player (" + z() + ")", until(60, () -> z() < -5));
+			// The other one still pushes him a little: asked again until he rests. Two games that did not agree never would.
+			boolean agreed = false;
+			for (int i = 0; i < 5 && !agreed; i++) {
+				pause(15);
+				agreed = agrees(TONY);
+			}
+			check("where the server has him", agreed);
+			check("back to his size", ctx.computeOnClient(mc -> Math.abs(mc.player.getScale() - 1) < 0.01));
+		} else {
+			hurt("and it hurts", true);
+			check("the other one is seen behind", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p -> p != mc.player && p.getZ() < -5))));
+			shot("b_behind");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private int prey() {
+		return ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.PREY, 0));
+	}
+
+	private boolean wrapped() {
+		return ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.WEBBED, 0L) > mc.level.getGameTime());
+	}
+
+	private double z() {
+		return ctx.computeOnClient(mc -> mc.player.getZ());
+	}
+
+	private int guards() {
+		return beyond(Level.OVERWORLD, com.mcumod.phases.wakanda.entity.WakandaEntities.SPEAR_GUARD) + beyond(Level.OVERWORLD, com.mcumod.phases.wakanda.entity.WakandaEntities.SHIELD_GUARD);
+	}
+
+	private int webs() {
+		return beyond(Level.OVERWORLD, com.mcumod.phases.phase3.entity.Phase3Entities.WEB_TRAP);
 	}
 
 	private int[] legionNow() {
@@ -5425,6 +5938,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) || "hela".equals(System.getenv("MCU_DUO_STORY")) || "dormammu".equals(System.getenv("MCU_DUO_STORY")) || "outriders".equals(System.getenv("MCU_DUO_STORY")) || "thanos".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until(6000, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
 	}
 }

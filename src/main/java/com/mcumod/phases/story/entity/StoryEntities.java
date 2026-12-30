@@ -30,6 +30,10 @@ public final class StoryEntities {
 			EntityType.Builder.<ShieldAgent>of(ShieldAgent::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<NickFury> NICK_FURY = register("nick_fury",
 			EntityType.Builder.<NickFury>of(NickFury::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	public static final EntityType<Keeper> KEEPER = register("tonsberg_keeper",
+			EntityType.Builder.<Keeper>of(Keeper::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.7f).clientTrackingRange(10).noLootTable());
+	public static final EntityType<Prisoner> PRISONER = register("hydra_prisoner",
+			EntityType.Builder.<Prisoner>of(Prisoner::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.7f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<Loki> LOKI = register("loki",
 			EntityType.Builder.<Loki>of(Loki::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).fireImmune().notInPeaceful());
 	/** Never saved either: he makes others. */
@@ -68,5 +72,7 @@ public final class StoryEntities {
 		FabricDefaultAttributeRegistry.register(SHIELD_AGENT, ShieldAgent.attributes());
 		FabricDefaultAttributeRegistry.register(SHIELD_SENIOR_AGENT, ShieldAgent.attributes());
 		FabricDefaultAttributeRegistry.register(NICK_FURY, NickFury.attributes());
+		FabricDefaultAttributeRegistry.register(KEEPER, Keeper.attributes());
+		FabricDefaultAttributeRegistry.register(PRISONER, Prisoner.attributes());
 	}
 }

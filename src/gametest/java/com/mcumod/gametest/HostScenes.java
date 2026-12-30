@@ -15,6 +15,7 @@ import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.StoryBlocks;
+import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -38,6 +39,7 @@ final class HostScenes extends HydraFights {
 
 	private static final int BASE = 200, LABORATORY = 300, FORTRESS = 400, OUTPOST = 500, PEGASUS = 600;
 	private static UUID strucker;
+	private Bunker base;
 
 	private HostScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -69,6 +71,23 @@ final class HostScenes extends HydraFights {
 
 	private static List<HydraAgent> agents(ServerPlayer p) {
 		return p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(80), LivingEntity::isAlive);
+	}
+
+	/** That base of HYDRA, looked at from its gate. */
+	private void bunker() {
+		build("hydra_base", BASE);
+		base = bunker(BASE);
+		into(0, 0, 20);
+	}
+
+	private void into(double x, double up, double z) {
+		Vec3 at = base.at(x, up, z);
+		put(at.x, at.y, at.z);
+	}
+
+	/** Beside the way in, where he sees whoever comes. */
+	private void downstairs() {
+		into(4, -10, -7);
 	}
 
 	private void hand(ItemStack stack) {
@@ -131,18 +150,17 @@ final class HostScenes extends HydraFights {
 		check("the first officer leaves his insignia", within(30, p -> has(p) || !p.level().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(12), i -> i.getItem().is(StoryItems.HYDRA_INSIGNIA)).isEmpty()));
 		command("kill @e[type=item]");
 
-		build("hydra_base", BASE);
+		bunker();
 		server(p -> p.getInventory().clearContent());
 		hand(new ItemStack(StoryItems.HYDRA_INSIGNIA));
-		put(BASE + 0.5, high, 5.5);
 		check("Strucker is in his base, once", alone(StoryEntities.STRUCKER));
 		check("with his men", within(60, p -> agents(p).size() == 6));
-		put(BASE + 0.5, high - 10, 2.5);
+		downstairs();
 		command("gamemode survival @a");
 		check("the insignia in hand, nobody shoots", never(120, p -> agents(p).stream().anyMatch(a -> a.getTarget() == p) || p.getHealth() < p.getMaxHealth()));
 		before(StoryEntities.STRUCKER, 2.6);
 		ctx.waitTicks(20);
-		check("he stands at his spot, room around him", test(p -> one(p, StoryEntities.STRUCKER).position().distanceTo(new Vec3(BASE - 2.5, high - 10, 6.5)) < 1.5 && p.level().noCollision(one(p, StoryEntities.STRUCKER))));
+		check("he stands at his spot, room around him", until(100, () -> test(p -> one(p, StoryEntities.STRUCKER).position().distanceTo(Vec3.atBottomCenterOf(((TransmitterBlockEntity) p.level().getBlockEntity(base.radio())).rooms().host())) < 1.5 && p.level().noCollision(one(p, StoryEntities.STRUCKER)))));
 		shot("g01_strucker");
 		word(StoryEntities.STRUCKER);
 		check("he asks before anything", test(p -> Sides.side(p) == Side.FREE));
@@ -159,7 +177,8 @@ final class HostScenes extends HydraFights {
 		server(p -> {
 			Baron known = one(p, StoryEntities.STRUCKER), copy = StoryEntities.STRUCKER.create(p.level(), EntitySpawnReason.COMMAND);
 			strucker = known.getUUID();
-			copy.snapTo(known.getX(), known.getY(), known.getZ() - 2, 0, 0);
+			Vec3 beside = known.position().add(Vec3.directionFromRotation(0, known.getYRot()).scale(2));
+			copy.snapTo(beside.x, known.getY(), beside.z, 0, 0);
 			copy.station(known.base(), known.blockPosition(), 3);
 			p.level().addFreshEntity(copy);
 		});
@@ -189,7 +208,7 @@ final class HostScenes extends HydraFights {
 		side("free");
 		put(BASE + 0.5, high + 30, 120.5);
 		ctx.waitTicks(30);
-		put(BASE + 0.5, high - 10, 2.5);
+		downstairs();
 		check("a guest again", never(60, p -> agents(p).stream().anyMatch(a -> a.getTarget() == p)));
 		strike(StoryEntities.HYDRA_HEAVY, 1);
 		check("until the first blow", within(80, p -> agents(p).stream().anyMatch(a -> a.getTarget() == p)));
@@ -197,7 +216,7 @@ final class HostScenes extends HydraFights {
 
 		laboratory();
 		fortress();
-		put(BASE + 0.5, high - 10, 2.5);
+		downstairs();
 		ctx.waitTicks(40);
 	}
 
@@ -272,7 +291,7 @@ final class HostScenes extends HydraFights {
 
 	private void giversAgain() {
 		ctx.waitTicks(60);
-		check("read again: the same Strucker, once", test(p -> all(p.level(), StoryEntities.STRUCKER).size() == 1 && one(p, StoryEntities.STRUCKER).getUUID().equals(strucker)));
+		check("read again: the same Strucker, once", until(100, () -> test(p -> all(p.level(), StoryEntities.STRUCKER).size() == 1 && one(p, StoryEntities.STRUCKER).getUUID().equals(strucker))));
 		put(FORTRESS + 0.5, high + Post.HALL_FLOOR + 1, 2.5);
 		check("and the Red Skull sits, once", master(300, Trooper.SIT) && never(60, p -> all(p.level(), StoryEntities.RED_SKULL).size() != 1));
 	}
@@ -288,9 +307,9 @@ final class HostScenes extends HydraFights {
 		side("hydra");
 		check("HYDRA's for its own (" + goal() + ")", at("insignia#0"));
 
-		build("hydra_base", BASE);
+		bunker();
 		server(p -> p.getInventory().clearContent());
-		put(BASE + 0.5, high - 10, 2.5);
+		downstairs();
 		command("gamemode survival @a");
 		alone(StoryEntities.STRUCKER);
 		word(StoryEntities.STRUCKER);
@@ -388,7 +407,7 @@ final class HostScenes extends HydraFights {
 
 	private void ordersAgain() {
 		ctx.waitTicks(20);
-		check("read again: all four done, and the side", List.of("insignia", "heads", "pegasus", "skull").stream().allMatch(this::done) && test(p -> Sides.side(p) == Side.FREE));
+		check("read again: all four done, and the side", until(100, () -> List.of("insignia", "heads", "pegasus", "skull").stream().allMatch(this::done) && test(p -> Sides.side(p) == Side.FREE)));
 		check("Fury's still open (" + goal() + ")", at("signal#0"));
 	}
 }

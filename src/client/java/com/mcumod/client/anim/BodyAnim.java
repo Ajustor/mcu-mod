@@ -64,7 +64,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BodyAnim {
 
-	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, PULL = 13, SIZE = 14;
+	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, PULL = 13, KICK = 14, SIZE = 15;
 	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
 	/** Ticks the nanites of the Iron Spider take to run over a piece: no plate closes there, see {@link PlateSequence}. */
 	private static final int SPREAD = 28;
@@ -337,6 +337,12 @@ public final class BodyAnim {
 		return Mth.lerp(partial, anim.before[LEAN], anim.now[LEAN]);
 	}
 
+	/** How far the right leg is out in front, 0 to 1. */
+	public static float kicks(Player player, float partial) {
+		BodyAnim anim = of(player);
+		return Mth.lerp(partial, anim.before[KICK], anim.now[KICK]);
+	}
+
 	/** 1 right after a shot, then back to 0: pushes the first person arm back. */
 	public static float kick(Player player, float partial) {
 		BodyAnim anim = of(player);
@@ -457,6 +463,7 @@ public final class BodyAnim {
 		glide(ROLL, now[ROLL] + Mth.wrapDegrees(roll - now[ROLL]), web != null ? 0.35f : SLOW_GLIDE); // the short way round
 		glide(AIR, air || web != null || WebWings.glides(player) ? 1f : 0f, SLOW_GLIDE);
 		glide(LEGS, target.legs, GLIDE);
+		glide(KICK, target.kick, GLIDE);
 	}
 
 	/** @param flying where it is in the air, for as long as no gesture needs it; null on the ground */
@@ -789,6 +796,8 @@ public final class BodyAnim {
 		model.leftLeg.xRot = Mth.lerp(air, model.leftLeg.xRot, 0.02f);
 		model.rightLeg.zRot += p[LEGS];
 		model.leftLeg.zRot -= p[LEGS];
+		model.rightLeg.xRot = Mth.lerp(p[KICK], model.rightLeg.xRot, -1.5f);
+		model.leftLeg.xRot = Mth.lerp(p[KICK], model.leftLeg.xRot, -0.35f);
 		// The eyes stay on what is ahead.
 		model.head.xRot = Math.max(-1.45f, model.head.xRot - p[LEAN] * Mth.DEG_TO_RAD * 0.9f);
 	}

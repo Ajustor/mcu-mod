@@ -61,6 +61,7 @@ final class UltronTexts {
 		add("alert.mcu.ultron_caught.text", "A body of vibranium, but a weakened one", "Un corps de vibranium, mais affaibli");
 		add("alert.mcu.ultron_back", "He found a better body", "Il a trouvé un meilleur corps");
 		add("alert.mcu.ultron_back.text", "Vibranium. His ray now comes back the other way", "Du vibranium. Son rayon repasse dans l'autre sens");
+		add("message.mcu.ultron_left", "Ultron has left. He will be back as soon as you return to the square", "Ultron est parti. Il reviendra dès que vous serez de retour sur la place");
 		add("alert.mcu.ultron_3", "Ultron is beaten", "Ultron est vaincu");
 		add("alert.mcu.ultron_3.text", "Every one of him", "Jusqu'au dernier");
 	}

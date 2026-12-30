@@ -35,7 +35,7 @@
 | Arbre des compétences en carte à déplacer, savoirs appris dans le monde ([plan](plans/2026-12-27-carte-des-competences.md) ; `skills`, `skills:map`) | fait (1.7.2) |
 | Acte 4, Hela et Dormammu ([plan](plans/2026-12-27-acte-4.md) ; scènes `hela`, `dormammu`, duos `hela`, `dormammu`) | fait (1.8) |
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
-| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.5 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
+| Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; 1.10.7 : Black Panther, Spider-Man, Ant-Man et la Guêpe **faits** (`MCU_PART` : `panther_king`, `panther_hunter`, `spider_acrobat`, `spider_weaver`, `ant_colossus`, `ant_tiny` ; duo `branches`). Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
 | Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `motor` avec Create) | fait (1.10.2) |
 | Station de pod de la Mark VII (scènes `podstation:*`, duo `podstation`) | fait (1.10.6) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
@@ -63,13 +63,14 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 
 | Version | Branche | Où elle en est |
 |---|---|---|
-| 1.10.6, l'atelier Stark ([plan](plans/2026-12-29-atelier-stark.md)) | `feat/atelier-stark` | Réunis : plateforme, station de pod, chaîne de production, Mark I à la main, relais Create, plongeon de Thor. **Restent** : le pod ne saute plus jamais en vol (`wip/station-pod`, pas encore poussé) ; le jeu du joueur oublie l'ancien monde quand on en change, et la valise de la Mark V qui se déplie parfois deux fois (`ci/suite`). Puis `pack` avec les mods de l'auteur, notes, publication |
-| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Les six branches sont jouables. **Restent** : dômes respectés par la projection et la croissance soudaine, un coût pour la Guêpe en voie Infime, un vrai boss combattu, deux GIF à refaire |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md), validé par l'auteur) | `wip/structures` | Seul le plan est poussé ; cratère et chapelle en chantier. L'allure des deux est validée par l'auteur ; les cinq autres suivent (`wip/structures`, `wip/structures-2`) |
+| 1.10.6, l'atelier Stark | `master` | Publiée le 30 décembre 2026 |
+| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Six branches jouables et finies, 1.10.6 fusionnée dedans. **Restent** : derniers essais, notes, publication |
+| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2` | Cratère et chapelle faits, allure validée par l'auteur ; météorite et monolithe en cours (seconde branche, pas encore poussée) ; sanctuaire, Morag et HYDRA ensuite. Les lieux doivent rester aussi fréquents qu'avant |
+| Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
 
 ### À deux ordinateurs
-- **Un chantier, un ordinateur.** Celui qui a commencé la 1.10.6, la 1.10.7 et la 1.10.8 les termine et les publie. L'autre prend la suite, en commençant par la 1.11, dans une branche à lui : `feat/combos-et-contrats`, partie de `docs/reprise`, ou de `master` une fois la 1.10.6 publiée.
+- **Un chantier, un ordinateur.** Celui qui a commencé la 1.10.6, la 1.10.7 et la 1.10.8 les termine et les publie. L'autre prend la suite, en commençant par la 1.11, dans une branche à lui : `feat/combos-et-contrats`, partie de `docs/reprise`, qui contient la 1.10.6 publiée.
 - **Un seul publie à la fois** : `release.sh` refuse de partir si `master` a avancé ; fusionner alors `master`, rejouer, recommencer. La version de `gradle.properties` ne se change qu'au moment de réunir une version.
 - Pousser chaque soir, et avant de changer de poste ; ne jamais réécrire une branche déjà poussée.
 - Fichiers que tout le monde touche (textes, recettes, `StarkBlocks`, `list.txt`, `paths.txt`, README, ce fichier) : de petites lignes à soi. Fichiers générés en conflit : garder un côté, puis `./gradlew runDatagen`.

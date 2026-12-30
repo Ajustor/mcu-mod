@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.world;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase2.world.HydraBaseRooms;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.entity.Baron;
@@ -40,6 +41,7 @@ public final class Hosts {
 	/** Ticks: the time it takes the garrison to come back; how long a comrade who comes right after waits; and how long they may stand where he is to appear. */
 	private static final int DAYS = 24000 * 3, SOON = 200, WAITS = 10;
 	private static final double UNSEEN = 14;
+	/** Of the bases that have no rooms of their own: see {@link HydraBaseRooms}. */
 	private static final BlockPos STRUCKER = new BlockPos(-3, -10, 6), ZEMO = new BlockPos(-3, -12, 5);
 	/** Towards whoever comes in. */
 	private static final float NORTH = 180;
@@ -75,7 +77,11 @@ public final class Hosts {
 
 	/** Which way he looks when nobody is there. */
 	public static float facing(Baron one) {
-		return NORTH;
+		return one.base() != null && one.level().isLoaded(one.base()) && one.level().getBlockEntity(one.base()) instanceof TransmitterBlockEntity radio ? facing(radio.rooms()) : NORTH;
+	}
+
+	private static float facing(HydraBaseRooms rooms) {
+		return rooms == null ? NORTH : rooms.facing();
 	}
 
 	/** Whether that is the one his base knows. Those of no base are nobody's concern. */
@@ -107,14 +113,17 @@ public final class Hosts {
 		boolean guest = near.stream().anyMatch(InsigniaItem::isGuest), silent = radio.getBlockState().getValue(TransmitterBlock.SILENT);
 		// A base that was silenced stays without him for those who fight it, but not for whoever comes to talk.
 		if (!first && manned <= host.beaten() && !(friends && !foes && since > SOON) && !(since > DAYS && (guest || !silent))) return;
-		BlockPos at = origin.offset(spot(post));
+		HydraBaseRooms rooms = radio.rooms();
+		BlockPos at = rooms == null ? origin.offset(spot(post)) : rooms.host();
 		Vec3 feet = free(level, at);
 		if (feet == null || waits(level, radio, near, feet)) return;
 		EntityType<Baron> type = post == Post.HYDRA_BASE ? StoryEntities.STRUCKER : StoryEntities.ZEMO;
 		Baron one = type.create(level, EntitySpawnReason.STRUCTURE);
 		if (one == null) return;
-		put(one, feet, NORTH);
+		put(one, feet, facing(rooms));
 		one.station(radio.getBlockPos(), at, 6);
+		// Like the others there: he has the alarm raised before he shoots.
+		if (radio.layout() != null) one.watches(List.of());
 		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
 		level.addFreshEntity(one);
 		if (isSeen(near, feet)) one.smoke(level, 24);

@@ -106,20 +106,22 @@ public class Kaecilius extends StoryBoss {
 
 	@Override
 	protected boolean isLevelWith(double higher) {
-		return Math.abs(higher) < 14;
+		return Math.abs(higher) < OPEN_AIR;
 	}
 
 	// ------------------------------------------------------------------------------------------------ the fight
 
 	@Override
 	protected void strike(double away) {
+		double over = getTarget() == null ? 0 : getTarget().getY() - getY();
 		int company = level().getEntitiesOfClass(Zealot.class, getBoundingBox().inflate(32), LivingEntity::isAlive).size();
-		int next = KaeciliusRules.choose(before, away, second, company, random.nextDouble());
+		int next = KaeciliusRules.choose(before, away, over, second, company, random.nextDouble());
 		begin(next);
 		playSound(switch (next) {
 			case BLADES -> SoundEvents.AMETHYST_BLOCK_RESONATE;
 			case FOLD -> SoundEvents.EVOKER_PREPARE_ATTACK;
 			case CALL -> SoundEvents.EVOKER_PREPARE_SUMMON;
+			case THROW -> SoundEvents.AMETHYST_BLOCK_RESONATE;
 			default -> SoundEvents.ILLUSIONER_PREPARE_BLINDNESS;
 		}, 1.4f, next == FOLD ? 0.6f : 1f);
 	}
@@ -131,6 +133,7 @@ public class Kaecilius extends StoryBoss {
 			case FOLD -> fold(level, target);
 			case WIND_UP, LUNGE -> rush(level, target, KaeciliusRules.RUSH_SIGN, KaeciliusRules.RUSH);
 			case CALL -> call(level, target);
+			case THROW -> hurl(level, target);
 			default -> end();
 		}
 	}
@@ -159,6 +162,15 @@ public class Kaecilius extends StoryBoss {
 		if (second && clock == 24) GroundFold.lift(level, this, position(), towards(target));
 		face(aim.add(0, 1, 0));
 		if (clock >= KaeciliusRules.FOLD_SIGN + (second ? 34 : 14)) end();
+	}
+
+	/** The same splinter as his adepts, seen coming as theirs is. */
+	private void hurl(ServerLevel level, LivingEntity target) {
+		if (clock <= Zealot.THROW_SIGN - 4) aim = target.getBoundingBox().getCenter();
+		face(aim);
+		if (clock < Zealot.THROW_SIGN) return;
+		Zealot.splinter(level, this, aim);
+		end();
 	}
 
 	private void call(ServerLevel level, LivingEntity target) {

@@ -25,6 +25,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,6 +43,8 @@ import net.minecraft.world.phys.Vec3;
 public abstract class StoryBoss extends Trooper implements Enemy {
 
 	protected static final double ARENA = 30;
+	/** How far above or below the place where he belongs one is still in the fight, in the open: half of those who come fly. */
+	protected static final double OPEN_AIR = 48;
 	private static final int AWAKENS = 60, FORGETS = 200;
 
 	protected final ServerBossEvent bar;
@@ -194,7 +197,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 
 	protected boolean inArena(LivingEntity one) {
 		BlockPos home = hasHome() ? getHomePosition() : blockPosition();
-		return Vec3.atCenterOf(home).distanceTo(one.position()) < ARENA && isLevelWith(one.getY() - home.getY());
+		return Vec3.atCenterOf(home).subtract(one.position()).horizontalDistance() < ARENA && isLevelWith(one.getY() - home.getY());
 	}
 
 	/** Players first; else whoever strikes him, or the sleeping body he was shown. */
@@ -257,7 +260,17 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 		if (++alone < forgets()) return;
 		// Nobody left: the next who comes finds him where he waited.
 		cloud(level, position(), 40);
+		for (UUID one : fighters) if (level.getServer().getPlayerList().getPlayer(one) instanceof ServerPlayer player) leaves(player);
 		discard();
+	}
+
+	/** What is said to somebody he fought, when he goes for want of anybody there. */
+	protected void leaves(ServerPlayer player) {
+	}
+
+	/** Whether he can do something about somebody who strikes him from there. */
+	protected boolean answers(Entity one) {
+		return one.distanceTo(this) <= ARENA + 4;
 	}
 
 	/** Between two attacks: neither too close nor too far, and never cornered for long. */
@@ -335,7 +348,7 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
 		if (action() == AWAKEN) return false;
 		// From where he cannot answer, nothing reaches him.
-		if (source.getEntity() != null && source.getEntity().distanceTo(this) > ARENA + 4) return false;
+		if (source.getEntity() != null && !answers(source.getEntity())) return false;
 		return super.hurtServer(level, source, amount);
 	}
 

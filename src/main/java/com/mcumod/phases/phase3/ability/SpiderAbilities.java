@@ -91,6 +91,7 @@ public final class SpiderAbilities {
 		registry.register(new Pull());
 		registry.register(new Swing());
 		registry.register(new Sense());
+		SpiderTactics.register(registry);
 		SpiderGadgets.register(registry);
 		IronSpider.register(registry);
 		WebWings.register();
@@ -158,8 +159,9 @@ public final class SpiderAbilities {
 		if (!senses(player) || !spider(player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.IS_EXPLOSION)) return false;
 		if (source.getDirectEntity() == null) return false;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		if (!pool.canAfford(ResourceType.STAMINA, DODGE)) return false;
-		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.STAMINA, -DODGE));
+		float cost = DODGE * SpiderTactics.dodge(player);
+		if (!pool.canAfford(ResourceType.STAMINA, cost)) return false;
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.STAMINA, -cost));
 		Vec3 from = player.position().subtract(source.getDirectEntity().position()).multiply(1, 0, 1);
 		Vec3 side = (from.lengthSqr() < 1.0e-4 ? player.getLookAngle().multiply(1, 0, 1) : from).normalize().cross(new Vec3(0, 1, 0));
 		if (player.getRandom().nextBoolean()) side = side.scale(-1);
@@ -193,12 +195,14 @@ public final class SpiderAbilities {
 		bind(player, target, BIND_TICKS + 20 * HeroPowers.rank(player, FLUID));
 	}
 
-	static void bind(ServerPlayer player, LivingEntity target, int ticks) {
+	public static void bind(ServerPlayer player, LivingEntity target, int length) {
+		int ticks = SpiderTactics.holds(player, length);
 		target.setDeltaMovement(Vec3.ZERO);
 		target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 9, false, false, true));
 		target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 3, false, false, true));
 		long until = player.level().getGameTime() + ticks;
 		if (target.getAttachedOrElse(McuAttachments.WEBBED, 0L) < until) target.setAttached(McuAttachments.WEBBED, until);
+		SpiderTactics.woven(player, target, until);
 	}
 
 	static LivingEntity aimed(ServerPlayer player, double range) {
@@ -226,6 +230,10 @@ public final class SpiderAbilities {
 			if (target == null) return true; // the web flies all the same
 			target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 2f));
 			bind(player, target);
+			for (LivingEntity other : SpiderTactics.others(player, target)) {
+				SpiderTactics.thread(level, target, other);
+				bind(player, other);
+			}
 			return true;
 		}
 	}
@@ -248,7 +256,9 @@ public final class SpiderAbilities {
 				Vec3 way = player.position().subtract(target.position());
 				double distance = way.length();
 				target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 4f));
-				Combat.knock(target, way, Math.min(2.2, 0.25 + distance * 0.13), Math.clamp(0.25 + way.y * 0.08, 0.2, 1.2));
+				double push = Math.min(2.2, 0.25 + distance * 0.13), lift = Math.clamp(0.25 + way.y * 0.08, 0.2, 1.2);
+				SpiderTactics.drag(player, level, target, way, push, lift);
+				Combat.knock(target, way, push, lift);
 				return true;
 			}
 			Vec3 end = Combat.lookEnd(player, PULL_RANGE);
@@ -304,7 +314,11 @@ public final class SpiderAbilities {
 
 		@Override
 		public void channelEnd(AbilityContext ctx, int elapsed) {
-			ctx.caster().handle(ServerPlayer.class).ifPresent(player -> player.removeAttached(McuAttachments.WEB_LINE));
+			ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
+				WebLine line = player.getAttached(McuAttachments.WEB_LINE);
+				player.removeAttached(McuAttachments.WEB_LINE);
+				if (line != null && line.world().equals(player.level().dimension().identifier().toString())) SpiderTactics.letGo(player);
+			});
 		}
 	}
 

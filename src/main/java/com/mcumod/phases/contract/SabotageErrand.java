@@ -39,10 +39,6 @@ final class SabotageErrand extends BaseErrand {
 		super(job);
 	}
 
-	private TransmitterBlockEntity machine() {
-		return radio != null && job.level().isPositionEntityTicking(radio) && job.level().getBlockEntity(radio) instanceof TransmitterBlockEntity one ? one : null;
-	}
-
 	/** Whether somebody who may do that is with it. */
 	private boolean isAttended() {
 		return job.near(radio, CLOSE).stream().anyMatch(p -> p.position().distanceTo(Vec3.atBottomCenterOf(radio)) <= CLOSE);
@@ -82,6 +78,7 @@ final class SabotageErrand extends BaseErrand {
 		if (!job.isThere() || hold.isDone() || hold.isOn()) return true;
 		hold.begin();
 		alarm = true;
+		ring(radio);
 		job.level().playSound(null, radio, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.8f, 0.8f);
 		job.foes().stream().filter(one -> one.distanceTo(player) < 32 && one.getTarget() == null).forEach(one -> one.setTarget(player));
 		Contracts.save(job.level());

@@ -233,6 +233,52 @@ class HydraFights extends HeroScenes {
 		return false;
 	}
 
+	/**
+	 * One of the masters of a place, in the open, against somebody who flies over him and shoots: he goes on fighting, and is hurt.
+	 *
+	 * @param reaches whether he has something for whoever is that high
+	 */
+	void hovers(EntityType<? extends com.mcumod.phases.story.entity.StoryBoss> type, String name, double height, boolean reaches) {
+		put(0.5, high + height, 0.5);
+		com.mcumod.phases.story.entity.StoryBoss one = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			p.getAbilities().mayfly = p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			var boss = type.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			boss.snapTo(0.5, high, 6.5, 180, 0);
+			boss.setHomeTo(new net.minecraft.core.BlockPos(0, high, 0), 16);
+			boss.awaken();
+			s.overworld().addFreshEntity(boss);
+			return boss;
+		});
+		check(name + " gets up", within(200, p -> one.action() != Trooper.AWAKEN));
+		int[] felt = {0};
+		boolean stays = true;
+		// Which attack comes is drawn by lot: whoever has one that goes up there is given the time to come to it.
+		for (int i = 0; i < 2400 && stays && (i < 400 || felt[0] == 0 && (reaches || i < 1000)); i++) {
+			if (i % 10 == 0) command("tp @a 0.5 " + (high + height) + " 0.5");
+			stays = test(p -> {
+				if (p.hurtTime > 0) felt[0]++;
+				p.setHealth(p.getMaxHealth());
+				return !one.isRemoved();
+			});
+			ctx.waitTick();
+		}
+		shot("up_" + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_') + "_" + (int) height);
+		check(name + " goes on fighting somebody " + (int) height + " blocks up", stays);
+		check(name + " can be shot from there", within(200, p -> {
+			if (one.action() == Trooper.AWAKEN) return false;
+			float had = one.getHealth();
+			one.damageCooldownTime = 0;
+			one.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
+			return one.getHealth() < had;
+		}));
+		McuMod.LOGGER.info("[check] {} and somebody {} blocks up: hurt for {} ticks", name, height, felt[0]);
+		if (reaches) check(name + " answers somebody " + (int) height + " blocks up", felt[0] > 0);
+		server(p -> p.level().getEntities((Entity) null, p.getBoundingBox().inflate(80), e -> e != p).forEach(Entity::discard));
+		ctx.waitTicks(5);
+	}
+
 	// ------------------------------------------------------------------------------------------------ a mission
 
 	private void mission() {
@@ -432,8 +478,12 @@ class HydraFights extends HeroScenes {
 		put(x + 0.5, high + 30, 70.5);
 		command("forceload add " + (x - 40) + " -40 " + (x + 40) + " 40");
 		settle();
-		ground(x, 0, 30);
+		ground(x, 0, 34);
 		command("place feature mcu:" + structure + " " + x + " " + high + " 0");
+	}
+
+	Bunker bunker(int x) {
+		return sp.getServer().computeOnServer(s -> Bunker.near(s.overworld(), new BlockPos(x, high, 0)));
 	}
 
 	void arm() {
@@ -516,8 +566,10 @@ class HydraFights extends HeroScenes {
 		check("and found (" + goal() + ")", within(40, p -> Stories.progress(p).deed("reach:mcu:hydra_base") == 1) && told("scepter#1"));
 		check("its men fall", slay(StoryEntities.HYDRA_OFFICER, 60) && slay(StoryEntities.HYDRA_HEAVY, 60) && slay(StoryEntities.HYDRA_RIFLEMAN, 90));
 		// The chest, opened and emptied of the scepter by hand.
-		BlockPos chest = new BlockPos(BASE, high, 0).offset(Post.HYDRA_BASE.caches.getFirst().at());
-		put(BASE + 0.5, high - 10, 5.5);
+		Bunker base = bunker(BASE);
+		BlockPos chest = base.chest();
+		Vec3 before = base.at(0, -10, -12);
+		put(before.x, before.y, before.z);
 		face(Vec3.atCenterOf(chest));
 		use();
 		ctx.waitTicks(8);
@@ -533,22 +585,22 @@ class HydraFights extends HeroScenes {
 		check("and in the bag (" + goal() + ")", has(Phase2Items.LOKI_SCEPTER) && within(40, p -> Stories.progress(p).deed("obtain:#mcu:loki_scepters") == 1));
 		ctx.waitTicks(5);
 		check("back to Fury (" + goal() + ")", goal().equals("scepter#2"));
-		int before = experience(), vibranium = carried(Phase1Items.RAW_VIBRANIUM), apples = carried(Items.GOLDEN_APPLE);
+		int had = experience(), vibranium = carried(Phase1Items.RAW_VIBRANIUM), apples = carried(Items.GOLDEN_APPLE);
 		handIn(BASE, "r2_scepter_report");
 		check("mission 3 ends", done("scepter"));
 		check("four raw vibranium, two golden apples", carried(Phase1Items.RAW_VIBRANIUM) == vibranium + 4 && carried(Items.GOLDEN_APPLE) == apples + 2);
-		check("and experience (" + (experience() - before) + ")", experience() - before >= 300);
+		check("and experience (" + (experience() - had) + ")", experience() - had >= 300);
 		check("he leaves them the scepter", has(Phase2Items.LOKI_SCEPTER));
 		check("next: the laboratory (" + goal() + ")", goal().equals("laboratory#0"));
 
 		laboratory();
 		int ingots = carried(Phase1Items.VIBRANIUM_INGOT), cells = carried(StoryItems.TESSERACT_CELL);
 		apples = carried(Items.GOLDEN_APPLE);
-		before = experience();
+		had = experience();
 		handIn(LABORATORY, "r4_laboratory_report");
 		check("mission 4 ends", done("laboratory"));
 		check("two ingots, six cells, four apples", carried(Phase1Items.VIBRANIUM_INGOT) == ingots + 2 && carried(StoryItems.TESSERACT_CELL) == cells + 6 && carried(Items.GOLDEN_APPLE) == apples + 4);
-		check("and experience (" + (experience() - before) + ")", experience() - before >= 400);
+		check("and experience (" + (experience() - had) + ")", experience() - had >= 400);
 		check("next: the fortress (" + goal() + ")", goal().equals("fortress#0"));
 
 		build("hydra_fortress", FORTRESS);
@@ -563,11 +615,11 @@ class HydraFights extends HeroScenes {
 		check("back to Fury once more (" + goal() + ")", goal().equals("fortress#2"));
 		ingots = carried(Phase1Items.VIBRANIUM_INGOT);
 		int serums = carried(Phase1Items.SUPER_SOLDIER_SERUM);
-		before = experience();
+		had = experience();
 		handIn(FORTRESS, "r6_the_end_of_act_one");
 		check("mission 5 ends", done("fortress"));
 		check("six ingots and the serum", carried(Phase1Items.VIBRANIUM_INGOT) == ingots + 6 && carried(Phase1Items.SUPER_SOLDIER_SERUM) == serums + 1);
-		check("and experience (" + (experience() - before) + ")", experience() - before >= 1000);
+		check("and experience (" + (experience() - had) + ")", experience() - had >= 1000);
 		check("the second act opens (" + goal() + ")", goal().equals("pegasus#0"));
 		tap(Keys.JOURNAL, 8);
 		check("the journal still opens", journalOpen());
@@ -711,8 +763,17 @@ class HydraFights extends HeroScenes {
 				// Up the tower and down again.
 				&& walk(o + 6.7, 1.7) && walk(o + 6.5, 4.5) && walk(o + 6.5, 6.5) && climb(o + 4, 6.5, high + 6) && walk(o + 7.2, 6.5) && walk(o + 5.7, 6.5) && down(high)
 				&& walk(o + 6.5, 6.5) && walk(o + 6.5, 4.5) && walk(o + 6.7, 1.7) && walk(o + 0.5, 1.5) && walk(o + 0.5, 12.5));
-		passage("hydra_base", b, () -> walk(b + 0.5, 1.5) && walk(b + 0.5, -1.4) && down(high - 10)
-				&& walk(b + 0.5, 6.5) && walk(b + 0.5, -1.3) && climb(b + 0.5, -4, high + 0.8) && walk(b + 0.5, 1.5) && walk(b + 0.5, 12.5));
+		// By the door and the stairs to the laboratory, and out again; then down the shaft, and up.
+		passage("hydra_base", b, () -> {
+			Bunker base = bunker(b);
+			return base != null && stand(base, 0, 0, 24) && walks(base, 0, 18, 0, 12, 0, 5, -1, 3, -1, -4, 1, -4, 1, 3, 4, 3, 4, -8, 3, -12, 4, -8, 4, 3, 1, 3, 1, -4, -1, -4, -1, 3, 0, 5, 0, 24);
+		});
+		passage("hydra_base", b + 1000, () -> {
+			Bunker base = bunker(b + 1000);
+			int top = sp.getServer().computeOnServer(it -> base.shaft(it.overworld()));
+			return stand(base, 14, top, -4) && walks(base, 12, -4) && walks(base, 11.2, -4) && down(high - 10) && walks(base, 11, -2, 8, -0.5, 4, -0.5, 4, -8, 4, -0.5, 8, -0.5, 11, -2, 11, -3.4)
+					&& climb(base.at(11, 0, -6).x, base.at(11, 0, -6).z, high + top + 0.8) && walks(base, 14, -4);
+		});
 		passage("hydra_laboratory", l, () -> walk(l + 0.5, 0.5) && walk(l + 0.5, -2.4) && down(high - 12)
 				&& walk(l + 0.5, 4.5) && walk(l + 8.5, 4.5) && walk(l - 7.5, 4.5) && walk(l + 0.5, 4.5) && walk(l + 0.5, -2.3) && climb(l + 0.5, -5, high + 0.8) && walk(l + 0.5, 0.5) && walk(l + 0.5, 12.5));
 		passage("hydra_fortress", f, () -> walk(f + 0.5, 9.5) && walk(f + 11.5, 9.5) && walk(f + 11.5, 12.2) && climb(f + 11.5, 15, high + 6) && walk(f + 11.5, 13.5)
@@ -720,6 +781,18 @@ class HydraFights extends HeroScenes {
 				&& walk(f + 9.5, 9.5) && walk(f + 0.5, 9.5) && walk(f + 0.5, -6.5) && walk(f + 0.5, 9.5)
 				&& walk(f - 4.5, 10.5) && walk(f - 6.5, 10.5) && spiral(f, false) && walk(f - 3.5, 7.5) && walk(f + 0.5, 3.5) && walk(f + 0.5, -5.5) && walk(f + 0.5, 3.5) && walk(f - 3.5, 7.5)
 				&& spiral(f, true) && walk(f - 4.5, 10.5) && walk(f + 0.5, 9.5) && walk(f + 0.5, 20.5));
+	}
+
+	private boolean stand(Bunker base, double x, double y, double z) {
+		Vec3 at = base.at(x, y, z);
+		put(at.x, at.y, at.z);
+		return true;
+	}
+
+	/** From one point of the drawing to the next: x, z, x, z... */
+	boolean walks(Bunker base, double... way) {
+		for (int i = 0; i < way.length; i += 2) if (!walk(base.at(way[i], 0, way[i + 1]).x, base.at(way[i], 0, way[i + 1]).z)) return false;
+		return true;
 	}
 
 	/** The stairs of the fortress, one step after the other. */

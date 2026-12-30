@@ -135,6 +135,11 @@ public class Baron extends HydraAgent {
 		if (calm > 20 && hasHome() && MindControl.masterOf(this) == null) stay(level);
 	}
 
+	/** An alarm is for his men: he waits for whoever it is where he is. */
+	@Override
+	public void comes(BlockPos where) {
+	}
+
 	/** Back to where one finds him, on foot if there is a way. */
 	private void stay(ServerLevel level) {
 		Vec3 spot = Vec3.atBottomCenterOf(getHomePosition());

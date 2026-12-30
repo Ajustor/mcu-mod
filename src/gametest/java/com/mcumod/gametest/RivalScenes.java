@@ -333,7 +333,7 @@ final class RivalScenes extends ErrandScenes {
 		put(FAR + 3.5, 0.5);
 		dolls(ServerPlayer::removeAllEffects);
 		command("kill " + Doll.NAME);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: the time it would take to be counted
 		check("nor when something else kills them", ask(before::gained).equals("0 0"));
 		raise();
 		put(FAR + 3.5, 0.5);
@@ -405,7 +405,7 @@ final class RivalScenes extends ErrandScenes {
 		go(place(2, 2));
 		check("there (" + task() + ")", soon(60, p -> Contracts.of(p).isDisputed()) && task().equals("defence.rival.there"));
 		ctx.waitTicks(15);
-		check("its bar is seen", seesBar());
+		check("its bar is seen", until(100, () -> seesBar()));
 		check("nobody attacks before those who hold it are there", never(260, p -> !foes(p).isEmpty()));
 		check("a rival may break it", ask(p -> one(p, FieldBeacon.class).hurtServer(p.level(), p.damageSources().playerAttack(p), 60) && life(p) == 240));
 		put(place(14, 0));

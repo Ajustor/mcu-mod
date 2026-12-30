@@ -2,7 +2,7 @@
 # Started by hand, on the branch to try:  tools/work/remote.sh <scene[:part] | group>...
 # changes.yml, on a push, and night.yml play theirs through this one too.
 name: scenes
-run-name: "scenes ${{ inputs.mark }}: ${{ inputs.scenes }}"
+run-name: "scenes ${{ inputs.mark }}${{ inputs.rough && format(' rough {0}', inputs.rough) }}: ${{ inputs.scenes }}"
 
 on:
   workflow_dispatch:
@@ -15,6 +15,14 @@ on:
         description: "How many times each, on as many machines: a scene that passes now and then is not a good one"
         required: false
         default: "1"
+      rough:
+        description: "On a slow machine with a slow network (Rough.java): any, or a number for the same trouble each time"
+        required: false
+        default: ""
+      machines:
+        description: "How many at once: twenty for everybody, so less when others need some"
+        required: false
+        default: "20"
       mark:
         description: "Only for tools/work/remote.sh, to find this run again"
         required: false
@@ -28,6 +36,12 @@ on:
       repeat:
         type: string
         default: "1"
+      rough:
+        type: string
+        default: ""
+      machines:
+        type: string
+        default: "20"
       tests:
         description: "The unit tests too"
         type: boolean
@@ -87,6 +101,8 @@ jobs:
         env:
           SCENES: ${{ inputs.scenes }}
           TIMES: ${{ inputs.repeat }}
+          MCU_ROUGH: ${{ inputs.rough }}
+          MACHINES: ${{ inputs.machines }}
         run: |
           python3 tools/scenes/scenes.py plan "$TIMES" "$SCENES" > plan.json
           echo "plan=$(cat plan.json)" >> "$GITHUB_OUTPUT"
@@ -130,7 +146,7 @@ jobs:
     timeout-minutes: ${{ matrix.scene.minutes }}
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: ${{ fromJSON(inputs.machines) }}
       matrix:
         scene: ${{ fromJSON(needs.build.outputs.plan) }}
     steps:
@@ -158,6 +174,7 @@ jobs:
       - name: Play
         env:
           SCENE: ${{ matrix.scene.name }}
+          MCU_ROUGH: ${{ inputs.rough }}
         run: python3 tools/scenes/scenes.py play "$SCENE" result
       - uses: actions/upload-artifact@v7
         if: always()
@@ -194,4 +211,4 @@ jobs:
           path: |
             table.txt
             verdicts.json
-          retention-days: 3
+          retention-days: 14 # night.py counts with them how often a scene is red

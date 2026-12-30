@@ -1,7 +1,6 @@
 package com.mcumod.client.render.contract;
 
 import com.mcumod.McuMod;
-import com.mcumod.client.render.SuitModelLoader;
 import com.mcumod.phases.contract.ContractEntities;
 import com.mcumod.phases.contract.ContractPayload;
 import com.mcumod.phases.contract.Contracts;
@@ -32,7 +31,6 @@ public final class ErrandView {
 	public static void register() {
 		EntityRendererRegistry.register(ContractEntities.CRATE, CrateRenderer::new);
 		EntityRendererRegistry.register(ContractEntities.BEACON, BeaconRenderer::new);
-		ModelLayerRegistry.registerModelLayer(CaptiveRenderer.AGENT, () -> SuitModelLoader.loadFaces("captive_agent"));
 		ModelLayerRegistry.registerModelLayer(CaptiveRenderer.CUFFS, CaptiveRenderer::cuffs);
 		EntityRendererRegistry.register(ContractEntities.CAPTIVE_AGENT, context -> new CaptiveRenderer(context, Side.SHIELD));
 		EntityRendererRegistry.register(ContractEntities.CAPTIVE_OFFICER, context -> new CaptiveRenderer(context, Side.HYDRA));

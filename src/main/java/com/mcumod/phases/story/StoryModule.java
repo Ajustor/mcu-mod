@@ -9,6 +9,7 @@ import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.DroneFactoryFeature;
 import com.mcumod.phases.story.world.GlassTowerFeature;
 import com.mcumod.phases.story.world.Hosts;
+import com.mcumod.phases.story.world.HydraBlocks;
 import com.mcumod.phases.story.world.HydraFortressFeature;
 import com.mcumod.phases.story.world.HydraLaboratoryFeature;
 import com.mcumod.phases.story.world.HydraOutpostFeature;
@@ -32,6 +33,7 @@ public final class StoryModule {
 	public static void register() {
 		StoryItems.bootstrap();
 		StoryBlocks.bootstrap();
+		HydraBlocks.bootstrap();
 		StoryEntities.bootstrap();
 		type("shield_outpost", ShieldOutpostFeature.CODEC);
 		type("hydra_outpost", HydraOutpostFeature.CODEC);

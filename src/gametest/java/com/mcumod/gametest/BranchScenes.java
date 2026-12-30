@@ -578,7 +578,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	/** Ten points of the hammer, whatever else its owner is worth. */
-	private float hit() {
+	float hit() {
 		float before = zombies();
 		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10)));
 		return before - zombies();
@@ -594,7 +594,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	/** Trunk and either way fit in the points of the last level, and ask for most of them. */
-	private void fits(String path, String... ways) {
+	void fits(String path, String... ways) {
 		for (String way : ways) {
 			int points = SkillTree.ofPath(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
 			check(way + " can be finished (" + points + ")", points > 20 && points <= 30);
@@ -837,7 +837,7 @@ class BranchScenes extends HeroScenes {
 		language("en_us");
 	}
 
-	private void wear(SuitDefinition suit) {
+	void wear(SuitDefinition suit) {
 		server(p -> {
 			dress(p, suit);
 			p.setHealth(p.getMaxHealth());
@@ -847,7 +847,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	/** Cold, full and ready. */
-	private void rest() {
+	void rest() {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
@@ -857,18 +857,18 @@ class BranchScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.OVERHEAT, heat)));
 	}
 
-	private float of(ResourceType type) {
+	float of(ResourceType type) {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(type));
 	}
 
-	private int cooldown(AbilityId ability) {
+	int cooldown(AbilityId ability) {
 		return sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			return (int) p.getAttachedOrCreate(McuAttachments.COOLDOWNS).remaining(ability.toString(), p.level().getGameTime());
 		});
 	}
 
-	private boolean channels(AbilityId ability) {
+	boolean channels(AbilityId ability) {
 		return test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(ability.toString()));
 	}
 
@@ -1036,12 +1036,12 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(2);
 	}
 
-	private void die() {
+	void die() {
 		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1_000_000));
 		ctx.waitTicks(6);
 	}
 
-	private void live() {
+	void live() {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(20);
@@ -1281,7 +1281,7 @@ class BranchScenes extends HeroScenes {
 	// ------------------------------------------------------------------------------------------------ helpers
 
 	/** The page of a path, before anything is chosen. */
-	private void page(String path, String shot) {
+	void page(String path, String shot) {
 		server(p -> {
 			reset(p);
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
@@ -1298,7 +1298,7 @@ class BranchScenes extends HeroScenes {
 	}
 
 	/** The first in hand. */
-	private void give(Item... items) {
+	void give(Item... items) {
 		server(p -> {
 			for (int i = 0; i < items.length; i++) p.getInventory().setItem(i, new ItemStack(items[i]));
 			p.getInventory().setSelectedSlot(0);
@@ -1307,12 +1307,12 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(5);
 	}
 
-	private boolean hasEffect(Holder<MobEffect> effect) {
+	boolean hasEffect(Holder<MobEffect> effect) {
 		return test(p -> husks(p).stream().anyMatch(e -> e.hasEffect(effect)));
 	}
 
 	/** Every skill of a path, but those of its other branch. */
-	private void become(String path, String branch) {
+	void become(String path, String branch) {
 		server(p -> {
 			reset(p);
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
@@ -1325,7 +1325,7 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(20);
 	}
 
-	private int rank(String skill) {
+	int rank(String skill) {
 		return sp.getServer().computeOnServer(s -> HeroPowers.rank(s.getPlayerList().getPlayers().getFirst(), skill));
 	}
 
@@ -1334,30 +1334,30 @@ class BranchScenes extends HeroScenes {
 		husk(z, 500);
 	}
 
-	private void husk(double z, int health) {
+	void husk(double z, int health) {
 		clear();
 		summonHusk(60.5, z, health);
 		ctx.waitTicks(3);
 	}
 
-	private void summonHusk(double x, double z, int health) {
+	void summonHusk(double x, double z, int health) {
 		command("summon minecraft:husk " + x + " " + y + " " + z + " {NoAI:1b,PersistenceRequired:1b,Health:" + health + "f,attributes:[{id:\"minecraft:max_health\",base:" + health + "},{id:\"minecraft:armor\",base:0}]}");
 	}
 
-	private void clear() {
+	void clear() {
 		command("kill @e[type=minecraft:husk]");
 		ctx.waitTicks(25);
 	}
 
-	private List<? extends LivingEntity> husks(ServerPlayer p) {
+	List<? extends LivingEntity> husks(ServerPlayer p) {
 		return p.level().getEntities(EntityTypes.HUSK, LivingEntity::isAlive);
 	}
 
-	private float zombies() {
+	float zombies() {
 		return sp.getServer().computeOnServer(s -> (float) husks(s.getPlayerList().getPlayers().getFirst()).stream().mapToDouble(LivingEntity::getHealth).sum());
 	}
 
-	private void open(String path) {
+	void open(String path) {
 		ctx.setScreen(() -> {
 			SkillScreen screen = new SkillScreen();
 			screen.select(path);
@@ -1366,7 +1366,7 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(4);
 	}
 
-	private void language(String code) {
+	void language(String code) {
 		var loading = ctx.computeOnClient(mc -> {
 			mc.getLanguageManager().setSelected(code);
 			return mc.reloadResourcePacks();

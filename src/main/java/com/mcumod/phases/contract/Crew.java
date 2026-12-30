@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -37,6 +38,9 @@ final class Crew {
 	private static final AttachmentType<Boolean> FRIEND = AttachmentRegistry.create(McuMod.id("contract_friend"), b -> b.persistent(Codec.BOOL));
 	/** How long they walk away for. */
 	private static final int WALKS = 140;
+	/** How long a way they look for, in blocks. Then how far from whoever they go along with they may be before they hurry, and before they come up from behind. */
+	private static final float WALK = 96;
+	private static final double HURRY = 10, LEFT = 24;
 	/** All of those who are loaded, and for how long they have been leaving. */
 	private static final Map<ServerLevel, Map<Entity, Integer>> LOADED = new WeakHashMap<>();
 
@@ -63,6 +67,8 @@ final class Crew {
 	}
 
 	private static void watch(ServerLevel level, Entity one) {
+		// Down two flights of stairs and back: further than they see.
+		if (one instanceof Mob mob) mob.getNavigation().setRequiredPathLength(WALK);
 		LOADED.computeIfAbsent(level, l -> new HashMap<>()).putIfAbsent(one, 0);
 	}
 
@@ -83,6 +89,19 @@ final class Crew {
 	/** Whether they go where the players go. */
 	static boolean follows(Entity one) {
 		return Boolean.TRUE.equals(one.getAttached(FRIEND));
+	}
+
+	/** Every second: on foot, by the stairs like everybody else; and where nothing leads there, a ladder say, they are behind them as soon as nobody sees them go nor come. */
+	static void goAlong(ServerLevel level, Mob one, ServerPlayer with) {
+		one.setHomeTo(with.blockPosition(), 8);
+		double away = one.distanceTo(with);
+		if (one.getTarget() != null || away < HURRY) return;
+		boolean way = one.getNavigation().moveTo(with, 1.15);
+		if (away < LEFT || way && one.getNavigation().getPath().canReach() || Sites.isSeen(level, one.position())) return;
+		Vec3 spot = Sites.behind(level, with);
+		if (spot == null || spot.distanceTo(with.position()) > away - 4) return;
+		one.getNavigation().stop();
+		one.snapTo(spot.x, spot.y, spot.z, with.getYRot(), 0);
 	}
 
 	/** Whether somebody still wants them there. */

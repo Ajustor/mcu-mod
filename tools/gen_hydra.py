@@ -1,6 +1,6 @@
 """Everything drawn for the first act of the story: the guns, the transmitter, what is left behind. Those who hold them: hydra_bodies.py and shield_bodies.py.
 
-soldier() is for the entities that still have the body of a player (gen_wakanda.py): 128 x 64, one arm and one leg, mirrored, what they wear on the right.
+soldier() is for the entities that still have the body of a player (the keeper of Tonsberg, the apprentices of Kamar-Taj, gen_wakanda.py): 128 x 64, one arm and one leg, mirrored, what they wear on the right.
 Usage: python tools/gen_hydra.py
 """
 import math
@@ -102,6 +102,54 @@ def soldier(look):
             return rgba(RED) if hit[0] in ("left", "right") and hit[1] == 2 and hit[2] in (1, 2) else metal(look.get("plate", STEEL), x, y, hit[2])
         return CLEAR
     return px
+
+
+def grandfather(face, i, j):
+    """White hair around a bald head, a long beard."""
+    white, skin = "#D9D6CC", "#C99A7C"
+    if face == "front":
+        if j == 7 or j == 6 and i not in (3, 4) or j == 5 and i in (0, 7):
+            return white if (i + j) % 3 else "#BDB9AE"
+        if j == 5 and 2 <= i <= 5 and i not in (3, 4):
+            return white
+        if j < 3 and i in (0, 7):
+            return white
+        if j == 3 and i in (1, 2, 5, 6):
+            return "#E6E3DA"
+        if j < 3:
+            return skin if j else "#D3A688"
+    if face in ("left", "right", "back") and 2 <= j < 6:
+        return white if (i + j) % 4 else "#BDB9AE"
+    return None
+
+
+def jersey(face, i, j):
+    """Knitted, as they wear them up there."""
+    if face == "front" and 2 <= i <= 5 and j < 9:
+        return "#C9C2B0" if (i + j) % 2 == 0 and j % 4 in (1, 2) else "#2F3D55"
+    return None
+
+
+def tunic(edge, under):
+    """Crossed over the chest, a sash under it."""
+    def px(face, i, j):
+        if j in (7, 8):
+            return edge
+        if face == "front" and j < 7:
+            return under if i + j < 4 and i > 1 and j < 2 else edge if i - j in (1, 2) else None
+        return edge if j == 0 else None
+    return px
+
+
+def entities():
+    looks = {
+        "tonsberg_keeper": dict(skin="#C99A7C", eyes="#4F6F86", face=grandfather, suit="#5A4330", boots="#2B211A", gloves="#C99A7C", chest=jersey, coat="#4B3727", trousers="#33302E", belt="#2A1C12", buckle="#B08D45"),
+        "apprentice_0": dict(skin="#A9744F", eyes="#2E1D12", hair="#17120F", suit="#B7552B", boots="#3A2A20", gloves="#6B4630", chest=tunic("#7A2F1B", "#E3D3B4"), coat="#B7552B", trousers="#5B3A28", belt="#7A2F1B", buckle="#7A2F1B"),
+        "apprentice_1": dict(skin="#E0B594", eyes="#46603F", hair="#7A4A26", suit="#C9A24A", boots="#3A2A20", gloves="#6B4630", chest=tunic("#8A5A20", "#F0E6CF"), coat="#C9A24A", trousers="#6A5230", belt="#8A5A20", buckle="#8A5A20"),
+        "apprentice_2": dict(skin="#5F3D29", eyes="#20140D", hair="#120D0B", suit="#6F7F8C", boots="#2B2623", gloves="#4A3A30", chest=tunic("#37424E", "#D9DEE2"), coat="#6F7F8C", trousers="#39424B", belt="#37424E", buckle="#37424E"),
+    }
+    for name, look in looks.items():
+        write_png(TEX / "entity" / "trooper" / f"{name}.png", 128, 64, soldier(look))
 
 
 # ------------------------------------------------------------------------------------------------ guns
@@ -274,6 +322,7 @@ def loot():
 
 
 if __name__ == "__main__":
+    entities()
     gun_textures()
     guns()
     icons()

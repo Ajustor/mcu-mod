@@ -44,7 +44,7 @@ class ErrandScenes extends ContractScenes {
 	static final String SAMPLES = "mcu:shield_samples", ARMS = "mcu:hydra_arms_crate", RADIO = "mcu:shield_dead_air", STATIC = "mcu:hydra_static",
 			AGENT = "mcu:shield_missing_agent", CAPTAIN = "mcu:hydra_captain", RELAY = "mcu:shield_relay", FOOTHOLD = "mcu:hydra_foothold";
 	/** Where the bases are built. */
-	private static final int BASE = FAR + 220, OTHER = FAR + 900;
+	static final int BASE = FAR + 220, OTHER = FAR + 900;
 
 	ErrandScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -56,6 +56,7 @@ class ErrandScenes extends ContractScenes {
 			case "sabotage" -> twice(ctx, ErrandScenes::new, ErrandScenes::sabotage, ErrandScenes::sabotageAgain);
 			case "extraction" -> twice(ctx, ErrandScenes::new, ErrandScenes::extraction, ErrandScenes::extractionAgain);
 			case "defence" -> twice(ctx, ErrandScenes::new, ErrandScenes::defence, ErrandScenes::defenceAgain);
+			case "bunker", "old_base" -> BunkerScenes.contracts(ctx, part);
 			case "rival" -> twice(ctx, RivalScenes::new, RivalScenes::rival, RivalScenes::rivalAgain);
 			case "betrayal" -> twice(ctx, ErrandScenes::new, ErrandScenes::betrayal, ErrandScenes::betrayalAgain);
 			default -> throw new IllegalArgumentException(part);
@@ -74,7 +75,7 @@ class ErrandScenes extends ContractScenes {
 		return crew(p).stream().filter(one -> one instanceof Trooper t && t.isAlive() && t.side() != Contracts.of(p).contract().side()).map(Trooper.class::cast).toList();
 	}
 
-	private static List<Trooper> mates(ServerPlayer p) {
+	static List<Trooper> mates(ServerPlayer p) {
 		return crew(p).stream().filter(one -> one instanceof Trooper t && !(t instanceof Captive) && t.isAlive() && t.side() == Contracts.of(p).contract().side()).map(Trooper.class::cast).toList();
 	}
 
@@ -163,7 +164,7 @@ class ErrandScenes extends ContractScenes {
 		go(back);
 	}
 
-	private void hold(int ticks) {
+	void hold(int ticks) {
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(ticks);
 		ctx.getInput().releaseKey(options -> options.keyUse);
@@ -171,7 +172,7 @@ class ErrandScenes extends ContractScenes {
 	}
 
 	/** Dead, and back where the world begins. */
-	private void die() {
+	void die() {
 		command("kill " + ME);
 		soon(60, ServerPlayer::isAlive);
 		ctx.setScreen(() -> null);
@@ -179,7 +180,7 @@ class ErrandScenes extends ContractScenes {
 		ctx.waitTicks(30); // they are told of their contract again within a second
 	}
 
-	private String start(String contract) {
+	String start(String contract) {
 		return ask(p -> String.valueOf(Contracts.start(p, contract, 220, 220)));
 	}
 
@@ -269,7 +270,7 @@ class ErrandScenes extends ContractScenes {
 		Vec3 left = ask(ServerPlayer::position);
 		command("execute in minecraft:the_nether run tp " + ME + " 0.5 100 0.5");
 		ctx.waitTicks(40);
-		check("in another world, it is not on their back any more (" + task() + ")", ask(p -> p.level() != p.level().getServer().overworld()) && !isWorn() && isOn(SAMPLES) && task().equals("retrieve.again"));
+		check("in another world, it is not on their back any more (" + task() + ")", until(100, () -> ask(p -> p.level() != p.level().getServer().overworld()) && !isWorn() && isOn(SAMPLES) && task().equals("retrieve.again")));
 		check("nor does it slow them", Math.abs(ask(ErrandScenes::pace) - before) < 1e-6);
 		command("execute in minecraft:overworld run tp " + ME + " " + (left.x + 3) + " " + left.y + " " + left.z);
 		safe();
@@ -313,7 +314,7 @@ class ErrandScenes extends ContractScenes {
 		command("kill @e[type=minecraft:item]");
 		command("kill @e[type=minecraft:experience_orb]");
 		tell(p -> mates(p).forEach(t -> t.hurtServer(p.level(), p.level().damageSources().mobAttack(t), 1000)));
-		ctx.waitTicks(25);
+		ctx.waitTicks(25); // on purpose: the time a body takes to leave what it has
 		check("nobody is the richer for their death", ask(p -> p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, EVERYWHERE).isEmpty()
 				&& p.level().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, EVERYWHERE).isEmpty()));
 		strike(9);
@@ -360,7 +361,7 @@ class ErrandScenes extends ContractScenes {
 	}
 
 	/** Not with the mouse: they walk about in front of it. */
-	private void touch(ServerPlayer p, BlockPos radio) {
+	void touch(ServerPlayer p, BlockPos radio) {
 		p.gameMode.useItemOn(p, p.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(radio), Direction.SOUTH, radio, false));
 	}
 
@@ -402,7 +403,7 @@ class ErrandScenes extends ContractScenes {
 		go(BASE + 0.5, high, -1.5);
 		tell(p -> touch(p, radio));
 		ctx.waitTicks(25);
-		check("somebody is at it (" + view().current().orElseThrow() + ")", task().equals("sabotage.hold") && view().current().orElseThrow().total() == 8);
+		check("somebody is at it (" + view().current().orElseThrow() + ")", until(100, () -> task().equals("sabotage.hold") && view().current().orElseThrow().total() == 8));
 		go(BASE + 0.5, high, 12.5);
 		check("not from there: undone (" + task() + ")", soon(80, p -> Contracts.view(p).current().orElseThrow().task().endsWith("there")));
 		check("no mission has moved on", ask(p -> deed(p) == 0) && !isSilent(BASE, Post.HYDRA_OUTPOST));
@@ -435,7 +436,7 @@ class ErrandScenes extends ContractScenes {
 		check("still no mission of theirs", ask(p -> deed(p) == 0));
 		check("those who came for it are gone, the others are not", soon(400, p -> troops(p).stream().noneMatch(t -> theirs.contains(t.getUUID()))) && ask(p -> !troops(p).isEmpty()));
 		later(1300);
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the time it would take to work again
 		check("off for good, as somebody's mission left it", isSilent(BASE, Post.HYDRA_OUTPOST));
 
 		// It is lent again, and given back as it was.
@@ -480,7 +481,7 @@ class ErrandScenes extends ContractScenes {
 		clearOut();
 		go(OTHER + 0.5, high, -1.5);
 		tell(p -> touch(p, other));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: in the middle of it
 		check("saved while they are at it", task().equals("sabotage.hold"));
 	}
 
@@ -496,11 +497,11 @@ class ErrandScenes extends ContractScenes {
 
 	// ------------------------------------------------------------------------------------------------ the captive
 
-	private Captive captive(ServerPlayer p) {
+	Captive captive(ServerPlayer p) {
 		return one(p, Captive.class);
 	}
 
-	private void beside(double x, double z) {
+	void beside(double x, double z) {
 		Vec3 at = ask(p -> captive(p).position());
 		go(at.add(x, 0, z));
 		face(at.add(0, 1, 0));
@@ -512,7 +513,7 @@ class ErrandScenes extends ContractScenes {
 		ctx.waitTicks(3);
 	}
 
-	private boolean follows(int ticks) {
+	boolean follows(int ticks) {
 		return soon(ticks, p -> captive(p) != null && captive(p).distanceTo(p) < 7);
 	}
 
@@ -527,14 +528,14 @@ class ErrandScenes extends ContractScenes {
 		check("bound, sitting where they are held", ask(p -> captive(p).isBound() && captive(p).blockPosition().getY() == high - 12 && captive(p).side() == Side.SHIELD));
 		check("there (" + task() + ")", isThere(new Vec3(BASE + 14.5, high, 0.5)) && task().equals("extraction.there"));
 		beside(0, 2);
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the time those who guard them would need
 		check("nobody harms them there", ask(p -> captive(p).getHealth() == captive(p).getMaxHealth() && !captive(p).hurtServer(p.level(), p.level().damageSources().mobAttack(troops(p).getFirst()), 5)));
 		clearOut();
 		beside(0, 2);
 		picture("e1_bound", ask(p -> captive(p).position()).add(0, 0.7, 0), 2.6, 65, 0.7);
 		beside(0, 1.8);
 		hold(35);
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: half of the time it takes
 		check("not in half of the time", ask(p -> captive(p).isBound()));
 		ctx.waitTicks(60);
 		beside(0, 1.8);
@@ -691,7 +692,7 @@ class ErrandScenes extends ContractScenes {
 
 		// Death in the middle: it does not wait for ever, nor fall while nobody is there.
 		die();
-		ctx.waitTicks(100);
+		ctx.waitTicks(100); // on purpose: the time it would take to fall
 		check("dead, it still stands", isOn(RELAY));
 		go(place(2, 2));
 		check("the same ones are there (" + ask(p -> foes(p).size()) + ")", soon(100, p -> beacon(p) != null && foes(p).size() == 4) && ask(p -> p.level().getEntitiesOfClass(FieldBeacon.class, EVERYWHERE).size() == 1));
@@ -815,7 +816,7 @@ class ErrandScenes extends ContractScenes {
 		check("four agents this time", squad(600, 4) == 0 && ask(p -> troops(p).stream().allMatch(t -> t instanceof ShieldAgent)));
 		tell(p -> troops(p).getFirst().hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
 		ctx.waitTicks(3);
-		check("three are left", men() == 3);
+		check("three are left", until(100, () -> men() == 3));
 	}
 
 	private void betrayalAgain() {

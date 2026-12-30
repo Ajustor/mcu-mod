@@ -1,6 +1,7 @@
 package com.mcumod.client.mixin;
 
 import com.mcumod.client.anim.OwnWeapons;
+import com.mcumod.client.fx.InfraredScan;
 import com.mcumod.client.light.DynamicLights;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -24,6 +25,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
 		state.x += stray.x;
 		state.y += stray.y;
 		state.z += stray.z;
+		if (state.outlineColor != 0 && InfraredScan.isPrey(entity)) state.outlineColor = InfraredScan.PREY;
 	}
 
 	@Inject(method = "getPackedLightCoords", at = @At("RETURN"), cancellable = true)

@@ -1,6 +1,9 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.phases.contract.entity.Captive;
+import com.mcumod.phases.phase2.world.HydraBaseRooms;
+import com.mcumod.phases.story.entity.Prisoner;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.story.world.Post;
 import java.util.UUID;
@@ -14,6 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Somebody held in a base of the other side: untied, then brought alive to two of one's own who wait outside. They follow by themselves, and are lost if they die. */
@@ -52,10 +56,19 @@ final class ExtractionErrand extends BaseErrand {
 		meeting = new Meeting(job, Captivity.NEAR, Captivity.FAR);
 	}
 
-	/** Where they sit, from the origin of the place. Null where nobody is held. */
+	/** Where they sit now, in the world. Null when every cell is taken. */
+	private BlockPos seat() {
+		HydraBaseRooms rooms = rooms();
+		if (rooms == null) return origin().offset(seat(post));
+		return rooms.cells().stream().filter(cell -> job.level().getEntitiesOfClass(Prisoner.class, new AABB(cell).inflate(2, 1, 2)).isEmpty()).findFirst().orElse(null);
+	}
+
+	/** Where they sit, from the origin of the place, unless it has cells. Null where nobody is held. */
 	private static BlockPos seat(Post post) {
 		return switch (post) {
 			case HYDRA_LABORATORY -> new BlockPos(-8, -12, -3);
+			// Behind the bars of the old ones, which never had a door.
+			case HYDRA_BASE -> new BlockPos(-5, -10, 1);
 			case SHIELD_OUTPOST -> new BlockPos(3, 0, 1);
 			default -> null;
 		};
@@ -91,15 +104,18 @@ final class ExtractionErrand extends BaseErrand {
 
 	private void put() {
 		ServerLevel level = job.level();
-		BlockPos seat = origin().offset(seat(post));
-		if (level.getGameTime() % 5 != 0 || !level.isPositionEntityTicking(seat)) return;
-		Vec3 spot = ++looked < SEATS ? Garrison.spot(level, Vec3.atBottomCenterOf(seat), 0, 0.4, 1) : Garrison.spot(level, Vec3.atBottomCenterOf(seat), 0, 6, 12);
+		if (level.getGameTime() % 5 != 0 || !(seat() instanceof BlockPos seat) || !level.isPositionEntityTicking(seat)) return;
+		HydraBaseRooms rooms = rooms();
+		Vec3 spot = ++looked < SEATS ? Garrison.spot(level, Vec3.atBottomCenterOf(seat), 0, 0.4, 1) : Garrison.spot(level, Vec3.atBottomCenterOf(seat), 0, rooms == null ? 6 : 1.4, 12);
 		if (spot == null || Sites.isSeen(level, spot)) return;
 		Captive one = ContractEntities.captive(job.contract().side()).create(level, EntitySpawnReason.EVENT);
 		if (one == null) return;
-		one.snapTo(spot.x, spot.y, spot.z, 0, 0);
-		one.setYHeadRot(0);
-		one.setYBodyRot(0);
+		// Towards the door, and not with the face of whoever is held next to them.
+		float turn = rooms == null ? 0 : (float) Math.toDegrees(Math.atan2(-rooms.east().getX(), rooms.east().getZ()));
+		one.snapTo(spot.x, spot.y, spot.z, turn, 0);
+		one.setYHeadRot(turn);
+		one.setYBodyRot(turn);
+		for (Prisoner other : level.getEntitiesOfClass(Prisoner.class, new AABB(seat).inflate(12))) while (Trooper.face(one.getUUID()) == Trooper.face(other.getUUID())) one.setUUID(UUID.randomUUID());
 		one.bind();
 		Crew.befriend(one, false);
 		captive = one.getUUID();
@@ -114,6 +130,8 @@ final class ExtractionErrand extends BaseErrand {
 		if (!bonds.tick(down)) return;
 		one.free();
 		sound(SoundEvents.LEAD_BREAK, 1);
+		if (rooms() != null) Prisoner.unlock(job.level(), one);
+		ring(at);
 		Contracts.save(job.level());
 		job.online().forEach(Contracts::refresh);
 	}

@@ -36,6 +36,7 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -311,7 +312,7 @@ class ContractScenes extends HydraFights {
 		check("nothing from HYDRA, whom they have not met", view().offers().isEmpty());
 		tell(p -> Contracts.met(p, "zemo"));
 		ctx.waitTicks(3);
-		check("then its own", view().offers().size() == 3 && ctx.computeOnClient(mc -> Contracts.view(mc.player).offers().stream().allMatch(o -> Contracts.get(mc.level.registryAccess(), o.contract()).side() == Side.HYDRA)));
+		check("then its own", until(100, () -> view().offers().size() == 3 && ctx.computeOnClient(mc -> Contracts.view(mc.player).offers().stream().allMatch(o -> Contracts.get(mc.level.registryAccess(), o.contract()).side() == Side.HYDRA))));
 		i("side trust 8");
 		looked();
 		check("all open for whoever is trusted", view().offers().stream().allMatch(ContractView.Offer::open));
@@ -387,7 +388,7 @@ class ContractScenes extends HydraFights {
 		shot("t2_there");
 		check("the client knows", view().current().orElseThrow().there());
 		tell(p -> troops(p).stream().filter(t -> t.isNoAi()).forEach(t -> t.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000)));
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: the time a fall takes to be counted
 		check("a stranger's fall does not count", view().current().orElseThrow().count() == 0);
 		check("they fight", soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
 		check("and call for help", soon(500, p -> troops(p).size() > all));
@@ -395,7 +396,7 @@ class ContractScenes extends HydraFights {
 		check("who are not asked for (" + more + ")", view().current().orElseThrow().total() == all);
 		fell(ContractScenes::me, all - 1);
 		ctx.waitTicks(5);
-		check("counted one by one", view().current().orElseThrow().count() == all - 1);
+		check("counted one by one", until(100, () -> view().current().orElseThrow().count() == all - 1));
 		command("kill @e[type=minecraft:item]");
 		command("kill @e[type=minecraft:experience_orb]");
 		tell(p -> p.getInventory().clearContent());
@@ -404,7 +405,7 @@ class ContractScenes extends HydraFights {
 		check("over with the last of them", soon(30, p -> Contracts.of(p) == null));
 		command("kill @e[type=minecraft:experience_orb]");
 		ctx.waitTicks(3);
-		check("the client too", isFree());
+		check("the client too", until(100, () -> isFree()));
 		int won = points() - points;
 		check("paid in the experience of the game (" + won + ")", won >= 480 && won < 520);
 		var rewards = ask(p -> Contracts.get(p.registryAccess(), simple).rewards());
@@ -413,7 +414,7 @@ class ContractScenes extends HydraFights {
 		check("told", alerted("Contract fulfilled"));
 		shot("t3_done");
 		check("those who came to help are gone", soon(300, p -> troops(p).isEmpty()));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the time a second payment would take
 		check("paid once", rewards.stream().allMatch(r -> count(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(r.item()))) == r.count()) && ask(p -> Sides.of(p).trust() == 1));
 
 		// With powers, theirs grow instead.
@@ -479,7 +480,44 @@ class ContractScenes extends HydraFights {
 			for (String command : new String[]{"time set noon", "weather clear", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule fall_damage false", "difficulty normal"}) scenes.command(command);
 			scenes.safe();
 			scenes.lands();
+			scenes.besides();
+			scenes.failures += new BunkerScenes(ctx, sp, 100).land();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		}
+	}
+
+	/** Next to what the world draws as wide as a camp: once its land is there, none is chosen in it, and one that was before is moved. */
+	private void besides() {
+		double[] least = {Double.MAX_VALUE};
+		int[] found = {0, 0};
+		command("gamemode spectator " + ME);
+		for (String name : List.of("hydra_base", "mjolnir_crater")) {
+			BlockPos middle = ask(p -> {
+				var place = p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(name)));
+				return p.level().getChunkSource().getGenerator().findNearestMapStructure(p.level(), net.minecraft.core.HolderSet.direct(place), new BlockPos(3000, 70, 3000), 100, false).getFirst();
+			});
+			tell(p -> p.connection.teleport(middle.getX() + 0.5, 150, middle.getZ() + 0.5, 0, 0));
+			check(name + ": its land is there", soon(1200, p -> p.level().isPositionEntityTicking(middle) && p.level().isPositionEntityTicking(middle.offset(64, 0, 64))));
+			tell(p -> {
+				for (int i = 0; i < 24; i++) {
+					BlockPos wild = Sites.wild(p.level(), Vec3.atCenterOf(middle), 0, 120), moved = ground(p.level(), middle.offset(i % 4 * 20, 0, i / 6 * 20));
+					for (BlockPos one : new BlockPos[] {wild, moved}) if (one != null) least[0] = Math.min(least[0], Math.hypot(one.getX() - middle.getX(), one.getZ() - middle.getZ()));
+					if (wild != null) found[0]++;
+					if (moved != null) found[1]++;
+				}
+			});
+		}
+		command("gamemode survival " + ME);
+		check("nor in a larger place, " + Math.round(least[0]) + " blocks from the middle of one at least (" + found[0] + ", " + found[1] + ")", found[0] > 12 && found[1] > 3 && least[0] >= 55);
+	}
+
+	private static BlockPos ground(ServerLevel level, BlockPos around) {
+		try {
+			var ground = Sites.class.getDeclaredMethod("ground", ServerLevel.class, BlockPos.class);
+			ground.setAccessible(true);
+			return (BlockPos) ground.invoke(null, level, around);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
 		}
 	}
 
@@ -537,8 +575,10 @@ class ContractScenes extends HydraFights {
 			ctx.waitTicks(60);
 			settle();
 			shot("l" + i + "_there");
+			Set<UUID> theirs = ask(p -> new HashSet<>(Contracts.of(p).roster().people().stream().map(one -> one.id()).toList()));
 			fell(ContractScenes::me, 9);
-			check("and it ends", soon(60, p -> Contracts.of(p) == null) && soon(300, p -> troops(p).isEmpty()));
+			// There may be an outpost not far from there.
+			check("and it ends", soon(60, p -> Contracts.of(p) == null) && soon(300, p -> troops(p).stream().noneMatch(t -> theirs.contains(t.getUUID()))));
 		}
 	}
 
@@ -550,7 +590,7 @@ class ContractScenes extends HydraFights {
 		check("four of them", approach(76) == 0 && men() == 4 && arrive(ME));
 		fell(ContractScenes::me, 1);
 		ctx.waitTicks(3);
-		check("one down", view().current().orElseThrow().count() == 1);
+		check("one down", until(100, () -> view().current().orElseThrow().count() == 1));
 		int points = points(), trust = ask(p -> Sides.of(p).trust());
 		boolean after = soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p));
 		if (!after) McuMod.LOGGER.info("[note] nobody is after them: {}", (Object) ask(p -> p.position() + " " + Sides.of(p) + " " + p.isCreative() + " " + troops(p).stream().map(t -> t.position() + " " + t.distanceTo(p) + " " + t.canAttack(p) + " " + t.hasLineOfSight(p) + " " + t.tickCount + " " + t.isNoAi()).toList().toString()));
@@ -706,10 +746,10 @@ class ContractScenes extends HydraFights {
 		command("tp " + Doll.NAME + " " + ME);
 		safe();
 		ctx.waitTicks(40);
-		check("back in time, still on it", dollIsOn() && sp.getServer().computeOnServer(s -> Contracts.of(doll(s)).roster().fallen() == 1));
+		check("back in time, still on it", until(100, () -> dollIsOn() && sp.getServer().computeOnServer(s -> Contracts.of(doll(s)).roster().fallen() == 1)));
 		command("execute in minecraft:the_nether run tp " + Doll.NAME + " 0 100 0");
 		ctx.waitTicks(40);
-		check("from another world too", dollIsOn() && sp.getServer().computeOnServer(s -> doll(s).level() != s.overworld()));
+		check("from another world too", until(100, () -> dollIsOn() && sp.getServer().computeOnServer(s -> doll(s).level() != s.overworld())));
 		int titanium = count(Phase1Items.TITANIUM_INGOT), before = ask(p -> Sides.of(p).trust());
 		sp.getServer().runOnServer(s -> {
 			ServerPlayer one = doll(s);
@@ -733,7 +773,7 @@ class ContractScenes extends HydraFights {
 		looked();
 		check("nearly three days to get there", isOn(COURIER));
 		later(1000);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: the time to be counted out twice
 		check("and no more", isFree() && alerted("Contract lost"));
 		check("which costs nothing", ask(p -> Sides.of(p).trust()) == trust);
 		begin(COURIER);
@@ -748,7 +788,7 @@ class ContractScenes extends HydraFights {
 		begin(COURIER);
 		approach(76);
 		command("difficulty peaceful");
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: the time a victory would take
 		check("peace is no victory", isFree() && ask(p -> Sides.of(p).trust()) == trust && men() == 0);
 		command("difficulty normal");
 		// Somebody of a contract nobody knows of.

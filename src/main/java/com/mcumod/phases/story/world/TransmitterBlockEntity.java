@@ -6,11 +6,13 @@ import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.phase2.world.HydraBaseRooms;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.LogPayload;
+import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.Loki;
 import com.mcumod.phases.story.entity.LokiDouble;
 import com.mcumod.phases.story.entity.RedSkull;
@@ -19,6 +21,7 @@ import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Thrall;
 import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.story.item.InsigniaItem;
 import com.mcumod.phases.ultron.block.AssemblerBlock;
 import java.util.HashSet;
 import java.util.List;
@@ -37,6 +40,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -68,6 +72,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private boolean kept;
 	/** Off until then for a contract, even one that is over. */
 	private long hushed;
+	/** Where everything is, for a base that follows its land; null for the others. */
+	private Layout layout;
+	private final BaseAlarm alarm = new BaseAlarm(this);
 
 	public TransmitterBlockEntity(BlockPos pos, BlockState state) {
 		super(StoryBlocks.TRANSMITTER_ENTITY, pos, state);
@@ -77,8 +84,47 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return getBlockState().getValue(TransmitterBlock.POST);
 	}
 
+	public Layout layout() {
+		return layout;
+	}
+
+	/** Its rooms, or null where nobody drew any: see {@link Layout}. */
+	public HydraBaseRooms rooms() {
+		return HydraBaseRooms.of(worldPosition, layout);
+	}
+
+	/** Told once, with the place. */
+	public void laid(Layout layout) {
+		this.layout = layout;
+		setChanged();
+	}
+
+	public BaseAlarm alarm() {
+		return alarm;
+	}
+
+	/** Where those who keep it stand, from here. */
+	public List<Layout.Stand> stands() {
+		return layout != null ? layout.stands() : post().stations.stream().map(one -> new Layout.Stand(one.guard(), one.at().subtract(post().at), one.radius(), List.of())).toList();
+	}
+
+	/** From here. */
+	private List<Post.Cache> caches() {
+		return layout != null ? layout.caches() : post().caches.stream().map(one -> new Post.Cache(one.at().subtract(post().at), one.table())).toList();
+	}
+
+	/** Whether those who keep it are after that player, and so whether anything here is said of them: its lamp and its alarm are theirs. */
+	public boolean hunts(Player player) {
+		return post().isHostileTo(player) && !(post() == Post.HYDRA_BASE && InsigniaItem.isGuest(player));
+	}
+
 	private boolean silent() {
-		return lent == null ? getBlockState().getValue(TransmitterBlock.SILENT) : kept;
+		return lent == null ? isOff() : kept;
+	}
+
+	/** As it is seen and heard: with a contract that is about it, not what it was. */
+	boolean isOff() {
+		return getBlockState().getValue(TransmitterBlock.SILENT);
 	}
 
 	private void silent(boolean silent) {
@@ -90,8 +136,10 @@ public class TransmitterBlockEntity extends BlockEntity {
 		if (post() == Post.DRONE_FACTORY && level instanceof ServerLevel here) AssemblerBlock.run(here, origin().offset(Post.ASSEMBLER), !silent);
 	}
 
+	/** Off, it has nothing more to ring with. */
 	private void show(boolean silent) {
 		if (getBlockState().getValue(TransmitterBlock.SILENT) != silent) level.setBlock(worldPosition, getBlockState().setValue(TransmitterBlock.SILENT, silent), 3);
+		if (silent && level instanceof ServerLevel here) alarm.calm(here);
 	}
 
 	/** It works, for a contract to turn it off: nobody else is any the wiser. It is what it was again by itself once that contract is over. */
@@ -111,8 +159,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		setChanged();
 	}
 
+	/** The middle of the place, where its structure was built from. */
 	public BlockPos origin() {
-		return worldPosition.subtract(post().at);
+		return layout != null ? worldPosition.offset(layout.origin()) : worldPosition.subtract(post().at);
 	}
 
 	void tick() {
@@ -127,6 +176,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 			opens = 0;
 			open(here);
 		}
+		alarm.tick(here, alarm.isOn() ? people(here) : List.of());
 		List<ServerPlayer> near = here.players().stream().filter(p -> Stories.takesPart(p) && post().notices(origin(), p.position())).toList();
 		if (near.isEmpty() || !everythingLoaded(here)) return;
 		// From the middle of the place, wherever its transmitter is hidden.
@@ -154,6 +204,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 				&& foes.stream().anyMatch(p -> Stories.needs(p, Goal.deed(Goal.Kind.DEFEAT, "mcu:shield_agent")));
 		if (!strangers.isEmpty() || back) {
 			strangers.forEach(p -> known.add(p.getUUID()));
+			long before = manned;
 			manned = here.getGameTime();
 			if (!strangers.isEmpty()) {
 				// Not while what Loki opened goes on: he would rise in the middle of it.
@@ -161,8 +212,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 				restock(here);
 			} else if (foes.isEmpty()) silent(false);
 			man(here, near, true);
-			// None could come without being seen: as soon as whoever waits steps back.
-			if (post() == Post.SHIELD_OUTPOST && people(here).stream().noneMatch(ShieldAgent.class::isInstance)) manned -= AGAIN;
+			// None could come without being seen: as soon as whoever waits steps back, and no later than they would have for the others.
+			if (post() == Post.SHIELD_OUTPOST && people(here).stream().noneMatch(ShieldAgent.class::isInstance)) manned = Math.min(before, manned - AGAIN);
 			setChanged();
 		} else if (!post().isHostile()) man(here, near, false);
 		if (post() == Post.DRONE_FACTORY && near.stream().anyMatch(p -> p.getY() < origin().getY() + Post.HALL_CEILING)) AssemblerBlock.work(here, origin().offset(Post.ASSEMBLER), worldPosition);
@@ -183,32 +234,32 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	private List<Trooper> people(ServerLevel here) {
+	List<Trooper> people(ServerLevel here) {
 		return here.getEntitiesOfClass(Trooper.class, post().grounds(origin()), t -> t.isAlive() && worldPosition.equals(t.base()));
 	}
 
 	private void man(ServerLevel here, List<ServerPlayer> near, boolean all) {
-		BlockPos origin = origin();
 		List<Trooper> present = people(here);
 		for (Post.Guard guard : Post.Guard.values()) {
 			if (!all && guard != Post.Guard.FURY) continue;
 			long left = present.stream().filter(t -> t.getType() == Garrison.type(guard)).count();
-			for (Post.Station station : post().stations) {
+			for (Layout.Stand station : stands()) {
 				if (station.guard() != guard || left-- > 0) continue;
-				BlockPos at = origin.offset(station.at());
+				BlockPos at = worldPosition.offset(station.at());
 				// Not in front of somebody, save for the one they come to see.
 				if (guard != Post.Guard.FURY && near.stream().anyMatch(p -> p.position().distanceTo(Vec3.atBottomCenterOf(at)) < UNSEEN && p.level().clip(new net.minecraft.world.level.ClipContext(
 						p.getEyePosition(), Vec3.atCenterOf(at.above()), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
 						== net.minecraft.world.phys.HitResult.Type.MISS)) continue;
-				Garrison.enlist(here, guard, Vec3.atBottomCenterOf(at), worldPosition, at, station.radius());
+				Trooper one = Garrison.enlist(here, guard, Vec3.atBottomCenterOf(at), worldPosition, at, station.radius());
+				if (layout != null && one instanceof HydraAgent agent) agent.watches(station.rounds().stream().map(worldPosition::offset).toList());
 			}
 		}
 	}
 
 	/** A chest somebody else emptied is full again for the next one. Whatever was put in it stays. */
 	private void restock(ServerLevel here) {
-		for (Post.Cache cache : post().caches) {
-			if (here.getBlockEntity(origin().offset(cache.at())) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() == null && chest.isEmpty()) {
+		for (Post.Cache cache : caches()) {
+			if (here.getBlockEntity(worldPosition.offset(cache.at())) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() == null && chest.isEmpty()) {
 				chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, McuMod.id("chests/" + cache.table())));
 				chest.setLootTableSeed(here.getRandom().nextLong());
 				chest.setChanged();
@@ -323,6 +374,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		player.sendOverlayMessage(Component.translatable(silent() ? "message.mcu.transmitter_silent" : "message.mcu.transmitter_off"));
 		if (silent()) return;
 		silent(true);
+		// Lent, it goes on for the others; but whoever turns it off has seen to that too.
+		alarm.calm(here);
 		here.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1f, 1.4f);
 		here.sendParticles(ParticleTypes.ELECTRIC_SPARK, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 24, 0.3, 0.3, 0.3, 0.1);
 	}
@@ -338,6 +391,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		lent = input.read("lent", UUIDUtil.CODEC).orElse(null);
 		kept = input.getBooleanOr("kept", false);
 		hushed = input.getLongOr("hushed", 0);
+		layout = input.read("layout", Layout.CODEC).orElse(null);
+		alarm.load(input.getLongOr("alarm", 0), input.read("seen", BlockPos.CODEC).orElse(worldPosition));
 	}
 
 	@Override
@@ -349,5 +404,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		output.storeNullable("lent", UUIDUtil.CODEC, lent);
 		output.putBoolean("kept", kept);
 		output.putLong("hushed", hushed);
+		output.storeNullable("layout", Layout.CODEC, layout);
+		if (!alarm.isOn()) return;
+		output.putLong("alarm", alarm.until());
+		output.store("seen", BlockPos.CODEC, alarm.seen());
 	}
 }

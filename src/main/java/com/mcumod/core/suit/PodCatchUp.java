@@ -10,9 +10,11 @@ import org.joml.Vector3f;
  */
 public final class PodCatchUp {
 
-	/** Ticks it takes; a difference beyond that many blocks is no delay. */
-	public static final int TICKS = 10;
+	/** Ticks it takes at least, and at most when it was on its way elsewhere; a difference beyond that many blocks is no delay. */
+	public static final int TICKS = 10, LONGEST = 18;
 	public static final float LEAP = 32f;
+	/** Blocks a tick that its speed may change by in one, for that alone. */
+	private static final float GENTLE = 1f;
 	/** Blocks, or radians, that nobody sees. */
 	private static final float TINY = 0.02f;
 
@@ -35,6 +37,11 @@ public final class PodCatchUp {
 
 	private static float angle(Quaternionf turn) {
 		return 2f * (float) Math.atan2(Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z), Math.abs(turn.w));
+	}
+
+	/** Ticks for it not to turn on the spot: the more it is off, and the faster it went elsewhere, the longer. */
+	public static float takes(float off, float faster) {
+		return Math.clamp((2f * faster + (float) Math.sqrt(4f * faster * faster + 6f * GENTLE * off)) / GENTLE, TICKS, LONGEST);
 	}
 
 	/**

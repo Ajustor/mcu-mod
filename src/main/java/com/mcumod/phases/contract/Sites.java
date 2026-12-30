@@ -1,6 +1,8 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.core.energy.EnergyDomes;
+import com.mcumod.core.world.LaidStructure;
+import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.dormammu.BreachState;
 import com.mcumod.phases.dormammu.DormammuModule;
 import com.mcumod.phases.invasion.InvasionModule;
@@ -13,8 +15,11 @@ import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.ultron.UltronModule;
 import com.mcumod.phases.ultron.UprisingState;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -25,6 +30,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +40,8 @@ public final class Sites {
 
 	/** From where the world begins, the bed of somebody who plays, any bed at all, the edge of a dome, and what else goes on. */
 	private static final double SPAWN = 150, BED = 128, HOUSES = 64, DOME = 80, EVENT = 200;
+	/** From the middle of what the world draws as wide as a camp. */
+	private static final double PLACE = 56;
 	/** Beyond that nobody can tell a man from a bush; and further than that, one may be behind their back. */
 	private static final double UNSEEN = 72, BEHIND = 24;
 	/** Between the place first thought of and the real one. */
@@ -61,9 +69,21 @@ public final class Sites {
 			if (!isClear(level, x, z, mover)) continue;
 			int y = dry(level, x, z);
 			if (y != Integer.MIN_VALUE && dry(level, x + 8, z) != Integer.MIN_VALUE && dry(level, x - 8, z) != Integer.MIN_VALUE && dry(level, x, z + 8) != Integer.MIN_VALUE
-					&& dry(level, x, z - 8) != Integer.MIN_VALUE) return new BlockPos(x, y, z);
+					&& dry(level, x, z - 8) != Integer.MIN_VALUE && places(level, x, z, PLACE).stream().noneMatch(at -> flat(at, x, z) < PLACE)) return new BlockPos(x, y, z);
 		}
 		return null;
+	}
+
+	/** The middles of the camps, chapels, bases and the like that stand around there. Only land that is there tells: the rest is asked once somebody comes near, see {@link #ground}. */
+	private static Set<BlockPos> places(ServerLevel level, double x, double z, double reach) {
+		Set<BlockPos> all = new HashSet<>();
+		int cx = SectionPos.blockToSectionCoord(x), cz = SectionPos.blockToSectionCoord(z), wide = SectionPos.blockToSectionCoord(reach - Sketch.REACH) + 1;
+		for (int i = -wide; i <= wide; i++) for (int j = -wide; j <= wide; j++) {
+			LevelChunk chunk = level.getChunkSource().getChunkNow(cx + i, cz + j);
+			if (chunk == null) continue;
+			for (Structure one : chunk.getAllReferences().keySet()) if (one instanceof LaidStructure) all.addAll(LaidStructure.around(level, chunk.getPos(), one));
+		}
+		return all;
 	}
 
 	/** The height of the ground, or the least number there is under water. */
@@ -124,14 +144,15 @@ public final class Sites {
 		return Math.hypot(one.getX() + 0.5 - x, one.getZ() + 0.5 - z);
 	}
 
-	/** The land is there: level ground near that place, under the open sky if there is any. Null if there is none, or if something goes on there now. */
+	/** The land is there: level ground near that place, under the open sky if there is any. Null if there is none, if a larger place stands there, or if something goes on there now. */
 	static BlockPos ground(ServerLevel level, BlockPos around) {
 		if (events(level).stream().anyMatch(at -> flat(at, around.getX(), around.getZ()) < EVENT)) return null;
+		Set<BlockPos> places = places(level, around.getX(), around.getZ(), PLACE + SHIFT);
 		RandomSource random = level.getRandom();
 		for (int i = 0; i < TRIES * 2; i++) {
 			double angle = random.nextDouble() * Math.PI * 2, away = i == 0 ? 0 : random.nextDouble() * SHIFT;
 			Vec3 at = stand(level, around.getX() + 0.5 + Math.cos(angle) * away, around.getZ() + 0.5 + Math.sin(angle) * away);
-			if (at == null || i < TRIES && !level.canSeeSky(BlockPos.containing(at)) || !isLevel(level, at)) continue;
+			if (at == null || i < TRIES && !level.canSeeSky(BlockPos.containing(at)) || !isLevel(level, at) || places.stream().anyMatch(one -> flat(one, at.x, at.z) < PLACE)) continue;
 			return BlockPos.containing(at);
 		}
 		return null;

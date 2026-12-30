@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.phase2.entity.Apprentice;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -14,7 +16,10 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
@@ -36,11 +41,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	/** Where the cape of Loki hangs from, below the neck and behind it: as in tools/loki_body.py. */
 	private static final PartPose HANGS = PartPose.offset(0, 0.2f, 2.6f);
 
-	/** Whose body, and in which folder its texture is. */
+	private static final Identifier[] APPRENTICES = java.util.stream.IntStream.range(0, Apprentice.LOOKS).mapToObj(i -> McuMod.id("textures/entity/trooper/apprentice_" + i + ".png")).toArray(Identifier[]::new);
+
+	/** Whose body, and in which folder its texture is: "trooper" for those who still have the body of a player, and a coat (tools/gen_hydra.py). */
 	private enum Look {
 		HYDRA_RIFLEMAN("hydra", false), HYDRA_HEAVY("hydra", false), HYDRA_OFFICER("hydra", true), RED_SKULL("hydra", true), STRUCKER("hydra", true), ZEMO("hydra", true),
 		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true),
-		ENTHRALLED_AGENT("shield", false), LOKI_HIMSELF("loki", true);
+		ENTHRALLED_AGENT("shield", false), CAPTIVE_AGENT("shield", false), LOKI_HIMSELF("loki", true), TONSBERG_KEEPER("trooper", true), APPRENTICE("trooper", true);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
 		/** A coat hinders the legs. */
@@ -57,12 +64,16 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 
 		LayerDefinition body() {
-			return this == SHIELD_AGENT || this == ENTHRALLED_AGENT ? SuitModelLoader.loadFaces(id) : this == RED_SKULL ? BentLegs.layer(id) : this == LOKI_HIMSELF ? SuitModelLoader.loadCaped(id, HANGS)
+			return !isSculpted() ? coated() : this == SHIELD_AGENT || this == ENTHRALLED_AGENT || this == CAPTIVE_AGENT ? SuitModelLoader.loadFaces(id) : this == RED_SKULL ? BentLegs.layer(id) : this == LOKI_HIMSELF ? SuitModelLoader.loadCaped(id, HANGS)
 					: SuitModelLoader.load(id, "all");
 		}
 
+		boolean isSculpted() {
+			return !folder.equals("trooper");
+		}
+
 		boolean glows() {
-			return this != NICK_FURY && this != LOKI_HIMSELF;
+			return isSculpted() && this != NICK_FURY && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
 		}
 
 		/** The officers of HYDRA fire with one hand. */
@@ -75,8 +86,15 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 	}
 
+	private static LayerDefinition coated() {
+		MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0f);
+		mesh.getRoot().getChild("head").addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+		mesh.getRoot().getChild("body").addOrReplaceChild("coat", CubeListBuilder.create().texOffs(64, 0).addBox(-4, 0, -2, 8, 10, 4, new CubeDeformation(0.4f)), PartPose.offset(0, 11.4f, 0));
+		return LayerDefinition.create(mesh, 128, 64);
+	}
+
 	public static final class State extends HumanoidRenderState {
-		private int action, face;
+		private int action, face, dress;
 		private float time;
 	}
 
@@ -242,10 +260,12 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 	}
 
+	private final Look look;
 	private final Identifier texture;
 
 	private TrooperRenderer(EntityRendererProvider.Context context, Look look, float shadow) {
 		super(context, new Model(context.bakeLayer(look.layer()), look), shadow);
+		this.look = look;
 		texture = look.texture("");
 		if (!look.glows()) return;
 		RenderType glow = RenderTypes.eyes(look.texture("_glow"));
@@ -274,6 +294,9 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
 		register(StoryEntities.LOKI, Look.LOKI_HIMSELF);
+		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);
+		register(Phase2Entities.APPRENTICE, Look.APPRENTICE);
+		register(StoryEntities.PRISONER, Look.CAPTIVE_AGENT);
 		// No shadow: that is how one knows.
 		EntityRendererRegistry.register(StoryEntities.LOKI_DOUBLE, context -> new TrooperRenderer(context, Look.LOKI_HIMSELF, 0f));
 		RedSkull.beam = (skull, burning) -> {
@@ -298,12 +321,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	public void extractRenderState(Trooper trooper, State state, float partialTick) {
 		super.extractRenderState(trooper, state, partialTick);
 		state.action = trooper.action();
+		state.dress = trooper instanceof Apprentice one ? one.look() : 0;
 		state.time = trooper.actionTime() + partialTick;
 		state.face = Trooper.face(trooper.getUUID());
 	}
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		return texture;
+		return look == Look.APPRENTICE ? APPRENTICES[state.dress] : texture;
 	}
 }

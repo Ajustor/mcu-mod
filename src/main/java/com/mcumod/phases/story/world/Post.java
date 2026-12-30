@@ -41,7 +41,7 @@ public enum Post implements StringRepresentable {
 	PEGASUS(new BlockPos(0, -13, -12), List.of(
 			new Station(Guard.THRALL, -8, 0, -4, 5), new Station(Guard.THRALL, -2, 0, -3, 5), new Station(Guard.THRALL, -5, -13, 1, 5),
 			new Station(Guard.THRALL, 5, -13, 1, 5), new Station(Guard.THRALL, 0, -13, -8, 4)),
-			List.of(new Cache(-10, -13, -12, "pegasus"), new Cache(10, -13, -12, "pegasus"))),
+			List.of(new Cache(-10, -13, -12, "pegasus"), new Cache(10, -13, -12, "pegasus_vault"))),
 	/** Loki's. Its machine is the console of the portal. */
 	GLASS_TOWER(new BlockPos(4, 48, -11), List.of(
 			new Station(Guard.THRALL, 5, 0, -2, 5), new Station(Guard.THRALL, 0, 0, -4, 5), new Station(Guard.THRALL, 1, 12, 0, 4),

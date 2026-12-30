@@ -232,17 +232,17 @@ final class Uprising {
 		bars();
 	}
 
-	/** Until he falls. If he lost sight of everybody he left: he comes again for whoever does. */
+	/** Until he falls. If he lost sight of everybody he left: he comes again for whoever does, where he would see them. */
 	private void master() {
 		if (master != null && level.getEntity(master) instanceof Ultron) {
 			missing = 0;
 			return;
 		}
-		if (near(28).stream().noneMatch(p -> Stories.takesPart(p) && !p.isCreative()) || ++missing < BACK) return;
+		BlockPos square = at.subtract(Post.SOKOVIA_CORE).offset(Post.SQUARE);
+		if (level.players().stream().noneMatch(p -> Stories.takesPart(p) && !p.isCreative() && (master == null ? away(p) < 28 : Ultron.sees(square, p))) || ++missing < BACK) return;
 		missing = 0;
 		Ultron one = UltronEntities.ULTRON.create(level, EntitySpawnReason.EVENT);
 		if (one == null) return;
-		BlockPos square = at.subtract(Post.SOKOVIA_CORE).offset(Post.SQUARE);
 		Vec3 from = Vec3.atBottomCenterOf(square).add(0, 11, 0);
 		one.snapTo(from.x, from.y, from.z, 0, 0);
 		one.station(at.subtract(Post.SOKOVIA_CORE).offset(Post.SOKOVIA.at), square, 16);
