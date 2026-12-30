@@ -4215,7 +4215,7 @@ final class DuoScenes {
 		meet("together");
 		tap(Keys.USE);
 		check("both touch it at once: it opens, and stays open", until(120, () -> wall() == 1) && passes());
-		pause(50);
+		pause(50); // on purpose: it must still be open once their second touch has gone by
 		check("half a second later as well", wall() == 1 && passes());
 
 		// One of them stands in it.
