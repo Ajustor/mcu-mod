@@ -4451,9 +4451,9 @@ final class DuoScenes {
 		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
 		net.minecraft.core.BlockPos heart = adrift();
 		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().toString().hashCode());
-		signal(who + "_stones", mine);
-		await(other + "_stones");
-		check("the same stones in both games: " + mine, mine.equals(read(other + "_stones")));
+		signal(who + "_held", mine);
+		await(other + "_held");
+		check("the same stones in both games: " + mine, mine.equals(read(other + "_held")));
 		// The time of the world in each game, read over the same two seconds: compared where both looked at the same moment.
 		List<long[]> times = new java.util.ArrayList<>();
 		for (int i = 0; i < 40; i++) {
