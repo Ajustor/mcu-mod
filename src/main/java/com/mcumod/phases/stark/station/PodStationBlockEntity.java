@@ -412,6 +412,11 @@ public class PodStationBlockEntity extends SuitStationBlockEntity implements Pod
 	}
 
 	@Override
+	public boolean falls(int ticks) {
+		return whom() instanceof Player player && SuitCarrier.falls(player, ticks);
+	}
+
+	@Override
 	public boolean isCarried() {
 		return carrier >= 0 && level.getEntity(carrier) instanceof SuitCarrier shows && shows.isPodAround();
 	}
