@@ -86,7 +86,16 @@ public class SearchlightBlockEntity extends BlockEntity {
 		if (java.util.Objects.equals(at, follows)) return;
 		follows = at;
 		setChanged();
-		if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		if (!(level instanceof ServerLevel here)) return;
+		here.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		// At once: maybe nobody is near any more, and it would burn all day.
+		light(here);
+	}
+
+	private boolean light(ServerLevel level) {
+		boolean lit = level.isDarkOutside() || follows != null;
+		if (lit != isLit()) level.setBlock(worldPosition, getBlockState().setValue(SearchlightBlock.LIT, lit), Block.UPDATE_CLIENTS);
+		return lit;
 	}
 
 	void watch(ServerLevel level) {
@@ -94,8 +103,7 @@ public class SearchlightBlockEntity extends BlockEntity {
 		Vec3 head = head();
 		List<ServerPlayer> near = level.players().stream().filter(player -> player.position().distanceTo(head) < AWAKE).toList();
 		if (near.isEmpty()) return;
-		boolean lit = level.isDarkOutside() || follows != null;
-		if (lit != isLit()) level.setBlock(worldPosition, getBlockState().setValue(SearchlightBlock.LIT, lit), Block.UPDATE_CLIENTS);
+		boolean lit = light(level);
 		BlockPos at = worldPosition.offset(radio);
 		if (!lit || !level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TransmitterBlockEntity base)) return;
 		Vec3 end = end(level, head, aim(level.getGameTime(), 0));

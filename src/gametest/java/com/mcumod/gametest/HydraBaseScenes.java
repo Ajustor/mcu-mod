@@ -188,7 +188,9 @@ final class HydraBaseScenes extends HydraFights {
 		int[] all = lamps();
 		check("all is dark, " + all[1] + " lamps", all[0] == 0 && all[1] >= 10 && !rings());
 		sentinel(0, 14);
-		go(0, 0, 21);
+		// In front of him and near: he will not miss him, wherever he turns to on waking.
+		go(0, -1, 14);
+		sentinel(0, 17);
 		here(level -> sentinel(level).setNoAi(false));
 		check("he takes his radio before his gun", within(200, p -> sentinel(p.level()).action() == Trooper.RADIO) && !rings());
 		server(p -> sentinel(p.level()).hurtServer(p.level(), p.damageSources().playerAttack(p), 1));
@@ -239,8 +241,9 @@ final class HydraBaseScenes extends HydraFights {
 			return new double[] {most, step};
 		});
 		check("it sweeps, without a jump: " + Math.round(far[0]) + " blocks, " + far[1] + " at most in a tick", far[0] > 12 && far[1] < 0.35);
-		// Asleep: only the lamp may see him, from the tower to the middle of the yard.
-		go(-base.side() * 4, 0, 19);
+		// The guards sleep: only the lamp may see him, where it will be in ten seconds.
+		Vec3 soon = on(level -> ((SearchlightBlockEntity) level.getBlockEntity(base.light())).aim(level.getGameTime() + 200, 0));
+		put(soon.x, on(level -> (double) level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(soon.x), (int) Math.floor(soon.z))), soon.z);
 		check("whoever stays in its way is caught", within(SearchlightBlockEntity.PERIOD * 3, p -> radio(p.level()).alarm().isOn()));
 		check("and it does not leave him", within(40, p -> ((SearchlightBlockEntity) p.level().getBlockEntity(base.light())).aim(0, 0).distanceTo(p.position()) < 3));
 		shot("b4_caught");
@@ -251,7 +254,16 @@ final class HydraBaseScenes extends HydraFights {
 
 	private void prisoner() {
 		command("gamemode survival @a");
-		here(level -> agents(level).forEach(agent -> agent.setNoAi(true)));
+		// Each back where he belongs, and still: this is about the man they keep.
+		here(level -> {
+			List<HydraAgent> agents = agents(level);
+			List<Layout.Stand> stands = radio(level).layout().stands();
+			for (int i = 0; i < agents.size(); i++) {
+				Vec3 at = Vec3.atBottomCenterOf(base.radio().offset(stands.get(i).at()));
+				agents.get(i).setNoAi(true);
+				agents.get(i).setPos(at.x, at.y, at.z);
+			}
+		});
 		Prisoner[] all = on(level -> level.getEntitiesOfClass(Prisoner.class, new AABB(base.radio()).inflate(40)).toArray(Prisoner[]::new));
 		check("one man in a cell", all.length == 1 && !all[0].isFree());
 		if (all.length != 1) return;
@@ -275,6 +287,7 @@ final class HydraBaseScenes extends HydraFights {
 			if (man.position().distanceTo(base.at(0, -2, 10)) < 2.5) door[0] = true;
 			return man.isRemoved() || man.position().distanceTo(base.at(0, 0, 24)) < 4;
 		}) && door[0]);
+		if (!door[0]) McuMod.LOGGER.info("[walk] he is at {}, on his way {}", man.position(), man.way());
 		put(AT + 0.5, high - 10, 90.5);
 		check("and nobody sees him again", within(2400, p -> man.isRemoved()));
 	}

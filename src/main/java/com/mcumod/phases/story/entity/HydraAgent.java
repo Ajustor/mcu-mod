@@ -296,7 +296,7 @@ public class HydraAgent extends Trooper implements Enemy {
 
 		@Override
 		public boolean canUse() {
-			if (rounds.isEmpty() || getTarget() != null || --pause > 0 || level().getNearestPlayer(HydraAgent.this, AWAKE) == null) return false;
+			if (rounds.isEmpty() || getTarget() != null || --pause > 0 || level().players().stream().noneMatch(player -> player.distanceToSqr(HydraAgent.this) < AWAKE * AWAKE)) return false;
 			BlockPos to = rounds.get(next % rounds.size());
 			pause = 10;
 			if (getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.75)) return true;
