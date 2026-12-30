@@ -24,11 +24,13 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
@@ -123,9 +125,25 @@ final class ThorFlightScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		tap(Keys.UTILITY, 3);
+		List<String> ticks = new java.util.ArrayList<>();
 		jumpTwice();
-		ctx.waitTicks(12);
-		check("in the middle of a dash as well", flying());
+		for (int i = 0; i < 12; i++) {
+			ctx.waitTick();
+			ticks.add(ctx.computeOnClient(mc -> (mc.player.getAbilities().mayfly ? "may" : "may not") + (mc.player.getAbilities().flying ? " flies" : "") + (mc.player.onGround() ? " ground " : " ") + "%.2f".formatted(mc.player.getY() - y))
+					+ onServer(p -> (p.getAbilities().mayfly ? "/may" : "/may not") + (p.getAbilities().flying ? " flies" : "") + (p.onGround() ? " ground " : " ") + "%.2f".formatted(p.getY() - y)));
+		}
+		boolean stays = flying();
+		if (!stays) McuMod.LOGGER.info("[check] note: the game/the server, tick by tick: {}", ticks);
+		check("in the middle of a dash as well", stays);
+		land();
+		refill();
+		drop(60.5, 8, 0.5, 180, 5);
+		tap(Keys.JUMP, 1); // too early to count with the two others: from here on nothing is waited for
+		boolean low = soon(40, () -> ctx.computeOnClient(mc -> mc.player.getY() - y < 3.4));
+		jumpTwice();
+		double caught = ctx.computeOnClient(mc -> mc.player.getY() - y);
+		ctx.waitTicks(6); // on purpose: he flies at once, and it is the landing that would have cut it by then
+		check("falling onto the ground too (" + caught + ")", low && flying() && pulled());
 		land();
 	}
 
@@ -152,12 +170,14 @@ final class ThorFlightScenes extends HeroScenes {
 		check("out of strength: down from " + HIGH + " blocks, unhurt", landed(500) && unhurt());
 
 		// Under ten, not even a hop; from ten, again.
-		stamina(0);
-		for (int i = 0; i < 20 && test(p -> p.getAbilities().mayfly); i++) ctx.waitTicks(1); // just after the server counted: ten ticks at five points
+		// It comes back meanwhile, ten in twenty ticks: taken away at every tick, for as long as the keys take to get there.
+		drained(true);
+		boolean empty = soon(60, () -> !test(p -> p.getAbilities().mayfly) && !ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly));
 		jumpTwice();
 		ctx.waitTicks(2);
 		int left = Math.round(stamina() * 100);
-		check("not with " + left, left < 10 && !flying());
+		check("not with " + left, empty && left < 10 && !flying());
+		drained(false);
 		until(60, () -> test(p -> p.onGround()));
 		until(60, () -> stamina() >= 0.12f);
 		ctx.waitTicks(10);
@@ -597,6 +617,18 @@ final class ThorFlightScenes extends HeroScenes {
 		thor(true);
 	}
 
+	private static boolean drains, watched;
+
+	/** Nothing left to fly with, and nothing that comes back. */
+	private void drained(boolean on) {
+		drains = on;
+		if (watched) return;
+		watched = true;
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (drains) for (ServerPlayer p : server.getPlayerList().getPlayers()) p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(com.mcumod.core.abilities.ResourceType.STAMINA, -100000f));
+		});
+	}
+
 	/** The arm and the hammer are those of the spin, the body is that of the flight; then the pull comes back. */
 	private void spunInFlight(boolean off) {
 		String hand = off ? "off hand" : "main hand";
@@ -692,11 +724,22 @@ final class ThorFlightScenes extends HeroScenes {
 		return ctx.computeOnClient(mc -> HammerSpinView.pullLeft(HammerSpinView.frame(mc.player, 1f), arm, BodyAnim.pull(mc.player, arm, 1f)));
 	}
 
-	/** Blocks a tick, over ten of them. */
+	/** Blocks a tick, over ten of them that are alike: how long it takes to gather speed depends on when the server knows. */
 	private double pace() {
-		double from = ctx.computeOnClient(mc -> mc.player.getZ());
-		ctx.waitTicks(10);
-		return (from - ctx.computeOnClient(mc -> mc.player.getZ())) / 10;
+		double[] steps = new double[10];
+		double at = ctx.computeOnClient(mc -> mc.player.getZ());
+		int alike = 0;
+		StringBuilder path = new StringBuilder();
+		for (int t = 0; t < 120 && alike < steps.length; t++) {
+			ctx.waitTicks(1);
+			double now = ctx.computeOnClient(mc -> mc.player.getZ()), step = at - now;
+			if (alike > 0 && Math.abs(step - steps[alike - 1]) > 0.01) alike = 0;
+			steps[alike++] = step;
+			at = now;
+			path.append(String.format(java.util.Locale.ROOT, " %.2f", step));
+		}
+		if (alike < steps.length) McuMod.LOGGER.info("[check] note: never at a steady pace:{}", path);
+		return java.util.Arrays.stream(steps, 0, alike).average().orElse(0);
 	}
 
 	private void bothLook() {
@@ -928,6 +971,10 @@ final class ThorFlightScenes extends HeroScenes {
 		jumpTwice();
 		ctx.waitTicks(4);
 		return flying();
+	}
+
+	private String onServer(java.util.function.Function<net.minecraft.server.level.ServerPlayer, String> what) {
+		return sp.getServer().computeOnServer(s -> what.apply(s.getPlayerList().getPlayers().getFirst()));
 	}
 
 	private boolean flying() {

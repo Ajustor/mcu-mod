@@ -135,7 +135,7 @@ branches:spider_acrobat     360   17  finished  heroes   -
 branches:spider_weaver      360   18  finished  heroes   -
 branches:ant_colossus       360   29  finished  heroes   -
 branches:ant_tiny           360   20  finished  heroes   -
-branches:boss_attack        360     8  finished  heroes   -
+branches:boss_attack        360     9  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
@@ -147,7 +147,7 @@ rebound                     420   55  finished  heroes   -
 hammerspin:rules            720   42  finished  heroes   -
 hammerspin:throws           900   36  finished  heroes   -
 hammerspin:look             900    5  finished  heroes   -
-thorflight:rules           1200   45  finished  heroes   -
+thorflight:rules           1200   46  finished  heroes   -
 thorflight:look             900   17  finished  heroes   -
 thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
@@ -272,7 +272,7 @@ wrecks                      300    8  -         space    -
 worldgen                    300   19  -         world    -
 ruins                       900   12  enough    world    -
 rocks:rules                 420   30  finished  world    -
-hydrabase:rules             900   50  finished  world    -
+hydrabase:rules             900   56  finished  world    -
 hydrabase:sides             900   35  finished  world    -
 firstplaces:rules_crater    600   26  finished  world    -
 firstplaces:rules_church    600   40  finished  world    -

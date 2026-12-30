@@ -458,12 +458,23 @@ final class DormammuFights extends HydraFights {
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.setHealth(k.getMaxHealth() * 0.52f)));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.hurtServer(p.level(), p.damageSources().playerAttack(p), 20)));
 		check("a blow brings him down to half", within(40, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(k -> k.getHealth() <= k.getMaxHealth() / 2)));
-		boolean calls = within(1200, p -> {
+		// He draws what he does, and at least one time in three it is this: his draws are what is counted, thirty of them never go by without it.
+		// One who no longer strikes at all is another matter, and ends it at once.
+		int[] was = {Kaecilius.AWAKEN}, draws = {0}, quiet = {0}, took = {0};
+		within(4000, p -> {
 			// Blow after blow, whoever stands still ends up out of his arena, and he goes.
 			p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
 					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ()));
-			return !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty();
+			int now = p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().findFirst().map(Kaecilius::action).orElse(Kaecilius.NONE);
+			boolean draw = now != was[0] && now != Kaecilius.NONE && now != Kaecilius.AWAKEN && now != Kaecilius.LUNGE;
+			was[0] = now;
+			took[0]++;
+			quiet[0] = draw ? 0 : quiet[0] + 1;
+			if (draw) draws[0]++;
+			return draws[0] > 30 || quiet[0] > 600 || !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty();
 		});
+		boolean calls = test(p -> !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty());
+		McuMod.LOGGER.info("[check] {} draws in {} ticks, the last {} ticks ago", draws[0], took[0], quiet[0]);
 		if (!calls) server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, e -> true).forEach(k -> McuMod.LOGGER.info("[check] note: {} of {}, does {} for {}, at {}, home {}, looks for {}, he sees them {}; one is at {}, room {}",
 				k.getHealth(), k.getMaxHealth(), k.action(), k.actionTime(), k.position(), k.getHomePosition(), k.getTarget(), k.getTarget() != null && k.hasLineOfSight(k.getTarget()), p.position(),
 				com.mcumod.phases.story.world.Garrison.spot(p.level(), k.position(), 3, 8, 30))));

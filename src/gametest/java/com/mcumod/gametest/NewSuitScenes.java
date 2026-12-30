@@ -290,12 +290,17 @@ final class NewSuitScenes extends HeroScenes {
 
 		// Into a wall: hands and feet, not the nose.
 		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:stone_bricks");
-		command("tp @a 60.5 " + (y + 34) + " 0.5 180 8");
 		look(CameraType.THIRD_PERSON_BACK, 180, 8);
-		ctx.waitTicks(6);
+		drop(60.5, 34, 0.5, 180, 8);
+		for (int i = 0; i < 5; i++) ctx.waitTicks(1);
 		key(Keys.JUMP, 2);
-		for (int i = 0; i < 80 && WallCrawl.own != WallCrawl.WALL; i++) ctx.waitTicks(1);
+		StringBuilder way = new StringBuilder();
+		for (int i = 0; i < 80 && WallCrawl.own != WallCrawl.WALL; i++) {
+			ctx.waitTicks(1);
+			if (i % 4 == 0) way.append((String) ctx.computeOnClient(mc -> String.format(java.util.Locale.ROOT, " (%.1f %.1f%s)", mc.player.getZ(), mc.player.getY() - y, mc.player.isFallFlying() ? " glides" : "")));
+		}
 		ctx.waitTicks(6);
+		if (WallCrawl.own != WallCrawl.WALL || !test(p -> WallCrawl.grip(p) == WallCrawl.WALL)) McuMod.LOGGER.info("[check] note: holds {}, for the server {}, {} high, by way of{}", WallCrawl.own, test(p -> WallCrawl.grip(p) == WallCrawl.WALL), playerY() - y, way);
 		check("holds on to the wall it flies into (" + playerZ() + ", " + (own - ownHealth()) + ")", WallCrawl.own == WallCrawl.WALL && test(p -> WallCrawl.grip(p) == WallCrawl.WALL && !p.isFallFlying()) && ownHealth() >= own);
 		shot("e_on_the_wall");
 		look(CameraType.THIRD_PERSON_BACK, 0, 0);

@@ -9,6 +9,8 @@ public final class WebSwing {
 	/** Blocks per tick. The server questions moves of ten. */
 	private static final double FASTEST = 1.7;
 	private static final double DRAG = 0.996, PUSH = 0.018;
+	/** Blocks a tick, at least, that a line shot from far away brings one closer. */
+	private static final double REELS = 0.15;
 
 	private WebSwing() {
 	}
@@ -16,6 +18,12 @@ public final class WebSwing {
 	/** What hangs from the line: raised hands. */
 	public static Vec3 hands(Player player) {
 		return player.position().add(0, player.getBbHeight() * 0.95, 0);
+	}
+
+	/** Whether somebody that far from where their web sticks can still be hanging from it, or has been taken elsewhere. */
+	static boolean holds(double away, double length, int tick) {
+		// It may be shorter than the way it was shot, and pulls one in little by little.
+		return away <= Math.max(length, SpiderAbilities.SWING_RANGE - tick * REELS) + 16;
 	}
 
 	/**

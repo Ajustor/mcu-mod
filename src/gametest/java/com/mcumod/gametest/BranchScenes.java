@@ -1345,16 +1345,15 @@ class BranchScenes extends HeroScenes {
 		check("one still walks", playerZ() - z > 1);
 		view3();
 		shot("83_fires_behind");
-		int left = 0;
-		while (channelling() && left < 160) {
-			ctx.waitTicks(5);
-			left += 5;
-		}
+		soon(160, () -> !channelling());
+		// It cools at once: the hottest it gets is only seen by whoever looks at every tick.
+		float[] hottest = {0};
+		soon(20, () -> (hottest[0] = Math.max(hottest[0], of(ResourceType.OVERHEAT))) > 95);
 		ctx.waitTicks(4);
 		shot("83_vents");
 		check("all four are hit (" + (before - zombies()) + ")", hurt(1000) == 4);
 		check("not one's own wolf", wolf() == wolf);
-		check("then it overheats (" + of(ResourceType.OVERHEAT) + ")", of(ResourceType.OVERHEAT) > 95);
+		check("then it overheats (" + hottest[0] + ")", hottest[0] > 95);
 		check("and rests (" + cooldown(Artillery.SALVO) + " ticks, for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy)", cooldown(Artillery.SALVO) > 1500);
 		check("no block was hurt", test(p -> p.level().getBlockState(new BlockPos(60, y - 1, -9)).isSolid()));
 

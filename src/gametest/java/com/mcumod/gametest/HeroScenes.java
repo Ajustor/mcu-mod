@@ -552,6 +552,15 @@ class HeroScenes {
 		return done.getAsBoolean();
 	}
 
+	/** Sent up there, and only falling once the land is there and their own game has begun to fall: what comes next starts from the same height on any line. */
+	void drop(double x, double up, double z, float yaw, float pitch) {
+		server(p -> p.setNoGravity(true));
+		command("tp @a " + x + " " + (y + up) + " " + z + " " + yaw + " " + pitch);
+		sp.getConnection().waitForChunksRender();
+		server(p -> p.setNoGravity(false));
+		if (!soon(60, () -> ctx.computeOnClient(mc -> mc.player.getDeltaMovement().y < 0))) McuMod.LOGGER.info("[check] note: does not fall from there");
+	}
+
 	/** Looks at every tick, unlike {@link #until}, and stops at the first one that will do. */
 	boolean soon(int limit, java.util.function.BooleanSupplier done) {
 		for (int i = 0; i < limit; i++) {

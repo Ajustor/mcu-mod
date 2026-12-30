@@ -407,16 +407,20 @@ class LastBranchScenes extends BranchScenes {
 		});
 	}
 
+	private void faceSkull() {
+		ctx.runOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) {
+				if (e instanceof com.mcumod.phases.story.entity.RedSkull) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getBoundingBox().getCenter());
+			}
+		});
+	}
+
 	/** Everything he has, as fast as it comes back, for so long. */
 	private void allOut(int ticks, java.util.Map<net.minecraft.client.KeyMapping, com.mcumod.core.abilities.AbilityId> abilities) {
 		long until = of(p -> p.level().getGameTime()) + ticks;
 		while (of(p -> p.level().getGameTime()) < until) {
 			nurse(Double.NaN);
-			ctx.runOnClient(mc -> {
-				for (Entity e : mc.level.entitiesForRendering()) {
-					if (e instanceof com.mcumod.phases.story.entity.RedSkull) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getBoundingBox().getCenter());
-				}
-			});
+			faceSkull();
 			net.minecraft.client.KeyMapping next = abilities.entrySet().stream().filter(a -> cooldown(a.getValue()) == 0).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
 			if (ctx.computeOnClient(mc -> mc.player.getAttackStrengthScale(0) >= 1)) next = Keys.ATTACK;
 			if (next == null) ctx.waitTicks(1);
@@ -440,10 +444,23 @@ class LastBranchScenes extends BranchScenes {
 		wear(Phase3Suits.BLACK_PANTHER);
 		command(sword);
 		raiseSkull(-6);
+		// Awake he walks aside, and is drawn where he was: he stands still in front of the hunter for as long as he is aimed at.
+		server(p -> {
+			skull(p).setNoAi(true);
+			skull(p).snapTo(60.5, y, -6, 0, 0);
+		});
 		view(CameraType.FIRST_PERSON, 180, 5);
 		rest();
-		tap(Keys.SLOT_6, 5);
-		check("the boss is hunted", test(p -> PantherTactics.prey(p) == skull(p)));
+		check("the boss is in sight", soon(100, () -> test(p -> PantherTactics.aimed(p) == skull(p))));
+		tap(Keys.SLOT_6, 0);
+		boolean hunted = soon(20, () -> test(p -> PantherTactics.prey(p) == skull(p)));
+		if (!hunted) McuMod.LOGGER.info("[check] note: hunted {}, aimed at {}, the boss at {}, {} to wait", sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return PantherTactics.prey(p) + " by " + p.position() + " looking " + p.getLookAngle();
+		}), sp.getServer().computeOnServer(s -> String.valueOf(PantherTactics.aimed(s.getPlayerList().getPlayers().getFirst()))),
+				sp.getServer().computeOnServer(s -> String.valueOf(skull(s.getPlayerList().getPlayers().getFirst()).position())), cooldown(PantherTactics.HUNT));
+		check("the boss is hunted", hunted);
+		server(p -> skull(p).setNoAi(false));
 		Tally tally = Tally.now = new Tally();
 		allOut(400, new java.util.LinkedHashMap<>(java.util.Map.of(Keys.PRIMARY, PantherAbilities.CLAWS, Keys.SECONDARY, PantherAbilities.BURST, Keys.UTILITY, PantherAbilities.POUNCE)));
 		shot("86_hunter_and_boss");

@@ -186,6 +186,7 @@ bash tools/work/remote.sh suitreactor:best conflicts    # des scènes, « scène
 bash tools/work/remote.sh iron                          # un groupe ; « all » : tout
 bash tools/work/remote.sh changed                       # ce que concernent les changements de la branche
 REPEAT=5 bash tools/work/remote.sh loki:boss            # cinq fois chacune : passe-t-elle toujours ?
+ROUGH=any REPEAT=5 bash tools/work/remote.sh spider     # sur une ligne lente et une machine qui peine
 bash tools/work/remote.sh ship+guard:wear+helmet        # dans un seul lancement du jeu, dans cet ordre
 gh run download <numéro> -n scene-suitreactor_best      # tout le journal, et les images si elle a échoué (gardés 3 jours)
 ```
@@ -197,7 +198,9 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 - **Chaque nuit** vers 3 h (`night.yml`) : tout, sur `master` puis sur la branche `feat/**` au dernier commit le plus récent si elle est en avance. Le résultat est un commentaire dans le ticket « Essais de la nuit ». Un matin sans commentaire : rien n'a tourné, ce n'est pas un succès. GitHub suspend ces lancements après 60 jours sans activité sur le dépôt.
 
 **Écrire une scène stable** : elle passe à chaque fois ou elle signale un vrai défaut ; on ne relance pas pour obtenir du vert.
-- Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien.
+- Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien. `changed.py check` refuse une nouvelle ligne qui attend des ticks puis regarde une seule fois, sauf si elle dit pourquoi : `// on purpose: ...`
+- La jouer aussi avec `ROUGH=any` (`Rough.java`) : les messages du serveur arrivent en retard et des images traînent, comme chez un joueur mal relié. Le tableau donne le numéro qui l'a fait échouer ; `ROUGH=<numéro>` refait les mêmes retards. Un échec y est un vrai défaut, du mod ou de la scène.
+- Ce que l'ennemi tire au sort n'arrive jamais à coup sûr : compter combien de tirages tiennent dans la limite avant de la fixer.
 - Une armure qui s'ouvre, une arme qui recharge ou un joueur projeté n'entend pas la touche : attendre qu'il soit prêt et bien placé avant d'appuyer.
 - Monde plat ou graine fixe (`McuShowcaseClientGameTest.seed`), météo, heure et apparitions fixées ; ce qui traîne d'une partie est enlevé avant la suivante.
 - Une scène ne sait pas si elle est la première de son lancement : `Played` remet entre deux les options, les touches, la langue, la fenêtre et les réglages du mod. Elle remet elle-même le reste (compteurs, événements écoutés une seule fois). Si c'est impossible : `alone` dans `list.txt`, avec la raison.

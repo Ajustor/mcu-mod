@@ -554,11 +554,12 @@ final class ThanosScenes extends HydraFights {
 		command("execute in mcu:titan run summon minecraft:husk 0.5 " + G + " -1.5 {NoAI:1b,Tags:[t]}");
 		ctx.waitTicks(25);
 		crouch(true);
-		use();
-		crouch(false);
-		ctx.waitTicks(2);
+		// It is back in less than a second: looked at from the click on.
+		ctx.getInput().pressKey(options -> options.keyUse);
+		boolean thrown = soon(20, () -> things(ThanosEntities.THROWN_BLADE) == 1 && !carries(ThanosItems.BLADE));
 		shot("c_thrown");
-		check("thrown, it is no longer in the hand", things(ThanosEntities.THROWN_BLADE) == 1 && !carries(ThanosItems.BLADE));
+		crouch(false);
+		check("thrown, it is no longer in the hand", thrown);
 		check("strikes, and comes back", until(80, () -> carries(ThanosItems.BLADE)) && things(ThanosEntities.THROWN_BLADE) == 0 && wounded() == 1);
 	}
 
