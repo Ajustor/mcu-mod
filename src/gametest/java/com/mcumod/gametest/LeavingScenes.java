@@ -49,13 +49,15 @@ final class LeavingScenes extends HeroScenes {
 
 	/** Who was said to leave, by which thread, and whether they were still in the world. */
 	private static final ConcurrentLinkedQueue<Gone> GONE = new ConcurrentLinkedQueue<>();
+	private static boolean registered;
 
 	private LeavingScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		ServerPlayerEvents.LEAVE.register(player -> GONE.add(new Gone(player.getPlainTextName(), player.level().getServer().isSameThread(), !player.isRemoved())));
+		if (!registered) ServerPlayerEvents.LEAVE.register(player -> GONE.add(new Gone(player.getPlainTextName(), player.level().getServer().isSameThread(), !player.isRemoved())));
+		registered = true;
 		int failures;
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
