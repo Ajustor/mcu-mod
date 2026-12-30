@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,6 +60,7 @@ public final class SuitWeapons {
 	}
 
 	public static void register(AbilityRegistry registry) {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> COVERED.clear());
 		registry.register(new Shot(SCRAP_ROCKET, HeavyMissile.Kind.ROCKET, 1.0, arc(80f, 15f, 200)));
 		registry.register(new Shot(WRIST_MISSILE, HeavyMissile.Kind.WRIST, 1.6, arc(160f, 20f, 240)));
 		registry.register(new ShoulderGuns());

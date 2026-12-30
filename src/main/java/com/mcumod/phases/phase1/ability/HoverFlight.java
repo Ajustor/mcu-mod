@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -81,6 +82,14 @@ public final class HoverFlight {
 	private static final Map<UUID, Source> CARRIED = new HashMap<>();
 	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
 	private static final Set<UUID> SPENT = new HashSet<>();
+
+	static {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			ICED.clear();
+			CARRIED.clear();
+			SPENT.clear();
+		});
+	}
 
 	public static void addSource(Source source) {
 		OTHERS.add(source);
