@@ -40,6 +40,7 @@ class OldWorldTest {
 			Map.entry("BeamRenderer.GLOWS", "each frame, by the clock, whichever way it went"),
 			Map.entry("MysticFx.WAVES", "each frame, by the clock, whichever way it went"),
 			Map.entry("DynamicLights.FLASHES", "each tick, by the clock, whichever way it went"),
+			Map.entry("HarnessFit.SUITS", "measured on the suits themselves, the same in every world"),
 			Map.entry("HelmetHud.THREATS", "made again each tick"),
 			Map.entry("HelmetHud.SEEN", "made again each tick"),
 			Map.entry("AsteroidSky.seen", "made again each frame"),

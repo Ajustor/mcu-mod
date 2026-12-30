@@ -1,5 +1,6 @@
 package com.mcumod.client.render.octopus;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.phases.octopus.ArmsLift;
 import com.mcumod.phases.octopus.LiftMotion;
 import com.mcumod.phases.octopus.LiftRules.Support;
@@ -25,6 +26,7 @@ public final class ArmsWalk {
 	}
 
 	static void register() {
+		OldWorld.forget(ArmsWalk::forget);
 		ClientTickEvents.START_CLIENT_TICK.register(ArmsWalk::tick);
 	}
 
