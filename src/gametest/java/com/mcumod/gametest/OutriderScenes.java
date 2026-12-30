@@ -526,7 +526,10 @@ final class OutriderScenes extends HydraFights {
 		hud(true);
 		check("the first wave", stage(200, Stage.WAVES));
 		check("they jump down", until(300, () -> count(OutriderEntities.OUTRIDER) > 0));
-		check("and throw themselves at the dome", until(1000, this::cling));
+		boolean thrown = until(1000, this::cling);
+		if (!thrown) McuMod.LOGGER.info("[check] note: {} to come, the dome {}; {}", state().toCome(), level(l -> String.valueOf(com.mcumod.phases.outriders.Assaults.now(l).sphere())), level(l -> l.getEntities(OutriderEntities.OUTRIDER, e -> true).stream()
+				.map(o -> o.getId() + " does " + o.action() + " at " + o.position() + " after " + o.getTarget() + (o.isAlive() ? "" : " dead") + ", seen for " + o.tickCount).toList()));
+		check("and throw themselves at the dome", thrown);
 		float shield = state().shield();
 		check("which feels it (" + shield + ")", until(100, () -> state().shield() < OutriderRules.SHIELD));
 		for (int i = 0; i < 3; i++) {
