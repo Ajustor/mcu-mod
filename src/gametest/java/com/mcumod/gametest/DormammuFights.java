@@ -413,6 +413,8 @@ final class DormammuFights extends HydraFights {
 		int[] waits = {36, 34, 14};
 		for (int round = 0; round < 14 && !(did[0] && did[1] && did[2]); round++) for (int i = 0; i < 3; i++) {
 			int action = actions[i];
+			server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
+					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ())));
 			if (did[i] || !seen(k -> k.action() == action, 60)) continue;
 			did[i] = true;
 			face(sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).getFirst().getEyePosition()));
@@ -454,7 +456,12 @@ final class DormammuFights extends HydraFights {
 		check("he is still there, or comes back for whoever returns", seen(k -> k.action() != Kaecilius.AWAKEN, 300));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.setHealth(k.getMaxHealth() * 0.52f)));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.hurtServer(p.level(), p.damageSources().playerAttack(p), 20)));
-		check("half beaten, he calls his own", within(1200, p -> !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty()));
+		check("half beaten, he calls his own", within(1200, p -> {
+			// Blow after blow, whoever stands still ends up out of his arena, and he goes.
+			p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
+					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ()));
+			return !p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty();
+		}));
 		shot("k_second");
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> {
 			k.setHealth(1);
