@@ -44,6 +44,7 @@ final class Played {
 
 	/** The marks are what tools/scenes/scenes.py cuts the log at. */
 	static void all(ClientGameTestContext ctx, Runnable play) {
+		wakeFlywheel();
 		List<String> asked = scene == null || !scene.contains(",") && !scene.contains(":") ? List.of() : Arrays.stream(scene.split(",")).filter(s -> !s.isEmpty()).toList();
 		if (asked.isEmpty()) {
 			play.run();
@@ -59,6 +60,19 @@ final class Played {
 			play.run();
 			keepPictures(one);
 			McuMod.LOGGER.info("[scene] end {}", one);
+		}
+	}
+
+	/**
+	 * Create draws with workers that Flywheel makes when it first needs them, at the latest as the game closes. It then stops them at once, and waits
+	 * for ever for one that was just about to sleep: here they have been asleep for long by then.
+	 */
+	private static void wakeFlywheel() {
+		if (!FabricLoader.getInstance().isModLoaded("create")) return;
+		try {
+			Class.forName("com.zurrtum.create.client.flywheel.impl.task.FlwTaskExecutor").getMethod("get").invoke(null);
+		} catch (ReflectiveOperationException e) {
+			McuMod.LOGGER.info("[check] note: the workers of Flywheel are not where they were, {}", e.toString());
 		}
 	}
 
