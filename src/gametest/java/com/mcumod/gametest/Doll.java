@@ -1,9 +1,6 @@
 package com.mcumod.gametest;
 
 import com.mojang.authlib.GameProfile;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelOutboundHandlerAdapter;
-import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +10,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
@@ -66,16 +62,6 @@ final class Doll {
 	/** As when their computer goes out: said by the thread this is called from. */
 	static void cut(ServerPlayer doll) {
 		LINES.get(doll).close();
-	}
-
-	/** Their line is slow: what the server says last is still on its way, so that it does not see them go. */
-	static void slow(ServerPlayer doll) {
-		LINES.get(doll).pipeline().addFirst(new ChannelOutboundHandlerAdapter() {
-			@Override
-			public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
-				if (!(message instanceof ClientboundDisconnectPacket)) super.write(ctx, message, promise);
-			}
-		});
 	}
 
 	static NameAndId id(String name) {
