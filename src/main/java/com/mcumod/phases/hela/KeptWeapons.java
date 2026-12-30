@@ -1,5 +1,6 @@
 package com.mcumod.phases.hela;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.entity.ReturningWeapon;
 import com.mcumod.phases.hela.entity.Hela;
 import com.mcumod.phases.hela.entity.HelaBlade;
@@ -11,7 +12,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -39,7 +39,7 @@ public final class KeptWeapons {
 
 	static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(KeptWeapons::tick));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> HELD.remove(handler.player.getUUID()));
+		Leaving.listen(player -> HELD.remove(player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HELD.clear());
 	}
 
