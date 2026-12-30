@@ -162,7 +162,7 @@ final class CaseScenes extends HeroScenes {
 		if (SEEN.isEmpty() || !SEEN.getLast().equals(now)) SEEN.add(now);
 		StringBuilder there = new StringBuilder();
 		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) there.append(' ').append(carrier.getId()).append(" on ").append(carrier.wearerId()).append(" at ").append(carrier.played(0f));
-		TICKS.add(mc.level.getGameTime() + " " + now + (frame == null ? "" : " " + frame.t) + " x " + mc.player.getBlockX() + (mc.level.hasChunkAt(mc.player.blockPosition()) ? "" : " no ground") + (mc.gui.screen() == null ? "" : " " + mc.gui.screen().getClass().getSimpleName()) + " [" + there + "]");
+		TICKS.add(mc.level.getGameTime() + " " + now + (frame == null ? "" : " " + frame.t) + " x " + mc.player.getBlockX() + (mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z()) ? "" : " no ground") + (mc.gui.screen() == null ? "" : " " + mc.gui.screen().getClass().getSimpleName()) + " [" + there + "]");
 		if (frame == null) {
 			clock = -1f;
 			return;
@@ -197,6 +197,7 @@ final class CaseScenes extends HeroScenes {
 		int now = sp.getServer().computeOnServer(CaseScenes::everywhere);
 		check(what + ": four pieces at every tick (" + least + " to " + most + "), none in the air", least == SUIT && most == SUIT && now == SUIT && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN));
+		if (seen != null && jump > 2f) McuMod.LOGGER.info("[check] note: {} it was out of sight for {} looks, {} of them without the ground", what, ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("unfolding") && t.endsWith("[]")).count()), ctx.computeOnClient(mc -> TICKS.stream().filter(t -> t.contains("no ground")).count()));
 		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
 		if (seen != null) check(what + ": nothing else is seen on the way " + was + ", " + fastest + " tick at a time", was.equals(seen) && fastest <= jump);
 	}
