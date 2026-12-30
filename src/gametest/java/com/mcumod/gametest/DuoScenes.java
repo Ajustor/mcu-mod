@@ -1404,10 +1404,14 @@ final class DuoScenes {
 		}
 		meet("struck");
 		round("dive", null, null);
-		place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
 		if (host) {
-			pause(6);
+			place(TONY, "minecraft:overworld", "60.5 -36 -1.5 180 75");
+			until(60, () -> me().y > -45);
+			pause(2);
+			McuMod.LOGGER.info("[check] note: the dive begins at {}", me());
 			tap(Keys.UTILITY);
+			until(60, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+			McuMod.LOGGER.info("[check] note: it ends at {}", me());
 		} else {
 			hurt("so does the dive", true);
 			pause(20);
@@ -4135,7 +4139,7 @@ final class DuoScenes {
 	/** A suit whose owner leaves the game while it comes to them, and somebody else in front of their station. */
 	private void station() {
 		quiet();
-		round("station", null, null);
+		round("station", null, "none"); // an empty hand: a slime may have left something in it
 		if (host) {
 			server("station put");
 			place(TONY, "minecraft:overworld", "80.5 -60 -3.5 90 0");
@@ -4185,7 +4189,7 @@ final class DuoScenes {
 	/** Tony sends a suit that closes on Steve, who uses it, leaves it, and cannot keep it. */
 	private void guard() {
 		quiet();
-		round("guard", null, null);
+		round("guard", null, "none");
 		if (host) {
 			server("guard put");
 			place(TONY, "minecraft:overworld", "66.5 -60 5.5 130 5");

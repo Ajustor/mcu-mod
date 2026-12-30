@@ -665,9 +665,9 @@ final class UltronFights extends HydraFights {
 
 	/** One jump over the ray, and it does nothing. */
 	private void dodge() {
-		command("effect clear @a minecraft:resistance");
 		boolean over = false;
 		for (int tries = 0; tries < 4 && !over; tries++) {
+			command("effect give @a minecraft:resistance infinite 4 true");
 			server(p -> {
 				drones(p.level()).forEach(Entity::discard);
 				p.setHealth(p.getMaxHealth());
@@ -679,6 +679,7 @@ final class UltronFights extends HydraFights {
 				if (at != null) p.teleportTo(at.x, at.y, at.z);
 				drones(p.level()).forEach(Entity::discard);
 				p.setHealth(p.getMaxHealth());
+				p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE); // only now: his other attacks would kill whoever waits for this one
 			});
 			// One jump, when the ray is about to arrive: it crosses whom it aims at half way.
 			int crosses = UltronRules.SWEEP_SIGN + UltronRules.SWEEP_LASTS / 2;
