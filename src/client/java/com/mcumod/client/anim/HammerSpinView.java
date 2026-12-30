@@ -96,8 +96,11 @@ public final class HammerSpinView {
 		before = now;
 		age++;
 		if (spin == null) {
-			known = null;
-			if (!motion.isOver(age)) motion = SpinMotion.REST; // it has left the hand
+			// The server may be done with it a little before it is seen to stop here, when the line wavers: it comes to rest all the same.
+			if (known == null || !motion.isSlowing(age) || !player.getItemInHand(known.hand()).is(Phase1Items.MJOLNIR)) {
+				known = null;
+				if (!motion.isOver(age)) motion = SpinMotion.REST; // it has left the hand
+			}
 		} else if (!spin.equals(known)) {
 			if (known == null || known.offHand() != spin.offHand() || motion == SpinMotion.REST) {
 				motion = spin.motion();

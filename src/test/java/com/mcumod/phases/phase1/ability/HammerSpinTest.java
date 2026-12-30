@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase1.ability;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,17 @@ class HammerSpinTest {
 		assertEquals(SpinMotion.FASTEST, HELD.angleAt(100_001) - HELD.angleAt(100_000), 1e-6);
 		assertEquals(0f, HELD.speedAt(-3), "the clock of a game may be a little late");
 		assertEquals(0, HELD.angleAt(-3));
+	}
+
+	/** Whoever hears late that the button is up, and in time that it is over, still sees it come to rest. */
+	@Test
+	void onceReleasedItNeedsNobodyToStop() {
+		SpinMotion released = HELD.then(40, 0);
+		assertFalse(HELD.isSlowing(100_000), "held, it only stops when told to");
+		int age = 1;
+		while (!released.isOver(age)) assertTrue(released.isSlowing(age++), "at " + age);
+		assertFalse(released.isSlowing(age));
+		assertEquals(0, released.angleAt(age) % 360, 1e-3);
 	}
 
 	/** Released at any instant: no jump in place nor in speed, and it ends hanging down, still. */

@@ -46,6 +46,11 @@ public record SpinMotion(float speed, float angle, int rises) {
 		return age > rises && age - rises >= stops();
 	}
 
+	/** Whether it comes to rest by itself from there. */
+	public boolean isSlowing(double age) {
+		return age > rises && !isOver(age);
+	}
+
 	private double stops() {
 		return STOPS + STOPS_LATER * risen(rises);
 	}
