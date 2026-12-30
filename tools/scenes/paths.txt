@@ -46,6 +46,7 @@ src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreat
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
 src/gametest/java/com/mcumod/gametest/Bunker.java           hydrabase:rules story:rest story:walk stones duo:hydrabase
+src/gametest/java/com/mcumod/gametest/Draws.java            ultron:boss thanos:fight hela:boss
 src/gametest/java/com/mcumod/gametest/Film.java             compile
 src/gametest/java/com/mcumod/gametest/FixedCamera.java      compile
 src/gametest/java/*                                         compile
