@@ -35,6 +35,8 @@ public final class CaseStep {
 
 	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere, until the ground there has come. */
 	private static final int GRACE = 5;
+	/** Ticks it may be ahead of the server, rather than go back. */
+	private static final int AHEAD = 10;
 	/** How far the head turns before the body follows, and how fast that does, in degrees. */
 	private static final float NECK = 50f, TURNS = 14f;
 
@@ -46,6 +48,8 @@ public final class CaseStep {
 	private long gone = -1;
 	/** The last time there was no ground yet under them, since then. */
 	private long lost = -1;
+	/** Ticks it is ahead of its entity, which has come back a little behind what was shown without it; less than 0 until that is known. */
+	private int ahead = -1;
 	/** Its clock on the last tick, and which way the body is held. */
 	private float was = -1f, yaw = Float.NaN;
 
@@ -91,16 +95,27 @@ public final class CaseStep {
 			if (carrier.wearerId() != player.getId()) return false;
 			wearer = player.getUUID();
 			gone = lost = -1;
+			if (ahead < 0) goesOn(player);
 		} else {
 			if (!player.getUUID().equals(wearer)) return false;
 			if (gone < 0) gone = player.level().getGameTime();
 			if (isTooLate(player.level().getGameTime())) return false;
 		}
-		return player.isAlive() && ticks(player, 0f) < CaseSequence.LENGTH + CaseSequence.LINGER;
+		return player.isAlive() && ticks(player, 0f) - Math.max(0, ahead) < CaseSequence.LENGTH + CaseSequence.LINGER;
+	}
+
+	/** From what was shown of it while its entity was not there. */
+	private void goesOn(Player player) {
+		ahead = 0;
+		for (CaseStep step : ALL) {
+			if (step == this || step.gone < 0 || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
+			int behind = Math.round(step.ticks(player, 0f) - ticks(player, 0f));
+			if (behind > 0 && behind <= AHEAD) ahead = behind;
+		}
 	}
 
 	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + (gone < 0 ? 0f : player.level().getGameTime() - gone);
+		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 ? 0f : player.level().getGameTime() - gone);
 	}
 
 	private float at(Player player, float partial) {
