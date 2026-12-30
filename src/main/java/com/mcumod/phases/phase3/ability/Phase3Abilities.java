@@ -42,7 +42,7 @@ public final class Phase3Abilities {
 		Mark85Weapons.register(McuCore.ABILITIES);
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
-		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(slot) : wasp(slot) : null);
+		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(player, slot) : wasp(player, slot) : null);
 		Bifrost.register();
 		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, one calls Heimdall like any bearer of the powers of Thor.
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.able(player) ? Bifrost.ID : null);
@@ -85,23 +85,32 @@ public final class Phase3Abilities {
 		};
 	}
 
-	private static AbilityId wasp(ActionSlot slot) {
+	private static AbilityId wasp(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> AntAbilities.SHRINK;
 			case SECONDARY -> AntAbilities.DISC;
 			case UTILITY -> WaspAbilities.STING;
 			case ULTIMATE -> WaspAbilities.DIVE;
+			default -> pym(player, slot);
+		};
+	}
+
+	/** What both suits do. */
+	private static AbilityId pym(Player player, ActionSlot slot) {
+		return switch (slot) {
+			case SLOT_5 -> Phase1Abilities.learnt(player, AntTactics.PROJECTION);
+			case SLOT_6 -> Phase1Abilities.learnt(player, AntTactics.PASS);
 			default -> null;
 		};
 	}
 
-	private static AbilityId ant(ActionSlot slot) {
+	private static AbilityId ant(Player player, ActionSlot slot) {
 		return switch (slot) {
 			case PRIMARY -> AntAbilities.SHRINK;
 			case SECONDARY -> AntAbilities.DISC;
 			case UTILITY -> AntAbilities.GIANT;
 			case ULTIMATE -> AntAbilities.ANTS;
-			default -> null;
+			default -> pym(player, slot);
 		};
 	}
 
@@ -144,5 +153,7 @@ public final class Phase3Abilities {
 		SkillTree.register(SkillNode.passive(AntAbilities.COLONY, ant, 2, 1, 2, 2, Passive.SPECIAL, 1f, "ant_swarm"));
 		SkillTree.register(SkillNode.passive("ant_strength", ant, 3, 0, 4, 3, Passive.DAMAGE, 0.15f, AntAbilities.ENDURANCE));
 		SkillTree.register(SkillNode.passive("pym_regulator", ant, 3, 1, 4, 3, Passive.COST, 0.12f, AntAbilities.COLONY));
+		SkillTree.branch(ant, AntTactics.COLOSSUS, 2, AntTactics.PROJECTION, SkillNode.passive(AntTactics.HEAVY, ant, 2, 2, 14, 3, Passive.SPECIAL, 1f, "pym_projection"), AntTactics.SUDDEN);
+		SkillTree.branch(ant, AntTactics.TINY, 3, AntTactics.PASS, SkillNode.passive(AntTactics.QUICK, ant, 2, 3, 14, 3, Passive.SPECIAL, 1f, "pass_through"), AntTactics.FREE);
 	}
 }

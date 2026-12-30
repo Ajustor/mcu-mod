@@ -37,6 +37,8 @@ public final class Phase3Entities {
 			EntityType.Builder.<SwarmDart>of(SwarmDart::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(6).updateInterval(2).noSave());
 	public static final EntityType<WebGrenade> WEB_GRENADE = register("web_grenade",
 			EntityType.Builder.<WebGrenade>of(WebGrenade::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).noSave());
+	public static final EntityType<GrownPebble> GROWN_PEBBLE = register("grown_pebble",
+			EntityType.Builder.<GrownPebble>of(GrownPebble::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune());
 	public static final EntityType<WebTrap> WEB_TRAP = register("web_trap",
 			EntityType.Builder.<WebTrap>of(WebTrap::new, MobCategory.MISC).sized(0.5f, 2.6f).clientTrackingRange(8).updateInterval(20).noSave().noSummon().fireImmune());
 	public static final EntityType<ScoutDrone> SCOUT_DRONE = register("scout_drone",

@@ -9,6 +9,7 @@ import com.mcumod.phases.phase2.stone.MindControl;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import com.mcumod.phases.phase3.ability.AntTactics;
 import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.SpiderTactics;
@@ -83,6 +84,7 @@ public abstract class LivingEntityMixin {
 		damage = ThorTactics.blow(source, damage);
 		damage = PantherTactics.hunted((LivingEntity) (Object) this, source, damage);
 		damage = SpiderTactics.blow((LivingEntity) (Object) this, source, damage);
+		damage = AntTactics.blow((LivingEntity) (Object) this, source, damage);
 		damage = AgentTactics.marked((LivingEntity) (Object) this, source, damage);
 		damage = SoldierTactics.shared((LivingEntity) (Object) this, level, source, damage);
 		damage = NanoMatter.landing((LivingEntity) (Object) this, source, damage);

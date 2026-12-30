@@ -9,6 +9,7 @@ import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
 import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
+import com.mcumod.phases.phase3.ability.AntTactics;
 import com.mcumod.phases.phase3.bifrost.Bifrost;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
@@ -305,6 +306,8 @@ public enum Gesture {
 		put(THROW, SpiderGadgets.Gadget.WEB_GRENADE.id);
 		put(CHEST, SpiderGadgets.Gadget.SCOUT_DRONE.id);
 		put(FOUR_LEGS, IronSpider.LEGS);
+		put(THROW, AntTactics.PROJECTION);
+		put(LEAP, AntTactics.PASS);
 		put(BOTH, WaspAbilities.STING);
 		put(LEAP, WaspAbilities.DIVE);
 	}

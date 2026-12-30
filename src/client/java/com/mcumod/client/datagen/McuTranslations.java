@@ -155,6 +155,15 @@ final class McuTranslations {
 		skill("ant_colony", "Larger Colony", "Colonie nombreuse", "Two more ants per rank", "Deux fourmis de plus par rang");
 		skill("ant_strength", "Focused Strength", "Force concentrée", "+15% damage per rank", "+15 % de dégâts par rang");
 		skill("pym_regulator", "Tuned Regulator", "Régulateur affiné", "-12% stamina cost per rank", "-12 % de coût en endurance par rang");
+		skill("colossus", "Colossus", "Colosse", "As a giant, you take 30% less damage. But your strides are shorter: 25% slower. Only Ant-Man's suit makes giants", "Géant, vous subissez 30 % de dégâts en moins. Mais vos enjambées sont plus courtes : 25 % moins vite. Seule la combinaison d'Ant-Man fait des géants");
+		skill("pym_projection", "Projection", "Projection", "Tosses a pebble with a growing disc above an enemy: a boulder falls on them, and on those around, then shrinks away. Breaks nothing", "Lance un caillou et un disque agrandisseur au-dessus d'un ennemi : un rocher lui retombe dessus, et sur ceux qui l'entourent, puis rétrécit. Ne casse rien");
+		skill("heavy_blows", "Heavy Blows", "Coups lourds", "Your blows throw enemies further back per rank, at any size", "Vos coups repoussent plus loin par rang, quelle que soit votre taille");
+		skill("sudden_growth", "Sudden Growth", "Croissance brutale", "Growing throws everything around you away: from small to your own size, and further still when you become a giant", "Grandir projette tout ce qui vous entoure : de petit à votre taille, et plus loin encore en devenant géant");
+		skill("infinitesimal", "Infinitesimal", "Infime", "Once small, your first blow counts double, at most every three seconds. But a giant lasts half as long", "Une fois petit, votre premier coup compte double, toutes les trois secondes au plus. Mais le géant dure deux fois moins longtemps");
+		skill("pass_through", "Pass Through", "Passage", "Shrinks, goes through the enemy ahead and comes out behind them, at your size. Not through the biggest ones, nor where there is no room", "Rétrécit, traverse l'ennemi en face et ressort derrière lui, à votre taille. Pas à travers les plus gros, ni là où la place manque");
+		skill("quick_steps", "Quick Steps", "Petits pas", "Small, you run faster: +15% per rank", "Petit, vous courez plus vite : +15 % par rang");
+		skill("free_resize", "In One Breath", "D'un même souffle", "Changing size within a second of a blow costs no stamina", "Changer de taille dans la seconde qui suit un coup ne coûte pas d'endurance");
+		add("entity.mcu.grown_pebble", "Boulder", "Rocher");
 		advancement("pym_particles", "Hank's Secret", "Le secret de Hank", "Make Pym particles", "Fabriquez des particules Pym");
 		advancement("ant_man", "Tic Tac", "Tic Tac", "Mend the suit of Ant-Man", "Remettez en état la combinaison d'Ant-Man");
 	}
