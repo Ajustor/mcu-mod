@@ -4663,6 +4663,8 @@ final class DuoScenes {
 			server("kill @e[type=mcu:hydra_rifleman]");
 			server("kill @e[type=mcu:hydra_heavy]");
 			server("kill @e[type=mcu:hydra_officer]");
+			// They have cells on them, like the one who is to be freed.
+			server("kill @e[type=item]");
 			server("gamemode creative @a");
 			server("hydrabase raise");
 		}
@@ -4683,11 +4685,11 @@ final class DuoScenes {
 		});
 		check("the same cell in both games, " + cell, cell != 99);
 		if (host) {
-			// The door stands open, one on each side of him.
+			// The door stands open, and neither of them is in it.
 			net.minecraft.core.BlockPos lever = base.block(-6, -9, cell + 1);
 			server("setblock " + base.block(-7, -10, cell).getX() + " " + base.block(-7, -10, cell).getY() + " " + base.block(-7, -10, cell).getZ() + " minecraft:air");
 			server("setblock " + lever.getX() + " " + lever.getY() + " " + lever.getZ() + " minecraft:air");
-			stand(TONY, base, -8, -10, cell, -9, -8.9, cell);
+			stand(TONY, base, -10, -10, cell, -9, -8.9, cell);
 			stand(STEVE, base, -9, -10, cell + 1, -9, -8.9, cell);
 		}
 		pause(20);
@@ -4717,7 +4719,7 @@ final class DuoScenes {
 
 	private void stand(String who, Bunker base, double x, double y, double z, double atX, double atY, double atZ) {
 		Vec3 from = base.at(x, y, z), to = base.at(atX, atY, atZ);
-		server("execute in minecraft:overworld run tp " + who + " " + from.x + " " + from.y + " " + from.z + " facing " + to.x + " " + to.y + " " + to.z);
+		facing(who, from, to);
 	}
 
 	private Bunker bunker() {
