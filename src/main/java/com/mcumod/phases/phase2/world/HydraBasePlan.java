@@ -207,7 +207,9 @@ final class HydraBasePlan {
 				continue;
 			}
 			if (s.get(x, f + y, z) != null && s.get(x, f + y, z).isAir()) continue;
-			s.put(x, f + y, z, floor ? (x + z & 1) == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_TILES : wall && y == y0 + 2 && y0 == CELLARS ? RED : GREY);
+			s.put(x, f + y, z, floor ? (x + z & 1) == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_TILES : wall && y == y0 + 2 && y0 == CELLARS ? RED
+					// Pale above a dark foot: what little light there is would be lost otherwise.
+					: y >= y0 + 2 ? PALE : GREY);
 		}
 	}
 
@@ -315,10 +317,11 @@ final class HydraBasePlan {
 			double away = Math.max(out(x, SHAFT_X - 1, SHAFT_X + 2), out(z, SHAFT_Z - 1, SHAFT_Z + 1));
 			if (away < 4) s.land(x, z, shaft, 1 - away / 4);
 		}
-		for (int y = f + CELLARS + 4; y <= shaft + 2; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
-			if (x == 0 && z == 0 && y < shaft + 2) continue;
-			if (y == shaft + 2) s.put(SHAFT_X + x, y, SHAFT_Z + z, Blocks.CONCRETE_SLAB.pick(DyeColor.GRAY));
-			else if (x == 1 && z == 0 && y >= shaft) s.put(SHAFT_X + x, y, SHAFT_Z + z, Blocks.AIR);
+		for (int y = f + CELLARS + 4; y <= shaft + 3; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+			if (x == 0 && z == 0 && y < shaft + 3) continue;
+			// One has to stand up on the ladder to step out.
+			if (y == shaft + 3) s.put(SHAFT_X + x, y, SHAFT_Z + z, Blocks.CONCRETE_SLAB.pick(DyeColor.GRAY));
+			else if (x == 1 && z == 0 && y >= shaft && y < shaft + 2) s.put(SHAFT_X + x, y, SHAFT_Z + z, Blocks.AIR);
 			else s.put(SHAFT_X + x, y, SHAFT_Z + z, y > shaft && x != 1 && (x == 0 || z == 0) && z != -1 ? Blocks.IRON_BARS : GREY);
 		}
 		for (int y = f + CELLARS; y <= shaft; y++) s.put(SHAFT_X, y, SHAFT_Z, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
@@ -478,7 +481,8 @@ final class HydraBasePlan {
 	/** Cold lamps in the ceilings, and the red ones that only turn when they have to. */
 	private void lights() {
 		int up = f + ROOMS + 4, low = f + CELLARS;
-		int[][] cold = {{0, up, 6}, {-7, up, 4}, {7, up, 6}, {-1, up, -4}, {1, low + 5, 4}, {4, low + 4, -2}, {5, low + 4, -6}, {-6, low + 4, 3}, {-6, low + 4, -3}, {10, low + 4, -1}, {3, low + 7, -12}, {3, low + 7, -9}, {-2, low + 7, -11}};
+		int[][] cold = {{0, up, 6}, {-5, up, 4}, {-9, up, 6}, {5, up, 6}, {9, up, 4}, {-1, up, -4}, {1, low + 5, 4}, {4, low + 5, 4}, {4, low + 4, 1}, {4, low + 4, -2}, {5, low + 4, -6}, {-6, low + 4, 5}, {-6, low + 4, 3}, {-6, low + 4, 0},
+				{-6, low + 4, -3}, {10, low + 4, -1}, {9, low + 4, 3}, {3, low + 7, -12}, {3, low + 7, -9}, {-2, low + 7, -11}, {7, low + 7, -11}, {-6, low + 7, -9}, {-6, low + 7, -13}};
 		for (int[] at : cold) if (kind != Kind.FORGOTTEN || grain.at(at[0], 8, at[2]) < 0.8) s.put(at[0], at[1], at[2], Blocks.SEA_LANTERN);
 		int[][] red = {{0, up - 1, 4}, {-7, up - 1, 6}, {7, up - 1, 4}, {-2, low + 4, 4}, {4, low + 3, -4}, {-5, low + 3, 1}, {9, low + 3, -2}, {5, low + 6, -11}};
 		for (int[] at : red) lamp(at[0], at[1], at[2], Direction.DOWN);

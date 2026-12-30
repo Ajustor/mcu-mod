@@ -34,6 +34,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -139,6 +140,7 @@ final class HydraBaseScenes extends HydraFights {
 		check("the base is found by its radio", base != null);
 		if (base == null) return;
 		manned();
+		lostWays();
 		sight();
 		alarm();
 		searchlight();
@@ -159,6 +161,43 @@ final class HydraBaseScenes extends HydraFights {
 		go(0, 14, 24);
 		Vec3 from = on(level -> sentinel(level).position());
 		check("the one of the yard walks his round", within(1200, p -> sentinel(p.level()).position().distanceTo(from) > 9));
+	}
+
+	/** Whatever becomes of his way, he goes on with what is left of it. */
+	private void lostWays() {
+		HydraAgent guard = on(this::sentinel);
+		List<BlockPos> rounds = guard.rounds();
+		here(level -> guard.watches(List.of()));
+		check("his way taken from him while he walks: he stops there", within(200, p -> guard.isAlive() && guard.getNavigation().isDone()));
+		here(level -> guard.watches(rounds));
+		check("given back, he starts again", within(1200, p -> near(guard, rounds.get(2))));
+
+		// One of the corners is built over: nobody can stand there any more.
+		List<BlockPos> built = on(level -> build(level, BlockPos.betweenClosedStream(rounds.get(4).offset(-1, 0, -1), rounds.get(4).offset(1, 2, 1))));
+		check("a corner is built over", !built.isEmpty());
+		check("he goes on to the next one", within(2400, p -> near(guard, rounds.get(5))));
+		check("and all the way round", within(2400, p -> near(guard, rounds.get(0))));
+		here(level -> built.forEach(at -> level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState())));
+
+		List<BlockPos> walls = on(level -> {
+			BlockPos feet = guard.blockPosition();
+			return build(level, BlockPos.betweenClosedStream(feet.offset(-2, 0, -2), feet.offset(2, 2, 2)).filter(at -> Math.max(Math.abs(at.getX() - feet.getX()), Math.abs(at.getZ() - feet.getZ())) == 2));
+		});
+		BlockPos shut = on(level -> guard.blockPosition());
+		check("shut in, he stays there and well", !within(200, p -> !guard.isAlive() || guard.blockPosition().distManhattan(shut) > 5));
+		here(level -> walls.forEach(at -> level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState())));
+		check("let out, he walks again", within(1200, p -> guard.blockPosition().distManhattan(shut) > 9));
+	}
+
+	private static boolean near(Entity one, BlockPos to) {
+		return one.position().distanceTo(Vec3.atBottomCenterOf(to)) < 2.5;
+	}
+
+	/** Stone where there was nothing; returns where. */
+	private static List<BlockPos> build(ServerLevel level, java.util.stream.Stream<BlockPos> where) {
+		List<BlockPos> free = where.map(BlockPos::immutable).filter(at -> level.getBlockState(at).isAir()).toList();
+		free.forEach(at -> level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
+		return free;
 	}
 
 	private void sight() {
@@ -190,11 +229,16 @@ final class HydraBaseScenes extends HydraFights {
 		sentinel(0, 14);
 		// In front of him and near: he will not miss him, wherever he turns to on waking.
 		go(0, -1, 14);
-		sentinel(0, 17);
-		here(level -> sentinel(level).setNoAi(false));
-		check("he takes his radio before his gun", within(200, p -> sentinel(p.level()).action() == Trooper.RADIO) && !rings());
-		server(p -> sentinel(p.level()).hurtServer(p.level(), p.damageSources().playerAttack(p), 1));
-		check("struck, he lets go of it", within(4, p -> sentinel(p.level()).action() != Trooper.RADIO) && !rings());
+		sentinel(0, 16);
+		HydraAgent guard = on(this::sentinel);
+		List<BlockPos> rounds = guard.rounds();
+		here(level -> {
+			guard.watches(List.of());
+			guard.setNoAi(false);
+		});
+		check("he takes his radio before his gun", within(200, p -> guard.action() == Trooper.RADIO) && !rings());
+		server(p -> guard.hurtServer(p.level(), p.damageSources().playerAttack(p), 1));
+		check("struck, he lets go of it", within(4, p -> guard.action() != Trooper.RADIO) && !rings());
 		shot("b1_seen");
 		check("and tries again: the alarm rings", within(400, p -> radio(p.level()).alarm().isOn()));
 		all = lamps();
@@ -202,6 +246,7 @@ final class HydraBaseScenes extends HydraFights {
 		check("the lamp of the tower is on him", within(40, p -> p.level().getBlockState(base.light()).getValue(SearchlightBlock.LIT)));
 		shot("b2_alarm");
 		// The others were asleep: they come now.
+		here(level -> guard.watches(rounds));
 		here(level -> agents(level).forEach(agent -> agent.setNoAi(false)));
 		Vec3 hall = on(level -> agents(level).stream().filter(agent -> agent.rank() == HydraAgent.Rank.HEAVY).findFirst().orElseThrow().position());
 		check("the big one leaves his room", within(600, p -> agents(p.level()).stream().filter(agent -> agent.rank() == HydraAgent.Rank.HEAVY).findFirst().orElseThrow().position().distanceTo(hall) > 6));
@@ -307,6 +352,9 @@ final class HydraBaseScenes extends HydraFights {
 		command("tp @a " + AT + " " + (high + 20) + " 40");
 		check("the same five are there on coming back", within(2400, p -> p.level().areEntitiesLoaded(ChunkPos.pack(base.radio())) && p.level().isLoaded(base.radio()) && agents(p.level()).size() == 5));
 		check("they still know their rounds", on(level -> agents(level).stream().filter(agent -> agent.rounds().size() > 5).count()) == 2);
+		HydraAgent guard = on(this::sentinel);
+		Vec3 from = on(level -> guard.position());
+		check("and walk them", within(1200, p -> guard.position().distanceTo(from) > 9));
 		check("and the radio its base", on(level -> radio(level).layout() != null && radio(level).alarm().canRing()));
 		check("the cell stays empty", on(level -> level.getEntitiesOfClass(Prisoner.class, new AABB(base.radio()).inflate(60)).isEmpty()));
 	}

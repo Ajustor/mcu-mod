@@ -300,7 +300,9 @@ public class HydraAgent extends Trooper implements Enemy {
 			BlockPos to = rounds.get(next % rounds.size());
 			pause = 10;
 			if (getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.75)) return true;
-			next++;
+			// No way there: the next one, a little later. Someone shut in would look for his way without end.
+			pause = 20;
+			next = (next + 1) % rounds.size();
 			return false;
 		}
 
@@ -312,7 +314,8 @@ public class HydraAgent extends Trooper implements Enemy {
 		@Override
 		public void stop() {
 			if (getTarget() != null) return;
-			next = (next + 1) % rounds.size();
+			// His way may have been taken from him while he was on it.
+			next = rounds.isEmpty() ? 0 : (next + 1) % rounds.size();
 			pause = 12 + random.nextInt(20);
 		}
 	}
