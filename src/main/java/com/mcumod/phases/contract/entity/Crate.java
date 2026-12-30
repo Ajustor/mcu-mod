@@ -33,6 +33,9 @@ public class Crate extends Entity {
 	/** The entity number of whoever has it, or -1. Not saved: whoever had it is not there any more. */
 	private static final EntityDataAccessor<Integer> CARRIER = SynchedEntityData.defineId(Crate.class, EntityDataSerializers.INT);
 
+	/** Whether those who have it are the ones it was brought to. */
+	private boolean given;
+
 	/** As the game starts: a client says what it can be told as it connects, long before there is a first crate. */
 	public static void bootstrap() {
 	}
@@ -79,6 +82,7 @@ public class Crate extends Entity {
 	/** On the back of somebody. The one who had it before lets go. */
 	public void follow(Entity one) {
 		release();
+		given = !(one instanceof Player);
 		entityData.set(CARRIER, one.getId());
 		if (one instanceof ServerPlayer player) player.setAttached(ON_BACK, owner().ordinal());
 		setDeltaMovement(Vec3.ZERO);
@@ -106,8 +110,8 @@ public class Crate extends Entity {
 			if (carrier != null) {
 				snapTo(carrier.position());
 				if (!carrier.isAlive()) release();
-			} else discard(); // they are away with it
-			return;
+			} else if (given) discard(); // they are away with it
+			return; // or whoever had it left the game a moment ago, and the contract has yet to say so
 		}
 		applyGravity();
 		move(MoverType.SELF, getDeltaMovement());

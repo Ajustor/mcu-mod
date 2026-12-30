@@ -63,6 +63,7 @@ class ContractScenes extends HydraFights {
 	static void play(ClientGameTestContext ctx) {
 		String part = Played.part("");
 		if (part.equals("land")) land(ctx);
+		else if (part.equals("world")) WorldScenes.play(ctx);
 		else if (!part.isEmpty() && !part.equals("target")) ErrandScenes.play(ctx, part);
 		else twice(ctx, ContractScenes::new, ContractScenes::target, ContractScenes::targetAgain);
 	}

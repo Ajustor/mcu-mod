@@ -11,6 +11,7 @@ import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.Trooper;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -40,6 +41,7 @@ final class RivalScenes extends ErrandScenes {
 		doll("side hydra");
 		called();
 		dollTakesIt();
+		sentFar();
 		withoutThem();
 		duels();
 		beacon();
@@ -117,6 +119,15 @@ final class RivalScenes extends ErrandScenes {
 	private static List<Trooper> waiting(ServerPlayer p) {
 		BlockPos goal = Contracts.view(p).current().map(ContractView.Current::goal).orElse(BlockPos.ZERO);
 		return troops(p).stream().filter(t -> t.hasHome() && flat(t.getHomePosition(), goal) < 1).toList();
+	}
+
+	/** Whoever it was given to knows that somebody came to stop them. */
+	private boolean warned(int ticks) {
+		for (int i = 0; i < ticks; i++) {
+			if (ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null && com.mcumod.client.hud.AlertBanner.shown().text().getString().contains("more to win"))) return true;
+			ctx.waitTick();
+		}
+		return false;
 	}
 
 	/** What one has, to compare with later. */
@@ -228,9 +239,12 @@ final class RivalScenes extends ErrandScenes {
 		check("and have something else to do (" + dollTask() + ")", dollTask().equals("retrieve.rival.go"));
 		check("as many as against one", unveil(place(76, 0), 500, p -> one(p, Crate.class) != null && foes(p).size() >= 3) == 0 && ask(p -> foes(p).size() == 3));
 
+		check("the others are told nothing while they are only on their way", !warned(60));
+
 		// There first.
 		put(place(3, 0));
 		check("there before the others (" + dollTask() + ")", dollSoon(60, d -> Contracts.of(d).isDisputed() && !Contracts.of(d).isThere()) && dollTask().equals("retrieve.rival.there"));
+		check("the others are told that there is somebody else", warned(500));
 		check("their own soldiers leave them alone", !dollSoon(100, RivalScenes::hunts));
 		check("they may take it", dollTakes() && ask(p -> one(p, Crate.class).isCarried()));
 		check("without anybody minding", !dollSoon(60, RivalScenes::hunts));
@@ -245,6 +259,7 @@ final class RivalScenes extends ErrandScenes {
 		slay();
 		check("killed, they drop it (" + task() + ", " + dollTask() + ")", ask(p -> !one(p, Crate.class).isCarried()) && task().equals("retrieve.again") && dollTask().equals("retrieve.rival.again"));
 		check("beating them is worth something (" + ask(mine::gained) + ")", ask(mine::gained).equals(60 * HUMAN + " 1"));
+		check("and is said (" + told() + ")", told().equals("You have beaten " + Doll.NAME + ": experience and trust earned"));
 		raise();
 		check("the beaten one loses nothing (" + doll(theirs::gained) + ")", doll(theirs::gained).equals("0 0") && doll(d -> Contracts.of(d) != null));
 
@@ -280,6 +295,54 @@ final class RivalScenes extends ErrandScenes {
 		nothingLeft("once they won");
 	}
 
+	/** The world is quicker than the contract: whoever has the crate is far away, and what was around them unloaded, before it knows. @param fallen whether they have to let go of it as well */
+	private boolean landGoes(boolean fallen) {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer d = doll(s);
+			var level = d.level();
+			UUID crate = one(d, Crate.class).getUUID();
+			d.teleportTo(FAR + (fallen ? -2400.5 : -1200.5), y, 700.5);
+			level.getChunkSource().move(d);
+			for (int i = 0; i < 400 && level.getEntity(crate) != null; i++) {
+				level.getChunkSource().tick(() -> true, false);
+				while (level.getChunkSource().pollTask()) ;
+			}
+			if (fallen) d.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+			return level.getEntity(crate) == null;
+		});
+	}
+
+	/** Sent far away at once, again and again, with nobody else around: the land where the crate was goes away before it could follow. */
+	private void sentFar() {
+		put(FAR + 6.5, 0.5); // wherever they brought the last one, that may be too far to be called
+		begin(SAMPLES);
+		check("one more, against somebody", answer(SAMPLES, true).equals("null") && unveil(place(76, 0), 500, p -> one(p, Crate.class) != null) == 0);
+		put(place(3, 0));
+		check("taken from them", dollSoon(60, d -> Contracts.of(d).isDisputed()) && dollTakes());
+		move(ME, FAR + 0.5, 3000.5);
+		for (boolean fallen : new boolean[]{false, true}) {
+			String when = fallen ? "and if they cannot have it any more by then, " : "if its land goes away before it could follow, ";
+			check(when + "it is not there for a while", landGoes(fallen));
+			if (fallen) {
+				check("it is where they were, and may be taken", dollSoon(40, d -> Contracts.view(d).current().orElseThrow().task().endsWith("rival.again")));
+				dolls(d -> d.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+				BlockPos lies = doll(d -> Contracts.view(d).current().orElseThrow().goal());
+				put(lies.getX() + 0.5, lies.getZ() + 0.5);
+				later(20); // whoever has just let go of it waits a second
+				check("by whoever comes", dollSoon(300, d -> one(d, Crate.class) != null && !one(d, Crate.class).isCarried()) && dollTakes());
+			} else check("it comes to them all the same", dollSoon(300, d -> one(d, Crate.class) != null && one(d, Crate.class).distanceTo(d) < 3 && one(d, Crate.class).isCarried() && Crate.onBack(d) != null));
+		}
+		int lost = 0;
+		for (int k = 1; k <= 6; k++) {
+			put(FAR + 0.5 + 600 * k, k % 2 == 0 ? 900.5 : -900.5);
+			if (!dollSoon(300, d -> one(d, Crate.class) != null && one(d, Crate.class).distanceTo(d) < 3 && Crate.onBack(d) != null)) lost++;
+		}
+		check("it goes where they go, however far (" + lost + " times lost)", lost == 0 && ask(p -> p.level().getEntitiesOfClass(Crate.class, EVERYWHERE).size() == 1));
+		move(ME, FAR + 0.5, 0.5);
+		i("contract stop");
+		nothingLeft("of that one");
+	}
+
 	// ------------------------------------------------------------------------------------------------ those who do not come, or leave
 
 	private boolean opposed(String contract) {
@@ -305,7 +368,7 @@ final class RivalScenes extends ErrandScenes {
 		send(Choice.ABANDON, SAMPLES);
 		check("given up before anybody came: over, for nothing", isFree() && doll(d -> Contracts.of(d) == null) && doll(before::gained).equals("0 0"));
 
-		check("another", opposed(SAMPLES) && unveil(place(76, 0), 500, p -> one(p, Crate.class) != null) == 0);
+		check("another", opposed(SAMPLES) && unveil(place(76, 0), 2000, p -> one(p, Crate.class) != null) == 0);
 		put(place(3, 0));
 		check("a rival is there", dollSoon(60, d -> Contracts.of(d).isDisputed()));
 		send(Choice.ABANDON, SAMPLES);

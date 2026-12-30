@@ -24,6 +24,7 @@ final class SideTexts {
 		add("message.mcu.side.over.hydra", "HYDRA lowers its weapons", "HYDRA baisse ses armes");
 		add("message.mcu.side.expelled.shield", "S.H.I.E.L.D. no longer trusts you, and casts you out", "Le S.H.I.E.L.D. ne vous fait plus confiance et vous chasse");
 		add("message.mcu.side.expelled.hydra", "HYDRA no longer trusts you, and casts you out", "HYDRA ne vous fait plus confiance et vous chasse");
+		add("message.mcu.side.beaten", "You have beaten %s: experience and trust earned", "Vous avez battu %s : expérience et confiance gagnées");
 		add("message.mcu.transmitter_hydra", "HYDRA frequency: orders received", "Fréquence d'HYDRA : ordres reçus");
 		add("story.mcu.nick_fury.hydra", "I know who you work for. We have nothing to say to each other.", "Je sais pour qui vous travaillez. Nous n'avons rien à nous dire.");
 	}

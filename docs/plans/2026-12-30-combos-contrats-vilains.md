@@ -213,3 +213,9 @@ Reste une proposition à confirmer en jouant : les chiffres (récompenses, bonus
 
 ## Hors de la 1.11
 Missions personnelles et rivaux (1.12), Faucon et Soldat de l'hiver (1.12), actes entiers racontés du côté des vilains.
+
+## Décisions de l'auteur ajoutées ensuite
+- **Une seule version** : camps, contrats, combos et les trois pouvoirs sortent ensemble en 1.11.0. Pas de 1.11.1 ni de 1.11.2.
+- **Onglets créatifs** : deux, « MCU : héros » (armures, armes et objets rangés par héros, Pierres et Gant) et « MCU : monde » (machines, blocs, matériaux, histoire, contrats). Les objets quittent les onglets du jeu ; un test vérifie qu'aucun n'est oublié.
+- **Touches de capacités** : 5 emplacements au lieu de 8 (R G V Z B). Toutes les capacités restent plaçables, le joueur choisit. Les arbres de compétences ne changent pas. Une capacité qui était sur un emplacement supprimé passe sur un emplacement libre, sinon le joueur en est averti une fois.
+- **Écran de départ** : humain ordinaire, Iron Man, super soldat, arts mystiques, Hulk, Black Panther. Les autres se gagnent ou se trouvent dans le monde : Thor, agent du S.H.I.E.L.D., Spider-Man, Ant-Man, Docteur Octopus, Loki. Vérifier que chacun s'obtient vraiment en survie. Personne ne perd ce qu'il a déjà.

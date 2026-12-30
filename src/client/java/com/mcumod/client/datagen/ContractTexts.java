@@ -93,6 +93,7 @@ final class ContractTexts {
 
 		add("alert.mcu.contract.done", "Contract fulfilled", "Contrat rempli");
 		add("alert.mcu.contract.stopped", "You stopped them", "Vous les avez arrêtés");
+		add("alert.mcu.contract.disputed", "The other side is there too: there is more to win", "L'autre camp est là aussi : il y a plus à gagner");
 		add("alert.mcu.contract.won", "%s: won against the other side", "%s : gagné contre l'autre camp");
 		add("alert.mcu.contract.over", "Contract over", "Contrat terminé");
 		add("alert.mcu.contract.over.text", "%s: the other side gave up", "%s : l'autre camp a renoncé");

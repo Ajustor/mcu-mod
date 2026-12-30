@@ -6,6 +6,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Beating a player of the other side: worth a little, once a day for each of them. Whoever is beaten loses nothing by it. */
@@ -39,5 +40,6 @@ final class Duels {
 		player.setAttached(BEATEN, after);
 		Stories.reward(player, List.of(), SideRules.DUEL);
 		Sides.trust(player, SideRules.HONOUR);
+		player.sendOverlayMessage(Component.translatable("message.mcu.side.beaten", beaten.getDisplayName()));
 	}
 }

@@ -211,7 +211,7 @@ public final class ContractsPage {
 			case OFFER -> press(x, y, wide, "accept", () -> send(ContractPayload.Choice.ACCEPT));
 			case CURRENT -> press(x, y, wide, "abandon", this::abandon);
 			case INVITATION -> {
-				press(x, y, half, "join", () -> send(ContractPayload.Choice.JOIN));
+				press(x, y, half, isRival(chosen) ? "stop" : "join", () -> send(ContractPayload.Choice.JOIN));
 				press(x + wide - half, y, half, "decline", () -> send(ContractPayload.Choice.DECLINE));
 			}
 		}

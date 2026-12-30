@@ -72,6 +72,8 @@ import net.minecraft.world.phys.Vec3;
 final class DuoScenes {
 
 	private static final String TONY = "Tony", STEVE = "Steve";
+	/** Where one waits longer for the other. */
+	private static final java.util.Set<String> LONG = java.util.Set.of("loki", "ultron", "hela", "dormammu", "outriders", "thanos", "rivals", "sides", "contracts", "restart");
 
 	private final ClientGameTestContext ctx;
 	private final boolean host;
@@ -88,7 +90,17 @@ final class DuoScenes {
 
 	// ------------------------------------------------------------------ the two stories
 
+	/** The other game is told when this one cannot go on, or it would wait for it to the end. */
 	void run() {
+		try {
+			play();
+		} catch (Throwable fault) {
+			signal("crashed", "");
+			throw fault;
+		}
+	}
+
+	private void play() {
 		DuoPace.client(host);
 		connect();
 		if ("fight".equals(System.getenv("MCU_DUO_STORY"))) fight();
@@ -135,6 +147,9 @@ final class DuoScenes {
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if ("rivals".equals(System.getenv("MCU_DUO_STORY"))) rivals();
+		else if ("sides".equals(System.getenv("MCU_DUO_STORY"))) sides();
+		else if ("contracts".equals(System.getenv("MCU_DUO_STORY"))) together();
+		else if ("restart".equals(System.getenv("MCU_DUO_STORY"))) restart();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -2275,6 +2290,11 @@ final class DuoScenes {
 		});
 	}
 
+	private boolean hasButton(String name) {
+		String text = net.minecraft.network.chat.Component.translatable("screen.mcu.contracts." + name).getString();
+		return ctx.computeOnClient(mc -> mc.gui.screen() != null && mc.gui.screen().children().stream().anyMatch(one -> one instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().equals(text)));
+	}
+
 	/** Experience of the game, and what one's side thinks of one. */
 	private int[] purse() {
 		return ctx.computeOnClient(mc -> new int[] {mc.player.totalExperience, com.mcumod.phases.side.Sides.of(mc.player).trust()});
@@ -2300,6 +2320,11 @@ final class DuoScenes {
 			check("a crate to take", false);
 			return;
 		}
+		// Nobody in between: neither those who shoot, nor the one who has just put it down at their own feet.
+		foes(true);
+		String other = who.equals(TONY) ? STEVE : TONY;
+		Vec3 stands = where(Level.OVERWORLD, other);
+		if (stands != null && stands.distanceTo(at) < 5) place(other, "minecraft:overworld", at.x + 6 + " " + at.y + " " + at.z + " 90 0");
 		place(who, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 2) + " 180 33");
 		pause(25); // whoever has just put it down waits a second
 		tap(Keys.USE);
@@ -2319,6 +2344,7 @@ final class DuoScenes {
 
 	private void rivals() {
 		var join = com.mcumod.phases.contract.ContractPayload.Choice.JOIN;
+		meet("in"); // what one says to somebody who is not there yet is lost, and all that was said with it
 		if (host) {
 			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "weather clear", "difficulty normal", "gamerule immediate_respawn true",
 					"gamerule pvp false", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "execute as Tony run mcu side shield", "execute as Steve run mcu side hydra", "rivals met"}) server(rule);
@@ -2343,6 +2369,7 @@ final class DuoScenes {
 			shot("a_called");
 			tap(Keys.JOURNAL);
 			pause(6);
+			check("the button says to stop them, not to join", hasButton("stop") && !hasButton("join"));
 			shot("b_journal_called");
 			tap(Keys.JOURNAL);
 			choose(join, SAMPLES);
@@ -2355,7 +2382,7 @@ final class DuoScenes {
 		// The crate: Steve is there first.
 		var place = contracts().current().orElseThrow().goal();
 		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : -75.5) + " -60 " + place.getZ() + ".5 " + (host ? 90 : -90) + " 0");
-		check("the crate is there, for both", until(600, () -> first(com.mcumod.phases.contract.ContractEntities.CRATE) != null));
+		check("the crate is there, for both", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
 		meet("crate");
 		if (!host) {
 			pause(40); // its guards too
@@ -2363,11 +2390,13 @@ final class DuoScenes {
 			check("Steve takes it", until(60, () -> carries(false)) && errandIs("retrieve.rival.bring"));
 			shot("c_steve_has_it");
 		}
+		if (host) check("Tony is told that somebody came to stop him", until(600, () -> ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null
+				&& com.mcumod.client.hud.AlertBanner.shown().text().getString().equals(net.minecraft.network.chat.Component.translatable("alert.mcu.contract.disputed").getString()))));
 		meet("taken");
 		check("seen on Steve's back by both", until(60, () -> carries(false)) && !carries(true));
 		if (host) {
 			Vec3 at = where(Level.OVERWORLD, STEVE);
-			place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 6) + " 180 0");
+			if (at != null) place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 6) + " 180 0");
 			check("Tony is told that it is gone", errandIs("retrieve.taken"));
 			shot("d_taken");
 		}
@@ -2388,6 +2417,7 @@ final class DuoScenes {
 			}
 			check("beaten, Steve drops it", until(60, () -> !carries(false)) && errandIs("retrieve.again"));
 			check("which is worth something: " + gained(before), until(60, () -> purse()[1] - before[1] == 1 && purse()[0] - before[0] >= 240));
+			check("and is said, with his name (" + told() + ")", told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.side.beaten", STEVE).getString()));
 			server("item replace entity Tony weapon.mainhand with minecraft:air");
 			signal("steve_beaten", "");
 		} else {
@@ -2422,9 +2452,45 @@ final class DuoScenes {
 			// Loaded for him first: he comes from where the world begins.
 			var at = contracts().current().orElseThrow().goal();
 			place(STEVE, "minecraft:overworld", at.getX() + ".5 -60 " + (at.getZ() + 6) + ".5 180 10");
-			check("Steve finds it", until(200, () -> first(com.mcumod.phases.contract.ContractEntities.CRATE) != null));
+			check("Steve finds it", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 200));
 			takeCrate(STEVE);
 			check("Steve has it again", until(60, () -> carries(false)) && errandIs("retrieve.rival.bring"));
+		}
+		meet("steve_has_it");
+
+		// He leaves the game with it on his back: it falls, and Tony may have it.
+		if (host) {
+			check("Steve has it, Tony knows", errandIs("retrieve.taken"));
+			signal("tony_knows", "");
+			check("gone, he does not have it any more (" + errand() + ")", until(200, () -> ctx.computeOnClient(mc -> other(mc) == null)) && errandIs("retrieve.again"));
+			check("it lies there", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 60));
+			takeCrate(TONY);
+			check("Tony may have it", until(60, () -> carries(true)) && errandIs("retrieve.bring"));
+			signal("tony_took_it", "");
+		} else {
+			await("tony_knows");
+			leave();
+			await("tony_took_it");
+			connect();
+			check("back, still on it, with nothing on his back", until(100, () -> contracts().current().filter(com.mcumod.phases.contract.ContractView.Current::rival).isPresent()) && !carries(false) && errandIs("retrieve.rival.taken"));
+			check("nor slowed by it", ctx.computeOnClient(mc -> Math.abs(mc.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - 0.1) < 0.001));
+			check("he sees it on Tony's", until(100, () -> carries(true)));
+			shot("d2_back_in_the_game");
+		}
+		meet("back");
+		if (host) {
+			server("clear Tony");
+			pause(10);
+			ctx.getInput().holdKey(Keys.SNEAK);
+			pause(5);
+			tap(Keys.USE);
+			ctx.getInput().releaseKey(Keys.SNEAK);
+			check("put down once more", until(60, () -> !carries(true)));
+		}
+		meet("down_again");
+		if (!host) {
+			takeCrate(STEVE);
+			check("Steve has it for good", until(60, () -> carries(false)) && errandIs("retrieve.rival.bring"));
 			var end = contracts().current().orElseThrow().goal();
 			place(STEVE, "minecraft:overworld", end.getX() + 40 + " -60 " + end.getZ() + ".5 90 0");
 			check("two of his wait for it", until(600, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.HYDRA_RIFLEMAN) >= 2));
@@ -2457,7 +2523,7 @@ final class DuoScenes {
 		meet("relay");
 		place = contracts().current().orElseThrow().goal();
 		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : -75.5) + " -60 " + place.getZ() + ".5 " + (host ? 90 : -90) + " 0");
-		check("it is there, for both", until(600, () -> first(com.mcumod.phases.contract.ContractEntities.BEACON) != null));
+		check("it is there, for both", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
 		meet("beacon");
 		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
 		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 8 : 0) + " " + stands.y + " " + (stands.z + (host ? 0 : 2)) + (host ? " 90 0" : " 180 15"));
@@ -2483,6 +2549,612 @@ final class DuoScenes {
 		shot("g_broken");
 		meet("end");
 		if (!host) leave();
+	}
+
+	// ------------------------------------------------------------------ two sides in the same world
+
+	/** The same for both games, unlike what one of them alone asks the server. */
+	private int turns;
+
+	/** What the server has: soldiers of S.H.I.E.L.D., of HYDRA, those after Tony, after Steve, and things and captives of contracts. */
+	private int[] troops() {
+		String name = "troops_" + (host ? "tony" : "steve") + cityAsked++;
+		server("troops " + name);
+		await(name);
+		return java.util.Arrays.stream(read(name).trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	private boolean troopsAre(int ticks, Predicate<int[]> what) {
+		for (int i = 0; i < ticks; i += 25) { // more often, and the server throws one out
+			if (what.test(troops())) return true;
+			pause(25);
+		}
+		return what.test(troops());
+	}
+
+	/** Enemies of Tony's contract; struck down by him if asked. */
+	private int foes(boolean slay) {
+		String name = "foes_" + (host ? "tony" : "steve") + cityAsked++;
+		server("foes " + name + (slay ? " slay" : " count"));
+		await(name);
+		return Integer.parseInt(read(name).trim());
+	}
+
+	/** All those who are there for Tony's contract. @param what "remember" them, or how many of them are "left" */
+	private int crew(String what) {
+		String name = "crew" + cityAsked++;
+		server("crew " + name + " " + what);
+		await(name);
+		return Integer.parseInt(read(name).trim());
+	}
+
+	/** Until there are none left to come for now. */
+	private boolean foesAre(int ticks, int count) {
+		for (int i = 0; i < ticks; i += 25) {
+			if (foes(false) >= count) return true;
+			pause(25);
+		}
+		return false;
+	}
+
+	/** Of their own will. @return why not, or "null" */
+	private String join(String who, String side) {
+		String name = "join_" + cityAsked++;
+		server("join " + name + " " + who + " " + side);
+		await(name);
+		return read(name).trim();
+	}
+
+	private boolean sideIs(com.mcumod.phases.side.Side tony, com.mcumod.phases.side.Side steve) {
+		return until(100, () -> ctx.computeOnClient(mc -> other(mc) != null && com.mcumod.phases.side.Sides.side(host ? mc.player : other(mc)) == tony && com.mcumod.phases.side.Sides.side(host ? other(mc) : mc.player) == steve));
+	}
+
+	private float healthOf(EntityType<?> type) {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == type && e instanceof net.minecraft.world.entity.LivingEntity one) return one.getHealth();
+			return -1f;
+		});
+	}
+
+	/** Both of them in a base; its people are after one of them only. */
+	private void base(String structure, int x, boolean tony) {
+		meet(structure);
+		if (host) {
+			place(TONY, "minecraft:overworld", x + ".5 -40 60.5 180 30");
+			place(STEVE, "minecraft:overworld", x + 4 + ".5 -40 60.5 180 30");
+			server("gamemode spectator @a");
+			pause(80);
+			server("place feature mcu:" + structure + " " + x + " -60 0");
+			pause(40);
+			// Noticed from afar, as when one walks there: nobody appears in front of whoever looks.
+			place(TONY, "minecraft:overworld", x + ".5 -60 36.5 180 0");
+			place(STEVE, "minecraft:overworld", x + 2 + ".5 -60 36.5 180 0");
+			server("gamemode survival @a");
+			server("effect give @a minecraft:resistance infinite 4 true");
+			check(structure + " is manned", troopsAre(300, n -> n[tony ? 1 : 0] >= 4));
+			place(TONY, "minecraft:overworld", x + ".5 -60 14.5 180 0");
+			place(STEVE, "minecraft:overworld", x + 2 + ".5 -60 14.5 180 0");
+			int after = tony ? 2 : 3, spared = tony ? 3 : 2;
+			check(structure + ": they are after " + (tony ? TONY : STEVE), troopsAre(300, n -> n[after] >= 2));
+			boolean wrong = false;
+			for (int i = 0; i < 6; i++) {
+				wrong |= troops()[spared] > 0;
+				pause(25);
+			}
+			check("never after " + (tony ? STEVE : TONY), !wrong);
+			server("heal"); // takes what protects them away too
+		}
+		meet(structure + "_shot");
+		boolean me = host == tony;
+		check(me ? "and hurt him" : "and he is not hurt", until(me ? 300 : 100, () -> health() < 20) == me);
+		if (host) shot("a_" + structure);
+		else shot("b_" + structure);
+		meet(structure + "_over");
+		if (host) {
+			server("effect give @a minecraft:resistance infinite 4 true");
+			server("effect give @a minecraft:instant_health 1 5 true");
+			server("kill @e[type=!minecraft:player]");
+			server("setblock " + x + " -60 " + (structure.equals("hydra_outpost") ? -4 : -3) + " minecraft:air"); // without its radio nobody comes back there
+		}
+		meet(structure + "_left");
+	}
+
+	/** Tony strikes Steve with a sword, in earnest. */
+	private void blow(String what, boolean lands) {
+		String name = "blow" + turns++;
+		meet(name);
+		if (host) {
+			server("heal");
+			server("item replace entity Tony weapon.mainhand with minecraft:iron_sword");
+			place(TONY, "minecraft:overworld", "1600.5 -60 2.5 180 10");
+			place(STEVE, "minecraft:overworld", "1600.5 -60 0.5 0 0");
+		}
+		pause(30);
+		pendingHealth = health();
+		meet(name + "_ready");
+		if (host) tap(Keys.ATTACK);
+		else hurt(what, lands);
+		meet(name + "_done");
+	}
+
+	/** Tony shoots at Steve, with a soldier in between. */
+	private void beam(String soldier, EntityType<?> type, boolean through) {
+		String name = "beam_" + soldier;
+		meet(name);
+		if (host) {
+			server("kit Tony iron_man");
+			server("heal");
+			server("kill @e[type=!minecraft:player]");
+			place(TONY, "minecraft:overworld", "1600.5 -60 6.5 180 0");
+			place(STEVE, "minecraft:overworld", "1600.5 -60 -1.5 0 0");
+			server("summon mcu:" + soldier + " 1600.5 -60 2.5 {NoAI:1b}");
+		}
+		check("a soldier between them", until(100, () -> beyond(here(), type) == 1));
+		pause(30);
+		pendingHealth = health();
+		float full = healthOf(type);
+		meet(name + "_ready");
+		if (host) tap(Keys.PRIMARY);
+		else if (through) hurt("the beam goes through a comrade of Tony, to Steve", true);
+		if (host) {
+			pause(20);
+			check(through ? "who feels nothing" : "one of the others is burnt (" + full + " -> " + healthOf(type) + ")", healthOf(type) < full != through);
+			shot("e_" + name);
+		}
+		meet(name + "_done");
+	}
+
+	private void sides() {
+		var shield = com.mcumod.phases.side.Side.SHIELD;
+		var hydra = com.mcumod.phases.side.Side.HYDRA;
+		meet("in"); // what one says to somebody who is not there yet is lost, and all that was said with it
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "weather clear", "difficulty normal", "gamerule immediate_respawn true", "gamerule natural_health_regeneration false",
+					"gamerule pvp true", "execute as Tony run mcu side shield", "execute as Steve run mcu side hydra"}) server(rule);
+		}
+		check("each game knows both sides", sideIs(shield, hydra));
+		meet("sides");
+		base("hydra_outpost", 1200, true);
+		base("shield_outpost", 1400, false);
+
+		// The server says who may fight.
+		blow("one may strike the other where players may fight", true);
+		meet("forbid");
+		if (host) server("gamerule pvp false");
+		blow("not where the server forbids it", false);
+		if (host) {
+			server("gamerule pvp true");
+			server("team add both");
+			server("team modify both friendlyFire false");
+			server("team join both @a");
+		}
+		blow("nor in the same team, whatever their sides", false);
+		if (host) server("team remove both");
+		blow("and again once they are not", true);
+		beam("shield_agent", com.mcumod.phases.story.entity.StoryEntities.SHIELD_AGENT, true);
+		beam("hydra_rifleman", com.mcumod.phases.story.entity.StoryEntities.HYDRA_RIFLEMAN, false);
+
+		// A player who creates is not worth anything, nor wins anything.
+		meet("creative");
+		if (host) server("kill @e[type=!minecraft:player]");
+		int[] before = counted("creative"); // without what that soldier leaves behind
+		if (host) {
+			server("kit Tony none");
+			server("gamemode creative Tony");
+			pause(10);
+			server("damage Steve 1000 minecraft:player_attack by Tony");
+			signal("tony_struck", "");
+		} else await("tony_struck");
+		pause(80);
+		check("nothing for beating somebody in creative: " + gained(before), gains(before, 0, 0));
+		meet("creative_over");
+
+		// Tony goes over to HYDRA. A squad comes after him, but only once he plays.
+		if (host) {
+			place(TONY, "minecraft:overworld", "1600.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "1606.5 -60 0.5 180 0");
+			server("effect give @a minecraft:resistance infinite 4 true");
+			check("he changes sides", join(TONY, "hydra").equals("null"));
+			signal("tony_changed", "");
+		} else await("tony_changed");
+		check("both games know it", sideIs(hydra, hydra));
+		meet("changed");
+		if (host) {
+			server("later 3700");
+			check("nobody after whoever builds", !troopsAre(200, n -> n[0] + n[1] > 0));
+			server("gamemode spectator Tony");
+			check("nor after whoever only looks", !troopsAre(200, n -> n[0] + n[1] > 0));
+			server("difficulty peaceful");
+			server("gamemode survival Tony");
+			server("effect give @a minecraft:resistance infinite 4 true");
+			check("nor in a peaceful world", !troopsAre(200, n -> n[0] + n[1] > 0));
+			server("difficulty normal");
+			check("four agents once he plays", troopsAre(800, n -> n[0] == 4));
+			check("after him", troopsAre(400, n -> n[2] >= 1));
+			signal("squad", "");
+			check("and he is told", alerted("alert.mcu.squad.shield"));
+			shot("f_squad");
+		} else {
+			await("squad");
+			check("Steve sees them too", until(400, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.SHIELD_AGENT) >= 1));
+			shot("g_squad_seen_by_steve");
+		}
+		meet("squad_seen");
+		if (host) {
+			server("difficulty peaceful");
+			check("called back in a peaceful world, nobody is left behind", troopsAre(600, n -> n[0] + n[1] + n[4] == 0));
+			server("difficulty normal");
+			check("and nobody comes again", !troopsAre(200, n -> n[0] + n[1] > 0));
+			shot("h_nobody_left");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	// ------------------------------------------------------------------ one contract for two
+
+	private static final String AGENT = "mcu:shield_missing_agent";
+
+	/** Both on the side of S.H.I.E.L.D., Tony takes it and Steve comes along. */
+	private void taken(String id) {
+		contract(id);
+		if (!host) {
+			check("Steve is asked along", until(200, () -> contracts().invitation().filter(one -> !one.rival() && !one.joins() && one.from().equals(TONY) && one.contract().equals(id)).isPresent()));
+			choose(com.mcumod.phases.contract.ContractPayload.Choice.JOIN, id);
+		}
+		check("both are on it", until(200, () -> contracts().current().filter(now -> now.contract().equals(id) && !now.rival() && java.util.Set.copyOf(now.members()).equals(java.util.Set.of(TONY, STEVE))).isPresent()));
+		meet("on_" + id.substring(4));
+	}
+
+	private void allies() {
+		meet("in"); // what one says to somebody who is not there yet is lost, and all that was said with it
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "weather clear", "difficulty normal", "gamerule immediate_respawn true",
+					"gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "execute as Tony run mcu side shield", "execute as Steve run mcu side shield"}) server(rule);
+		}
+		check("on the same side", sideIs(com.mcumod.phases.side.Side.SHIELD, com.mcumod.phases.side.Side.SHIELD));
+		meet("sides");
+	}
+
+	/** What they were paid with lies nowhere, and nobody of it is left. */
+	private void nothingLeft(String when) {
+		if (host) check("nothing is left " + when, troopsAre(600, n -> n[0] + n[1] + n[4] == 0));
+		meet("nothing" + turns++);
+	}
+
+	/** Experience of others does not count: what soldiers leave behind is swept away first. */
+	private int[] counted(String when) {
+		meet("sweep_" + when);
+		if (host) server("kill @e[type=minecraft:experience_orb]");
+		pause(10);
+		meet("swept_" + when);
+		int[] now = purse();
+		meet("counted_" + when);
+		return now;
+	}
+
+	private void together() {
+		allies();
+		// The crate.
+		contract(SAMPLES);
+		if (!host) {
+			check("Steve is asked along", until(200, () -> contracts().invitation().filter(one -> !one.rival() && one.from().equals(TONY)).isPresent()));
+			pause(10);
+			shot("a_asked");
+			tap(Keys.JOURNAL);
+			pause(6);
+			check("the button says to join, not to stop them", hasButton("join") && !hasButton("stop"));
+			shot("b_journal_asked");
+			tap(Keys.JOURNAL);
+			choose(com.mcumod.phases.contract.ContractPayload.Choice.JOIN, SAMPLES);
+		}
+		check("both are on it", until(200, () -> contracts().current().filter(now -> !now.rival() && java.util.Set.copyOf(now.members()).equals(java.util.Set.of(TONY, STEVE))).isPresent()));
+		meet("on_it");
+		var site = contracts().current().orElseThrow().goal();
+		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
+		check("the crate is there, for both", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		meet("crate");
+		if (host) check("four who hold it, three for one player", foesAre(400, 4) && foes(false) == 4);
+		meet("guards");
+		Vec3 lies = first(com.mcumod.phases.contract.ContractEntities.CRATE); // not where it was said to be, if that was in sight
+		place(host ? TONY : STEVE, "minecraft:overworld", lies.x + (host ? 12 : 14) + " -60 " + lies.z + " 90 0");
+		check("both are told what to do", errandIs("retrieve.there"));
+		meet("there");
+		if (host) foes(true);
+		meet("struck");
+		if (!host) takeCrate(STEVE);
+		check("on Steve's back, for both", until(100, () -> carries(false)) && !carries(true) && errandIs("retrieve.bring"));
+		if (host) {
+			Vec3 at = where(Level.OVERWORLD, STEVE);
+			place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 4) + " 180 5");
+			pause(10);
+			shot("c_on_his_back");
+		}
+		meet("seen_on_his_back");
+
+		// Steve leaves in the middle, with the crate.
+		if (!host) {
+			leave();
+			await("tony_has_it");
+			connect();
+			check("back, still on it", until(100, () -> contracts().current().filter(now -> now.members().size() == 2).isPresent()) && until(60, () -> carries(true)));
+		} else {
+			check("Steve gone, it lies there", until(200, () -> ctx.computeOnClient(mc -> other(mc) == null)) && errandIs("retrieve.again") && appears(com.mcumod.phases.contract.ContractEntities.CRATE, 60));
+			takeCrate(TONY);
+			check("Tony goes on with it", until(100, () -> carries(true)) && errandIs("retrieve.bring"));
+			signal("tony_has_it", "");
+		}
+		meet("back");
+		if (host) {
+			var end = contracts().current().orElseThrow().goal();
+			place(TONY, "minecraft:overworld", end.getX() + 40 + " -60 " + end.getZ() + ".5 90 0");
+			check("two of theirs wait", troopsAre(800, n -> n[0] >= 2));
+			pause(60);
+			foes(true);
+		}
+		int[] before = counted("crate");
+		if (host) {
+			var end = contracts().current().orElseThrow().goal();
+			place(TONY, "minecraft:overworld", end.getX() + 3 + ".5 -60 " + end.getZ() + ".5 90 0");
+		}
+		check("over for both", until(300, () -> contracts().current().isEmpty()));
+		check("each is paid once, wherever they are: " + gained(before), gains(before, 480, 1));
+		check("and told", alerted("alert.mcu.contract.done"));
+		shot("d_done");
+		pause(60);
+		check("not twice: " + gained(before), gains(before, 480, 1));
+		nothingLeft("of the crate");
+
+		// Somebody to bring back from a laboratory. Steve gives up on the way.
+		int x = 1500, high = -40;
+		if (host) {
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", x + ".5 -20 40.5 180 40");
+			place(STEVE, "minecraft:overworld", x + ".5 -20 44.5 180 40");
+			server("forceload add " + (x - 40) + " -40 " + (x + 40) + " 40");
+			pause(100);
+			server("fill " + (x - 32) + " -41 -32 " + (x + 32) + " -41 32 minecraft:grass_block");
+			server("place feature mcu:hydra_laboratory " + x + " " + high + " 0");
+			pause(60);
+			server("gamemode survival @a");
+			server("gamerule fall_damage false");
+		}
+		meet("laboratory");
+		taken(AGENT);
+		if (host) {
+			place(TONY, "minecraft:overworld", x + 28 + ".5 -40 0.5 90 0");
+			place(STEVE, "minecraft:overworld", x + 28 + ".5 -40 2.5 90 0");
+		}
+		check("somebody is held there, for both", appears(com.mcumod.phases.contract.ContractEntities.CAPTIVE_AGENT, 800));
+		meet("captive");
+		if (host) {
+			check("three more than usual, two for one player", foesAre(400, 3) && foes(false) == 3);
+			place(TONY, "minecraft:overworld", x + 14 + ".5 -40 0.5 90 0");
+			check("there", errandIs("extraction.there"));
+			server("kill @e[type=mcu:hydra_rifleman]");
+			server("kill @e[type=mcu:hydra_heavy]");
+			server("kill @e[type=mcu:hydra_officer]");
+			Vec3 at = first(com.mcumod.phases.contract.ContractEntities.CAPTIVE_AGENT);
+			place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 1.8) + " 180 25");
+			place(STEVE, "minecraft:overworld", at.x + 1.5 + " " + at.y + " " + (at.z + 2.5) + " 150 20");
+			pause(20);
+			signal("tony_unties", "");
+			ctx.getInput().holdKey(options -> options.keyUse);
+			pause(80);
+			ctx.getInput().releaseKey(options -> options.keyUse);
+		} else await("tony_unties");
+		check("untied, for both", until(200, this::isFree) && errandIs("extraction.bring"));
+		meet("untied");
+		if (host) {
+			server("effect give @e[type=mcu:captive_agent] minecraft:resistance infinite 4 true");
+			place(TONY, "minecraft:overworld", x - 0.5 + " -52 4.5 0 0");
+		}
+		check((host ? "he follows Tony" : "Steve sees him follow Tony"), until(500, () -> ctx.computeOnClient(mc -> {
+			Player tony = host ? mc.player : other(mc);
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == com.mcumod.phases.contract.ContractEntities.CAPTIVE_AGENT) return tony != null && e.distanceTo(tony) < 7;
+			return false;
+		})));
+		shot("e_he_follows");
+		meet("follows");
+		if (!host) {
+			choose(com.mcumod.phases.contract.ContractPayload.Choice.ABANDON, AGENT);
+			check("Steve gives up", until(100, () -> contracts().current().isEmpty()));
+		} else check("Tony goes on alone", until(200, () -> contracts().current().filter(now -> now.members().equals(java.util.List.of(TONY))).isPresent()));
+		int[] then = counted("captive");
+		if (host) {
+			place(STEVE, "minecraft:overworld", "1006.5 -60 0.5 180 0"); // nobody comes up from behind while somebody else looks at them
+			place(TONY, "minecraft:overworld", x + 24 + ".5 -40 8.5 90 0");
+			pause(20);
+			check("he comes up with him", until(1400, this::isWithTony));
+			var end = contracts().current().orElseThrow().goal();
+			// On the ground of this world from there on: it is flat but for where the laboratory stands.
+			for (double part = 0.3; part < 0.75; part += 0.13) {
+				place(TONY, "minecraft:overworld", x + (end.getX() - x) * part + " -60 " + end.getZ() * part + " 90 0");
+				pause(20);
+				check("and all along", until(1400, this::isWithTony));
+				foes(true);
+			}
+			check("two of theirs wait there", troopsAre(800, n -> n[0] >= 2));
+			int came = crew("remember");
+			check("the captive, those who wait and those who were after them (" + came + ")", came >= 3);
+			server("kill @e[type=minecraft:experience_orb]");
+			pause(10);
+			then = purse();
+			end = contracts().current().orElseThrow().goal();
+			place(TONY, "minecraft:overworld", end.getX() + ".5 -60 " + end.getZ() + ".5 90 0");
+			check("brought back", until(900, () -> contracts().current().isEmpty()));
+			check("Tony is paid: " + gained(then), gains(then, 480, 1));
+			signal("brought", "");
+		} else await("brought");
+		if (!host) check("and Steve is not: " + gained(then), gains(then, 0, 0));
+		meet("extracted");
+		if (host) {
+			// Of those of the contract: the laboratory has people of its own. They leave by themselves.
+			int left = crew("left");
+			for (int i = 0; i < 24 && left > 0; i++) {
+				pause(25);
+				left = crew("left");
+			}
+			check("nothing is left of the captive (" + left + ")", left == 0);
+			server("forceload remove all");
+		}
+		meet("nothing" + turns++);
+
+		// A look at the bar both have of the transmitter; then those who do not play.
+		taken(RELAY);
+		var place = contracts().current().orElseThrow().goal();
+		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : 78.5) + " -60 " + place.getZ() + ".5 90 0");
+		check("it is there, for both", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
+		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
+		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 5 : 4) + " " + stands.y + " " + (stands.z + (host ? 0 : 4)) + " 90 5");
+		check("both see how it is: " + bossBar(), until(100, () -> bossBar().equals("Field Transmitter 100")));
+		meet("bar");
+		if (host) server("data merge entity @e[type=mcu:field_beacon,limit=1] {Health:100f}");
+		check("and that it suffers: " + bossBar(), until(100, () -> !bossBar().equals("Field Transmitter 100") && bossBar().startsWith("Field Transmitter")));
+		shot("f_bar");
+		meet("suffers");
+		if (host) server("gamemode spectator Steve");
+		pause(20);
+		int[] last = counted("watched");
+		if (host) server("execute as Tony run mcu contract finish");
+		check(host ? "Tony is paid" : "whoever only looks is not", until(100, () -> contracts().current().isEmpty()) && gains(last, host ? 960 : 0, host ? 1 : 0));
+		check("no bar left", until(60, () -> bossBar().equals("0 bars")));
+		meet("watched");
+		if (host) server("gamemode survival Steve");
+		nothingLeft("of the transmitter");
+
+		// Peace in the middle of it.
+		taken(SAMPLES);
+		site = contracts().current().orElseThrow().goal();
+		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
+		check("another crate", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		int[] peace = counted("peace");
+		if (host) server("difficulty peaceful");
+		check("over in a peaceful world, and nobody is paid: " + gained(peace), until(200, () -> contracts().current().isEmpty()) && gains(peace, 0, 0));
+		meet("peace");
+		nothingLeft("in peace");
+		if (host) server("difficulty normal");
+		meet("end");
+		if (!host) leave();
+	}
+
+	private boolean isFree() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.contract.entity.Captive one) return !one.isBound();
+			return false;
+		});
+	}
+
+	private boolean isWithTony() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == com.mcumod.phases.contract.ContractEntities.CAPTIVE_AGENT && e.distanceTo(mc.player) < 8) return true;
+			return false;
+		});
+	}
+
+	// ------------------------------------------------------------------ the server is stopped in the middle of it
+
+	/** Both leave, the server saves, stops, and starts again with the same world: tools/duo/run.sh does that when asked. */
+	private void stopped(String name) {
+		meet(name + "_leaving");
+		leave();
+		signal((host ? "tony_" : "steve_") + name + "_left", "");
+		if (host) {
+			await("steve_" + name + "_left");
+			signal("restart", "");
+		}
+		// Its own clock, with nobody in a world to count ticks for: up to two minutes.
+		if (!until(4000, () -> Files.exists(file("restarted")))) throw new AssertionError("The server was not stopped and started again"); // nothing of what follows would mean anything
+		check("the server was stopped, and is back", true);
+		pause(200); // whoever came the very second it said so was turned away
+		connect();
+		check("the other one too", until(1200, () -> ctx.computeOnClient(mc -> other(mc) != null)));
+		meet(name + "_back");
+	}
+
+	private void restart() {
+		allies();
+		taken(RELAY);
+		var place = contracts().current().orElseThrow().goal();
+		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : 78.5) + " -60 " + place.getZ() + ".5 90 0");
+		check("the transmitter is there", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
+		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
+		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 5 : 4) + " " + stands.y + " " + (stands.z + (host ? 0 : 4)) + " 90 5");
+		check("the first wave", errandIsSoon("defence.wave"));
+		meet("wave");
+		if (host) check("five of them, three for one player", foesAre(600, 5) && foes(false) == 5);
+		int[] before = purse();
+		String task = errand();
+		int wave = contracts().current().orElseThrow().count();
+		stopped("wave");
+		check("the contract goes on where it was, for both (" + errand() + ")", until(200, () -> errand().equals(task) && contracts().current().orElseThrow().count() == wave && contracts().current().orElseThrow().members().size() == 2));
+		check("one transmitter, and its bar: " + bossBar(), until(200, () -> beyond(here(), com.mcumod.phases.contract.ContractEntities.BEACON) == 1 && bossBar().startsWith("Field Transmitter")));
+		check("nobody was paid for that: " + gained(before), gains(before, 0, 0));
+		if (host) {
+			int[] there = troops();
+			check("the same people, once (" + there[1] + " of HYDRA, " + there[4] + " transmitter)", foes(false) == 5 && there[1] == 5 && there[4] == 1);
+			server("effect give @a minecraft:resistance infinite 4 true");
+			foes(true);
+			for (int next = 2; next <= 3; next++) {
+				check("then wave " + next, errandIsSoon("defence.wave") && foesAre(900, 6));
+				pause(20);
+				if (next == 3) break;
+				foes(true);
+				check("a rest", errandIsSoon("defence.rest"));
+			}
+			shot("a_last_wave");
+		}
+		int[] last = counted("end");
+		if (host) foes(true);
+		check("held, over for both", until(400, () -> contracts().current().isEmpty()));
+		pause(20);
+		// What the last of them leave behind may be picked up as well: never less than that, and trust says how many times.
+		check("each paid once: " + gained(last), until(60, () -> purse()[1] - last[1] == 1 && purse()[0] - last[0] >= 960 && purse()[0] - last[0] < 1500));
+		nothingLeft("after a restart");
+
+		// And with a crate on somebody's back.
+		taken(SAMPLES);
+		var site = contracts().current().orElseThrow().goal();
+		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
+		check("a crate", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		meet("crate");
+		if (host) {
+			foesAre(400, 4);
+			Vec3 lies = first(com.mcumod.phases.contract.ContractEntities.CRATE);
+			place(TONY, "minecraft:overworld", lies.x + 10 + " -60 " + lies.z + " 90 0");
+			check("there", errandIs("retrieve.there"));
+			foes(true);
+			takeCrate(TONY);
+			check("on Tony's back", until(100, () -> carries(true)));
+		}
+		meet("on_his_back");
+		if (host) forget("restart", "restarted");
+		stopped("crate");
+		check("it lies there, on nobody's back (" + errand() + ")", errandIs("retrieve.again") && !carries(true) && !carries(false));
+		if (host) {
+			check("only one", troops()[4] == 1);
+			server("effect give @a minecraft:resistance infinite 4 true");
+			takeCrate(TONY);
+			check("and is taken up again", until(100, () -> carries(true)) && errandIs("retrieve.bring"));
+			server("execute as Tony run mcu contract stop");
+		}
+		check("over", until(200, () -> contracts().current().isEmpty()));
+		nothingLeft("after another");
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Waves take their time. */
+	private boolean errandIsSoon(String task) {
+		return until(900, () -> errand().equals(task));
+	}
+
+	private static void forget(String... names) {
+		for (String name : names) try {
+			Files.deleteIfExists(file(name));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** Name and share of health of the only bar on this screen, as the game draws it. */
@@ -4367,6 +5039,15 @@ final class DuoScenes {
 		});
 	}
 
+	/** What does not move is only shown to somebody who does, when it was there before their land was sent: a step now and then. */
+	private boolean appears(EntityType<?> type, int ticks) {
+		for (int left = ticks; left > 0; left -= 50) {
+			if (until(Math.min(left, 40), () -> first(type) != null)) return true;
+			ctx.getInput().holdKeyFor(options -> options.keyUp, 10);
+		}
+		return first(type) != null;
+	}
+
 	private Vec3 first(EntityType<?> type) {
 		return ctx.computeOnClient(mc -> {
 			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == type) return e.position();
@@ -4382,6 +5063,7 @@ final class DuoScenes {
 				new ServerData("duo", address, ServerData.Type.OTHER), false, null));
 		check("joined the dedicated server", until(600, () -> ctx.computeOnClient(mc -> mc.player != null)
 				&& (screenless() || "asgard".equals(System.getenv("MCU_DUO_STORY"))))); // that story begins with a question
+		if (ctx.computeOnClient(mc -> mc.level == null)) throw new AssertionError("Not let in: " + ctx.computeOnClient(mc -> mc.gui.screen() == null ? "nothing on the screen" : mc.gui.screen().getClass().getSimpleName() + ", " + mc.gui.screen().getNarrationMessage().getString()));
 		pause(20);
 	}
 
@@ -5425,6 +6107,6 @@ final class DuoScenes {
 	}
 
 	private void await(String name) {
-		if (!until("loki".equals(System.getenv("MCU_DUO_STORY")) || "ultron".equals(System.getenv("MCU_DUO_STORY")) || "hela".equals(System.getenv("MCU_DUO_STORY")) || "dormammu".equals(System.getenv("MCU_DUO_STORY")) || "outriders".equals(System.getenv("MCU_DUO_STORY")) || "thanos".equals(System.getenv("MCU_DUO_STORY")) ? 6000 : 700, () -> Files.exists(file(name)))) throw new AssertionError("The other player never got to: " + name);
+		if (!until(LONG.contains(System.getenv("MCU_DUO_STORY") + "") ? 6000 : 700, () -> Files.exists(file(name)) || Files.exists(file("crashed"))) || !Files.exists(file(name))) throw new AssertionError("The other player never got to: " + name);
 	}
 }
