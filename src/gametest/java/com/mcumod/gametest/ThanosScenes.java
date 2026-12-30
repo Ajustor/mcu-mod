@@ -344,13 +344,12 @@ final class ThanosScenes extends HydraFights {
 		check("the command sends him away", action() < 0);
 	}
 
-	/** Every way he has to strike in a phase, each from its beginning, and with its picture. */
-	private void see(String name, int... wanted) {
+	/** Every way he has to strike in a phase, each with its picture. */
+	private void see(String name, int limit, int... wanted) {
 		Set<Integer> left = new HashSet<>();
 		for (int one : wanted) left.add(one);
-		Draws draws = new Draws(60, Trooper.NONE, Trooper.NONE, Trooper.AWAKEN, Thanos.ARRIVE);
-		for (int i = 0; !left.isEmpty() && draws.goOn(action()); i++) {
-			int now = his(t -> t.actionTime() <= 10 ? t.action() : Trooper.NONE, Trooper.NONE);
+		for (int i = 0; i < limit && !left.isEmpty(); i++) {
+			int now = action();
 			if (left.remove(now)) {
 				int[] at = switch (now) {
 					case ThanosRules.SWEEP -> new int[]{12, 7};
@@ -363,12 +362,11 @@ final class ThanosScenes extends HydraFights {
 					default -> new int[]{26, 13};
 				};
 				for (int k = 0; k < 2; k++) {
-					// Near him, it is back in his hand within a second.
-					if (now == ThanosRules.HURL && k == 1) check("his blade is in the air", soon(30, () -> things(ThanosEntities.HURLED_BLADE) == 1 && !his(Thanos::isArmed, true)));
-					else ctx.waitTicks(at[k]);
+					ctx.waitTicks(at[k]);
 					look();
 					shot(name + "_" + now + (k == 0 ? "_sign" : "_blow"));
 				}
+				if (now == ThanosRules.HURL) check("his blade is in the air", things(ThanosEntities.HURLED_BLADE) == 1 && !his(Thanos::isArmed, true));
 				if (now == ThanosRules.SOUL) check("three doubles", things(ThanosEntities.DOUBLE) == 3);
 				if (now == ThanosRules.MOON) check("the moon comes down in pieces", things(ThanosEntities.FALLING_MOON) >= 3);
 			}
@@ -391,16 +389,16 @@ final class ThanosScenes extends HydraFights {
 		long before = blocks();
 		summon();
 		check("he fights", until(200, () -> action() != Thanos.ARRIVE));
-		see("f1", ThanosRules.SWEEP, ThanosRules.WHIRL, ThanosRules.HURL);
+		see("f1", 1500, ThanosRules.SWEEP, ThanosRules.WHIRL, ThanosRules.HURL);
 		check("two thirds left, he changes", down(0.6666) && until(40, () -> his(Thanos::phase, 0) == 2));
 		check("the gauntlet", until(20, () -> action() == Trooper.AWAKEN));
 		there(0.5, 0, 0, 180, 0);
 		look();
 		ctx.waitTicks(40);
 		shot("f1_changes");
-		see("f2", ThanosRules.POWER, ThanosRules.SPACE, ThanosRules.REALITY, ThanosRules.SOUL);
+		see("f2", 2600, ThanosRules.POWER, ThanosRules.SPACE, ThanosRules.REALITY, ThanosRules.SOUL);
 		check("a third left, he changes again", down(0.3333) && until(40, () -> his(Thanos::phase, 0) == 3));
-		see("f3", ThanosRules.MOON);
+		see("f3", 2000, ThanosRules.MOON);
 		until(80, () -> things(ThanosEntities.FALLING_MOON) == 0);
 		check("not a block has changed", blocks() == before);
 		// Out of reach, and pulled away.

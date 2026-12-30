@@ -536,25 +536,11 @@ final class HelaFights extends HydraFights {
 	}
 
 	private boolean attack(int action, String name, int after) {
-		boolean seen = begins(action);
+		boolean seen = until(1200, () -> action() == action);
 		look(e -> e instanceof Hela);
 		ctx.waitTicks(after);
 		shot(name);
 		return seen;
-	}
-
-	/** Waits until she does that. Her blows throw one out of the hall: back in, or she would find nobody left. */
-	private boolean begins(int action) {
-		Draws draws = new Draws(40, Trooper.NONE, Trooper.NONE, Trooper.AWAKEN, Hela.LUNGE);
-		for (int i = 0; ; i++) {
-			int now = action();
-			if (now == action) return true;
-			if (!draws.goOn(now)) return false;
-			if (i % 20 == 0) sp.getServer().runOnServer(s -> {
-				if (!Ragnaroks.isInHall(one(s))) one(s).teleportTo(0.5, 71, -61);
-			});
-			ctx.waitTick();
-		}
 	}
 
 	private void hall() {
@@ -686,7 +672,7 @@ final class HelaFights extends HydraFights {
 		for (int tries = 0; tries < 6 && !missed; tries++) {
 			there(0.5, 71, -62, 180, 0);
 			sp.getServer().runOnServer(s -> one(s).setHealth(one(s).getMaxHealth()));
-			if (!begins(Hela.SPIKES)) break;
+			if (!until(900, () -> action() == Hela.SPIKES)) break;
 			ctx.waitTicks(8);
 			sp.getServer().runOnServer(s -> {
 				ServerPlayer p = one(s);

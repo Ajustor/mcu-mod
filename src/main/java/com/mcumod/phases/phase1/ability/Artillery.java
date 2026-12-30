@@ -22,7 +22,6 @@ import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -68,8 +67,8 @@ public final class Artillery {
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
 			if (isFiring(player)) McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			if (isFiring(handler.player)) overheat(handler.player);
+		ServerPlayerEvents.LEAVE.register(player -> {
+			if (isFiring(player)) overheat(player);
 		});
 		// Death forgets how long things rest, but not this one.
 		ServerPlayerEvents.AFTER_RESPAWN.register((before, now, alive) -> {

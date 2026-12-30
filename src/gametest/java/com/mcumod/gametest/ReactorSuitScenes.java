@@ -611,8 +611,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		put(10, chest(Phase1Suits.MARK_III, null, 0));
 		put(11, item(ArcReactor.REFINED));
-		// Its battery full: in creative, whatever the server says of a slot while a click on it is on its way undoes that click, and a battery that fills is said every two seconds.
-		server(p -> p.setItemSlot(EquipmentSlot.CHEST, chest(Phase2Suits.MARK_43, ArcReactor.PALLADIUM, StarkPower.SUIT_CAPACITY)));
+		server(p -> p.setItemSlot(EquipmentSlot.CHEST, chest(Phase2Suits.MARK_43, ArcReactor.PALLADIUM, 1000)));
 		ctx.waitTicks(3);
 		open(Keys.INVENTORY);
 		ctx.runOnClient(mc -> {
