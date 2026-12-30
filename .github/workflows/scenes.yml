@@ -108,6 +108,7 @@ jobs:
       # Fetched once: twenty machines asking at the same time were made to wait for minutes.
       - name: A screen that nobody sees, and a processor that draws
         run: |
+          echo 'Acquire { Retries "5"; http::Timeout "20"; https::Timeout "20"; };' | sudo tee /etc/apt/apt.conf.d/99patience > /dev/null # their servers hang at times
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends --download-only $PACKAGES > /dev/null
           mkdir debs; cp /var/cache/apt/archives/*.deb debs
