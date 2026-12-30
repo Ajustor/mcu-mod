@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.MatterView;
+import com.mcumod.client.anim.PodPose;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.anim.SuitLimbs;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
@@ -323,7 +325,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 			}
 			suit.sleeves(piece.getItem(), plates, piece.parts(), pose, collector, light, arm, right);
 		}
-		ItemStack chest = CaseStep.sleeves(me, me.getItemBySlot(EquipmentSlot.CHEST), partial);
+		if (PodStep.frame(me, partial) instanceof PodPose.Frame pod) PodLayer.ownWrist(pod, arm, right, pose, collector);
+		ItemStack chest = PodStep.sleeves(me, CaseStep.sleeves(me, me.getItemBySlot(EquipmentSlot.CHEST), partial), partial);
 		SuitArmorRenderer suit = of(chest);
 		if (suit == null) return;
 		if (suit.nano != null) {

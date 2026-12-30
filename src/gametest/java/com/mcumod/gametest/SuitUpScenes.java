@@ -289,16 +289,26 @@ final class SuitUpScenes extends HeroScenes {
 		});
 		check("the mark5 out of its case: worn, nothing flies nor is seen twice " + wrong, wears(SuitPart.values()) && wrong.isEmpty() && hands == 0);
 		shut("mark5");
-		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) {
-			bare();
-			watch();
-			carrier(suit);
-			until(260, () -> wears(SuitPart.values()));
-			ctx.waitTicks(40);
-			seen("the " + suit.id() + " out of what brings it", 8);
-			shut(suit.id());
-			ctx.waitTicks(60);
-		}
+		bare();
+		watch();
+		carrier(Phase1Suits.MARK_VII);
+		until(120, () -> wears(SuitPart.values()));
+		ctx.waitTicks(40);
+		List<String> twice = ctx.computeOnClient(mc -> {
+			on = false;
+			Trajectories.stop();
+			return List.copyOf(WRONG);
+		});
+		check("the mark7 out of its pod: worn, nothing flies nor is seen twice " + twice, wears(SuitPart.values()) && twice.isEmpty() && hands == 0);
+		shut("mark7");
+		bare();
+		watch();
+		carrier(Phase2Suits.HULKBUSTER);
+		until(260, () -> wears(SuitPart.values()));
+		ctx.waitTicks(40);
+		seen("the mark44 out of what brings it", 8);
+		shut("mark44");
+		ctx.waitTicks(60);
 		bare();
 		visorTurnsBack();
 		cut();
@@ -453,11 +463,11 @@ final class SuitUpScenes extends HeroScenes {
 			doll(p -> SuitCarrierItem.toggle(p, p.getInventory().getItem(5)));
 			film.roll(CaseSequence.LENGTH + 10).stop();
 		});
-		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER)) film(only, "porteur_" + suit.id(), () -> {
-			camera(80, suit == Phase2Suits.HULKBUSTER ? 9 : 5, 2.2, suit == Phase2Suits.HULKBUSTER ? 1.5 : 1, 50);
-			carrier(suit);
+		film(only, "porteur_" + Phase2Suits.HULKBUSTER.id(), () -> { // that of the Mark VII is in Mark7Scenes
+			camera(80, 9, 2.2, 1.5, 50);
+			carrier(Phase2Suits.HULKBUSTER);
 			until(100, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.FLYING_SUIT_PIECE, e -> true).size()) > 0);
-			Film.start(ctx, "porteur_" + suit.id()).until(160, () -> wears(SuitPart.values())).roll(40).stop();
+			Film.start(ctx, "porteur_" + Phase2Suits.HULKBUSTER.id()).until(160, () -> wears(SuitPart.values())).roll(40).stop();
 			ctx.waitTicks(60);
 		});
 		film(only, "portique", this::gantry);

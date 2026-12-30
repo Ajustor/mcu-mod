@@ -45,6 +45,9 @@ branches:legion_left        300    8  finished  iron     -
 carriers                    360   19  finished  iron     -
 carriers:case               360   52  finished  iron     -
 carriers:save               300    8  finished  iron     -
+mark7:rules                 600   96  finished  iron     -
+mark7:mishaps               420   29  finished  iron     -
+mark7:save                  300    8  finished  iron     -
 suitup:checks               300   19  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
@@ -221,6 +224,7 @@ duo:heroes                  960   75  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  100  -         duo      -
 duo:suitup                  480   28  -         duo      -
+duo:mark7                   480   63  -         duo      -
 duo:health                  420   18  -         duo      -
 duo:phase3                  540   25  -         duo      -
 duo:nano                    420   35  -         duo      -
@@ -298,6 +302,7 @@ firstperson:films             -    -  -         local    -  # makes films
 nanites:sheet                 -    -  -         local    -  # pictures to look at
 nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
+mark7:films                   -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
 thorflight:films              -    -  -         local    -  # makes films

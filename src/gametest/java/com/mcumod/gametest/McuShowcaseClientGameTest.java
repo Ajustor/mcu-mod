@@ -85,6 +85,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			CaseScenes.play(ctx);
 			return;
 		}
+		if ("mark7".equals(Played.scene())) {
+			Mark7Scenes.play(ctx);
+			return;
+		}
 		if ("station".equals(Played.scene())) {
 			StationScenes.play(ctx);
 			return;

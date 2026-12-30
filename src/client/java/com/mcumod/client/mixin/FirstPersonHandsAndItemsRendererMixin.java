@@ -7,8 +7,11 @@ import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.client.anim.OwnWeapons;
+import com.mcumod.client.anim.PodPose;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.client.anim.PulledFlight;
 import com.mcumod.client.render.OwnCase;
+import com.mcumod.client.render.OwnPod;
 import com.mcumod.client.render.OwnWeaponsView;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
@@ -95,7 +98,8 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 	private void mcu$unfold(float partial, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands, Operation<Void> original) {
 		LocalPlayer me = Minecraft.getInstance().player;
 		CasePose.Frame frame = me == null || player.avatarRenderState == null ? null : CaseStep.frame(me, partial);
-		float hidden = frame == null ? 0f : CaseSequence.hidden(frame.t);
+		PodPose.Frame pod = me == null ? null : PodStep.frame(me, partial);
+		float hidden = frame != null ? CaseSequence.hidden(frame.t) : pod != null ? OwnPod.hidden(pod.t()) : 0f;
 		if (hidden < 1f) {
 			pose.pushPose();
 			pose.translate(0f, -0.9f * hidden, 0f);
@@ -104,6 +108,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 			OwnWeaponsView.submit(pose, collector, player, hands, partial, (at, to, light, lowered, swing, arm, who) -> renderPlayerArm(at, to, light, lowered, swing, arm, who));
 			pose.popPose();
 		}
+		if (pod != null && player.avatarRenderState != null) OwnPod.submitMask(pod, pose, collector, player.avatarRenderState.lightCoords);
 		if (frame != null) OwnCase.submit(player.avatarRenderState, frame, pose, collector, player.avatarRenderState.lightCoords);
 	}
 }

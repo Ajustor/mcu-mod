@@ -35,6 +35,8 @@ import com.mcumod.client.anim.CaseStep;
 import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.client.anim.OwnSight;
 import com.mcumod.client.anim.OwnWeapons;
+import com.mcumod.client.anim.PodPose;
+import com.mcumod.client.anim.PodStep;
 import com.mcumod.phases.hela.HelaModule;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mojang.math.Axis;
@@ -117,6 +119,9 @@ public abstract class AvatarRendererMixin {
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.RIGHT))) state.rightHandItemState.clear();
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.LEFT))) state.leftHandItemState.clear();
 		}
+		PodPose.Frame pod = seen ? PodStep.frame((Player) entity, partialTick) : null;
+		state.setData(McuRenderData.POD, pod);
+		if (pod != null) pod.strip(state);
 		state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));
 		state.setData(McuRenderData.SUIT_REACTOR, astral ? null : SuitReactor.get(entity.getItemBySlot(EquipmentSlot.CHEST)));
 		boolean powered = entity instanceof Player player && HeroPowers.has(player, HeroProfile.IRON_MAN);
@@ -129,7 +134,7 @@ public abstract class AvatarRendererMixin {
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
 			at = @At("TAIL"))
 	private void mcu$lean(AvatarRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
-		float lean = BodyAnim.leanOf(state), roll = BodyAnim.rollOf(state);
+		float lean = PodPose.lean(state), roll = PodPose.roll(state);
 		if (Math.abs(lean) < 0.1f && Math.abs(roll) < 0.1f) return;
 		pose.translate(0f, 0.9f, 0f);
 		pose.rotateDegrees(Axis.ZP, -roll); // positive: the right shoulder drops
