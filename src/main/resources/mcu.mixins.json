@@ -15,6 +15,7 @@
 		"AboardMixin",
 		"EntityUnloadMixin",
 		"MobMixin",
+		"NaturalSpawnerMixin",
 		"PlayerMixin",
 		"InventoryChangeTriggerMixin",
 		"ServerPlayerMixin",
