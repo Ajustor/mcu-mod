@@ -66,6 +66,7 @@ final class FirstPlacesScenes {
 		return sp.getServer().computeOnServer(s -> {
 			var level = s.overworld();
 			var holder = s.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, McuMod.id(name)));
+			if (name.equals("morag_vault")) return byHand(level, from);
 			long began = System.nanoTime();
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, 100, false);
 			long searched = System.nanoTime();
@@ -77,12 +78,24 @@ final class FirstPlacesScenes {
 				case "mjolnir_crater" -> MjolnirCraterFeature.kind(sketch);
 				case "tesseract_shrine" -> TesseractShrineFeature.kind(sketch);
 				case "sanctum" -> com.mcumod.phases.phase2.world.SanctumFeature.kind(sketch);
-				case "morag_vault" -> com.mcumod.phases.phase2.world.MoragVaultFeature.kind(sketch);
 				default -> "";
 			};
 			McuMod.LOGGER.info("[check] place {} {} at {} in {} ({}), found in {} ms", name, kind, middle.toShortString(), level.getBiome(middle).getRegisteredName(), cover, (searched - began) / 1_000_000);
 			return new Found(name, middle, kind, cover, sketch);
 		});
+	}
+
+	/** The temple of Morag is on no land of Earth: it is put there, as a command does. */
+	private static Found byHand(net.minecraft.server.level.ServerLevel level, BlockPos at) {
+		Place place = (Place) level.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(McuMod.id("morag_vault"));
+		place.place(level, level.getChunkSource().getGenerator(), level.getRandom(), at);
+		// The lowest of the light is at the feet of whoever stands in the hall.
+		int feet = BlockPos.betweenClosedStream(at.getX() - 14, level.getMinY(), at.getZ() - 14, at.getX() + 14, level.getMaxY(), at.getZ() + 14)
+				.filter(pos -> level.getBlockState(pos).is(com.mcumod.phases.phase2.morag.MoragBlocks.FIELD)).mapToInt(BlockPos::getY).min().orElseThrow();
+		BlockPos middle = new BlockPos(at.getX(), feet, at.getZ());
+		Sketch sketch = new Sketch(new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS), Place.seed(level.getSeed(), at.getX(), at.getZ()));
+		McuMod.LOGGER.info("[check] place morag_vault by hand at {}", middle.toShortString());
+		return new Found("morag_vault", middle, com.mcumod.phases.phase2.world.MoragVaultFeature.kind(sketch), Place.cover(level.getBiome(middle)), sketch);
 	}
 
 	private void pictures() {

@@ -41,11 +41,12 @@ def ore(name, stone, deepslate, size, count, low, high, exposed_loss=0.0, rarity
         {"type": "minecraft:biome"}]})
 
 
-def structure(name, spacing, biomes, laid=False, in_water=False, away_from="villages", apart_from=(), alone=True, headroom=0, around=None):
+def structure(name, spacing, biomes, laid=False, in_water=False, away_from="villages", apart_from=(), alone=True, headroom=0, around=None, found=True):
     """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it. Those of the game that
     share its biomes would be built over it: it keeps six chunks away from them, and four away from those of apart_from.
     Not alone: it shares the squares of a set written by set_of. Headroom: blocks there must be above the ground.
-    Laid: one of the wide places (Place, LaidStructure), that measures the land before it is announced and is drawn after what grows."""
+    Laid: one of the wide places (Place, LaidStructure), that measures the land before it is announced and is drawn after what grows.
+    Not found: known to the game, since worlds have some already, but no world makes another."""
     write("feature", name, {"type": f"mcu:{name}"})
     tags = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / f"{name}.json"
     tags.parent.mkdir(parents=True, exist_ok=True)
@@ -63,7 +64,7 @@ def structure(name, spacing, biomes, laid=False, in_water=False, away_from="vill
         write("feature", around, {"type": f"mcu:{around}"})
         data["around"] = f"mcu:{around}"
     write("structure", name, data)
-    if alone:
+    if alone and found:
         set_of(name, spacing, {name: 1}, away_from)
 
 
@@ -86,12 +87,12 @@ structure("mjolnir_crater", 24, ["#is_badlands", "desert", "plains"], laid=True)
 structure("tesseract_shrine", 26, ["#is_taiga", "snowy_plains"], laid=True)               # Norway
 structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"], laid=True)             # Wakanda
 structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"], laid=True)      # Himalaya
-structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], laid=True)          # a flooded world
-structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], laid=True, away_from="woodland_mansions")
+structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], laid=True, found=False)   # another planet: it waits for its own world
+structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], laid=True, found=False)   # that of the Dark Elves: the same
 structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], laid=True, away_from="pillager_outposts")  # Sokovia
 structure("benatar_wreck", 28, ["plains", "sunflower_plains", "savanna", "snowy_plains", "flower_forest"])   # wherever a jump ended badly
 # The story. HYDRA's bases share one set, so that none is ever built over another; both keep clear of whatever else may stand there.
-OTHERS = ["mcu:mjolnir_crater", "mcu:tesseract_shrine", "mcu:vibranium_meteorite", "mcu:sanctum", "mcu:dark_monolith", "mcu:hydra_base", "mcu:benatar_wreck",
+OTHERS = ["mcu:mjolnir_crater", "mcu:tesseract_shrine", "mcu:vibranium_meteorite", "mcu:sanctum", "mcu:hydra_base", "mcu:benatar_wreck",
           "minecraft:pillager_outposts", "minecraft:desert_pyramids", "minecraft:igloos", "minecraft:woodland_mansions", "minecraft:trail_ruins", "minecraft:abandoned_camp"]
 OPEN = ["plains", "sunflower_plains", "meadow", "#is_savanna", "snowy_plains", "desert"]
 WOODS = ["forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "#is_taiga"]

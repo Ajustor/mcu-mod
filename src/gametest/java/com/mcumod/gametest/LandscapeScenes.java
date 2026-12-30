@@ -29,7 +29,7 @@ final class LandscapeScenes {
 		ctx.runOnClient(mc -> mc.options.fov().set(60));
 		if (!ctx.computeOnClient(mc -> mc.gui.hud.isHidden())) ctx.runOnClient(mc -> mc.gui.hud.toggle());
 
-		for (String ruin : List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith")) {
+		for (String ruin : List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum")) {
 			BlockPos at = find(McuMod.id(ruin));
 			boolean hidden = ruin.equals("sanctum") || ruin.equals("vibranium_meteorite"); // under the trees
 			if (at != null) picture("minecraft:overworld", at, hidden ? 9 : 17, hidden ? 5 : 13, "ruin_" + ruin);

@@ -246,7 +246,7 @@ voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
 worldgen                    300   19  -         world    -
-ruins                       900   14  enough    world    -
+ruins                       900   12  enough    world    -
 rocks:rules                 420   30  finished  world    -
 hydrabase:rules             900   50  finished  world    -
 firstplaces:rules_crater    600   24  finished  world    -
