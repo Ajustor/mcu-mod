@@ -160,6 +160,7 @@ public class SuitCarrier extends Entity {
 		} else if (carrier.isPod()) { // on nobody
 			carrier.entityData.set(LOOK, look(pieces));
 			carrier.entityData.set(STORING, true);
+			carrier.entityData.set(CLOCK, 0, true); // said again once it is there, as for the one around somebody: whoever looks is on the same tick
 		} else { // a suitcase leaves with nobody
 			return fold(level, owner, suit, List.of());
 		}

@@ -94,7 +94,7 @@ public final class Departures {
 		}
 	}
 
-	/** Of the stations that are still on the network. */
+	/** Of the stations that are still there. */
 	public void keep(Predicate<BlockPos> there) {
 		ramps.keySet().removeIf(there.negate());
 	}

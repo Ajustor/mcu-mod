@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -61,6 +62,9 @@ public final class PodSight {
 	/** Where it has begun its way home, and where to it goes when it is lost in the sky. */
 	private Moving from;
 	private float aimX, aimZ = -1f;
+	/** Whoever it goes to, as last seen: they may be gone from here a moment before the ramp hears of it. */
+	private Base held;
+	private Load heldLoad;
 	/** It has been seen around somebody. */
 	private boolean served;
 	private PodRoar roar;
@@ -120,7 +124,9 @@ public final class PodSight {
 	}
 
 	private Base standing(Entity target, float partial) {
-		return target instanceof Player player ? base(player, first(player, null, partial), partial) : new Base(target.getPosition(partial), target.getYRot(), 0f, 1f);
+		if (target instanceof Player player) return base(player, first(player, null, partial), partial);
+		float yaw = target instanceof LivingEntity suit ? Mth.rotLerp(partial, suit.yBodyRotO, suit.yBodyRot) : target.getYRot(); // the pod shuts on its body, wherever it looks
+		return new Base(target.getPosition(partial), yaw, 0f, 1f);
 	}
 
 	/** Where in the world the middle of the pod is, whoever shows it: of the ramp then of what is around somebody; each null when it does not. For whoever checks. */
@@ -184,17 +190,20 @@ public final class PodSight {
 	}
 
 	private Matrix4f brings(float t, float partial) {
-		if (!(target() instanceof Player player)) return t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
-		Frame frame = first(player, heading, partial);
-		Base base = base(player, frame, partial);
-		return PodFlight.to(t, ramp.sortie().crossing(), body(base, 0f), frame.load(base.lean()), 1f, winding);
+		if (target() instanceof Player player) {
+			Frame frame = first(player, heading, partial);
+			held = base(player, frame, partial);
+			heldLoad = frame.load(held.lean());
+		}
+		if (held == null) return t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
+		return PodFlight.to(t, ramp.sortie().crossing(), body(held, 0f), heldLoad, 1f, winding);
 	}
 
 	private Matrix4f fetches(float t, float partial) {
 		Entity target = target();
-		if (target == null) return t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
-		Base base = standing(target, partial);
-		return PodFlight.fetch(t, ramp.sortie().crossing(), PodFlight.comes(body(base, PodSequence.GONE), load(base)), winding);
+		if (target != null) held = standing(target, partial);
+		if (held == null) return t < PodFlight.AWAY ? PodFlight.away(t, aimX, aimZ) : null;
+		return PodFlight.fetch(t, ramp.sortie().crossing(), PodFlight.comes(body(held, PodSequence.GONE), load(held)), winding);
 	}
 
 	/** As it leans. */
@@ -224,6 +233,7 @@ public final class PodSight {
 		if (next == Phase.RETURNS) from = last == null ? null : before == null ? new Moving(last, new Vector3f(), 0f) : Moving.between(before, last).after(since);
 		if (next == Phase.BRINGS || next == Phase.FETCHES || next == Phase.LEAVES) {
 			winding = new Winding();
+			held = null;
 			Entity target = target();
 			heading = next == Phase.BRINGS && target instanceof Player player ? new PodHeading(player.yBodyRot) : null;
 			Vector3f aim = target == null ? new Vector3f(0f, 0f, -1f) : inRamp(target.position()).transformPosition(new Vector3f());

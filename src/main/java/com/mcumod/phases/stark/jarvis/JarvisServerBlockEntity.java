@@ -321,7 +321,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 			if ((older != null || roster.at(entry.pos()) == null) && there(entry.pos()) instanceof JarvisDeviceBlockEntity device) device.leave(worldPosition);
 		}
 		troubles.keep(pos -> roster.at(pos) != null);
-		departures.keep(pos -> roster.at(pos) instanceof Entry entry && entry.kind() == DeviceKind.POD_STATION);
+		departures.keep(pos -> !here.isLoaded(pos) || here.getBlockEntity(pos) instanceof PodStationBlockEntity); // off the network for a moment, it keeps what it starts
 		light();
 		heed();
 		saved();
