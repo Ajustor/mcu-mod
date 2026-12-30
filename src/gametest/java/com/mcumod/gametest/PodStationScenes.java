@@ -626,6 +626,14 @@ final class PodStationScenes extends HeroScenes {
 		check("whole again, with " + charge + " FE", station(PodStationBlockEntity::isWhole));
 	}
 
+	private int onTheGround() {
+		return sp.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item) n += one(item.getItem());
+			return n;
+		});
+	}
+
 	private int everywhereNow() {
 		return sp.getServer().computeOnServer(PodStationScenes::everywhere);
 	}
@@ -1017,7 +1025,7 @@ final class PodStationScenes extends HeroScenes {
 		reaches(Phase.FETCHES, 20);
 		command("kill @a");
 		went("dead while it comes for the suit: it goes home without", until(400, () -> phase() == Phase.HOME) && station(s -> s.isEmpty() && s.isReserved()), Phase.HOME, Phase.FETCHES, Phase.RETURNS, Phase.HOME);
-		check("the suit is on the ground", until(20, () -> everywhereNow() == SUIT) && on() == 0);
+		check("the suit is on the ground", until(20, () -> everywhereNow() == SUIT && onTheGround() == SUIT) && on() == 0);
 		List<ItemStack> lying = sp.getServer().computeOnServer(s -> {
 			List<ItemStack> all = new ArrayList<>();
 			for (Entity e : s.overworld().getAllEntities()) if (e instanceof ItemEntity item && one(item.getItem()) > 0) {
@@ -1027,7 +1035,14 @@ final class PodStationScenes extends HeroScenes {
 			return all;
 		});
 		for (ItemStack piece : lying) click(piece, false, null);
-		check("picked up, it goes back in by hand: it is the one that is waited for", station(s -> s.isWhole() && !s.isReserved()));
+		boolean whole = station(s -> s.isWhole() && !s.isReserved());
+		if (!whole) McuMod.LOGGER.info("[check] note: {} lay there; {}", lying, sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			PodStationBlockEntity station = (PodStationBlockEntity) s.overworld().getBlockEntity(ramp);
+			return "on the ramp " + java.util.Arrays.stream(SuitPiece.values()).map(station::piece).toList() + ", reserved " + station.isReserved() + ", " + station.sortie().phase()
+					+ ", in the hand " + p.getMainHandItem() + ", alive " + p.isAlive() + " at " + p.position() + ", " + everywhere(s) + " in all";
+		}));
+		check("picked up, it goes back in by hand: it is the one that is waited for", whole);
 
 		// Another land.
 		command("execute in minecraft:the_nether run forceload add 180 20 190 30");
