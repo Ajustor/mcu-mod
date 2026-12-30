@@ -162,7 +162,10 @@ src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asg
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
-src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3
+src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branches:panther_king branches:panther_hunter duo:branches
+src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branches:spider_acrobat branches:spider_weaver duo:branches
+src/main/java/com/mcumod/phases/phase3/ability/AntTactics.java ant branches:ant_colossus branches:ant_tiny duo:branches
+src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3 branches:panther_king branches:panther_hunter branches:spider_acrobat branches:spider_weaver branches:ant_colossus branches:ant_tiny duo:branches
 src/main/java/com/mcumod/phases/*                           wide
 src/main/java/com/mcumod/*                                  wide
 src/main/resources/*                                        all
