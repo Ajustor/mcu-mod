@@ -58,6 +58,22 @@ class PodFlightTest {
 
 	/** They run and turn while it comes: the path bends to where they are, with no jump, whichever way round they have turned. */
 	@Test
+	void itSinksWhenItIsToldToTurnBackWhileItClimbs() {
+		for (int told = (int) PodLaunch.LIFT + 2; told <= PodLaunch.CLEAR; told++) {
+			float turned = told - 1f, was = PodFlight.above(told + 1f).m31(), climbs = was - PodFlight.above(told).m31(), way = PodFlight.above(turned).m31();
+			float ticks = Math.clamp(turned - PodLaunch.LIFT, 1f, 12f), speed = climbs, y = was;
+			for (int s = 1; s <= turned; s++) {
+				float now = PodFlight.above(turned - s).m31() + PodFlight.slip(s, was - way, climbs - PodFlight.above(turned - 1f).m31() + way, ticks);
+				assertTrue(now >= PodFlight.above(turned - s).m31() - 0.05f, "through its ramp, told at " + told);
+				assertTrue(Math.abs(now - y - speed) < 1f, "told at " + told + ", after " + s + ": " + speed + " then " + (now - y));
+				speed = now - y;
+				y = now;
+			}
+			assertEquals(PodFlight.above(0f).m31(), y, 1e-4f);
+		}
+	}
+
+	@Test
 	void itFollowsWhoeverMoves() {
 		for (Owner owner : owners()) for (float turns : new float[]{-15f, 15f}) {
 			if (owner.falls) continue; // it comes from the sky then

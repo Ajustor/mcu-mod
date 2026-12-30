@@ -49,6 +49,8 @@ public final class PodSight {
 	private static final Map<PodStationBlockEntity, PodSight> ALL = new IdentityHashMap<>();
 	/** Ticks it goes on by itself while what takes over is not there yet. */
 	private static final int WAITS = 10;
+	/** Ticks it takes at most to be on its way down once it is told to while it climbs. */
+	private static final float SINKS = 12f;
 
 	private final PodStationBlockEntity ramp;
 	private Phase phase = Phase.HOME;
@@ -62,6 +64,8 @@ public final class PodSight {
 	/** Where it has begun its way home, and where to it goes when it is lost in the sky. */
 	private Moving from;
 	private float aimX, aimZ = -1f;
+	/** Told to go home while it climbed: on the clock of its way down, how far above that it was, how fast it left it, and for how long. */
+	private float turned, over, rose, sinks;
 	/** Whoever it goes to, as last seen: they may be gone from here a moment before the ramp hears of it. */
 	private Base held;
 	private Load heldLoad;
@@ -185,8 +189,14 @@ public final class PodSight {
 				if (t > WAITS) yield null;
 				yield heading == null ? drifts(partial) : brings(PodLaunch.CLEAR + sortie.crossing() + t, partial); // it goes into the arrival by itself
 			}
-			case RETURNS -> down <= PodLaunch.CLEAR || from == null ? PodFlight.above(Math.min(down, PodLaunch.CLEAR)) : PodFlight.home(down, sortie.crossing(), from);
+			case RETURNS -> down <= PodLaunch.CLEAR || from == null ? above(Math.min(down, PodLaunch.CLEAR)) : PodFlight.home(down, sortie.crossing(), from);
 		};
+	}
+
+	/** On its way down. */
+	private Matrix4f above(float down) {
+		Matrix4f there = PodFlight.above(down);
+		return sinks <= 0f ? there : there.translateLocal(0f, PodFlight.slip(turned - down, over, rose, sinks), 0f);
 	}
 
 	private Matrix4f brings(float t, float partial) {
@@ -231,6 +241,15 @@ public final class PodSight {
 		Phase next = sortie.phase();
 		if (phase == Phase.HOME) was = sortie.ticks() < WAITS ? 0f : clock(0f);
 		if (next == Phase.RETURNS) from = last == null ? null : before == null ? new Moving(last, new Vector3f(), 0f) : Moving.between(before, last).after(since);
+		sinks = 0f;
+		if (next == Phase.RETURNS && sortie.crossing() == 0 && last != null && before != null && sortie.ticks() > PodLaunch.LIFT) {
+			// The frame before showed the tick to come already, and that clock counts down from this tick on.
+			turned = sortie.ticks() - 1f;
+			float climbs = last.m31() - before.m31(), way = PodFlight.above(turned).m31();
+			over = last.m31() + climbs - way;
+			rose = climbs - PodFlight.above(turned - 1f).m31() + way;
+			sinks = Math.clamp(turned - PodLaunch.LIFT, 1f, SINKS);
+		}
 		if (next == Phase.BRINGS || next == Phase.FETCHES || next == Phase.LEAVES) {
 			winding = new Winding();
 			held = null;

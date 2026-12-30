@@ -59,6 +59,19 @@ public final class PodFlight {
 		return new Matrix4f().translationRotateScale(middle, turned, size).translate(-MIDDLE.x, -MIDDLE.y, -MIDDLE.z);
 	}
 
+	/**
+	 * Told to go home while it still climbs: how far above its way down it is, so that it slows and sinks instead of turning on the spot.
+	 *
+	 * @param since ticks since it was told
+	 * @param over  how far above it was then
+	 * @param speed how fast it left that way then, up, in a tick
+	 * @param ticks it has to be back on it
+	 */
+	public static float slip(float since, float over, float speed, float ticks) {
+		float s = Math.clamp(since / ticks, 0f, 1f), left = (1f - s) * (1f - s);
+		return left * (over * (1f + 2f * s) + speed * ticks * s);
+	}
+
 	/** On its ramp, or straight above it. */
 	public static Matrix4f above(float t) {
 		return new Matrix4f().translation(0f, PodLaunch.rise(t), 0f).mul(PodRamp.pod());
