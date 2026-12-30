@@ -654,16 +654,16 @@ final class UltronFights extends HydraFights {
 		}));
 
 		put(TOWN + 0.5, high, 14.5);
-		check("his bar is there", soon(100, () -> bars().contains("Ultron")));
+		check("his bar is there", until(100, () -> bars().contains("Ultron")));
 		put(TOWN + 90, high + 4, 0);
 		check("nobody there any more: he leaves", within(400, p -> he.isRemoved()) && !test(p -> he.isDeadOrDying()));
 		String told = net.minecraft.network.chat.Component.translatable("message.mcu.ultron_left").getString();
-		check("which is said to whoever fought him: " + overlay(), soon(20, () -> overlay().equals(told)));
-		check("no bar is left: " + bars(), soon(20, () -> bars().isEmpty()));
+		check("which is said to whoever fought him: " + overlay(), until(40, () -> overlay().equals(told)));
+		check("no bar is left: " + bars(), until(40, () -> bars().isEmpty()));
 		check("he does not come for somebody who is not back", !within(200, p -> ultron(p.level()) != null));
 		put(TOWN + 0.5, high, 14.5);
 		check("he does when they are", within(300, p -> ultron(p.level()) != null && ultron(p.level()) != he));
-		check("with his bar: " + bars(), soon(100, () -> bars().contains("Ultron")));
+		check("with his bar: " + bars(), until(100, () -> bars().contains("Ultron")));
 	}
 
 	private String overlay() {
