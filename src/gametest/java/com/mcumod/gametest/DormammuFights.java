@@ -353,6 +353,43 @@ final class DormammuFights extends HydraFights {
 
 	// ------------------------------------------------------------------------------------------------ through the mirror
 
+	private static Object get(Object of, String field) {
+		for (Class<?> c = of.getClass(); c != null; c = c.getSuperclass()) try {
+			var f = c.getDeclaredField(field);
+			f.setAccessible(true);
+			return f.get(of);
+		} catch (ReflectiveOperationException e) {
+			// higher up
+		}
+		return "no " + field;
+	}
+
+	/** What the game does with the chunks around him, for whoever reads why nothing moves there any more. */
+	private static String state(ServerPlayer p) {
+		var level = p.level();
+		StringBuilder out = new StringBuilder(level.dimension().identifier() + " " + p.position() + " at " + p.chunkPosition());
+		for (var l : List.of(level.getServer().overworld(), level.getServer().getLevel(MirrorDimension.KEY))) {
+			Object map = get(l.getChunkSource(), "chunkMap"), dist = get(map, "distanceManager");
+			Object throttle = get(dist, "ticketDispatcher");
+			out.append("\n  ").append(l.dimension().identifier()).append(" throttle ").append(get(throttle, "chunkPositionsInExecution")).append(" sleeping ").append(get(throttle, "sleeping")).append(" toRelease ").append(get(dist, "ticketsToRelease"))
+					.append(" toUpdate ").append(((java.util.Set<?>) get(dist, "chunksToUpdateFutures")).size()).append(" players ").append(((java.util.Map<?, ?>) get(dist, "playersPerChunk")).keySet())
+					.append(" pendingMain ").append(l.getChunkSource().getPendingTasksCount()).append(" pendingGen ").append(((java.util.Collection<?>) get(map, "pendingGenerationTasks")).size());
+			for (String d : new String[]{"worldgenTaskDispatcher", "lightTaskDispatcher"}) out.append(" ").append(d).append(" sleeping ").append(get(get(map, d), "sleeping")).append(" work ").append(((net.minecraft.server.level.ChunkTaskDispatcher) get(map, d)).hasWork());
+			for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+				long at = net.minecraft.world.level.ChunkPos.pack(p.chunkPosition().x() + x, p.chunkPosition().z() + z);
+				Object holder = ((java.util.Map<?, ?>) get(map, "updatingChunkMap")).get(at);
+				out.append("\n    ").append(x).append(",").append(z).append(": ").append(holder == null ? "none" : "level " + get(holder, "ticketLevel") + " old " + get(holder, "oldTicketLevel") + " full " + get(holder, "fullChunkFuture") + " ticking " + get(holder, "tickingChunkFuture") + " entity " + get(holder, "entityTickingChunkFuture") + " latest " + ((net.minecraft.server.level.ChunkHolder) holder).getLatestStatus())
+						.append(" tickets ").append(((net.minecraft.world.level.TicketStorage) get(dist, "ticketStorage")).getTickets(at));
+			}
+		}
+		return out.toString();
+	}
+
+	private void told(boolean fine) {
+		if (!fine) server(p -> McuMod.LOGGER.info("[check] note: ticking {}, age {}, cooldown {}, {}; rifts {}", p.level().isPositionEntityTicking(p.blockPosition()), p.tickCount, p.getPortalCooldown(), state(p),
+				p.level().getEntities(DormammuEntities.RIFT, r -> true).stream().map(r -> r.kind() + " " + r.position() + " age " + r.tickCount).toList()));
+	}
+
 	private boolean seen(java.util.function.Predicate<Kaecilius> how, int ticks) {
 		return within(ticks, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(how));
 	}
@@ -401,6 +438,7 @@ final class DormammuFights extends HydraFights {
 			shot("k_" + names[i]);
 		}
 		for (int i = 0; i < 3; i++) check("he uses his " + names[i], did[i]);
+		told(did[0] || did[1] || did[2]);
 		// He once was gone by here, for a reason that was never seen: see where one stands, and go on beside the rift. How far he follows: strays.
 		double strayed = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
@@ -859,6 +897,7 @@ final class DormammuFights extends HydraFights {
 		check("gone, it opens again too", again(DarkRift.Kind.DARK));
 		through(DarkRift.Kind.DARK);
 		check("in the Dark Dimension", within(120, p -> DarkDimension.isDark(p.level())));
+		told(test(p -> DarkDimension.isDark(p.level())));
 		check("the loop begins", phase(Phase.LOOP, 300));
 		// He has to be able to die of it.
 		command("effect clear @a minecraft:resistance");
@@ -916,8 +955,6 @@ final class DormammuFights extends HydraFights {
 
 	private void through(DarkRift.Kind kind) {
 		ctx.waitTicks(80);
-		// An older one may stand on the very same spot, and would take him first.
-		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() != kind).forEach(Entity::discard));
 		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.isAlive() && r.kind() == kind).stream().findFirst().ifPresent(r -> p.teleportTo(r.getX(), r.getY(), r.getZ())));
 	}
 
