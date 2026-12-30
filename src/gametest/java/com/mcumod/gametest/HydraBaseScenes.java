@@ -109,6 +109,8 @@ final class HydraBaseScenes extends HydraFights {
 			for (HydraAgent agent : agents(level)) {
 				agent.setNoAi(true);
 				agent.setTarget(null);
+				// Or he would go on where he was going, on waking.
+				agent.getNavigation().stop();
 				if (!agent.rounds().isEmpty() && agent.getY() > base.radio().getY() + 5) one = agent;
 			}
 			if (one == null) throw new AssertionError("nobody in the yard");
@@ -118,6 +120,12 @@ final class HydraBaseScenes extends HydraFights {
 			one.setYHeadRot(yaw);
 			one.setYBodyRot(yaw);
 		});
+	}
+
+	/** He keeps the spot he is on: he neither walks his round nor strolls about. */
+	private static void wakes(HydraAgent one) {
+		one.watches(List.of(one.blockPosition()));
+		one.setNoAi(false);
 	}
 
 	private HydraAgent sentinel(ServerLevel level) {
@@ -233,10 +241,7 @@ final class HydraBaseScenes extends HydraFights {
 		sentinel(0, 16);
 		HydraAgent guard = on(this::sentinel);
 		List<BlockPos> rounds = guard.rounds();
-		here(level -> {
-			guard.watches(List.of());
-			guard.setNoAi(false);
-		});
+		here(level -> wakes(guard));
 		boolean radio = within(200, p -> guard.action() == Trooper.RADIO);
 		check("he takes his radio before his gun", radio && !rings());
 		if (!radio) trace(guard);
@@ -392,7 +397,7 @@ final class HydraBaseScenes extends HydraFights {
 		command("gamemode survival @a");
 		sentinel(0, 16);
 		go(0, 0, 18.5);
-		here(level -> guard.setNoAi(false));
+		here(level -> wakes(guard));
 		check("they still see, and ring", within(400, p -> radio(p.level()).alarm().isOn()));
 		check("and shoot", within(400, p -> !p.level().getEntitiesOfClass(EnergyBolt.class, new AABB(p.blockPosition()).inflate(20)).isEmpty()));
 		command("gamemode creative @a");
