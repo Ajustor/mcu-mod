@@ -16,10 +16,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 /**
  * What a scene is given to play with. The server and the game of the player are not the same place: what one says is known to the other a tick
  * later, or two, or eight when the line is slow. A scene that has said something to the server, or that has let some time go by, only looks at
- * the game or presses a key once the game has heard all of what the server had to say by then; and the server has heard the last key before it
- * is asked about it. A scene that looks at every tick, or presses one key after the other, is left alone: nothing comes between its ticks.
+ * the game or presses a key once the game has heard all of what the server had to say by then, and a key once there is land around the player;
+ * and the server has heard the last key before it is asked about it. A scene that looks at every tick, or presses one key after the other, is left alone: nothing comes between its ticks.
  */
 final class Heard {
+
+	/** Ticks the land is waited for, at most. */
+	private static final int LAND = 200;
 
 	private final ClientGameTestContext game;
 	private TestServerConnection line;
@@ -41,7 +44,10 @@ final class Heard {
 	private ClientGameTestContext context() {
 		TestInput keys = as(TestInput.class, (what, call) -> {
 			if (!what.startsWith("release")) {
-				if (said >= 0 || rested) hears();
+				if (said >= 0 || rested) {
+					hears();
+					stands();
+				}
 				pressed = now;
 			}
 			return call.go(game.getInput());
@@ -123,6 +129,12 @@ final class Heard {
 		said = -1;
 		rested = false;
 		waits(true);
+	}
+
+	/** Whoever was sent elsewhere has nothing to act upon until the land around them is there. */
+	private void stands() {
+		for (int i = 0; i < LAND && line != null && game.computeOnClient(mc -> mc.player != null && mc.level != null
+				&& !mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z())); i++) game.waitTick();
 	}
 
 	/** The server: all that the game has said so far. */

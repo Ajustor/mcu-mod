@@ -448,6 +448,12 @@ final class Mark7Scenes extends HeroScenes {
 		// Something is in the way that was not there.
 		ready();
 		drop(90);
+		// How far they have fallen when the floor comes hangs on how soon it is seen here that they fall: it has to hurt, not to kill.
+		server(p -> {
+			p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HEALTH_BOOST, 2000, 14));
+			p.setHealth(p.getMaxHealth());
+		});
+		soon(40, () -> ctx.computeOnClient(mc -> mc.player.getHealth() == mc.player.getMaxHealth() && mc.player.getMaxHealth() > 70));
 		float full = life();
 		watch(SUIT);
 		call();
@@ -460,6 +466,7 @@ final class Mark7Scenes extends HeroScenes {
 		ends("the ground comes first");
 		check("the ground comes first: on their feet there", !flies() && ctx.computeOnClient(mc -> mc.player.onGround()));
 		whole("the ground comes first", SUIT, UP);
+		server(p -> p.removeEffect(net.minecraft.world.effect.MobEffects.HEALTH_BOOST));
 		command("fill 56 " + y + " -4 65 " + (y + 90) + " 5 minecraft:air");
 	}
 

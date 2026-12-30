@@ -198,8 +198,12 @@ final class Phase3Scenes extends HeroScenes {
 		double first = playerY();
 		ctx.waitTicks(16);
 		double low = playerY();
-		tap(Keys.UTILITY, 5);
-		check("leaps again from a wall (" + first + ", " + low + ", " + playerY() + ")", playerY() > low + 0.8);
+		tap(Keys.UTILITY, 1);
+		double[] fell = {low}; // they go on falling until the server knows of the key
+		check("leaps again from a wall (" + first + ", " + low + ", " + fell[0] + ")", soon(20, () -> {
+			fell[0] = Math.min(fell[0], playerY());
+			return playerY() > fell[0] + 0.8 && !test(p -> p.onGround());
+		}));
 		command("fill 58 " + y + " -2 63 " + (y + 9) + " -2 minecraft:air");
 		ctx.waitTicks(20);
 

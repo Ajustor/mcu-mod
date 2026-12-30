@@ -581,10 +581,19 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(2);
 		ctx.getInput().holdKey(options -> options.keyJump);
 		command("effect give @a minecraft:jump_boost 5 3 true");
-		for (int i = 0; i < 60 && !ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD); i++) ctx.waitTicks(1);
+		StringBuilder way = new StringBuilder();
+		for (int i = 0; i < 60 && !ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD); i++) {
+			way.append(ctx.<String, RuntimeException>computeOnClient(mc -> String.format(java.util.Locale.ROOT, "%.2f ", mc.player.getY())));
+			ctx.waitTicks(1);
+		}
 		ctx.getInput().releaseKey(options -> options.keyJump);
+		way.append("| ");
+		for (int i = 0; i < 40; i++) {
+			way.append(ctx.<String, RuntimeException>computeOnClient(mc -> String.format(java.util.Locale.ROOT, "%s %.2f ", mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD ? "o" : "n", mc.player.getY())));
+			ctx.waitTicks(1);
+		}
+		McuMod.LOGGER.info("[check] note: up through the ring {}", way);
 		shot("77a_back_up_through_the_ground");
-		ctx.waitTicks(40);
 		shot("77b_later");
 		check("back out of the ground, and not taken again (" + position() + ")", test(p -> p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD)
 				&& position().distanceTo(new Vec3(60.5, y + 0.5, 10.5)) < 1.5 && agree());

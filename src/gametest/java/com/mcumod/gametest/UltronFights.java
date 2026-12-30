@@ -704,6 +704,8 @@ final class UltronFights extends HydraFights {
 				Ultron he = ultron(p.level());
 				he.damageCooldownTime = 0;
 				he.hurtServer(p.level(), p.damageSources().playerAttack(p), 60);
+				Vec3 home = Vec3.atBottomCenterOf(he.hasHome() ? he.getHomePosition() : he.blockPosition());
+				McuMod.LOGGER.info("[ultron] {} of {}, does {} at {}, {} is at {}, {} from home, fights {}", he.getHealth(), he.getMaxHealth(), he.action(), he.position().subtract(home), p.getName().getString(), p.position().subtract(home), home.distanceTo(p.position()), Stories.takesPart(p));
 			});
 			ctx.waitTicks(10);
 		}
