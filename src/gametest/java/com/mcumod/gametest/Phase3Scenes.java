@@ -922,7 +922,7 @@ final class Phase3Scenes extends HeroScenes {
 		for (int z = -20; z >= -120; z -= 20) command("fill 58 " + (y + 24) + " " + z + " 63 " + (y + 26) + " " + z + " minecraft:stone_bricks");
 		view(CameraType.THIRD_PERSON_BACK, 180, -35);
 		refill();
-		drop(60.5, 6, 0.5, 180, -35);
+		drop(60.5, 7, 0.5, 180, -35); // from any height between there and a block and a half lower, the web sticks to the same tower
 		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(4);
@@ -932,7 +932,9 @@ final class Phase3Scenes extends HeroScenes {
 		check("hangs from a web", hangs);
 		double fastest = 0, lowest = 99, last = playerZ();
 		StringBuilder path = new StringBuilder();
-		for (int i = 0; i < 26; i++) {
+		// Let go on the way up, as anybody does: how long it takes to get there depends on when the web is known to hold.
+		boolean rises = false;
+		for (int i = 0; i < 60 && !rises; i++) {
 			ctx.waitTicks(1);
 			double z = playerZ();
 			fastest = Math.max(fastest, last - z);
@@ -940,8 +942,9 @@ final class Phase3Scenes extends HeroScenes {
 			lowest = Math.min(lowest, playerY() - y);
 			if (i % 4 == 0) path.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f)", z, playerY() - y));
 			if (i == 8) shot("32a_swing");
-			if (i == 18) shot("32b_swing_up");
+			rises = i > 10 && z < -12 && ctx.computeOnClient(mc -> mc.player.getDeltaMovement().y > 0.25);
 		}
+		shot("32b_swing_up");
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(3);
 		McuMod.LOGGER.info("[check] note: swing z,y{} fastest {} lowest {}", path, fastest, lowest);
