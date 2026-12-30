@@ -315,6 +315,9 @@ final class NaniteScenes extends HeroScenes {
 		check(name() + ": legs that have gone everywhere again", soon(80, () -> still() && whole()));
 	}
 
+	/** What a worn suit takes from the store each time it mends itself a little, once a second; the nanites come back in between. */
+	private static final float MENDED = 0.8f;
+
 	/**
 	 * The whole suit, that runs out of power in flight. The thrusters go out and the nanites run to the legs; but the reactor gives a little
 	 * power back at once, with which the suit could fly, and the game counts no fall for whoever could.
@@ -337,8 +340,10 @@ final class NaniteScenes extends HeroScenes {
 			return "energy " + energy(p) + ", may fly " + p.getAbilities().mayfly;
 		});
 		soon(5, () -> ownHealth() < before);
+		// The suit is worn and goes on mending itself: the store may have been full when it was read, and have just been drawn on now. A fall that is
+		// paid for costs more than three.
 		check(name() + ": landed without power, " + (before - ownHealth()) + " of damage, " + (store - nanites()) + " nanites, " + state,
-				ownHealth() == before && nanites() >= store && test(p -> p.getAbilities().mayfly));
+				ownHealth() == before && nanites() > store - MENDED - 0.01f && test(p -> p.getAbilities().mayfly));
 	}
 
 	private static float energy(ServerPlayer p) {
