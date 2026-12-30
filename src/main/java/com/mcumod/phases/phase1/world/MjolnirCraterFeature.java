@@ -24,7 +24,7 @@ public record MjolnirCraterFeature() implements Place {
 
 	@Override
 	public boolean suits(Ground ground) {
-		return ground.spread(17) <= 9 && ground.spread(30) <= 12;
+		return ground.spread(17) <= 14 && ground.spread(30) <= 22;
 	}
 
 	@Override

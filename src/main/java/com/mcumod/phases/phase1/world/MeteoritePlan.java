@@ -136,8 +136,20 @@ final class MeteoritePlan {
 		return new double[] {-31 * a - 5 * b + SPLIT * c, -30 * a - 21 * b - 2 * c};
 	}
 
+	private static final int SIDE = Sketch.REACH * 2 + 1;
+	/** They all fell the same way: worked out once, for this was most of the time it takes to draw one. */
+	private static final double[][] NEAREST = new double[SIDE * SIDE][];
+
+	static {
+		for (int i = 0; i < NEAREST.length; i++) NEAREST[i] = measured(i % SIDE - Sketch.REACH, i / SIDE - Sketch.REACH);
+	}
+
 	/** Which moment passes the nearest, and how far. */
-	private static double[] nearest(double x, double z) {
+	private static double[] nearest(int x, int z) {
+		return Math.abs(x) > Sketch.REACH || Math.abs(z) > Sketch.REACH ? measured(x, z) : NEAREST[(z + Sketch.REACH) * SIDE + x + Sketch.REACH];
+	}
+
+	private static double[] measured(int x, int z) {
 		double best = Double.MAX_VALUE, at = 0;
 		for (int i = 0; i <= 90; i++) {
 			double[] p = fall(i / 90.0);

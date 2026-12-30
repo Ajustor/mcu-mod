@@ -131,10 +131,51 @@ def vest(face, i, j):
     return None
 
 
+def grandfather(face, i, j):
+    """White hair around a bald head, a long beard."""
+    white, skin = "#D9D6CC", "#C99A7C"
+    if face == "front":
+        if j == 7 or j == 6 and i not in (3, 4) or j == 5 and i in (0, 7):
+            return white if (i + j) % 3 else "#BDB9AE"
+        if j == 5 and 2 <= i <= 5 and i not in (3, 4):
+            return white
+        if j < 3 and i in (0, 7):
+            return white
+        if j == 3 and i in (1, 2, 5, 6):
+            return "#E6E3DA"
+        if j < 3:
+            return skin if j else "#D3A688"
+    if face in ("left", "right", "back") and 2 <= j < 6:
+        return white if (i + j) % 4 else "#BDB9AE"
+    return None
+
+
+def jersey(face, i, j):
+    """Knitted, as they wear them up there."""
+    if face == "front" and 2 <= i <= 5 and j < 9:
+        return "#C9C2B0" if (i + j) % 2 == 0 and j % 4 in (1, 2) else "#2F3D55"
+    return None
+
+
+def tunic(edge, under):
+    """Crossed over the chest, a sash under it."""
+    def px(face, i, j):
+        if j in (7, 8):
+            return edge
+        if face == "front" and j < 7:
+            return under if i + j < 4 and i > 1 and j < 2 else edge if i - j in (1, 2) else None
+        return edge if j == 0 else None
+    return px
+
+
 def entities():
     looks = {
         "shield_agent": dict(skin="#D2A283", eyes="#4A3524", hair="#3B2A20", suit="#1E2736", boots="#14161A", gloves="#14161A", chest=vest, badge="#DDE3EA"),
         "nick_fury": dict(skin="#6B4530", eyes="#2A1A10", face=fury, suit="#1A1A1D", boots="#101012", gloves="#17171A", chest=roll_neck, coat="#1A1A1D"),
+        "tonsberg_keeper": dict(skin="#C99A7C", eyes="#4F6F86", face=grandfather, suit="#5A4330", boots="#2B211A", gloves="#C99A7C", chest=jersey, coat="#4B3727", trousers="#33302E", belt="#2A1C12", buckle="#B08D45"),
+        "apprentice_0": dict(skin="#A9744F", eyes="#2E1D12", hair="#17120F", suit="#B7552B", boots="#3A2A20", gloves="#6B4630", chest=tunic("#7A2F1B", "#E3D3B4"), coat="#B7552B", trousers="#5B3A28", belt="#7A2F1B", buckle="#7A2F1B"),
+        "apprentice_1": dict(skin="#E0B594", eyes="#46603F", hair="#7A4A26", suit="#C9A24A", boots="#3A2A20", gloves="#6B4630", chest=tunic("#8A5A20", "#F0E6CF"), coat="#C9A24A", trousers="#6A5230", belt="#8A5A20", buckle="#8A5A20"),
+        "apprentice_2": dict(skin="#5F3D29", eyes="#20140D", hair="#120D0B", suit="#6F7F8C", boots="#2B2623", gloves="#4A3A30", chest=tunic("#37424E", "#D9DEE2"), coat="#6F7F8C", trousers="#39424B", belt="#37424E", buckle="#37424E"),
     }
     for name, look in looks.items():
         write_png(TEX / "entity" / "trooper" / f"{name}.png", 128, 64, soldier(look))

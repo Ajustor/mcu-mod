@@ -62,13 +62,13 @@ final class McuTranslations {
 		villagers();
 		AssistantTexts.add();
 		StoryTexts.write();
+		PlaceTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
 		UltronTexts.write();
 		WakandaTexts.write();
 		DormammuTexts.write();
 		HelaTexts.write();
-		PlaceTexts.write();
 		OutriderTexts.write();
 		ThanosTexts.write();
 		StarkTexts.write();

@@ -4,12 +4,18 @@ import com.mcumod.core.world.Grain;
 import com.mcumod.core.world.Ground;
 import com.mcumod.core.world.Scenery;
 import com.mcumod.core.world.Sketch;
+import com.mcumod.core.world.Touches;
+import com.mcumod.phases.story.entity.Keeper;
+import com.mcumod.phases.story.entity.StoryEntities;
 import java.util.List;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +26,7 @@ import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
@@ -85,11 +92,26 @@ final class ChapelPlan {
 		plan.crypt(tesseract, fresco);
 		if (kind == Kind.BREACHED) plan.breach();
 		if (kind == Kind.OVERGROWN) plan.overgrown();
+		plan.life();
 	}
 
 	/** Where the Tesseract is, from the middle. */
 	static BlockPos tesseract() {
 		return new BlockPos(0, CRYPT + 1, FRESCO - 1);
+	}
+
+	/** Somebody still keeps it, unless the forest does: then only bats live there. */
+	private void life() {
+		if (kind != Kind.OVERGROWN) {
+			BlockPos bell = kind == Kind.KEPT ? BELL : LOW_BELL;
+			s.then(6, CHOIR, -7, (level, pos, turn) -> {
+				BlockPos middle = pos.subtract(s.turned(6, CHOIR, -7));
+				Touches.somebody(l -> new Keeper(StoryEntities.KEEPER, l), keeper -> keeper.lives(middle.offset(s.turned(bell.getX(), bell.getY(), bell.getZ())), middle.offset(s.turned(0, NAVE, bell.getZ())), pos)).apply(level, pos, turn);
+			});
+		}
+		if (kind != Kind.KEPT) for (int[] at : new int[][] {{-1, CRYPT + 3, -3}, {1, CRYPT + 3, -5}, {-1, 9, 11}}) {
+			s.then(at[0], at[1], at[2], Touches.somebody(level -> new Bat(EntityTypes.BAT, level), bat -> bat.setResting(true)));
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ matter
@@ -342,7 +364,8 @@ final class ChapelPlan {
 					roofed(x, y + 1, z, shingle(x, y + 1, z, in));
 				}
 			}
-			if (!hole(0, z)) {
+			// What sticks out over the gables hangs from it.
+			if (!hole(0, z) || z <= z0 || z >= z1) {
 				s.put(0, eaves + 1 + half * 2, z, Blocks.DARK_OAK_PLANKS);
 				s.put(0, eaves + 2 + half * 2, z, Blocks.DARK_OAK_SLAB);
 			}
@@ -440,12 +463,13 @@ final class ChapelPlan {
 		s.put(8, 2, -9, Blocks.BED.pick(DyeColor.GRAY).defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH).setValue(BedBlock.PART, BedPart.HEAD));
 		s.put(8, 2, -8, Blocks.BED.pick(DyeColor.GRAY).defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH));
 		s.put(6, 2, -9, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH));
-		s.put(5, 2, -9, Blocks.BARREL);
+		s.put(5, 2, -9, Blocks.SMOKER.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH));
 		s.put(5, 2, -6, Blocks.BOOKSHELF);
 		s.put(6, 2, -6, Scenery.upper(Blocks.SPRUCE_SLAB));
 		s.put(6, 3, -6, candles(2, true));
 		s.put(7, 2, -6, Scenery.steps(Blocks.SPRUCE_STAIRS, Direction.EAST));
-		s.put(8, 2, -6, Blocks.BARREL);
+		s.put(8, 2, -6, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+		s.then(8, 2, -6, Touches.loot("tonsberg_sacristy"));
 		// The chimney, and the smoke of a fire that never burns anything.
 		stone(6, 3, z0 - 1, 6, 9, z0 - 1);
 		stone(6, 0, z0 - 1, 6, 2, z0 - 1);
@@ -461,8 +485,81 @@ final class ChapelPlan {
 		return Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, count).setValue(CandleBlock.LIT, lit);
 	}
 
-	/** It fell towards the east, and its top lies there. */
 	private void tower() {
+		if (kind == Kind.KEPT) belfry();
+		else fallenTower();
+		// The door, all in stone.
+		int z1 = TOWER;
+		for (int x = -1; x <= 1; x++) for (int y = NAVE; y <= (x == 0 ? 4 : 3); y++) {
+			s.put(x, y, z1, Blocks.AIR);
+			s.put(x, y, FRONT, Blocks.AIR);
+		}
+		for (int side = -1; side <= 1; side += 2) for (int z : new int[] {z1, FRONT}) s.put(side, 4, z, Scenery.stepsUpsideDown(Blocks.STONE_BRICK_STAIRS, side < 0 ? Direction.WEST : Direction.EAST));
+		for (int x = -2; x <= 2; x++) s.put(x, 0, z1 + 1, Math.abs(x) == 2 ? Blocks.STONE_BRICKS.defaultBlockState() : Scenery.steps(Blocks.STONE_BRICK_STAIRS, Direction.NORTH));
+	}
+
+	/** Where the bell hangs in the tower that stands, and in the one that fell. */
+	private static final BlockPos BELL = new BlockPos(0, 20, 11), LOW_BELL = new BlockPos(-1, 14, 11);
+
+	/** The whole of it: stone up to the ridge of the nave, then timber around the bell, then a spire one sees from afar. */
+	private void belfry() {
+		int half = 3, z0 = FRONT + 1, z1 = TOWER, mid = BELL.getZ(), stone = 16, eaves = 22;
+		stone(-half - 1, -2, z0, half + 1, -1, z1 + 1);
+		for (int x = -half; x <= half; x++) for (int z = z0; z <= z1; z++) {
+			boolean corner = Math.abs(x) == half && (z == z0 || z == z1);
+			s.put(x, 0, z, Math.abs(x) == half || z == z1 ? stone(x, 0, z) : floor(x, z));
+			s.air(x, NAVE, z, x, 36, z);
+			for (int y = NAVE; y <= stone; y++) {
+				if (Math.abs(x) < half && z != z1 && (z != z0 || y < 6)) continue;
+				boolean slit = z != z0 && (y == 7 || y == 8 || y == 13 || y == 14) && (x == 0 || z == mid && Math.abs(x) == half);
+				if (slit) s.put(x, y, z, Blocks.STAINED_GLASS_PANE.pick(y < 10 ? DyeColor.LIGHT_BLUE : DyeColor.BLUE));
+				else s.put(x, y, z, corner ? y % 3 == 0 ? Blocks.POLISHED_ANDESITE : Blocks.STONE_BRICKS : y % 5 == 0 ? Blocks.CHISELED_STONE_BRICKS : stone(x, y, z));
+			}
+			if (Math.abs(x) < half && z > z0 && z < z1) for (int y : new int[] {5, 10, stone}) s.put(x, y, z, Blocks.SPRUCE_PLANKS);
+		}
+		// Two ladders: one to the ringers' floor, one to the bell.
+		for (int y = NAVE; y <= 10; y++) s.put(-2, y, mid + 1, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST));
+		for (int y = 11; y <= stone; y++) s.put(1, y, z0 + 1, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
+		// Shingles where the stone ends, under the timber.
+		for (int x = -half; x <= half; x++) for (int z = z0; z <= z1 + 1; z++) {
+			if (Math.abs(x) < half && z <= z1) continue;
+			s.put(x, stone + 1, z, shingle(x, stone + 1, z, z > z1 ? Direction.NORTH : x < 0 ? Direction.EAST : Direction.WEST));
+		}
+		for (int x = -2; x <= 2; x++) for (int z = z0; z <= z1; z++) {
+			boolean corner = Math.abs(x) == 2 && (z == z0 || z == z1);
+			if (Math.abs(x) < 2 && z > z0 && z < z1) continue;
+			for (int y = stone + 1; y < eaves; y++) {
+				if (corner) s.put(x, y, z, POST);
+				else if (y == stone + 1) s.put(x, y, z, Blocks.SPRUCE_PLANKS);
+				else if (y == stone + 2) s.put(x, y, z, Blocks.SPRUCE_FENCE);
+				else if (y == eaves - 1) s.put(x, y, z, Scenery.along(Blocks.STRIPPED_SPRUCE_LOG, Math.abs(x) == 2 ? Direction.Axis.Z : Direction.Axis.X));
+				else if (y == eaves - 2 && (Math.abs(x) == 1 || z == mid - 1 || z == mid + 1)) s.put(x, y, z, Scenery.stepsUpsideDown(Blocks.SPRUCE_STAIRS, Math.abs(x) == 1 ? x < 0 ? Direction.WEST : Direction.EAST : z < mid ? Direction.NORTH : Direction.SOUTH));
+			}
+		}
+		for (int x = -1; x <= 1; x++) s.put(x, BELL.getY() + 1, mid, Scenery.along(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.X));
+		bell(BELL);
+		// What the keeper pulls, from the porch.
+		for (int y = 3; y <= BELL.getY(); y++) s.put(1, y, mid, Blocks.IRON_CHAIN);
+		// Steeper and steeper, its corners cut before each step in.
+		int[][] rows = {{3, 1}, {2, 0}, {2, 1}, {2, 2}, {1, 0}, {1, 0}, {1, 1}, {1, 2}, {1, 3}, {0, 0}, {0, 0}, {0, 0}};
+		for (int i = 0; i < rows.length; i++) for (int wide = rows[i][0], x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
+			boolean corner = wide > 0 && Math.abs(x) == wide && Math.abs(z) == wide;
+			if (Math.max(Math.abs(x), Math.abs(z)) != wide || corner && rows[i][1] > 1) continue;
+			Direction in = Math.abs(x) >= Math.abs(z) ? x < 0 ? Direction.EAST : Direction.WEST : z < 0 ? Direction.SOUTH : Direction.NORTH;
+			boolean steps = wide > 0 && (rows[i][1] == 1 && (wide == 3 || corner) || i + 1 < rows.length && rows[i + 1][0] < wide && wide < 3);
+			s.put(x, eaves + i, mid + z, steps ? shingle(x, eaves + i, mid + z, in) : Blocks.DARK_OAK_PLANKS.defaultBlockState());
+		}
+		int top = eaves + rows.length;
+		s.put(0, top, mid, Blocks.DARK_OAK_FENCE);
+		s.put(0, top + 1, mid, Blocks.LIGHTNING_ROD.waxed().oxidized());
+	}
+
+	private void bell(BlockPos at) {
+		s.put(at.getX(), at.getY(), at.getZ(), Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.CEILING).setValue(BellBlock.FACING, Direction.NORTH));
+	}
+
+	/** It fell towards the east, and its top lies there. */
+	private void fallenTower() {
 		int half = 3, z0 = FRONT + 1, z1 = TOWER, whole = 17;
 		stone(-half - 1, -2, z0, half + 1, -1, z1 + 1);
 		for (int x = -half; x <= half; x++) for (int z = z0; z <= z1; z++) {
@@ -483,18 +580,11 @@ final class ChapelPlan {
 			if (!wall && left > 13) s.put(x, 10, z, Blocks.SPRUCE_PLANKS);
 			if (!wall) s.put(x, 5, z, grain.at(x, 103, z) < kind.worn ? Blocks.AIR : Blocks.SPRUCE_PLANKS);
 		}
-		// The door, all in stone.
-		for (int x = -1; x <= 1; x++) for (int y = NAVE; y <= (x == 0 ? 4 : 3); y++) {
-			s.put(x, y, z1, Blocks.AIR);
-			s.put(x, y, FRONT, Blocks.AIR);
-		}
-		for (int side = -1; side <= 1; side += 2) for (int z : new int[] {z1, FRONT}) s.put(side, 4, z, Scenery.stepsUpsideDown(Blocks.STONE_BRICK_STAIRS, side < 0 ? Direction.WEST : Direction.EAST));
-		for (int x = -2; x <= 2; x++) s.put(x, 0, z1 + 1, Math.abs(x) == 2 ? Blocks.STONE_BRICKS.defaultBlockState() : Scenery.steps(Blocks.STONE_BRICK_STAIRS, Direction.NORTH));
 		// The bell still hangs from what is left of its beam, in the corner that stands.
 		s.put(-2, 15, z0 + 2, Scenery.along(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.X));
 		s.put(-1, 15, z0 + 2, Scenery.along(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.X));
 		s.put(-3, 15, z0 + 2, stone(-3, 15, z0 + 2));
-		s.put(-1, 14, z0 + 2, Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.CEILING).setValue(BellBlock.FACING, Direction.NORTH));
+		bell(LOW_BELL);
 		for (int y = NAVE; y <= 9; y++) s.put(-2, y, z0 + 3, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST));
 		s.put(-2, 5, z0 + 3, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST));
 		s.put(-2, 10, z0 + 3, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST));
@@ -545,7 +635,8 @@ final class ChapelPlan {
 		}
 		for (int y = NAVE; y <= 5; y++) s.put(2, y, 7, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
 		for (int x = -2; x <= 0; x++) for (int y = 6; y <= 8 - Math.abs(x + 1); y++) s.put(x, y, 7, y == 6 ? Blocks.NOTE_BLOCK : Blocks.LIGHTNING_ROD.waxed().exposed());
-		s.put(-2, 6, 6, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.EAST));
+		s.put(-2, 6, 6, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.EAST).setValue(LecternBlock.HAS_BOOK, true));
+		s.then(-2, 6, 6, Touches.book("parish", "Tønsberg", 4));
 		// Lamps from the beams.
 		for (int z : new int[] {0, 3}) {
 			int beam = Math.floorMod(z - FRONT, 3) == 1 ? z : z == 0 ? -1 + 0 : z;
@@ -618,6 +709,9 @@ final class ChapelPlan {
 			boolean painted = Math.abs(x) <= 2 && y < top;
 			s.put(x, y, FRESCO, painted ? fresco.apply((y - CRYPT) * 5 + x + 2) : Math.abs(x) == 3 ? Blocks.CHISELED_DEEPSLATE.defaultBlockState() : Blocks.DEEPSLATE_BRICKS.defaultBlockState());
 		}
+		// What nobody can carry away: how it opens.
+		s.put(4, CRYPT + 2, z0, Blocks.DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.SOUTH));
+		s.then(4, CRYPT + 2, z0, Touches.sign("serpent", DyeColor.LIGHT_BLUE, true));
 		BlockPos at = tesseract();
 		s.put(0, at.getY(), at.getZ(), tesseract);
 		s.put(0, at.getY() + 1, at.getZ(), Blocks.AIR);

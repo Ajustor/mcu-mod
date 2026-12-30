@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.world.Ground;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
@@ -38,7 +39,6 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -109,7 +109,12 @@ final class RockScenes {
 	private void rules() {
 		for (String c : List.of("gamemode spectator @a", "gamerule spawn_mobs false", "gamerule advance_time false", "time set noon", "gamerule random_tick_speed 0")) command(c);
 		meteorite(new BlockPos(0, -60, 0));
-		monolith(new BlockPos(400, -60, 0));
+		// The one of the three that has something heavy in the air.
+		BlockPos broken = on(level -> {
+			Ground flat = new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS);
+			for (int x = 400; ; x++) if (DarkMonolithFeature.kind(new Sketch(flat, Place.seed(level.getSeed(), x, 0))).equals("broken")) return new BlockPos(x, -60, 0);
+		});
+		monolith(broken);
 	}
 
 	private void meteorite(BlockPos at) {
@@ -157,6 +162,8 @@ final class RockScenes {
 		check("one light holds the stones", heart != null);
 		if (heart == null) return;
 		List<AetherLightBlockEntity.Stone> stones = on(level -> heart(level, at).stones());
+		List<BlockPos> hung = on(level -> heart(level, at).hung().stream().map(heart::offset).toList());
+		check("the top of the snapped half, " + hung.size() + " blocks", hung.size() > 20 && on(level -> hung.stream().noneMatch(pos -> level.getBlockState(pos).isAir())));
 		check("a few stones, " + stones.stream().map(AetherLightBlockEntity.Stone::group).distinct().count(), stones.stream().map(AetherLightBlockEntity.Stone::group).distinct().count() >= 2);
 		check("whoever comes sees the same ones", until(400, () -> ctx.computeOnClient(mc -> mc.level.getBlockEntity(heart) instanceof AetherLightBlockEntity light && light.stones().equals(stones))));
 		check("they rise and sink without a jump", java.util.stream.IntStream.range(0, 2000).allMatch(t -> Math.abs(AetherLightBlockEntity.rise(t + 1, 0, 2) - AetherLightBlockEntity.rise(t, 0, 2)) < 0.05 && Math.abs(AetherLightBlockEntity.rise(t, 1, 2) - AetherLightBlockEntity.rise(t + 1, 0, 2)) < 1e-6));
@@ -180,8 +187,10 @@ final class RockScenes {
 		command("setblock " + heart.getX() + " " + heart.getY() + " " + heart.getZ() + " air destroy");
 		AABB around = new AABB(heart).inflate(40);
 		int falling = on(level -> level.getEntitiesOfClass(FallingBlockEntity.class, around, e -> true).size());
-		check("without its light, every one of them comes down: " + falling + " of " + stones.size(), falling == stones.size());
+		check("without its light, every one of them comes down, and what was snapped with them: " + falling + " of " + stones.size() + " and " + hung.size(), falling == stones.size() + hung.size());
+		check("nothing is left hanging", on(level -> hung.stream().allMatch(pos -> level.getBlockState(pos).isAir())));
 		check("and lies on the ground", until(600, () -> on(level -> level.getEntitiesOfClass(FallingBlockEntity.class, around, e -> true).isEmpty())));
+		check("where one finds them again", on(level -> hung.stream().filter(pos -> !level.getBlockState(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).below()).is(Blocks.GRASS_BLOCK)).count()) > hung.size() / 2);
 		check("nothing to pick up from it", on(level -> level.getEntitiesOfClass(ItemEntity.class, around, e -> true).isEmpty()));
 	}
 
@@ -202,10 +211,8 @@ final class RockScenes {
 			var holder = s.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, McuMod.id(name)));
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, 100, false);
 			if (found == null) return null;
-			StructureStart start = level.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4).getStartForStructure(holder.value());
-			if (start == null || !start.isValid()) return null;
-			BlockPos middle = start.getBoundingBox().getCenter();
-			middle = new BlockPos(middle.getX(), start.getBoundingBox().minY() + 24, middle.getZ());
+			BlockPos middle = LaidStructure.feet(found.getFirst());
+			level.getChunk(middle);
 			long seed = Place.seed(level.getSeed(), middle.getX(), middle.getZ());
 			Ground flat = new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS);
 			Sketch sketch = new Sketch(flat, seed);

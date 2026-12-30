@@ -33,6 +33,8 @@ public class AetherLightBlockEntity extends BlockEntity {
 	public static final double RISE = 0.8;
 
 	private List<Stone> stones = List.of();
+	/** Blocks of the world that nothing else holds up, from the light. The other games need not know. */
+	private List<BlockPos> hung = List.of();
 
 	public AetherLightBlockEntity(BlockPos pos, BlockState state) {
 		super(AetherBlocks.LIGHT_ENTITY, pos, state);
@@ -42,8 +44,13 @@ public class AetherLightBlockEntity extends BlockEntity {
 		return stones;
 	}
 
-	void hold(List<Stone> stones) {
+	public List<BlockPos> hung() {
+		return hung;
+	}
+
+	void hold(List<Stone> stones, List<BlockPos> hung) {
 		this.stones = List.copyOf(stones);
+		this.hung = List.copyOf(hung);
 		setChanged();
 	}
 
@@ -60,23 +67,37 @@ public class AetherLightBlockEntity extends BlockEntity {
 		for (Stone stone : stones) {
 			BlockPos at = pos.offset(stone.at);
 			if (!server.isLoaded(at) || !server.getBlockState(at).isAir()) continue;
-			FallingBlockEntity falling = FallingBlockEntity.fall(server, at, stone.state);
-			falling.disableDrop();
+			FallingBlockEntity falling = fall(server, at, stone.state);
 			falling.setPos(falling.getX(), falling.getY() + rise(server.getGameTime(), 0, stone.group), falling.getZ());
 		}
+		// The lowest first: none falls on one that has not left yet.
+		for (BlockPos one : hung) {
+			BlockPos at = pos.offset(one);
+			if (server.isLoaded(at) && !server.getBlockState(at).canBeReplaced() && !server.getBlockState(at).hasBlockEntity()) fall(server, at, server.getBlockState(at));
+		}
 		stones = List.of();
+		hung = List.of();
+	}
+
+	/** It stays where it lands, and gives nothing by itself. */
+	private static FallingBlockEntity fall(ServerLevel level, BlockPos at, BlockState state) {
+		FallingBlockEntity falling = FallingBlockEntity.fall(level, at, state);
+		falling.dropItem = false;
+		return falling;
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		stones = input.read("stones", Stone.CODEC.listOf()).orElse(List.of());
+		hung = input.read("hung", BlockPos.CODEC.listOf()).orElse(List.of());
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.store("stones", Stone.CODEC.listOf(), stones);
+		output.store("hung", BlockPos.CODEC.listOf(), hung);
 	}
 
 	@Override
@@ -86,6 +107,8 @@ public class AetherLightBlockEntity extends BlockEntity {
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return saveWithoutMetadata(registries);
+		CompoundTag tag = saveWithoutMetadata(registries);
+		tag.remove("hung");
+		return tag;
 	}
 }

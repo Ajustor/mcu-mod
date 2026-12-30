@@ -4,14 +4,19 @@ import com.mcumod.core.world.Grain;
 import com.mcumod.core.world.Ground;
 import com.mcumod.core.world.Scenery;
 import com.mcumod.core.world.Sketch;
+import com.mcumod.core.world.Touches;
+import com.mcumod.phases.story.entity.ShieldAgent;
+import com.mcumod.phases.story.entity.StoryEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,12 +62,17 @@ final class CraterPlan {
 	private final Kind kind;
 	private final Grain grain;
 	private final double angle0;
+	/** How far the furrow goes. Shorter, and no fence, where only what is close can be drawn. */
+	private final int furrow;
+	private final boolean whole;
 
 	private CraterPlan(Sketch s, Kind kind) {
 		this.s = s;
 		this.kind = kind;
 		this.grain = s.grain.of(1);
 		this.angle0 = grain.at(5, 5) * 40;
+		this.whole = s.within() > FENCE;
+		this.furrow = whole ? 40 : 27;
 	}
 
 	static Kind kind(Sketch s) {
@@ -75,7 +85,7 @@ final class CraterPlan {
 		plan.lightning();
 		plan.thrown();
 		plan.road();
-		plan.fence();
+		if (plan.whole) plan.fence();
 		plan.lamps();
 		plan.tent();
 		plan.post();
@@ -83,6 +93,7 @@ final class CraterPlan {
 		plan.tunnels();
 		plan.hub();
 		plan.rock(hammer);
+		plan.guards();
 	}
 
 	// ------------------------------------------------------------------------------------------------ the land
@@ -119,16 +130,16 @@ final class CraterPlan {
 			weight = Mth.clamp(1 - (out - 3) / 5, 0, 1);
 		}
 		double along = along(x, z), across = across(x, z), wide = furrow(along);
-		if (along > 1.5 && along < 40 && across < wide + 3.2) {
-			double floor = Mth.lerp(Math.pow((along - 1.5) / 38.5, 0.75), -kind.deep, before);
+		if (along > 1.5 && along < furrow && across < wide + 3.2) {
+			double floor = Mth.lerp(Math.pow((along - 1.5) / (furrow - 1.5), 0.75), -kind.deep, before);
 			if (across <= wide + 1) {
 				double dug = floor + Math.pow(across / (wide + 1), 3) * 2.2;
 				if (dug < wanted || away > edge) {
 					wanted = Math.min(dug, before + 1);
-					weight = Mth.clamp((40 - along) / 6, 0, 1);
+					weight = Mth.clamp((furrow - along) / 6, 0, 1);
 				}
 			} else if (away > edge) {
-				double bank = (1 - Math.abs(across - wide - 2) / 1.6) * Mth.clamp((38 - along) / 14, 0, 1);
+				double bank = (1 - Math.abs(across - wide - 2) / 1.6) * Mth.clamp((furrow - 2 - along) / 14, 0, 1);
 				wanted = Math.max(wanted, before + 1.6 * bank);
 				weight = Math.max(weight, Mth.clamp(bank * 2, 0, 1));
 			}
@@ -149,7 +160,7 @@ final class CraterPlan {
 			double ray = Math.pow(grain.patch(a * 9 + 90, 3, 1), 3) * 0.5;
 			double heat = away / (edge + 5) - (away > edge * 0.7 ? ray : 0);
 			double along = along(x, z), across = across(x, z), wide = furrow(along);
-			if (along > 0 && along < 40 && across < wide + 2) heat = Math.min(heat, 0.2 + along / 55 + across / (wide + 2) * 0.35);
+			if (along > 0 && along < furrow && across < wide + 2) heat = Math.min(heat, 0.2 + along / 55 + across / (wide + 2) * 0.35);
 			if (heat < 1) s.soil(x, z, Scenery.blend(grain, x, z, heat, burnt), sand ? Blocks.SMOOTH_BASALT : heat < 0.5 ? Blocks.TUFF : Blocks.COARSE_DIRT);
 			// Nothing grows near it any more.
 			if (away < edge + 6) s.clear(x, z);
@@ -180,7 +191,9 @@ final class CraterPlan {
 		if (away < 1.5) return;
 		boolean lit = grain.at(x, 26, z) < 0.42 - away * 0.015;
 		s.soil(x, z, Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE), Blocks.SMOOTH_BASALT);
-		s.rest(x, -2, z, lit ? Blocks.SEA_LANTERN : Blocks.PACKED_ICE);
+		// Not over the head of whoever walks in a tunnel dug there.
+		boolean dug = Math.min(Math.abs(x), Math.abs(z)) <= 2 && s.feet(x, z) > DECK + 1;
+		if (!dug) s.rest(x, -2, z, lit ? Blocks.SEA_LANTERN : Blocks.PACKED_ICE);
 	}
 
 	/** Trees and stones, all of them outwards. */
@@ -209,8 +222,8 @@ final class CraterPlan {
 	}
 
 	/** Where the camp needs the room. */
-	private static boolean taken(int x, int z) {
-		return Math.abs(x) < 5 || Math.abs(z) < 5 || x > 4 && z > 11 || x < -13 && z > 10 || Math.max(Math.abs(x), Math.abs(z)) > FENCE - 2;
+	private boolean taken(int x, int z) {
+		return Math.abs(x) < 5 || Math.abs(z) < 5 || x > 4 && z > 11 || x < -13 && z > 10 || Math.max(Math.abs(x), Math.abs(z)) > (whole ? FENCE : s.within()) - 2;
 	}
 
 	// ------------------------------------------------------------------------------------------------ the camp
@@ -243,7 +256,7 @@ final class CraterPlan {
 	}
 
 	private void lamps() {
-		int[][] masts = {{-22, -14}, {14, -21}, {23, 6}, {-23, 7}};
+		int[][] masts = whole ? new int[][] {{-22, -14}, {14, -21}, {23, 6}, {-23, 7}} : new int[][] {{-21, -13}, {13, -20}, {21, 6}, {-21, 6}};
 		for (int[] at : masts) mast(at[0], at[1]);
 	}
 
@@ -252,11 +265,15 @@ final class CraterPlan {
 		boolean east = Math.abs(x) > Math.abs(z);
 		int in = east ? -Integer.signum(x) : -Integer.signum(z);
 		int base = s.feet(x, z);
-		for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i == 0 || j == 0) s.rest(x + i, 0, z + j, i == 0 && j == 0 ? GREY : Blocks.POLISHED_DEEPSLATE_SLAB);
-		for (int y = base + 1; y < base + 8; y++) s.put(x, y, z, y < base + 3 ? Blocks.POLISHED_DEEPSLATE_WALL : Blocks.IRON_BARS);
+		for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s.land(x + i, z + j, base, 1);
+		for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i == 0 || j == 0) s.rest(x + i, 0, z + j, i == 0 && j == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE_SLAB);
+		for (int y = base; y <= base + 9; y++) s.put(x, y, z, y < base + 3 ? Blocks.POLISHED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE_WALL);
+		// The lamps are held from behind, by plates no thicker than they need to be.
+		Direction back = east ? in < 0 ? Direction.EAST : Direction.WEST : in < 0 ? Direction.SOUTH : Direction.NORTH;
+		BlockState plate = Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, back).setValue(TrapDoorBlock.OPEN, true);
 		for (int i = -1; i <= 1; i++) for (int y = base + 8; y <= base + 9; y++) {
 			int px = east ? x : x + i, pz = east ? z + i : z;
-			s.put(px, y, pz, GREY);
+			if (i != 0) s.put(px, y, pz, plate);
 			s.put(px + (east ? in : 0), y, pz + (east ? 0 : in), Blocks.SEA_LANTERN);
 			if (y == base + 9) s.put(px + (east ? in : 0), y + 1, pz + (east ? 0 : in), Blocks.POLISHED_DEEPSLATE_SLAB);
 		}
@@ -321,10 +338,12 @@ final class CraterPlan {
 		s.put(mid - 2, y, z0 + 4, Blocks.LOOM);
 		s.put(mid - 2, y + 1, z0 + 5, Blocks.COMPARATOR);
 		s.put(mid - 2, y + 1, z0 + 6, Blocks.DECORATED_POT);
-		s.put(mid, y, z1 - 1, Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, Direction.NORTH));
+		s.put(mid, y, z1 - 1, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.NORTH).setValue(LecternBlock.HAS_BOOK, true));
+		s.then(mid, y, z1 - 1, Touches.book("camp_log", "P. Coulson", 5));
 		s.put(mid + 1, y, z1 - 1, screen());
 		s.put(mid - 1, y, z1 - 1, screen());
 		s.put(mid - 2, y, z1 - 1, Blocks.BARREL);
+		s.then(mid - 2, y, z1 - 1, Touches.loot("shield_camp"));
 	}
 
 	private static BlockState lantern() {
@@ -333,6 +352,20 @@ final class CraterPlan {
 
 	private static BlockState screen() {
 		return Blocks.OBSERVER.defaultBlockState().setValue(net.minecraft.world.level.block.ObserverBlock.FACING, Direction.NORTH);
+	}
+
+	/** They let everybody in. Fewer of them where the camp has just begun, or has had enough. */
+	private void guards() {
+		guard(3, 0, whole ? FENCE - 2 : END + 2, true, 3);
+		guard(4, DECK, 0, false, 3);
+		if (kind != Kind.STORM) guard(18, 0, 16, true, 3);
+		if (kind != Kind.SITE) guard(-20, 0, 15, true, 4);
+	}
+
+	private void guard(int x, int y, int z, boolean resting, int radius) {
+		Sketch.Touch touch = Touches.somebody(level -> new ShieldAgent(StoryEntities.SHIELD_AGENT, level), agent -> agent.guards(agent.blockPosition(), radius));
+		if (resting) s.thenResting(x, y, z, touch);
+		else s.then(x, y, z, touch);
 	}
 
 	private static final String[] EAGLE = {"#.....#", "###.###", ".#####.", "..###..", "...#..."};
@@ -356,7 +389,13 @@ final class CraterPlan {
 			s.put(x0 + 1, y, z, Scenery.steps(Blocks.WOOL_STAIRS.pick(DyeColor.GRAY), Direction.WEST));
 			s.put(x0 + 2, y, z, Blocks.WOOL_SLAB.pick(DyeColor.GRAY));
 		}
-		for (int z = z1 - 3; z < z1; z++) for (int up = 0; up < 2; up++) s.put(x1 - 1, y + up, z, up == 0 || z == z1 - 1 ? Blocks.BARREL : Blocks.AIR);
+		BlockState locker = Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, Direction.WEST).setValue(TrapDoorBlock.OPEN, true);
+		for (int z = z1 - 3; z < z1; z++) for (int up = 0; up < 2; up++) {
+			s.put(x1 - 1, y + up, z, GREY);
+			s.put(x1 - 2, y + up, z, locker);
+		}
+		s.put(x0 + 3, y, z1 - 1, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+		s.then(x0 + 3, y, z1 - 1, Touches.loot("shield_camp"));
 		s.put(x1 - 1, y, z0 + 2, Blocks.CARTOGRAPHY_TABLE);
 		s.put(x1 - 1, y, z0 + 3, Blocks.SMITHING_TABLE);
 		s.put(x0 + 4, y, z1 - 1, Blocks.CRAFTING_TABLE);
@@ -445,7 +484,7 @@ final class CraterPlan {
 		// Up or down to the land, whatever its height, without a step too high.
 		double land = 0;
 		for (int b = -1; b <= 1; b++) land += s.before(arm.x(END + 5, b), arm.z(END + 5, b)) / 3;
-		int run = Math.min(FENCE - END - 1, (int) Math.ceil(Math.abs(DECK - land) * 1.5) + 1);
+		int run = Math.min(Math.min(FENCE, s.within()) - END - 1, (int) Math.ceil(Math.abs(DECK - land) * 1.5) + 1);
 		for (int a = END + 1; a <= END + run; a++) for (int b = -3; b <= 3; b++) {
 			if (arm.out == Direction.SOUTH || a < FENCE - 1) {
 				double feet = Mth.lerp((a - END) / (run + 1.0), DECK, land);
@@ -461,7 +500,8 @@ final class CraterPlan {
 			int out = Math.max(Math.abs(x), Math.abs(z)), corner = Math.min(Math.abs(x), Math.abs(z));
 			if (out <= 2) continue;
 			boolean pillar = out == HUB && (corner == HUB || corner == 2), door = out == HUB && corner <= 1 && has(side(x, z));
-			s.put(x, DECK - 1, z, out == HUB ? GREY : out == 3 ? PALE : Blocks.SMOOTH_STONE);
+			// Four lamps under its edge look down at the hammer.
+			s.put(x, DECK - 1, z, out == HUB ? GREY : out == 3 && corner == 0 ? Blocks.SEA_LANTERN : out == 3 ? PALE : Blocks.SMOOTH_STONE);
 			for (int y = DECK; y <= DECK + 4; y++) {
 				if (y == DECK + 4) {
 					if (out > 3) s.put(x, y, z, out == HUB ? Scenery.steps(Blocks.CONCRETE_STAIRS.pick(DyeColor.WHITE), side(x, z).getOpposite()) : (x + z) % 3 == 0 ? Blocks.SEA_LANTERN.defaultBlockState() : WHITE.defaultBlockState());
@@ -469,7 +509,7 @@ final class CraterPlan {
 				} else if (out == HUB) s.put(x, y, z, pillar ? PALE : door && y < DECK + 3 ? Blocks.AIR : y == DECK || y == DECK + 3 ? WHITE : SHEET);
 				else s.put(x, y, z, out == 3 && corner == 3 ? PALE : out == 3 && y == DECK && !(x == -2 && z == -3) ? Blocks.IRON_BARS : Blocks.AIR);
 			}
-			if (pillar && corner == HUB || out == 3 && corner == 3) for (int y = DECK - 2; y >= s.feet(x, z); y--) s.put(x, y, z, Blocks.POLISHED_DEEPSLATE_WALL);
+			if (pillar && corner == HUB) for (int y = DECK - 2; y >= s.feet(x, z); y--) s.put(x, y, z, Blocks.POLISHED_DEEPSLATE_WALL);
 		}
 		// Down along the four sides of the opening, from its north-west corner.
 		int[][] ring = {{-2, -2}, {-1, -2}, {0, -2}, {1, -2}, {2, -2}, {2, -1}, {2, 0}, {2, 1}, {2, 2}, {1, 2}, {0, 2}, {-1, 2}, {-2, 2}, {-2, 1}, {-2, 0}, {-2, -1}};
@@ -477,8 +517,13 @@ final class CraterPlan {
 			int[] at = ring[i % ring.length], next = ring[(i + 1) % ring.length];
 			boolean landing = Math.abs(at[0]) == 2 && Math.abs(at[1]) == 2;
 			if (landing) {
+				int ox = Integer.signum(at[0]), oz = Integer.signum(at[1]);
 				s.put(at[0], y, at[1], PALE);
-				for (int leg = y - 1; leg >= -kind.deep; leg--) s.put(at[0], leg, at[1], Blocks.POLISHED_DEEPSLATE_WALL);
+				// Held from above: nothing stands between the hammer and whoever comes down.
+				if (y < DECK - 1 && y >= s.feet(at[0], at[1])) {
+					for (int[] more : new int[][] {{1, 0}, {0, 1}, {1, 1}}) s.put(at[0] + ox * more[0], y, at[1] + oz * more[1], PALE);
+					for (int up = y + 1; up < DECK - 1; up++) s.put(at[0] + ox, up, at[1] + oz, Blocks.IRON_CHAIN);
+				}
 				continue;
 			}
 			s.put(at[0], y, at[1], Scenery.steps(Blocks.CONCRETE_STAIRS.pick(DyeColor.LIGHT_GRAY), Direction.getApproximateNearest(at[0] - next[0], 0, at[1] - next[1])));
@@ -496,6 +541,7 @@ final class CraterPlan {
 		s.put(0, y - 1, 0, Blocks.BLACKSTONE);
 		s.put(0, y, 0, Blocks.COBBLED_DEEPSLATE);
 		s.put(0, y + 1, 0, hammer);
+		s.put(0, y + 3, 0, Blocks.LIGHT);
 		for (Direction way : Direction.Plane.HORIZONTAL) if (way != Direction.SOUTH) s.put(way.getStepX(), y, way.getStepZ(), Scenery.steps(Blocks.COBBLED_DEEPSLATE_STAIRS, way.getOpposite()));
 		s.put(0, y, 1, Blocks.COBBLED_DEEPSLATE_SLAB);
 	}

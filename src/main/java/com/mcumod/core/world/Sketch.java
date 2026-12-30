@@ -3,7 +3,9 @@ package com.mcumod.core.world;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -56,6 +58,28 @@ public final class Sketch {
 		this.grain = new Grain(seed);
 		this.turn = turn;
 		this.mirror = mirror;
+	}
+
+	private int within = REACH;
+
+	/** Less than {@link #REACH} for what a feature draws alone: whatever is further away will not be there, so better not to begin it. */
+	public int within() {
+		return within;
+	}
+
+	public void within(int reach) {
+		within = reach;
+	}
+
+	private int sea = Integer.MIN_VALUE;
+
+	/** Under that, whatever is left open where the land was is water. */
+	void sea(int level) {
+		sea = level;
+	}
+
+	int sea() {
+		return sea;
 	}
 
 	Rotation turn() {
@@ -200,6 +224,27 @@ public final class Sketch {
 
 	public void thenResting(int x, int up, int z, Touch touch) {
 		late.add(new Late(turned(x, up, z), true, touch));
+	}
+
+	private Map<Long, List<Map.Entry<Integer, BlockState>>> fixedColumns, restingColumns;
+
+	/** The same for every chunk that draws its part: sorted once, when nothing is added any more. */
+	synchronized Map<Long, List<Map.Entry<Integer, BlockState>>> columns(boolean onGround) {
+		if (fixedColumns == null) {
+			fixedColumns = byColumn(fixed);
+			restingColumns = byColumn(resting);
+		}
+		return onGround ? restingColumns : fixedColumns;
+	}
+
+	static long key(int x, int z) {
+		return (long) x << 32 | z & 0xFFFFFFFFL;
+	}
+
+	private static Map<Long, List<Map.Entry<Integer, BlockState>>> byColumn(Map<Long, BlockState> blocks) {
+		Map<Long, List<Map.Entry<Integer, BlockState>>> columns = new HashMap<>();
+		blocks.forEach((at, state) -> columns.computeIfAbsent(key(BlockPos.getX(at), BlockPos.getZ(at)), k -> new ArrayList<>()).add(Map.entry(BlockPos.getY(at), state)));
+		return columns;
 	}
 
 	/** Everything drawn at a height of its own, as positions around the middle of the world. */

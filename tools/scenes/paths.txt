@@ -128,7 +128,7 @@ src/main/java/com/mcumod/core/energy/*                      energy basedome:use 
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
-src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world rocks:rules duo:rocks
+src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:* rocks:rules duo:rocks
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
@@ -147,7 +147,9 @@ src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbas
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
-src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones rocks:rules
+src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places
+src/main/java/com/mcumod/phases/phase1/block/WorldTree*     firstplaces:* duo:places
+src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_crater heroes:
 src/main/java/com/mcumod/phases/phase1/block/ArmorGantry*   platform:gantry stations
 src/main/java/com/mcumod/phases/phase1/*                    suits heroes duo:health duo:phase3
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral

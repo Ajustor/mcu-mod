@@ -1,5 +1,6 @@
 package com.mcumod.phases.story;
 
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.Set;
 import com.mcumod.phases.outriders.Assaults;
@@ -201,10 +202,18 @@ public final class Stories {
 			chunk.getAllStarts().forEach((structure, start) -> {
 				Identifier id = structures.getKey(structure);
 				if (id == null || !start.isValid() || !story.asksFor(Goal.deed(Goal.Kind.REACH, id.toString()))) return;
-				BlockPos middle = start.getBoundingBox().getCenter();
-				if (Math.hypot(middle.getX() - player.getX(), middle.getZ() - player.getZ()) < REACHED) reached(player, id.toString(), middle);
+				arrive(player, id.toString(), start.getBoundingBox().getCenter());
 			});
 		}
+		// Those that stand further than that from the chunk they were drawn for.
+		for (var start : level.structureManager().startsForStructure(cx, cz, structure -> structure instanceof LaidStructure)) {
+			Identifier id = structures.getKey(start.getStructure());
+			if (id != null && start.isValid() && story.asksFor(Goal.deed(Goal.Kind.REACH, id.toString()))) arrive(player, id.toString(), start.getBoundingBox().getCenter());
+		}
+	}
+
+	private static void arrive(ServerPlayer player, String structure, BlockPos middle) {
+		if (Math.hypot(middle.getX() - player.getX(), middle.getZ() - player.getZ()) < REACHED) reached(player, structure, middle);
 	}
 
 	/** Things carried now, and what an advancement tells of the time before the story. */
@@ -235,6 +244,7 @@ public final class Stories {
 		for (Story.Entry entry : story.open(progress)) {
 			int goal = story.current(progress, entry);
 			String place = entry.place(goal);
+			if (isGone(player, level, place, progress.places().get(place))) return;
 			if (place.isEmpty() || progress.places().containsKey(place) || !entry.world(goal).equals(world(level))) continue;
 			int[] fixed = Goal.fixed(place);
 			if (fixed != null) {
@@ -255,6 +265,25 @@ public final class Stories {
 		}
 	}
 
+	/**
+	 * Known since a version that would have built it there, on land made since by one that does not: another one has to be looked for, unless
+	 * it only stands a little further.
+	 *
+	 * @return whether what they know was wrong
+	 */
+	private static boolean isGone(ServerPlayer player, ServerLevel level, String place, StoryProgress.Place at) {
+		if (at == null || Goal.fixed(place) != null || !at.world().equals(world(level)) || progress(player).deed(Goal.deed(Goal.Kind.REACH, place)) > 0) return false;
+		if (Math.hypot(at.x() - player.getX(), at.z() - player.getZ()) > REACHED) return false;
+		var chunk = level.getChunkSource().getChunkNow(at.x() >> 4, at.z() >> 4);
+		Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Identifier.parse(place));
+		if (chunk == null || structure == null) return false;
+		var start = chunk.getStartForStructure(structure);
+		BlockPos middle = start != null && start.isValid() ? start.getBoundingBox().getCenter() : LaidStructure.around(level, chunk.getPos(), structure).stream().findFirst().orElse(null);
+		if (middle != null && Math.hypot(middle.getX() - at.x(), middle.getZ() - at.z()) < REACHED) return false;
+		update(player, p -> middle == null ? p.lost(place) : p.found(place, new StoryProgress.Place(at.world(), middle.getX(), middle.getZ())));
+		return true;
+	}
+
 	private static BlockPos nearest(ServerLevel level, String structure, BlockPos from) {
 		Optional<Holder.Reference<Structure>> wanted = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Identifier.parse(structure));
 		if (wanted.isEmpty()) return null;
@@ -262,8 +291,8 @@ public final class Stories {
 		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(wanted.get()), from, SEARCH, false);
 		long ms = (System.nanoTime() - start) / 1_000_000;
 		McuMod.LOGGER.info("Story: {} {} in {} ms", structure, found == null ? "not found" : "is at " + found.getFirst().toShortString(), ms);
-		// The middle of its chunk, where ours stand.
-		return found == null ? null : new BlockPos((found.getFirst().getX() & ~15) + 8, 0, (found.getFirst().getZ() & ~15) + 8);
+		// Where it stands, or the middle of the chunk of those that stand there.
+		return found == null ? null : wanted.get().value() instanceof LaidStructure ? found.getFirst() : new BlockPos((found.getFirst().getX() & ~15) + 8, 0, (found.getFirst().getZ() & ~15) + 8);
 	}
 
 	private static String world(ServerLevel level) {

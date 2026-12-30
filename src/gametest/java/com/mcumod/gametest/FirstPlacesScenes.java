@@ -2,6 +2,7 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.world.Ground;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.phase1.world.MjolnirCraterFeature;
@@ -16,7 +17,6 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
 /** The crater of Mjolnir and the church of Tønsberg where the world put them. */
@@ -31,13 +31,17 @@ final class FirstPlacesScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
+		if (Played.part("").startsWith("rules_")) {
+			PlaceRulesScenes.play(ctx, Played.part("").substring("rules_".length()));
+			return;
+		}
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(McuShowcaseClientGameTest.seed(null))).create()) {
 			new FirstPlacesScenes(ctx, sp).pictures();
 		}
 	}
 
 	/** One of them, found as /locate does. */
-	private record Found(String name, BlockPos middle, String kind, Ground.Cover cover, Sketch turned) {
+	record Found(String name, BlockPos middle, String kind, Ground.Cover cover, Sketch turned) {
 		Vec3 at(double x, double y, double z) {
 			// The sketch only turns whole blocks: a finer grid of them.
 			BlockPos far = turned.turned((int) Math.round(x * 100), 0, (int) Math.round(z * 100));
@@ -45,7 +49,7 @@ final class FirstPlacesScenes {
 		}
 	}
 
-	private Found find(String name, BlockPos from) {
+	static Found find(TestSingleplayerContext sp, String name, BlockPos from) {
 		return sp.getServer().computeOnServer(s -> {
 			var level = s.overworld();
 			var holder = s.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, McuMod.id(name)));
@@ -53,14 +57,15 @@ final class FirstPlacesScenes {
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, 100, false);
 			long searched = System.nanoTime();
 			if (found == null) return null;
-			int cx = found.getFirst().getX() >> 4, cz = found.getFirst().getZ() >> 4;
-			StructureStart start = level.getChunk(cx, cz).getStartForStructure(holder.value());
-			if (start == null || !start.isValid()) return null;
-			BlockPos middle = start.getBoundingBox().getCenter();
-			middle = new BlockPos(middle.getX(), start.getBoundingBox().minY() + 24, middle.getZ());
+			BlockPos middle = LaidStructure.feet(found.getFirst());
 			Sketch sketch = new Sketch(new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS), Place.seed(level.getSeed(), middle.getX(), middle.getZ()));
 			Ground.Cover cover = Place.cover(level.getBiome(middle));
-			String kind = name.equals("mjolnir_crater") ? MjolnirCraterFeature.kind(sketch) : TesseractShrineFeature.kind(sketch);
+			String kind = switch (name) {
+				case "mjolnir_crater" -> MjolnirCraterFeature.kind(sketch);
+				case "tesseract_shrine" -> TesseractShrineFeature.kind(sketch);
+				case "sanctum" -> com.mcumod.phases.phase2.world.SanctumFeature.kind(sketch);
+				default -> "";
+			};
 			McuMod.LOGGER.info("[check] place {} {} at {} in {} ({}), found in {} ms", name, kind, middle.toShortString(), level.getBiome(middle).getRegisteredName(), cover, (searched - began) / 1_000_000);
 			return new Found(name, middle, kind, cover, sketch);
 		});
@@ -80,7 +85,7 @@ final class FirstPlacesScenes {
 			Set<String> seen = new HashSet<>();
 			for (int i = 0; i < 14 && seen.size() < 4; i++) {
 				double angle = i * 2.4, away = 900 + i * 700;
-				Found found = find(name, BlockPos.containing(Math.cos(angle) * away, 0, Math.sin(angle) * away));
+				Found found = find(sp, name, BlockPos.containing(Math.cos(angle) * away, 0, Math.sin(angle) * away));
 				if (found == null || !seen.add(found.kind + found.cover)) continue;
 				if (name.equals("mjolnir_crater")) crater(found);
 				else chapel(found);

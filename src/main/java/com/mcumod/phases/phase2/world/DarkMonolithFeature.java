@@ -6,6 +6,7 @@ import com.mcumod.core.world.Ground;
 import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mojang.serialization.MapCodec;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -53,8 +54,11 @@ public record DarkMonolithFeature() implements Place {
 		MonolithPlan.Held held = MonolithPlan.draw(sketch, MonolithPlan.kind(sketch), AetherBlocks.VEIN, light, light.setValue(AetherLightBlock.HEART, true));
 		sketch.then(MonolithPlan.MIDDLE, MonolithPlan.FLOOR + 1, 0, DarkMonolithFeature::chest);
 		List<AetherLightBlockEntity.Stone> stones = held.adrift();
+		BlockPos middle = sketch.turned(held.heart().getX(), held.heart().getY(), held.heart().getZ());
+		List<BlockPos> hung = held.floating().stream().filter(at -> sketch.get(at.getX(), at.getY(), at.getZ()) != null).map(at -> sketch.turned(at.getX(), at.getY(), at.getZ()).subtract(middle))
+				.sorted(Comparator.comparingInt(BlockPos::getY)).toList();
 		sketch.then(held.heart().getX(), held.heart().getY(), held.heart().getZ(), (level, pos, turn) -> {
-			if (level.getBlockEntity(pos) instanceof AetherLightBlockEntity heart) heart.hold(stones);
+			if (level.getBlockEntity(pos) instanceof AetherLightBlockEntity heart) heart.hold(stones, hung);
 		});
 	}
 
