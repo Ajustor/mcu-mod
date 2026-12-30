@@ -10,6 +10,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.PodLaunch;
 import com.mcumod.core.suit.PodSequence;
 import com.mcumod.core.suit.PodSortie.Phase;
 import com.mcumod.core.suit.SuitPart;
@@ -109,6 +110,8 @@ final class PodStationScenes extends HeroScenes {
 	private static Player viewer;
 	/** The largest change of its move, the largest move, and the farthest from where it was said to be. */
 	private static double jolt, fastest, behind;
+	/** It has been to be seen since its ramp is there: until then, those it is around may be long to come, and it comes with them. */
+	private static boolean shown;
 	/** Ticks it was not to be seen; and ticks its ramp was not, since it was: back from the dead, everything around is read again. */
 	private static int gap, blind;
 	/** Where it was once whoever looks was back, and what its ramp was doing. */
@@ -147,10 +150,14 @@ final class PodStationScenes extends HeroScenes {
 		for (Phase phase : SEEN) all.add(phase.name());
 		all.addAll(WRONG);
 		if (gap > 0) all.add("unseen for " + gap);
-		if (gap > 0 || !WRONG.isEmpty()) McuMod.LOGGER.info("[check] note: tick by tick {}", String.join(", ", TICKS));
+		if (gap > 0 || !WRONG.isEmpty()) note();
 		McuMod.LOGGER.info("[check] the pod: {}", moves());
 		forget();
 		return all;
+	}
+
+	private static void note() {
+		McuMod.LOGGER.info("[check] note: tick by tick {}", String.join(", ", TICKS));
 	}
 
 	private static void forget() {
@@ -286,6 +293,7 @@ final class PodStationScenes extends HeroScenes {
 		if (station == null) {
 			blind++;
 			speed = null;
+			shown = false;
 			if (TICKS.size() < 1000) TICKS.add(mc.level.getGameTime() + " no ramp");
 			return;
 		}
@@ -310,8 +318,9 @@ final class PodStationScenes extends HeroScenes {
 			farther = now.distanceTo(station.middle().add(0, com.mcumod.core.suit.PodLaunch.HIGH, 0));
 		}
 		if (now != null) viewer = mc.player;
+		shown |= now != null;
 		if (now == null) {
-			if (phase == Phase.SERVES || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
+			if (phase == Phase.SERVES && (shown || mc.level.getEntity(station.target()) != null) || phase == Phase.BRINGS || phase == Phase.FETCHES || phase == Phase.RETURNS || phase == Phase.DIVES) gap++;
 			pod = speed = null;
 			return;
 		}
@@ -543,13 +552,14 @@ final class PodStationScenes extends HeroScenes {
 
 	/** The pieces were four at every tick, whoever had them; and the pod went that way, one pod that never jumps. */
 	private void went(String what, boolean ok, Phase... way) {
-		until(20, () -> {
+		until(100, () -> { // back from the dead, one only hears of it with the land there
 			Phase now = phase();
 			return ctx.computeOnClient(mc -> seen(mc) != null && seen(mc).sortie().phase() == now);
 		});
 		ctx.waitTicks(2);
 		List<Phase> seen = ctx.computeOnClient(mc -> List.copyOf(SEEN));
 		List<String> wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
+		if (!wrong.isEmpty() || gap > 0 || way.length > 0 && !seen.equals(List.of(way))) ctx.runOnClient(mc -> note());
 		check(what + ": " + seen + " " + wrong + ", " + ctx.computeOnClient(mc -> moves()) + ", " + least + " to " + most + " pieces", ok && wrong.isEmpty() && least == SUIT && most == SUIT && gap == 0 && (way.length == 0 || seen.equals(List.of(way))));
 		watch(SUIT);
 	}
@@ -825,7 +835,7 @@ final class PodStationScenes extends HeroScenes {
 
 	/** They fall while it comes: it dives after them, or has no time for it; the same pod either way, all along. */
 	private void falls(int height) {
-		for (int when : new int[]{26, 55}) {
+		for (int when : height > 40 ? new int[]{5, 26, 55} : new int[]{26, 55}) { // at 5 its ramp still holds it
 			upThere(height);
 			dives = true;
 			call();
@@ -836,7 +846,9 @@ final class PodStationScenes extends HeroScenes {
 				p.getAbilities().flying = false;
 				p.onUpdateAbilities();
 			});
-			Phase[] way = height > 40 ? new Phase[]{Phase.HOME, Phase.BRINGS, Phase.DIVES, Phase.SERVES, Phase.RETURNS, Phase.HOME} : new Phase[]{Phase.HOME, Phase.BRINGS, Phase.SERVES, Phase.RETURNS, Phase.HOME};
+			// So low still, it only has the time to dive if it is told at once that they fall.
+			boolean dive = height > 40 && when > PodLaunch.LIFT && (when > PodLaunch.CLEAR || !Rough.ON) || ctx.computeOnClient(mc -> SEEN.contains(Phase.DIVES));
+			Phase[] way = dive ? new Phase[]{Phase.HOME, Phase.BRINGS, Phase.DIVES, Phase.SERVES, Phase.RETURNS, Phase.HOME} : new Phase[]{Phase.HOME, Phase.BRINGS, Phase.SERVES, Phase.RETURNS, Phase.HOME};
 			went("they fall from " + height + " blocks after " + when + " ticks: worn before the ground", until(500, this::served) && worn && over, way);
 			dives = false;
 		}

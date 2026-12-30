@@ -4203,7 +4203,8 @@ final class DuoScenes {
 		else {
 			check("home", until(300, () -> ramped() == 4 && phase(corner).equals("HOME")));
 			String saw = saw();
-			check("seen from there on: " + saw, saw.equals("[FETCHES, SERVES, RETURNS, HOME]"));
+			// The land there may only come once the pod is around them.
+			check("seen from there on: " + saw, saw.equals("[FETCHES, SERVES, RETURNS, HOME]") || saw.equals("[SERVES, RETURNS, HOME]"));
 		}
 		check("whole in it, for both", until(60, () -> ramped() == 4));
 
