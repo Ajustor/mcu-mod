@@ -66,8 +66,9 @@ final class Meeting {
 		if (!wait || sent >= WAIT) return;
 		if ((rivals ? job.rivalsNear(at, REACHED) : job.near(at, REACHED)).isEmpty()) waited = 0;
 		else waited += 5;
-		sent++;
-		if (job.side(rivals ? job.against() : job.contract().side(), at, STRAYS, false, Sites.unseen(job.level(), at)) == null) sent--;
+		if (!(Sites.unseen(job.level(), at) instanceof Vec3 spot)) return;
+		sent++; // once each: whoever may not be there is not waited for
+		job.side(rivals ? job.against() : job.contract().side(), at, STRAYS, false, spot);
 	}
 
 	private boolean isClose(BlockPos one, BlockPos other) {

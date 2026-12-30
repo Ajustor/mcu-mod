@@ -54,6 +54,8 @@ final class HydraTexts {
 				"Gods left their power lying about in this world. I picked it up.", "Des dieux ont laissé traîner leur puissance dans ce monde. Je l'ai ramassée.",
 				"When I need you, you will know. Until then, stay out of my light.", "Quand j'aurai besoin de vous, vous le saurez. D'ici là, ne me faites pas d'ombre.",
 				"Cut off one head... You know the rest. See that it is not yours.", "Coupez une tête... Vous connaissez la suite. Veillez à ce que ce ne soit pas la vôtre.");
+		add("story.mcu.red_skull.serum", "You have served me better than most. Take this. Erskine called it unfinished: he lacked the courage to finish it. Drink.",
+				"Vous m'avez mieux servi que la plupart. Prenez ceci. Erskine le disait inachevé : il n'a pas eu le courage de l'achever. Buvez.");
 		add("story.mcu.nick_fury.back", "So you walked away from them. I will not ask why. Do it twice, and I will not ask anything at all.",
 				"Vous les avez donc quittés. Je ne demande pas pourquoi. Recommencez, et je ne demanderai plus rien du tout.");
 	}

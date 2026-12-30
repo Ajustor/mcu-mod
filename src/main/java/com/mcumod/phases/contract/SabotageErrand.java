@@ -80,7 +80,7 @@ final class SabotageErrand extends BaseErrand {
 		alarm = true;
 		ring(radio);
 		job.level().playSound(null, radio, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.8f, 0.8f);
-		job.foes().stream().filter(one -> one.distanceTo(player) < 32 && one.getTarget() == null).forEach(one -> one.setTarget(player));
+		job.foes().stream().filter(one -> one.distanceTo(player) < 32 && one.getTarget() == null && one.canAttack(player)).forEach(one -> one.setTarget(player));
 		Contracts.save(job.level());
 		job.online().forEach(Contracts::refresh);
 		return true;

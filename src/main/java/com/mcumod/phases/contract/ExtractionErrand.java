@@ -120,8 +120,7 @@ final class ExtractionErrand extends BaseErrand {
 		Crew.befriend(one, false);
 		captive = one.getUUID();
 		at = BlockPos.containing(spot);
-		job.enlist(one, false);
-		level.addFreshEntity(one);
+		if (!job.bring(one, false)) captive = null;
 	}
 
 	private void untie(Captive one) {
@@ -147,7 +146,7 @@ final class ExtractionErrand extends BaseErrand {
 		// They are after them as soon as they find out; and again on the way.
 		int wave = meeting.left(at) < 0.5 && muster.isComplete(1) ? 2 : 1;
 		Mob more = muster.send(wave, type -> wave == 1 ? come(type) : level.isPositionEntityTicking(at) ? job.put(type, false, Sites.unseen(level, at, 0, Math.PI, 26, 56), at, 8) : null);
-		if (more != null) more.setTarget(leader);
+		if (more != null) more.setTarget(mayAim(more, leader));
 		if (level.getGameTime() % 10 == 0) hunt(one, leader);
 		if (meeting.isReached(one.position())) {
 			delivered = true;
@@ -162,9 +161,14 @@ final class ExtractionErrand extends BaseErrand {
 			boolean near = foe.distanceTo(one) < 28;
 			if (near && Captivity.isAfterThem(foe.getUUID(), job.level().getGameTime()) && foe.hasLineOfSight(one)) {
 				if (foe.getTarget() != one) foe.setTarget(one);
-			} else if (foe.getTarget() == one) foe.setTarget(leader);
+			} else if (foe.getTarget() == one) foe.setTarget(mayAim(foe, leader));
 			if (foe.hasHome() && foe.distanceTo(one) < 64 && meeting.left(at) < 0.8) foe.setHomeTo(at, 8);
 		}
+	}
+
+	/** Whoever leads may have vanished, or look like one of them. */
+	private static ServerPlayer mayAim(Mob foe, ServerPlayer leader) {
+		return leader != null && foe.canAttack(leader) ? leader : null;
 	}
 
 	/** Not left behind for a ladder or a wall: they come up from behind, if nobody sees them go nor come. */

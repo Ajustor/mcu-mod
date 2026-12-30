@@ -121,8 +121,7 @@ final class DefenceErrand extends Errand {
 		one.setYBodyRot(yaw);
 		one.setYHeadRot(yaw);
 		beacon = one.getUUID();
-		job.enlist(one, false);
-		level.addFreshEntity(one);
+		if (!job.bring(one, false)) beacon = null;
 	}
 
 	private void show(FieldBeacon one) {

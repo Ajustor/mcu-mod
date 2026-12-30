@@ -4,6 +4,8 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.side.Vows;
+import com.mcumod.phases.skull.FlawedSerum;
+import com.mcumod.phases.skull.SkullModule;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Baron;
 import com.mcumod.phases.story.entity.HydraAgent;
@@ -260,6 +262,18 @@ final class HostScenes extends HydraFights {
 		ctx.waitTicks(6);
 		shot("g10_red_skull_speaks");
 		check("he does not move for a word", never(60, p -> one(p, StoryEntities.RED_SKULL).action() != Trooper.SIT));
+		command("execute as @a run mcu side trust 7");
+		word(StoryEntities.RED_SKULL);
+		check("nothing but words for whoever is not trusted with everything", never(20, p -> serums(p) > 0));
+		ctx.waitTicks(60); // on purpose: his words come one after the other
+		command("execute as @a run mcu side trust 8");
+		word(StoryEntities.RED_SKULL);
+		check("his serum for whoever is", within(40, p -> serums(p) == 1));
+		ctx.waitTicks(4);
+		shot("g10b_red_skull_gives");
+		word(StoryEntities.RED_SKULL);
+		check("once, and from nobody else after him", never(20, p -> serums(p) != 1) && test(p -> !FlawedSerum.give(p) && serums(p) == 1));
+		server(p -> p.getInventory().clearContent());
 
 		put(FORTRESS + 2.5, floor, -4.5);
 		face(new Vec3(FORTRESS + 0.5, floor + 2, -9.6));
@@ -287,6 +301,10 @@ final class HostScenes extends HydraFights {
 		later(72000);
 		side("hydra");
 		check("and back three days later", master(400, Trooper.SIT));
+	}
+
+	private static int serums(ServerPlayer p) {
+		return p.getInventory().countItem(SkullModule.FLAWED_SERUM);
 	}
 
 	private void giversAgain() {

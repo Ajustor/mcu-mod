@@ -282,7 +282,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 		BlockPos waits = origin.offset(tower ? Post.WAITS : Post.THRONE);
 		boss.snapTo(waits.getX() + 0.5, waits.getY(), waits.getZ() + 0.5, 0, 0);
 		boss.station(worldPosition, origin.offset(0, tower ? Post.TERRACE : Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
-		here.addFreshEntity(boss);
+		if (!here.addFreshEntity(boss)) return;
 		boss.awaken();
 		announce(here, boss, master().getPath());
 	}

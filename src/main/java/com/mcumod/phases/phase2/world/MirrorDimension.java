@@ -5,6 +5,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.energy.Besieger;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.outriders.entity.Lieutenant;
@@ -117,10 +118,10 @@ public final class MirrorDimension {
 
 	/**
 	 * Enemies only come with whoever knows how to hold them. A fight that belongs to a place stays there all the same:
-	 * bosses of a base, armies on their way to what they attack.
+	 * bosses of a base, armies on their way to what they attack, whoever is there for a contract.
 	 */
 	private static boolean follows(ServerPlayer caster, LivingEntity one) {
-		if (!holds(caster) || !(one instanceof Enemy) || one instanceof Besieger besieger && besieger.isCounted()) return false;
+		if (!holds(caster) || !(one instanceof Enemy) || one instanceof Besieger besieger && besieger.isCounted() || Contracts.isNeeded(caster.level(), one)) return false;
 		return !(one instanceof StoryBoss boss) || boss.base() == null && (boss instanceof Lieutenant || boss instanceof Loki);
 	}
 

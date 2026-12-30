@@ -1,16 +1,20 @@
 package com.mcumod.gametest;
 
+import com.mcumod.client.render.loki.FaceView;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.dimension.Ghosts;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.dormammu.entity.DormammuEntities;
 import com.mcumod.phases.dormammu.entity.Kaecilius;
+import com.mcumod.phases.loki.Face;
+import com.mcumod.phases.loki.LokiAttachments;
 import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.loki.WalkingDouble;
 import com.mcumod.phases.phase2.ability.MysticTactics;
@@ -18,6 +22,7 @@ import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
+import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.List;
@@ -25,6 +30,7 @@ import java.util.Map;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.core.BlockPos;
@@ -36,6 +42,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnifferEggBlock;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -159,6 +166,7 @@ final class MirrorScenes extends HydraFights {
 		command("execute as @a run mcu return");
 		command("gamerule spawn_mobs false");
 		company();
+		pale();
 		old();
 	}
 
@@ -274,6 +282,39 @@ final class MirrorScenes extends HydraFights {
 		command("execute as @a run mcu return");
 		check("and back again (" + mirrored(EntityTypes.HUSK) + ", " + count(EntityTypes.HUSK) + ")", soon(40, () -> mirrored(EntityTypes.HUSK) == 0 && count(EntityTypes.HUSK) == 3));
 		server(p -> p.level().getEntities(EntityTypes.HUSK, e -> true).forEach(Entity::discard));
+	}
+
+	/** Somebody of the real world who has borrowed a look: from here it is as pale as they would be. */
+	private void pale() {
+		sp.getServer().runOnServer(Doll::join);
+		String who = "@a[name=!" + Doll.NAME + "]";
+		view(CameraType.FIRST_PERSON, 180, 2); // which moves everybody
+		command("tp " + Doll.NAME + " 60.5 " + y + " -4.5 0 0");
+		sp.getServer().runOnServer(s -> Doll.with(s, p -> {
+			long now = p.level().getGameTime();
+			p.setAttached(LokiAttachments.FACE, new Face(EntityType.getKey(StoryEntities.HYDRA_RIFLEMAN), new ItemStack(StoryItems.HYDRA_RIFLE), "hydra", now, now + 6000));
+		}));
+		settle();
+		ctx.waitTicks(50); // on purpose: what is seen of the crossing is over
+		shot("m04_borrowed_beside");
+		check("beside them, a soldier like any other", until(40, () -> borrowed() == 0));
+		server(MirrorDimension::enter);
+		check("from the mirror, a pale one", until(100, () -> borrowed() == 1));
+		settle();
+		ctx.waitTicks(50); // on purpose: the same
+		shot("m05_borrowed_from_the_mirror");
+		command("execute as " + who + " run mcu return");
+		sp.getServer().runOnServer(s -> Doll.with(s, p -> p.removeAttached(LokiAttachments.FACE)));
+		command("tp " + Doll.NAME + " 60.5 " + y + " 90.5");
+		ctx.waitTicks(4);
+	}
+
+	/** 1 when the borrowed look of the other one is seen as a ghost, 0 when it is seen as it is, -1 when it is not. */
+	private int borrowed() {
+		return ctx.computeOnClient(mc -> {
+			for (var one : mc.level.players()) if (one != mc.player && FaceView.of(one, 1) != one) return Ghosts.isGhost(one) ? 1 : 0;
+			return -1;
+		});
 	}
 
 	// ------------------------------------------------------------------------------------------------ those of before

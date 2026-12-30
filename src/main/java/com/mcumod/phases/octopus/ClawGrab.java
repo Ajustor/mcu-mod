@@ -3,6 +3,7 @@ package com.mcumod.phases.octopus;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.combo.TeamCombos;
+import com.mcumod.phases.contract.entity.Captive;
 import com.mcumod.phases.loki.LokiModule;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.story.entity.StoryBoss;
@@ -60,9 +61,9 @@ public final class ClawGrab {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !isSqueezed(source.getEntity()));
 	}
 
-	/** Whether somebody may be seized at all. */
+	/** Whether somebody may be seized at all. Not whoever a contract sets free: they are led, not carried. */
 	private static boolean canHold(ServerPlayer player, LivingEntity target) {
-		return !isTooStrong(target) && Combat.canHit(player, target) && !Combat.isFriend(player, target) && !target.isPassenger() && !isHeld(target);
+		return !isTooStrong(target) && !(target instanceof Captive) && Combat.canHit(player, target) && !Combat.isFriend(player, target) && !target.isPassenger() && !isHeld(target);
 	}
 
 	static boolean isTooStrong(LivingEntity target) {

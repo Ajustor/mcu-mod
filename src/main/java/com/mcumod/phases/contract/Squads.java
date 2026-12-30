@@ -127,13 +127,16 @@ public final class Squads {
 		if (squad.sent() < SquadRules.COUNT && mayCome(level, traitor)) {
 			Vec3 at = Sites.unseen(level, traitor.blockPosition(), 0, Math.PI, FROM, UNTIL);
 			if (at != null && type(squad).create(level, EntitySpawnReason.EVENT) instanceof Mob one) {
-				Squad more = squad.with(one.getUUID(), squad.isHere() ? squad.until() : now + SquadRules.STAYS);
-				set(level, squad, more);
 				one.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
 				one.setPersistenceRequired();
 				one.setHomeTo(traitor.blockPosition(), 8);
+				// Where one of them may not be, the others need not try.
+				if (!level.addFreshEntity(one)) {
+					set(level, squad, null);
+					return;
+				}
+				set(level, squad, squad.with(one.getUUID(), squad.isHere() ? squad.until() : now + SquadRules.STAYS));
 				Crew.tag(level, one, squad.id());
-				level.addFreshEntity(one);
 				one.setTarget(traitor);
 				if (!squad.isHere()) {
 					String key = "alert.mcu.squad." + squad.by().id();

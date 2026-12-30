@@ -365,6 +365,11 @@ public final class Contracts {
 		return job(server, job) != null;
 	}
 
+	/** Whether that one is there for a contract that goes on: gone elsewhere, it would count as fallen. */
+	public static boolean isNeeded(ServerLevel level, Entity one) {
+		return Crew.job(level, one) != null;
+	}
+
 	/** Somebody uses what is there for a contract. @return whether they are on it, and that did something */
 	public static boolean use(ServerPlayer player, Entity what) {
 		return Crew.job(player.level(), what) instanceof Job job && job.isReached() && job.isOn(player.getUUID()) && Stories.takesPart(player) && job.errand().use(player, what);

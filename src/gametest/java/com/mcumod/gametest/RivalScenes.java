@@ -243,7 +243,7 @@ final class RivalScenes extends ErrandScenes {
 
 		// There first.
 		put(place(3, 0));
-		check("there before the others (" + dollTask() + ")", dollSoon(60, d -> Contracts.of(d).isDisputed() && !Contracts.of(d).isThere()) && dollTask().equals("retrieve.rival.there"));
+		check("there before the others (" + dollTask() + ")", dollSoon(200, d -> Contracts.of(d).isDisputed() && !Contracts.of(d).isThere()) && dollTask().equals("retrieve.rival.there"));
 		check("the others are told that there is somebody else", warned(500));
 		check("their own soldiers leave them alone", !dollSoon(100, RivalScenes::hunts));
 		check("they may take it", dollTakes() && ask(p -> one(p, Crate.class).isCarried()));

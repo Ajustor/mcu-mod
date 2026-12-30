@@ -2,6 +2,7 @@ package com.mcumod.phases.contract;
 
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.SideRules;
 import com.mcumod.phases.side.Sides;
@@ -36,6 +37,8 @@ public final class Job {
 	private static final int MISSING = 45;
 	/** Looks for level ground that many times before going elsewhere. */
 	private static final int GROUNDS = 30;
+	/** That many times in a row, what it cannot do without was refused by the world: then it is not asked for any more. */
+	private static final int REFUSED = 40;
 	/** How far its people stray from it. */
 	private static final int STRAYS = 10;
 
@@ -52,7 +55,7 @@ public final class Job {
 	private BlockPos place;
 	private boolean settled, over;
 	private long arrived = ContractRules.NEVER, disputed = ContractRules.NEVER;
-	private int looked, helpers;
+	private int looked, helpers, refused;
 
 	Job(ServerLevel level, String name, Contract contract, BlockPos place) {
 		this.level = level;
@@ -188,6 +191,17 @@ public final class Job {
 
 	/** Exactly there: whoever asks made sure that nobody sees it. @param at null for nobody @param post what they stay around */
 	Mob put(EntityType<?> type, boolean wanted, Vec3 at, BlockPos post, int strays) {
+		return make(type, at, post, strays) instanceof Mob one && bring(one, wanted) ? one : null;
+	}
+
+	/** Into the world and onto its list, or neither: whoever may not be there is not to be counted as fallen later. @return whether it is there */
+	boolean bring(Entity one, boolean wanted) {
+		refused = level.addFreshEntity(one) ? 0 : refused + 1;
+		if (refused == 0) enlist(one, wanted);
+		return refused == 0;
+	}
+
+	private Mob make(EntityType<?> type, Vec3 at, BlockPos post, int strays) {
 		if (at == null || !(type.create(level, EntitySpawnReason.EVENT) instanceof Mob one)) return null;
 		float yaw = level.getRandom().nextFloat() * 360;
 		one.snapTo(at.x, at.y, at.z, yaw, 0);
@@ -195,8 +209,6 @@ public final class Job {
 		one.setYBodyRot(yaw);
 		one.setPersistenceRequired();
 		one.setHomeTo(post, strays);
-		enlist(one, wanted);
-		level.addFreshEntity(one);
 		return one;
 	}
 
@@ -207,17 +219,19 @@ public final class Job {
 		Contracts.save(level);
 	}
 
-	/** Somebody who waits for the players of that side, or helps them: on nobody's list, and worth nothing to whoever kills them. @param follows whether they go along with the players */
+	/** Somebody who waits for the players of that side, or helps them: on nobody's list, and worth nothing to whoever kills them. It goes on without them. @param follows whether they go along with the players */
 	Mob side(Side side, BlockPos post, int strays, boolean follows, Vec3 at) {
-		Mob one = put(side == Side.HYDRA ? StoryEntities.HYDRA_RIFLEMAN : StoryEntities.SHIELD_AGENT, false, at, post, strays);
-		if (one != null) Crew.befriend(one, follows);
+		Mob one = make(side == Side.HYDRA ? StoryEntities.HYDRA_RIFLEMAN : StoryEntities.SHIELD_AGENT, at, post, strays);
+		if (one == null || !level.addFreshEntity(one)) return null;
+		enlist(one, false);
+		Crew.befriend(one, follows);
 		return one;
 	}
 
-	/** Those who are there against the players, and loaded. */
+	/** Those who are there against the players, and loaded. Not whoever somebody has turned: they mind the others, and come back to it by themselves. */
 	List<Mob> foes() {
 		List<Mob> all = new ArrayList<>();
-		for (Roster.Person person : roster.people()) if (level.getEntity(person.id()) instanceof Mob one && one.isAlive() && !Crew.isFriend(one)) all.add(one);
+		for (Roster.Person person : roster.people()) if (level.getEntity(person.id()) instanceof Mob one && one.isAlive() && !Crew.isFriend(one) && MindControl.masterOf(one) == null) all.add(one);
 		return all;
 	}
 
@@ -280,7 +294,7 @@ public final class Job {
 				if (all.isEmpty() || all.stream().anyMatch(Stories::takesPart)) return stopped();
 				return true;
 			}
-			if (errand.lost()) return fail("lost");
+			if (errand.lost() || refused >= REFUSED) return fail("lost");
 			if (isThere() && errand.finished() && online().stream().anyMatch(Stories::takesPart)) return done();
 		}
 		if (second) Contracts.save(level);
@@ -329,10 +343,10 @@ public final class Job {
 		if (level.getGameTime() % 5 != 0) return;
 		ServerPlayer with = nearest(Vec3.atCenterOf(place), 64);
 		if (with == null) return;
-		if (helpers > 0) {
-			// Counted first: the job is saved as they come.
+		if (helpers > 0 && Sites.unseen(level, with.blockPosition(), 0, Math.PI, 14, 60) instanceof Vec3 at) {
+			// Counted first: the job is saved as they come. And once: it goes on without whoever may not.
 			helpers--;
-			if (side(contract.side(), with.blockPosition(), 8, true, Sites.unseen(level, with.blockPosition(), 0, Math.PI, 14, 60)) == null) helpers++;
+			side(contract.side(), with.blockPosition(), 8, true, at);
 		}
 		if (level.getGameTime() % 20 != 0) return;
 		for (Roster.Person person : roster.people()) {

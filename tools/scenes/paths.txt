@@ -167,9 +167,9 @@ src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbas
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
-src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers
-src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers
-src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers
+src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers contracts:target contracts:extraction
+src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers contracts:target hydra:givers
+src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers contracts:target contracts:extraction mirror
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places
 src/main/java/com/mcumod/phases/phase1/block/WorldTree*     firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_crater heroes:
@@ -178,7 +178,7 @@ src/main/java/com/mcumod/phases/phase1/*                    suits heroes platfor
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
-src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules hydrabase:sides story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places contracts:bunker branches:mystic
+src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules hydrabase:sides story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places contracts:bunker branches:mystic mirror contracts:target
 src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places
 src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vault
 src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics

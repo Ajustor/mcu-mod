@@ -83,6 +83,11 @@ public class FieldBeacon extends LivingEntity {
 	protected void doPush(Entity other) {
 	}
 
+	/** Nor does a blast move it, whoever it comes from. */
+	@Override
+	public void push(double x, double y, double z) {
+	}
+
 	@Override
 	public boolean canBeAffected(MobEffectInstance effect) {
 		return false;

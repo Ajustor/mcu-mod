@@ -125,8 +125,8 @@ public final class Hosts {
 		// Like the others there: he has the alarm raised before he shoots.
 		if (radio.layout() != null) one.watches(List.of());
 		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
-		level.addFreshEntity(one);
-		if (isSeen(near, feet)) one.smoke(level, 24);
+		if (!level.addFreshEntity(one)) beaten(level, radio.getBlockPos()); // he may not be there: not asked again every second
+		else if (isSeen(near, feet)) one.smoke(level, 24);
 	}
 
 	private static void sit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {
@@ -136,8 +136,8 @@ public final class Hosts {
 		put(skull, seat, 0);
 		skull.station(radio.getBlockPos(), origin.offset(0, Post.HALL_FLOOR + 1, 0), Post.HALL_WIDE);
 		skull.sit();
-		level.addFreshEntity(skull);
-		if (isSeen(near, seat)) skull.appear(level);
+		if (!level.addFreshEntity(skull)) beaten(level, radio.getBlockPos());
+		else if (isSeen(near, seat)) skull.appear(level);
 	}
 
 	private static void put(Trooper one, Vec3 at, float turn) {

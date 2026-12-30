@@ -1,6 +1,10 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.phases.contract.ContractEntities;
 import com.mcumod.phases.contract.ContractPayload.Choice;
 import com.mcumod.phases.contract.ContractView;
@@ -10,6 +14,10 @@ import com.mcumod.phases.contract.Roster;
 import com.mcumod.phases.contract.entity.Captive;
 import com.mcumod.phases.contract.entity.Crate;
 import com.mcumod.phases.contract.entity.FieldBeacon;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.Vanish;
+import com.mcumod.phases.octopus.ClawGrab;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
@@ -24,16 +32,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -201,13 +212,15 @@ class ErrandScenes extends ContractScenes {
 		return server && ctx.computeOnClient(mc -> Crate.onBack(mc.player) != null);
 	}
 
-	/** With the mouse, from two steps away. */
+	/** With the mouse, from two steps away: from another side if whoever guards it stands in between. */
 	void take() {
 		Vec3 at = ask(p -> one(p, Crate.class).position());
-		go(at.add(0, 0, 2));
-		face(at.add(0, 0.3, 0));
-		// It is not shown the moment one gets there, when the machine has a lot to do.
-		for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult on && on.getEntity() instanceof Crate); i++) ctx.waitTick();
+		for (Vec3 from : List.of(new Vec3(0, 0, 2), new Vec3(2, 0, 0), new Vec3(0, 0, -2), new Vec3(-2, 0, 0))) {
+			go(at.add(from));
+			face(at.add(0, 0.3, 0));
+			// It is not shown the moment one gets there, when the machine has a lot to do.
+			if (until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult on && on.getEntity() instanceof Crate))) break;
+		}
 		use();
 	}
 
@@ -560,9 +573,21 @@ class ErrandScenes extends ContractScenes {
 			return one.distanceTo(p) < 8;
 		});
 		check("they come up by themselves, and nobody sees how (from " + below + ", " + jumped[0] + ")", up && jumped[0] == 1);
+		// Those who come from beyond the platform all of this stands on would walk about under it for ever: no real land has such an edge.
+		tell(p -> foes(p).stream().filter(t -> t.getY() < high - 15).forEach(t -> t.snapTo(p.getX(), high, p.getZ() + 8, 180, 0)));
 		boolean hunted = soon(500, p -> foes(p).stream().anyMatch(t -> t.getTarget() == captive(p)));
 		boolean both = soon(500, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p));
+		if (!hunted) McuMod.LOGGER.info("[note] not after them: {}", (Object) ask(p -> captive(p).position() + " " + foes(p).stream().map(t -> t.position() + " " + t.distanceTo(captive(p)) + " " + t.hasLineOfSight(captive(p)) + " " + (t.getTarget() == p)).toList()));
 		check("after them, and after the players too (" + hunted + ", " + both + ")", hunted && both);
+		tell(p -> {
+			HeroPowers.grantPath(p, LokiPath.PATH);
+			HeroScenes.maxOut(p, LokiPath.PATH);
+		});
+		ctx.waitTicks(12); // on purpose: the time his magic takes to be there
+		tell(this::fill);
+		tell(p -> cast(p, LokiPath.VANISH));
+		check("vanished, nobody finds whoever leads", soon(20, Vanish::is) && never(40, p -> Vanish.is(p) && foes(p).stream().anyMatch(t -> t.getTarget() == p)));
+		tell(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW));
 
 		// Death in the middle.
 		die();
@@ -628,6 +653,39 @@ class ErrandScenes extends ContractScenes {
 		beside(0, 1.8);
 		hold(75);
 		check("untied, to be saved", ask(p -> !captive(p).isBound()));
+		claw();
+	}
+
+	/** One of the other side, with the arms of Doctor Octopus: they seize whoever they like, but not whoever is led. */
+	private void claw() {
+		sp.getServer().runOnServer(Doll::join);
+		doll("side hydra");
+		Vec3 held = ask(p -> captive(p).position());
+		tell(p -> {
+			ServerPlayer other = doll(p.level().getServer());
+			DuoServer.kit(other, "octopus");
+			other.connection.teleport(held.x, held.y, held.z + 2.5, 180, 0);
+			other.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 600, 4));
+		});
+		ctx.waitTicks(12); // on purpose: the time the arms take to be there
+		seize(p -> captive(p));
+		check("a claw leaves the captive alone", never(30, p -> ClawGrab.isHeld(captive(p))));
+		command("execute at " + Doll.NAME + " run summon minecraft:husk ~ ~ ~-2 {NoAI:1b}");
+		ctx.waitTicks(25); // on purpose: a claw that found nobody is free again
+		seize(p -> one(p, Husk.class));
+		check("where it takes anybody else", soon(40, p -> ClawGrab.isHeld(one(p, Husk.class))));
+		command("kill @e[type=minecraft:husk]");
+		command("tp " + Doll.NAME + " " + (FAR + 0.5) + " " + y + " 600.5");
+	}
+
+	private void seize(Function<ServerPlayer, Entity> whom) {
+		tell(p -> {
+			ServerPlayer other = doll(p.level().getServer());
+			fill(other);
+			other.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
+			other.lookAt(EntityAnchorArgument.Anchor.EYES, whom.apply(p).getBoundingBox().getCenter());
+			cast(other, Octopus.GRAB);
+		});
 	}
 
 	private void extractionAgain() {

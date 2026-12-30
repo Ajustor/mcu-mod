@@ -118,6 +118,7 @@ final class ComboScenes extends HydraFights {
 		nobody();
 		flawed();
 		fists();
+		strangers();
 	}
 
 	// ------------------------------------------------------------------------------------------------ tools
@@ -265,6 +266,46 @@ final class ComboScenes extends HydraFights {
 		ctx.waitTicks(6); // on purpose: what must not come of it has had the time to
 		check("and do nothing more", slowed("a") < 0 && glowing(Shown.TARGET) == 0);
 		sides("free", "free");
+	}
+
+	/** The same with what is newest: whoever strikes with them is nobody's partner on the other side. */
+	private void strangers() {
+		apart("octopus", p -> way(p, Octopus.PATH, Octopus.STEEL), Octopus.STRIKE, "a claw");
+		apart("loki", p -> way(p, LokiPath.PATH, LokiPath.CONQUEROR), LokiPath.BLADES, "a blade");
+		apart("skull", p -> { }, SkullPath.VOLLEY, "a volley");
+		round("iron_man", "skull", at(0.5, 0, -6.5), at(0.5, 1.6, 0.5));
+		doll(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD)));
+		husk("a", 3.5, -1.5);
+		sides("hydra", "shield");
+		doll(p -> p.startUsingItem(InteractionHand.MAIN_HAND));
+		check("the shield of an enemy is up", soon(40, () -> dolls(ShieldGuard::isUp)));
+		float a = hp("a");
+		tap(Keys.PRIMARY, 0);
+		check("shows nothing, and spreads nothing", !soon(20, () -> glowing(Shown.SHIELD) > 0 || hp("a") < a));
+		sides("free", "free");
+	}
+
+	private void apart(String theirs, java.util.function.Consumer<ServerPlayer> learnt, AbilityId ability, String what) {
+		round("iron_man", theirs, at(3.5, 0, -6.5), at(0.5, 0.2, -6.5));
+		doll(learnt);
+		husk("a", 0.5, -6.5, 400);
+		sides("hydra", "shield");
+		rested();
+		ctx.waitTicks(4);
+		doll(p -> cast(p, ability));
+		check(what + " of an enemy hurt", soon(60, () -> hp("a") < 400));
+		ctx.waitTicks(19); // on purpose: all of it has struck by now
+		float left = hp("a");
+		face(sp.getServer().computeOnServer(s -> find(s, "a").getBoundingBox().getCenter()));
+		boolean hurt = false;
+		int blows = 0;
+		for (; blows < 3 && !hurt; blows++) { // whoever was struck a moment ago may not feel it
+			rested();
+			tap(Keys.PRIMARY, 0);
+			hurt = soon(8, () -> hp("a") < left);
+		}
+		check("and one's own after it (" + blows + ")", hurt);
+		check("which begins nothing together", !soon(16, () -> glowing("a") > 0));
 	}
 
 	/** The two signals: what a key casts, and whom it touches. */

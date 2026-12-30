@@ -1,9 +1,11 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.contract.ContractRules;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.skull.FlawedSerum;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Garrison;
@@ -197,6 +199,8 @@ public class RedSkull extends StoryBoss {
 		if (!(player instanceof ServerPlayer visitor)) return InteractionResult.SUCCESS;
 		if (!Stories.takesPart(visitor)) return InteractionResult.PASS;
 		Contracts.met(visitor, "red_skull");
+		// Theirs as soon as they are trusted with everything, unless they had it off him before.
+		if (ContractRules.isOpen(ContractRules.RANKS - 1, Sides.of(visitor).trust()) && FlawedSerum.give(visitor)) Stories.hear(visitor, getDisplayName(), "story.mcu.red_skull.serum");
 		Stories.talk(visitor, "red_skull", getDisplayName(), LINES);
 		return InteractionResult.SUCCESS;
 	}

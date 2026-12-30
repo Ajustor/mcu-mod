@@ -132,8 +132,7 @@ final class RetrieveErrand extends Errand {
 		one.snapTo(spot.x, spot.y, spot.z, level.getRandom().nextInt(8) * 45, 0);
 		crate = one.getUUID();
 		at = safe = job.place();
-		job.enlist(one, false);
-		level.addFreshEntity(one);
+		if (!job.bring(one, false)) crate = null;
 	}
 
 	private void lie(Crate box) {
@@ -220,14 +219,14 @@ final class RetrieveErrand extends Errand {
 		if (haul.carrier() != null && !isStolen() && around) for (int wave = 1; wave <= haul.groups(meeting.left(at)); wave++) {
 			if (muster.isComplete(wave)) continue;
 			Mob one = muster.send(wave, type -> level.isPositionEntityTicking(at) ? job.put(type, false, Sites.unseen(level, at, 0, Math.PI, FROM, UNTIL), at, 8) : null);
-			if (one != null) one.setTarget(carrier);
+			if (one != null && one.canAttack(carrier)) one.setTarget(carrier);
 			break;
 		}
 		if (level.getGameTime() % 20 != 0) return;
 		for (Mob one : job.foes()) {
 			// Those who held it stay where they were, once they have lost sight of it.
 			if (one.hasHome() && !one.getHomePosition().equals(job.place())) one.setHomeTo(at, 8);
-			if (carrier != null && one.getTarget() == null && one.distanceTo(carrier) < SEES) one.setTarget(carrier);
+			if (carrier != null && one.getTarget() == null && one.distanceTo(carrier) < SEES && one.canAttack(carrier)) one.setTarget(carrier);
 		}
 	}
 
@@ -240,7 +239,7 @@ final class RetrieveErrand extends Errand {
 		burden(player, true);
 		sound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.7f);
 		// Not behind their backs.
-		if (!isStolen() && job.foes().stream().anyMatch(one -> one.distanceTo(player) <= Haul.HEARD)) job.foes().stream().filter(one -> one.distanceTo(player) <= SEES).forEach(one -> one.setTarget(player));
+		if (!isStolen() && job.foes().stream().anyMatch(one -> one.distanceTo(player) <= Haul.HEARD)) job.foes().stream().filter(one -> one.distanceTo(player) <= SEES && one.canAttack(player)).forEach(one -> one.setTarget(player));
 		Contracts.save(job.level());
 		job.refresh();
 		return true;

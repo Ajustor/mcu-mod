@@ -2,10 +2,21 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.hud.AlertBanner;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.abilities.AbilitySource;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.CooldownTracker;
+import com.mcumod.core.abilities.ServerPlayerCaster;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.combat.Combat;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.contract.Contract;
 import com.mcumod.phases.contract.ContractPayload;
 import com.mcumod.phases.contract.ContractPayload.Choice;
@@ -13,9 +24,19 @@ import com.mcumod.phases.contract.ContractView;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.contract.Job;
 import com.mcumod.phases.contract.Sites;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.LokiPathRules;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase2.ability.MysticTactics;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.gear.GearSlot;
+import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.skull.SkullPath;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -32,15 +53,19 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.storage.ServerLevelData;
@@ -77,6 +102,9 @@ class ContractScenes extends HydraFights {
 		abandoned();
 		dead();
 		turned();
+		withPowers();
+		reflected();
+		refused();
 		together();
 		late();
 		interrupted();
@@ -661,6 +689,146 @@ class ContractScenes extends HydraFights {
 		i("side shield");
 		begin(PATROL);
 		check("not for the other side", isFree());
+	}
+
+	// ------------------------------------------------------------------------------------------------ what else there is in this world
+
+	/** Everybody but one out of the way, that one four blocks in front of them, at the end of their strength. */
+	private UUID inFront() {
+		ctx.waitTicks(2);
+		tell(p -> {
+			p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
+			fill(p);
+			for (Trooper one : wanted(p)) one.setNoAi(true);
+		});
+		BlockPos at = ask(p -> Contracts.of(p).place());
+		tell(p -> p.connection.teleport(at.getX() + 0.5, y, at.getZ() + 40.5, 180, 18)); // at their feet: blades fall where one looks
+		UUID one = ask(p -> {
+			Trooper first = wanted(p).getFirst();
+			first.snapTo(at.getX() + 0.5, y, at.getZ() + 36.5, 0, 0);
+			first.setHealth(1);
+			return first.getUUID();
+		});
+		ctx.waitTicks(4);
+		return one;
+	}
+
+	static void cast(ServerPlayer p, AbilityId ability) {
+		var result = McuCore.PIPELINE.cast(ability, new AbilityContext(new ServerPlayerCaster(p), ActionSlot.PRIMARY, AbilitySource.INNATE, 1));
+		if (!result.succeeded()) McuMod.LOGGER.info("[note] {} came to nothing, {}", ability, result);
+	}
+
+	private static int kills(ServerPlayer p) {
+		return p.getStats().getValue(Stats.CUSTOM.get(Stats.MOB_KILLS));
+	}
+
+	private void struck(String kit, String way, AbilityId ability, int fallen) {
+		tell(p -> {
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			DuoServer.kit(p, kit);
+			if (way == null) return;
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			HeroPowers.grantPath(p, kit);
+			HeroPowers.addXp(p, kit, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(SkillTree.get(way)));
+			HeroScenes.maxOut(p, kit);
+		});
+		ctx.waitTicks(12); // on purpose: the arms and the magic take that long to be there
+		inFront();
+		int before = ask(ContractScenes::kills);
+		tell(p -> cast(p, ability));
+		check(ability + " counts for whoever it is", soon(60, p -> Contracts.view(p).current().orElseThrow().count() == fallen) && ask(ContractScenes::kills) == before + 1);
+	}
+
+	/** What fells them does not matter, as long as it is theirs; and whoever is turned comes back to it. */
+	private void withPowers() {
+		i("side shield");
+		begin(SCOUTS);
+		check("four for those with new powers", approach(76) == 0 && arrive(ME));
+		struck("octopus", null, Octopus.STRIKE, 1);
+		struck("skull", null, SkullPath.VOLLEY, 2);
+		struck("loki", LokiPath.CONQUEROR, LokiPath.BLADES, 3);
+		ctx.waitTicks(40); // on purpose: more blades are still to fall there
+		UUID last = inFront();
+		tell(p -> {
+			Trooper one = wanted(p).getFirst();
+			one.setNoAi(false);
+			one.setHealth(one.getMaxHealth());
+			MindControl.bend(one, p, LokiPathRules.BENT);
+		});
+		check("the last one, turned, is with them", never(LokiPathRules.BENT / 2, p -> wanted(p).getFirst().getTarget() == p || Combat.canHit(p, wanted(p).getFirst())));
+		check("and the contract waits", ask(p -> Contracts.of(p) != null && wanted(p).getFirst().getUUID().equals(last)));
+		check("then against them again", soon(LokiPathRules.BENT + 40, p -> Combat.canHit(p, wanted(p).getFirst())));
+		fell(ContractScenes::me, 1);
+		check("which ends it", soon(60, p -> Contracts.of(p) == null));
+		tell(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW));
+		tell(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY));
+		tell(this::reset);
+	}
+
+	private static int inTheMirror(ServerPlayer p, Class<? extends Entity> type) {
+		return p.level().getServer().getLevel(MirrorDimension.KEY).getEntitiesOfClass(type, EVERYWHERE, Entity::isAlive).size();
+	}
+
+	/** To the Mirror Dimension and back in the middle of one, with what holds enemies there. */
+	private void reflected() {
+		begin(SCOUTS);
+		check("four of them again", approach(76) == 0 && arrive(ME));
+		tell(p -> {
+			HeroPowers.grantPath(p, MysticAbilities.PATH);
+			HeroPowers.addXp(p, MysticAbilities.PATH, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(SkillTree.get(MysticTactics.GUARDIAN)));
+			HeroScenes.maxOut(p, MysticAbilities.PATH);
+			for (Trooper one : wanted(p)) one.setNoAi(true);
+		});
+		BlockPos at = ask(p -> Contracts.of(p).place());
+		tell(p -> {
+			Trooper one = wanted(p).getFirst();
+			p.connection.teleport(one.getX() + 5, one.getY(), one.getZ(), 90, 0);
+		});
+		command("execute at " + ME + " run summon minecraft:husk ~ ~ ~5 {NoAI:1b,PersistenceRequired:1b}");
+		ctx.waitTicks(3);
+		// Its land stays there meanwhile: whoever was gone from it would be missed after a while.
+		command("forceload add " + (at.getX() - 32) + " " + (at.getZ() - 32) + " " + (at.getX() + 32) + " " + (at.getZ() + 32));
+		tell(MirrorDimension::enter);
+		check("a husk comes along to the mirror", soon(40, p -> MirrorDimension.isMirror(p.level()) && inTheMirror(p, Husk.class) == 1));
+		check("nobody of the contract does", ask(p -> inTheMirror(p, Trooper.class) == 0 && Contracts.of(p) != null));
+		ctx.waitTicks(1000); // on purpose: longer than somebody may be missing before they count as fallen
+		command("execute as " + ME + " run mcu return");
+		check("back, all four are where they were, and none counts as fallen", soon(100, p -> !MirrorDimension.isMirror(p.level()) && wanted(p).size() == 4) && isOn(SCOUTS) && view().current().orElseThrow().count() == 0);
+		command("forceload remove all");
+		check("the place too", ask(p -> Contracts.of(p).place()).equals(at));
+		fell(ContractScenes::me, 4);
+		check("and it ends as ever", soon(60, p -> Contracts.of(p) == null));
+		command("kill @e[type=minecraft:husk]");
+		tell(MirrorDimension::enter);
+		check("from the mirror, none is given", soon(40, p -> MirrorDimension.isMirror(p.level())) && ask(p -> String.valueOf(Contracts.start(p, SCOUTS, 220, 220))).equals("message.mcu.contract.elsewhere") && isFree());
+		command("execute as " + ME + " run mcu return");
+		ctx.waitTicks(3);
+		tell(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW));
+	}
+
+	/** How many more of those a contract brings the world does not let in, as another mod might. */
+	private static int refuses;
+	private static boolean listens;
+
+	/** Whoever may not be there is asked for again, not counted as fallen; and not for ever. */
+	private void refused() {
+		if (!listens) ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> !(entity instanceof Trooper) || refuses <= 0 || --refuses < 0);
+		listens = true;
+		begin(SCOUTS);
+		sp.getServer().runOnServer(s -> refuses = 5);
+		check("five are refused, four come all the same", approach(76) >= 0 && men() == 4 && ask(p -> refuses) == 0);
+		check("and nobody has fallen", ask(p -> Contracts.view(p).current().orElseThrow().count() == 0 && Contracts.of(p).roster().people().size() == 4));
+		i("contract stop");
+		soon(300, p -> troops(p).isEmpty());
+		begin(SCOUTS);
+		sp.getServer().runOnServer(s -> refuses = Integer.MAX_VALUE);
+		int trust = ask(p -> Sides.of(p).trust());
+		BlockPos at = ask(p -> Contracts.of(p).place());
+		move(ME, at.getX() + 76, at.getZ() + 0.5);
+		check("all of them, always: it cannot be done", soon(1200, p -> Contracts.of(p) == null) && alerted("Contract lost") && men() == 0 && ask(p -> Sides.of(p).trust()) == trust);
+		sp.getServer().runOnServer(s -> refuses = 0);
 	}
 
 	// ------------------------------------------------------------------------------------------------ two of them
