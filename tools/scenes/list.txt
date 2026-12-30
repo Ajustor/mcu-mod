@@ -218,6 +218,7 @@ outriders:lieutenants       780   25  finished  story    -
 outriders:above             780   30  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
+outriders:guards            420   17  finished  story    -
 outriders:crowd             420    2  finished  story    -
 thanos                      300    8  finished  story    -
 thanos:call                 300   14  finished  story    -
@@ -345,6 +346,7 @@ basedome:slope                -    -  -         local    -  # pictures only, to 
 basedome:badlands             -    -  -         local    -  # pictures only, to be looked at
 basedome:jungle               -    -  -         local    -  # pictures only, to be looked at
 suitreactor:films             -    -  -         local    -  # makes films
+outriders:films               -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films

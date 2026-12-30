@@ -8,6 +8,7 @@ import com.mcumod.core.energy.DomeGaps;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.energy.EnergyReserve;
+import com.mcumod.core.energy.EnergyShot;
 import com.mcumod.phases.hela.KeptWeapons;
 import com.mcumod.phases.hela.entity.HelaEntities;
 import com.mcumod.phases.outriders.AssaultState;
@@ -81,6 +82,8 @@ final class OutriderScenes extends HydraFights {
 			case "above" -> twice(ctx, OutriderScenes::new, OutriderScenes::above, null);
 			case "rewards" -> twice(ctx, OutriderScenes::new, OutriderScenes::rewards, null);
 			case "amplifier" -> twice(ctx, OutriderScenes::new, OutriderScenes::amplifier, OutriderScenes::amplifierAgain);
+			case "guards" -> twice(ctx, OutriderScenes::new, OutriderScenes::guards, null);
+			case "films" -> twice(ctx, OutriderScenes::new, OutriderScenes::films, null);
 			case "crowd" -> twice(ctx, OutriderScenes::new, OutriderScenes::crowd, null);
 			default -> twice(ctx, OutriderScenes::new, OutriderScenes::keep, OutriderScenes::keepAgain);
 		}
@@ -524,7 +527,9 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(20);
 		shot("c1_ships_aside");
 		hud(true);
+		// Guards who come out to fight draw them away from the dome: how it is besieged is looked at while they stay in.
 		check("the first wave", stage(200, Stage.WAVES));
+		act(l -> people(l).stream().filter(Wakandan::isGuard).forEach(w -> w.setNoAi(true)));
 		check("they jump down", until(300, () -> count(OutriderEntities.OUTRIDER) > 0));
 		boolean thrown = until(1000, this::cling);
 		if (!thrown) McuMod.LOGGER.info("[check] note: {} to come, the dome {}; {}", state().toCome(), level(l -> String.valueOf(com.mcumod.phases.outriders.Assaults.now(l).sphere())), level(l -> l.getEntities(OutriderEntities.OUTRIDER, e -> true).stream()
@@ -532,6 +537,7 @@ final class OutriderScenes extends HydraFights {
 		check("and throw themselves at the dome", thrown);
 		float shield = state().shield();
 		check("which feels it (" + shield + ")", until(100, () -> state().shield() < OutriderRules.SHIELD));
+		act(l -> people(l).stream().filter(Wakandan::isGuard).forEach(w -> w.setNoAi(false)));
 		for (int i = 0; i < 3; i++) {
 			hud(false);
 			beside(i, 5, 4 - i * 3);
@@ -644,6 +650,136 @@ final class OutriderScenes extends HydraFights {
 		check("it is over", until(400, () -> state() == null));
 		ctx.waitTicks(300);
 		same("lost", before);
+	}
+
+	// ------------------------------------------------------------------------------------------------ those who hold the city
+
+	/** One who stands before the gate, and who has to go back there. */
+	private static final int GATE = 4;
+
+	private Wakandan guard(ServerLevel l) {
+		return people(l).stream().filter(w -> w.post() == GATE).findFirst().orElseThrow();
+	}
+
+	private EnergyDome dome(ServerLevel l) {
+		return EnergyDomes.all(l).getFirst();
+	}
+
+	private boolean isOut(ServerLevel l, Entity one) {
+		return dome(l).sphere().beyond(one.position()) > 0;
+	}
+
+	/** What the dome has left, from 0 to 1: with no assault, everything that strikes it is counted. */
+	private float left() {
+		return level(l -> dome(l).reserve().left(dome(l).rules(), l.getGameTime()));
+	}
+
+	/** Somebody to fight, who stays there and does not die of it. */
+	private void husk(double x, double z) {
+		command("summon minecraft:husk " + x + " " + high + " " + z + " {NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:1000d}],Health:1000f}");
+	}
+
+	private boolean isHurt() {
+		return level(l -> l.getEntities(EntityTypes.HUSK, e -> e.getHealth() < e.getMaxHealth()).size() > 0);
+	}
+
+	private void noHusk() {
+		act(l -> l.getEntities(EntityTypes.HUSK, e -> true).forEach(Entity::discard));
+	}
+
+	private boolean isAtPost(ServerLevel l, Wakandan one) {
+		return one.position().distanceTo(Vec3.atBottomCenterOf(one.getHomePosition())) < one.getHomeRadius() + 1.5;
+	}
+
+	/** Those of them who are not at their post get there on foot: whoever is lost is brought there, which is another matter. */
+	private boolean walkHome(Predicate<Wakandan> who) {
+		java.util.Map<Integer, Vec3> last = new java.util.HashMap<>();
+		boolean[] leapt = new boolean[1];
+		return until(580, () -> level(l -> {
+			boolean all = true;
+			for (Wakandan one : people(l)) if (one.isGuard() && who.test(one)) {
+				Vec3 was = last.put(one.getId(), one.position());
+				if (was != null && was.distanceTo(one.position()) > 5) {
+					McuMod.LOGGER.info("[check] note: {} is brought from {} to {}", one.post(), was, one.position());
+					leapt[0] = true;
+				}
+				all &= isAtPost(l, one);
+			}
+			return all;
+		})) && !leapt[0];
+	}
+
+	private String where() {
+		return level(l -> guard(l).position() + " after " + guard(l).getTarget());
+	}
+
+	/** Somebody shoots at the dome from outside. @return whether that came in */
+	private boolean shoots(Function<ServerLevel, net.minecraft.world.entity.LivingEntity> who) {
+		int shot = level(l -> EnergyShot.fire(l, who.apply(l), new Vec3(-14.5, high + 4, 92.5), new Vec3(-14.5, high + 4, 40.5), new EnergyShot.Charge(1.7, 5, 0, EnergyDome.BLUE_VIOLET)).getId());
+		return soon(40, () -> level(l -> l.getEntity(shot) != null && dome(l).sphere().beyond(l.getEntity(shot).position()) < -1));
+	}
+
+	/** The guards go out to fight through their own dome, for nothing, and come home; nobody leads them far. */
+	private void guards() {
+		found();
+		act(l -> EnergyDomes.refill(l, dome(l).source(), new EnergyReserve(dome(l).rules().capacity(), l.getGameTime(), false)));
+		check("everybody is at the gate, and the dome is whole", until(200, () -> level(l -> isAtPost(l, guard(l)))) && left() == 1);
+		husk(3.5, 79.5);
+		check("a guard goes out to whoever comes near, and fights", until(400, () -> isHurt() && level(l -> isOut(l, guard(l)))));
+		hud(false);
+		fly(14, 3, 86, 3, 1, 76);
+		shot("a0_out");
+		check("which costs the dome nothing (" + left() + ")", left() == 1);
+		check("what they shoot comes in through it", shoots(l -> people(l).stream().filter(w -> w.getType() == WakandaEntities.SPEAR_GUARD && w.post() >= 0).findFirst().orElseThrow()));
+		check("and costs it nothing (" + left() + ")", left() == 1);
+		check("what the others shoot does not", !shoots(l -> l.getEntities(EntityTypes.HUSK, e -> true).getFirst()));
+		check("and is counted (" + left() + ")", left() < 1);
+		// It falls, and closes again while the guard is still outside.
+		act(l -> EnergyDomes.strike(l, dome(l), dome(l).sphere().surface(new Vec3(0, high, 80), 0), 100000));
+		check("the dome is down", level(l -> !dome(l).up(l.getGameTime())));
+		check("and closes again behind the guard", until(900, () -> level(l -> dome(l).up(l.getGameTime()))) && level(l -> isOut(l, guard(l))));
+		float had = left();
+		noHusk();
+		check("who walks back in, to the same post", walkHome(w -> w.post() == GATE));
+		McuMod.LOGGER.info("[check] {}", where());
+		check("and the dome lost nothing by it (" + had + ", " + left() + ")", left() >= had);
+		shot("a1_back");
+		// Led on from one to the next, there would be no end to it.
+		act(l -> guard(l).teleportTo(3.5, high, 97.5));
+		husk(3.5, 118.5);
+		check("nobody leads a guard far from the city", walkHome(w -> w.post() == GATE));
+		McuMod.LOGGER.info("[check] {}", where());
+		noHusk();
+		// The same while the city is attacked: then it is behind the gate that they come back to.
+		command("mcu outriders start");
+		check("the assault begins", stage(500, Stage.WAVES));
+		check("they go out after the Outriders", until(1200, () -> {
+			steel(WakandaEntities.SHIELD_GUARD);
+			steel(WakandaEntities.SPEAR_GUARD);
+			return level(l -> people(l).stream().anyMatch(w -> w.isGuard() && isOut(l, w) && w.getTarget() instanceof Outrider));
+		}));
+		shot("b0_out");
+		check("and come back behind the gate when nobody is left there", until(900, () -> {
+			slay(40);
+			return level(l -> people(l).stream().filter(w -> Assaults.rally(l, w.base(), w.post()) != null && w.isGuard()).allMatch(w -> w.position().distanceTo(Assaults.rally(l, w.base(), w.post())) < 5));
+		}));
+		shot("b1_back");
+		McuMod.LOGGER.info("[check] behind the gate: {}", (String) level(l -> people(l).stream().filter(Wakandan::isGuard).map(w -> w.post() + " at " + w.position()).toList().toString()));
+		command("mcu outriders stop");
+		check("it is over", until(400, () -> state() == null));
+		check("everybody is at a post again", walkHome(w -> true));
+		McuMod.LOGGER.info("[check] not at theirs: {}", (String) level(l -> people(l).stream().filter(w -> w.isGuard() && !isAtPost(l, w)).map(w -> w.post() + " at " + w.position()).toList().toString()));
+	}
+
+	/** A guard goes out through the dome, fights, and comes back in: for a GIF. */
+	private void films() {
+		found();
+		hud(false);
+		fly(17, 5, 66, 3, 1, 72);
+		husk(3.5, 80.5);
+		Film film = Film.start(ctx, "garde").until(200, () -> level(l -> isOut(l, guard(l)))).until(120, () -> level(l -> l.getEntities(EntityTypes.HUSK, e -> e.getHealth() < 990).size() > 0)).roll(20);
+		noHusk();
+		film.until(300, () -> level(l -> isAtPost(l, guard(l)))).roll(10).stop();
 	}
 
 	/** Forty of them at once, more than any player alone would see. */
