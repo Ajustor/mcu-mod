@@ -703,11 +703,22 @@ final class ThorFlightScenes extends HeroScenes {
 		return ctx.computeOnClient(mc -> HammerSpinView.pullLeft(HammerSpinView.frame(mc.player, 1f), arm, BodyAnim.pull(mc.player, arm, 1f)));
 	}
 
-	/** Blocks a tick, over ten of them. */
+	/** Blocks a tick, over ten of them that are alike: how long it takes to gather speed depends on when the server knows. */
 	private double pace() {
-		double from = ctx.computeOnClient(mc -> mc.player.getZ());
-		ctx.waitTicks(10);
-		return (from - ctx.computeOnClient(mc -> mc.player.getZ())) / 10;
+		double[] steps = new double[10];
+		double at = ctx.computeOnClient(mc -> mc.player.getZ());
+		int alike = 0;
+		StringBuilder path = new StringBuilder();
+		for (int t = 0; t < 120 && alike < steps.length; t++) {
+			ctx.waitTicks(1);
+			double now = ctx.computeOnClient(mc -> mc.player.getZ()), step = at - now;
+			if (alike > 0 && Math.abs(step - steps[alike - 1]) > 0.01) alike = 0;
+			steps[alike++] = step;
+			at = now;
+			path.append(String.format(java.util.Locale.ROOT, " %.2f", step));
+		}
+		if (alike < steps.length) McuMod.LOGGER.info("[check] note: never at a steady pace:{}", path);
+		return java.util.Arrays.stream(steps, 0, alike).average().orElse(0);
 	}
 
 	private void bothLook() {
