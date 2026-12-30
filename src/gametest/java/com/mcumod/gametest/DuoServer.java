@@ -42,6 +42,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
+	/** Who is sent no land for now, as when it is slow to come. */
+	private static String landless = "";
 
 	@Override
 	public void onInitializeServer() {
@@ -52,6 +54,10 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		DuoPace.server();
 		Rough.server();
 		Rough.begin("duo:" + System.getenv("MCU_DUO_STORY"));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
+			ServerPlayer one = server.getPlayerList().getPlayerByName(landless);
+			if (one != null) ShipScenes.quota(one, -1000f);
+		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
 					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
@@ -193,6 +199,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "nether" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, server.getLevel(Level.NETHER), new BlockPos(200, 80, 40), -90f);
 			case "far" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, home, new BlockPos(120, -60, 40), -90f);
 			case "close" -> SlingPortal.close(OWNER);
+			case "landless" -> landless = words.length > 1 ? words[1] : "";
 			case "beyond" -> {
 				// What the server itself has there, for when the players miss it.
 				ServerLevel nether = server.getLevel(Level.NETHER);

@@ -49,6 +49,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ReleaseSlotPayload.TYPE, ReleaseSlotPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SkillActionPayload.TYPE, SkillActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DestinationPayload.TYPE, DestinationPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PortalWorldLeftPayload.TYPE, PortalWorldLeftPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);

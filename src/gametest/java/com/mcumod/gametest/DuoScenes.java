@@ -266,7 +266,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		check("teleported home", until(100, () -> in(Level.OVERWORLD) && screenless()));
 		pause(10);
-		check("the server agrees again", until(60, () -> agrees(STEVE)));
+		check("the server agrees again", agreeSoon(STEVE));
 		signal("steve_teleported", "");
 		await("tony_back");
 		check("Tony came back, once", until(40, () -> players(here()) == 2) && beyond(Level.NETHER, EntityTypes.PLAYER) == 0);
@@ -281,6 +281,9 @@ final class DuoScenes {
 		shot("f_tony_far");
 		signal("steve_saw_far", "");
 		check("the Nether is shown again", until(140, () -> live() && known(Level.NETHER)));
+		// Right after another change of world: the server has not told them yet who is there.
+		place(STEVE, "minecraft:the_nether", "203.5 80 44.5 90 0");
+		check("there once more", until(60, () -> in(Level.NETHER)));
 		leave();
 		signal("steve_gone", "");
 	}
@@ -1473,9 +1476,9 @@ final class DuoScenes {
 			shot("s_heimdall_asks");
 			realm("midgard");
 			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
+			// Theirs is up for as long as the land is slow to come; any other one is in the way.
+			check("the loading screen is gone", until(200, () -> ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen))));
 			pause(20);
-			// The one of the way, until the land is there.
-			if (!until(300, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null))) McuMod.LOGGER.info("[check] note: {}", (Object) ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
 			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 		} else {
 			check("the other one leaves", until(300, () -> players(here()) == 1));
@@ -1563,7 +1566,7 @@ final class DuoScenes {
 			ctx.getInput().releaseKey(options -> options.keyUp);
 			pause(40);
 			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", seated() && mine.distanceTo(me()) > 25);
-			check("the server agrees again", until(60, () -> agrees(STEVE)));
+			check("the server agrees again", agreeSoon(STEVE));
 			meet("handed");
 			// Gone with it, back with it.
 			Vec3 parked = me();
@@ -1589,8 +1592,9 @@ final class DuoScenes {
 		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
 		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
 		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
+		check(way + ": the view goes on through it (" + ShipScenes.Watch.carrying() + ")", ShipScenes.Watch.carried());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
-		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
+		check(way + ": the server agrees", agreeSoon(host ? TONY : STEVE));
 	}
 
 	/** Tony takes Steve to space and back. */
@@ -1693,7 +1697,7 @@ final class DuoScenes {
 		if (host) check("seen in the suit from the ship", ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Oxygen.suited(other(mc))));
 		shot("x_suit");
 		if (!host) {
-			check("the server agrees outside", until(60, () -> agrees(STEVE)));
+			check("the server agrees outside", agreeSoon(STEVE));
 			climbAboard();
 			check("Steve aboard", until(60, this::seated));
 		}
@@ -1703,6 +1707,8 @@ final class DuoScenes {
 			mc.player.setXRot(0);
 		});
 		pause(30);
+		if (!host) server("landless Steve");
+		meet("landless");
 		ShipScenes.Watch.start();
 		Vec3 from = me();
 		if (host) ctx.getInput().holdKey(options -> options.keySprint);
@@ -1712,10 +1718,59 @@ final class DuoScenes {
 		ShipScenes.Watch.on = false;
 		check("they jump together (" + from.distanceTo(me()) + ")", from.distanceTo(me()) > 1200 && seated() && players(here()) == 2);
 		check("frames out of the seat: " + ShipScenes.Watch.alone + ", beside it: " + ShipScenes.Watch.loose, ShipScenes.Watch.alone + ShipScenes.Watch.loose <= 4);
-		check("the server agrees after it", until(60, () -> agrees(host ? TONY : STEVE)));
+		check("the server agrees after it", agreeSoon(host ? TONY : STEVE));
 		shot("x_jumped");
+		meet("jumped");
+		passenger();
 		meet("end");
 		if (!host) leave();
+	}
+
+	/**
+	 * Out of the jump, the land is there for Tony, who flies on, and not for Steve yet: he goes along all the same, looking around, and nothing leaps once
+	 * it is there for him too.
+	 */
+	private void passenger() {
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			await("steve_landed");
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			return;
+		}
+		ShipScenes.trace();
+		Vec3 out = me();
+		check("no land for Steve yet", !landed());
+		ctx.runOnClient(mc -> ShipScenes.TRACE.clear());
+		for (int i = 0; i < 300 && out.distanceTo(me()) < 40; i++) {
+			float turned = i / 40 % 2 == 0 ? ShipScenes.TURNS : -ShipScenes.TURNS;
+			ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + turned));
+			tick();
+		}
+		check("without it he goes along with Tony (" + out.distanceTo(me()) + ")", out.distanceTo(me()) >= 40 && !landed());
+		server("landless");
+		check("the land comes", until(200, this::landed));
+		pause(20);
+		var steps = ctx.computeOnClient(mc -> java.util.List.copyOf(ShipScenes.TRACE));
+		signal("steve_landed", "");
+		int stuck = 0;
+		double behind = 0, back = 0, most = 0;
+		Vec3 way = me().subtract(out).normalize();
+		for (int i = 0; i < steps.size(); i++) {
+			if (!steps.get(i).ticked()) stuck++;
+			behind = Math.max(behind, steps.get(i).behind());
+			if (i == 0) continue;
+			Vec3 moved = steps.get(i).at().subtract(steps.get(i - 1).at());
+			back = Math.max(back, -moved.dot(way));
+			most = Math.max(most, moved.length());
+		}
+		check(String.format(java.util.Locale.ROOT, "he is not stuck in his seat (%d ticks of %d), nor in the look he had (%.1f behind)", stuck, steps.size(), behind), stuck == 0 && behind < ShipScenes.TURNS * 1.5);
+		// Word of the ship may come late, and is made up for over three ticks: a third of that way at once, never all of it.
+		check(String.format(java.util.Locale.ROOT, "no step back and no leap for the passenger (%.2f back, %.2f at once)", back, most), back < 0.3 && most < com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 3);
+		check("the server agrees with the passenger", agreeSoon(STEVE));
+	}
+
+	private boolean landed() {
+		return ctx.computeOnClient(mc -> mc.player.getVehicle() != null && ShipScenes.hasLand(mc.player.getVehicle().getBoundingBox()));
 	}
 
 	/** One of them in the body of Vision, seen by the other; then a snap, again and again until the other one is gone. */
@@ -5327,7 +5382,7 @@ final class DuoScenes {
 			signal("steve_let_go", "");
 			await("kicked");
 			pause(40);
-			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && agreeSoon(STEVE));
 		}
 		meet("kick_done");
 		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
@@ -5532,6 +5587,15 @@ final class DuoScenes {
 			return w[1].equals(mine) && off < 0.05;
 		}
 		return false;
+	}
+
+	/** Asked again until they do. An order counts for twenty ticks, and the server throws out whoever has ten of them on their account: no faster than that. */
+	private boolean agreeSoon(String name) {
+		for (int i = 0; i < 9; i++) {
+			if (agrees(name)) return true;
+			pause(20);
+		}
+		return agrees(name);
 	}
 
 	// ------------------------------------------------------------------ time and steps

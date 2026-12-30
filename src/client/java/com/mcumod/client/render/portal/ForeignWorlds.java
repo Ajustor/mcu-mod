@@ -4,7 +4,9 @@ import com.mcumod.McuMod;
 import com.mcumod.client.OldWorld;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.client.mixin.LevelExtractorAccessor;
+import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.core.network.PortalWorldClosePayload;
+import com.mcumod.core.network.PortalWorldLeftPayload;
 import com.mcumod.core.network.PortalWorldOpenPayload;
 import com.mcumod.core.network.PortalWorldPayload;
 import com.mcumod.core.network.WorldPackets;
@@ -58,6 +60,8 @@ public final class ForeignWorlds {
 		private ChunkLoadingRenderState news = new ChunkLoadingRenderState();
 		/** False for a world the player just left, until the server says it goes on being seen. */
 		private boolean confirmed = true;
+		/** The player just left it, and the server has not been told yet that nothing of theirs goes on in it. */
+		private boolean inUse;
 		private int unconfirmedTicks;
 
 		private World(ClientLevel level, ClientLevel.ClientLevelData data) {
@@ -157,6 +161,7 @@ public final class ForeignWorlds {
 		level.levelExtractor = minecraft.levelExtractor;
 		World left = new World(leftLevel, leftLevel.getLevelData());
 		left.confirmed = false;
+		left.inUse = true;
 		WORLDS.put(leftLevel.dimension().identifier(), left);
 		if (!LivePortals.changedLevel(leftLevel, level)) {
 			// Never drawn yet: the main view starts over, and has to be told again about the chunks already there.
@@ -204,7 +209,7 @@ public final class ForeignWorlds {
 		renderer.lightmapRenderStateExtractor.tick();
 	}
 
-	/** The server will send what is around the portal again: the rest of the land left behind is of no use. */
+	/** The server will send what is around the portal again: the rest of the land left behind is of no use. It also says who is out of sight there. */
 	private static void keepAround(ClientLevel level, ChunkPos center) {
 		List<ChunkPos> far = new ArrayList<>();
 		((LoadedChunks) level.getChunkSource()).mcu$forEachChunk(chunk -> {
@@ -212,11 +217,6 @@ public final class ForeignWorlds {
 			if (!ChunkTrackingView.isWithinDistance(center.x(), center.z(), PortalSight.RADIUS, pos.x(), pos.z(), true)) far.add(pos);
 		});
 		far.forEach(level.getChunkSource()::drop);
-		List<Integer> gone = new ArrayList<>();
-		for (Entity entity : level.entitiesForRendering()) {
-			if (!level.hasChunk(entity.chunkPosition().x(), entity.chunkPosition().z())) gone.add(entity.getId());
-		}
-		gone.forEach(id -> level.removeEntity(id, Entity.RemovalReason.DISCARDED));
 	}
 
 	private static void open(Minecraft minecraft, PortalWorldOpenPayload payload) {
@@ -264,6 +264,11 @@ public final class ForeignWorlds {
 		}
 		WORLDS.remove(minecraft.level.dimension().identifier());
 		WORLDS.values().removeIf(world -> !world.confirmed && ++world.unconfirmedTicks > 60);
+		for (World world : WORLDS.values()) {
+			if (!world.inUse || ShipCrossing.goesOnIn(world.level)) continue;
+			world.inUse = false;
+			ClientPlayNetworking.send(new PortalWorldLeftPayload(world.level.dimension().identifier()));
+		}
 		if (minecraft.isPaused() || !minecraft.level.tickRateManager().runsNormally()) return;
 		for (World world : WORLDS.values()) {
 			in(world, () -> {

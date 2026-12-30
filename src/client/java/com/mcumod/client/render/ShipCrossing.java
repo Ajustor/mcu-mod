@@ -104,6 +104,11 @@ public final class ShipCrossing {
 		return waited;
 	}
 
+	/** Whether the ship still flies on in the world that is being left, until the first image of the other one. */
+	public static boolean goesOnIn(ClientLevel level) {
+		return before != null && ship != null && ship.level() == level;
+	}
+
 	/** Changing worlds right now: what other mods put away can wait. */
 	public static boolean isUnderWay() {
 		return Minecraft.getInstance().level != null && Util.getMillis() - left < 3000;
