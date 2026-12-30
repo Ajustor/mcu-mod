@@ -1,5 +1,6 @@
 package com.mcumod.phases.outriders;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.hela.Ragnaroks;
@@ -14,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,9 +36,9 @@ public final class TChallasCall {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % PERIOD == 0) server.getPlayerList().getPlayers().forEach(TChallasCall::call);
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			CALLED.remove(handler.player.getUUID());
-			ASKED.remove(handler.player.getUUID());
+		Leaving.listen(player -> {
+			CALLED.remove(player.getUUID());
+			ASKED.remove(player.getUUID());
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			CALLED.clear();

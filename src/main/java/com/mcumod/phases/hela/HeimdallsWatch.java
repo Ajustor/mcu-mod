@@ -1,5 +1,6 @@
 package com.mcumod.phases.hela;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.phase2.world.MirrorDimension;
@@ -15,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -43,8 +43,8 @@ public final class HeimdallsWatch {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % PERIOD == 0) server.getPlayerList().getPlayers().forEach(HeimdallsWatch::watch);
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			UUID gone = handler.player.getUUID();
+		Leaving.listen(player -> {
+			UUID gone = player.getUUID();
 			CALLED.remove(gone);
 			LOOKING.remove(gone);
 			ASKED.remove(gone);
