@@ -714,7 +714,7 @@ class HeroScenes {
 		});
 	}
 
-	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.GOLD_BLOCK, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
 	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck",

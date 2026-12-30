@@ -4181,7 +4181,7 @@ final class DuoScenes {
 			server("forceload add 160 160 240 240");
 			// Answers once there is all the land it takes.
 			for (int i = 0; i < 120 && !Files.exists(file("fresco")); i++) {
-				server("fresco fresco");
+				server("mcutest fresco fresco");
 				pause(20);
 			}
 			signal("built", "");

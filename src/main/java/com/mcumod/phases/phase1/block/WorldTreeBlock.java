@@ -99,9 +99,10 @@ public class WorldTreeBlock extends HorizontalDirectionalBlock implements Entity
 		return pos.relative(state.getValue(FACING).getCounterClockWise(), other % WIDE - part % WIDE).above(other / WIDE - part / WIDE);
 	}
 
+	/** All of them have one, though two are enough: a world being made asks for that of each, and complains if there is none. */
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-		return state.getValue(PART) == LOW || state.getValue(PART) == UPPER ? new WorldTreeBlockEntity(pos, state) : null;
+		return new WorldTreeBlockEntity(pos, state);
 	}
 
 	@Override

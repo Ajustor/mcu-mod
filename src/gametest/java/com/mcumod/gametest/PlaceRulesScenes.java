@@ -72,7 +72,7 @@ final class PlaceRulesScenes extends HeroScenes {
 
 	/** The first of that name that is what one wants. */
 	private void go(String name, Predicate<Found> wanted) {
-		for (int i = 0; i < 20; i++) {
+		for (int i = 0; i < 80; i++) {
 			double angle = i * 2.4, away = i * 500;
 			Found found = FirstPlacesScenes.find(sp, name, BlockPos.containing(Math.cos(angle) * away, 0, Math.sin(angle) * away));
 			if (found == null || !wanted.test(found)) continue;

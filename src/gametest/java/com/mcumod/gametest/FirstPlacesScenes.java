@@ -58,13 +58,18 @@ final class FirstPlacesScenes {
 			long searched = System.nanoTime();
 			if (found == null) return null;
 			int cx = found.getFirst().getX() >> 4, cz = found.getFirst().getZ() >> 4;
-			StructureStart start = level.getChunk(cx, cz).getStartForStructure(holder.value());
+			StructureStart start = level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(holder.value());
 			if (start == null || !start.isValid()) return null;
 			BlockPos middle = start.getBoundingBox().getCenter();
 			middle = new BlockPos(middle.getX(), start.getBoundingBox().minY() + 24, middle.getZ());
 			Sketch sketch = new Sketch(new Ground(new int[Ground.SIDE * Ground.SIDE], Ground.Cover.GRASS), Place.seed(level.getSeed(), middle.getX(), middle.getZ()));
 			Ground.Cover cover = Place.cover(level.getBiome(middle));
-			String kind = name.equals("mjolnir_crater") ? MjolnirCraterFeature.kind(sketch) : TesseractShrineFeature.kind(sketch);
+			String kind = switch (name) {
+				case "mjolnir_crater" -> MjolnirCraterFeature.kind(sketch);
+				case "tesseract_shrine" -> TesseractShrineFeature.kind(sketch);
+				case "sanctum" -> com.mcumod.phases.phase2.world.SanctumFeature.kind(sketch);
+				default -> "";
+			};
 			McuMod.LOGGER.info("[check] place {} {} at {} in {} ({}), found in {} ms", name, kind, middle.toShortString(), level.getBiome(middle).getRegisteredName(), cover, (searched - began) / 1_000_000);
 			return new Found(name, middle, kind, cover, sketch);
 		});
