@@ -65,7 +65,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 |---|---|---|
 | 1.10.6, l'atelier Stark ([plan](plans/2026-12-29-atelier-stark.md)) | `feat/atelier-stark` | Réunis : plateforme, station de pod, chaîne de production, Mark I à la main, relais Create, plongeon de Thor. **Restent** : le pod ne saute plus jamais en vol (`wip/station-pod`, pas encore poussé) ; le jeu du joueur oublie l'ancien monde quand on en change, et la valise de la Mark V qui se déplie parfois deux fois (`ci/suite`). Puis `pack` avec les mods de l'auteur, notes, publication |
 | 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Les six branches sont jouables. **Restent** : dômes respectés par la projection et la croissance soudaine, un coût pour la Guêpe en voie Infime, un vrai boss combattu, deux GIF à refaire |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md), validé par l'auteur) | `wip/structures` | Seul le plan est poussé ; cratère et chapelle en chantier. Leurs captures se montrent à l'auteur avant de faire les cinq autres |
+| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md), validé par l'auteur) | `wip/structures` | Seul le plan est poussé ; cratère et chapelle en chantier. L'allure des deux est validée par l'auteur ; les cinq autres suivent (`wip/structures`, `wip/structures-2`) |
 | 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
 
 ### À deux ordinateurs
@@ -114,7 +114,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
 - **Publier** : l'auteur autorise d'avance (29 décembre 2026) la publication de chaque version **jusqu'à la 1.14 comprise**, chacune une fois toutes ses scènes vertes ; un échec sans remède : ne pas publier, et l'expliquer. Redemander ensuite. Toujours une vraie release (titre « 1.10.x : … », notes en français, `.jar`, captures et GIF), jamais une étiquette seule. Ne rien installer dans son modpack.
-- **Montrer** : le plan de chaque version avant de la coder, sans attendre la réponse ; les rendus dès qu'ils existent ; toute animation en GIF.
+- **Montrer** : le plan de chaque version avant de la coder, sans attendre la réponse. Faire ensuite tout le code et toutes les images d'une traite ; une fois que tout est bon, montrer les captures ensemble (toute animation en GIF) et retoucher les images d'après elles si besoin.
 - **Arrivées et vols toujours animés** : rien n'apparaît ni ne saute d'un endroit à l'autre sous les yeux de quelqu'un.
 - **Lieux** : une silhouette, des abords qui épousent le terrain, un intérieur à explorer, des habitants, de la lumière et du mouvement.
 - **Mark I** : elle s'enfile à la main, pièce par pièce, ou sur la plateforme. Mark II, III, IV et VI : la plateforme seulement.
