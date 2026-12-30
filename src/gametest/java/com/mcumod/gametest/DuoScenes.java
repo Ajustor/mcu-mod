@@ -1473,6 +1473,8 @@ final class DuoScenes {
 			shot("s_heimdall_asks");
 			realm("midgard");
 			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
+			// Theirs is up for as long as the land is slow to come; any other one is in the way.
+			check("the loading screen is gone", until(200, () -> ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen))));
 			pause(20);
 			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 		} else {
