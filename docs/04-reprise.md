@@ -36,6 +36,7 @@
 | Acte 5, les Outriders au Wakanda et Thanos sur Titan ([plan](plans/2026-12-27-acte-5.md) ; scènes `outriders`, `thanos`, duos `outriders`, `thanos`) | fait (1.9) |
 | Devenir un héros : niveau 30, branches, sons ([plan](plans/2026-12-28-devenir-un-heros.md)) | 1.10.0 **faite** ; 1.10.1 : Thor et arts mystiques **faits** (`MCU_PART` : `thor`, `mystic`) ; 1.10.2 : Iron Man **fait** (voir plus bas) ; restent Black Panther, Spider-Man et Ant-Man, en 1.10.5 au plus tôt. Niveau 30, expérience, branches, Hulk, Captain America, l'agent et plafond des boss faits (scène `branches`, `MCU_PART` : `hulk`, `soldier`, `agent`). Sons écoutés par l'auteur et branchés (`McuSounds`, scène `sounds`) |
 | Courant Stark ([plan](plans/2026-12-28-energie-et-armures-autonomes.md)) : générateur Arc, câbles, accélérateur et nouvel élément ; station d'enfilage et compresseur alimentés (scènes `energy`, `accelerator`, `reactors`, `motor` avec Create) | fait (1.10.2) |
+| Station de pod de la Mark VII (scènes `podstation:*`, duo `podstation`) | fait (1.10.6) |
 | Station de charge, appel de toute la dimension, armures autonomes à partir de la Mark VII sur leur batterie (scènes `station` avec `LIMIT=900`, `autonomous`, duo `station`) | fait (1.10.2) |
 | Ordres à JARVIS : attaquer, protéger, se refermer sur quelqu'un, rentrer (scène `guard`, duo `guard`) | fait (1.10.2) |
 | JARVIS dans la base : serveur, enceinte, relais, capteur, circuits, Create, ordres à la voix (scènes `jarvisbase`, `circuits`, `basecreate`, `basevoice` ; duos `jarvisbase`, `basevoice`) | fait (1.10.5) |

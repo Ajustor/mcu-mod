@@ -89,6 +89,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `PlatformSequence` | Horloge pure de la plateforme d'enfilage (repos, pose, retrait, abandon), testée unitairement. `PlatformRig` en tire la pose de chaque bras, `PlatformCells` les 25 blocs. |
 | `SuitPlatformBlockEntity` | Au milieu des 25 blocs : le sol remplacé, les 4 pièces, l'horloge, le courant et le porteur. Serveur autoritaire, client interpolé. |
 | `ArmorGantryBlockEntity` | Ancienne station d'enfilage : ne fait plus que rendre l'armure laissée dans un ancien monde. |
+| `PodSortie` | Horloge pure du pod d'une station (`HOME`, `BRINGS`, `SERVES`, `LEAVES`, `AFAR`, `DOWN`, `FETCHES`, `RETURNS`), testée unitairement. `PodFlight` en tire le chemin, `PodCells` les 12 blocs, `PodMark` l'armure que la rampe attend. |
 | `SuitController` *(brief)* | Réparti entre `SuitPlatformBlockEntity.move` (pose/retrait atomique) et `Phase1SuitRules` (verrou `STATION_ONLY`). `WALK_IN` et `MODULAR_ASSEMBLY` : `SuitCall`, `SuitSentry`, `FlyingSuitPiece`. |
 | `ArcReactorLayer` | `ArcReactorLayerRenderer` du brief : layer joueur émissive, ancrée au torse, décalée devant le plastron. |
 | `SlingPortal` / `PortalFrame` | Paire d'entités : franchissement, élan et projectiles, chunks chargés aux deux bouts. `PortalFrame` est le calcul pur partagé avec le client. |
@@ -179,6 +180,8 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 Tout ce qui est électronique contient un circuit (`mcu:circuit`, `mcu:advanced_circuit`, `mcu:stark_circuit`), un par pièce d'armure, à la place d'un ingrédient et toujours sous le signe `#` dans `McuRecipeProvider`. Rien dans la Mark I, le premier réacteur, ni ce qui est magique, forgé ou simple. `RecipesTest` tient la liste et vérifie que tout se fabrique en partant de rien. Scène `circuits`.
 Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier débloque la voie Iron Man, nécessaire pour la station et les répulseurs.
 
+**Station de pod** (`PodStationRenderer`, `PodSight`, `PodFlight`) : les pièces restent dans la rampe pendant toute la traversée, qui n'est qu'une image ; elles passent à `SuitCarrier` au moment où le pod se referme, et reviennent dans la rampe au moment où il les reprend. Rampe non chargée ou à plus de 72 blocs (`PodFlight.NEAR`) : `Trip`, comme pour une station de charge. La sortie n'est pas sauvegardée : un monde quitté en route rouvre avec le pod posé et l'armure là où elle était.
+
 **Plateforme d'enfilage** (`SuitPlatformRenderer`, `PlatformParts`, `PlatformPlates`) : encastrée dans le sol, l'armure visible sous la vitre. Les trappes s'ouvrent, les râteliers montent, les bras (`WorkshopArm`) posent chaque plaque et les outils la vissent ; le casque descend en dernier. 160 tics pour les Mark II à VI, 240 pour la Mark I, à la manière rude ; le retrait est le même film à l'envers. L'image ne dépend que de l'horloge (`PlatformSequence`), que le serveur tient ; il ne change une pièce de place qu'une fois sa dernière plaque fermée. Interrompue, les bras se retirent et chaque pièce reste d'un côté ou de l'autre. Côté porteur, `PlatformStep` tient le corps et tourne le regard vers l'entrée.
 
 **Valise et bracelets** (`SuitCarrierItem`, paquet `phase2` car ils partagent les pièces volantes) : ils contiennent les vraies pièces, avec leur usure et leurs enchantements.
@@ -223,6 +226,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 | Attachment `mcu:cooldowns` | S2C auto | `CooldownTracker` | Synchro **au propriétaire** seulement (HUD). |
 | Attachment `mcu:hero_profile` | S2C auto | `HeroProfile` | Synchro **à tous** (layer du réacteur). |
 | Attachment `mcu:suit_lock` | — | masque de slots scellés | Serveur seulement. |
+| BE `pod_station` | S2C | pièces + phase + tics + porteur + réservation | Paquet BE vanilla à chaque changement de phase ; le client fait tourner la même horloge entre les deux. |
 | BE `suit_platform` | S2C | pièces + phase + tics + porteur | Paquet BE vanilla à chaque transfert et tous les 20 tics pendant une séquence ; le client fait tourner la même horloge entre les deux. |
 
 Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/network`, enregistré dans `McuNetworking`. Ne jamais réutiliser un id de canal pour un autre format.
