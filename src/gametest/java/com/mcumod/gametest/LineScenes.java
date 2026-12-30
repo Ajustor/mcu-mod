@@ -635,6 +635,23 @@ final class LineScenes extends HeroScenes {
 		check("behind, at its side and under it", order(suit) == Outcome.DONE && ends() && line(ProductionLineBlockEntity::hasAll));
 		counted("three chests");
 
+		// A furnace is at work with what is in it.
+		ready();
+		fill(chest, suit, SuitPiece.BOOTS, SuitPiece.LEGS, SuitPiece.CHEST);
+		command("setblock " + at(second) + " minecraft:furnace");
+		List<ItemStack> helmet = level(l -> made(l, suit, SuitPiece.HELMET));
+		level(l -> {
+			helmet.stream().skip(1).forEach(stack -> put(l, chest, stack));
+			put(l, second, helmet.getFirst().copy());
+			return 0;
+		});
+		check("a furnace at its side keeps what it has", order(suit) == Outcome.LACKS && inChest(second, stack -> stack.is(helmet.getFirst().getItem())) == 1);
+		level(l -> {
+			put(l, chest, helmet.getFirst().copy());
+			return 0;
+		});
+		check("nothing else was missing", order(suit) == Outcome.DONE);
+
 		// What is somebody's own.
 		ready();
 		fill(chest, red, SuitPiece.LEGS, SuitPiece.HELMET, SuitPiece.CHEST, SuitPiece.BOOTS);
@@ -1034,6 +1051,8 @@ final class LineScenes extends HeroScenes {
 		});
 		press("Stop");
 		check("stopped", until(40, () -> line(line -> line.sequence().phase() != Phase.MAKING)));
+		until(10, () -> ctx.computeOnClient(mc -> mc.level.getBlockEntity(at) instanceof ProductionLineBlockEntity line && line.sequence().phase() == Phase.RETREATING));
+		shot("line_screen_stopped");
 		closed();
 		open();
 		check("the one that was looked at last is still chosen", screen(screen -> screen.chosen().equals(suit.id())));
@@ -1218,7 +1237,11 @@ final class LineScenes extends HeroScenes {
 		Film film = Film.start(ctx, "line_torso");
 		film.until(LineSequence.TICKS + 20, () -> pieces() == 3).roll(20).stop();
 		check("the torso is filmed", pieces() == 3);
-		until(200, () -> line(line -> line.sequence().begun()));
+		level(l -> {
+			TestPower.fill(l, at); // the torso took all of it
+			return 0;
+		});
+		check("the helmet is begun", until(200, () -> line(line -> line.sequence().piece() == SuitPiece.HELMET && !line.inside().isEmpty())));
 		level(l -> {
 			TestPower.fill(l, at);
 			there(l).sequence().restore(Phase.MAKING, SuitPiece.HELMET, (int) LineRig.DRAWN + 210, true);
@@ -1286,5 +1309,22 @@ final class LineScenes extends HeroScenes {
 		check("all of it: worth " + least + " of " + whole + ", at tick " + ticks[0], least == whole);
 		check("and it goes on", until(40, () -> line(line -> line.sequence().ticks()) > ticks[0]));
 		counted("away for a while");
+
+		// Broken while its heart is not loaded: 40 to 42 are kept by a ticket on the first one, the heart is in the next.
+		worth = null;
+		command("forceload add " + (40 * 16) + " 0 " + (40 * 16) + " 15");
+		command("tp @a 64 " + y + " 4.5");
+		check("half of it is not loaded any more", until(1200, () -> level(l -> l.getChunkSource().getChunkNow(edge >> 4, 0) == null && l.getChunkSource().getChunkNow((edge >> 4) - 1, 0) != null)));
+		level(l -> l.destroyBlock(heart.west(), true));
+		command("tp @a " + edge + " " + (y + 2) + " 14 180 20");
+		sp.getConnection().waitForChunksRender();
+		check("all of it goes", until(200, () -> level(l -> {
+			for (BlockPos pos : BlockPos.betweenClosed(heart.offset(-4, 0, -3), heart.offset(4, 4, 4))) if (l.getBlockState(pos).is(StarkBlocks.LINE)) return false;
+			return true;
+		})));
+		until(40, () -> level(l -> sum(l, heart, suit)) == whole);
+		count(suit);
+		check("and all is given back: worth " + least + " of " + whole + ", " + fewest + " line", least == whole && fewest == 1);
+		command("forceload remove all");
 	}
 }
