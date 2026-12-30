@@ -1,6 +1,7 @@
 package com.mcumod.phases.ultron;
 
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.Story;
@@ -41,6 +42,10 @@ public final class Uprisings {
 	static void register() {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> NOW.clear());
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (MirrorDimension.isMirror(level)) {
+				if (isActive(level)) level.removeAttached(UltronModule.UPRISING); // from the time its reflected core still answered
+				return;
+			}
 			// The entities are ready, or theirs would be taken for deserters.
 			if (NOW.get(level) == null && level.hasAttached(UltronModule.UPRISING)) NOW.put(level, new Uprising(level, level.getAttached(UltronModule.UPRISING)));
 			if (NOW.get(level) != null) {
@@ -61,6 +66,7 @@ public final class Uprisings {
 
 	/** Why there cannot be one now, as a text; null when there can. */
 	public static String refusal(ServerLevel level) {
+		if (MirrorDimension.isMirror(level)) return "message.mcu.only_a_reflection";
 		if (isActive(level)) return "message.mcu.core_already";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.core_peaceful";
 		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";

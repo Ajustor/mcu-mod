@@ -951,7 +951,7 @@ final class McuTranslations {
 		skill("sanctum_guardian", "Guardian of the Sanctum", "Gardien du Sanctum", "The mandala also covers allies behind you. But your spells deal 15% less damage", "Le mandala couvre aussi les alliés derrière vous. Mais vos sorts font 15 % de dégâts en moins");
 		skill("return_portal", "Return Portal", "Portail de renvoi", "A portal ahead of you sends enemy shots back for eight seconds", "Un portail devant vous renvoie les tirs ennemis pendant huit secondes");
 		skill("steady_runes", "Steady Runes", "Runes stables", "Mandala: -8% mana per rank", "Mandala : -8 % de mana par rang");
-		skill("mirror_prison", "Mirror Prison", "Prison miroir", "Mirror Dimension takes enemies from twice as far, and some bosses", "Dimension Miroir emporte les ennemis deux fois plus loin, et certains boss");
+		skill("mirror_prison", "Mirror Prison", "Prison miroir", "Mirror Dimension takes the enemies within 16 blocks along with you, and some bosses", "Dimension Miroir emporte avec vous les ennemis à moins de 16 blocs, et certains boss");
 		skill("astral_form", "Astral Form", "Forme astrale", "Leave your body asleep and fly through walls, unseen. It can be hurt meanwhile; same key to go back", "Laissez votre corps endormi et volez à travers les murs, invisible. Il peut être blessé ; même touche pour y revenir");
 		skill("time_stop", "Stop Time", "Arrêt du temps", "Freezes everything around you but players", "Fige tout autour de vous, sauf les joueurs");
 

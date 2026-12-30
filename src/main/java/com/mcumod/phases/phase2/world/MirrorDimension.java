@@ -43,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>One leaves where one stands. {@code /mcu return} is the emergency exit, open to everyone.</li>
  *   <li>Nothing can be duplicated: what is still a reflection gives nothing ({@link Reflections}).</li>
+ *   <li>Nobody lives there but whom people bring or make ({@link MirrorLife}).</li>
  *   <li>Real players are seen from there, and do not see back ({@link MirrorSight}).</li>
  *   <li>Dying there, or falling out of it, throws the player back to the real world, weakened.</li>
  * </ul>
@@ -52,7 +53,7 @@ public final class MirrorDimension {
 	/** Not "mirror": worlds of the first versions still have leftovers of the old copies under that name. */
 	public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, McuMod.id("mirror_world"));
 	private static final int PREPARED = 3;
-	private static final double DRAG_RADIUS = 8;
+	private static final double DRAG_RADIUS = 16;
 	private static final double GUEST_RADIUS = 100;
 	private static final float HEALTH_AFTER_DEATH = 4f;
 
@@ -91,7 +92,7 @@ public final class MirrorDimension {
 		}
 	}
 
-	/** Takes the caster, nearby monsters, and crouching players next to them. Only the overworld has a reflection. */
+	/** Takes the caster and the crouching players next to them; whoever holds the prison, the enemies around too. Only the overworld has a reflection. */
 	public static boolean enter(ServerPlayer caster) {
 		ServerLevel real = caster.level();
 		ServerLevel mirror = real.getServer().getLevel(KEY);
@@ -100,7 +101,7 @@ public final class MirrorDimension {
 			return false;
 		}
 		if (!real.dimension().equals(Level.OVERWORLD)) return false;
-		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(holds(caster) ? 2 * DRAG_RADIUS : DRAG_RADIUS), e ->
+		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(DRAG_RADIUS), e ->
 				e != caster && e.isAlive() && !e.isPassenger() && (follows(caster, e)
 						|| e instanceof ServerPlayer p && p.isShiftKeyDown() && p.distanceTo(caster) < 4));
 		cross(caster, mirror);
@@ -115,12 +116,12 @@ public final class MirrorDimension {
 	}
 
 	/**
-	 * A fight that belongs to a place stays there: bosses of a base, armies on their way to what they attack. The bosses
-	 * one meets anywhere else only come with whoever knows how to hold them.
+	 * Enemies only come with whoever knows how to hold them. A fight that belongs to a place stays there all the same:
+	 * bosses of a base, armies on their way to what they attack.
 	 */
 	private static boolean follows(ServerPlayer caster, LivingEntity one) {
-		if (!(one instanceof Enemy) || one instanceof Besieger besieger && besieger.isCounted()) return false;
-		return !(one instanceof StoryBoss boss) || holds(caster) && boss.base() == null && (boss instanceof Lieutenant || boss instanceof Loki);
+		if (!holds(caster) || !(one instanceof Enemy) || one instanceof Besieger besieger && besieger.isCounted()) return false;
+		return !(one instanceof StoryBoss boss) || boss.base() == null && (boss instanceof Lieutenant || boss instanceof Loki);
 	}
 
 	private static boolean holds(ServerPlayer caster) {

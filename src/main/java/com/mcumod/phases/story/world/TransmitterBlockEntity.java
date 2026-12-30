@@ -5,6 +5,7 @@ import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.LogPayload;
@@ -107,6 +108,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 
 	void tick() {
 		if (!(level instanceof ServerLevel here) || Math.floorMod(here.getGameTime() + worldPosition.asLong(), PERIOD) != 0) return;
+		if (MirrorDimension.isMirror(here)) return; // its reflection keeps nothing, and calls nobody
 		if (opens > 0 && here.getGameTime() >= opens) {
 			opens = 0;
 			open(here);

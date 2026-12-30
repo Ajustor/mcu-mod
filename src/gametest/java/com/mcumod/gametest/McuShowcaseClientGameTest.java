@@ -219,6 +219,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			Mark85Scenes.play(ctx);
 			return;
 		}
+		if ("mirror".equals(Played.scene())) {
+			MirrorScenes.play(ctx);
+			return;
+		}
 		if ("loki".equals(Played.scene())) {
 			LokiFights.loki(ctx);
 			return;

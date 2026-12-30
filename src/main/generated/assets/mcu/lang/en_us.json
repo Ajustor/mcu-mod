@@ -2390,7 +2390,7 @@
   "skill.mcu.mirror_images": "Images",
   "skill.mcu.mirror_images.desc": "Three doubles cast your bolt with you for ten seconds. One blow dispels them",
   "skill.mcu.mirror_prison": "Mirror Prison",
-  "skill.mcu.mirror_prison.desc": "Mirror Dimension takes enemies from twice as far, and some bosses",
+  "skill.mcu.mirror_prison.desc": "Mirror Dimension takes the enemies within 16 blocks along with you, and some bosses",
   "skill.mcu.mjolnir_call": "Hammer Call",
   "skill.mcu.mjolnir_call.desc": "Calls Mjolnir or Stormbreaker back from wherever it is, for free",
   "skill.mcu.mjolnir_throw": "Hammer Throw",

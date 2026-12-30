@@ -958,7 +958,7 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(20);
 		settle();
 		check("in the Mirror Dimension", test(p -> MirrorDimension.isMirror(p.level())));
-		check("the monster came along", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));
+		check("the monster beside one stays behind", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).isEmpty()));
 		check("blocks are copied", test(p -> p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
 		check("chests are copied empty", test(p -> p.level().getBlockEntity(new BlockPos(62, y, -4)) instanceof net.minecraft.world.Container c && c.isEmpty()));
 		shot("22b_mirror_dimension");
@@ -977,7 +977,7 @@ final class Phase2Scenes extends HeroScenes {
 		check("dying in the mirror brings back alive", test(p -> p.isAlive() && !MirrorDimension.isMirror(p.level())));
 		check("back where one left", position().distanceTo(new Vec3(60.5, y, 0.5)) < 2);
 		check("the real block is intact", test(p -> p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
-		check("the monster came back", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));
+		check("the monster is where it was", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));
 		command("kill @e[type=minecraft:zombie]");
 	}
 

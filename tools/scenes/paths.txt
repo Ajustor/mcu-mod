@@ -120,7 +120,7 @@ src/main/resources/assets/mcu/ship_models/*                 space duo:ship
 src/main/resources/assets/mcu/mob_models/*                  smoke story
 src/main/resources/assets/mcu/suit_models/*                 suits spider spider:* ant ant:* panther
 src/main/resources/assets/*                                 smoke platform:look walkin
-src/main/resources/data/mcu/dimension*                      space duo:void duo:asgard dormammu:*
+src/main/resources/data/mcu/dimension*                      space mirror duo:void duo:asgard dormammu:*
 src/main/resources/data/mcu/worldgen/*                      worldgen ruins wrecks space: story:world loki:world ultron:world wakanda:world
 src/main/resources/data/mcu/tags/worldgen/*                 worldgen ruins story:world loki:world ultron:world wakanda:world
 src/main/resources/data/mcu/loot_table/*                    ruins wrecks heroes: hydra:kinds story:rest loki:gear ultron:kinds hela:rewards dormammu:rewards outriders:rewards thanos:rewards wakanda:people
@@ -154,7 +154,7 @@ src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
 src/main/java/com/mcumod/phases/combo/*                     combos duo:combos
 src/main/java/com/mcumod/phases/side/*                      sides story: hydra:boss guard:attack
-src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules sides loki loki:* start duo:story duo:hydrabase duo:loki
+src/main/java/com/mcumod/phases/story/*                     story mirror hydra:* hydrabase:rules sides loki loki:* start duo:story duo:hydrabase duo:loki
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
@@ -171,7 +171,7 @@ src/main/java/com/mcumod/phases/phase1/*                    suits heroes platfor
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
-src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places
+src/main/java/com/mcumod/phases/phase2/world/*              mystic branches:mystic ruins worldgen rocks:rules hydrabase:rules story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places
 src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vault
 src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics
