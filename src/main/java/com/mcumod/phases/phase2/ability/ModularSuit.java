@@ -7,7 +7,6 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
-import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -105,9 +104,9 @@ public final class ModularSuit {
 		return ArmorGantryBlockEntity.slotOf(part.piece());
 	}
 
-	/** Another suit is there: bolted on, or waiting to go back whole to its case, its pod or its post. @param suit null for any that comes apart */
+	/** Another suit is there, which does not come off by hand: bolted on, or waiting to go back whole to its case, its pod or its post. @param suit null for any that comes apart */
 	public static boolean isTaken(Player player, SuitDefinition suit, SuitPart part) {
-		return player.getItemBySlot(slot(part)).getItem() instanceof MarkSuitPieceItem worn && (suit == null ? !worn.suit().travelsInPieces() : worn.suit() != suit) && worn.equipMode() != SuitEquipMode.MANUAL;
+		return player.getItemBySlot(slot(part)).getItem() instanceof MarkSuitPieceItem worn && (suit == null ? !worn.suit().travelsInPieces() : worn.suit() != suit) && !worn.suit().isByHand();
 	}
 
 	private static ItemStack stored(Player player, SuitDefinition suit, SuitPart part) {

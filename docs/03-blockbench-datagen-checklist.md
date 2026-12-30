@@ -62,7 +62,7 @@ JDK : préfixer par `JAVA_HOME="C:/Program Files/Java/jdk-26.0.2"` tant que le `
 1. A : craft/obtenir `arc_reactor`, clic droit → B voit le réacteur pulser sur la poitrine de A (3e personne).
 2. A pose la station, y accroche les 4 pièces Mark III (clic droit avec la pièce), se place dessus, clic droit main vide → B voit les bras descendre pièce par pièce ; A est équipé à la fin.
 3. Interrompre : frapper A pendant la séquence / A se déconnecte / casser la station → compter les pièces : **4 exactement**, ni plus ni moins.
-4. Essayer de mettre une pièce Mark à la main (shift-clic inventaire) en survie → elle revient dans l'inventaire sous ½ s.
+4. Essayer de mettre une pièce de Mark II, III, IV ou VI à la main (shift-clic inventaire) en survie → elle revient dans l'inventaire sous ½ s.
 5. A appuie sur **R** avec la Mark II/III ou le harnais prototype → rayon + son chez A et B ; jauge ARC baisse, surchauffe monte, cooldown visible.
 6. Mark I : **R** maintenu crache des flammes.
 8. **Phase 2 à deux** : B voit le mandala, les étincelles et le portail de A ; B traverse le portail de A ; A furtif disparaît entièrement pour B ; A emmène B (accroupi) dans la Dimension Miroir, les deux reviennent ; A se déconnecte dedans puis revient ; une zone de temps arrêté fige les monstres chez les deux.
