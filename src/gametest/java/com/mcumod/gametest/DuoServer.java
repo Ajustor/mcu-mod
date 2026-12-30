@@ -219,6 +219,23 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES)
 						.with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, Float.parseFloat(w[2])));
 			}
+			case "branch" -> {
+				// branch <player> <hero> <way>: that hero at their last level, gone that way, in their suit
+				String[] w = words[1].split(" ");
+				ServerPlayer player = server.getPlayerList().getPlayerByName(w[0]);
+				kit(player, "none");
+				player.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+				HeroPowers.grantPath(player, w[1]);
+				HeroPowers.addXp(player, w[1], 1_000_000);
+				player.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(player).buy(com.mcumod.core.progression.SkillTree.get(w[2])));
+				HeroScenes.maxOut(player, w[1]);
+				HeroScenes.dress(player, switch (w[1]) {
+					case "panther" -> com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER;
+					case "spider" -> com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN;
+					default -> com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN;
+				});
+				heal(player);
+			}
 			case "dive" -> {
 				// dive <signal>: what Steve, then a golem, lose to dives of Tony from as high, seen landing 2.7 blocks up and on the ground; then from higher
 				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");

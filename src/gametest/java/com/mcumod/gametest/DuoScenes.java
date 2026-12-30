@@ -133,6 +133,7 @@ final class DuoScenes {
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
+		else if ("branches".equals(System.getenv("MCU_DUO_STORY"))) branches();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if (host) tony();
 		else steve();
@@ -4863,6 +4864,190 @@ final class DuoScenes {
 		check("never two, never none, at any tick: " + java.util.Arrays.toString(now), now[0] == 64 && now[1] == 64 && now[2] == 64);
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The last branches between two players: the hunted one is told, guards and webs know a friend, and nothing is left of whoever goes. */
+	private void branches() {
+		quiet();
+		round("hunters", null, null);
+		if (host) {
+			server("gamerule pvp true");
+			server("gamerule natural_health_regeneration false");
+			server("branch Tony panther panther_hunter");
+			server("branch Steve panther protector_king");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -9.5 0 5");
+		}
+		pause(50);
+		meet("panthers");
+		if (host) {
+			tap(Keys.SLOT_6);
+			check("the hunter has them for prey", until(60, () -> prey() != 0));
+			shot("b_prey");
+		} else {
+			check("the hunted one is told: " + told(), until(60, () -> !told().isEmpty() && told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.hunted").getString())));
+			check("but sees no prey of his own, nor that of the other one", prey() == 0 && ctx.computeOnClient(mc -> mc.level.players().stream().noneMatch(p -> p != mc.player && p.hasAttached(com.mcumod.core.attachment.McuAttachments.PREY))));
+			shot("b_hunted");
+		}
+		meet("hunted");
+		float life = health();
+		if (!host) tap(Keys.SLOT_5);
+		check("two guards are seen", until(60, () -> guards() == 2));
+		if (host) server("damage Steve 1 minecraft:player_attack by Tony");
+		pause(80);
+		shot("b_guards");
+		if (host) check("guards strike no player", health() >= life);
+		meet("guarded");
+		if (host) {
+			await("steve_quit");
+			check("their king gone, so are they", until(100, () -> guards() == 0));
+			check("and the hunt is over", until(100, () -> prey() == 0));
+			signal("nobody_left", "");
+		} else {
+			leave();
+			signal("steve_quit", "");
+			await("nobody_left");
+			connect();
+		}
+		meet("steve_is_back");
+		pause(20); // on purpose: the time they would take to come
+		check("and nobody waits for him", guards() == 0);
+
+		// Two of them on the same way, each with a web.
+		round("weavers", null, null);
+		if (host) {
+			server("branch Tony spider spider_weaver");
+			server("branch Steve spider spider_weaver");
+			server("fill 57 -60 -20 57 -56 -4 minecraft:stone_bricks");
+			server("fill 64 -60 -20 64 -56 -4 minecraft:stone_bricks");
+			server("team add ours");
+			server("team join ours Tony");
+			server("team join ours Steve");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 11");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -19 0 12");
+		}
+		pause(50);
+		meet("walls");
+		tap(Keys.SLOT_5);
+		check("both webs are seen", until(60, () -> webs() == 2));
+		pause(16);
+		shot("b_webs");
+		meet("webs");
+		if (!host) {
+			ctx.getInput().holdKey(Keys.FORWARD);
+			boolean held = false;
+			for (int i = 0; i < 160 && z() < -6; i++) {
+				tick();
+				held |= wrapped();
+			}
+			release(Keys.FORWARD);
+			check("an ally walks through (" + z() + ")", !held && z() >= -6);
+		}
+		meet("ally");
+		if (host) {
+			server("team remove ours");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -19 0 12");
+		}
+		pause(30);
+		meet("no_team_any_more");
+		if (!host) {
+			ctx.getInput().holdKey(Keys.FORWARD);
+			check("an enemy does not", until(160, this::wrapped));
+			release(Keys.FORWARD);
+			check("but for his own (" + z() + ")", z() < -4 && webs() == 2);
+			shot("b_caught");
+			signal("caught", "");
+		} else {
+			await("caught");
+			shot("b_caught");
+			server("branch Tony ant_man infinitesimal");
+		}
+		check("the web of whoever changes hero is gone, the other one is not", until(100, () -> webs() == 1));
+		meet("one_web");
+
+		// Feet first at the other one, off a web.
+		if (host) {
+			server("branch Steve spider spider_acrobat");
+			server("fill 57 -60 -20 57 -56 -4 minecraft:air");
+			server("fill 64 -60 -20 64 -56 -4 minecraft:air");
+			server("fill 58 -36 -20 63 -34 -20 minecraft:stone_bricks");
+			place(TONY, "minecraft:overworld", "60.5 -60 -23.5 0 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 180 -35");
+		}
+		pause(60);
+		pendingHealth = health();
+		meet("web_and_kick");
+		if (host) {
+			hurt("the kick finds another player", true);
+			shot("b_kicked");
+			signal("kicked", "");
+		} else {
+			place(STEVE, "minecraft:overworld", "60.5 -54 0.5 180 -35");
+			until(40, () -> ctx.computeOnClient(mc -> mc.player.getY()) > -57);
+			ctx.getInput().holdKey(Keys.FORWARD);
+			ctx.getInput().holdKey(Keys.UTILITY);
+			for (int i = 0; i < 60 && z() > -11.5; i++) tick();
+			release(Keys.UTILITY);
+			release(Keys.FORWARD);
+			await("kicked");
+			pause(40);
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
+		}
+		meet("kick_done");
+		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
+
+		// Through the other one.
+		if (host) {
+			server("branch Steve ant_man colossus");
+			// A slime between them would be the one he goes through, and a big one leaves smaller ones.
+			for (int i = 0; i < 3; i++) {
+				server("kill @e[type=!minecraft:player]");
+				pause(25);
+			}
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 5");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
+		}
+		pause(60);
+		pendingHealth = health();
+		meet("through");
+		if (host) {
+			tap(Keys.SLOT_6);
+			check("he goes through another player (" + z() + ")", until(60, () -> z() < -5));
+			// The other one still pushes him a little: asked again until he rests. Two games that did not agree never would.
+			boolean agreed = false;
+			for (int i = 0; i < 5 && !agreed; i++) {
+				pause(15);
+				agreed = agrees(TONY);
+			}
+			check("where the server has him", agreed);
+			check("back to his size", ctx.computeOnClient(mc -> Math.abs(mc.player.getScale() - 1) < 0.01));
+		} else {
+			hurt("and it hurts", true);
+			check("the other one is seen behind", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream().anyMatch(p -> p != mc.player && p.getZ() < -5))));
+			shot("b_behind");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private int prey() {
+		return ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.PREY, 0));
+	}
+
+	private boolean wrapped() {
+		return ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.WEBBED, 0L) > mc.level.getGameTime());
+	}
+
+	private double z() {
+		return ctx.computeOnClient(mc -> mc.player.getZ());
+	}
+
+	private int guards() {
+		return beyond(Level.OVERWORLD, com.mcumod.phases.wakanda.entity.WakandaEntities.SPEAR_GUARD) + beyond(Level.OVERWORLD, com.mcumod.phases.wakanda.entity.WakandaEntities.SHIELD_GUARD);
+	}
+
+	private int webs() {
+		return beyond(Level.OVERWORLD, com.mcumod.phases.phase3.entity.Phase3Entities.WEB_TRAP);
 	}
 
 	private int[] legionNow() {

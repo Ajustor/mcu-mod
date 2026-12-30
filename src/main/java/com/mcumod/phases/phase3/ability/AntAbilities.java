@@ -52,8 +52,12 @@ public final class AntAbilities {
 		registry.register(new Giant());
 		registry.register(new Ants());
 		WaspAbilities.register(registry);
+		AntTactics.register(registry);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			for (ServerPlayer player : server.getPlayerList().getPlayers()) PymSize.update(player);
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				AntTactics.cross(player);
+				PymSize.update(player);
+			}
 			PymSize.updateHits();
 		});
 		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> PymSize.joined(connection.player));
@@ -118,6 +122,11 @@ public final class AntAbilities {
 		}
 
 		@Override
+		protected float expense(Player player) {
+			return AntTactics.expense(player);
+		}
+
+		@Override
 		protected boolean canUse(Player player) {
 			return free(player);
 		}
@@ -131,6 +140,11 @@ public final class AntAbilities {
 	private static final class Giant extends PlayerAbility {
 		Giant() {
 			super(GIANT, PATH, stamina(30f, 60));
+		}
+
+		@Override
+		protected float expense(Player player) {
+			return AntTactics.expense(player);
 		}
 
 		@Override

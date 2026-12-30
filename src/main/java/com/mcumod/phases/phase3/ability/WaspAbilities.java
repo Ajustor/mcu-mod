@@ -113,7 +113,7 @@ public final class WaspAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Combat.alongBeam(player, Combat.lookEnd(player, STING_RANGE), 0.4).stream().findFirst().ifPresent(e -> {
-				Combat.burn(e, level, player.damageSources().playerAttack(player), damage(player, e, BOLT));
+				Combat.burn(e, level, player.damageSources().playerAttack(player), damage(player, e, BOLT) * AntTactics.sting(player));
 				Combat.knock(e, player.getLookAngle(), 0.3, 0.08);
 			});
 			return true;

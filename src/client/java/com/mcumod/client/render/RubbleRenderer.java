@@ -16,21 +16,38 @@ import net.minecraft.world.entity.Entity;
 public final class RubbleRenderer<T extends Entity> extends EntityRenderer<T, RubbleRenderer.State> {
 
 	private static final RenderType RUBBLE = RenderTypes.entityCutout(McuMod.id("textures/entity/ultron/rubble.png"));
+	/** How the size goes with the age, in ticks. */
+	public interface Growth {
+		float at(float age);
+	}
+
 	private final float size;
+	private final Growth growth;
 
 	public static final class State extends EntityRenderState {
 		float yaw;
 	}
 
 	public RubbleRenderer(EntityRendererProvider.Context context, float size) {
+		this(context, size, age -> 1);
+	}
+
+	/** One that changes size, up to {@code size}. */
+	public RubbleRenderer(EntityRendererProvider.Context context, float size, Growth growth) {
 		super(context);
 		this.size = size;
+		this.growth = growth;
 		shadowRadius = 0.5f * size;
 	}
 
 	@Override
 	public State createRenderState() {
 		return new State();
+	}
+
+	@Override
+	protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(T one, float partialTick) {
+		return super.getBoundingBoxForCulling(one, partialTick).inflate(size / 2);
 	}
 
 	@Override
@@ -41,8 +58,9 @@ public final class RubbleRenderer<T extends Entity> extends EntityRenderer<T, Ru
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+		float size = this.size * growth.at(state.ageInTicks);
 		pose.pushPose();
-		pose.translate(0f, 0.45f, 0f);
+		pose.translate(0f, Math.max(0.45f, 0.35f * size), 0f);
 		pose.rotateDegrees(Axis.YP, state.yaw + state.ageInTicks * 4);
 		pose.rotateDegrees(Axis.XP, state.yaw * 2 + state.ageInTicks * 5);
 		pose.scale(size, size, size);
