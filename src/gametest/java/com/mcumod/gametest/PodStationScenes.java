@@ -3,6 +3,7 @@ package com.mcumod.gametest;
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.PodSight;
 import com.mcumod.client.assistant.AssistantHud;
+import com.mcumod.client.config.ModLanguage;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.attachment.McuAttachments;
@@ -281,7 +282,7 @@ final class PodStationScenes extends HeroScenes {
 			if (speed != null && phase != Phase.HOME) {
 				double off = goes.distanceTo(speed);
 				if (off > jolt) jolt = off;
-				if (off > 1.6 + (served ? Math.max(goes.length(), speed.length()) : 0) && !(falls && phase == Phase.LEAVES)) wrong("in " + phase + " " + station.sortie().ticks() + " it goes by " + speed + " then " + goes + " at " + now);
+				if (off > 1.6 + (served && phase == Phase.SERVES && station.sortie().ticks() <= 2 ? Math.max(goes.length(), speed.length()) : 0) && !(falls && phase == Phase.LEAVES)) wrong("in " + phase + " " + station.sortie().ticks() + " it goes by " + speed + " then " + goes + " at " + now);
 			}
 			speed = goes;
 		}
@@ -527,6 +528,12 @@ final class PodStationScenes extends HeroScenes {
 		check("crouched, with an empty hand, a piece comes back", test(p -> one(p.getMainHandItem()) == 1) && station(s -> s.missing().size() == 1));
 		server(p -> use(p));
 		check("and goes in again", station(PodStationBlockEntity::isWhole));
+		long charge = station(s -> SuitCharge.get(s.chest()));
+		charge(500);
+		call();
+		says("nothing left in it: it says so", "of its charge left");
+		check("and it does not leave", phase() == Phase.HOME && station(PodStationBlockEntity::isWhole));
+		charge(charge);
 		current();
 		breakIt();
 		check("its suit is on the ground, whole", until(20, () -> everywhereNow() == SUIT));
@@ -536,6 +543,14 @@ final class PodStationScenes extends HeroScenes {
 		ready();
 		command("setblock 61 " + (y + 2) + " -12 minecraft:air");
 		check("one block of it taken away by a command, the rest goes too, and is given back once", until(60, () -> level(l -> PodCells.all(corner()).stream().allMatch(pos -> l.getBlockState(pos).isAir())) && dropped(StarkBlocks.POD_STATION.asItem()) == 1));
+	}
+
+	/** In the suit that is there; it hears of it as a piece comes and goes. */
+	private void charge(long charge) {
+		server(p -> SuitCharge.set(((PodStationBlockEntity) p.level().getBlockEntity(ramp)).chest(), charge));
+		click(ItemStack.EMPTY, true, null);
+		server(PodStationScenes::use);
+		check("whole again, with " + charge + " FE", station(PodStationBlockEntity::isWhole));
 	}
 
 	private int everywhereNow() {
@@ -781,7 +796,16 @@ final class PodStationScenes extends HeroScenes {
 		check("it reads what is missing: " + base(b -> b.read(ramp)), base(b -> b.read(ramp).measure(Probes.POD).words().getString().contains("the helmet")));
 		ask("prepare the pod", "the helmet missing");
 		check("nothing leaves", phase() == Phase.HOME);
+		ctx.runOnClient(mc -> ModLanguage.choose("fr_fr"));
+		ask("Jarvis, prépare le pod", "il manque le casque");
+		ctx.runOnClient(mc -> ModLanguage.choose("en_us"));
 		click(piece(SuitPiece.HELMET), false, null);
+		ctx.runOnClient(mc -> ModLanguage.choose("fr_fr"));
+		ask("Jarvis, où est la Mark 7 ?", "Pod sur sa rampe");
+		ctx.runOnClient(mc -> ModLanguage.choose("en_us"));
+		server(p -> ((PodStationBlockEntity) p.level().getBlockEntity(ramp)).piece(SuitPiece.BOOTS).setDamageValue(30));
+		ask("repair the mark 7", "Gold-Titanium");
+		server(p -> ((PodStationBlockEntity) p.level().getBlockEntity(ramp)).piece(SuitPiece.BOOTS).setDamageValue(0));
 		ask("where is the mark 7", "Pod on its ramp");
 		watch(SUIT);
 		ask("prepare the pod", "on its way");
@@ -921,7 +945,11 @@ final class PodStationScenes extends HeroScenes {
 			check("broken in " + when + ", on the way back: in the bracelets, four pieces at every tick (" + least + " to " + most + ")", until(300, () -> isInBracelets() && carriers() == 0) && least == SUIT && most == SUIT);
 		}
 
-		// Its owner leaves the game.
+		// Its owner leaves the game: while it climbs, then once it is on its way.
+		for (int when : new int[]{26, 32, 42}) leaves(when);
+	}
+
+	private void leaves(int when) {
 		ready();
 		server(p -> {
 			ServerPlayer doll = Doll.join(p.level().getServer());
@@ -938,9 +966,9 @@ final class PodStationScenes extends HeroScenes {
 		click(ItemStack.EMPTY, true, "belongs to");
 		watch(SUIT);
 		server(p -> Doll.with(p.level().getServer(), doll -> SuitCarrierItem.toggle(doll, doll.getMainHandItem().isEmpty() ? given(doll) : doll.getMainHandItem())));
-		reaches(Phase.BRINGS, 42);
+		reaches(Phase.BRINGS, when);
 		sp.getServer().runOnServer(s -> Doll.with(s, doll -> s.getPlayerList().remove(doll)));
-		went("somebody else, gone from the game while it comes: it goes home with the suit", until(400, () -> phase() == Phase.HOME) && station(PodStationBlockEntity::isWhole), Phase.HOME, Phase.BRINGS, Phase.RETURNS, Phase.HOME);
+		went("somebody else, gone from the game after " + when + " ticks: it goes home with the suit", until(400, () -> phase() == Phase.HOME) && station(PodStationBlockEntity::isWhole), Phase.HOME, Phase.BRINGS, Phase.RETURNS, Phase.HOME);
 		server(p -> {
 			for (SuitPart part : SuitPart.values()) ((PodStationBlockEntity) p.level().getBlockEntity(ramp)).release(part);
 		});
@@ -972,6 +1000,10 @@ final class PodStationScenes extends HeroScenes {
 	private void far() {
 		ready(SuitPiece.values());
 		goFar();
+		server(p -> Gear.set(p, GearSlot.FACE, new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.SMART_GLASSES, SuitPiece.HELMET))));
+		check("the glasses know where it is", until(100, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SUIT_REPORT, com.mcumod.phases.phase2.gear.SuitReport.NONE).suits()
+				.stream().anyMatch(s -> s.at().equals(ramp) && s.pieces() == SUIT))) && !isLoaded());
+		server(p -> Gear.set(p, GearSlot.FACE, ItemStack.EMPTY));
 		watch(SUIT);
 		call();
 		check("called from afar: it comes from the sky", until(600, this::worn) && until(200, () -> carriers() == 0));
@@ -1055,6 +1087,7 @@ final class PodStationScenes extends HeroScenes {
 	private void film(String only, String name, Runnable what) {
 		if (!only.isEmpty() && !List.of(only.split(",")).contains(name)) return;
 		what.run();
+		if (name.equals("objet")) return; // seen by whoever has it, from no other place
 		camera = null;
 		FixedCamera.leave(ctx);
 	}
@@ -1073,6 +1106,19 @@ final class PodStationScenes extends HeroScenes {
 				FixedCamera.place(ctx, from, PodCells.middle(corner()).add(0, 1.5, 0), 50);
 				shot("rampe_" + side);
 			}
+		});
+		film(only, "objet", () -> {
+			ready();
+			server(p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StarkBlocks.POD_STATION));
+				p.level().addFreshEntity(new ItemEntity(p.level(), X, y + 0.2, Z - 2.5, new ItemStack(StarkBlocks.POD_STATION), 0, 0, 0));
+			});
+			view(CameraType.FIRST_PERSON, 90, 25);
+			ctx.waitTicks(20);
+			shot("objet_main");
+			view(CameraType.THIRD_PERSON_FRONT, 90, 0);
+			ctx.waitTicks(10);
+			shot("objet_vu");
 		});
 		film(only, "aller", () -> {
 			ready(SuitPiece.values());

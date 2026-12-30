@@ -316,10 +316,10 @@ final class ServerScreenScenes extends HeroScenes {
 				new Entry(new Device(DeviceKind.SPEAKER, at(4), "", true), Optional.empty(), Reading.NOTHING));
 	}
 
-	private List<Entry> withPod() {
+	private List<Entry> withPod(Departures.Chosen chosen) {
 		List<Entry> all = new ArrayList<>(five());
 		all.add(new Entry(new Device(DeviceKind.POD_STATION, at(65), "", true), Optional.empty(), Reading.of(Probes.POD_STATION, List.of(Measure.text(Probes.SUIT, Component.literal("Mark VII")), Measure.text(Probes.POD, Component.translatable("measure.mcu.pod.ready")),
-				Measure.amount(Probes.CHARGE, 80, 100), Measure.amount(Probes.CONDITION, 100, 100)), List.of()), Optional.of(new Departures.Chosen("ouvrir le grand toit coulissant du hangar", "", true))));
+				Measure.amount(Probes.CHARGE, 80, 100), Measure.amount(Probes.CONDITION, 100, 100)), List.of()), Optional.of(chosen)));
 		return all;
 	}
 
@@ -595,7 +595,19 @@ final class ServerScreenScenes extends HeroScenes {
 		press("Générateur");
 		picture(name + "sensor");
 		String ramp = words("jarvis.mcu.unnamed.pod_station", at(65).getX(), at(65).getY(), at(65).getZ());
-		show(owner(withPod()));
+		show(owner(withPod(new Departures.Chosen("", "", false))));
+		press(ramp);
+		picture(name + "pod_without_routines");
+		if (all) {
+			asked.clear();
+			press(ours("next"));
+			press(ours("previous"), 1, 0.5);
+			check("no routine in the base: both buttons are off", asked.isEmpty());
+			show(view(Right.COMMAND, ServerState.ON, withPod(new Departures.Chosen("toit", "", true)), null));
+			press(ramp);
+			check("a guest does not see what it starts", hasNo(ours("next")) && hasNo(ours("previous")));
+		}
+		show(owner(withPod(new Departures.Chosen("ouvrir le grand toit coulissant du hangar", "", true))));
 		press(ramp);
 		picture(name + "pod");
 		if (all) {
