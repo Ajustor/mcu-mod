@@ -40,6 +40,8 @@ public final class PortalCrossing {
 	private static Vec3 moved;
 	/** Came out of the ground there: one has to step off that ring before it takes one back. */
 	private static Vec3 resting;
+	/** They are not there yet: the other world may come first, and where they stand in it only later. */
+	private static boolean expected;
 
 	private PortalCrossing() {
 	}
@@ -60,8 +62,11 @@ public final class PortalCrossing {
 	/** The ring under the player's feet that is about to take them, or null. */
 	private static Passage below(LocalPlayer player, Vec3 feet) {
 		if (resting != null) {
-			if (new Vec3(resting.x, feet.y, resting.z).distanceTo(feet) < SlingPortal.RADIUS && Math.abs(resting.y - feet.y) < 4) return null;
-			resting = null;
+			if (new Vec3(resting.x, feet.y, resting.z).distanceTo(feet) < SlingPortal.RADIUS && Math.abs(resting.y - feet.y) < 4) {
+				expected = false;
+				return null;
+			}
+			if (!expected) resting = null;
 		}
 		if (player.isSpectator()) return null;
 		for (Entity entity : ((ClientLevel) player.level()).entitiesForRendering()) {
@@ -98,6 +103,7 @@ public final class PortalCrossing {
 		Vec3 eye = player.getEyePosition(partial);
 		if (threshold != null) {
 			if (lastPlayer == player && Util.getMillis() < waitUntil) return;
+			if (lastPlayer == player) resting = null; // they were not let through
 			threshold = null;
 			lastEye = null;
 		}
@@ -149,6 +155,7 @@ public final class PortalCrossing {
 		threshold = eye.add(here.normal().scale((here.isUpright() ? 0.06 : BRINK) - here.side(eye)));
 		waitUntil = Util.getMillis() + 3000;
 		resting = there.facesUp() ? there.center() : null;
+		expected = true;
 		Vec3 to = SlingPortal.arrival(player.position(), player.getEyeHeight(), here, there);
 		ClientPlayNetworking.send(new PortalStepPayload(passage.portal().getId(), to, player.getYRot() + here.turn(there), player.getXRot()));
 	}
@@ -165,6 +172,7 @@ public final class PortalCrossing {
 		Vec3 old = before(new Vec3(player.xo, player.yo, player.zo), feet, now, here, there);
 		Vec3 older = before(new Vec3(player.xOld, player.yOld, player.zOld), feet, now, here, there);
 		resting = there.facesUp() ? there.center() : null;
+		expected = false;
 		float turn = here.turn(there);
 		player.setPos(now);
 		player.xo = old.x;
