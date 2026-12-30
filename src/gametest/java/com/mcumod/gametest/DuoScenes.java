@@ -4168,7 +4168,7 @@ final class DuoScenes {
 	}
 
 	private void facing(String player, Vec3 feet, Vec3 at) {
-		server("execute in minecraft:overworld run tp " + player + " " + feet.x + " " + feet.y + " " + feet.z + " facing " + at.x + " " + at.y + " " + at.z);
+		server("execute in minecraft:overworld run tp " + player + " " + feet.x + " " + feet.y + " " + feet.z + " " + PlaceRulesScenes.turned(feet, at));
 	}
 
 	/** The church of Tønsberg: what one of them opens, the other sees, whoever touches it, when, and wherever they come from. */
@@ -4178,9 +4178,14 @@ final class DuoScenes {
 			server("gamemode creative @a");
 			place(TONY, "minecraft:overworld", "200.5 -30 200.5 0 0");
 			place(STEVE, "minecraft:overworld", "202.5 -30 200.5 0 0");
-			pause(60);
-			server("fresco fresco");
-		}
+			server("forceload add 160 160 240 240");
+			// Answers once there is all the land it takes.
+			for (int i = 0; i < 120 && !Files.exists(file("fresco")); i++) {
+				server("fresco fresco");
+				pause(20);
+			}
+			signal("built", "");
+		} else until(3000, () -> Files.exists(file("built")));
 		await("fresco");
 		int[] at = java.util.Arrays.stream(read("fresco").trim().split(" ")).mapToInt(Integer::parseInt).toArray();
 		var eye = new net.minecraft.core.BlockPos(at[0], at[1], at[2]);

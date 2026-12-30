@@ -85,7 +85,7 @@ ore("ore_uru", "mcu:uru_ore", "mcu:uru_ore", 3, 1, -64, -36, 0.5, rarity=3)
 structure("mjolnir_crater", 24, ["#is_badlands", "desert", "plains"], laid=True)          # New Mexico
 structure("tesseract_shrine", 26, ["#is_taiga", "snowy_plains"], laid=True)               # Norway
 structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"])                        # Wakanda
-structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"])                # Himalaya
+structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"], laid=True)      # Himalaya
 structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], in_water=True)      # a flooded world
 structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], away_from="woodland_mansions")
 structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], away_from="pillager_outposts")  # Sokovia

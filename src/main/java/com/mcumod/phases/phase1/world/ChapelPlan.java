@@ -635,7 +635,7 @@ final class ChapelPlan {
 		for (int y = NAVE; y <= 5; y++) s.put(2, y, 7, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
 		for (int x = -2; x <= 0; x++) for (int y = 6; y <= 8 - Math.abs(x + 1); y++) s.put(x, y, 7, y == 6 ? Blocks.NOTE_BLOCK : Blocks.LIGHTNING_ROD.waxed().exposed());
 		s.put(-2, 6, 6, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.EAST).setValue(LecternBlock.HAS_BOOK, true));
-		s.then(-2, 6, 6, (level, pos, turn) -> Touches.book(Touches.written("parish", "Tønsberg", 4)).apply(level, pos, turn));
+		s.then(-2, 6, 6, Touches.book("parish", "Tønsberg", 4));
 		// Lamps from the beams.
 		for (int z : new int[] {0, 3}) {
 			int beam = Math.floorMod(z - FRONT, 3) == 1 ? z : z == 0 ? -1 + 0 : z;

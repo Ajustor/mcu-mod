@@ -252,6 +252,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "fresco" -> {
 				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
 				BlockPos middle = new BlockPos(200, -60, 200);
+				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 2).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
+				long began = System.nanoTime();
 				var tree = com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE;
 				var part = com.mcumod.phases.phase1.block.WorldTreeBlock.PART;
 				for (int i = 0; i < 2; i++) {
@@ -260,6 +262,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 						if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
 						BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
 						var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+						com.mcumod.McuMod.LOGGER.info("[duo] church there after {} ms", (System.nanoTime() - began) / 1_000_000);
 						DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
 						return;
 					}

@@ -88,7 +88,13 @@ final class PlaceRulesScenes extends HeroScenes {
 
 	/** Feet there, eyes towards that. */
 	private void stand(Vec3 feet, Vec3 at) {
-		command("tp @a " + feet.x + " " + feet.y + " " + feet.z + " facing " + at.x + " " + at.y + " " + at.z);
+		command("tp @a " + feet.x + " " + feet.y + " " + feet.z + " " + turned(feet, at));
+	}
+
+	/** {@code facing} would count from the feet. */
+	static String turned(Vec3 feet, Vec3 at) {
+		Vec3 way = at.subtract(feet.add(0, 1.62, 0));
+		return (float) Math.toDegrees(Math.atan2(-way.x, way.z)) + " " + (float) -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z)));
 	}
 
 	private <T> T on(Function<ServerLevel, T> asked) {
@@ -185,7 +191,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("and shoots", until(600, () -> ownHealth() < 20));
 		server(p -> p.setHealth(p.getMaxHealth()));
 		command("gamemode creative @a");
-		check("he does not bear a grudge", until(900, () -> targets().equals("nobody")));
+		// A target in creative mode is none, but he only lets go when he thinks again.
+		check("he does not bear a grudge", until(900, () -> targets().equals("nobody") && on(level -> near.getLastHurtByMob() == null)));
 		command("gamemode survival @a");
 		ctx.waitTicks(60);
 		check("not even once one could be hit again", targets().equals("nobody"));

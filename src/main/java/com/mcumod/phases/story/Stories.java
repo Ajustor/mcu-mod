@@ -235,6 +235,10 @@ public final class Stories {
 		for (Story.Entry entry : story.open(progress)) {
 			int goal = story.current(progress, entry);
 			String place = entry.place(goal);
+			if (isGone(player, level, place, progress.places().get(place))) {
+				update(player, p -> p.lost(place));
+				return;
+			}
 			if (place.isEmpty() || progress.places().containsKey(place) || !entry.world(goal).equals(world(level))) continue;
 			int[] fixed = Goal.fixed(place);
 			if (fixed != null) {
@@ -253,6 +257,17 @@ public final class Stories {
 			}
 			return;
 		}
+	}
+
+	/** Known since a version that would have built it there, on land made since by one that does not: another one has to be looked for. */
+	private static boolean isGone(ServerPlayer player, ServerLevel level, String place, StoryProgress.Place at) {
+		if (at == null || Goal.fixed(place) != null || !at.world().equals(world(level)) || progress(player).deed(Goal.deed(Goal.Kind.REACH, place)) > 0) return false;
+		if (Math.hypot(at.x() - player.getX(), at.z() - player.getZ()) > REACHED) return false;
+		var chunk = level.getChunkSource().getChunkNow(at.x() >> 4, at.z() >> 4);
+		Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Identifier.parse(place));
+		if (chunk == null || structure == null) return false;
+		var start = chunk.getStartForStructure(structure);
+		return start == null || !start.isValid();
 	}
 
 	private static BlockPos nearest(ServerLevel level, String structure, BlockPos from) {

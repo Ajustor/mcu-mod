@@ -336,7 +336,7 @@ final class CraterPlan {
 		s.put(mid - 2, y + 1, z0 + 5, Blocks.COMPARATOR);
 		s.put(mid - 2, y + 1, z0 + 6, Blocks.DECORATED_POT);
 		s.put(mid, y, z1 - 1, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.NORTH).setValue(LecternBlock.HAS_BOOK, true));
-		s.then(mid, y, z1 - 1, (level, pos, turn) -> Touches.book(Touches.written("camp_log", "P. Coulson", 5)).apply(level, pos, turn));
+		s.then(mid, y, z1 - 1, Touches.book("camp_log", "P. Coulson", 5));
 		s.put(mid + 1, y, z1 - 1, screen());
 		s.put(mid - 1, y, z1 - 1, screen());
 		s.put(mid - 2, y, z1 - 1, Blocks.BARREL);

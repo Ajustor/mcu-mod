@@ -7,10 +7,13 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.Filterable;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Mob;
@@ -21,7 +24,7 @@ import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /** What a {@link Sketch} asks for once its blocks are there. Done once, with the chunk: nothing of it comes back afterwards. */
 public final class Touches {
@@ -35,10 +38,10 @@ public final class Touches {
 				ResourceKey.create(Registries.LOOT_TABLE, McuMod.id("chests/" + table)));
 	}
 
-	/** On the lectern there, drawn with its book. */
-	public static Sketch.Touch book(ItemStack book) {
+	/** On the lectern there, drawn with its book: see {@link #written}. */
+	public static Sketch.Touch book(String name, String author, int pages) {
 		return (level, pos, turn) -> {
-			if (level.getBlockEntity(pos) instanceof LecternBlockEntity lectern) lectern.setBook(book.copy());
+			if (level.getBlockEntity(pos) instanceof LecternBlockEntity lectern) lectern.setBook(written(name, author, pages));
 		};
 	}
 
@@ -57,8 +60,11 @@ public final class Touches {
 		return (level, pos, turn) -> {
 			if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return;
 			List<Component> lines = IntStream.range(0, SignText.LINES).mapToObj(i -> (Component) Component.translatable("sign.mcu." + name + "." + i)).toList();
-			sign.setText(new SignText(lines, lines, colour, glows), SignTextSlot.FRONT);
-			sign.setWaxed(true);
+			// As if read from a save: a sign that is told anything else speaks to its world, and it has none yet while its chunk is made.
+			CompoundTag tag = new CompoundTag();
+			tag.store("front_text", SignText.CODEC, level.registryAccess().createSerializationContext(NbtOps.INSTANCE), new SignText(lines, lines, colour, glows));
+			tag.putBoolean("is_waxed", true);
+			sign.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
 		};
 	}
 
