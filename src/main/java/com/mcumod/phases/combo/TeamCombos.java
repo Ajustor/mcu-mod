@@ -8,11 +8,13 @@ import com.mcumod.core.combo.Deed.Way;
 import com.mcumod.core.combo.TeamCombo;
 import com.mcumod.core.combo.TeamComboTracker;
 import com.mcumod.core.combo.TeamComboTracker.Match;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.phases.combo.ComboEffect.Shown;
 import com.mcumod.phases.phase1.ability.ShieldGuard;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.side.Sides;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -49,16 +51,17 @@ import net.minecraft.world.phys.Vec3;
  * The team combos in the game: tells {@link TeamComboTracker} what everybody does, and plays what it recognises.
  *
  * <p>Two signals feed it. A cast: {@link #during} runs what every ability does. A hit: any damage asked meanwhile in the name of that player,
- * or later by what the ability sent flying, belongs to it. What is neither (lightning, a raised shield, a jump) says so where it happens.
+ * or later by what the ability sent flying, belongs to it. What is neither (lightning, a raised shield, a jump, a web) says so where it happens.
  * Server thread only.
  */
 public final class TeamCombos {
 
 	/** What is no ability has a name too. First of all: the combos are made of them. */
-	static final String GUARD = ShieldGuard.ID.toString(), LIGHTNING = ThorAbilities.STRIKE.toString();
+	static final String GUARD = ShieldGuard.ID.toString(), LIGHTNING = ThorAbilities.STRIKE.toString(), HAMMER = ThorAbilities.THROW.toString(), WEB = SpiderAbilities.SHOT.toString(), MELEE = "melee";
 
 	/** All of them. A new one is a class and its name here; whatever draws it is in the client's {@code ComboFx}. */
-	private static final List<ComboEffect> ALL = List.of(new Overcharge(), new Gong(), new Fan(), new Springboard(), new Thunder(), new Vice(), new DoubleHit(), new Assault());
+	private static final List<ComboEffect> ALL = List.of(new Overcharge(), new Gong(), new Fan(), new Springboard(), new Thunder(), new Vice(), new DoubleHit(), new ChargedWeb(), new GivenBack(),
+			new Passenger(), new Assault());
 
 	/** Blocks within which friends are told that something is ready. */
 	private static final double TOLD = 48;
@@ -93,6 +96,8 @@ public final class TeamCombos {
 	private static final Map<Entity, Gesture> FLYING = new WeakHashMap<>();
 	/** What flies strikes in the middle of its own move: seen to once everybody has moved. */
 	private static final Map<Gesture, Map<LivingEntity, Float>> STRUCK = new LinkedHashMap<>();
+	/** Caught in a web during this tick, and whose: told once the whole web is there. */
+	private static final Map<LivingEntity, ServerPlayer> WRAPPED = new LinkedHashMap<>();
 	private static MinecraftServer server;
 	private static long gestures;
 	private static Frame frame;
@@ -108,6 +113,8 @@ public final class TeamCombos {
 		}
 		PayloadTypeRegistry.clientboundPlay().register(ComboReady.TYPE, ComboReady.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ComboFired.TYPE, ComboFired.CODEC);
+		GivenBack.register();
+		ShoulderRide.register();
 		// Registered after those who refuse a blow: what they refuse has touched nobody.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
 			touched(victim, source, amount);
@@ -129,6 +136,7 @@ public final class TeamCombos {
 			HELD.clear();
 			FLYING.clear();
 			STRUCK.clear();
+			WRAPPED.clear();
 			ALL.forEach(ComboEffect::clear);
 			server = null;
 		});
@@ -174,6 +182,47 @@ public final class TeamCombos {
 		}
 		settle(own.gesture, counts && done, own.hits);
 		return done;
+	}
+
+	/** What an ability does once its cast is over, other than by something it threw: a kick that lands, a ball that bursts. */
+	public static void later(ServerPlayer player, AbilityId ability, Runnable act) {
+		if (quiet) {
+			act.run();
+			return;
+		}
+		Frame outer = frame, own = frame = new Frame(new Gesture(player, ability.toString()), new LinkedHashMap<>());
+		try {
+			act.run();
+		} finally {
+			frame = outer;
+		}
+		settle(own.gesture, false, own.hits);
+	}
+
+	/**
+	 * Something that is neither a cast nor a blow, said where it happens.
+	 *
+	 * @param whom   who it was done to, or null
+	 * @param flying what did it, when it was sent from afar; else null
+	 * @return whether it completed a combo
+	 */
+	static boolean tell(ServerPlayer who, Way way, String what, Entity whom, Vec3 at, Entity flying) {
+		if (quiet) return false;
+		Gesture of = flying != null ? FLYING.get(flying) : frame != null && frame.gesture.who == who ? frame.gesture : null, gesture = of == null ? new Gesture(who, what) : of;
+		if (gesture.spent) return false;
+		Deed deed = deed(gesture, way, what, whom, at);
+		if (play(TRACKER.act(List.of(deed), List.of(), m -> fits(m, gesture, Map.of())), gesture, Map.of())) return true;
+		ready(who, deed);
+		return false;
+	}
+
+	/** Somebody is caught in a web of that player. */
+	public static void wrapped(ServerPlayer spider, LivingEntity target) {
+		if (!quiet) WRAPPED.put(target, spider);
+	}
+
+	static boolean isQuiet() {
+		return quiet;
 	}
 
 	private static Gesture gesture(ServerPlayer player, String what, boolean counts) {
@@ -234,6 +283,10 @@ public final class TeamCombos {
 		return play(TRACKER.complete(List.of(deed(gesture, way, what, bearer, bearer.position())), List.of(up), m -> fits(m, gesture, Map.of())), gesture, Map.of());
 	}
 
+	static boolean isResting(String combo, ServerPlayer one, ServerPlayer other) {
+		return TRACKER.isResting(combo, one.getUUID(), other.getUUID(), time(one));
+	}
+
 	/** Something worth it once in a while, that is no combo. @return false if these two have to wait */
 	static boolean once(String what, ServerPlayer one, ServerPlayer other) {
 		if (TRACKER.isResting(what, one.getUUID(), other.getUUID(), time(one))) return false;
@@ -257,6 +310,11 @@ public final class TeamCombos {
 			Map<Gesture, Map<LivingEntity, Float>> struck = new LinkedHashMap<>(STRUCK);
 			STRUCK.clear();
 			struck.forEach((gesture, hits) -> settle(gesture, false, hits));
+		}
+		if (!WRAPPED.isEmpty()) {
+			Map<LivingEntity, ServerPlayer> wrapped = new LinkedHashMap<>(WRAPPED);
+			WRAPPED.clear();
+			wrapped.forEach((target, spider) -> tell(spider, Way.BINDS, WEB, target, target.position(), null));
 		}
 		quietly(() -> ALL.forEach(effect -> effect.tick(server)));
 		if (server.getTickCount() % GUARD_EVERY != 0) return;
@@ -287,7 +345,7 @@ public final class TeamCombos {
 		gesture.spent = true;
 		Moment moment = moment(match.get(), gesture, hits);
 		String id = match.get().combo().id();
-		int rgb = colour(match.get().first().what());
+		int rgb = colour(moment.first(), match.get().first().what());
 		List<Entity> others = new ArrayList<>();
 		quietly(() -> others.addAll(EFFECTS.get(id).go(moment)));
 		ComboFired fired = new ComboFired(id, moment.first().getId(), moment.second().getId(), others.stream().map(Entity::getId).toList(), rgb);
@@ -314,15 +372,15 @@ public final class TeamCombos {
 		shown.forEach((where, ticks) -> {
 			Entity on = where == Shown.SHIELD ? first : where == Shown.TARGET ? living(first.level(), deed.whom()) : null;
 			if (where != Shown.GROUND && (on == null || !on.isAlive())) return;
-			ComboReady ready = new ComboReady(where.ordinal(), on == null ? -1 : on.getId(), new Vec3(deed.x(), deed.y(), deed.z()), colour(deed.what()), ticks);
+			ComboReady ready = new ComboReady(where.ordinal(), on == null ? -1 : on.getId(), new Vec3(deed.x(), deed.y(), deed.z()), colour(first, deed.what()), ticks);
 			ServerPlayNetworking.send(first, ready);
 			friends.forEach(friend -> ServerPlayNetworking.send(friend, ready));
 		});
 	}
 
 	/** Of the hero who does that. */
-	private static int colour(String what) {
-		String path = what.equals(GUARD) ? SoldierAbilities.PATH : McuCore.ABILITIES.get(AbilityId.parse(what)).map(ability -> ability.path()).orElse(null);
+	private static int colour(ServerPlayer who, String what) {
+		String path = what.equals(GUARD) ? SoldierAbilities.PATH : what.equals(MELEE) ? HeroExperience.mainPath(who) : McuCore.ABILITIES.get(AbilityId.parse(what)).map(ability -> ability.path()).orElse(null);
 		HeroPath hero = path == null ? null : HeroPath.byId(path);
 		return (hero == null ? 0xFFFFFF : hero.color()) & 0xFFFFFF;
 	}

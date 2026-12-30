@@ -174,6 +174,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, piece)));
 				}
 			}
+			case "panther" -> HeroScenes.dress(p, com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER);
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}

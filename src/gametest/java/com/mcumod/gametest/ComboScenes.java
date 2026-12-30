@@ -12,15 +12,25 @@ import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.combo.ComboEffect.Shown;
 import com.mcumod.phases.combo.Fan;
+import com.mcumod.phases.combo.ShoulderRide;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.ShieldGuard;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.phases.phase3.ability.PantherAbilities;
+import com.mcumod.phases.phase3.ability.PymSize;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
+import com.mcumod.phases.phase3.ability.SpiderTactics;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -33,11 +43,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * What two players do together, one of them being {@link Doll}: it does what it is told, with the same abilities, but sends no movement of its
- * own. Two real players do it all again in {@code duo:combos}. With MCU_GIF=1 every combo is a film.
+ * own. Two real players do it all again in {@code duo:combos}. With MCU_GIF=1 every combo is a film. {@code MCU_PART=heirs}: only the last three.
  */
 final class ComboScenes extends HydraFights {
 
@@ -52,6 +63,11 @@ final class ComboScenes extends HydraFights {
 	private void all() {
 		sp.getServer().runOnServer(Doll::join);
 		command("gamerule fall_damage true");
+		command("gamerule mob_drops false"); // the other one would pick them up, and hold them in every picture
+		if ("heirs".equals(Played.part())) {
+			heirs();
+			return;
+		}
 		opposed();
 		assault();
 		overcharge();
@@ -61,7 +77,17 @@ final class ComboScenes extends HydraFights {
 		thunder();
 		vice();
 		doubleHit();
+		heirs();
 		beams();
+	}
+
+	/** Of those who came after the first ones: Spider-Man, Black Panther, Ant-Man. */
+	private void heirs() {
+		late();
+		chargedWeb();
+		givenBack();
+		passenger();
+		hammers();
 	}
 
 	// ------------------------------------------------------------------------------------------------ tools
@@ -178,9 +204,8 @@ final class ComboScenes extends HydraFights {
 
 	private void raise() {
 		doll(p -> p.startUsingItem(InteractionHand.MAIN_HAND));
-		ctx.waitTicks(16);
-		check("the shield is up", dolls(ShieldGuard::isUp));
-		check("and shows that it is ready", glowing(Shown.SHIELD) == 1);
+		check("the shield is up", soon(40, () -> dolls(ShieldGuard::isUp)));
+		check("and shows that it is ready", soon(30, () -> glowing(Shown.SHIELD) == 1));
 	}
 
 	/** My palm, twice, then the lightning of the other one. */
@@ -204,8 +229,8 @@ final class ComboScenes extends HydraFights {
 		sides("hydra", "shield");
 		float before = hp("a");
 		threeBlows();
-		ctx.waitTicks(6);
-		check("three blows of two enemies hurt (" + before + " -> " + hp("a") + ")", hp("a") < before - 15);
+		check("three blows of two enemies hurt (" + before + " -> " + hp("a") + ")", soon(30, () -> hp("a") < before - 15));
+		ctx.waitTicks(6); // on purpose: what must not come of it has had the time to
 		check("and do nothing more", slowed("a") < 0 && glowing(Shown.TARGET) == 0);
 		sides("free", "free");
 	}
@@ -218,8 +243,7 @@ final class ComboScenes extends HydraFights {
 		for (int i = 0; i < 3; i++) tap(Keys.PRIMARY, 14);
 		check("one player alone makes no combo (" + before + " -> " + hp("a") + ")", hp("a") < before - 15 && slowed("a") < 0);
 		check("but shows the other one where to strike", glowing(Shown.TARGET) == 1);
-		ctx.waitTicks(50);
-		check("not for ever", glowing(Shown.TARGET) == 0);
+		check("not for ever", soon(80, () -> glowing(Shown.TARGET) == 0));
 
 		rested();
 		seen("assault", at(7.5, 3, -11.5), at(1.5, 1, -5), () -> {
@@ -233,7 +257,7 @@ final class ComboScenes extends HydraFights {
 		rested();
 		sp.getServer().runOnServer(s -> find(s, "a").removeAllEffects());
 		threeBlows();
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: the blow has staggered them by now, or never will
 		check("not twice in a row", slowed("a") < 0);
 	}
 
@@ -244,7 +268,7 @@ final class ComboScenes extends HydraFights {
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 200)));
 		float health = mine();
 		doll(p -> cast(p, ThorAbilities.STRIKE));
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: it would have hurt him by now
 		check("lightning next to him does not hurt Iron Man (" + health + " -> " + mine() + ")", mine() >= health);
 		check("it gives him energy (" + energy() + ")", energy() > 450);
 		check("it shows on him", glowing(Shown.TARGET) == 1);
@@ -274,9 +298,8 @@ final class ComboScenes extends HydraFights {
 		husk("a", 3.5, 0.5);
 		husk("b", -2.5, 2.5);
 		ctx.getInput().holdKey(Keys.USE);
-		ctx.waitTicks(16);
-		check("my shield is up", test(ShieldGuard::isUp));
-		check("and shows that it is ready", glowing(Shown.SHIELD) == 1);
+		check("my shield is up", soon(40, () -> test(ShieldGuard::isUp)));
+		check("and shows that it is ready", soon(30, () -> glowing(Shown.SHIELD) == 1));
 		float a = hp("a"), b = hp("b"), health = mine();
 		seen("gong", at(7.5, 4, -5.5), at(0.5, 1, -0.5), () -> {
 			doll(p -> cast(p, ThorAbilities.THROW));
@@ -353,8 +376,8 @@ final class ComboScenes extends HydraFights {
 		float c = hp("c"), b = hp("b");
 		seen("thunder", at(-6.5, 5, -3.5), at(3, 1, -8), () -> {
 			doll(p -> cast(p, ThorAbilities.STRIKE));
-			ctx.waitTicks(8);
-			check("it shows where the lightning came down", glowing(Shown.GROUND) == 1);
+			check("it shows where the lightning came down", soon(30, () -> glowing(Shown.GROUND) == 1));
+			ctx.waitTicks(4);
 			server(p -> cast(p, HulkAbilities.CLAP));
 		}, 20);
 		check("the lightning goes from one to the next, out of reach of the clap (" + b + " -> " + hp("b") + ", " + c + " -> " + hp("c") + ")", hp("b") < b - 6 && hp("c") < c - 5);
@@ -368,8 +391,7 @@ final class ComboScenes extends HydraFights {
 		husk("b", -2.5, -0.5);
 		husk("c", 1.5, -3);
 		doll(p -> cast(p, MysticAbilities.WHIP));
-		ctx.waitTicks(3);
-		check("both of those who are bound show it (" + glowing(Shown.TARGET) + ")", glowing(Shown.TARGET) == 2);
+		check("both of those who are bound show it (" + glowing(Shown.TARGET) + ")", soon(20, () -> glowing(Shown.TARGET) == 2));
 		float a = hp("a"), b = hp("b"), full = sp.getServer().computeOnServer(s -> HulkAbilities.smash(s.getPlayerList().getPlayers().getFirst()));
 		seen("vice", at(5.5, 3.5, 2.5), at(0, 1, -3.5), () -> server(p -> cast(p, HulkAbilities.SMASH)), 20);
 		float lost = a - hp("a");
@@ -385,13 +407,336 @@ final class ComboScenes extends HydraFights {
 		command("tp @a[name=!" + Doll.NAME + "] 0.5 " + y + " 4.5 145 0"); // thirty-five degrees off
 		husk("a", 0.5, -8.5);
 		doll(p -> cast(p, AgentAbilities.BITE));
-		ctx.waitTicks(3);
-		check("whoever is stunned shows it", glowing(Shown.TARGET) == 1);
+		check("whoever is stunned shows it", soon(20, () -> glowing(Shown.TARGET) == 1));
 		float a = hp("a");
 		seen("double_hit", at(7.5, 4, 1.5), at(0.5, 1, -4), () -> server(p -> cast(p, SoldierAbilities.SHIELD_THROW)), 26);
 		check("the shield finds them (" + a + " -> " + hp("a") + ")", hp("a") < a - 10);
 		says("Double hit");
 		check("and comes back", within(80, p -> p.getMainHandItem().is(Phase1Items.VIBRANIUM_SHIELD)));
+	}
+
+	/** A blow that lands after its key was pressed counts like the others. */
+	private void late() {
+		round("panther", "thor", at(6.5, 0, -2.5), at(0.5, 1, -3.5));
+		husk("a", 0.5, -3.5);
+		doll(p -> cast(p, ThorAbilities.STRIKE));
+		ctx.waitTicks(8);
+		tap(Keys.PRIMARY, 0); // his claws reach that far
+		check("his claws reach them", soon(10, () -> hp("a") < 80));
+		server(p -> find(p.level().getServer(), "a").damageCooldownTime = 0);
+		float before = hp("a");
+		tap(Keys.UTILITY, 0);
+		check("the pounce lands (" + before + ")", soon(20, () -> hp("a") < before - 5));
+		check("and is the third blow", soon(5, () -> slowed("a") == 3));
+		says("Coordinated assault");
+	}
+
+	/** Me at the middle, webs on three of them, then the lightning of the other one on the first. */
+	private void chargedWeb() {
+		round("spider_man", "thor", at(7.5, 0, -1.5), at(0.5, 1, -8.5));
+		husk("a", 0.5, -8.5);
+		husk("b", 5.5, -12.5);
+		husk("c", -4.5, -11.5);
+		husk("free", -4.5, -8);
+		husk("far", 0.5, -24.5);
+		command("execute as @e[tag=b] run data merge entity @s {NoAI:0b}");
+		command("execute as @e[tag=b] run attribute @s minecraft:movement_speed base set 0");
+		server(p -> SpiderAbilities.bind(p, find(p.level().getServer(), "far"), 200));
+		web("b");
+		check("one in a web alone shows nothing", glowing("b") == 0);
+		web("c");
+		web("a");
+		check("whoever is caught after another shows it", soon(20, () -> glowing("a") + glowing("c") == 2));
+		server(p -> ((Mob) find(p.level().getServer(), "b")).setTarget(p));
+		float b = hp("b"), c = hp("c"), free = hp("free"), far = hp("far");
+		seen("charged_web", at(1.7, 4.6, -3), at(0.5, 0.6, -11), () -> doll(p -> cast(p, ThorAbilities.STRIKE)), 34);
+		// His own lightning leaps too, whoever it finds: what the threads bring comes on top.
+		float leapt = free - hp("free");
+		check("the lightning runs to the others (" + b + " -> " + hp("b") + ", " + c + " -> " + hp("c") + ")", hp("b") < b - leapt - 3 && hp("c") < c - leapt - 3);
+		check("not to who is in no web, nor too far (" + free + " -> " + hp("free") + ", " + far + " -> " + hp("far") + ")", leapt < 10 && hp("far") == far);
+		says("Charged web");
+		check("b goes back to its prey", soon(40, () -> test(p -> ((Mob) find(p.level().getServer(), "b")).getTarget() == p)));
+	}
+
+	private void web(String name) {
+		face(sp.getServer().computeOnServer(s -> find(s, name).getBoundingBox().getCenter()));
+		tap(Keys.PRIMARY, 0);
+		check(name + " is in a web", soon(20, () -> sp.getServer().computeOnServer(s -> SpiderTactics.webbed(find(s, name)))));
+		ctx.waitTicks(12);
+	}
+
+	private long glowing(String name) {
+		int id = sp.getServer().computeOnServer(s -> find(s, name).getId());
+		return ctx.computeOnClient(mc -> ComboFx.glowing(Shown.TARGET, mc.level.getEntity(id)));
+	}
+
+	private float kinetic() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(PantherAbilities.KINETIC));
+	}
+
+	private void givenBack() {
+		round("panther", "soldier", at(0.5, 0, 6.5), at(0.5, 1, 0.5));
+		husk("a", 2.5, -2.5);
+		husk("b", -5.5, -4.5); // out of reach of his own burst
+		husk("far", 0.5, -11.5);
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(PantherAbilities.KINETIC, 0)));
+		ctx.waitTicks(4);
+		float health = mine();
+		Vec3 near = at(2.6, 2, 2.6), away = at(6.5, 4.4, 5.5);
+		FixedCamera.place(ctx, near, at(0.2, 1, 0.7), 65);
+		Film film = Film.start(ctx, "given_back").roll(4);
+		doll(p -> cast(p, SoldierAbilities.SHIELD_THROW));
+		film.until(30, () -> ctx.computeOnClient(mc -> ComboFx.fedSuits() > 0));
+		check("the suit keeps the shield of a friend (" + kinetic() + ")", ctx.computeOnClient(mc -> ComboFx.fedSuits() == 1) && kinetic() > 15);
+		film.roll(4);
+		shot("suit_fed");
+		check("which does not hurt him (" + health + " -> " + mine() + ")", mine() >= health);
+		check("it shows on him", glowing(Shown.TARGET) == 1);
+		film.roll(12);
+		for (int i = 0; i < 4; i++) {
+			doll(p -> {
+				p.teleportTo(0.5, y, 2.5);
+				p.attack(p.level().getServer().getPlayerList().getPlayers().getFirst());
+			});
+			film.roll(6);
+		}
+		check("nor do his fists, and all of it is no more than a third (" + kinetic() + ", " + mine() + ")", mine() >= health && kinetic() <= PantherAbilities.KINETIC.max() / 3 + 0.1f && kinetic() > 30);
+		for (int i = 1; i <= 8; i++) {
+			FixedCamera.follow(ctx, near.lerp(away, i / 8.0), at(0.2, 1, 0.7).lerp(at(0, 0.6, -1), i / 8.0), 65);
+			film.roll(1);
+		}
+		float a = hp("a"), b = hp("b"), far = hp("far"), friend = theirs(); // the shield has been to some of them on its way back
+		tap(Keys.SECONDARY, 0);
+		film.roll(4);
+		shot("given_back");
+		film.roll(20).stop();
+		FixedCamera.leave(ctx);
+		says("Energy given back");
+		check("the burst goes further than his own (" + a + " -> " + hp("a") + ", " + b + " -> " + hp("b") + ")", hp("a") < a - 9 && hp("b") < b - 3);
+		check("not that far, and spares his friend (" + far + " -> " + hp("far") + ", " + friend + " -> " + theirs() + ")", hp("far") == far && theirs() >= friend);
+		doll(p -> p.attack(p.level().getServer().getPlayerList().getPlayers().getFirst()));
+		check("not twice in a row: that one hurts (" + mine() + ")", soon(20, () -> mine() < health));
+	}
+
+	private boolean aboard() {
+		return test(ShoulderRide::isAboard) && ctx.computeOnClient(mc -> ShoulderRide.isAboard(mc.player));
+	}
+
+	/** Sits on the shoulder of the other one, whose feet are there. */
+	private void climb(Vec3 feet) {
+		command("tp " + Doll.NAME + " " + feet.x + " " + feet.y + " " + feet.z + " 180 0"); // it has been pushed aside, and does not hold on by itself
+		command("tp @a[name=!" + Doll.NAME + "] " + feet.x + " " + feet.y + " " + (feet.z + 1.6) + " 180 0");
+		face(feet.add(0, 0.7, 0));
+		use();
+		check("he sits on the shoulder", soon(20, this::aboard));
+	}
+
+	/** I am small, and the other one wears the armour. */
+	private void passenger() {
+		round("ant_man", "iron_man", at(0.5, 0, -2.5), at(0.5, 1.6, -12.5));
+		Vec3 feet = at(0.5, 0, -2.5);
+		face(feet.add(0, 1.2, 0));
+		command("tp @a[name=!" + Doll.NAME + "] 0.5 " + y + " -0.9 180 0");
+		use();
+		check("not as large as he is", !aboard());
+		tap(Keys.PRIMARY, 0);
+		check("he is small", until(40, () -> test(p -> PymSize.isSmall(p) && p.getBbHeight() < 0.3)));
+		face(feet.add(0, 0.7, 0));
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)));
+		use();
+		check("not with something in hand", !aboard());
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY));
+		doll(p -> p.setShiftKeyDown(true));
+		use();
+		check("not if the other one crouches", !aboard());
+		doll(p -> p.setShiftKeyDown(false));
+		climb(feet);
+		ctx.waitTicks(10);
+		Vec3 seat = ctx.computeOnClient(mc -> mc.player.position().subtract(mc.player.getVehicle().position()));
+		check("up there, on the left (" + seat + ")", seat.y > 1.2 && seat.y < 1.7 && seat.x < -0.3 && seat.x > -0.7);
+		shot("passenger_inside");
+		FixedCamera.place(ctx, at(-1.5, 2.1, -4.6), at(0.4, 1.35, -2.5), 45);
+		shot("passenger_seated");
+		FixedCamera.leave(ctx);
+		husk("a", 1.5, -2.5);
+		float health = mine();
+		server(p -> {
+			LivingEntity a = find(p.level().getServer(), "a");
+			p.hurtServer(p.level(), p.damageSources().mobAttack(a), 6);
+			p.hurtServer(p.level(), p.damageSources().inWall(), 2);
+		});
+		check("nothing strikes him there (" + health + " -> " + mine() + ")", mine() >= health && !test(p -> p.isPickable() || com.mcumod.core.combat.Combat.canHit(find(p.level().getServer(), "a"), p)));
+		command("kill @e[tag=a]");
+
+		doll(p -> p.setShiftKeyDown(true));
+		off("the other one crouches on the ground");
+		doll(p -> p.setShiftKeyDown(false));
+		climb(feet);
+		tap(Keys.SNEAK, 0);
+		off("he crouches himself");
+		climb(feet);
+		doll(p -> p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+		off("the other one is but a spectator");
+		doll(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+		climb(feet);
+		command("summon minecraft:minecart 0.5 " + y + " -2.5");
+		ctx.waitTicks(2);
+		doll(p -> p.startRiding(p.level().getEntities(EntityTypes.MINECART, e -> true).getFirst()));
+		off("the other one gets into something");
+		doll(net.minecraft.world.entity.Entity::stopRiding);
+		command("kill @e[type=minecraft:minecart]");
+		command("tp " + Doll.NAME + " " + feet.x + " " + feet.y + " " + feet.z);
+		ctx.waitTicks(4);
+		climb(feet);
+		tap(Keys.PRIMARY, 0);
+		off("he grows");
+		check("as large as before", until(40, () -> test(p -> p.getBbHeight() > 1.7)));
+		tap(Keys.PRIMARY, 0);
+		until(40, () -> test(p -> p.getBbHeight() < 0.3));
+		climb(feet);
+		var chest = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayerByName(Doll.NAME).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy());
+		doll(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY));
+		off("the other one takes the suit off");
+		doll(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest));
+		ctx.waitTicks(4);
+
+		// Up there and down again, as small as before: nothing.
+		husk("a", 2.5, -14.5);
+		husk("b", -1.5, -16.5);
+		husk("far", 0.5, -28.5);
+		climb(feet);
+		fly(null, 40, 0);
+		tap(Keys.SNEAK, 0);
+		off("he crouches in the air");
+		check("down", until(200, () -> test(ServerPlayer::onGround)));
+		ctx.waitTicks(4); // on purpose: it would have gone off by now
+		check("that small, he lands like a feather (" + mine() + ")", mine() >= health && hp("a") == 100 && !told().startsWith("Passenger"));
+
+		doll(p -> p.getAbilities().flying = false);
+		command("tp " + Doll.NAME + " " + feet.x + " " + feet.y + " " + feet.z + " 180 0");
+		ctx.waitTicks(10);
+		climb(feet);
+		float a = hp("a"), b = hp("b"), far = hp("far");
+		FixedCamera.place(ctx, theirPlace().add(BESIDE), theirPlace().add(0, 1.3, 0), 60);
+		Film film = Film.start(ctx, "passenger").roll(12);
+		fly(film, 50, 0);
+		Vec3 high = theirPlace().add(BEHIND), low = at(-8.5, 4.5, -10.5);
+		shot("passenger_flight");
+		ctx.getInput().holdKey(Keys.SNEAK);
+		boolean down = false;
+		for (int i = 0; i < 100 && !down; i++) {
+			if (i == 1) ctx.getInput().releaseKey(Keys.SNEAK);
+			if (i == 4) ctx.getInput().holdKey(Keys.PRIMARY);
+			if (i == 5) ctx.getInput().releaseKey(Keys.PRIMARY);
+			if (i == 12) shot("passenger_falls");
+			// The camera goes down with him.
+			Vec3 me = ctx.computeOnClient(mc -> mc.player.position());
+			FixedCamera.follow(ctx, high.lerp(low, Math.min(1, i / 18.0)), me.add(0, 1, 0), 60);
+			film.roll(1);
+			down = i > 8 && test(ServerPlayer::onGround);
+		}
+		film.roll(4);
+		shot("passenger");
+		film.roll(24).stop();
+		FixedCamera.leave(ctx);
+		says("Passenger");
+		check("the ground feels it (" + a + " -> " + hp("a") + ", " + b + " -> " + hp("b") + ")", hp("a") < a - 8 && hp("b") < b - 6);
+		check("not that far, and he feels nothing (" + far + " -> " + hp("far") + ", " + mine() + ")", hp("far") == far && mine() >= health);
+	}
+
+	/** What the hammer does where the lightning and the shield did it before: they have all rested by now. */
+	private void hammers() {
+		round("spider_man", "thor", at(2.5, 0, 1.5), at(0.5, 1, -8));
+		server(p -> {
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			HeroPowers.grantPath(p, SpiderAbilities.PATH);
+			HeroPowers.addXp(p, SpiderAbilities.PATH, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(SkillTree.get(SpiderTactics.WEAVER)));
+			HeroScenes.maxOut(p, SpiderAbilities.PATH);
+		});
+		rested();
+		for (int wall : new int[]{-4, 3}) command("fill " + wall + " " + y + " -14 " + wall + " " + (y + 4) + " -4 minecraft:stone_bricks");
+		command("tp @a[name=!" + Doll.NAME + "] 0.5 " + y + " 0.5 180 9");
+		ctx.waitTicks(4);
+		server(p -> cast(p, SpiderTactics.TRAP));
+		check("a web hangs between two walls", soon(20, () -> test(p -> p.level().getEntities(Phase3Entities.WEB_TRAP, e -> !e.isRemoved()).size() == 1)));
+		double z = sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase3Entities.WEB_TRAP, e -> true).getFirst().getZ());
+		charged("a", "b", z, at(0.5, 1, z), () -> husk("a", 0.5, z));
+		command("fill -4 " + y + " -14 3 " + (y + 4) + " -4 minecraft:air");
+
+		round("panther", "thor", at(0.5, 0, 6.5), at(0.5, 1, 0.5));
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(PantherAbilities.KINETIC, 0)));
+		ctx.waitTicks(4);
+		float health = mine();
+		doll(p -> cast(p, ThorAbilities.THROW));
+		check("the suit keeps the hammer of a friend", soon(30, () -> ctx.computeOnClient(mc -> ComboFx.fedSuits() == 1)));
+		check("which does not hurt him either (" + kinetic() + ", " + health + " -> " + mine() + ")", kinetic() > 15 && mine() >= health);
+
+		ctx.waitTicks(330); // the threads rest between two times
+		round("spider_man", "thor", at(2.5, 0, 1.5), at(2, 0, -7.5));
+		charged("a", "b", -7.5, at(2, 0, -7.5), () -> {
+			husk("a", 0.5, -7.5);
+			server(p -> SpiderAbilities.bind(p, find(p.level().getServer(), "a"), 100));
+		});
+	}
+
+	/** One in a web already, the other caught that way, then the hammer, spun, comes down there. */
+	private void charged(String struck, String other, double z, Vec3 there, Runnable caught) {
+		husk(other, 0.5, z - 6);
+		doll(p -> {
+			p.lookAt(EntityAnchorArgument.Anchor.EYES, there);
+			p.startUsingItem(InteractionHand.MAIN_HAND);
+		});
+		ctx.waitTicks(44);
+		server(p -> SpiderAbilities.bind(p, find(p.level().getServer(), other), 200));
+		ctx.waitTicks(2);
+		caught.run();
+		check("it holds who runs into it", soon(20, () -> sp.getServer().computeOnServer(s -> SpiderTactics.webbed(find(s, struck)))));
+		check("and shows it", soon(20, () -> glowing(struck) == 1));
+		float before = hp(other);
+		doll(p -> cast(p, ThorAbilities.THROW));
+		check("the hammer lights the threads as well", soon(30, () -> ctx.computeOnClient(mc -> ComboFx.threads() > 0)));
+		check("up to the other one (" + before + " -> " + hp(other) + ")", soon(10, () -> hp(other) < before - 3));
+		says("Charged web");
+	}
+
+	/** He is off, on both sides, where he can stand. */
+	private void off(String why) {
+		check("off when " + why, soon(20, () -> !test(ShoulderRide::isAboard) && ctx.computeOnClient(mc -> !mc.player.isPassenger() && mc.level.players().stream().noneMatch(net.minecraft.world.entity.Entity::isVehicle))));
+		check("and in nobody's wall", test(p -> p.isAlive() && p.level().noCollision(p, p.getBoundingBox().deflate(1.0e-3))));
+		ctx.waitTicks(4);
+	}
+
+	/** From where one sees who sits on their left shoulder: as they stand, then as they lie in the air. */
+	private static final Vec3 BESIDE = new Vec3(-1.7, 2.1, -1.9), BEHIND = new Vec3(-3.4, 2.4, -1.4);
+
+	private Vec3 theirPlace() {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p != mc.player).findFirst().orElseThrow().position());
+	}
+
+	/** The other one takes off with me and goes north, high up. @param film may be null */
+	private void fly(Film film, int ticks, double aside) {
+		doll(p -> {
+			fill(p);
+			cast(p, IronManAbilities.HOVER);
+			p.setSprinting(true);
+		});
+		for (int i = 0; i < ticks; i++) {
+			double part = (i + 1) / (double) ticks, up = 11 * Math.sin(Math.min(1, part * 1.6) * Math.PI / 2), ahead = 12.5 * part * part;
+			doll(p -> {
+				fill(p);
+				p.setDeltaMovement(Vec3.ZERO);
+				p.getAbilities().flying = true;
+				p.setOnGround(false);
+				p.setPos(0.5 + aside * part, y + up, -2.5 - ahead);
+			});
+			if (film == null) ctx.waitTicks(1);
+			else {
+				FixedCamera.follow(ctx, theirPlace().add(BESIDE.lerp(BEHIND, part)), theirPlace().add(0, 1.3, 0), 60);
+				film.roll(1);
+			}
+		}
+		check("still on the shoulder up there", aboard());
 	}
 
 	/** What the unibeam makes of the first two, once the pair has rested. */
@@ -421,8 +766,7 @@ final class ComboScenes extends HydraFights {
 		}, 20);
 		check("everybody knows where the beam goes", ctx.computeOnClient(mc -> Fan.rays(mc.player) != null));
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
-		ctx.waitTicks(4);
-		check("the unibeam goes on through the shield (" + a + " -> " + hp("a") + ")", hp("a") < a - 9);
+		check("the unibeam goes on through the shield (" + a + " -> " + hp("a") + ")", soon(20, () -> hp("a") < a - 9));
 		check("and stops there (" + behind + " -> " + hp("behind") + ", " + health + " -> " + theirs() + ")", hp("behind") == behind && theirs() >= health);
 		check("until it is let go", ctx.computeOnClient(mc -> Fan.rays(mc.player) == null));
 	}

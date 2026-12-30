@@ -17,6 +17,10 @@ final class ComboTexts {
 		combo("thunder", "Thunder", "the clap carries the lightning along", "Tonnerre", "le claquement de mains propage la foudre");
 		combo("vice", "Vice", "bound, they take the whole blow", "Étau", "entravée, la cible encaisse tout le coup");
 		combo("double_hit", "Double hit", "the weapon finds the stunned one by itself", "Doublé", "l'arme trouve seule la cible paralysée");
+		combo("charged_web", "Charged web", "the lightning runs along the threads", "Toile sous tension", "la foudre court le long des fils");
+		combo("given_back", "Energy given back", "the suit returns the blow it was given", "Énergie rendue", "la combinaison restitue le coup reçu");
+		combo("passenger", "Passenger", "back to full size before the ground", "Passager", "taille normale retrouvée avant le sol");
+		add("message.mcu.shoulder", "%s is on your shoulder. Crouch on the ground to put them down.", "%s est sur votre épaule. Accroupissez-vous au sol pour le faire descendre.");
 		combo("assault", "Coordinated assault", "the last blow staggers", "Assaut coordonné", "le dernier coup fait chanceler");
 	}
 

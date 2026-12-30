@@ -9,6 +9,7 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.ShoulderRide;
 import com.mcumod.phases.phase3.entity.PymAnt;
 import com.mcumod.phases.phase3.entity.PymDisc;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -98,7 +99,7 @@ public final class AntAbilities {
 
 	/** Not at the end of a web nor on a wall: those are made for one size. */
 	static boolean free(Player player) {
-		return able(player) && !player.hasAttached(McuAttachments.WEB_LINE) && WallCrawl.known(player) == WallCrawl.NONE && !player.isPassenger();
+		return able(player) && !player.hasAttached(McuAttachments.WEB_LINE) && WallCrawl.known(player) == WallCrawl.NONE && (!player.isPassenger() || ShoulderRide.isAboard(player));
 	}
 
 	/** The ground shakes where a giant lands. */
@@ -133,6 +134,7 @@ public final class AntAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			ShoulderRide.leave(player);
 			return PymSize.ask(player, PymSize.isSmall(player) ? PymSize.NORMAL : PymSize.SMALL);
 		}
 	}
@@ -154,6 +156,7 @@ public final class AntAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			ShoulderRide.leave(player);
 			return PymSize.ask(player, PymSize.isGiant(player) ? PymSize.NORMAL : PymSize.GIANT);
 		}
 	}

@@ -21,7 +21,13 @@ public record Deed(Object who, Way way, String what, Object whom, String world, 
 		/** It goes on as long as they want: true at the very moment it is asked. */
 		STANDS,
 		/** They jumped at somebody. */
-		JUMPS
+		JUMPS,
+		/** It holds somebody. */
+		BINDS,
+		/** It was meant to hurt, and whoever it touched kept it instead. */
+		FEEDS,
+		/** They let go of whoever they were carrying. */
+		CARRIES
 	}
 
 	boolean isNear(Deed other, double reach) {

@@ -1,10 +1,13 @@
 package com.mcumod.phases.combo;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.phases.story.entity.StoryBoss;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -40,6 +43,22 @@ final class Blows {
 	/** On top of what has just been dealt: it does not wait for the usual half second. */
 	static void strike(ServerPlayer by, LivingEntity target, float damage) {
 		Combat.burn(target, (ServerLevel) by.level(), by.damageSources().playerAttack(by), forThem(target, damage));
+	}
+
+	/** The same, dealt by both: the other one learns as much from it. */
+	static void strike(ServerPlayer by, ServerPlayer with, LivingEntity target, float damage) {
+		float before = target.getHealth() + target.getAbsorptionAmount();
+		strike(by, target, damage);
+		HeroExperience.helped(with, target, before - target.getHealth() - target.getAbsorptionAmount());
+	}
+
+	/** Neither moves nor strikes, and lets go of what they were about to do. */
+	static void stun(LivingEntity target, int ticks) {
+		if (isFirm(target)) return;
+		target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 9, false, false));
+		target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 3, false, false));
+		target.stopUsingItem();
+		if (target instanceof Mob mob) mob.getNavigation().stop();
 	}
 
 	static float forThem(LivingEntity target, float damage) {

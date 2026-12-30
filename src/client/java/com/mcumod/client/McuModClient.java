@@ -115,5 +115,6 @@ public final class McuModClient implements ClientModInitializer {
 		BodyAnim.register();
 		com.mcumod.client.anim.FastFlight.register();
 		com.mcumod.client.anim.SpiderMotion.register();
+		com.mcumod.client.anim.ShoulderView.register();
 	}
 }

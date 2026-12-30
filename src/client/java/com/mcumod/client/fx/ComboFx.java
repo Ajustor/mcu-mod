@@ -14,9 +14,12 @@ import com.mcumod.phases.combo.ComboEffect.Shown;
 import com.mcumod.phases.combo.ComboFired;
 import com.mcumod.phases.combo.ComboReady;
 import com.mcumod.phases.combo.Fan;
+import com.mcumod.phases.combo.GivenBack;
 import com.mcumod.phases.combo.Gong;
 import com.mcumod.phases.combo.Overcharge;
+import com.mcumod.phases.combo.Passenger;
 import com.mcumod.phases.combo.Shields;
+import com.mcumod.phases.combo.SuitFed;
 import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,11 +36,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** The team combos, seen: what is ready glows in the colour of who prepared it, then what the two make of it. */
@@ -53,7 +59,7 @@ public final class ComboFx {
 	private static final Vec3 UP = new Vec3(0, 1, 0);
 	/** Ticks a glow takes to come and to go. */
 	private static final float COMES = 6, GOES = 8;
-	private static final int BEAM = 0x5FE6FF, LIGHTNING = 0xBFD8FF;
+	private static final int BEAM = 0x5FE6FF, LIGHTNING = 0xBFD8FF, THREADS = 0x7FB4FF, VIOLET = 0xA66BFF, PALE_VIOLET = 0xD9BFFF;
 	/** A band closes around whoever is pinned, and stays that long. */
 	private static final int BANDS = 60;
 
@@ -102,8 +108,10 @@ public final class ComboFx {
 	private static final List<Trail> TRAILS = new ArrayList<>();
 	/** By player: until when their unibeam is wider, and when a shield took their repulsor. */
 	private static final Map<Integer, Long> WIDE = new HashMap<>(), TAKEN = new HashMap<>();
-	/** And whose shield. */
+	/** And whose shield, or suit. */
 	private static final Map<Integer, Integer> TAKERS = new HashMap<>();
+	/** Where on that suit, from the feet. */
+	private static final Map<Integer, Vec3> TAKEN_AT = new HashMap<>();
 	private static ClientLevel world;
 
 	private ComboFx() {
@@ -115,6 +123,7 @@ public final class ComboFx {
 
 	public static void register() {
 		OldWorld.forget(ComboFx::forget);
+		ComboWires.register();
 		add("overcharge", ComboFx::overcharge);
 		add("gong", ComboFx::gong);
 		add("fan", ComboFx::fan);
@@ -122,7 +131,11 @@ public final class ComboFx {
 		add("thunder", ComboFx::thunder);
 		add("vice", ComboFx::vice);
 		add("double_hit", ComboFx::doubleHit);
+		add("charged_web", ComboFx::chargedWeb);
+		add("given_back", ComboFx::givenBack);
+		add("passenger", ComboFx::passenger);
 		add("assault", ComboFx::assault);
+		ClientPlayNetworking.registerGlobalReceiver(SuitFed.TYPE, (fed, context) -> fed(context.client().level, fed));
 		ClientPlayNetworking.registerGlobalReceiver(ComboReady.TYPE, (ready, context) -> ready(context.client().level, ready));
 		ClientPlayNetworking.registerGlobalReceiver(ComboFired.TYPE, (fired, context) -> fired(context.client().level, fired));
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
@@ -130,7 +143,7 @@ public final class ComboFx {
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.level == null || mc.level != world || GLOWS.isEmpty() && BOUND.isEmpty()) return;
+			if (mc.level == null || mc.level != world || GLOWS.isEmpty() && BOUND.isEmpty() && ComboWires.isEmpty()) return;
 			float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 			draw(mc, context.submitNodeCollector(), context.poseStack(), context.levelState().cameraRenderState.pos, partial);
 		});
@@ -140,6 +153,15 @@ public final class ComboFx {
 	public static long glowing(Shown shown, Entity on) {
 		Minecraft mc = Minecraft.getInstance();
 		return mc.level == null ? 0 : GLOWS.stream().filter(g -> g.shown == shown && (on == null || g.entity == on.getId()) && g.until > mc.level.getGameTime()).count();
+	}
+
+	/** Threads that carry the lightning right now, and suits a blow still runs over: for the scenes. */
+	public static int threads() {
+		return ComboWires.threads();
+	}
+
+	public static int fedSuits() {
+		return ComboWires.streaking();
 	}
 
 	// ------------------------------------------------------------------------------------------------ ready
@@ -159,6 +181,7 @@ public final class ComboFx {
 		WIDE.clear();
 		TAKEN.clear();
 		TAKERS.clear();
+		TAKEN_AT.clear();
 	}
 
 	private static void ready(ClientLevel level, ComboReady ready) {
@@ -228,6 +251,7 @@ public final class ComboFx {
 				RuneDisc.submit(out, pose, RING, at, tilt, on.getBbWidth() * (2.4 - 1.5 * closes), age * (i % 2 == 0 ? 0.08 : -0.08), RuneDisc.argb(b.rgb, strength));
 			}
 		}
+		ComboWires.draw(world, out, pose, camera, partial, inside, mc.getCameraEntity());
 	}
 
 	// ------------------------------------------------------------------------------------------------ what lasts
@@ -271,10 +295,12 @@ public final class ComboFx {
 		return ids.stream().map(level::getEntity).filter(e -> e != null).toList();
 	}
 
-	/** Where the repulsor this player has just fired stops: at the shield that took it, else at {@code end}. */
+	/** Where the repulsor this player has just fired stops: at the shield or the suit that took it, else at {@code end}. */
 	static Vec3 stops(Player shooter, Vec3 end) {
 		Long taken = TAKEN.remove(shooter.getId());
-		return taken != null && shooter.level().getGameTime() - taken <= 2 && shooter.level().getEntity(TAKERS.getOrDefault(shooter.getId(), -1)) instanceof Player bearer ? Shields.front(bearer) : end;
+		Vec3 on = TAKEN_AT.remove(shooter.getId());
+		if (taken == null || shooter.level().getGameTime() - taken > 2 || !(shooter.level().getEntity(TAKERS.getOrDefault(shooter.getId(), -1)) instanceof Player taker)) return end;
+		return on == null ? Shields.front(taker) : taker.position().add(on);
 	}
 
 	// ------------------------------------------------------------------------------------------------ going off
@@ -389,6 +415,77 @@ public final class ComboFx {
 		jagged(level, at.add(0, others.getFirst().getBbHeight() * 0.5, 0), at.subtract(0, others.getFirst().getBbHeight() * 0.5, 0), 0.8, rgb, 0.08f, 8, 0);
 		MysticFx.shock(at, thrower.position().subtract(at).horizontal().normalize(), rgb, 1.6, 0.5, 10);
 		CastFxHandler.sound(level, thrower, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.8f, 1.3f);
+	}
+
+	/** From the one it came down on to each of the others in turn, along the threads. */
+	private static void chargedWeb(ClientLevel level, Player spider, Player thor, List<Entity> chain, int rgb) {
+		if (chain.isEmpty()) return;
+		Vec3 struck = chain.getFirst().getBoundingBox().getCenter();
+		CastFxHandler.impact(level, struck, THREADS, 24);
+		for (int i = 0; i < chain.size(); i++) {
+			Entity e = chain.get(i);
+			int delay = i * ComboWires.RUNS;
+			if (i > 0) ComboWires.thread(level, chain.get(i - 1), e, THREADS, delay - ComboWires.RUNS);
+			// The web around them crackles as long as they cannot move.
+			ComboWires.crackle(level, e, THREADS, delay);
+			for (int k = 0; k < 10; k++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, e.getRandomX(0.8), e.getRandomY(), e.getRandomZ(0.8), 0, 0.05, 0);
+			CastFxHandler.sound(level, e, SoundEvents.TRIDENT_HIT, 0.5f, 1.7f);
+		}
+		DynamicLights.flash(struck, 15, 12);
+		CastFxHandler.sound(level, thor, McuSounds.LIGHTNING, 1.1f, 1.4f);
+	}
+
+	/** What a friend gives runs over the suit from there. */
+	private static void fed(ClientLevel level, SuitFed fed) {
+		if (level == null || !(level.getEntity(fed.panther()) instanceof Player panther)) return;
+		enter(level);
+		Vec3 at = panther.position().add(fed.at());
+		ComboWires.streaks(level, panther, fed.at(), VIOLET);
+		BeamRenderer.glow(at, VIOLET, 0.55f, 7);
+		DynamicLights.flash(at, 10, 6);
+		CastFxHandler.sound(level, panther, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 0.7f);
+		if (!fed.beam()) return;
+		TAKEN.put(fed.by(), level.getGameTime());
+		TAKERS.put(fed.by(), fed.panther());
+		TAKEN_AT.put(fed.by(), fed.at());
+	}
+
+	/** Over his own burst: further out, and with the colour of whoever fed it. */
+	private static void givenBack(ClientLevel level, Player friend, Player panther, List<Entity> others, int rgb) {
+		Vec3 feet = panther.position(), chest = feet.add(0, 1.1, 0);
+		MysticFx.shock(feet.add(0, 0.14, 0), UP, VIOLET, 1.2, GivenBack.RADIUS, 18);
+		MysticFx.shock(feet.add(0, 0.3, 0), UP, rgb, 0.8, GivenBack.RADIUS * 0.82, 15);
+		MysticFx.shock(chest, UP, PALE_VIOLET, 0.6, GivenBack.RADIUS * 0.6, 12);
+		RandomSource random = level.getRandom();
+		for (int i = 0; i < 16; i++) {
+			double a = i * Math.PI * 2 / 16 + random.nextDouble() * 0.4, far = 2.2 + 2.4 * random.nextDouble();
+			jagged(level, chest, feet.add(Math.cos(a) * far, 0.1 + random.nextDouble() * 1.4, Math.sin(a) * far), 0.8, i % 3 == 0 ? PALE_VIOLET : VIOLET, 0.04f, 7, i % 3);
+		}
+		CastFxHandler.ring(level, panther, ParticleTypes.CLOUD, 48, 0.75);
+		BeamRenderer.glow(chest, VIOLET, 2.2f, 9);
+		DynamicLights.flash(chest, 15, 14);
+		others.forEach(e -> CastFxHandler.impact(level, e.getBoundingBox().getCenter(), VIOLET, 8));
+		CastFxHandler.sound(level, panther, SoundEvents.WARDEN_SONIC_BOOM, 1f, 0.8f);
+		CastFxHandler.sound(level, panther, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1f, 0.8f);
+	}
+
+	/** He comes down from the height of a flight with his own weight again. */
+	private static void passenger(ClientLevel level, Player iron, Player ant, List<Entity> others, int rgb) {
+		Vec3 feet = ant.position().add(0, 0.12, 0);
+		MysticFx.shock(feet, UP, rgb, 0.6, Passenger.RADIUS, 15);
+		MysticFx.shock(feet.add(0, 0.15, 0), UP, 0xFFFFFF, 0.4, Passenger.RADIUS * 0.7, 11);
+		BlockState ground = level.getBlockState(BlockPos.containing(ant.position().subtract(0, 0.5, 0)));
+		RandomSource random = level.getRandom();
+		if (!ground.isAir()) for (int i = 0; i < 90; i++) {
+			double a = random.nextDouble() * Math.PI * 2, r = 0.5 + random.nextDouble() * Passenger.RADIUS * 0.8;
+			level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), feet.x + Math.cos(a) * r, feet.y + 0.1, feet.z + Math.sin(a) * r, Math.cos(a) * 0.1, 0.3 + random.nextDouble() * 0.3, Math.sin(a) * 0.1);
+		}
+		CastFxHandler.ring(level, ant, ParticleTypes.CLOUD, 44, 0.6);
+		CastFxHandler.ring(level, ant, ParticleTypes.CAMPFIRE_COSY_SMOKE, 16, 0.12);
+		BeamRenderer.glow(feet, rgb, 1.6f, 8);
+		DynamicLights.flash(feet.add(0, 1, 0), 15, 10);
+		CastFxHandler.sound(level, ant, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4f, 0.6f);
+		CastFxHandler.sound(level, ant, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 0.7f);
 	}
 
 	private static void assault(ClientLevel level, Player first, Player second, List<Entity> others, int rgb) {

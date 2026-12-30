@@ -88,6 +88,7 @@ public abstract class AvatarRendererMixin {
 			state.rightHandItemState.clear();
 			state.leftHandItemState.clear();
 		}
+		if (self != null && entity.getVehicle() == self) state.nameTag = null; // on one's own shoulder: the name would fill half of the view
 		state.setData(McuRenderData.KINETIC, entity.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) / 10f);
 		state.setData(McuRenderData.MASK, entity.getAttachedOrElse(McuAttachments.MASKED, false));
 		state.setData(McuRenderData.GLASSES, entity.getAttachedOrElse(McuAttachments.SPECTACLED, false) && !astral);

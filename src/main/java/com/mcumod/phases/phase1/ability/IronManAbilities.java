@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.phases.combo.GivenBack;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.ward.Lent;
@@ -100,7 +101,7 @@ public final class IronManAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			List<LivingEntity> hit = Fan.takes(player, REPULSOR) ? List.of() : Combat.alongBeam(player, Combat.lookEnd(player, REPULSOR_RANGE), 0.3);
+			List<LivingEntity> hit = Fan.takes(player, REPULSOR) || GivenBack.takes(player, HeroPowers.damage(player, PATH, 6f) * ctx.tier()) ? List.of() : Combat.alongBeam(player, Combat.lookEnd(player, REPULSOR_RANGE), 0.3);
 			if (!hit.isEmpty()) {
 				LivingEntity target = hit.getFirst();
 				target.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, 6f) * ctx.tier());

@@ -8,6 +8,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.entity.ScoutDrone;
 import com.mcumod.phases.phase3.entity.WebGrenade;
 import java.util.List;
@@ -86,10 +87,12 @@ public final class SpiderGadgets {
 
 	/** A web grenade opens there. */
 	public static void burst(ServerPlayer player, ServerLevel level, Vec3 at) {
-		for (LivingEntity e : Combat.inRadius(player, at, BURST_RADIUS)) {
-			e.hurtServer(level, player.damageSources().playerAttack(player), damage(player, e, 2f));
-			wrap(player, e, 70);
-		}
+		TeamCombos.later(player, Gadget.WEB_GRENADE.id, () -> {
+			for (LivingEntity e : Combat.inRadius(player, at, BURST_RADIUS)) {
+				e.hurtServer(level, player.damageSources().playerAttack(player), damage(player, e, 2f));
+				wrap(player, e, 70);
+			}
+		});
 		level.sendParticles(ParticleTypes.ITEM_COBWEB, at.x, at.y + 0.3, at.z, 120, 1.4, 0.6, 1.4, 0.12);
 		level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 14, 0.6, 0.2, 0.6, 0.08);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.COBWEB_BREAK, SoundSource.PLAYERS, 1.2f, 0.7f);

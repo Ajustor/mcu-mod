@@ -1,9 +1,11 @@
 package com.mcumod.core.combat;
 
+import com.mcumod.phases.combo.ShoulderRide;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
@@ -30,6 +32,7 @@ public final class Combat {
 	public static boolean canHit(Entity attacker, Entity target) {
 		if (!(target instanceof LivingEntity living) || target == attacker || !living.isAlive()) return false;
 		if (target.isSpectator() || (target instanceof Player p && p.isCreative())) return false;
+		if (ShoulderRide.isAboard(target)) return false; // only through whoever carries him
 		if (attacker == null) return true;
 		if (target instanceof OwnableEntity pet && pet.getOwner() == attacker) return false;
 		Sway sway = target.getAttached(McuAttachments.SWAYED);
@@ -109,7 +112,13 @@ public final class Combat {
 	/** Ring shockwave: damage fading with distance, thrown back and up. */
 	public static void shockwave(LivingEntity attacker, DamageSource source, Vec3 center, double radius, float damage,
 			double push, Consumer<LivingEntity> extra) {
+		shockwave(attacker, source, center, radius, damage, push, extra, e -> false);
+	}
+
+	public static void shockwave(LivingEntity attacker, DamageSource source, Vec3 center, double radius, float damage,
+			double push, Consumer<LivingEntity> extra, Predicate<LivingEntity> spare) {
 		for (LivingEntity e : inRadius(attacker, center, radius)) {
+			if (spare.test(e)) continue;
 			double falloff = 1.0 - 0.6 * Math.min(1.0, Math.sqrt(e.distanceToSqr(center)) / radius);
 			e.hurtServer((ServerLevel) attacker.level(), source, (float) (damage * falloff));
 			knock(e, e.position().subtract(center), push * falloff, 0.45 * falloff + 0.15);

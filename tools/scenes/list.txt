@@ -116,7 +116,7 @@ basecreate:without          420   10  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
-combos                      480   55  finished  heroes   -
+combos                     1080  125  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
@@ -261,7 +261,7 @@ pack                        300    9  -         world    -
 duo:portals                 420   29  -         duo      -
 duo:fight                   540   47  -         duo      -
 duo:heroes                  960   75  -         duo      -
-duo:combos                  720   58  -         duo      -
+duo:combos                 1080  130  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  100  -         duo      -
 duo:suitup                  480   28  -         duo      -

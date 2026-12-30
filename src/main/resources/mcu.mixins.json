@@ -13,6 +13,7 @@
 		"BreathMixin",
 		"ConsumableMixin",
 		"AboardMixin",
+		"ShoulderMixin",
 		"EntityUnloadMixin",
 		"MobMixin",
 		"PlayerMixin",

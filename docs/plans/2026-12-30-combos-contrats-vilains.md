@@ -110,11 +110,14 @@ Jamais près du lit d'un joueur, du point de départ ni d'un dôme. Aucun bloc a
 | **Tonnerre** | Thor : foudre | Hulk : claquement de mains | l'onde porte la foudre d'un ennemi à l'autre |
 | **Étau** | Arts mystiques : bandes ou fouet | Hulk : frappe au sol | la cible liée prend le coup en entier |
 | **Coup double** | Agent : morsure de la Veuve | n'importe quelle arme lancée | l'ennemi paralysé est touché à coup sûr, plus fort |
+| **Toile sous tension** | Spider-Man : deux ennemis ou plus dans ses toiles | Thor : la foudre, ou le marteau qu'il a fait tourner, sur l'un d'eux | la foudre court le long des fils jusqu'aux autres, à dix blocs, et les étourdit |
+| **Énergie rendue** | un allié frappe Black Panther en combinaison | Black Panther : libère l'énergie | pas de blessure, un tiers de la jauge au plus, et une onde plus large et plus forte |
+| **Passager** | Iron Man porte Ant-Man petit sur l'épaule, et celui-ci descend en vol | Ant-Man : retrouve sa taille avant le sol | son atterrissage frappe tout autour |
 | **Assaut coordonné** | tout le monde | tout le monde | trois capacités de deux joueurs sur la même cible en deux secondes : le dernier coup fait 15 % de plus et fait chanceler |
 
 Le dernier garantit que **toute paire de joueurs a quelque chose**, vilains compris.
 
-Quand la 1.10.7 sera publiée (elle réécrit ces héros sur l'autre ordinateur) : **Toile sous tension** (Spider-Man, puis Thor), **Énergie rendue** (un allié frappe Black Panther, qui la libère), **Passager** (Ant-Man petit sur l'épaule d'Iron Man).
+Les trois avant le dernier attendaient la 1.10.7, qui a réécrit ces héros.
 
 ## 4. Trois pouvoirs de plus
 Ils viennent de vilains, mais n'obligent à rien : on les reçoit, on les choisit au début et on les joue dans n'importe quel camp.

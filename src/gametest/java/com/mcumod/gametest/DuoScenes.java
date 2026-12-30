@@ -2027,19 +2027,20 @@ final class DuoScenes {
 
 	// ------------------------------------------------------------------ the team combos
 
-	/** All eight, each prepared by one and set off by the other, with their keys. */
+	/** All of them, each prepared by one and set off by the other, with their keys. */
 	private void combos() {
 		if (host) prepare();
 		round("start", null, null);
 		if (host) {
 			server("gamerule fall_damage true");
+			server("gamerule mob_drops false");
 			server("execute as Tony run mcu side hydra");
 			server("execute as Steve run mcu side shield");
 		}
 
 		ready("opposed", "iron_man", "thor", "65.5 -60 0.5 148 4", "a 60.5 -7.5");
 		blows();
-		pause(15);
+		pause(15); // on purpose: what must not be said has had the time to
 		check("two of opposed sides make nothing together (" + told() + ")", !told().startsWith("Coordinated"));
 		check("and are shown nothing", !shows(Shown.TARGET));
 		meet("no_combo");
@@ -2210,7 +2211,247 @@ final class DuoScenes {
 			shot("combo_double_hit");
 		}
 		says("Double hit");
+
+		ready("web", "thor", "spider_man", "65.5 -60 -2.5 135 7", "a 60.5 -7.5", "b 64.5 -12.5");
+		if (host) {
+			float b = life("b");
+			heed("webbed");
+			check("whoever is in a web shows it", until(20, () -> shows(Shown.TARGET)));
+			tap(Keys.PRIMARY);
+			tell("struck");
+			check("the threads are lit", until(20, () -> threads() > 0));
+			shot("combo_charged_web");
+			check("the lightning runs along them (" + b + " -> " + life("b") + ")", until(20, () -> life("b") < b - 3));
+		} else {
+			for (String name : new String[]{"b", "a"}) {
+				look(name);
+				tap(Keys.PRIMARY);
+				check(name + " is in a web", until(30, () -> webbed(name)));
+				pause(10);
+			}
+			tell("webbed");
+			heed("struck");
+			check("Steve sees the threads too", until(20, () -> threads() > 0));
+			shot("combo_charged_web");
+		}
+		says("Charged web");
+
+		ready("given", "iron_man", "panther", null, "a 63.5 -9.5", "b 56.5 -11");
+		if (host) {
+			float a = life("a"), b = life("b");
+			tap(Keys.PRIMARY);
+			shot("combo_suit_fed");
+			check("light runs over his suit", until(20, () -> fedSuits() > 0));
+			tell("shot");
+			heed("bursts");
+			until(40, () -> told().startsWith("Energy"));
+			shot("combo_given_back");
+			check("it goes back to those around (" + a + " -> " + life("a") + ", " + b + " -> " + life("b") + ")", until(20, () -> life("a") < a - 6 && life("b") < b - 6));
+			hurt("whoever gave it feels nothing", false);
+		} else {
+			check("his suit has kept it", until(200, () -> fedSuits() > 0));
+			heed("shot");
+			hurt("the repulsor of a friend does not hurt him", false);
+			tell("bursts");
+			tap(Keys.SECONDARY);
+			shot("combo_given_back");
+		}
+		says("Energy given back");
+		passenger();
 		meet("combos_done");
+		if (!host) leave();
+	}
+
+	private int threads() {
+		return ctx.computeOnClient(mc -> com.mcumod.client.fx.ComboFx.threads());
+	}
+
+	private int fedSuits() {
+		return ctx.computeOnClient(mc -> com.mcumod.client.fx.ComboFx.fedSuits());
+	}
+
+	private LivingEntity husk(Minecraft mc, String name) {
+		for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.HUSK && e.getCustomName() != null && e.getCustomName().getString().equals(name)) return (LivingEntity) e;
+		return null;
+	}
+
+	private void look(String husk) {
+		ctx.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk(mc, husk).getBoundingBox().getCenter()));
+		pause(3);
+	}
+
+	private boolean webbed(String husk) {
+		return ctx.computeOnClient(mc -> husk(mc, husk) != null && com.mcumod.phases.phase3.ability.SpiderTactics.webbed(husk(mc, husk)));
+	}
+
+	/** Husks all along the way of the flight. */
+	private static final int ROW = 12;
+
+	/** Steve, small, on the shoulder of Tony, who really flies: what both games make of it, then all that puts an end to it. */
+	private void passenger() {
+		String[] row = new String[ROW];
+		for (int i = 0; i < ROW; i++) row[i] = "r" + i + " " + (i % 2 == 0 ? 63.5 : 57.5) + " " + (-9.5 - 6 * i);
+		ready("passenger", "iron_man", "ant_man", null, row);
+		climbs("first");
+		shot("passenger_sits");
+		if (host) {
+			for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+				pause(12);
+				tap(Keys.JUMP);
+				pause(2);
+				tap(Keys.JUMP);
+			}
+			check("he does not weigh on him: Tony flies", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+			ctx.getInput().holdKey(Keys.JUMP);
+			until(100, () -> me().y > -46);
+			ctx.getInput().releaseKey(Keys.JUMP);
+		}
+		meet("passenger_up");
+		check("still seated up there", onShoulder() && (host || me().y > -47));
+		if (host) {
+			ctx.getInput().holdKey(Keys.SPRINT);
+			ctx.getInput().holdKey(Keys.FORWARD);
+		}
+		double off = 0, jolt = 0, turned = 0;
+		Vec3 last = null, before = null;
+		float yaw = ctx.computeOnClient(mc -> mc.player.getYRot());
+		for (int i = 0; i < 34; i++) {
+			int at = i;
+			if (host) ctx.runOnClient(mc -> mc.player.setYRot(180 + 24 * (float) Math.sin(at / 5.0)));
+			pause(1);
+			double[] now = ctx.computeOnClient(mc -> {
+				Player carrier = host ? mc.player : other(mc), rider = host ? other(mc) : mc.player;
+				return new double[]{rider.position().distanceTo(com.mcumod.phases.combo.ShoulderRide.seat(carrier, rider)), rider.getX(), rider.getY(), rider.getZ(), mc.player.getYRot()};
+			});
+			Vec3 place = new Vec3(now[1], now[2], now[3]);
+			off = Math.max(off, now[0]);
+			turned = Math.max(turned, Math.abs(net.minecraft.util.Mth.wrapDegrees(now[4] - yaw)));
+			if (before != null && i > 12) jolt = Math.max(jolt, place.subtract(last).subtract(last.subtract(before)).length());
+			before = last;
+			last = place;
+		}
+		check("on the shoulder as it is drawn, all the way (" + off + ")", off < 0.02);
+		check("without a jolt (" + jolt + ")", jolt < 0.45);
+		if (!host) check("his view turns with it (" + turned + ")", turned > 8);
+		// Not among what is measured: the game goes on while a picture is taken.
+		shot(host ? "passenger_seen_by_carrier" : "passenger_ahead");
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		pause(1);
+		shot(host ? "passenger_carrier_behind" : "passenger_rider_behind");
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		float mine = health();
+		if (host) {
+			tell("high");
+			heed("left");
+			release(Keys.FORWARD);
+			release(Keys.SPRINT);
+			check("Tony is alone again", until(20, () -> !onShoulder() && ctx.computeOnClient(mc -> !mc.player.isVehicle())));
+		} else {
+			heed("high");
+			tap(Keys.SNEAK);
+			check("he lets go up there", until(20, () -> !onShoulder() && me().y > -54));
+			tap(Keys.PRIMARY);
+			tell("left");
+			pause(4);
+			shot("passenger_falls");
+			check("he comes down", until(140, () -> ctx.computeOnClient(mc -> mc.player.onGround())));
+			check("large again, and without a fall to pay for (" + mine + " -> " + health() + ")", ctx.computeOnClient(mc -> mc.player.getBbHeight() > 1.7) && health() >= mine);
+		}
+		boolean said = until(160, () -> told().startsWith("Passenger:"));
+		check("both are told its name (" + told() + ")", said);
+		shot("combo_passenger");
+		check("the ground feels it", until(30, () -> {
+			double lost = 0;
+			for (String one : row) lost += life(one.split(" ")[0]) == 0 ? 0 : 100 - life(one.split(" ")[0]);
+			return lost > 8;
+		}));
+		meet("passenger_done");
+
+		// The one who sits there leaves the game, then the one who carries him: the other one goes on.
+		climbs("goes");
+		goes(false);
+		climbs("carried");
+		goes(true);
+		climbs("dies");
+		if (host) server("kill Tony");
+		if (host) check("Tony is dead", until(60, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+		gone("Tony is dead");
+		if (host) {
+			pause(25);
+			ctx.runOnClient(mc -> mc.player.respawn());
+			check("and back", until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive())));
+			server("kit Tony iron_man");
+			server("kill @e[type=minecraft:item]");
+			server("kit Steve ant_man"); // he may have picked up what Tony left behind
+		}
+		meet("passenger_back");
+		pause(20);
+		climbs("travels");
+		if (host) place(TONY, "minecraft:the_nether", "0.5 129 0.5");
+		if (host) check("Tony is elsewhere, alone", until(200, () -> in(Level.NETHER) && screenless() && ctx.computeOnClient(mc -> !mc.player.isVehicle())));
+		gone("Tony is in another world");
+		meet("passenger_elsewhere");
+		if (host) place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+		if (host) check("Tony is home", until(200, () -> in(Level.OVERWORLD) && screenless()));
+		meet("passenger_home");
+	}
+
+	/** Steve is small and sits down on the shoulder of Tony. */
+	private void climbs(String when) {
+		if (host) {
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -1.3 0 -16");
+		}
+		meet("placed_" + when);
+		pause(15);
+		if (!host) {
+			if (!small()) tap(Keys.PRIMARY);
+			check("Steve is small (" + when + "), and holds nothing", until(60, () -> small() && ctx.computeOnClient(mc -> mc.player.getMainHandItem().isEmpty())));
+			pause(6);
+			ctx.getInput().holdKey(Keys.USE);
+			pause(2);
+			ctx.getInput().releaseKey(Keys.USE);
+		}
+		check("he sits on the shoulder (" + when + ")", until(80, this::onShoulder));
+		meet("seated_" + when);
+	}
+
+	private boolean small() {
+		return ctx.computeOnClient(mc -> mc.player.getBbHeight() < 0.3);
+	}
+
+	/** Steve on Tony, as this game knows it. */
+	private boolean onShoulder() {
+		return ctx.computeOnClient(mc -> other(mc) != null && (host ? other(mc).getVehicle() == mc.player : mc.player.getVehicle() == other(mc)));
+	}
+
+	/** Steve is off, and well. */
+	private void gone(String why) {
+		if (!host) check(why + ": Steve is off, and well", until(80, () -> ctx.computeOnClient(mc -> !mc.player.isPassenger() && mc.player.isAlive())) && in(Level.OVERWORLD) && health() > 0);
+	}
+
+	/** One of the two leaves the game while they are one on the other, and comes back. */
+	private void goes(boolean carrier) {
+		String who = carrier ? "Tony" : "Steve", stays = carrier ? "Steve" : "Tony";
+		if (carrier == host) {
+			leave();
+			signal(who + "_out", "");
+			await(stays + "_alone");
+			connect();
+			check(who + " comes back, alone and well", ctx.computeOnClient(mc -> !mc.player.isPassenger() && !mc.player.isVehicle() && mc.player.isAlive()));
+		} else {
+			await(who + "_out");
+			check(who + " has left the game, " + stays + " has not", until(100, () -> ctx.computeOnClient(mc -> mc.level != null && other(mc) == null && !mc.player.isPassenger() && !mc.player.isVehicle() && mc.player.isAlive())));
+			pause(10);
+			Vec3 from = me();
+			keep(Keys.FORWARD, 12);
+			release(Keys.FORWARD);
+			pause(12);
+			check(stays + " walks on (" + from.distanceTo(me()) + "), and the server knows where", from.distanceTo(me()) > 0.4 && until(60, () -> agrees(stays)));
+			signal(stays + "_alone", "");
+		}
+		meet(who + "_is_back");
+		pause(10);
 	}
 
 	/** A round with whoever is to be hit. @param steve where he stands, null for where he always does; @param husks name, x and z of each */

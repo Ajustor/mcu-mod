@@ -1,6 +1,9 @@
 package com.mcumod.core.combo;
 
+import static com.mcumod.core.combo.Deed.Way.BINDS;
+import static com.mcumod.core.combo.Deed.Way.CARRIES;
 import static com.mcumod.core.combo.Deed.Way.CAST;
+import static com.mcumod.core.combo.Deed.Way.FEEDS;
 import static com.mcumod.core.combo.Deed.Way.HIT;
 import static com.mcumod.core.combo.Deed.Way.LANDS;
 import static com.mcumod.core.combo.Deed.Way.STANDS;
@@ -22,7 +25,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Tony, Thor, Steve and Bruce, against somebody. */
+/** Tony, Thor, Steve, Bruce and those who came later, against somebody. */
 class TeamComboTrackerTest {
 
 	private static final String TONY = "tony", THOR = "thor", STEVE = "steve", BRUCE = "bruce", FOE = "foe", OTHER = "other foe";
@@ -212,6 +215,28 @@ class TeamComboTrackerTest {
 	@Test
 	void twoOfTheSameNameAreRefused() {
 		assertThrows(IllegalStateException.class, () -> tracker.register(new Volley("vice", 3, 40)));
+	}
+
+	/** A web holds somebody, a blow is kept, a shoulder is left: neither casts nor hits. */
+	@Test
+	void whatIsNeitherACastNorABlowPreparesToo() {
+		tracker.register(new Relay("charged_web", Step.of(BINDS, "web"), Step.of(LANDS, "lightning", "hammer"), Link.NEAR, 24, 60));
+		tracker.register(new Relay("given_back", Step.of(FEEDS, "melee", "repulsor"), Step.of(CAST, "burst"), Link.TO_SECOND));
+		tracker.register(new Relay("passenger", Step.of(CARRIES, "hover"), Step.of(LANDS, "landing"), Link.TO_SECOND, 0, 200));
+
+		act(deed("peter", BINDS, "web", FOE, 0, 0));
+		assertEquals("charged_web", act(deed(THOR, LANDS, "hammer", null, 3, 60)));
+		act(deed("peter", BINDS, "web", FOE, 0, 1000));
+		assertEquals("", act(hit(THOR, "hammer", FOE, 1010)), "a hammer that was not spun first says nothing of the kind");
+
+		act(deed(STEVE, FEEDS, "melee", "tchalla", 0, 0));
+		assertEquals("", act(deed("another panther", CAST, "burst", null, 0, 5)), "it was not given to them");
+		assertEquals("given_back", act(deed("tchalla", CAST, "burst", null, 0, 60)));
+
+		act(deed(TONY, CARRIES, "hover", "scott", 0, 0));
+		assertEquals("passenger", act(deed("scott", LANDS, "landing", null, 40, 200)), "however far he falls");
+		act(deed("wanda", CARRIES, "hover", "scott", 0, 1000));
+		assertEquals("", act(deed("scott", LANDS, "landing", null, 0, 1201)));
 	}
 
 	/** The spells one sorcerer weaves alone have a memory of their own. */
