@@ -1,6 +1,6 @@
 package com.mcumod.phases.octopus;
 
-/** The four mechanical arms one wears on the back. For now they are only there: see {@link OctopusArms} for what is to drive them. */
+/** The four mechanical arms one wears on the back, see {@link OctopusArms}, and the path of whoever has them, see {@link Octopus}. */
 public final class OctopusModule {
 
 	private OctopusModule() {
@@ -9,6 +9,8 @@ public final class OctopusModule {
 	public static void register() {
 		OctopusCharge.register();
 		OctopusItems.bootstrap();
+		Octopus.register();
+		OctopusPowers.register();
 		OctopusArms.register();
 	}
 }

@@ -5,6 +5,7 @@ import com.mcumod.assistant.Orders;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -89,6 +90,7 @@ public final class McuNetworking {
 						Component.translatable("skill.mcu." + caster.assigned(payload.slot()).get().path())));
 			}
 			explain(player, result);
+			Octopus.explain(player, payload.slot(), result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
 			Astral.released(context.player());

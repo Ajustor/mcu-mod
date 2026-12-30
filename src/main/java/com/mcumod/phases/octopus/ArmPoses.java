@@ -34,6 +34,7 @@ public final class ArmPoses {
 		float trails = ArmChain.smooth((speed - SLOW) / FAST) * (mode == ArmMode.FOLD ? 0.3f : 1f);
 		if (trails > 0f) to.glide(trail(arm, time, seed, way.set(vx, vy, vz).div(-speed), other), Math.min(1f, trails * 1.2f));
 		if (speed > 1f && body.ground && fold < 0.5f) step(arm, body.stride, Math.min(1f, speed / 4f), to);
+		if (mode == ArmMode.CROSS) cross(arm, time, seed, to);
 		if (body.energy < 1f) to.glide(limp(arm, body, trails, way, other), ArmChain.smooth(1f - body.energy));
 		to.aim.normalize();
 		return to;
@@ -84,6 +85,23 @@ public final class ArmPoses {
 		to.anger = 0f;
 		to.roll = 0f;
 		return to;
+	}
+
+	/** Around the side and across the chest, claw open and up: with the one of the other side, an X. */
+	private static void cross(int arm, float time, int seed, ArmPose to) {
+		int side = ArmChain.side(arm);
+		boolean upper = ArmChain.isUpper(arm);
+		float shakes = 0.5f * (float) Math.sin(time * 0.31f + own(seed, arm));
+		// One in front of the other: they never go through each other.
+		to.tip.set(side * -7.5f + shakes, (upper ? -1.5f : 5f) + 0.6f * shakes, side < 0 ? -15.5f : -12.5f);
+		to.aim.set(side * -0.75f, -0.45f, -0.5f);
+		to.out.set(side * 1f, upper ? -0.35f : 0.1f, 0.1f);
+		to.bend.set(side * 1.1f, 0.15f, -0.55f);
+		to.coil = 0f;
+		to.open = 0.85f;
+		to.glow = 1f;
+		to.anger = 0.6f;
+		to.roll = 0f;
 	}
 
 	/** Stretched out behind whatever way they go. @param back that way, of length one */

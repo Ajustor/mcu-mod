@@ -72,6 +72,12 @@ final class OctopusScenes extends HeroScenes {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
+			if (part.equals("path")) {
+				OctopusPathScenes path = new OctopusPathScenes(ctx, sp, ground);
+				path.path();
+				McuMod.LOGGER.info("[check] finished, {} failure(s)", path.failures);
+				return;
+			}
 			OctopusScenes scenes = new OctopusScenes(ctx, sp, ground);
 			scenes.begin();
 			if (part.equals("film")) {
@@ -148,7 +154,7 @@ final class OctopusScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		shot("d_equipment");
 		ctx.setScreen(() -> null);
-		check("it takes no path to wear it", test(p -> com.mcumod.core.progression.HeroPowers.paths(p).isEmpty()));
+		check("that opens the path of whoever has such arms", test(p -> com.mcumod.core.progression.HeroPowers.has(p, OctopusPathScenes.PATH)));
 	}
 
 	private void seen() {

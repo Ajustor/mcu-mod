@@ -5,6 +5,7 @@ Same look as the sheets: shaded shapes with a dark outline, on black. Coordinate
 import math
 
 import numpy as np
+import octopus
 from PIL import Image, ImageDraw, ImageFilter
 
 K = 8                       # canvas pixels per unit
@@ -629,6 +630,7 @@ def draw():
     branches_of_the_sky(new)
     branches_of_the_runes(new)
     branches_of_the_reactor(new)
+    octopus.arms(new)
     return {name: d.image() for name, d in out.items()}
 
 

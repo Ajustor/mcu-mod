@@ -9,6 +9,8 @@ import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.octopus.Octopus;
+import com.mcumod.phases.octopus.OctopusItems;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -114,6 +116,7 @@ public final class StartingPower {
 			case PantherAbilities.PATH -> with(Phase3Suits.BLACK_PANTHER);
 			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
 			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);
+			case Octopus.PATH -> List.of(new ItemStack(OctopusItems.ARMS));
 			default -> List.of();
 		};
 	}

@@ -13,6 +13,7 @@ import com.mcumod.phases.octopus.ArmMotion;
 import com.mcumod.phases.octopus.ArmOrder;
 import com.mcumod.phases.octopus.ArmPose;
 import com.mcumod.phases.octopus.ArmTask;
+import com.mcumod.phases.octopus.ArmsLift;
 import com.mcumod.phases.octopus.ArmsState;
 import com.mcumod.phases.octopus.BodyFrame;
 import com.mcumod.phases.octopus.OctopusArms;
@@ -108,7 +109,7 @@ public final class ArmsView {
 		body.z = player.getZ();
 		body.yaw = player.yBodyRot;
 		body.scale = player.getScale();
-		body.crouches = player.isCrouching();
+		body.crouches = player.isCrouching() && !ArmsLift.isLifted(player);
 		body.ground = (player.onGround() || player.isPassenger()) && !player.isVisuallySwimming() && !player.isSleeping();
 		body.stride = player.walkAnimation.position();
 		body.powered = state.powered();
@@ -151,6 +152,10 @@ public final class ArmsView {
 
 	/** @param player null for whoever is not to be seen with them @param state already filled in: where it is drawn, and how it is turned */
 	public static void show(Player player, AvatarRenderState state, float partial) {
+		if (player != null && ArmsLift.isLifted(player)) { // the claws walk: the legs hang
+			state.walkAnimationSpeed = 0f;
+			state.isCrouching = false;
+		}
 		state.setData(ARMS, player == null ? null : extract(player, state, partial));
 	}
 

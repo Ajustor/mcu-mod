@@ -167,6 +167,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 			case "hulk", "spider" -> { }
+			case "octopus" -> com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
 			case "ant_man" -> {
 				for (SuitPiece piece : SuitPiece.values()) {
 					p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, piece)));

@@ -45,7 +45,8 @@
 		"ClientLanguageMixin",
 		"BlockEntityRenderDispatcherMixin",
 		"SectionOcclusionGraphMixin",
-		"OctopusCullingMixin"
+		"OctopusCullingMixin",
+		"OctopusInputMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

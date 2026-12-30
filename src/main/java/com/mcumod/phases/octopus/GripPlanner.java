@@ -33,8 +33,8 @@ public final class GripPlanner {
 	private static final double USED = 0.95, LATE = 4;
 	/** Ticks: between two that leave, before an arm that found nothing looks again, between two looks at what they hold. */
 	private static final int NEXT = 4, AGAIN = 6, LOOKS = 10;
-	/** How far a wall is looked for. */
-	private static final double WALL = 2.6;
+	/** How far a wall is looked for, unless told otherwise: see {@link #farthest}. */
+	static final double WALL = 2.6;
 	/** Other places to try, as shares of the way: across, along. */
 	private static final double[][] ELSE = {{1, 1}, {0.75, 0.7}, {1.15, 0.45}, {0.45, 1}, {0.4, 0.4}, {1.2, 1.15}, {0.7, 0}, {0.1, 1.2}};
 
@@ -50,6 +50,8 @@ public final class GripPlanner {
 	/** How high the body is over what it stands on, when it is carried, less the first block: up to there the arms are as long as ever. */
 	private double high;
 	private boolean wall;
+	/** How far a wall is looked for. The arms have to be long enough: see {@link #holding}. */
+	public double farthest = WALL;
 	private double x, y, z;
 	private float vx, vy, vz;
 	private long now = Long.MIN_VALUE / 2, left = Long.MIN_VALUE / 2, looked = Long.MIN_VALUE / 2;
@@ -59,6 +61,11 @@ public final class GripPlanner {
 		if (height <= 1) return ArmChain.LENGTH; // folded legs
 		double down = height + 1.3, more = height - 1, aside = BESIDE + WIDER * more, behind = AHEAD + WIDER * more + STRIDE + LONGER * more + LATE;
 		return (float) Math.clamp(Math.sqrt(down * down + aside * aside + behind * behind) / USED / BodyFrame.PIXEL, ArmChain.LENGTH, ArmChain.LONGEST);
+	}
+
+	/** How long the arms have to be to hold a wall that far from the chest, in pixels. */
+	public static float holding(double blocks) {
+		return blocks <= WALL ? ArmChain.LENGTH : (float) (Math.sqrt(blocks * blocks + ACROSS * ACROSS + OVER * OVER) / USED / BodyFrame.PIXEL);
 	}
 
 	/** In blocks. */
@@ -165,7 +172,7 @@ public final class GripPlanner {
 		double cy = y + 1.1 * body.scale, best = Double.MAX_VALUE;
 		Spot found = null;
 		for (int i = 0; i < 9; i++) {
-			double angle = i * Math.PI / 4, far = WALL * body.scale, dx = i == 8 ? 0 : ahead.x * Math.cos(angle) + right.x * Math.sin(angle), dz = i == 8 ? 0 : ahead.z * Math.cos(angle) + right.z * Math.sin(angle);
+			double angle = i * Math.PI / 4, far = farthest * body.scale, dx = i == 8 ? 0 : ahead.x * Math.cos(angle) + right.x * Math.sin(angle), dz = i == 8 ? 0 : ahead.z * Math.cos(angle) + right.z * Math.sin(angle);
 			Spot spot = probe.find(x, cy, z, x + dx * far, i == 8 ? cy + far : cy, z + dz * far);
 			if (spot == null) continue;
 			double depth = Math.abs((spot.x - x) * spot.nx + (spot.y - cy) * spot.ny + (spot.z - z) * spot.nz) + (i == 8 ? 0.6 : 0);

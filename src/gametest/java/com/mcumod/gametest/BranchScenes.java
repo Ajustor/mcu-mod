@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor, mystic or iron alone; iron_left closes the game in the middle of a power. */
+/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor, mystic, iron or octopus alone; iron_left closes the game in the middle of a power. */
 class BranchScenes extends HeroScenes {
 
 	BranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -78,6 +78,10 @@ class BranchScenes extends HeroScenes {
 		if (part.isEmpty() || part.equals("thor")) thor();
 		if (part.isEmpty() || part.equals("mystic")) mystic();
 		if (part.isEmpty() || part.equals("iron")) iron();
+		if (part.isEmpty() || part.equals("octopus")) {
+			page("octopus", "90_octopus");
+			failures += new OctopusPathScenes(ctx, sp, y).branches();
+		}
 		clear();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}

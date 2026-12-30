@@ -102,6 +102,7 @@ platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   39  finished  heroes   -
+octopus:path                600   82  finished  heroes   -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
@@ -123,6 +124,7 @@ branches:soldier            300   19  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
+branches:octopus            360   18  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
@@ -278,6 +280,7 @@ duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
+duo:octopus                 480   27  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
 duo:basevoice               540   64  -         duo      -
 

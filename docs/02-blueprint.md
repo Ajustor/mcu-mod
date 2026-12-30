@@ -439,6 +439,15 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Fourmis** Z (`PymAnt`) : escouade qui attaque la cible du joueur ; accroupi, elle repart.
 - **La Guêpe** (`WaspAbilities`, costume `wasp`) : même voie, mêmes tailles et disques, ni géant ni fourmis. Dards V, piqué Z (rétrécit et traverse les ennemis), et vol au double espace une fois petite, sur l'endurance. Changer pour cette combinaison en étant géant ramène à la taille normale.
 
+**Docteur Octopus** (voie `octopus`, `phases/octopus`, 24 points sur 30)
+- **Bras** (`OctopusArms`, `OctopusCharge`) : ce qu'ils montrent et leur batterie. `OctopusPowers` tient un `Rig` par porteur (serveur) : porter les bras donne la voie, et tout finit au même endroit (`end`) : sans énergie, ôtés, mort, départ, autre monde, spectateur, poigne de la Hulkbuster.
+- **Qui fait quoi** (`ArmTasks`, pur et testé) : une pince, un travail. Un ordre (frapper, saisir, garder) prend une pince à un réflexe (parer, creuser, se battre seule), un réflexe à une corvée (rapporter, réparer), jamais l'inverse. Portés, deux pinces au moins portent. Tout pouvoir demande là. Ce que coûte chaque chose est dans `ArmsCost` ; la jauge de l'affichage n'est que le reflet de la batterie, qui n'a pas de recharge propre.
+- **Touches** : coups R, saisir et lancer G, se soulever V, garde N maintenu, capacité de la branche Z. Une armure portée passe d'abord. Parer et creuser sont là dès le début.
+- **Portés** : le jeu du joueur le déplace (`ArmsWalk`, `LiftMotion`), sans attendre le serveur ; celui-ci vérifie à chaque tick appui et allure (`LiftCheck`), et lâche. `LiftRules` dit ce que les pinces trouvent autour. Hauteurs 4, puis 8, 12 et 16 (`long_arms`).
+- **Parer** (`ClawWard`) : tirs arrêtés, coups à mains nues ôtés d'un tiers, une seconde et demie de repos par pince ; ni ce que les boucliers n'arrêtent pas, ni les coups des boss. **Creuser** (`ClawDig`) : seules la vitesse et ce que valent des mains nues changent, le jeu casse le bloc ; le 3 × 3 passe par `ServerPlayerGameMode.destroyBlock` pour chacun.
+- **Branches** : Ingénieur (`Engineer`), Poigne d'acier (`SteelGrip`). Ne va ni avec Hulk ni avec Spider-Man. Un joueur sans équipe ni camp opposé est un ami : jamais saisi.
+- Scènes `octopus` (`look`, `path`), `branches:octopus`, à deux `duo:octopus`.
+
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (H maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.

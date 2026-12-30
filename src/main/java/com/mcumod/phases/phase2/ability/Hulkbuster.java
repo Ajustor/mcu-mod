@@ -103,6 +103,11 @@ public final class Hulkbuster {
 		return HeroPowers.has(player, IronManAbilities.PATH) && wearsAll(player, Phase2Suits.HULKBUSTER);
 	}
 
+	/** In the hand of somebody. */
+	public static boolean isGripped(LivingEntity who) {
+		return GRIPPED.containsValue(who);
+	}
+
 	static void register(AbilityRegistry registry) {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> GRIPPED.clear());
 		registry.register(new Jackhammer());

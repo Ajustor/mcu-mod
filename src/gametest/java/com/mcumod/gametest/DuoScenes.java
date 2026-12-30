@@ -134,6 +134,7 @@ final class DuoScenes {
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
+		else if ("octopus".equals(System.getenv("MCU_DUO_STORY"))) octopus();
 		else if (host) tony();
 		else steve();
 		if (host) leave();
@@ -4763,6 +4764,192 @@ final class DuoScenes {
 	private String onTony() {
 		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals(TONY)).findFirst()
 				.map(com.mcumod.core.progression.ArcReactor::inSuit).map(Enum::name).orElse("none"));
+	}
+
+	/** Tony has four arms more than Steve: whom they seize and throw, how high they carry him, what they stop, and how he leaves from up there. */
+	private void octopus() {
+		quiet();
+		round("arms", "octopus", "none");
+		if (host) {
+			server("gamerule natural_health_regeneration false");
+			server("gamerule pvp true");
+		}
+		check(host ? "his path is open" : "the arms of the other one are seen", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.octopus.OctopusArms.isPowered(host ? mc.player : other(mc)))));
+		if (!host) shot("a_arms");
+		meet("arms_seen");
+
+		// Nobody's enemy is nobody to seize.
+		if (host) {
+			tap(Keys.SECONDARY);
+			pause(20);
+			signal("spared", "");
+		} else {
+			double highest = -60;
+			for (int i = 0; i < 25; i++) {
+				tick();
+				highest = Math.max(highest, me().y);
+			}
+			await("spared");
+			check("a friend is not seized", highest < -59.9 && bar()[0] == bar()[1]);
+		}
+		meet("then_foes");
+		if (host) {
+			for (String order : new String[]{"team add one", "team add two", "team join one Tony", "team join two Steve"}) server(order);
+			pause(20);
+		}
+		meet("foes");
+
+		// Seized for a second and a half, unhurt.
+		if (host) {
+			tap(Keys.SECONDARY);
+			check("the other one is seen in the air", until(40, () -> otherY() > -59.6));
+			pause(8);
+			shot("b_seized");
+			check("and down again", until(80, () -> otherY() < -59.9));
+		} else {
+			check("seized", until(60, () -> me().y > -59.6));
+			int held = 0;
+			for (; held < 90 && me().y > -59.8; held++) {
+				tick();
+				if (held == 12) shot("b_seized");
+			}
+			check("let go after " + held + " ticks, unhurt", held > 15 && held < 60 && bar()[0] == bar()[1]);
+		}
+		meet("let_go");
+
+		// Seized again, and thrown.
+		if (host) {
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
+			pause(25);
+			tap(Keys.SECONDARY);
+			until(40, () -> otherY() > -59.6);
+			pause(8);
+			tap(Keys.SECONDARY);
+			check("he is seen flying away", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).getZ() < -8)));
+			shot("c_thrown");
+		} else {
+			check("thrown far", until(200, () -> me().z < -8));
+			check("and that hurts (" + bar()[0] + ")", until(60, () -> bar()[0] < bar()[1]) && bar()[0] > 10);
+		}
+		meet("thrown");
+
+		// Up, for longer than a server lets anybody float.
+		if (host) {
+			server("heal");
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "64.5 -60 -9.5 25 -12");
+			pause(20);
+			tap(Keys.UTILITY);
+			keep(Keys.JUMP, 90);
+			release(Keys.JUMP);
+			check("carried 16 blocks up, at " + me().y, me().y > -44.5);
+			signal("up", "");
+			await("seen_up");
+			ctx.getInput().holdKey(Keys.FORWARD);
+			pause(50);
+			ctx.getInput().releaseKey(Keys.FORWARD);
+			pause(170);
+			check("still there, still connected, at " + me().y, ctx.computeOnClient(mc -> mc.player != null) && me().y > -45);
+			check("the server agrees", agrees(TONY));
+			signal("walked", "");
+		} else {
+			await("up");
+			check("he is seen up there, at " + otherY(), until(40, () -> otherY() > -44.6));
+			check("on four claws", until(60, () -> claws() == 4));
+			shot("d_carried");
+			signal("seen_up", "");
+			int fewest = 4;
+			double jolt = 0, last = otherY();
+			for (int i = 0; i < 60; i++) {
+				tick();
+				fewest = Math.min(fewest, claws());
+				jolt = Math.max(jolt, Math.abs(otherY() - last));
+				last = otherY();
+				if (i == 30) shot("d_carried_walking");
+			}
+			check("he walks up there without a jolt (" + jolt + "), " + fewest + " claws at least on the ground", jolt < 0.3 && fewest >= 1);
+			await("walked");
+		}
+		meet("up_there");
+
+		// A blow a claw takes a third of, then the guard.
+		if (host) {
+			tap(Keys.UTILITY);
+			check("down again unhurt", until(200, () -> ctx.computeOnClient(mc -> mc.player.onGround())) && bar()[0] == bar()[1]);
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -1.8 0 5");
+			pause(20);
+			signal("strike", "");
+			server("damage Tony 6 minecraft:player_attack by Steve");
+			until(40, () -> bar()[0] < bar()[1]);
+			pause(5);
+			check("a third off a blow: " + (bar()[1] - bar()[0]), Math.abs(bar()[1] - bar()[0] - 4) < 0.1);
+			await("seen_parry");
+			server("heal");
+			ctx.getInput().holdKey(Keys.SLOT_6);
+			pause(15);
+			signal("guards", "");
+			server("damage Tony 6 minecraft:player_attack by Steve");
+			pause(20);
+			check("nothing through the guard: " + bar()[0], bar()[0] == bar()[1]);
+			await("seen_guard");
+			ctx.getInput().releaseKey(Keys.SLOT_6);
+		} else {
+			await("strike");
+			check("a claw is seen in the way", until(40, () -> arms(com.mcumod.phases.octopus.ArmMode.REACH) == 1));
+			shot("e_parry");
+			signal("seen_parry", "");
+			await("guards");
+			check("two arms are seen crossed", until(40, () -> arms(com.mcumod.phases.octopus.ArmMode.CROSS) == 2));
+			shot("e_guard");
+			pause(25);
+			signal("seen_guard", "");
+		}
+		meet("stopped");
+
+		// Gone from up there, and back.
+		if (host) {
+			pause(10);
+			tap(Keys.UTILITY);
+			keep(Keys.JUMP, 90);
+			release(Keys.JUMP);
+			check("up again, at " + me().y, me().y > -44.5);
+			leave();
+			signal("tony_quit", "");
+			await("seen_gone");
+			connect();
+			check("back, it does not hurt (" + bar()[0] + ")", until(300, () -> ctx.computeOnClient(mc -> mc.player.onGround())) && bar()[0] == bar()[1]);
+		} else {
+			await("tony_quit");
+			check("he is gone", until(200, () -> players(here()) == 1));
+			signal("seen_gone", "");
+		}
+		meet("over");
+		if (!host) leave();
+	}
+
+	private double otherY() {
+		return ctx.computeOnClient(mc -> other(mc) == null ? Double.NaN : other(mc).getY());
+	}
+
+	/** Claws of the other one that hold the ground, as they are drawn. */
+	private int claws() {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (int i = 0; i < com.mcumod.phases.octopus.ArmChain.ARMS; i++) if (other(mc) != null && com.mcumod.client.render.octopus.ArmsView.isPlanted(other(mc), i)) n++;
+			return n;
+		});
+	}
+
+	/** Arms of the other one that do that. */
+	private int arms(com.mcumod.phases.octopus.ArmMode mode) {
+		return ctx.computeOnClient(mc -> {
+			var state = other(mc) == null ? null : other(mc).getAttached(com.mcumod.phases.octopus.OctopusArms.STATE);
+			int n = 0;
+			for (int i = 0; state != null && i < com.mcumod.phases.octopus.ArmChain.ARMS; i++) if (state.arm(i).mode() == mode) n++;
+			return n;
+		});
 	}
 
 	/** The suits of Tony come next to Steve: friend, then foe; and Tony leaves the game with eight of them out. */

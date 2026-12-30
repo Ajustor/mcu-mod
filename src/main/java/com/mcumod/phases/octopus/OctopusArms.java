@@ -26,8 +26,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -48,14 +50,16 @@ public final class OctopusArms {
 
 	/** Blocks under the feet of whoever they carry, at most. */
 	public static final double HIGHEST = 16;
+	/** Pixels at most for an arm that is sent at something, and by how many of them they get longer: everybody is told each time. */
+	private static final float SENT = 170f, STEPS = 16f;
 
 	private static final Map<UUID, Worn> WORN = new ConcurrentHashMap<>();
 
 	/** What those of one player have been told. */
 	private static final class Worn {
 		ArmMode stance = ArmMode.REST;
-		/** How high they carry, in blocks. */
-		double height;
+		/** How high they carry, or how far they hold a wall, in blocks. */
+		double height, wall;
 		/** What an arm does instead, or null. */
 		final ArmOrder[] own = new ArmOrder[ArmChain.ARMS];
 		final GripPlanner grips = new GripPlanner();
@@ -96,6 +100,12 @@ public final class OctopusArms {
 		return suit == Phase2Suits.CLOAK || suit == Phase2Suits.HULKBUSTER || suit == Phase3Suits.IRON_SPIDER || suit == Phase3Suits.WASP || suit.equipMode() == SuitEquipMode.NANOTECH;
 	}
 
+	/** What is left of a blow: a claw takes some of it, and whoever hangs from one strikes less hard. Server. */
+	public static float blow(LivingEntity victim, DamageSource source, float damage) {
+		damage = ClawGrab.tamed(source, damage);
+		return victim instanceof ServerPlayer player && player.hasAttached(STATE) ? ClawWard.soften(player, source, damage) : damage;
+	}
+
 	// ------------------------------------------------------------------------------------------------ orders (server)
 
 	/**
@@ -108,7 +118,15 @@ public final class OctopusArms {
 		if (mode.aims && !mode.isPlanted()) throw new IllegalArgumentException(mode + " is for one arm");
 		Worn worn = of(player);
 		worn.stance = mode;
+		worn.height = worn.wall = 0;
+	}
+
+	/** {@link ArmMode#HOLD}, with arms that get long enough for a wall that far from the chest, in blocks. */
+	public static void hold(ServerPlayer player, double far) {
+		Worn worn = of(player);
+		worn.stance = ArmMode.HOLD;
 		worn.height = 0;
+		worn.wall = far;
 	}
 
 	/**
@@ -121,6 +139,7 @@ public final class OctopusArms {
 	public static void carry(ServerPlayer player, double height) {
 		Worn worn = of(player);
 		worn.stance = ArmMode.CARRY;
+		worn.wall = 0;
 		worn.height = Math.clamp(height, 0, HIGHEST);
 	}
 
@@ -152,6 +171,11 @@ public final class OctopusArms {
 		tell(player, arm, new ArmOrder(ArmMode.STRIKE, whom.getBoundingBox().getCenter(), Vec3.ZERO, whom.getId(), now(player)));
 	}
 
+	/** Across the chest until it is told something else: for two of them, one of each side. */
+	public static void cross(ServerPlayer player, int arm) {
+		tell(player, arm, new ArmOrder(ArmMode.CROSS, Vec3.ZERO, Vec3.ZERO, ArmOrder.NOBODY, now(player)));
+	}
+
 	/** Back to what all of them do. */
 	public static void release(ServerPlayer player, int arm) {
 		of(player).own[arm] = null;
@@ -161,7 +185,7 @@ public final class OctopusArms {
 	public static void release(ServerPlayer player) {
 		Worn worn = of(player);
 		worn.stance = ArmMode.REST;
-		worn.height = 0;
+		worn.height = worn.wall = 0;
 		Arrays.fill(worn.own, null);
 	}
 
@@ -207,9 +231,24 @@ public final class OctopusArms {
 		}
 		if (worn == null) worn = of(player);
 		boolean powered = OctopusCharge.get(arms) > 0;
-		worn.body.length = powered && worn.stance == ArmMode.CARRY ? GripPlanner.length(worn.height) : ArmChain.LENGTH;
-		ArmsState state = new ArmsState(powered, worn.body.length, orders(player, worn, powered));
+		worn.body.length = powered && worn.stance == ArmMode.CARRY ? GripPlanner.length(worn.height) : powered && worn.stance == ArmMode.HOLD ? GripPlanner.holding(worn.wall) : ArmChain.LENGTH;
+		worn.grips.farthest = Math.max(GripPlanner.WALL, worn.wall);
+		List<ArmOrder> orders = orders(player, worn, powered);
+		ArmsState state = new ArmsState(powered, Math.max(worn.body.length, sent(player, worn)), orders);
 		if (!state.equals(player.getAttached(STATE))) player.setAttached(STATE, state);
+	}
+
+	/** How long they have to be for the one that is sent furthest. As long as ever for whatever is within reach. */
+	private static float sent(ServerPlayer player, Worn worn) {
+		float most = 0;
+		Vec3 back = player.position().add(0, 1.2 * player.getScale(), 0);
+		for (ArmOrder own : worn.own) {
+			if (own == null || !own.mode().aims) continue;
+			Entity whom = own.entity() == ArmOrder.NOBODY ? null : player.level().getEntity(own.entity());
+			Vec3 at = whom == null ? own.at() : whom.getBoundingBox().getCenter();
+			most = Math.max(most, (float) (at.distanceTo(back) / BodyFrame.PIXEL / player.getScale()));
+		}
+		return most <= ArmChain.LENGTH ? 0 : Math.min(SENT, (float) Math.ceil(most * 1.05f / STEPS) * STEPS);
 	}
 
 	private static List<ArmOrder> orders(ServerPlayer player, Worn worn, boolean powered) {
@@ -239,7 +278,8 @@ public final class OctopusArms {
 		return List.copyOf(orders);
 	}
 
-	private static GripPlanner.Spot surface(ServerPlayer player, Vec3 from, Vec3 to) {
+	/** The first surface on that line, or null; also for whoever is carried, on their own side. */
+	static GripPlanner.Spot surface(Player player, Vec3 from, Vec3 to) {
 		if (from.distanceToSqr(to) < 1.0E-6) return null;
 		BlockHitResult hit = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		if (hit.getType() == HitResult.Type.MISS || hit.isInside()) return null;

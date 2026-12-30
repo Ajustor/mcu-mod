@@ -14,7 +14,9 @@ public enum ArmMode {
 	/** Drawn back, thrown at something, and back to its rest on its own. */
 	STRIKE(true),
 	/** Planted on the ground, under a wearer it carries. */
-	CARRY(true);
+	CARRY(true),
+	/** Held in front of the chest, across the one of the other side: nothing gets through. */
+	CROSS(false);
 
 	/** It needs a place. */
 	public final boolean aims;
