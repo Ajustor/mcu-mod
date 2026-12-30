@@ -42,6 +42,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
+	/** The first and the last tick of the server at the end of which Tony held the button that turns Mjolnir, the last time he did. */
+	private static int turnedFrom, turnedTo;
 	/** Who is sent no land for now, as when it is slow to come. */
 	private static String landless = "";
 
@@ -57,6 +59,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
 			ServerPlayer one = server.getPlayerList().getPlayerByName(landless);
 			if (one != null) ShipScenes.quota(one, -1000f);
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+			if (tony == null || !tony.isUsingItem() || !tony.getUseItem().is(Phase1Items.MJOLNIR)) return;
+			int now = server.getTickCount();
+			if (now != turnedTo + 1) turnedFrom = now;
+			turnedTo = now;
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
@@ -200,6 +209,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "far" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, home, new BlockPos(120, -60, 40), -90f);
 			case "close" -> SlingPortal.close(OWNER);
 			case "landless" -> landless = words.length > 1 ? words[1] : "";
+			case "turned" -> DuoScenes.signal(words[1], String.valueOf(turnedTo - turnedFrom));
 			case "beyond" -> {
 				// What the server itself has there, for when the players miss it.
 				ServerLevel nether = server.getLevel(Level.NETHER);

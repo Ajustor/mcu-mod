@@ -3962,7 +3962,7 @@ final class DuoScenes {
 			pause(2);
 			ctx.getInput().releaseKey(Keys.USE);
 		} else {
-			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
+			float[] spun = new float[1];
 			until(120, () -> {
 				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
 					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
@@ -3970,7 +3970,13 @@ final class DuoScenes {
 				return health() < pendingHealth;
 			});
 			float half = lost("Mjolnir, spun for a second");
-			check("about half of its strength (" + spun[0] + ")", Math.abs(spun[0] - 0.5f) < 0.15f);
+			// Twenty ticks of Tony's game. The server counts its own: it may be ahead of him or behind (DuoPace), and is told late of the button when a
+			// computer hangs, at the start as at the end. What it has seen of the button is what the throw is worth, and that is not all of it.
+			server("turned steve_asks_turned");
+			await("steve_asks_turned");
+			int held = Integer.parseInt(read("steve_asks_turned").trim());
+			float worth = spun[0] * com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER;
+			check("half of its strength, or as much as the server saw it turn (" + worth + " ticks for " + held + ")", Math.abs(worth - held) <= 1 && held > 0 && held < com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER);
 			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
 		}
 
