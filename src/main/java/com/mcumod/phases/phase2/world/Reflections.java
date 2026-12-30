@@ -2,7 +2,12 @@ package com.mcumod.phases.phase2.world;
 
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.dimension.OwnBlocks;
+import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
+import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.story.world.TransmitterBlock;
+import com.mcumod.phases.ultron.block.AssemblerBlock;
+import com.mcumod.phases.ultron.block.CoreBlock;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -20,7 +25,10 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CopperGolemStatueBlock;
+import net.minecraft.world.level.block.InfestedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -30,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What tells a block reflected from the real world from one that belongs to the Mirror Dimension. A reflection gives
- * nothing: neither itself, nor its content, nor experience, or the mirror would double everything one owns. What is
- * brought, placed or grown there is as real as anywhere else.
+ * nothing: neither itself, nor its content, nor experience, or the mirror would double everything one owns; nor does it
+ * call or make anybody ({@link MirrorLife}). What is brought, placed or grown there is as real as anywhere else.
  */
 public final class Reflections {
 
@@ -47,8 +55,8 @@ public final class Reflections {
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
 			if (MirrorDimension.isMirror(context.getLevel()) && ofReflection(context)) drops.clear();
 		});
-		ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> fromDisk
-				|| !(entity instanceof ExperienceOrb) || !MirrorDimension.isMirror(level) || !gives(level, entity.blockPosition()));
+		ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) -> !MirrorDimension.isMirror(level)
+				|| (entity instanceof ExperienceOrb ? fromDisk || !gives(level, entity.blockPosition()) : MirrorLife.allows(entity, level, reason, fromDisk)));
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			if (!(player instanceof ServerPlayer serverPlayer) || !MirrorDimension.isMirror(level) || !player.getItemInHand(hand).is(Items.BUCKET)) {
 				return InteractionResult.PASS;
@@ -63,12 +71,16 @@ public final class Reflections {
 				? unique(player, level, pos) : InteractionResult.PASS);
 	}
 
-	/** Things one takes, or that move, without breaking them. */
+	/** Things one takes, or that move, without breaking them; and machines that call or make somebody, or begin something. */
 	private static InteractionResult unique(Player player, Level level, BlockPos pos) {
 		if (!(player instanceof ServerPlayer serverPlayer) || !MirrorDimension.isMirror(level)) return InteractionResult.PASS;
 		BlockState state = level.getBlockState(pos);
-		if (!state.is(Phase1Blocks.MJOLNIR_ROCK) && !state.is(Blocks.DRAGON_EGG) || !isReflection(level, pos)) return InteractionResult.PASS;
+		if (!state.is(Phase1Blocks.MJOLNIR_ROCK) && !state.is(Blocks.DRAGON_EGG) && !calls(state.getBlock()) || !isReflection(level, pos)) return InteractionResult.PASS;
 		return refuse(serverPlayer);
+	}
+
+	private static boolean calls(Block block) {
+		return block instanceof TransmitterBlock || block instanceof AssemblerBlock || block instanceof CoreBlock || block instanceof PortalDeviceBlock || block instanceof CradleBlock;
 	}
 
 	private static InteractionResult refuse(ServerPlayer player) {
@@ -85,6 +97,16 @@ public final class Reflections {
 	/** True if what comes out of this place right now comes out of a reflection. */
 	private static boolean gives(ServerLevel level, BlockPos pos) {
 		return tick == level.getGameTime() && JUST_GONE.contains(pos) || isReflection(level, pos) && !level.getBlockState(pos).isAir();
+	}
+
+	/**
+	 * True if whoever comes out of an egg, a stone or a statue right there comes out of a reflection. The game sometimes makes them before
+	 * removing the block; tadpoles start one block lower.
+	 */
+	static boolean hatches(ServerLevel level, BlockPos pos) {
+		if (tick == level.getGameTime() && (JUST_GONE.contains(pos) || JUST_GONE.contains(pos.above()))) return true;
+		Block block = level.getBlockState(pos).getBlock();
+		return (block instanceof InfestedBlock || block instanceof CopperGolemStatueBlock) && isReflection(level, pos);
 	}
 
 	/** Still what was reflected there. Only for the server: players' games do not know. */

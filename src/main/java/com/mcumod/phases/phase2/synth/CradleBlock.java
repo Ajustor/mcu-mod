@@ -3,6 +3,7 @@ package com.mcumod.phases.phase2.synth;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.world.Reflections;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,7 +70,7 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-REACH, -REACH, -REACH), at.offset(REACH, REACH, REACH))) {
 			if (!level.isLoaded(pos)) continue;
 			BlockState state = level.getBlockState(pos);
-			if (state.getBlock() instanceof CradleBlock cradle && state.getValue(PART) == BedPart.FOOT && state.getValue(CONTENT) == STONE) {
+			if (state.getBlock() instanceof CradleBlock cradle && state.getValue(PART) == BedPart.FOOT && state.getValue(CONTENT) == STONE && !Reflections.isReflection(level, pos)) {
 				cradle.wake(level, pos.immutable(), state, SyntheticBody.VISION, level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 48, false));
 				return;
 			}

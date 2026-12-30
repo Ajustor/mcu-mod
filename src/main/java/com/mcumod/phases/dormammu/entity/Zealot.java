@@ -83,7 +83,7 @@ public class Zealot extends Trooper implements Enemy {
 		return true;
 	}
 
-	static boolean isOne(Entity entity) {
+	public static boolean isOne(Entity entity) {
 		return entity instanceof Zealot || entity instanceof Kaecilius;
 	}
 

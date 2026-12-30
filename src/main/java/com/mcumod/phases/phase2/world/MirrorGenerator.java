@@ -12,10 +12,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -49,6 +53,12 @@ public final class MirrorGenerator extends FlatLevelSource {
 	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structures,
 			BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> possible) {
 		return reflect(region.getLevel().getServer().overworld(), chunk);
+	}
+
+	/** Nobody, whatever the biome: see {@link MirrorLife}. */
+	@Override
+	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structures, MobCategory category, BlockPos pos) {
+		return WeightedList.of();
 	}
 
 	/** The real chunk may have to be generated first: nothing here waits for it, the game carries on meanwhile. */
