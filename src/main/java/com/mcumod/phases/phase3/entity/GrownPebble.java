@@ -3,6 +3,7 @@ package com.mcumod.phases.phase3.entity;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.ability.AntAbilities;
 import com.mcumod.phases.phase3.ability.AntTactics;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -108,7 +109,7 @@ public class GrownPebble extends Entity {
 		} else if (tickCount <= DOWN) {
 			double t = (tickCount - GROWN) / (double) (DOWN - GROWN);
 			setPos(mark.x, mark.y + high * (1 - t * t), mark.z);
-			if (tickCount == DOWN) lands(level);
+			if (tickCount == DOWN) TeamCombos.later(thrower, AntTactics.PROJECTION, () -> lands(level));
 		} else {
 			level.sendParticles(new DustParticleOptions(0x3FA9FF, 1f), getX(), getY() + 0.5, getZ(), 3, 0.7, 0.4, 0.7, 0);
 		}

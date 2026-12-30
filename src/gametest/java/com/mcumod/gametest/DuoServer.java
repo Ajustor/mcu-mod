@@ -88,7 +88,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	}
 
 	/** Turns a player into that hero, at full level and with what they carry. */
-	private static void kit(ServerPlayer p, String path) {
+	static void kit(ServerPlayer p, String path) {
 		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
 		p.setAttached(McuAttachments.STEALTH, false);
@@ -160,6 +160,23 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			heal(p);
 			return;
 		}
+		if (path.equals("skull") || path.equals("masked")) { // the flawed serum; or that and the arms, on the path of Loki
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+			if (path.equals("masked")) {
+				HeroPowers.grantPath(p, "loki");
+				HeroScenes.maxOut(p, "loki");
+				com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
+				HeroPowers.grantPath(p, "octopus");
+				HeroScenes.maxOut(p, "octopus");
+			}
+			HeroPowers.inject(p, com.mcumod.core.progression.Serum.FLAWED);
+			HeroPowers.addXp(p, com.mcumod.core.progression.Serum.PATH, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.skull.SkullPath.COMMANDER)));
+			HeroScenes.maxOut(p, com.mcumod.core.progression.Serum.PATH);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(path.equals("skull") ? com.mcumod.phases.story.item.StoryItems.SKULL_PISTOL : com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
+			heal(p);
+			return;
+		}
 		if (path.equals("thor")) p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
 		HeroPowers.grantPath(p, path);
 		HeroScenes.maxOut(p, path);
@@ -171,11 +188,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 			case "hulk", "spider" -> { }
+			case "octopus" -> com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
+			case "loki" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			case "ant_man" -> {
 				for (SuitPiece piece : SuitPiece.values()) {
 					p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, piece)));
 				}
 			}
+			case "panther" -> HeroScenes.dress(p, com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER);
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}
@@ -269,6 +289,33 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				golem.discard();
 				tony.setPos(where);
 				DuoScenes.signal(words[1], lost.toString());
+			}
+			case "fell" -> {
+				// The Red Skull, beaten by Tony alone.
+				var boss = new com.mcumod.phases.story.entity.RedSkull(com.mcumod.phases.story.entity.StoryEntities.RED_SKULL, home);
+				boss.snapTo(60.5, -60, -6.5, 0, 0);
+				home.addFreshEntity(boss);
+				boss.die(home.damageSources().playerAttack(server.getPlayerList().getPlayerByName("Tony")));
+				boss.discard();
+			}
+			case "crowned" -> {
+				// crowned <signal>: whether Tony, then Steve, has the challenge of the Red Skull
+				var challenge = server.getAdvancements().get(com.mcumod.McuMod.id("red_skull"));
+				StringBuilder said = new StringBuilder();
+				for (String name : new String[]{"Tony", "Steve"}) said.append(said.isEmpty() ? "" : " ").append(server.getPlayerList().getPlayerByName(name).getAdvancements().getOrStartProgress(challenge).isDone());
+				DuoScenes.signal(words[1], said.toString());
+			}
+			case "stab" -> {
+				// stab <signal>: what somebody loses to Tony behind their back, by what he holds, then by another power of his meanwhile
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				var victim = new net.minecraft.world.entity.animal.golem.IronGolem(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, home);
+				victim.snapTo(tony.position().add(tony.getLookAngle().multiply(1, 0, 1).normalize().scale(2)), tony.getYRot(), 0);
+				victim.setYHeadRot(tony.getYRot());
+				float full = victim.getHealth();
+				victim.hurtServer(home, home.damageSources().playerAttack(tony), 10);
+				float held = full - victim.getHealth();
+				com.mcumod.core.combat.Combat.burn(victim, home, home.damageSources().playerAttack(tony), 10);
+				DuoScenes.signal(words[1], held + " " + (full - held - victim.getHealth()));
 			}
 			case "fresco" -> {
 				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it

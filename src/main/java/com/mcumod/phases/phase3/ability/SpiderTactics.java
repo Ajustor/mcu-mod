@@ -12,6 +12,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.entity.WebTrap;
 import java.util.List;
 import java.util.Map;
@@ -155,7 +156,8 @@ public final class SpiderTactics {
 		}
 	}
 
-	private static boolean webbed(LivingEntity target) {
+	/** Held by a web, whoever's. */
+	public static boolean webbed(LivingEntity target) {
 		return target.getAttachedOrElse(McuAttachments.WEBBED, 0L) > target.level().getGameTime();
 	}
 
@@ -217,7 +219,7 @@ public final class SpiderTactics {
 		LivingEntity target = touched.getFirst();
 		ServerLevel level = player.level();
 		float damage = HeroPowers.damage(player, SpiderAbilities.PATH, 4f + 4f * (float) Math.min(1.5, kick.speed()));
-		target.hurtServer(level, player.damageSources().playerAttack(player), target instanceof Player ? damage * 0.5f : damage);
+		TeamCombos.later(player, KICK, () -> target.hurtServer(level, player.damageSources().playerAttack(player), target instanceof Player ? damage * 0.5f : damage));
 		Vec3 way = player.getKnownMovement().lengthSqr() < 0.01 ? player.getLookAngle() : player.getKnownMovement();
 		Combat.knock(target, way, 1 + 0.5 * kick.speed(), 0.4);
 		// He bounces off them.

@@ -10,6 +10,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import java.util.Locale;
 import java.util.ArrayList;
 import com.mcumod.phases.hela.HelaItems;
+import com.mcumod.phases.octopus.OctopusItems;
 import com.mcumod.phases.outriders.OutriderItems;
 import com.mcumod.phases.thanos.ThanosItems;
 import com.mcumod.phases.phase2.stone.InfinityStone;
@@ -318,6 +319,8 @@ public class McuModelProvider extends FabricModelProvider {
 		ModelTemplates.FLAT_ITEM.create(McuMod.id("item/infinity_gauntlet"), TextureMapping.layer0(Phase2Items.INFINITY_GAUNTLET), items.modelOutput);
 		items.itemModelOutput.accept(Phase2Items.CRADLE_ITEM, ItemModelUtils.plainModel(McuMod.id("item/regeneration_cradle")));
 		items.generateFlatItem(McuVillagers.MYSTIC_TOME, ModelTemplates.FLAT_ITEM);
+		items.generateFlatItem(com.mcumod.phases.loki.LokiModule.GRIMOIRE, ModelTemplates.FLAT_ITEM);
+		items.generateFlatItem(com.mcumod.phases.skull.SkullModule.FLAWED_SERUM, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));
@@ -358,6 +361,9 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(ThanosItems.BLADE, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(McuMod.id("item/thanos_blade")), // tools/gen_thanos.py
 				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED), ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(McuMod.id("item/thanos_blade_icon"),
 						TextureMapping.layer0(new Material(McuMod.id("item/thanos_blade_icon"))), items.modelOutput)))));
+		items.itemModelOutput.accept(OctopusItems.ARMS, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.specialModel(McuMod.id("item/octopus_arms_held"), new com.mcumod.client.render.octopus.ArmsItem.Unbaked()), // tools/gen_octopus.py
+				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(OctopusItems.ARMS, TextureMapping.layer0(OctopusItems.ARMS), items.modelOutput)))));
+		for (Item part : List.of(OctopusItems.MECHANICAL_ARM, OctopusItems.HARNESS)) items.generateFlatItem(part, ModelTemplates.FLAT_ITEM);
 		items.generateFlatItem(OutriderItems.AMPLIFIER, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(HelaItems.NECROSWORD, ItemModelUtils.plainModel(McuMod.id("item/necrosword"))); // tools/gen_hela.py
 		for (Item piece : Phase1Items.allSuitPieces()) {

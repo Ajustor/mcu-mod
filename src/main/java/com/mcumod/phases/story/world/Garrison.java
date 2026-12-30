@@ -64,8 +64,7 @@ public final class Garrison {
 		one.setYHeadRot(one.getYRot());
 		one.setYBodyRot(one.getYRot());
 		if (base != null) one.station(base, post, radius);
-		level.addFreshEntity(one);
-		return one;
+		return level.addFreshEntity(one) ? one : null;
 	}
 
 	/** Riflemen come running, unless the radio of the base is off. */

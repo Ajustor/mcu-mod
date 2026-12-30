@@ -1,9 +1,11 @@
 package com.mcumod.core.combat;
 
+import com.mcumod.phases.combo.ShoulderRide;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
@@ -23,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 /** Target selection shared by every power: beams, cones, shockwaves. */
 public final class Combat {
 
+	private static boolean burning;
+
 	private Combat() {
 	}
 
@@ -30,6 +34,7 @@ public final class Combat {
 	public static boolean canHit(Entity attacker, Entity target) {
 		if (!(target instanceof LivingEntity living) || target == attacker || !living.isAlive()) return false;
 		if (target.isSpectator() || (target instanceof Player p && p.isCreative())) return false;
+		if (ShoulderRide.isAboard(target)) return false; // only through whoever carries him
 		if (attacker == null) return true;
 		if (target instanceof OwnableEntity pet && pet.getOwner() == attacker) return false;
 		Sway sway = target.getAttached(McuAttachments.SWAYED);
@@ -53,8 +58,13 @@ public final class Combat {
 
 	/** End of the line of sight: the first solid block, a dome of energy seen from outside, or {@code range}. */
 	public static Vec3 lookEnd(LivingEntity from, double range) {
+		return rayEnd(from, from.getLookAngle(), range);
+	}
+
+	/** The same towards somewhere else than where they look. */
+	public static Vec3 rayEnd(LivingEntity from, Vec3 way, double range) {
 		Vec3 eye = from.getEyePosition();
-		Vec3 end = eye.add(from.getLookAngle().scale(range));
+		Vec3 end = eye.add(way.scale(range));
 		HitResult hit = from.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, from));
 		return EnergyDomes.clip(from.level(), eye, hit.getType() == HitResult.Type.MISS ? end : hit.getLocation());
 	}
@@ -109,7 +119,13 @@ public final class Combat {
 	/** Ring shockwave: damage fading with distance, thrown back and up. */
 	public static void shockwave(LivingEntity attacker, DamageSource source, Vec3 center, double radius, float damage,
 			double push, Consumer<LivingEntity> extra) {
+		shockwave(attacker, source, center, radius, damage, push, extra, e -> false);
+	}
+
+	public static void shockwave(LivingEntity attacker, DamageSource source, Vec3 center, double radius, float damage,
+			double push, Consumer<LivingEntity> extra, Predicate<LivingEntity> spare) {
 		for (LivingEntity e : inRadius(attacker, center, radius)) {
+			if (spare.test(e)) continue;
 			double falloff = 1.0 - 0.6 * Math.min(1.0, Math.sqrt(e.distanceToSqr(center)) / radius);
 			e.hurtServer((ServerLevel) attacker.level(), source, (float) (damage * falloff));
 			knock(e, e.position().subtract(center), push * falloff, 0.45 * falloff + 0.15);
@@ -128,6 +144,17 @@ public final class Combat {
 	/** Damage of a continuous beam: ignores the usual half second of invulnerability. */
 	public static void burn(LivingEntity target, ServerLevel level, DamageSource source, float damage) {
 		target.damageCooldownTime = 0;
-		target.hurtServer(level, source, damage);
+		boolean before = burning;
+		burning = true;
+		try {
+			target.hurtServer(level, source, damage);
+		} finally {
+			burning = before;
+		}
+	}
+
+	/** While {@link #burn} strikes: the source may be that of a blow, but it is not what the player holds that does it. */
+	public static boolean isBurning() {
+		return burning;
 	}
 }

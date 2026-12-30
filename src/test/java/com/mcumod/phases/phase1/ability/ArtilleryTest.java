@@ -45,7 +45,7 @@ class ArtilleryTest {
 	/** The jackhammer, two points, is added by the suits of the second phase. */
 	@Test
 	void theTrunkAndTheWayTakeEveryPoint() {
-		Phase1Abilities.skillTrees();
+		if (SkillTree.ofPath(IronManAbilities.PATH).isEmpty()) Phase1Abilities.skillTrees();
 		var iron = SkillTree.ofPath(IronManAbilities.PATH);
 		int trunk = iron.stream().filter(n -> n.branch() == null).mapToInt(n -> n.cost() * n.maxRank()).sum();
 		int way = iron.stream().filter(n -> Artillery.GUNNER.equals(n.branch())).mapToInt(n -> n.cost() * n.maxRank()).sum();

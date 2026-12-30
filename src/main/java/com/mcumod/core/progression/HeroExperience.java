@@ -101,6 +101,14 @@ public final class HeroExperience {
 		if (last != null) share(player, amount);
 	}
 
+	/** Two dealt that blow together and it was struck in the name of the other one: worth as much to this one. */
+	public static void helped(ServerPlayer player, LivingEntity victim, float taken) {
+		LastPath last = LAST.get(player.getUUID());
+		if (last == null || player.level().getGameTime() - last.time() > MEMORY_TICKS) used(player, mainPath(player));
+		if (taken > 0f) reward(player, victim, taken * 0.4f);
+		if (taken > 0f && !victim.isAlive()) reward(player, victim, victim.getMaxHealth() * 0.4f);
+	}
+
 	private static void reward(ServerPlayer player, LivingEntity victim, float amount) {
 		if (victim == player || !(victim instanceof Mob || victim instanceof ServerPlayer)) return;
 		LastPath last = LAST.get(player.getUUID());

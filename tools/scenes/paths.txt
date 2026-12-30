@@ -41,7 +41,7 @@ src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
-src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight
+src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
@@ -68,6 +68,7 @@ src/client/java/com/mcumod/client/config/*                  start helmet jarvis 
 src/client/java/com/mcumod/client/fx/Platform*              platform:* duo:platform
 src/client/java/com/mcumod/client/fx/Line*                  line:look duo:line
 src/client/java/com/mcumod/client/gui/jarvis/Line*          line:screen duo:line
+src/client/java/com/mcumod/client/fx/Combo*                 combos duo:combos
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
 src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
@@ -76,6 +77,7 @@ src/client/java/com/mcumod/client/gui/*                     start skills skills:
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
+src/client/java/com/mcumod/client/mixin/Octopus*            octopus:path duo:octopus
 src/client/java/com/mcumod/client/mixin/*                   all
 src/client/java/com/mcumod/client/render/OwnPod.java        mark7:* duo:mark7
 src/client/java/com/mcumod/client/render/Own*               firstperson:*
@@ -85,6 +87,9 @@ src/client/java/com/mcumod/client/render/energy/*           energy basedome:use 
 src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
 src/client/java/com/mcumod/client/render/station/*          station:* stations suitup:checks duo:station duo:suitup
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
+src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath
+src/client/java/com/mcumod/client/render/skull/*            soldier:skull duo:skull
+src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
 src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
@@ -120,7 +125,7 @@ src/main/resources/assets/mcu/ship_models/*                 space duo:ship
 src/main/resources/assets/mcu/mob_models/*                  smoke story
 src/main/resources/assets/mcu/suit_models/*                 suits spider spider:* ant ant:* panther
 src/main/resources/assets/*                                 smoke platform:look walkin
-src/main/resources/data/mcu/dimension*                      space duo:void duo:asgard dormammu:*
+src/main/resources/data/mcu/dimension*                      space mirror duo:void duo:asgard dormammu:*
 src/main/resources/data/mcu/worldgen/*                      worldgen ruins wrecks space: story:world loki:world ultron:world wakanda:world
 src/main/resources/data/mcu/tags/worldgen/*                 worldgen ruins story:world loki:world ultron:world wakanda:world
 src/main/resources/data/mcu/loot_table/*                    ruins wrecks heroes: hydra:kinds story:rest loki:gear ultron:kinds hela:rewards dormammu:rewards outriders:rewards thanos:rewards wakanda:people
@@ -129,6 +134,7 @@ src/main/resources/data/mcu/mcu/contract/*                  contracts:*
 src/main/resources/data/*trad*                              villagers asgard wakanda:people
 src/main/resources/data/*                                   wide
 
+src/main/java/com/mcumod/mixin/octopus/*                    octopus:path branches:octopus duo:octopus
 src/main/java/com/mcumod/mixin/*                            all
 src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet:fr repair playernames basevoice duo:basevoice
 src/main/java/com/mcumod/compat/create/*                    motor stark
@@ -137,6 +143,7 @@ src/main/java/com/mcumod/village/*                          villagers asgard wak
 src/main/java/com/mcumod/core/energy/*                      energy basedome:use wakanda:* outriders outriders:* duo:basedome duo:wakanda duo:outriders
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
+src/main/java/com/mcumod/core/combo/*                       combos combos:powers duo:combos
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:* rocks:rules hydrabase:rules duo:rocks
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
@@ -153,12 +160,16 @@ src/main/java/com/mcumod/phases/ultron/*                    ultron ultron:* duo:
 src/main/java/com/mcumod/phases/wakanda/*                   wakanda:* panther duo:wakanda duo:outriders
 src/main/java/com/mcumod/phases/contract/*                  contracts:* story: sides sides:betrayal journal:contracts duo:rivals duo:contracts duo:restart
 src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal contracts:* story: hydra:boss guard:attack hydra:givers hydra:story duo:rivals hydrabase:sides duo:sides
-src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker
+src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker mirror
+src/main/java/com/mcumod/phases/combo/*                     combos combos:powers duo:combos
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
+src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers
+src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers
+src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places
 src/main/java/com/mcumod/phases/phase1/block/WorldTree*     firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_crater heroes:
@@ -167,7 +178,7 @@ src/main/java/com/mcumod/phases/phase1/*                    suits heroes platfor
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
-src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules hydrabase:sides story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places contracts:bunker
+src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules hydrabase:sides story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places contracts:bunker branches:mystic
 src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places
 src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vault
 src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics

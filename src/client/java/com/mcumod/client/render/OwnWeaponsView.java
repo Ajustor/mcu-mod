@@ -51,6 +51,7 @@ public final class OwnWeaponsView {
 		pose.scale(-1f, -1f, 1f);
 		pose.translate(0f, OwnSight.EYES / 16f, 0f);
 		SuitLimbsLayer.renderOwn(SuitLimbs.extract(me, partial), pose, collector, light);
+		com.mcumod.client.render.octopus.OwnArms.submit(me, pose, collector, light, partial);
 		pose.translate(0f, 0f, -OwnSight.STAGE);
 		SuitArmorRenderer.renderOwn(me, BodyAnim.tool(me, partial), pose, collector, light);
 		pose.popPose();

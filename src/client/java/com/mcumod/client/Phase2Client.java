@@ -1,5 +1,9 @@
 package com.mcumod.client;
 
+import net.minecraft.world.entity.player.Player;
+import com.mcumod.phases.phase2.ability.MysticAbilities;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.loki.LokiPath;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.mcumod.core.network.OpenStartPayload;
 import com.mcumod.client.gui.StartScreen;
@@ -69,8 +73,9 @@ final class Phase2Client {
 		com.mcumod.client.anim.PodStep.register();
 		for (SuitDefinition suit : List.of(Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase2Suits.HULKBUSTER, Phase2Suits.CLOAK)) SuitArmorRenderer.register(suit);
 
-		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) ->
-				pool.ratio(ResourceType.MYSTIC_MANA) < 1f || p.isHolding(Phase2Items.SLING_RING) || Gear.wears(p, Phase2Items.SLING_RING)));
+		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFFFFB12E, 0xFFFF6A3D, 0.15f, (p, pool) -> !isGreen(p)
+				&& (pool.ratio(ResourceType.MYSTIC_MANA) < 1f || p.isHolding(Phase2Items.SLING_RING) || Gear.wears(p, Phase2Items.SLING_RING))));
+		HeroHud.gauge(new HeroHud.Gauge(ResourceType.MYSTIC_MANA, 0xFF000000 | LokiPath.EMERALD, 0xFFFF6A3D, 0.15f, (p, pool) -> isGreen(p) && pool.ratio(ResourceType.MYSTIC_MANA) < 1f));
 		HeroHud.gauge(new HeroHud.Gauge(StoneAbilities.OVERLOAD, 0xFFB45CFF, 0xFFB45CFF, 0f, (p, pool) ->
 				pool.ratio(StoneAbilities.OVERLOAD) > 0f));
 
@@ -101,5 +106,10 @@ final class Phase2Client {
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Open.TYPE, (payload, context) -> context.client().setScreenAndShow(new DisguiseScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Faces.TYPE, (payload, context) -> DisguisedFaces.set(payload.worn()));
 		OldWorld.forget(() -> DisguisedFaces.set(java.util.Map.of()));
+	}
+
+	/** The magic of Loki, for whoever knows no other. */
+	private static boolean isGreen(Player player) {
+		return HeroPowers.has(player, LokiPath.PATH) && !HeroPowers.has(player, MysticAbilities.PATH);
 	}
 }

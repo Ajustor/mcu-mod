@@ -2,14 +2,7 @@
   "parent": "mcu:loki_scepter",
   "criteria": {
     "done": {
-      "conditions": {
-        "items": [
-          {
-            "items": "mcu:red_skull_pistol"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {

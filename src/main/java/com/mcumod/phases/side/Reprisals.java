@@ -2,6 +2,7 @@ package com.mcumod.phases.side;
 
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -44,7 +45,7 @@ final class Reprisals {
 
 	static void register() {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
-			if (!(taken > 0) || !(culprit(victim, source) instanceof ServerPlayer player)) return;
+			if (!(taken > 0) || PantherTactics.isBleeding() || !(culprit(victim, source) instanceof ServerPlayer player)) return;
 			if (BLOWS.computeIfAbsent(player.getUUID(), id -> new SideRules.Blows()).land(player.level().getGameTime())) turn(player, "struck");
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {

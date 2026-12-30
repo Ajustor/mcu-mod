@@ -14,10 +14,18 @@ import java.util.Map;
  */
 public record HeroPath(String id, int color, int maxLevel) {
 
+	/** What the path of the super-soldiers looks like to those of the flawed serum. Not a path: never registered. */
+	public static final HeroPath RED_SKULL = new HeroPath("red_skull", 0xFFB9363C);
+
 	private static final Map<String, HeroPath> ALL = new LinkedHashMap<>();
 
 	public HeroPath(String id, int color) {
 		this(id, color, HeroProgress.MAX_LEVEL);
+	}
+
+	/** Its name, its colour and its plan for whoever has that serum. */
+	public HeroPath as(Serum serum) {
+		return serum == Serum.FLAWED && id.equals(Serum.PATH) ? RED_SKULL : this;
 	}
 
 	public static synchronized HeroPath register(HeroPath path) {

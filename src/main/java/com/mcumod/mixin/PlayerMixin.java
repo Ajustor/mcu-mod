@@ -1,5 +1,6 @@
 package com.mcumod.mixin;
 
+import com.mcumod.phases.combo.ShoulderRide;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.synth.Disguise;
@@ -25,6 +26,12 @@ public class PlayerMixin {
 		if (!self.isShiftKeyDown() || !Benatar.carries(self) || !Vacuum.isAirless(self.level()) || Vacuum.canGoOut(self)) return;
 		if (self instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.ship_no_air"));
 		cir.setReturnValue(false);
+	}
+
+	/** Too small there to be told from the shoulder he sits on. */
+	@Inject(method = "isPickable", at = @At("HEAD"), cancellable = true)
+	private void mcu$onAShoulder(CallbackInfoReturnable<Boolean> cir) {
+		if (ShoulderRide.isAboard((Player) (Object) this)) cir.setReturnValue(false);
 	}
 
 	/** Not through a closed helmet: neither food nor cake. Said by the server, only when one would have eaten. */

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "mcu:mechanical_arm",
+    "H": "mcu:arm_harness"
+  },
+  "pattern": [
+    "A A",
+    " H ",
+    "A A"
+  ],
+  "result": {
+    "id": "mcu:octopus_arms"
+  }
+}

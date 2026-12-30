@@ -337,6 +337,12 @@ public final class BodyAnim {
 		return Mth.lerp(partial, anim.before[LEAN], anim.now[LEAN]);
 	}
 
+	/** Degrees to the right. */
+	public static float roll(Player player, float partial) {
+		BodyAnim anim = of(player);
+		return Mth.lerp(partial, anim.before[ROLL], anim.now[ROLL]);
+	}
+
 	/** How far the right leg is out in front, 0 to 1. */
 	public static float kicks(Player player, float partial) {
 		BodyAnim anim = of(player);

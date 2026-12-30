@@ -110,11 +110,14 @@ Jamais près du lit d'un joueur, du point de départ ni d'un dôme. Aucun bloc a
 | **Tonnerre** | Thor : foudre | Hulk : claquement de mains | l'onde porte la foudre d'un ennemi à l'autre |
 | **Étau** | Arts mystiques : bandes ou fouet | Hulk : frappe au sol | la cible liée prend le coup en entier |
 | **Coup double** | Agent : morsure de la Veuve | n'importe quelle arme lancée | l'ennemi paralysé est touché à coup sûr, plus fort |
+| **Toile sous tension** | Spider-Man : deux ennemis ou plus dans ses toiles | Thor : la foudre, ou le marteau qu'il a fait tourner, sur l'un d'eux | la foudre court le long des fils jusqu'aux autres, à dix blocs, et les étourdit |
+| **Énergie rendue** | un allié frappe Black Panther en combinaison | Black Panther : libère l'énergie | pas de blessure, un tiers de la jauge au plus, et une onde plus large et plus forte |
+| **Passager** | Iron Man porte Ant-Man petit sur l'épaule, et celui-ci descend en vol | Ant-Man : retrouve sa taille avant le sol | son atterrissage frappe tout autour |
 | **Assaut coordonné** | tout le monde | tout le monde | trois capacités de deux joueurs sur la même cible en deux secondes : le dernier coup fait 15 % de plus et fait chanceler |
 
 Le dernier garantit que **toute paire de joueurs a quelque chose**, vilains compris.
 
-Quand la 1.10.7 sera publiée (elle réécrit ces héros sur l'autre ordinateur) : **Toile sous tension** (Spider-Man, puis Thor), **Énergie rendue** (un allié frappe Black Panther, qui la libère), **Passager** (Ant-Man petit sur l'épaule d'Iron Man).
+Les trois avant le dernier attendaient la 1.10.7, qui a réécrit ces héros.
 
 ## 4. Trois pouvoirs de plus
 Ils viennent de vilains, mais n'obligent à rien : on les reçoit, on les choisit au début et on les joue dans n'importe quel camp.
@@ -148,9 +151,13 @@ La voie de Captain America reste la même pour le corps : force, vitesse, santé
 
 Base : les quatre pattes d'Iron Spider (`IronSpider`, `SuitLimbsLayer`) et `WallCrawl`. Les bras cherchent vraiment le sol et les murs, on les voit se poser.
 
+**Se soulever** (demandé par l'auteur le 30 décembre) : dans le tronc, donc pour les deux branches. Les bras portent leur porteur au-dessus du sol et marchent pour lui : il enjambe murets, trous et eau. Ce n'est pas voler : il faut un appui (sol, mur, plafond) à portée des pinces, sinon il redescend, sans dégât de chute s'il lui reste de l'énergie. Sauter pour monter, s'accroupir pour descendre. **Hauteur, décidée par l'auteur : 4 blocs, puis 8, 12 et 16** avec une amélioration passive en trois rangs. Les bras s'allongent en sortant du harnais. Proposé : plus on est haut, plus cela coûte d'énergie.
+**Protéger** (demandé par l'auteur le 30 décembre) : dans le tronc. Les pinces libres s'interposent d'elles-mêmes. Proposé : elles arrêtent les projectiles et réduisent d'un tiers les coups, contre de l'énergie, avec un court repos par pince ; l'arme lourde d'un boss passe. Tenir la capacité de parade croise deux bras et bloque presque tout devant soi. Une pince occupée (mur, ennemi tenu, minage) ne protège pas.
+**Miner** (demandé par l'auteur le 30 décembre) : dans le tronc. Proposé : les pinces libres creusent le bloc que l'on mine, on les voit frapper ; à mains nues elles valent une pioche en fer, avec un outil elles l'accélèrent et ses enchantements comptent. Un peu d'énergie par bloc. Seulement les blocs que le joueur mine et a le droit de casser (protections du serveur respectées). Pour l'Ingénieur : creuser 3 × 3, et rapporter les objets tombés à portée.
+
 **Incompatibles** (`PathConflicts`), proposé : Loki va avec tout sauf Hulk ; Docteur Octopus va avec tout sauf Hulk et Spider-Man ; la variante de Crâne Rouge suit les règles du sérum.
 
-Leurs combos, en 1.11.2 : **Mirage** (Loki trompe, un allié frappe dans le dos) et **Lancer d'acier** (Docteur Octopus lance un allié).
+Leurs combos, plus tard : **Mirage** (Loki trompe, un allié frappe dans le dos) et **Lancer d'acier** (Docteur Octopus lance un allié).
 
 ## 5. Dans le code
 - **Paquets à part**, pour ne pas gêner l'autre ordinateur : `phases/side` (camps), `phases/contract`, `core/combo`, textes dans leurs propres classes. Dans les fichiers communs, une ligne d'enregistrement chacun.
@@ -169,19 +176,19 @@ Leurs combos, en 1.11.2 : **Mirage** (Loki trompe, un allié frappe dans le dos)
 - **Camp contre camp** : `Player.canHarmPlayer` décide déjà ; le mod n'autorise jamais ce que le serveur refuse. Les victoires sur un joueur vont dans une table datée, comme `WINS`.
 
 ## 6. Étapes
-Trois versions, chacune se joue et se publie seule.
+Une seule version, la 1.11.0, en trois chantiers.
 
-**1.11.0, les camps et les contrats**
+**Les camps et les contrats**
 1. `Side`, qui vise qui, bases par joueur. Tests unitaires d'abord.
 2. Contrats : données, offres, onglet du journal, les cinq types côté S.H.I.E.L.D., puis leurs miroirs.
 3. L'insigne, Strucker, Zemo, Crâne Rouge sur son trône, la suite d'HYDRA. Captures et GIF à montrer.
 4. Contrats disputés et primes de camp contre camp.
 
-**1.11.1, les combos d'équipe**
+**Les combos d'équipe**
 5. `TeamComboTracker`, les huit combos, leurs effets. Un GIF chacun.
 6. Les trois combos des héros de la 1.10.7, une fois celle-ci publiée.
 
-**1.11.2, trois pouvoirs de plus**
+**Trois pouvoirs de plus**
 7. Loki : tronc, branches, icônes, sons.
 8. La variante de Crâne Rouge : le sérum, les armes, les branches, le visage.
 9. Docteur Octopus : les bras (modèle, mouvement, recette) montrés d'abord, puis la voie.
@@ -207,7 +214,7 @@ Trois versions, chacune se joue et se publie seule.
 3. Strucker, Zemo et Crâne Rouge donnent tous les trois du travail, chacun dans son lieu.
 4. Les joueurs de camps opposés peuvent se battre, et gagner rapporte un bonus.
 5. Pas de combo en solo.
-6. Trois versions : 1.11.0, 1.11.1, 1.11.2.
+6. Une seule version, décidée ensuite : tout sort en 1.11.0.
 
 Reste une proposition à confirmer en jouant : les chiffres (récompenses, bonus du vainqueur) et les incompatibilités des nouveaux pouvoirs.
 

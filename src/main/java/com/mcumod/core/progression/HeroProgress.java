@@ -18,8 +18,9 @@ import java.util.Set;
  * @param ranks   bought ranks by skill id
  * @param loadout ability id per {@link ActionSlot} ordinal, "" = follow the worn equipment
  * @param known   ids of what was learnt, which some skills depend on (see {@link SkillNode#taught}). Never forgotten.
+ * @param serum   which one runs in a super-soldier. The skills of the other are not there for them: never shown, bought nor counted.
  */
-public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known) {
+public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known, Serum serum) {
 
 	/** Of a path that says nothing else: see {@link #maxLevel}. */
 	public static final int MAX_LEVEL = 30;
@@ -36,6 +37,15 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 
 	public HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout) {
 		this(xp, ranks, loadout, Set.of());
+	}
+
+	public HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, List<String> loadout, Set<String> known) {
+		this(xp, ranks, loadout, known, Serum.ERSKINE);
+	}
+
+	/** The skills of that path that exist for this player. */
+	public List<SkillNode> tree(String path) {
+		return SkillTree.ofPath(path).stream().filter(node -> node.isFor(serum)).toList();
 	}
 
 	/** Total experience needed to reach {@code level}: 0, 40, 120, 240, 400... */
@@ -71,13 +81,13 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 	/** One point per level, minus what was spent in this path's tree. */
 	public int points(String path) {
 		int spent = 0;
-		for (SkillNode node : SkillTree.ofPath(path)) spent += node.cost() * ranks.getOrDefault(node.id(), 0);
+		for (SkillNode node : tree(path)) spent += node.cost() * ranks.getOrDefault(node.id(), 0);
 		return level(path) - spent;
 	}
 
 	public int rank(String skillId) {
 		SkillNode node = SkillTree.get(skillId);
-		if (node == null) return 0;
+		if (node == null || !node.isFor(serum)) return 0;
 		if (node.isInnate()) return node.maxRank();
 		if (node.isTaught()) return knows(node.knowledge()) ? Math.clamp(level(node.path()) - node.requiredLevel() + 1, 0, node.maxRank()) : 0;
 		return Math.min(ranks.getOrDefault(skillId, 0), node.maxRank());
@@ -86,7 +96,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 	/** Sum of the ranks of every passive of this kind in the path (0.3 = 30 %). */
 	public float bonus(String path, SkillNode.Passive kind) {
 		float sum = 0f;
-		for (SkillNode node : SkillTree.ofPath(path)) {
+		for (SkillNode node : tree(path)) {
 			if (node.passive() == kind) sum += rank(node.id()) * node.perRank();
 		}
 		return sum;
@@ -99,7 +109,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 
 	/** The branch taken in this path, by the first skill bought on it. Null as long as one can still choose. */
 	public String branch(String path) {
-		for (SkillNode node : SkillTree.ofPath(path)) if (node.branch() != null && ranks.getOrDefault(node.id(), 0) > 0) return node.branch();
+		for (SkillNode node : tree(path)) if (node.branch() != null && ranks.getOrDefault(node.id(), 0) > 0) return node.branch();
 		return null;
 	}
 
@@ -112,7 +122,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 
 	/** Everything except owning the path, which the caller checks. */
 	public boolean canBuy(SkillNode node) {
-		if (isClosed(node)) return false;
+		if (!node.isFor(serum) || isClosed(node)) return false;
 		if (node.isInnate() || node.isTaught() || rank(node.id()) >= node.maxRank()) return false;
 		if (level(node.path()) < nextRankLevel(node) || points(node.path()) < node.cost()) return false;
 		return node.requires().stream().allMatch(id -> rank(id) > 0);
@@ -122,7 +132,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		if (!canBuy(node)) return this;
 		Map<String, Integer> next = new LinkedHashMap<>(ranks);
 		next.merge(node.id(), 1, Integer::sum);
-		return new HeroProgress(xp, next, loadout, known);
+		return new HeroProgress(xp, next, loadout, known, serum);
 	}
 
 	public boolean knows(String knowledge) {
@@ -133,7 +143,7 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		if (knows(knowledge)) return this;
 		Set<String> next = new LinkedHashSet<>(known);
 		next.add(knowledge);
-		return new HeroProgress(xp, ranks, loadout, next);
+		return new HeroProgress(xp, ranks, loadout, next, serum);
 	}
 
 	/** Gives back every point of a path, but takes away nothing that was learnt; keys holding a now-locked ability are freed. */
@@ -144,13 +154,22 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 			next.remove(node.id());
 			if (node.ability() != null && !node.isInnate() && !node.isTaught()) slots.replaceAll(s -> s.equals(node.ability().toString()) ? "" : s);
 		}
-		return new HeroProgress(xp, next, slots, known);
+		return new HeroProgress(xp, next, slots, known, serum);
+	}
+
+	/** Another serum in the same veins: level and experience stay, every point of that path is given back, and the keys lose what is no longer there. */
+	public HeroProgress inject(Serum other) {
+		if (other == serum) return this;
+		HeroProgress back = respec(Serum.PATH);
+		List<String> slots = new ArrayList<>(back.loadout);
+		for (SkillNode node : SkillTree.ofPath(Serum.PATH)) if (node.ability() != null && !node.isFor(other)) slots.replaceAll(s -> s.equals(node.ability().toString()) ? "" : s);
+		return new HeroProgress(xp, back.ranks, slots, known, other);
 	}
 
 	public HeroProgress addXp(String path, int amount) {
 		Map<String, Integer> next = new LinkedHashMap<>(xp);
 		next.put(path, Math.clamp((long) xp(path) + amount, 0, xpForLevel(maxLevel(path))));
-		return new HeroProgress(next, ranks, loadout, known);
+		return new HeroProgress(next, ranks, loadout, known, serum);
 	}
 
 	public String assigned(ActionSlot slot) {
@@ -162,6 +181,6 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		List<String> slots = new ArrayList<>(loadout);
 		if (!abilityId.isEmpty()) slots.replaceAll(s -> s.equals(abilityId) ? "" : s);
 		slots.set(slot.ordinal(), abilityId);
-		return new HeroProgress(xp, ranks, slots, known);
+		return new HeroProgress(xp, ranks, slots, known, serum);
 	}
 }

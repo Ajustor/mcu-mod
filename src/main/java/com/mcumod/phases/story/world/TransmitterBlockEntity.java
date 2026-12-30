@@ -6,7 +6,10 @@ import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.loki.BorrowedFace;
+import com.mcumod.phases.loki.Vanish;
 import com.mcumod.phases.phase2.world.HydraBaseRooms;
+import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Goal;
@@ -113,9 +116,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		return layout != null ? layout.caches() : post().caches.stream().map(one -> new Post.Cache(one.at().subtract(post().at), one.table())).toList();
 	}
 
-	/** Whether those who keep it are after that player, and so whether anything here is said of them: its lamp and its alarm are theirs. */
+	/** Whether those who keep it are after that player, and so whether anything here is said of them: its lamp and its alarm are theirs. Nobody is after whom they cannot see, or take for one of their own. */
 	public boolean hunts(Player player) {
-		return post().isHostileTo(player) && !(post() == Post.HYDRA_BASE && InsigniaItem.isGuest(player));
+		return post().isHostileTo(player) && !(post() == Post.HYDRA_BASE && InsigniaItem.isGuest(player)) && !Vanish.is(player) && !BorrowedFace.passes(player, post().side());
 	}
 
 	private boolean silent() {
@@ -166,6 +169,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 
 	void tick() {
 		if (!(level instanceof ServerLevel here) || Math.floorMod(here.getGameTime() + worldPosition.asLong(), PERIOD) != 0) return;
+		if (MirrorDimension.isMirror(here)) return; // its reflection keeps nothing, and calls nobody
 		if (lent != null && here.getGameTime() >= hushed && !Contracts.goesOn(here.getServer(), lent)) {
 			boolean was = kept;
 			lent = null;

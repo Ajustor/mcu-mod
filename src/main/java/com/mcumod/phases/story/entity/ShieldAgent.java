@@ -82,7 +82,7 @@ public class ShieldAgent extends Trooper {
 
 	/** Only the player who hit them, only them, and not for ever nor to the end of the world. Their target is not asked for: whether it may be one is asked here. */
 	private boolean minds(LivingEntity by) {
-		return guard && by instanceof Player && (by == getLastHurtByMob() || by == answered) && tickCount - getLastHurtByMobTimestamp() < GRUDGE && by.blockPosition().closerThan(getHomePosition(), CHASE);
+		return guard && by instanceof Player player && !Sides.areComrades(this, player) && (by == getLastHurtByMob() || by == answered) && tickCount - getLastHurtByMobTimestamp() < GRUDGE && by.blockPosition().closerThan(getHomePosition(), CHASE);
 	}
 
 	private final class Answer extends HurtByTargetGoal {

@@ -143,6 +143,38 @@ def ant_man(p):  # helmet and its antennae
     p.mirrored((30, 14), (18, 9), (10, 1)), p.mirrored((25, 38), (19, 40), (19, 48), (26, 50))
 
 
+def octopus(p):  # the harness, its four arms and their claws
+    p.line((40, 26), (55, 26), (58, 32), (58, 52), (55, 58), (40, 58), (37, 52), (37, 32), (40, 26))
+    p.arc(47.5, 42, 7), p.arc(47.5, 42, 4)
+    for y in (30, 54):
+        p.line((41, y), (54, y))
+    for (ax, ay), (bx, by), (cx, cy) in (((10, 33), (30, -14), (36, 20)), ((10, 51), (30, 47), (33, 60))):
+        for m in (-1, 1):
+            points = []
+            for i in range(17):
+                t = i / 16
+                points.append((47.5 + m * ((1 - t) ** 2 * ax + 2 * t * (1 - t) * bx + t * t * cx), (1 - t) ** 2 * ay + 2 * t * (1 - t) * by + t * t * cy))
+            for k in (-1.6, 1.6):
+                p.line(*[(x + k * abs(y1 - y0) / (abs(y1 - y0) + abs(x1 - x0)), y - k * m * (1 if y1 < y0 else -1) * -abs(x1 - x0) / (abs(y1 - y0) + abs(x1 - x0)))
+                         for (x, y), (x0, y0), (x1, y1) in zip(points, points[:1] + points, points[1:] + points[-1:])])
+            for x, y in points[2:-1:2]:
+                p.dot(x, y)
+            x, y = 47.5 + m * cx, cy + 4
+            p.arc(x, y, 4), p.arc(x, y, 2)
+            for v in (-1, 1):
+                p.line((x + v * 3, y + 3), (x + v * 7, y + 8), (x + v * 4, y + 14))
+            p.line((x, y + 4), (x, y + 11))
+
+
+def loki(p):  # helmet, from the front, and its horns
+    p.mirrored((39, 25), (28, 22), (19, 15), (15, 7), (18, 0)), p.mirrored((36, 33), (23, 28), (13, 18), (10, 7), (18, 0))
+    for (x0, y0), (x1, y1) in (((31, 23), (29, 31)), ((23, 18), (19, 24)), ((17, 11), (11, 13))):
+        p.mirrored((x0, y0), (x1, y1))
+    p.mirrored((47, 18), (39, 25), (36, 33), (34, 48), (36, 62), (42, 78), (44, 66), (42, 56), (43, 47))
+    p.mirrored((47, 54), (44, 46), (36, 42)), p.mirrored((47, 41), (42, 38), (36, 37))
+    p.mirrored((47, 22), (42, 30), (42, 38)), p.mirrored((38, 52), (40, 68))
+
+
 def human(p):  # nothing yet: a figure and its measures
     p.arc(48, 12, 7, ry=8)
     p.line((44, 20), (44, 23), (34, 26), (30, 50), (34, 50), (38, 34), (39, 50), (38, 78), (45, 78), (48, 54), (51, 78), (58, 78), (57, 50), (58, 34), (62, 50), (66, 50), (62, 26), (52, 23), (52, 20))
@@ -153,7 +185,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

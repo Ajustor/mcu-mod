@@ -15,6 +15,7 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -203,6 +204,7 @@ public final class SpiderAbilities {
 		long until = player.level().getGameTime() + ticks;
 		if (target.getAttachedOrElse(McuAttachments.WEBBED, 0L) < until) target.setAttached(McuAttachments.WEBBED, until);
 		SpiderTactics.woven(player, target, until);
+		TeamCombos.wrapped(player, target);
 	}
 
 	static LivingEntity aimed(ServerPlayer player, double range) {

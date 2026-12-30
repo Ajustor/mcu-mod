@@ -6,6 +6,8 @@
 		"AbstractClientPlayerMixin",
 		"PlayerInfoMixin",
 		"AvatarRendererMixin",
+		"LokiDoubleMixin",
+		"LokiFaceMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
 		"ReactorTapHandMixin",
 		"LivingEntityRendererMixin",
@@ -44,7 +46,9 @@
 		"SkyRenderStateMixin",
 		"ClientLanguageMixin",
 		"BlockEntityRenderDispatcherMixin",
-		"SectionOcclusionGraphMixin"
+		"SectionOcclusionGraphMixin",
+		"OctopusCullingMixin",
+		"OctopusInputMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

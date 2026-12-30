@@ -183,7 +183,8 @@ MEANT = re.compile(r'//.*\bon purpose: \w+')
 def added(base):
     """The lines of the scenes that are new or changed since then: {path: numbers}. What is not committed yet counts."""
     lines, path = {}, None
-    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
+    # Not the default algorithm: where much was added, it takes old lines that merely moved down for new ones.
+    for line in git('diff', '--diff-algorithm=histogram', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
         if line.startswith('+++ '):
             path = line[6:]
         elif line.startswith('@@'):

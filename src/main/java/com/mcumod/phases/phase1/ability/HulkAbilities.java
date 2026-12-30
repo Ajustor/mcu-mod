@@ -177,6 +177,11 @@ public final class HulkAbilities {
 		return HeroPowers.damage(player, PATH, base) * (1f + temper(player));
 	}
 
+	/** What his fists do in the middle of a ground smash. */
+	public static float smash(Player player) {
+		return damage(player, 14f);
+	}
+
 	/** Rage one has to have before changing. */
 	public static float toTransform(Player player) {
 		return HeroPowers.rank(player, SELF_CONTROL) > 0 ? RAGE_IN_CONTROL : RAGE_TO_TRANSFORM;
@@ -302,7 +307,7 @@ public final class HulkAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Vec3 center = player.position().add(new Vec3(player.getLookAngle().x, 0, player.getLookAngle().z).normalize().scale(1.5));
 			Combat.shockwave(player, player.damageSources().playerAttack(player), center, 7.5,
-					damage(player, 14f), 1.3, e -> { });
+					smash(player), 1.3, e -> { });
 			level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 0.3, center.z, 12, 2.5, 0.2, 2.5, 0);
 			if (HeroPowers.rank(player, AFTERSHOCK) > 0) SHOCKS.add(new Shock(player, level, center, level.getGameTime() + AFTER));
 			return true;
