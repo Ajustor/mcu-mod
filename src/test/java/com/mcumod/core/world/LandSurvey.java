@@ -40,7 +40,7 @@ public final class LandSurvey {
 
 	public static final long[] SEEDS = {1, 42, 20260101};
 
-	/** @param set of structures it is drawn with, whose name is that of a file */
+	/** @param set of structures it is drawn with, whose name is that of a file; that of the structure itself if it is in none for now */
 	public record Asked(String name, String set, Place place) {
 	}
 
@@ -127,8 +127,10 @@ public final class LandSurvey {
 
 	/** @param many spots in the right biome to look at, from the middle of the world outwards */
 	public Answer ask(Asked asked, int many) {
-		JsonObject placement = read("data/mcu/worldgen/structure_set/" + asked.set + ".json").getAsJsonObject("placement");
-		var spread = new RandomSpreadStructurePlacement(placement.get("spacing").getAsInt(), placement.get("separation").getAsInt(), RandomSpreadType.LINEAR, placement.get("salt").getAsInt());
+		String set = "data/mcu/worldgen/structure_set/" + asked.set + ".json";
+		boolean drawnAlone = LandSurvey.class.getClassLoader().getResource(set) == null;
+		JsonObject placement = drawnAlone ? read("data/mcu/worldgen/structure/" + asked.name + ".json") : read(set).getAsJsonObject("placement");
+		var spread = new RandomSpreadStructurePlacement(placement.get("spacing").getAsInt(), placement.get("separation").getAsInt(), RandomSpreadType.LINEAR, drawnAlone ? asked.name.hashCode() & Integer.MAX_VALUE : placement.get("salt").getAsInt());
 		Set<String> wanted = new HashSet<>();
 		biomes("mcu:has_structure/" + asked.name, wanted);
 		Site.Land land = land(wanted);

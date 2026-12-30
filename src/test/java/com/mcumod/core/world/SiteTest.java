@@ -6,9 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mcumod.phases.phase1.world.MjolnirCraterFeature;
 import com.mcumod.phases.phase1.world.TesseractShrineFeature;
 import com.mcumod.phases.phase1.world.VibraniumMeteoriteFeature;
-import com.mcumod.phases.phase2.world.DarkMonolithFeature;
 import com.mcumod.phases.phase2.world.HydraBaseFeature;
-import com.mcumod.phases.phase2.world.MoragVaultFeature;
 import com.mcumod.phases.phase2.world.SanctumFeature;
 import java.util.List;
 import net.minecraft.SharedConstants;
@@ -31,7 +29,7 @@ class SiteTest {
 	void nearlyAllThatIsDrawnFindsItsLand() {
 		for (LandSurvey.Asked asked : List.of(new LandSurvey.Asked("mjolnir_crater", "mjolnir_crater", new MjolnirCraterFeature()), new LandSurvey.Asked("tesseract_shrine", "tesseract_shrine", new TesseractShrineFeature()),
 				new LandSurvey.Asked("sanctum", "sanctum", new SanctumFeature()), new LandSurvey.Asked("vibranium_meteorite", "vibranium_meteorite", new VibraniumMeteoriteFeature()),
-				new LandSurvey.Asked("dark_monolith", "dark_monolith", new DarkMonolithFeature()), new LandSurvey.Asked("hydra_base", "hydra_base", new HydraBaseFeature()), new LandSurvey.Asked("morag_vault", "morag_vault", new MoragVaultFeature()))) {
+				new LandSurvey.Asked("hydra_base", "hydra_base", new HydraBaseFeature()))) {
 			for (long seed : LandSurvey.SEEDS) {
 				LandSurvey.Answer answer = new LandSurvey(seed).ask(asked, 40);
 				assertTrue(answer.share() <= 0.25, answer.name() + " in " + seed + ": " + answer.refused() + " of " + answer.drawn() + " refused");
@@ -97,7 +95,7 @@ class SiteTest {
 	@Test
 	void twoOfThemNeverTouch() {
 		int wide = Ground.REACH * 2 + 1;
-		for (String name : List.of("mjolnir_crater", "tesseract_shrine", "sanctum", "morag_vault")) {
+		for (String name : List.of("mjolnir_crater", "tesseract_shrine", "sanctum")) {
 			var placement = LandSurvey.read("data/mcu/worldgen/structure_set/" + name + ".json").getAsJsonObject("placement");
 			var structure = LandSurvey.read("data/mcu/worldgen/structure/" + name + ".json");
 			int spacing = placement.get("spacing").getAsInt(), separation = placement.get("separation").getAsInt();

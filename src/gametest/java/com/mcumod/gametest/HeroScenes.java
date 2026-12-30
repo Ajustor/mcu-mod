@@ -714,11 +714,13 @@ class HeroScenes {
 		});
 	}
 
-	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.GOLD_BLOCK, Blocks.PRISMARINE_BRICKS, Blocks.MAGMA_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
+	private static final Block[] MARKS = {Phase1Blocks.MJOLNIR_ROCK, Phase1Blocks.TESSERACT, Phase1Blocks.VIBRANIUM_ORE, Blocks.GOLD_BLOCK, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.RED), Blocks.ROOTED_DIRT,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER,
 			com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER, com.mcumod.phases.story.world.StoryBlocks.TRANSMITTER};
-	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "morag_vault", "dark_monolith", "hydra_base", "benatar_wreck",
+	private static final String[] RUINS = {"mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "sanctum", "hydra_base", "benatar_wreck",
 			"shield_outpost", "hydra_outpost", "hydra_laboratory", "hydra_fortress", "pegasus", "glass_tower"};
+	/** Of other worlds: known to the game, but nowhere on Earth. */
+	private static final String[] ELSEWHERE = {"morag_vault", "dark_monolith"};
 
 	/** Many of each ruin: one announced where nothing stands is too rare to be met by looking at a single one. */
 	static void ruins(TestSingleplayerContext sp) {
@@ -795,6 +797,14 @@ class HeroScenes {
 				return (there ? "found at " : "announced but missing at ") + top.toShortString();
 			});
 			McuMod.LOGGER.info("[check] {} locate {}: {}", where.startsWith("found") ? "ok" : "FAIL", RUINS[i], where);
+		}
+		for (String name : ELSEWHERE) {
+			boolean nowhere = sp.getServer().computeOnServer(s -> {
+				var ruin = s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id(name)));
+				var level = s.overworld();
+				return level.getChunkSource().getGeneratorState().getPlacementsForStructure(ruin).isEmpty() && level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(ruin), BlockPos.ZERO, 100, false) == null;
+			});
+			McuMod.LOGGER.info("[check] {} no {} on Earth", nowhere ? "ok" : "FAIL", name);
 		}
 		// The mirror of a real landscape, reached where neither world exists yet: each needs the other to be made.
 		String mirrored = sp.getServer().computeOnServer(s -> {

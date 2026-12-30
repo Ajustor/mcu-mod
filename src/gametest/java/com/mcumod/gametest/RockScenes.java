@@ -267,10 +267,10 @@ final class RockScenes {
 		});
 		if (!ctx.computeOnClient(mc -> mc.gui.hud.isHidden())) ctx.runOnClient(mc -> mc.gui.hud.toggle());
 		if ("costs".equals(Played.part(""))) {
-			for (String name : List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "dark_monolith", "hydra_base")) costs(name);
+			for (String name : List.of("mjolnir_crater", "tesseract_shrine", "vibranium_meteorite", "hydra_base")) costs(name);
 			return;
 		}
-		for (String name : List.of("vibranium_meteorite", "dark_monolith")) {
+		for (String name : List.of("vibranium_meteorite")) {
 			Set<String> kinds = new HashSet<>(), lands = new HashSet<>();
 			boolean filmed = false;
 			for (int i = 0; i < 24 && (kinds.size() < 3 || lands.size() < 3); i++) {
