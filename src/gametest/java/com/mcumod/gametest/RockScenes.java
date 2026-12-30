@@ -270,7 +270,8 @@ final class RockScenes {
 				double angle = i * 2.4, away = 900 + i * 600;
 				Found found = find(name, BlockPos.containing(Math.cos(angle) * away, 0, Math.sin(angle) * away));
 				// Each kind, then each land.
-				if (found == null || !(kinds.add(found.kind) | lands.add(found.land))) continue;
+				// In bamboo one sees nothing but bamboo.
+				if (found == null || found.land.equals("bamboo_jungle") || !(kinds.add(found.kind) | lands.add(found.land))) continue;
 				boolean rock = name.equals("vibranium_meteorite");
 				if (!filmsOnly) {
 					if (rock) meteorite(found);
@@ -329,9 +330,9 @@ final class RockScenes {
 			film(f, "meteorite-coeur", 200, 85, 3.8, f.floor + 2.2, 3.6, 3.5, f.floor + 1.3, 9);
 			return;
 		}
-		film(f, "monolithe-pierres", 200, 65, 5, 7, -22, 2, 9, 0);
 		film(f, "monolithe-salle", 120, 85, 2, -11.2, 8.4, 2, -9.6, 0);
 		day();
+		film(f, "monolithe-pierres", 280, 65, 5, 7, -22, 2, 9, 0);
 		aim(f, 65, 5, 7, -22, 2, 9, 0);
 		BlockPos heart = on(level -> heart(level, f.middle) == null ? null : heart(level, f.middle).getBlockPos());
 		if (heart == null) return;

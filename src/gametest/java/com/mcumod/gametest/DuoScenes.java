@@ -4450,16 +4450,21 @@ final class DuoScenes {
 		meet("stones");
 		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
 		net.minecraft.core.BlockPos heart = adrift();
-		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().hashCode());
+		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().toString().hashCode());
 		signal(who + "_stones", mine);
 		await(other + "_stones");
 		check("the same stones in both games: " + mine, mine.equals(read(other + "_stones")));
-		// By the time of the world, and of this computer: where one of them is once the other game was asked as well.
-		String now = ctx.computeOnClient(mc -> System.currentTimeMillis() + " " + mc.level.getGameTime());
-		signal(who + "_when", now);
+		// The time of the world in each game, read over the same two seconds: compared where both looked at the same moment.
+		List<long[]> times = new java.util.ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			times.add(ctx.computeOnClient(mc -> new long[] {System.currentTimeMillis(), mc.level.getGameTime()}));
+			ctx.waitTicks(1);
+		}
+		signal(who + "_when", times.stream().map(one -> one[0] + ":" + one[1]).collect(java.util.stream.Collectors.joining(" ")));
 		await(other + "_when");
-		String[] here = now.split(" "), there = read(other + "_when").split(" ");
-		double apart = Math.abs(Long.parseLong(here[1]) - Long.parseLong(there[1]) - (Long.parseLong(here[0]) - Long.parseLong(there[0])) / 50.0);
+		List<long[]> theirs = java.util.Arrays.stream(read(other + "_when").split(" ")).map(one -> new long[] {Long.parseLong(one.split(":")[0]), Long.parseLong(one.split(":")[1])}).toList();
+		long[] gaps = times.stream().flatMapToLong(one -> theirs.stream().filter(it -> Math.abs(it[0] - one[0]) <= 50).mapToLong(it -> Math.abs(it[1] - one[1]))).sorted().toArray();
+		long apart = gaps.length == 0 ? 999 : gaps[gaps.length / 2];
 		check("at the same height, " + apart + " ticks apart", apart <= 8);
 		shot("r_stones");
 		meet("seen");

@@ -96,6 +96,7 @@ public final class Stamp {
 		int base = middle.getY(), surface = natural(level, x, z), land = c.weight > 0 ? base + Sketch.land(c, surface + 1 - base) - 1 : surface;
 		BlockState skin = level.getBlockState(pos.set(x, surface, z));
 		if (c.cleared) for (int y = surface + 1; y <= surface + PLANTS; y++) if (level.getBlockState(pos.set(x, y, z)).is(BlockTags.LOGS) && !drawn(pos)) fell(pos.immutable());
+		if (c.cleared) for (int y = surface + 1; y <= surface + PLANTS; y++) if (level.getBlockState(pos.set(x, y, z)).is(Blocks.MUSHROOM_STEM) && !drawn(pos)) pick(pos.immutable());
 		// Bamboo is no tree, and nothing holds the top of it once its foot is gone.
 		if (c.cleared) for (int y = surface + 1; y <= surface + PLANTS; y++) if (level.getBlockState(pos.set(x, y, z)).is(Blocks.BAMBOO)) clear(pos);
 		// Built below the ground, or the ground itself moved: what grew there goes with it.
@@ -176,6 +177,21 @@ public final class Stamp {
 				if (state.is(Blocks.VINE) || state.is(Blocks.PALE_HANGING_MOSS)) for (BlockPos low = pos.relative(way).below(); level.getBlockState(low).is(state.getBlock()) && !level.getBlockState(low).canSurvive(level, low); low = low.below()) level.setBlock(low, AIR, QUIET);
 			}
 		});
+	}
+
+	/** A giant mushroom, foot and cap. */
+	private void pick(BlockPos stem) {
+		ArrayDeque<BlockPos> next = new ArrayDeque<>(List.of(stem));
+		level.setBlock(stem, AIR, QUIET);
+		while (!next.isEmpty()) {
+			BlockPos at = next.poll();
+			for (BlockPos near : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+				BlockState state = level.getBlockState(near);
+				if (!state.is(Blocks.MUSHROOM_STEM) && !state.is(Blocks.RED_MUSHROOM_BLOCK) && !state.is(Blocks.BROWN_MUSHROOM_BLOCK) || outside(near, stem) || drawn(near)) continue;
+				level.setBlock(near, AIR, QUIET);
+				next.add(near.immutable());
+			}
+		}
 	}
 
 	private boolean outside(BlockPos pos, BlockPos trunk) {
