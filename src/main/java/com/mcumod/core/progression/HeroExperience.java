@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,6 +57,7 @@ public final class HeroExperience {
 			McuCore.PIPELINE.channels().forget(handler.player.getUUID());
 			McuCore.COMBOS.forget(handler.player.getUUID());
 		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST.clear());
 	}
 
 	/** Remembers which path the player is fighting with. */

@@ -31,7 +31,11 @@ public final class FallGuard {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			return player == null || !player.isAlive() || player.onGround() && player.fallDistance <= 0 || player.isInWater() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying;
 		}));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> FALLING.clear());
+		// The next world may be younger: its clock would take what is left of this one for hours.
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			UNTIL.clear();
+			FALLING.clear();
+		});
 	}
 
 	public static void always(Predicate<ServerPlayer> rule) {

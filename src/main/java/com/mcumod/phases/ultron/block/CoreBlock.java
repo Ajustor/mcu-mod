@@ -5,6 +5,7 @@ import com.mcumod.phases.ultron.Uprisings;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,10 @@ public class CoreBlock extends Block {
 	private static final int PERIOD = 40, SURE = 100;
 	/** Who was asked whether they mean it, and until when. */
 	private static final Map<UUID, Long> ASKED = new HashMap<>();
+
+	static {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ASKED.clear());
+	}
 
 	public CoreBlock(Properties properties) {
 		super(properties);
