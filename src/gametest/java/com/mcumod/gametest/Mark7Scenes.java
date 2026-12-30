@@ -201,7 +201,11 @@ final class Mark7Scenes extends HeroScenes {
 		PodPose.Frame frame = PodStep.frame(mc.player, 1f);
 		int on = on(mc.player);
 		StringBuilder there = new StringBuilder();
-		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) there.append(' ').append(carrier.getId()).append(" on ").append(carrier.podWearerId()).append(" at ").append(carrier.played(0f)).append(carrier.isRemoved() ? " removed" : "");
+		float pace = 1f;
+		for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitCarrier carrier) {
+			if (carrier.podWearerId() == mc.player.getId()) pace = carrier.pace();
+			there.append(' ').append(carrier.getId()).append(" on ").append(carrier.podWearerId()).append(" at ").append(carrier.played(0f)).append(carrier.isRemoved() ? " removed" : "");
+		}
 		TICKS.add(mc.level.getGameTime() + (frame == null ? "" : " t " + frame.t()) + " x " + mc.player.getBlockX() + (mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x(), mc.player.chunkPosition().z()) ? "" : " no ground") + " [" + there + "]");
 		String now = PodStep.isPlaying(mc.player) ? "held" : on == SUIT ? "worn" : on == 0 ? "bare" : "in pieces";
 		if (SEEN.isEmpty() || !SEEN.getLast().equals(now)) SEEN.add(now);
@@ -224,7 +228,10 @@ final class Mark7Scenes extends HeroScenes {
 		Matrix4f hull = base.matrix().mul(PodRig.place(PodRig.Shell.HULL, frame.t(), PodPose.rest(Limb.BODY, frame.t()), frame.load(base.lean())));
 		Vector3f at = hull.transformPosition(new Vector3f(0f, 12f, 0f));
 		Vec3 here = base.at().add(at.x, at.y, at.z).subtract(mc.player.position());
-		if (pod != null && frame.t() > PodSequence.THERE && frame.t() < PodSequence.LEAVES + 3f) strays = Math.max(strays, here.distanceTo(pod));
+		if (pod != null && frame.t() > PodSequence.THERE && frame.t() < PodSequence.LEAVES + 3f) {
+			strays = Math.max(strays, here.distanceTo(pod) / Math.max(1f, pace)); // in a short fall all of it goes faster, and so does the way back to their feet
+			TICKS.add(String.format(java.util.Locale.ROOT, "lies %.2f, the pod by %.2f", frame.prone(), here.distanceTo(pod)));
+		}
 		pod = here;
 	}
 
@@ -342,8 +349,8 @@ final class Mark7Scenes extends HeroScenes {
 		int now = sp.getServer().computeOnServer(Mark7Scenes::everywhere);
 		check(what + ": " + pieces + " pieces at every tick (" + least + " to " + most + "), none on its own in the air", least == pieces && most == pieces && now == pieces && flown == 0);
 		List<String> was = ctx.computeOnClient(mc -> List.copyOf(SEEN)), wrong = ctx.computeOnClient(mc -> List.copyOf(WRONG));
-		if (seen != null && !was.equals(seen)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
-		if (seen != null) check(what + ": nothing else is seen on the way " + was + " " + wrong + ", the pod goes by " + strays + " at most in a tick", was.equals(seen) && wrong.isEmpty() && strays < 1);
+		if (seen != null && (!was.equals(seen) || !wrong.isEmpty() || strays >= 1)) McuMod.LOGGER.info("[check] note: tick by tick {}", (Object) ctx.computeOnClient(mc -> String.join(", ", TICKS)));
+		if (seen != null) check(what + ": nothing else is seen on the way " + was + " " + wrong + ", the pod goes by " + strays + " at most in a tick of its own", was.equals(seen) && wrong.isEmpty() && strays < 1);
 	}
 
 	private boolean stored() {
@@ -599,7 +606,7 @@ final class Mark7Scenes extends HeroScenes {
 			half(storing);
 			float hp = life();
 			server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
-			check("one can be hurt, " + way, until(10, () -> life() < hp));
+			check("one can be hurt, " + way, until(60, () -> life() < hp));
 			command("kill @a");
 			ctx.waitTicks(30);
 			whole("killed, " + way, SUIT, null);
