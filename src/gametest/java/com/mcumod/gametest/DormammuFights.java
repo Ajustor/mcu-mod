@@ -458,7 +458,9 @@ final class DormammuFights extends HydraFights {
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.setHealth(k.getMaxHealth() * 0.52f)));
 		server(p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).forEach(k -> k.hurtServer(p.level(), p.damageSources().playerAttack(p), 20)));
 		check("a blow brings him down to half", within(40, p -> p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).stream().anyMatch(k -> k.getHealth() <= k.getMaxHealth() / 2)));
-		boolean calls = within(1200, p -> {
+		// He draws what he does: at least one time in three it is this, and he attacks every 65 ticks or so. In 1200 ticks one play
+		// in a thousand never saw it, by the draw alone; in 4000 none ever does.
+		boolean calls = within(4000, p -> {
 			// Blow after blow, whoever stands still ends up out of his arena, and he goes.
 			p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) > 14).stream().findFirst()
 					.ifPresent(r -> p.teleportTo(r.getX() + 5, r.getY(), r.getZ()));
