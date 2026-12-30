@@ -691,6 +691,24 @@ final class OutriderScenes extends HydraFights {
 		return one.position().distanceTo(Vec3.atBottomCenterOf(one.getHomePosition())) < one.getHomeRadius() + 1.5;
 	}
 
+	/** Those of them who are not at their post get there on foot: whoever is lost is brought there, which is another matter. */
+	private boolean walkHome(Predicate<Wakandan> who) {
+		java.util.Map<Integer, Vec3> last = new java.util.HashMap<>();
+		boolean[] leapt = new boolean[1];
+		return until(580, () -> level(l -> {
+			boolean all = true;
+			for (Wakandan one : people(l)) if (one.isGuard() && who.test(one)) {
+				Vec3 was = last.put(one.getId(), one.position());
+				if (was != null && was.distanceTo(one.position()) > 5) {
+					McuMod.LOGGER.info("[check] note: {} is brought from {} to {}", one.post(), was, one.position());
+					leapt[0] = true;
+				}
+				all &= isAtPost(l, one);
+			}
+			return all;
+		})) && !leapt[0];
+	}
+
 	private String where() {
 		return level(l -> guard(l).position() + " after " + guard(l).getTarget());
 	}
@@ -722,15 +740,14 @@ final class OutriderScenes extends HydraFights {
 		check("and closes again behind the guard", until(900, () -> level(l -> dome(l).up(l.getGameTime()))) && level(l -> isOut(l, guard(l))));
 		float had = left();
 		noHusk();
-		// Whoever has not made it after 600 ticks is brought there: before that, it is on foot.
-		check("who walks back in, to the same post", until(580, () -> level(l -> isAtPost(l, guard(l)))));
+		check("who walks back in, to the same post", walkHome(w -> w.post() == GATE));
 		McuMod.LOGGER.info("[check] {}", where());
 		check("and the dome lost nothing by it (" + had + ", " + left() + ")", left() >= had);
 		shot("a1_back");
 		// Led on from one to the next, there would be no end to it.
 		act(l -> guard(l).teleportTo(3.5, high, 97.5));
 		husk(3.5, 118.5);
-		check("nobody leads a guard far from the city", until(580, () -> level(l -> isAtPost(l, guard(l)))));
+		check("nobody leads a guard far from the city", walkHome(w -> w.post() == GATE));
 		McuMod.LOGGER.info("[check] {}", where());
 		noHusk();
 		// The same while the city is attacked: then it is behind the gate that they come back to.
@@ -750,7 +767,7 @@ final class OutriderScenes extends HydraFights {
 		McuMod.LOGGER.info("[check] behind the gate: {}", (String) level(l -> people(l).stream().filter(Wakandan::isGuard).map(w -> w.post() + " at " + w.position()).toList().toString()));
 		command("mcu outriders stop");
 		check("it is over", until(400, () -> state() == null));
-		check("everybody is at a post again", until(580, () -> level(l -> people(l).stream().filter(Wakandan::isGuard).allMatch(w -> isAtPost(l, w)))));
+		check("everybody is at a post again", walkHome(w -> true));
 		McuMod.LOGGER.info("[check] not at theirs: {}", (String) level(l -> people(l).stream().filter(w -> w.isGuard() && !isAtPost(l, w)).map(w -> w.post() + " at " + w.position()).toList().toString()));
 	}
 

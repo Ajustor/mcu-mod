@@ -201,7 +201,10 @@ public class Wakandan extends Trooper implements OwnableEntity, DomeGuard {
 		if (is(WakandaEntities.TCHALLA) || is(WakandaEntities.MBAKU)) goalSelector.addGoal(1, new DuelGoal(this));
 		if (is(WakandaEntities.SPEAR_GUARD)) goalSelector.addGoal(2, new ShootGoal(this, AIM, 14, 26, 1.1, 16));
 		if (is(WakandaEntities.SHIELD_GUARD)) goalSelector.addGoal(2, new CapeGoal(this));
-		if (isGuard()) goalSelector.addGoal(3, new RallyGoal(this));
+		if (isGuard()) {
+			goalSelector.addGoal(3, new RallyGoal(this));
+			goalSelector.addGoal(4, new HomeGoal(this));
+		}
 		if (is(WakandaEntities.CITIZEN)) goalSelector.addGoal(2, new PanicGoal(this, 1.3));
 		if (isGuard() || is(WakandaEntities.CITIZEN) || is(WakandaEntities.SHURI)) {
 			goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1));
