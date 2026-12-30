@@ -37,6 +37,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -320,11 +321,22 @@ final class JarvisScenes extends HeroScenes {
 		int x = 60, z = -2, head = (int) Math.round(playerY()) + 1;
 		suitUp(Phase1Suits.MARK_III);
 		String block = " " + x + " " + (head - 1) + " " + z + " " + x + " " + (head + 1) + " " + z + " ";
+		// What came before has thrown one about: in the water, and not beside it.
+		command("tp @a " + (x + 0.5) + " " + (head - 1) + " " + (z + 0.5) + " 180 5");
 		command("fill" + block + "minecraft:water");
+		boolean under = false;
+		for (int i = 0; i < 40 && !under; i++) {
+			ctx.waitTicks(1);
+			under = test(ServerPlayer::isUnderWater) && ctx.computeOnClient(mc -> mc.player.isUnderWater());
+		}
+		check("the head under water", under);
+		ctx.runOnClient(mc -> AssistantHud.last());
 		server(p -> p.setAirSupply(60));
-		String said = warned(20);
-		McuMod.LOGGER.info("[check] note: at {}, {}", ctx.computeOnClient(mc -> mc.player.position() + " with " + mc.player.getAirSupply() + (mc.player.isUnderWater() ? " under water" : " in the air")),
-				sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()).position());
+		String said = null;
+		for (int i = 0; i < 40 && said == null; i++) {
+			ctx.waitTicks(1);
+			said = ctx.computeOnClient(mc -> AssistantHud.last());
+		}
 		check("short of air under water: " + said, said != null && said.contains("of oxygen"));
 		command("fill" + block + "minecraft:air");
 		ctx.waitTicks(120);
