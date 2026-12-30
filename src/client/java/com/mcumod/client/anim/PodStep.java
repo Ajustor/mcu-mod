@@ -146,13 +146,14 @@ public final class PodStep {
 		return player.isAlive() && !player.isSpectator() && ticks(player, 0f) * carrier.pace() < PodSequence.GONE;
 	}
 
-	/** From what was shown of it while its entity was not there. */
+	/** From what was shown of it while its entity was not there, and that is over: this one may be lost sight of in its turn. */
 	private void goesOn(Player player) {
 		ahead = 0;
 		for (PodStep step : ALL) {
-			if (step == this || step.gone < 0 || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
+			if (step == this || !step.carrier.isRemoved() && step.carrier.level() == player.level() || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
 			int behind = Math.round(step.ticks(player, 0f) - ticks(player, 0f));
 			if (behind > 0 && behind <= AHEAD) ahead = behind;
+			step.wearer = null;
 		}
 	}
 
