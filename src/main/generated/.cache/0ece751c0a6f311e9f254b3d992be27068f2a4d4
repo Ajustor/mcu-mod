@@ -124,6 +124,7 @@ ae1da096c7c3663c7c899e47ff42bce9eb4da5e7 assets/mcu/items/dwarven_brick.json
 c9c8bd7678cb349017caa34504d3ec2823985170 assets/mcu/items/energy_condenser.json
 c81a5e100df2f10e505d8363a78f8e8a174ef7f3 assets/mcu/items/eye_of_agamotto.json
 b00c42c96aeb84416b1a0df993339d41b3d3b608 assets/mcu/items/eye_of_agamotto_empty.json
+90b818272e46e409b498c949de259fa7242da373 assets/mcu/items/flawed_serum.json
 092d8545594ac54e9b7f8a880b8e9fadf800fdc9 assets/mcu/items/fury_pager.json
 2aff6450189f87fdecca3538c61b55f5fa907e74 assets/mcu/items/gamma_serum.json
 e9314218ece998924999122b7e7372b727e910c6 assets/mcu/items/gold_titanium_ingot.json
@@ -148,6 +149,7 @@ e22894fdeb333ae0ea3f51893a295928587bbf09 assets/mcu/items/jarvis_sensor.json
 b72a72d9414efc2df4c758e75df999464e4d8f27 assets/mcu/items/jarvis_speaker.json
 58fe588e2b0c4a7612bf44661187c5b97e6ff78f assets/mcu/items/leviathan_trophy.json
 54bf309af173762dd34130609b21b294a7dea4ca assets/mcu/items/loki_dagger.json
+8f9b820282924371012622e9278c23c637b7b530 assets/mcu/items/loki_grimoire.json
 160b202c4bf47f8d518b586d37664a0ab3e26cb0 assets/mcu/items/loki_helmet.json
 69cde11517966f2595512764dd9fa6b29d882efc assets/mcu/items/loki_scepter.json
 2e0854fe2e9ceafb01e6a71b5dd9b7d253543bb3 assets/mcu/items/loki_scepter_empty.json
@@ -376,6 +378,7 @@ eb59ec1cef5098a4f76ec5fdcf331245407a2df0 assets/mcu/models/item/containment_orb.
 2bc650e5d63aea301bcc6e884de129978ebf6c88 assets/mcu/models/item/energy_condenser.json
 6c4b148767f0da8c2689e4c0e44f188adf484636 assets/mcu/models/item/eye_of_agamotto.json
 d791b728532b4d88bd417cddc0a31e120ec24753 assets/mcu/models/item/eye_of_agamotto_empty.json
+e749054c42a75891ded48e8ecf3a7c996bf13203 assets/mcu/models/item/flawed_serum.json
 d3b4c1dbf5de58156c6ef84c468181b923bdd08b assets/mcu/models/item/fury_pager.json
 a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json
 208d2344703a9b93d7ec5beb0e01ca4112546602 assets/mcu/models/item/gold_titanium_ingot.json
@@ -389,6 +392,7 @@ c64f923759a7db116ab92ec82079432e85a4493b assets/mcu/models/item/iron_spider_boot
 c3823b3c25c1157dcbefa51bbac51bf701a58b84 assets/mcu/models/item/iron_spider_chestplate.json
 0688b4aa093073b77f26546eeae370115aa1eab6 assets/mcu/models/item/iron_spider_helmet.json
 57bceae2e1cbb1e654bd33c3119b8c6d00694e32 assets/mcu/models/item/iron_spider_leggings.json
+e791cdadf627a16086bf6eb5c5e86851ac1e14ea assets/mcu/models/item/loki_grimoire.json
 bdbf4ceafc3f54b188936239ac7cf5e406211101 assets/mcu/models/item/loki_helmet.json
 45cd76f419fe1691f9df592e86d36d0c84f68914 assets/mcu/models/item/mark10_boots.json
 a17df84edff6f6c3f554354e6ed0672d017a3c4c assets/mcu/models/item/mark10_chestplate.json

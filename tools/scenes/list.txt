@@ -121,9 +121,11 @@ conflicts                   300   25  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
+soldier:skull               480   60  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
+branches:loki               480   26  finished  heroes   -
 branches:octopus            360   18  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
@@ -182,6 +184,7 @@ loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
+loki:path                   480   36  finished  heroes   -
 invasion                    900   44  finished  story    -
 invasion:save               600   18  finished  story    -
 invasion:break              300    1  finished  story    -
@@ -274,13 +277,15 @@ duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:loki                    780   43  -         duo      -
+duo:lokipath                480   37  -         duo      -
+duo:skull                   480   24  -         duo      -
 duo:ultron                  660   35  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
-duo:octopus                 480   27  -         duo      -
+duo:octopus                 480   31  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
 duo:basevoice               540   64  -         duo      -
 

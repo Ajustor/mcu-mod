@@ -45,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class OctopusArms {
 
-	/** On a player: what their arms do; absent without any. Never saved, seen by everybody. */
+	/** On a player, or on a double of one: what their arms do; absent without any. Never saved, seen by everybody. */
 	public static final AttachmentType<ArmsState> STATE = AttachmentRegistry.create(McuMod.id("octopus_arms"), b -> b.syncWith(ArmsState.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
 	/** Blocks under the feet of whoever they carry, at most. */
@@ -87,6 +87,11 @@ public final class OctopusArms {
 	public static boolean isPowered(Player player) {
 		ArmsState state = player.getAttached(STATE);
 		return state != null && state.powered();
+	}
+
+	/** Theirs as if they did nothing with them: for somebody who only looks like them. */
+	public static ArmsState atRest(Player player) {
+		return new ArmsState(isPowered(player), ArmChain.LENGTH, java.util.Collections.nCopies(ArmChain.ARMS, ArmOrder.of(ArmMode.REST)));
 	}
 
 	/** Nothing they wear is in the way: wings, a cloak, what a suit unfolds there. The Hulk has no use for a harness. */

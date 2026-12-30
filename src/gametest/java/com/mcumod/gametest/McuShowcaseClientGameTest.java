@@ -215,6 +215,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			LokiFights.loki(ctx);
 			return;
 		}
+		if ("soldier".equals(Played.scene())) {
+			SkullPathScenes.play(ctx);
+			return;
+		}
 		if ("hydra".equals(Played.scene())) {
 			HydraFights.hydra(ctx);
 			return;

@@ -73,7 +73,7 @@ public final class McuCommands {
 	private static void forget(ServerPlayer player, String path) {
 		if (path.equals(HulkAbilities.PATH) && HulkAbilities.isHulk(player)) HulkAbilities.calm(player);
 		player.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(player).without(path));
-		player.sendSystemMessage(Component.translatable("message.mcu.path_lost", HeroPowers.pathName(path)));
+		player.sendSystemMessage(Component.translatable("message.mcu.path_lost", HeroPowers.pathName(player, path)));
 	}
 
 	private static int unknown(ServerPlayer player, String path) {

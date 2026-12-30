@@ -12,6 +12,8 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.Vanish;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -108,7 +110,7 @@ public final class Illusion extends PlayerAbility {
 
 	@Override
 	protected boolean canUse(Player player) {
-		return wearsHelmet(player) && !HeroPowers.profile(player).transformed();
+		return wearsHelmet(player) && !HeroPowers.profile(player).transformed() && !Vanish.is(player); // one way of not being seen at a time
 	}
 
 	@Override
@@ -124,7 +126,7 @@ public final class Illusion extends PlayerAbility {
 		for (EquipmentSlot slot : SHOWN) body.setItemSlot(slot, player.getItemBySlot(slot).copy());
 		if (body.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) body.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet()));
 		int now = level.getServer().getTickCount();
-		Cast old = CASTS.put(player.getUUID(), new Cast(body, now + STANDS, now + HIDDEN));
+		Cast old = CASTS.put(player.getUUID(), new Cast(body, now + (HeroPowers.has(player, LokiPath.PATH) ? STANDS * 3 / 2 : STANDS), now + HIDDEN));
 		if (old != null) dissolve(old.body());
 		player.setAttached(McuAttachments.STEALTH, true);
 		fool(player, body);

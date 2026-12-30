@@ -27,13 +27,15 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** The arms of everybody around, moved once a tick from what is seen of their wearer and from what they were told ({@link OctopusArms#STATE}). */
+/** The arms of everybody around, doubles of players too, moved once a tick from what is seen of their wearer and from what they were told ({@link OctopusArms#STATE}). */
 public final class ArmsView {
 
 	/** In the render state of a player: their arms, or null. */
@@ -46,7 +48,7 @@ public final class ArmsView {
 	private static final double OVER = 1.25, BEHIND = 1.5;
 	/** As many pictures as may be drawn of one player at a time: the world, a mirror, a screen. */
 	private static final int PICTURES = 6;
-	private static final Map<Player, Seen> ALL = new WeakHashMap<>();
+	private static final Map<LivingEntity, Seen> ALL = new WeakHashMap<>();
 
 	static final class Seen {
 		final ArmMotion motion;
@@ -74,6 +76,7 @@ public final class ArmsView {
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
 			for (Player player : level.players()) tick(level, player);
+			for (Entity entity : level.entitiesForRendering()) if (entity instanceof Mannequin one) tick(level, one);
 		});
 	}
 
@@ -83,19 +86,19 @@ public final class ArmsView {
 	}
 
 	public static boolean isWorn(Entity entity) {
-		return entity instanceof Player player && OctopusArms.wears(player);
+		return entity instanceof LivingEntity && entity.hasAttached(OctopusArms.STATE);
 	}
 
 	/** How far out of the body they may be, in blocks: up to where the longest of them would be if it were straight. */
 	public static double reach(Entity entity) {
-		if (!(entity instanceof Player player) || !OctopusArms.wears(player)) return 0;
+		if (!(entity instanceof LivingEntity player) || !isWorn(player)) return 0;
 		Seen seen = ALL.get(player);
 		return (seen == null ? ArmChain.LENGTH : seen.motion.longest() + ArmClaw.reach(0f)) * BodyFrame.PIXEL * player.getScale();
 	}
 
 	// ------------------------------------------------------------------------------------------------ once a tick
 
-	private static void tick(ClientLevel level, Player player) {
+	private static void tick(ClientLevel level, LivingEntity player) {
 		ArmsState state = player.getAttached(OctopusArms.STATE);
 		Entity eyes = Minecraft.getInstance().getCameraEntity();
 		if (state == null || eyes != null && eyes.distanceToSqr(player) > SEEN * SEEN) {
@@ -109,7 +112,7 @@ public final class ArmsView {
 		body.z = player.getZ();
 		body.yaw = player.yBodyRot;
 		body.scale = player.getScale();
-		body.crouches = player.isCrouching() && !ArmsLift.isLifted(player);
+		body.crouches = player.isCrouching() && !isLifted(player);
 		body.ground = (player.onGround() || player.isPassenger()) && !player.isVisuallySwimming() && !player.isSleeping();
 		body.stride = player.walkAnimation.position();
 		body.powered = state.powered();
@@ -118,7 +121,7 @@ public final class ArmsView {
 		body.depth = seen.fit.depth();
 		if ((level.getGameTime() + player.getId()) % LOOKS == 0) seen.space = room(level, player);
 		// Between the arms of a machine that puts a suit on them, they are in the way.
-		boolean dressed = PlatformStep.frame(player, 1f) != null || CaseStep.frame(player, 1f) != null || PodStep.frame(player, 1f) != null;
+		boolean dressed = player instanceof Player one && (PlatformStep.frame(one, 1f) != null || CaseStep.frame(one, 1f) != null || PodStep.frame(one, 1f) != null);
 		body.room += ((dressed ? 0f : seen.space) - body.room) * 0.12f;
 		for (int i = 0; i < ArmChain.ARMS; i++) seen.tasks[i] = task(level, state.arm(i));
 		seen.motion.tick(body, seen.tasks, level.getGameTime());
@@ -126,6 +129,10 @@ public final class ArmsView {
 			seen.realBefore[i] = seen.real[i];
 			seen.real[i] = Mth.clamp(seen.real[i] + (seen.motion.isPlaced(i) ? 0.25f : -0.12f), 0f, 1f);
 		}
+	}
+
+	private static boolean isLifted(LivingEntity one) {
+		return one instanceof Player player && ArmsLift.isLifted(player);
 	}
 
 	private static ArmTask task(ClientLevel level, ArmOrder order) {
@@ -137,13 +144,13 @@ public final class ArmsView {
 	}
 
 	/** Under a low ceiling, or with a wall behind them, they keep them close. */
-	private static float room(ClientLevel level, Player player) {
+	private static float room(ClientLevel level, LivingEntity player) {
 		float scale = player.getScale();
 		Vec3 head = player.position().add(0, player.getBbHeight(), 0), back = player.position().add(0, 1.25 * scale, 0), behind = Vec3.directionFromRotation(0f, player.yBodyRot).scale(-BEHIND * scale);
 		return Math.min(share(level, player, head, new Vec3(0, OVER * scale, 0)), share(level, player, back, behind));
 	}
 
-	private static float share(ClientLevel level, Player player, Vec3 from, Vec3 way) {
+	private static float share(ClientLevel level, LivingEntity player, Vec3 from, Vec3 way) {
 		HitResult hit = level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return hit.getType() == HitResult.Type.MISS ? 1f : (float) Mth.clamp((hit.getLocation().distanceTo(from) / way.length() - 0.35) / 0.6, 0, 1);
 	}
@@ -151,15 +158,15 @@ public final class ArmsView {
 	// ------------------------------------------------------------------------------------------------ once a picture
 
 	/** @param player null for whoever is not to be seen with them @param state already filled in: where it is drawn, and how it is turned */
-	public static void show(Player player, AvatarRenderState state, float partial) {
-		if (player != null && ArmsLift.isLifted(player)) { // the claws walk: the legs hang
+	public static void show(LivingEntity player, AvatarRenderState state, float partial) {
+		if (isLifted(player)) { // the claws walk: the legs hang
 			state.walkAnimationSpeed = 0f;
 			state.isCrouching = false;
 		}
 		state.setData(ARMS, player == null ? null : extract(player, state, partial));
 	}
 
-	private static ArmsFrame extract(Player player, AvatarRenderState state, float partial) {
+	private static ArmsFrame extract(LivingEntity player, AvatarRenderState state, float partial) {
 		Seen seen = player.hasAttached(OctopusArms.STATE) ? ALL.get(player) : null;
 		if (seen == null) return null;
 		state.showCape = false; // the plate is where it hangs from

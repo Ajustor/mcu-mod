@@ -1,5 +1,6 @@
 package com.mcumod.phases.story.entity;
 
+import com.mcumod.phases.loki.TwinDaggers;
 import com.mcumod.phases.story.item.StoryItems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -30,6 +31,13 @@ public class LokiDagger extends EnergyBolt implements ItemSupplier {
 	@Override
 	protected boolean canHitEntity(Entity entity) {
 		return real && super.canHitEntity(entity);
+	}
+
+	/** Wherever it ended. */
+	@Override
+	public void remove(RemovalReason reason) {
+		if (real && reason == RemovalReason.DISCARDED && !isRemoved()) TwinDaggers.landed(this);
+		super.remove(reason);
 	}
 
 	@Override

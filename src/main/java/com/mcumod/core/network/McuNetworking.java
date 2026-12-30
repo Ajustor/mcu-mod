@@ -110,7 +110,7 @@ public final class McuNetworking {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
-			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {
 			if (!Astral.is(context.player())) ThrowableWeapon.launch(context.player());

@@ -2,6 +2,7 @@ package com.mcumod.phases.octopus;
 
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.loki.LokiModule;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import com.mcumod.phases.story.entity.StoryBoss;
 import java.util.ArrayList;
@@ -87,9 +88,11 @@ final class ClawGrab {
 	private static boolean seize(Rig rig, LivingEntity target) {
 		int arm = take(rig, ArmsCost.GRAB);
 		if (arm == ArmTasks.NONE) return false;
+		LokiModule.unveil(rig.player);
 		OctopusArms.reach(rig.player, arm, target);
 		rig.claw = arm;
 		rig.held = target;
+		rig.lead.forget();
 		rig.pulls = rig.now() + ArmMotion.flight(target.distanceTo(rig.player));
 		rig.lets = target instanceof Player ? rig.pulls + PLAYER : ArmTasks.ALWAYS;
 		rig.far = 0;
@@ -154,8 +157,11 @@ final class ClawGrab {
 			letGo(rig);
 			return;
 		}
-		Vec3 pull = way.scale(rig.swung >= 0 ? 0.8 : PULL);
-		push(held, pull.length() > FASTEST && rig.swung < 0 ? pull.normalize().scale(FASTEST) : pull);
+		double share = rig.swung >= 0 ? 0.8 : PULL, fastest = rig.swung >= 0 ? Double.MAX_VALUE : FASTEST;
+		Vec3 pull = way.scale(share);
+		if (held instanceof Player) pull = rig.lead.pull(held.position(), place, share, fastest);
+		else if (pull.length() > fastest) pull = pull.normalize().scale(fastest);
+		push(held, pull);
 		held.resetFallDistance();
 	}
 

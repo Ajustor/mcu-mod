@@ -6,6 +6,8 @@
 		"AbstractClientPlayerMixin",
 		"PlayerInfoMixin",
 		"AvatarRendererMixin",
+		"LokiDoubleMixin",
+		"LokiFaceMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
 		"ReactorTapHandMixin",
 		"LivingEntityRendererMixin",

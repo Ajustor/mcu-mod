@@ -9,7 +9,7 @@ public final class SyntheticBody {
 
 	public static final int HUMAN = 0, VISION = 1, ULTRON = 2;
 	/** Paths one follows with one's mind. */
-	public static final Set<String> LEARNT = Set.of("mystic", "agent", "ant_man", "octopus");
+	public static final Set<String> LEARNT = Set.of("mystic", "agent", "ant_man", "octopus", "loki");
 
 	private SyntheticBody() {
 	}

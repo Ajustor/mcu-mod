@@ -3,6 +3,7 @@ package com.mcumod.client.gui;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import net.minecraft.client.Minecraft;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * The common look of the screens and of the ability bar: a workshop sheet, plain, with two corners cut off. Greys for what
@@ -138,7 +140,8 @@ public final class Sheet {
 	public static int color(AbilityId ability) {
 		SkillNode node = SkillTree.forAbility(ability);
 		HeroPath path = node == null ? null : HeroPath.byId(node.path());
-		return path == null ? SOFT : path.color();
+		Player player = Minecraft.getInstance().player;
+		return path == null ? SOFT : (player == null ? path : path.as(HeroPowers.serum(player))).color();
 	}
 
 	/** Text on a plate, dark on the colour: the one thing to press on a sheet. */

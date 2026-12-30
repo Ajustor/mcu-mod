@@ -62,6 +62,7 @@ public final class Stories {
 
 	public static final ResourceKey<Registry<Act>> ACTS = ResourceKey.createRegistryKey(McuMod.id("act"));
 	private static final int PERIOD = 20;
+	private static final String RED_SKULL = Goal.deed(Goal.Kind.DEFEAT, "mcu:red_skull");
 	/** A fight is shared by whoever is that close to its end; a place is reached from that far. */
 	private static final double SHARED = 48, REACHED = 26, FROM_BELOW = 128;
 	/** In squares of the structure's own spacing. Looked for again after that many blocks, when there was none. */
@@ -189,7 +190,15 @@ public final class Stories {
 		around(player, level, story);
 		for (Story.Entry entry : story.open(progress(player))) for (Goal goal : entry.mission().goals()) remember(player, goal);
 		moveOn(player);
+		honour(player);
 		seek(player, level, story);
+	}
+
+	/** Whoever was there when the Red Skull fell has beaten him, now or long ago, and whoever got his pistol. */
+	private static void honour(ServerPlayer player) {
+		if (progress(player).deed(RED_SKULL) == 0) return;
+		var challenge = player.level().getServer().getAdvancements().get(McuMod.id("red_skull"));
+		if (challenge != null) player.getAdvancements().award(challenge, "done");
 	}
 
 	private static void around(ServerPlayer player, ServerLevel level, Story story) {

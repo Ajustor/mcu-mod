@@ -58,6 +58,8 @@ public final class McuMod implements ModInitializer {
 		ThanosModule.register();
 		StarkModule.register();
 		com.mcumod.phases.octopus.OctopusModule.register();
+		com.mcumod.phases.loki.LokiModule.register();
+		com.mcumod.phases.skull.SkullModule.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();

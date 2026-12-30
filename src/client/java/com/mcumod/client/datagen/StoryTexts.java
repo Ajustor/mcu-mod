@@ -65,7 +65,7 @@ final class StoryTexts {
 		add("alert.mcu.red_skull_3", "The fortress has fallen", "La forteresse est tombée");
 		add("alert.mcu.red_skull_3.text", "HYDRA has lost its head", "HYDRA a perdu sa tête");
 		McuTranslations.advancement("fury_pager", "Bigger Universe", "Un plus vaste univers", "Carry Nick Fury's pager", "Portez le bipeur de Nick Fury");
-		McuTranslations.advancement("red_skull", "Cut Off One Head", "Une tête de moins", "Take the Red Skull's pistol from him", "Prenez son pistolet à Crâne Rouge");
+		McuTranslations.advancement("red_skull", "Cut Off One Head", "Une tête de moins", "Defeat the Red Skull", "Triomphez de Crâne Rouge");
 	}
 
 	/** @param goals English then French, one pair after the other */

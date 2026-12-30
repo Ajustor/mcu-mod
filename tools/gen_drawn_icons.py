@@ -46,6 +46,8 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           **{name: "octopus" for name in ("claw_strike", "claw_grab", "arms_lift", "long_arms", "claw_ward", "arms_guard", "claw_dig",
                                           "octopus_might", "octopus_battery", "octopus_engineer", "free_arms", "arms_overtime", "mending_arms",
                                           "steel_grip", "steel_embrace", "steel_vice", "living_mace")},
+          **{name: "loki" for name in ("green_bolt", "twin_daggers", "emerald_power", "walking_double", "lasting_lies", "second_self", "vanish", "easy_tricks",
+                                       "trickster", "trade_places", "dazzling_doubles", "borrowed_face", "conqueror", "throne_blades", "sharpened_blades", "bent_will")},
           "shield_ricochet": "soldier", "shield_slam": "soldier", "shield_throw_basic": "soldier", "soldier_charge": "soldier",
           "hammer_flight": "thor", "mjolnir_throw": "thor", "mjolnir_call": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",

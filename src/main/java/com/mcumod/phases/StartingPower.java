@@ -7,6 +7,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.OpenStartPayload;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.octopus.Octopus;
@@ -100,7 +101,8 @@ public final class StartingPower {
 			player.setAttached(McuAttachments.HERO_PROFILE, profile.withValor(Math.max(profile.valor(), Worthiness.REQUIRED)));
 		}
 		for (ItemStack stack : kit(path)) equip(player, stack);
-		HeroPowers.grantPath(player, path);
+		if (path.equals(Serum.PATH)) HeroPowers.inject(player, Serum.ERSKINE); // the kit is that of Captain America
+		else HeroPowers.grantPath(player, path);
 	}
 
 	/** Also read by the client, to show what comes with each power. */
@@ -117,6 +119,7 @@ public final class StartingPower {
 			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
 			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);
 			case Octopus.PATH -> List.of(new ItemStack(OctopusItems.ARMS));
+			case com.mcumod.phases.loki.LokiPath.PATH -> with(Phase3Suits.LOKI, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER), new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			default -> List.of();
 		};
 	}

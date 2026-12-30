@@ -39,6 +39,8 @@ final class Rig {
 	LivingEntity held;
 	ItemEntity item;
 	long pulls, lets;
+	/** The way they are given, when they are a player. */
+	final HeldLead lead = new HeldLead();
 	int far;
 	/** Squeezed until then; swung since then. */
 	long squeezed, swung = -1;

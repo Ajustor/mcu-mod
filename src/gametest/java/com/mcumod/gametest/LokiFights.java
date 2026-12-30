@@ -63,6 +63,7 @@ final class LokiFights extends HydraFights {
 			case "walk" -> twice(ctx, LokiFights::new, LokiFights::ways, null);
 			case "gear" -> twice(ctx, LokiFights::new, LokiFights::gear, LokiFights::gearAgain);
 			case "world" -> landscape(ctx);
+			case "path" -> LokiPathScenes.play(ctx);
 			default -> twice(ctx, LokiFights::new, LokiFights::act, LokiFights::actAgain);
 		}
 	}

@@ -144,7 +144,7 @@ final class ClawWard {
 	static float soften(ServerPlayer player, DamageSource source, float damage) {
 		Rig rig = OctopusPowers.of(player);
 		if (rig == null || !rig.active || damage <= 0 || player.damageCooldownTime > 10 || player.isInvulnerableTo(rig.level, source)) return damage;
-		if (!(source.getEntity() instanceof LivingEntity by) || source.getDirectEntity() != by || by == player || passes(source) || blocks(player, source)) return damage;
+		if (!(source.getEntity() instanceof LivingEntity by) || source.getDirectEntity() != by || by == player || source.is(DamageTypeTags.IS_EXPLOSION) || passes(source) || blocks(player, source)) return damage;
 		if (by.distanceTo(player) > HANDS + by.getBbWidth()) return damage;
 		Vec3 from = by.getBoundingBox().getCenter();
 		int arm = parry(rig, rig.now(), from, ArmsCost.SOFTEN * damage);

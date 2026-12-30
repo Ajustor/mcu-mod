@@ -117,6 +117,8 @@ final class DuoScenes {
 		else if ("story".equals(System.getenv("MCU_DUO_STORY"))) mission();
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
+		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
+		else if ("skull".equals(System.getenv("MCU_DUO_STORY"))) skull();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
 		else if ("hela".equals(System.getenv("MCU_DUO_STORY"))) hela();
@@ -1742,6 +1744,335 @@ final class DuoScenes {
 				&& ctx.computeOnClient(mc -> other(mc) != null && !com.mcumod.phases.phase2.astral.Astral.is(host ? mc.player : other(mc)))));
 		meet("back");
 		if (!host) leave();
+	}
+
+	private static Entity mannequin(Minecraft mc) {
+		for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.MANNEQUIN) return e;
+		return null;
+	}
+
+	private Vec3 standing(boolean itself) {
+		return ctx.computeOnClient(mc -> {
+			Entity e = itself ? (host ? mc.player : other(mc)) : mannequin(mc);
+			return e == null ? Vec3.ZERO : e.position();
+		});
+	}
+
+	/** The tricks of Tony, for the one who watches. */
+	private void lokiPath() {
+		if (host) {
+			server("gamerule spawn_mobs false");
+			server("kill @e[type=minecraft:slime]");
+			server("time set 12500");
+		}
+		round("tricks", "loki", "none");
+		if (host) place(STEVE, "minecraft:overworld", "66.5 -60 -5.5 60 0");
+		pause(20);
+		check("each sees the other", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null)));
+		meet("together");
+		if (host) tap(Keys.SECONDARY);
+		check("the double is there, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		pause(12);
+		if (!host) check("with his name, his skin and what he holds", ctx.computeOnClient(mc -> {
+			var one = (net.minecraft.client.entity.ClientMannequin) mannequin(mc);
+			var he = (net.minecraft.client.player.AbstractClientPlayer) other(mc);
+			return one != null && he != null && one.getDisplayName().getString().equals(he.getDisplayName().getString()) && one.getMainHandItem().is(he.getMainHandItem().getItem()) && he.getSkin().body().equals(mc.getConnection().getPlayerInfo(one.getProfile().partialProfile().id()).getSkin().body())
+					&& net.minecraft.world.item.ItemStack.isSameItem(one.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD), he.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD))
+					&& he.getMainHandItem().is(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER);
+		}));
+		pause(20);
+		shot("a_double");
+		meet("double_seen");
+
+		// They change places, for both: once it has walked as far as it goes.
+		for (int still = 0; still < 10; ) {
+			Vec3 was = standing(false);
+			tick();
+			still = standing(false).distanceTo(was) < 0.01 ? still + 1 : 0;
+		}
+		Vec3 he = standing(true), its = standing(false);
+		meet("places_known");
+		if (host) tap(Keys.ULTIMATE);
+		check("each where the other was, for both", until(60, () -> standing(true).distanceTo(its) < 1.5 && standing(false).distanceTo(he) < 1.5));
+		shot("b_exchange");
+		meet("exchanged");
+
+		if (host) tap(Keys.UTILITY);
+		check("he vanishes, for both", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.loki.Vanish.is(host ? mc.player : other(mc)))));
+		if (!host) {
+			check("and nothing of him is drawn", ctx.computeOnClient(mc -> !mc.getEntityRenderDispatcher().shouldRender(other(mc), mc.gameRenderer.mainCamera().getCullFrustum(), 0, 0, 0, 1f)));
+			pause(5);
+			shot("c_vanished");
+		}
+		meet("vanished");
+		check("seen again, for both", until(140, () -> ctx.computeOnClient(mc -> !com.mcumod.phases.loki.Vanish.is(host ? mc.player : other(mc)))));
+		meet("seen_again");
+
+		// A rival strikes a double.
+		until(600, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0); // the one they changed places with
+		round("struck", "loki", "none");
+		if (host) {
+			server("fill 60 -60 -3 60 -58 -3 minecraft:glass");
+			place(STEVE, "minecraft:overworld", "62.7 -60 -1.7 90 5");
+			pause(20);
+			tap(Keys.SECONDARY);
+			pause(40);
+		}
+		meet("in_front");
+		if (!host) {
+			check("the double stops at the glass, at " + standing(false), standing(false).z < -1 && standing(false).z > -3);
+			ctx.getInput().holdKey(options -> options.keyAttack);
+			pause(2);
+			ctx.getInput().releaseKey(options -> options.keyAttack);
+			check("whoever strikes it is blinded", until(40, () -> ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS))));
+			check("without harm (" + health() + ")", health() == pendingHealth);
+		}
+		check("and it is gone, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0));
+		meet("burst");
+
+		// Dead, he leaves none.
+		if (host) {
+			pause(130);
+			tap(Keys.SECONDARY);
+		}
+		check("another, for both", until(200, () -> beyond(here(), EntityTypes.MANNEQUIN) == 1));
+		meet("another");
+		if (host) server("kill Tony");
+		check("dead, he leaves none, for both", until(60, () -> beyond(here(), EntityTypes.MANNEQUIN) == 0));
+		meet("none_left");
+		if (host) {
+			pause(25);
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive()));
+		}
+		meet("done");
+		disguised();
+		if (!host) leave();
+	}
+
+	/** With four arms and a red face besides: a double has both, somebody else's face hides both, and a claw that closes on anybody gives him away. */
+	private void disguised() {
+		round("disguised", "masked", "none");
+		if (host) {
+			place(STEVE, "minecraft:overworld", "64.1 -60 -3.1 45 3");
+			server("fill 60 -60 -3 60 -58 -3 minecraft:air");
+			server("kill @e[type=minecraft:item]");
+			server("time set noon");
+			server("summon minecraft:husk 60.5 -60 -5.5 {PersistenceRequired:1b,IsBaby:0b,attributes:[{id:\"minecraft:movement_speed\",base:0}]}"); // one that a claw can move
+		}
+		pause(20);
+		check("his arms and his red face, for both", until(60, () -> ctx.computeOnClient(mc -> dressed(host ? mc.player : other(mc)))));
+		if (host) {
+			server("stab behind");
+			await("behind");
+			String[] lost = read("behind").split(" ");
+			check("the dagger is worse from behind, a claw is not (" + String.join(", ", lost) + ")", Math.abs(Float.parseFloat(lost[0]) - 15) < 0.1 && Math.abs(Float.parseFloat(lost[1]) - 10) < 0.1);
+			tap(Keys.SECONDARY);
+		}
+		check("a double has them too, for both", until(60, () -> ctx.computeOnClient(mc -> dressed(mannequin(mc)))));
+		pause(25);
+		shot("d_double_dressed");
+		meet("double_dressed");
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyShift);
+			pause(4);
+			tap(Keys.UTILITY);
+			ctx.getInput().releaseKey(options -> options.keyShift);
+		}
+		check("he has the face of the husk, for both", until(60, () -> ctx.computeOnClient(mc -> borrowed(host ? mc.player : other(mc)))));
+		if (!host) {
+			check("and nothing of him is left to see", ctx.computeOnClient(mc -> {
+				Entity shown = com.mcumod.client.render.loki.FaceView.of(other(mc), 1f);
+				return shown.getType() == EntityTypes.HUSK && !(mc.getEntityRenderDispatcher().getRenderer(shown).createRenderState(shown, 1f) instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState);
+			}));
+			pause(30); // the smoke of it
+			shot("d_borrowed_face");
+		}
+		meet("face_seen");
+		if (host) {
+			server("item replace entity Tony weapon.mainhand with minecraft:air");
+			pause(15);
+			tap(Keys.SECONDARY);
+		}
+		check("a claw closes on somebody: he is himself again, for both", until(60, () -> ctx.computeOnClient(mc -> !borrowed(host ? mc.player : other(mc)))));
+		check("and holds them", until(60, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.HUSK && e.getY() > -59.8) return true;
+			return false;
+		})));
+		shot("d_given_away");
+		meet("given_away");
+	}
+
+	private static boolean borrowed(Player one) {
+		return one != null && com.mcumod.phases.loki.BorrowedFace.of(one) != null;
+	}
+
+	/** Seen with mechanical arms and the face of the Red Skull. */
+	private static boolean dressed(Entity one) {
+		return one != null && com.mcumod.client.render.octopus.ArmsView.isWorn(one) && com.mcumod.client.render.octopus.ArmsView.reach(one) > 0 && red(one);
+	}
+
+	private static boolean red(Entity one) {
+		return com.mcumod.phases.skull.RedFace.shows(one) && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(one).createRenderState(one, 1f)
+				instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState state && state.getDataOrDefault(com.mcumod.client.render.skull.RedFaceLayer.SHOWN, false);
+	}
+
+	/** Tony has the face, the pistol and the voice of the Red Skull: what Steve sees of him, what he takes, who has beaten him, and two who command. */
+	private void skull() {
+		quiet();
+		round("face", "skull", "none");
+		if (host) {
+			server("gamerule natural_health_regeneration false");
+			server("gamerule pvp true");
+			place(STEVE, "minecraft:overworld", "60.9 -60 -1.6 0 2");
+		}
+		pause(20);
+		BooleanSupplier red = () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)) instanceof Player he && red(he));
+		check("a red face, for both", until(60, red));
+		if (!host) shot("a_face");
+		meet("face_seen");
+		if (host) tap(Keys.HELMET);
+		check("the mask is on, for both", until(60, () -> !red.getAsBoolean()));
+		if (!host) shot("a_masked");
+		meet("mask_seen");
+		if (host) tap(Keys.HELMET);
+		check("and off, for both", until(60, red));
+		meet("bare_again");
+
+		// The ray, then the charge, from the side.
+		if (host) {
+			place(STEVE, "minecraft:overworld", "67.5 -60 -4 90 4");
+			server("summon minecraft:husk 60.5 -60 -9.5 {NoAI:1b,PersistenceRequired:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500},{id:\"minecraft:armor\",base:0}]}");
+			pause(20);
+		}
+		meet("aside");
+		BooleanSupplier ray = () -> ctx.computeOnClient(mc -> (host ? mc.player : other(mc)) instanceof Player he && he.getAttached(com.mcumod.phases.skull.SkullAttachments.RAY) != null);
+		if (host) keep(Keys.ULTIMATE, 5);
+		check("a ray, for both", until(60, ray));
+		if (!host) {
+			check("which stops where somebody stands", until(20, () -> ctx.computeOnClient(mc -> other(mc).getAttached(com.mcumod.phases.skull.SkullAttachments.RAY) instanceof com.mcumod.phases.skull.SkullAttachments.Ray it && Math.abs(it.length() - 10) < 1.2)));
+			pause(5);
+			shot("b_ray");
+		}
+		meet("ray_seen");
+		if (host) release(Keys.ULTIMATE);
+		check("let go, it is over, for both", until(60, () -> !ray.getAsBoolean()));
+		meet("ray_over");
+		if (host) {
+			server("kill @e[type=minecraft:husk]");
+			server("heal");
+			place(TONY, "minecraft:overworld", "60.5 -60 6.5 180 0");
+			pause(20);
+		}
+		meet("ready_to_charge");
+		if (host) {
+			ctx.getInput().holdKey(Keys.UTILITY);
+			until(100, () -> me().z < -12); // not a number of ticks: the server may count fewer of them
+			release(Keys.UTILITY);
+		} else {
+			check("the charge leaves a trail", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && com.mcumod.client.render.skull.SkullClient.surges(other(mc)) && other(mc).getZ() < 0)));
+			shot("c_trail");
+		}
+		meet("charged");
+
+		// Half as much for another player as for anybody else, thrown or not.
+		round("struck", "skull", "none");
+		KeyMapping[] keys = {Keys.PRIMARY, Keys.SECONDARY};
+		for (int i = 0; i < keys.length; i++) {
+			String name = i == 0 ? "volley" : "marks";
+			if (host) {
+				server("heal");
+				place(STEVE, "minecraft:overworld", "68.5 -60 4.5 120 0");
+				place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 " + (i == 0 ? 6 : 15));
+				server("summon minecraft:husk 60.5 -60 -5.5 {NoAI:1b,PersistenceRequired:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500},{id:\"minecraft:armor\",base:0}]}");
+				until(60, () -> husk() == 500);
+				pause(10);
+				tap(keys[i]);
+				pause(45);
+				signal(name + "_other", "" + (500 - husk()));
+				server("kill @e[type=minecraft:husk]");
+				server("heal");
+				place(STEVE, "minecraft:overworld", "60.5 -60 -5.5 0 0");
+				pause(20);
+			}
+			meet(name + "_aimed");
+			if (host) tap(keys[i]);
+			else {
+				until(60, () -> bar()[0] < bar()[1]);
+				pause(25);
+				float other = Float.parseFloat(read(name + "_other")), own = bar()[1] - bar()[0];
+				check("the " + name + ": half of what another takes (" + own + " of " + other + ")", other > 5 && Math.abs(own - other / 2) < 0.3);
+			}
+			meet(name + "_felt");
+		}
+
+		// His pistol is not his head.
+		if (host) {
+			server("crowned armed");
+			await("armed");
+			check("the pistol alone proves nothing (" + read("armed") + ")", read("armed").equals("false false"));
+			server("fell");
+			pause(45);
+			server("crowned beaten");
+			await("beaten");
+			check("beaten, for whoever was there (" + read("beaten") + ")", read("beaten").equals("true true"));
+		}
+		meet("crowned");
+
+		// Friends of both, and one creature of their team.
+		round("commanders", "skull", "none");
+		if (host) {
+			server("summon minecraft:husk 60.5 -60 -9.5 {NoAI:1b,PersistenceRequired:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500},{id:\"minecraft:armor\",base:0}]}");
+			server("summon minecraft:wolf 62.5 -60 -2.5 {NoAI:1b,PersistenceRequired:1b}");
+			place(STEVE, "minecraft:overworld", "58.5 -60 0.5 190 0");
+			float stray = bitten();
+			for (String order : new String[]{"team add ours", "team join ours Tony", "team join ours Steve", "team join ours @e[type=minecraft:wolf]"}) server(order);
+			float one = bitten();
+			server("kit Steve skull");
+			float two = bitten();
+			check("one commander gives a tenth, two no more (" + stray + ", " + one + ", " + two + ")", Math.abs(stray - 10) < 0.1 && Math.abs(one - 11) < 0.1 && Math.abs(two - 11) < 0.1);
+		}
+		meet("both_command");
+		if (host) tap(Keys.SLOT_6);
+		if (host) {
+			float ordered = bitten();
+			check("the better of the two counts (" + ordered + ")", Math.abs(ordered - 12) < 0.1);
+		}
+		meet("one_orders");
+		if (!host) {
+			check("whom he points at is seen by a friend", until(40, () -> ctx.computeOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.HUSK) return e.isCurrentlyGlowing();
+				return false;
+			})));
+			tap(Keys.SLOT_6);
+			pause(10);
+			shot("e_orders");
+		}
+		meet("both_order");
+		if (host) {
+			float ordered = bitten();
+			check("and two orders are worth one (" + ordered + ")", Math.abs(ordered - 12) < 0.1);
+			server("team remove ours");
+		}
+		meet("done");
+		if (!host) leave();
+	}
+
+	/** Health of the husk that is there. */
+	private float husk() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.HUSK && e instanceof net.minecraft.world.entity.LivingEntity one) return one.getHealth();
+			return 0f;
+		});
+	}
+
+	/** What it loses to ten points of the teeth of the wolf that is there. */
+	private float bitten() {
+		pause(25);
+		float before = husk();
+		server("damage @e[type=minecraft:husk,limit=1] 10 minecraft:mob_attack by @e[type=minecraft:wolf,limit=1]");
+		until(40, () -> husk() < before);
+		return before - husk();
 	}
 
 	private void snap() {
@@ -4886,6 +5217,13 @@ final class DuoScenes {
 			pause(5);
 			check("a third off a blow: " + (bar()[1] - bar()[0]), Math.abs(bar()[1] - bar()[0] - 4) < 0.1);
 			await("seen_parry");
+			server("heal");
+			pause(20);
+			server("damage Tony 6 minecraft:player_explosion by Steve");
+			until(40, () -> bar()[0] < bar()[1]);
+			pause(5);
+			check("nothing off a blast, which is no blow: " + (bar()[1] - bar()[0]), bar()[1] - bar()[0] > 3.9);
+			pause(15);
 			server("heal");
 			ctx.getInput().holdKey(Keys.SLOT_6);
 			pause(15);
