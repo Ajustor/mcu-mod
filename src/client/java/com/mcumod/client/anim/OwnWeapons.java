@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.anim.OwnSight.Arms;
 import com.mcumod.client.anim.OwnSight.Mount;
 import com.mcumod.client.render.portal.LivePortals;
@@ -27,6 +28,7 @@ import com.mcumod.phases.phase3.ability.SpiderGadgets;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
 import com.mcumod.phases.phase3.entity.SwarmDart;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -119,10 +121,22 @@ public final class OwnWeapons {
 	}
 
 	public static void register() {
+		OldWorld.forget(OwnWeapons::forget);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			LocalPlayer me = Minecraft.getInstance().player;
 			if (me != null && me.level() == level) tick(me, level.getGameTime());
 		});
+	}
+
+	/** All of these are hours of its clock: an arm would come up by itself at the same one in the next world. */
+	private static void forget() {
+		Arrays.fill(used, NEVER);
+		Arrays.fill(shot, NEVER);
+		Arrays.fill(struck, NEVER);
+		Arrays.fill(seen, NEVER);
+		shaken = NEVER;
+		Arrays.fill(now, 0f);
+		Arrays.fill(before, 0f);
 	}
 
 	private static int index(int side) {
