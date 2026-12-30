@@ -20,6 +20,7 @@ import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.StoryBlocks;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -30,6 +31,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -65,6 +68,7 @@ class HydraFights extends HeroScenes {
 	static <T extends HydraFights> void twice(ClientGameTestContext ctx, Maker<T> maker, java.util.function.Consumer<T> first, java.util.function.Consumer<T> again) {
 		int ground, failures;
 		TestWorldSave save;
+		List<MobEffectInstance> before = new ArrayList<>();
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			ground = sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0));
@@ -72,12 +76,21 @@ class HydraFights extends HeroScenes {
 			for (String command : new String[]{"time set noon", "weather clear", "gamerule spawn_mobs false", "gamerule advance_time false", "gamerule fall_damage false", "difficulty normal", "gamemode survival @a"}) scenes.command(command);
 			first.accept(scenes);
 			failures = scenes.failures;
+			// Whoever was fighting goes on as soon as the world is there again, before the scene can do anything about it.
+			if (again != null) scenes.server(p -> {
+				before.addAll(p.getActiveEffects().stream().map(MobEffectInstance::new).toList());
+				p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
+			});
 			save = sp.getWorldSave();
 		}
 		if (again != null) try (TestSingleplayerContext sp = save.open()) {
 			sp.getConnection().waitForChunksRender();
 			T scenes = maker.make(ctx, sp, ground);
 			scenes.failures = failures;
+			scenes.server(p -> {
+				p.removeEffect(MobEffects.RESISTANCE);
+				before.stream().filter(effect -> effect.is(MobEffects.RESISTANCE)).forEach(p::addEffect);
+			});
 			again.accept(scenes);
 			failures = scenes.failures;
 		}
