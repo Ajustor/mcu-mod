@@ -794,7 +794,7 @@ final class UltronFights extends HydraFights {
 			for (int i = 0; i < 16; i++) {
 				ctx.waitTick();
 				hurt |= ownHealth() < had - 0.1f;
-				way.append(sp.getServer().computeOnServer(s -> {
+				way.append((String) sp.getServer().computeOnServer(s -> {
 					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 					Ultron he = ultron(p.level());
 					return " %d:%.2f/%.0f%s".formatted(he == null ? -1 : he.actionTime(), p.getY() - high, p.getHealth(), p.getLastDamageSource() == null ? "" : p.getLastDamageSource().getMsgId() + " of " + p.getLastDamageSource().getDirectEntity());
