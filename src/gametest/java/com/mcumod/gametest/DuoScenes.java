@@ -2288,6 +2288,7 @@ final class DuoScenes {
 			check("Tony aims at his suit", aimsAtSuit());
 			ctx.getInput().pressKey(options -> options.keyUse);
 		}
+		meet("boarded"); // Steve would count from the last meeting, long before Tony has turned to his suit
 		check("its owner gets back in, for both", until(80, () -> wears(Phase2Suits.MARK_43) == SuitPiece.values().length
 				&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 0));
 		meet("end");
