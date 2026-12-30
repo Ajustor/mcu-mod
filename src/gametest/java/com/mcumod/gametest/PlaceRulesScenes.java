@@ -136,6 +136,13 @@ final class PlaceRulesScenes extends HeroScenes {
 		});
 	}
 
+	/** What a click would go to, and who else is near. */
+	private String aimed() {
+		return ctx.computeOnClient(mc -> (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity().getType().toShortString() : mc.hitResult instanceof BlockHitResult hit ? mc.level.getBlockState(hit.getBlockPos()).toString() : "nothing")
+				+ mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(4)).stream().map(e -> e.getType().toShortString() + " " + e.position().subtract(mc.player.position())).toList()
+				+ " " + mc.player.position() + " " + mc.player.getYRot() + " " + mc.player.getXRot() + " " + (mc.gui.screen() == null ? "" : mc.gui.screen().getClass().getSimpleName()));
+	}
+
 	/** Every tick: for what lasts only a few. */
 	private boolean soon(int limit, java.util.function.BooleanSupplier done) {
 		for (int i = 0; i < limit && !done.getAsBoolean(); i++) ctx.waitTicks(1);
@@ -452,8 +459,10 @@ final class PlaceRulesScenes extends HeroScenes {
 		HEARD.clear();
 		for (int i = 0; i < Keeper.LINES; i++) {
 			int said = i;
+			String before = aimed();
 			tap(Keys.USE, 1);
-			check("he says something, " + (i + 1), until(60, () -> HEARD.size() > said));
+			String after = aimed();
+			check("he says something, " + (i + 1) + ", from " + before + " to " + after, until(60, () -> HEARD.size() > said));
 			ctx.waitTicks(4);
 		}
 		check("each time something else, and in the end where to put one's hand: " + HEARD, HEARD.stream().distinct().count() == Keeper.LINES

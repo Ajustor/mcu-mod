@@ -8,6 +8,8 @@ import com.mcumod.core.world.Sketch;
 import com.mcumod.core.world.Stamp;
 import com.mcumod.phases.phase1.block.MjolnirRockBlock;
 import com.mcumod.phases.phase1.block.WorldTreeBlock;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.phase1.world.MjolnirCraterFeature;
 import com.mcumod.phases.phase1.world.TesseractShrineFeature;
 import java.util.HashSet;
@@ -162,9 +164,18 @@ final class FirstPlacesScenes {
 
 	/** What moves, by day and at night. */
 	private void films() {
+		// Nobody trains, and no storm gathers, for a spectator.
+		command("gamemode creative @a");
+		sp.getServer().runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.getAbilities().flying = true;
+			player.onUpdateAbilities();
+		});
 		Found taj = first("sanctum", "monastery");
 		day();
 		aim(taj, 65, 0, 4, 13, 0, 2, -4);
+		// From the moment one of them begins.
+		for (int i = 0; i < 1200 && !sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.APPRENTICE, a -> a.action() == Trooper.SWAY).size() > 0); i++) ctx.waitTicks(1);
 		Film.start(ctx, "kamar_taj_entrainement").roll(200).stop();
 		aim(taj, 70, 13, 11, 17, 0, 6, -10);
 		command("time set 12800");
@@ -199,13 +210,6 @@ final class FirstPlacesScenes {
 
 		Found crater = first("mjolnir_crater", "camp");
 		night();
-		// No storm for a spectator.
-		command("gamemode creative @a");
-		sp.getServer().runOnServer(s -> {
-			var player = s.getPlayerList().getPlayers().getFirst();
-			player.getAbilities().flying = true;
-			player.onUpdateAbilities();
-		});
 		aim(crater, 75, 22, 14, -28, 0, 5, 0);
 		// From the first bolt on, and with another one whenever it was the last.
 		for (int i = 0; i < 6000 && !strikes(crater); i++) ctx.waitTicks(1);
