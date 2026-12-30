@@ -21,6 +21,7 @@ import com.mcumod.phases.phase1.entity.Phase1Entities;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase2.world.AetherLightBlockEntity;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
@@ -132,6 +133,8 @@ final class DuoScenes {
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
 		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
+		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
+		else if ("hydrabase".equals(System.getenv("MCU_DUO_STORY"))) hydraBase();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
@@ -4586,6 +4589,173 @@ final class DuoScenes {
 		server("platform " + report);
 		await(report);
 		return java.util.Arrays.stream(read(report).split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** The stones of the monolith: the same ones at the same height for both, and they come down for both once somebody puts the light out. */
+	private void rocks() {
+		quiet();
+		round("rocks", null, null);
+		if (host) {
+			server("execute in minecraft:overworld run place feature mcu:dark_monolith 60 -60 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 38.5 0 10");
+			place(STEVE, "minecraft:overworld", "84.5 -30 60.5 90 10");
+		}
+		check("the stones are there for both", until(200, () -> adrift() != null));
+		if (adrift() == null) throw new AssertionError("no stone around the monolith");
+		meet("stones");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		net.minecraft.core.BlockPos heart = adrift();
+		String mine = ctx.computeOnClient(mc -> heart.toShortString() + " " + ((AetherLightBlockEntity) mc.level.getBlockEntity(heart)).stones().toString().hashCode());
+		signal(who + "_held", mine);
+		await(other + "_held");
+		check("the same stones in both games: " + mine, mine.equals(read(other + "_held")));
+		// The time of the world in each game, read over the same two seconds: compared where both looked at the same moment.
+		List<long[]> times = new java.util.ArrayList<>();
+		for (int i = 0; i < 40; i++) {
+			times.add(ctx.computeOnClient(mc -> new long[] {System.currentTimeMillis(), mc.level.getGameTime()}));
+			ctx.waitTicks(1);
+		}
+		signal(who + "_when", times.stream().map(one -> one[0] + ":" + one[1]).collect(java.util.stream.Collectors.joining(" ")));
+		await(other + "_when");
+		List<long[]> theirs = java.util.Arrays.stream(read(other + "_when").split(" ")).map(one -> new long[] {Long.parseLong(one.split(":")[0]), Long.parseLong(one.split(":")[1])}).toList();
+		long[] gaps = times.stream().flatMapToLong(one -> theirs.stream().filter(it -> Math.abs(it[0] - one[0]) <= 50).mapToLong(it -> Math.abs(it[1] - one[1]))).sorted().toArray();
+		long apart = gaps.length == 0 ? 999 : gaps[gaps.length / 2];
+		check("at the same height, " + apart + " ticks apart", apart <= 8);
+		shot("r_stones");
+		meet("seen");
+		if (host) server("setblock " + heart.getX() + " " + heart.getY() + " " + heart.getZ() + " minecraft:air destroy");
+		check("they fall in both games", until(100, () -> falling() > 0));
+		shot("r_fall");
+		check("and are on the ground at the end", until(400, () -> falling() == 0) && adrift() == null);
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** The base of HYDRA: one alarm for both, that either of them ends; one man to free, and what he gives is given once, even to two who come at the same time. */
+	private void hydraBase() {
+		quiet();
+		round("hydrabase", null, null);
+		if (host) {
+			server("difficulty normal");
+			server("execute in minecraft:overworld run fill 26 -41 26 94 -41 94 minecraft:grass_block");
+			server("execute in minecraft:overworld run place feature mcu:hydra_base 60 -40 60");
+			server("gamemode spectator @a");
+			place(TONY, "minecraft:overworld", "60.5 -30 60.5 0 10");
+			place(STEVE, "minecraft:overworld", "62.5 -30 60.5 90 10");
+		}
+		check("the base is there for both", until(300, () -> bunker() != null));
+		Bunker base = bunker();
+		if (base == null) throw new AssertionError("no base of HYDRA");
+		check("and the man in his cell", until(200, () -> captives() == 1));
+		meet("base");
+		String who = host ? "tony" : "steve", other = host ? "steve" : "tony";
+		// Where the lamp of the tower points at a given moment of the world: the same for both, since nobody is told.
+		String aims = ctx.computeOnClient(mc -> {
+			var lamp = (com.mcumod.phases.story.world.SearchlightBlockEntity) mc.level.getBlockEntity(base.light());
+			return java.util.stream.IntStream.range(0, 8).mapToObj(i -> lamp.aim(i * 80L, 0).toString()).collect(java.util.stream.Collectors.joining(" "));
+		});
+		signal(who + "_aims", aims);
+		await(other + "_aims");
+		check("the lamp of the tower looks at the same place in both games", aims.equals(read(other + "_aims")) && aims.length() > 20);
+		if (host) {
+			// Nobody to shoot at them: this is about the two of them.
+			server("kill @e[type=mcu:hydra_rifleman]");
+			server("kill @e[type=mcu:hydra_heavy]");
+			server("kill @e[type=mcu:hydra_officer]");
+			server("gamemode creative @a");
+			server("hydrabase raise");
+		}
+		check("the alarm turns for both", until(200, () -> red(base) > 5));
+		shot("y_alarm");
+		meet("rings");
+		if (host) stand(TONY, base, -8, -2, 5, -10, -0.5, 7);
+		if (host) stand(STEVE, base, -8, -2, 7, -10, -0.5, 7);
+		pause(20);
+		meet("at_the_box");
+		if (!host) tap(Keys.USE);
+		check("Steve ends it for both", until(200, () -> red(base) == 0));
+		meet("silence");
+
+		int cell = ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) for (int z : new int[] {-3, 1, 5}) if (base.at(-9, -10, z).distanceTo(e.position()) < 1.6) return z;
+			return 99;
+		});
+		check("the same cell in both games, " + cell, cell != 99);
+		if (host) {
+			// The door stands open, one on each side of him.
+			net.minecraft.core.BlockPos lever = base.block(-6, -9, cell + 1);
+			server("setblock " + base.block(-7, -10, cell).getX() + " " + base.block(-7, -10, cell).getY() + " " + base.block(-7, -10, cell).getZ() + " minecraft:air");
+			server("setblock " + lever.getX() + " " + lever.getY() + " " + lever.getZ() + " minecraft:air");
+			stand(TONY, base, -8, -10, cell, -9, -8.9, cell);
+			stand(STEVE, base, -9, -10, cell + 1, -9, -8.9, cell);
+		}
+		pause(20);
+		shot("y_prisoner");
+		meet("to_the_cell");
+		tap(Keys.USE);
+		check("he is free for both", until(200, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) return e.position().distanceTo(base.at(-9, -10, cell)) > 1.5;
+			return true;
+		})));
+		meet("freed");
+		tap(Keys.USE);
+		pause(20);
+		int mine = ctx.computeOnClient(mc -> mc.player.getInventory().countItem(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL));
+		signal(who + "_got", mine + "");
+		await(other + "_got");
+		int lying = ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity item && item.getItem().is(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)) seen += item.getItem().getCount();
+			return seen;
+		});
+		int got = mine + Integer.parseInt(read(other + "_got"));
+		check("two cells for the two of them, not four: " + got + " and " + lying + " on the ground", got + lying == 2);
+		meet("end");
+		if (!host) leave();
+	}
+
+	private void stand(String who, Bunker base, double x, double y, double z, double atX, double atY, double atZ) {
+		Vec3 from = base.at(x, y, z), to = base.at(atX, atY, atZ);
+		server("execute in minecraft:overworld run tp " + who + " " + from.x + " " + from.y + " " + from.z + " facing " + to.x + " " + to.y + " " + to.z);
+	}
+
+	private Bunker bunker() {
+		return ctx.computeOnClient(mc -> mc.level == null ? null : Bunker.near(mc.level, new net.minecraft.core.BlockPos(60, -40, 60)));
+	}
+
+	private int captives() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.story.entity.Prisoner) seen++;
+			return seen;
+		});
+	}
+
+	/** Lamps of the alarm that turn, as this game sees them. */
+	private int red(Bunker base) {
+		return ctx.computeOnClient(mc -> (int) net.minecraft.core.BlockPos.betweenClosedStream(base.radio().offset(-32, 0, -32), base.radio().offset(32, 22, 32))
+				.filter(pos -> mc.level.getBlockState(pos).is(com.mcumod.phases.story.world.HydraBlocks.ALARM_LAMP) && mc.level.getBlockState(pos).getValue(com.mcumod.phases.story.world.AlarmBlock.LIT)).count());
+	}
+
+	/** The light that holds the stones, as this game knows it, once it knows which; null without any. */
+	private net.minecraft.core.BlockPos adrift() {
+		return ctx.computeOnClient(mc -> {
+			if (mc.level == null) return null;
+			for (int cx = 2; cx <= 5; cx++) for (int cz = 2; cz <= 5; cz++) {
+				if (!(mc.level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+				for (var one : chunk.getBlockEntities().values()) if (one instanceof AetherLightBlockEntity heart && !heart.stones().isEmpty()) return heart.getBlockPos();
+			}
+			return null;
+		});
+	}
+
+	private int falling() {
+		return ctx.computeOnClient(mc -> {
+			int seen = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.FallingBlockEntity) seen++;
+			return seen;
+		});
 	}
 
 	/** Tony has a suit made and Steve looks on: the same pieces, the same moment. The line is not his, and it goes on without him or Tony. */

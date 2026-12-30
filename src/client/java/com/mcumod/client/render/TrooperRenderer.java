@@ -47,7 +47,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	private enum Look {
 		HYDRA_RIFLEMAN(false, true), HYDRA_HEAVY(false, true), HYDRA_OFFICER(true, true), RED_SKULL(true, true),
 		SHIELD_AGENT(false, false), NICK_FURY(true, false), ENTHRALLED_AGENT(false, false), LOKI(true, false), TONSBERG_KEEPER(true, false),
-		APPRENTICE(true, false);
+		APPRENTICE(true, false), HYDRA_PRISONER(false, false);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
 		/** A coat hinders the legs; the sculpted ones have theirs on the legs themselves. */
@@ -260,6 +260,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.LOKI, Look.LOKI);
 		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);
 		register(Phase2Entities.APPRENTICE, Look.APPRENTICE);
+		register(StoryEntities.PRISONER, Look.HYDRA_PRISONER);
 		// No shadow: that is how one knows.
 		EntityRendererRegistry.register(StoryEntities.LOKI_DOUBLE, context -> new TrooperRenderer(context, Look.LOKI, 0f));
 		RedSkull.beam = (skull, burning) -> {

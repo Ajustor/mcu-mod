@@ -56,6 +56,10 @@ public final class McuModClient implements ClientModInitializer {
 			}
 		});
 		BlockEntityRendererRegistry.register(Phase1Blocks.ARMOR_GANTRY_ENTITY, ArmorGantryRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.phase2.world.AetherBlocks.LIGHT_ENTITY, com.mcumod.client.render.AdriftStonesRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.story.world.HydraBlocks.SEARCHLIGHT_ENTITY, com.mcumod.client.render.SearchlightRenderer::new);
+		BlockEntityRendererRegistry.register(com.mcumod.phases.story.world.HydraBlocks.ALARM_ENTITY, com.mcumod.client.render.AlarmLampRenderer::new);
+		com.mcumod.phases.story.world.SearchlightBlockEntity.shine = com.mcumod.client.render.SearchlightRenderer::shine;
 		com.mcumod.client.render.WorldTreeRenderer.register();
 		com.mcumod.client.render.SuitPlatformRenderer.register();
 		com.mcumod.client.render.PodStationRenderer.register();

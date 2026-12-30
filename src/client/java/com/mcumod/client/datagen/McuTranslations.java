@@ -885,6 +885,8 @@ final class McuTranslations {
 		add("subtitles.mcu.web_shot", "Web shoots", "Jet de toile");
 		add("subtitles.mcu.spider_sense", "Spider sense tingles", "Sens d'araignée en alerte");
 		add("subtitles.mcu.hulk_roar", "Hulk roars", "Hulk rugit");
+		add("subtitles.mcu.aether_whisper", "The Aether whispers", "L'Éther murmure");
+		add("subtitles.mcu.aether_pulse", "Stone beats like a heart", "La pierre bat comme un cœur");
 		add("message.mcu.carrier_layers", "Take off the suit you are wearing first", "Retirez d'abord l'armure que vous portez");
 		add("message.mcu.carrier_busy", "Take off your suit on the suit-up platform first", "Retirez d'abord votre armure sur la plateforme d'enfilage");
 		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");

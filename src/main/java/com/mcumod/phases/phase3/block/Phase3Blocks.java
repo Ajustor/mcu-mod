@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -42,17 +41,9 @@ public final class Phase3Blocks {
 	}
 
 	public static void bootstrap() {
-		VibraniumMeteoriteFeature.around((level, random, center, radius) -> {
-			int planted = 0, wanted = 2 + random.nextInt(3);
-			for (int i = 0; i < 48 && planted < wanted; i++) {
-				double angle = random.nextDouble() * Math.PI * 2, far = radius + 0.5 + random.nextDouble() * 3;
-				BlockPos pos = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE_WG,
-						BlockPos.containing(center.getX() + Math.cos(angle) * far, 0, center.getZ() + Math.sin(angle) * far));
-				var herb = HEART_SHAPED_HERB.defaultBlockState();
-				if (!level.getBlockState(pos).canBeReplaced() || !level.getFluidState(pos).isEmpty() || !herb.canSurvive(level, pos)) continue;
-				level.setBlock(pos, herb, 2);
-				planted++;
-			}
+		VibraniumMeteoriteFeature.around((sketch, spots) -> {
+			int wanted = sketch.grain.between(2, 4, 77);
+			for (BlockPos spot : spots.subList(0, Math.min(wanted, spots.size()))) sketch.rest(spot.getX(), 0, spot.getZ(), HEART_SHAPED_HERB);
 		});
 	}
 }

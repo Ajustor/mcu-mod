@@ -1,11 +1,14 @@
 package com.mcumod.phases.phase1.block;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.VeinBlock;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -63,6 +66,10 @@ public final class Phase1Blocks {
 
 	public static final BlockEntityType<WorldTreeBlockEntity> WORLD_TREE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("world_tree"),
 			FabricBlockEntityTypeBuilder.create(WorldTreeBlockEntity::new, WORLD_TREE).build());
+
+	/** What runs in the stone that came with the vibranium: a light that breathes, and no metal. */
+	public static final VeinBlock VIOLET_VEIN = (VeinBlock) block("violet_vein", p -> new VeinBlock(p, new DustParticleOptions(0x9D5CFF, 0.7f), new VeinBlock.Voice(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.3f, 0.5f, 0.75f, 90)),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(4f, 6f).noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST));
 
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {

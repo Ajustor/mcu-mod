@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mcumod.phases.phase1.world.MjolnirCraterFeature;
 import com.mcumod.phases.phase1.world.TesseractShrineFeature;
+import com.mcumod.phases.phase1.world.VibraniumMeteoriteFeature;
+import com.mcumod.phases.phase2.world.DarkMonolithFeature;
+import com.mcumod.phases.phase2.world.HydraBaseFeature;
 import com.mcumod.phases.phase2.world.MoragVaultFeature;
 import com.mcumod.phases.phase2.world.SanctumFeature;
 import java.util.List;
@@ -27,7 +30,8 @@ class SiteTest {
 	@Test
 	void nearlyAllThatIsDrawnFindsItsLand() {
 		for (LandSurvey.Asked asked : List.of(new LandSurvey.Asked("mjolnir_crater", "mjolnir_crater", new MjolnirCraterFeature()), new LandSurvey.Asked("tesseract_shrine", "tesseract_shrine", new TesseractShrineFeature()),
-				new LandSurvey.Asked("sanctum", "sanctum", new SanctumFeature()), new LandSurvey.Asked("morag_vault", "morag_vault", new MoragVaultFeature()))) {
+				new LandSurvey.Asked("sanctum", "sanctum", new SanctumFeature()), new LandSurvey.Asked("vibranium_meteorite", "vibranium_meteorite", new VibraniumMeteoriteFeature()),
+				new LandSurvey.Asked("dark_monolith", "dark_monolith", new DarkMonolithFeature()), new LandSurvey.Asked("hydra_base", "hydra_base", new HydraBaseFeature()), new LandSurvey.Asked("morag_vault", "morag_vault", new MoragVaultFeature()))) {
 			for (long seed : LandSurvey.SEEDS) {
 				LandSurvey.Answer answer = new LandSurvey(seed).ask(asked, 40);
 				assertTrue(answer.share() <= 0.25, answer.name() + " in " + seed + ": " + answer.refused() + " of " + answer.drawn() + " refused");

@@ -225,6 +225,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			FirstPlacesScenes.play(ctx);
 			return;
 		}
+		if ("hydrabase".equals(Played.scene())) {
+			HydraBaseScenes.play(ctx);
+			return;
+		}
+		if ("rocks".equals(Played.scene())) {
+			RockScenes.play(ctx);
+			return;
+		}
 		if ("landscapes".equals(Played.scene())) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				new LandscapeScenes(ctx, sp).play();
