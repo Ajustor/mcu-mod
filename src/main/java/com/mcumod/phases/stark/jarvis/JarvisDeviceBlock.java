@@ -82,7 +82,7 @@ public abstract class JarvisDeviceBlock extends BaseEntityBlock {
 		BlockPos support = pos.relative(front.getOpposite());
 		BlockState there = level.getBlockState(support);
 		return !there.isAir() && !(there.getBlock() instanceof JarvisDeviceBlock)
-				&& (there.isFaceSturdy(level, support, front) || there.is(StarkBlocks.CABLE) || there.hasBlockEntity() || there.hasAnalogOutputSignal() || there.is(StarkBlocks.JARVIS_SERVER) || there.is(StarkBlocks.STATION));
+				&& (there.isFaceSturdy(level, support, front) || there.is(StarkBlocks.CABLE) || there.hasBlockEntity() || there.hasAnalogOutputSignal() || there.is(StarkBlocks.JARVIS_SERVER) || there.is(StarkBlocks.STATION) || there.is(StarkBlocks.POD_STATION));
 	}
 
 	/** What it is fixed to may join it to a network, or no more. Without it, it falls as a lever does. */

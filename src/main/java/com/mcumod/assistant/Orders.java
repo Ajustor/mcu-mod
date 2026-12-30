@@ -21,6 +21,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
@@ -137,7 +138,7 @@ public final class Orders {
 				return Line.SUIT_CHARGE.with(other, reply.percent() + " %");
 			}
 			case INCOMPLETE -> {
-				return Line.SUIT_PARTIAL.with(other);
+				return reply.missing().isEmpty() ? Line.SUIT_PARTIAL.with(other) : Line.SUIT_LACKS.with(other, PodStationBlockEntity.names(reply.missing()));
 			}
 			case NONE -> {
 				ready = PlatformCalls.prepare(player, wanted, false);

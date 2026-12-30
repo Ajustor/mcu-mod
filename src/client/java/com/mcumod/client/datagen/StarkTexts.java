@@ -136,6 +136,7 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.relay", "Relay at %s %s %s", "Relais en %s %s %s");
 		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
+		add("jarvis.mcu.unnamed.pod_station", "Pod station at %s %s %s", "Station de pod en %s %s %s");
 		add("jarvis.mcu.unnamed.platform", "Suit-up platform at %s %s %s", "Plateforme d'enfilage en %s %s %s");
 		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
 		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");
@@ -167,6 +168,11 @@ final class StarkTexts {
 		measure("speed", "%1$s RPM out of %2$s", "%1$s tr/min sur %2$s");
 		measure("suit", "%4$s", "%4$s");
 		measure("suit.none", "No suit", "Aucune armure");
+		measure("pod", "%4$s", "%4$s");
+		measure("pod.ready", "Pod on its ramp", "Pod sur sa rampe");
+		measure("pod.out", "Pod in the air", "Pod en vol");
+		measure("pod.waits", "The ramp waits for its suit", "La rampe attend son armure");
+		measure("pod.lacks", "Missing: %s", "Il manque %s");
 		measure("charge", "Charge: %3$s %%", "Charge : %3$s %%");
 		measure("condition", "State: %3$s %%", "État : %3$s %%");
 		measure("energy", "%1$s FE out of %2$s (%3$s %%)", "%1$s FE sur %2$s (%3$s %%)");

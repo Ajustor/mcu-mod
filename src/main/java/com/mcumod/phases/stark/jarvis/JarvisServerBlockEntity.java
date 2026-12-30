@@ -6,12 +6,15 @@ import com.mcumod.phases.stark.jarvis.Fixing.Joint;
 import com.mcumod.phases.stark.jarvis.Roster.Entry;
 import com.mcumod.phases.stark.jarvis.Roster.Found;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook;
+import com.mcumod.phases.stark.jarvis.talk.Departures;
 import com.mcumod.phases.stark.jarvis.talk.Routines;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.CableNetworks.Reach;
 import com.mcumod.phases.stark.power.MachineBuffer;
+import com.mcumod.phases.stark.station.PodStationBlock;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import com.mcumod.phases.wakanda.dome.BaseDomeBlockEntity;
 import com.mcumod.phases.wakanda.dome.BaseDomeRules;
@@ -71,6 +74,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	private final Roster roster = new Roster();
 	private final Troubles troubles = new Troubles();
 	private final Routines routines = new Routines(this::saved);
+	private final Departures departures = new Departures(routines, this::saved);
 	private final AlertBook alerts = new AlertBook(this::saved);
 
 	/** The older server that has this network; null if this one has it. */
@@ -125,6 +129,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	/** What it does when a name is said. */
 	public Routines routines() {
 		return routines;
+	}
+
+	/** What it does when the pod of one of its stations leaves, or comes home. */
+	public Departures departures() {
+		return departures;
 	}
 
 	/** What it has told by itself, and what waits for somebody to be there. */
@@ -282,6 +291,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				if (machine.equals(worldPosition) || !CableNetworks.isThere(here, machine)) continue;
 				BlockEntity there = here.getBlockEntity(machine);
 				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, "", 0));
+				else if (PodStationBlock.of(here, machine) instanceof PodStationBlockEntity ramp) found.put(ramp.getBlockPos(), new Found(DeviceKind.POD_STATION, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
 				else if (there instanceof JarvisServerBlockEntity server) {
 					servers.add(machine);
@@ -311,6 +321,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 			if ((older != null || roster.at(entry.pos()) == null) && there(entry.pos()) instanceof JarvisDeviceBlockEntity device) device.leave(worldPosition);
 		}
 		troubles.keep(pos -> roster.at(pos) != null);
+		departures.keep(pos -> roster.at(pos) instanceof Entry entry && entry.kind() == DeviceKind.POD_STATION);
 		light();
 		heed();
 		saved();
@@ -338,7 +349,13 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				Joint joint = Wiring.joint(here, device);
 				if (device.kind() != entry.kind() || joint.kind() == Fixing.Kind.NONE) return false;
 				if (joint.kind() != Fixing.Kind.UNSURE) via = joint.at();
-			} else if (!(entry.kind() == DeviceKind.STATION ? there instanceof SuitStationBlockEntity : entry.kind() == DeviceKind.PLATFORM ? there instanceof SuitPlatformBlockEntity : entry.kind() == DeviceKind.SERVER && there instanceof JarvisServerBlockEntity)) return false;
+			} else if (!switch (entry.kind()) {
+				case STATION -> there instanceof SuitStationBlockEntity && !(there instanceof PodStationBlockEntity);
+				case POD_STATION -> there instanceof PodStationBlockEntity;
+				case PLATFORM -> there instanceof SuitPlatformBlockEntity;
+				case SERVER -> there instanceof JarvisServerBlockEntity;
+				case SPEAKER, RELAY, SENSOR -> false;
+			}) return false;
 		}
 		if (!CableNetworks.isThere(here, via)) return isOpen();
 		if (servers.contains(via)) return true;
@@ -403,7 +420,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 
 	private Reading read(Entry entry) {
 		if (!entry.here() || !CableNetworks.isThere(level, entry.pos())) return Reading.UNKNOWN;
-		if (entry.kind() == DeviceKind.STATION || entry.kind() == DeviceKind.PLATFORM) return Probes.read(here(), entry.pos(), null);
+		if (entry.kind().holdsSuit()) return Probes.read(here(), entry.pos(), null);
 		return there(entry.pos()) instanceof JarvisSensorBlockEntity sensor ? sensor.read(here()) : Reading.UNKNOWN;
 	}
 
@@ -435,6 +452,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		return refused != null ? refused : relay(pos, true, relay -> relay.obey(command));
 	}
 
+	/** The same by itself, with the rights of its owner. */
+	public Answer command(BlockPos pos, RelayCommand command) {
+		return relay(pos, true, relay -> relay.obey(command));
+	}
+
 	private Answer relay(BlockPos pos, boolean needsCurrent, java.util.function.Predicate<JarvisRelayBlockEntity> what) {
 		look();
 		if (older != null || needsCurrent && !works()) return down();
@@ -448,6 +470,15 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	public Answer setMode(ServerPlayer player, BlockPos pos, RelayMode mode) {
 		Answer refused = refuses(player, Right.MANAGE);
 		return refused != null ? refused : relay(pos, false, relay -> relay.become(relay.signal().with(mode)));
+	}
+
+	/** The next routine, or the one before, for when the pod of that station leaves, or comes home. */
+	public Answer setRoutine(ServerPlayer player, BlockPos pos, boolean leaving, boolean next) {
+		Answer refused = refuses(player, Right.MANAGE);
+		if (refused != null) return refused;
+		look();
+		if (older != null) return Answer.SECOND;
+		return roster.at(pos) instanceof Entry entry && entry.kind() == DeviceKind.POD_STATION ? departures.step(pos, leaving, next) : Answer.GONE;
 	}
 
 	/** How long its pulses last, in ticks. */
@@ -528,7 +559,8 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		List<JarvisPayloads.Entry> all = new ArrayList<>();
 		for (Device device : devices()) {
 			Optional<RelaySignal> relay = device.here() && there(device.pos()) instanceof JarvisRelayBlockEntity one ? Optional.of(one.signal()) : Optional.empty();
-			all.add(new JarvisPayloads.Entry(device, relay, device.kind().isRead() ? read(device.pos()) : Reading.NOTHING));
+			all.add(new JarvisPayloads.Entry(device, relay, device.kind().isRead() ? read(device.pos()) : Reading.NOTHING,
+					device.kind() == DeviceKind.POD_STATION ? Optional.of(departures.chosen(device.pos())) : Optional.empty()));
 		}
 		ServerPlayNetworking.send(player, new JarvisPayloads.View(worldPosition, ownerName, right, state(), reserve.left(), Optional.ofNullable(older), assistant, roster.left(), friends, all, open, Optional.ofNullable(answer)));
 	}
@@ -567,6 +599,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		out.store("devices", Entry.CODEC.listOf(), roster.entries().stream().toList());
 		out.store("troubles", Troubles.Saved.CODEC.listOf(), troubles.save());
 		routines.write(out);
+		departures.write(out);
 		alerts.write(out);
 	}
 
@@ -584,6 +617,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		roster.load(in.read("devices", Entry.CODEC.listOf()).orElse(List.of()));
 		troubles.load(in.read("troubles", Troubles.Saved.CODEC.listOf()).orElse(List.of()));
 		routines.read(in);
+		departures.read(in);
 		alerts.read(in);
 		reaches = null;
 	}

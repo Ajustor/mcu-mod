@@ -246,6 +246,16 @@ class BaseUnderstandingTest {
 		assertEquals(BaseRequest.about(Kind.NOWHERE, "garage door"), read.apply("open the garage door", false));
 	}
 
+	@Test
+	void whereThePodIs() {
+		for (String sentence : List.of("où est la Mark 7", "où est la mark sept ?", "où est le pod")) assertEquals(BaseRequest.about(Kind.SUITS, "mark7"), BaseUnderstanding.read(sentence, true, FRENCH, FRENCH_ROUTINES, false), sentence);
+		for (String sentence : List.of("where is the mark 7", "where is the pod")) assertEquals(BaseRequest.about(Kind.SUITS, "mark7"), BaseUnderstanding.read(sentence, false, ENGLISH, ENGLISH_ROUTINES, false), sentence);
+		for (boolean equipped : new boolean[]{true, false}) {
+			assertNull(BaseUnderstanding.read("prépare le pod", true, FRENCH, FRENCH_ROUTINES, equipped));
+			assertNull(BaseUnderstanding.read("prepare the pod", false, ENGLISH, ENGLISH_ROUTINES, equipped));
+		}
+	}
+
 	/** Whatever is around, equipped or not. */
 	@Test
 	void leavesEveryOtherOrderAlone() {

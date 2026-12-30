@@ -19,6 +19,7 @@ import com.mcumod.phases.stark.jarvis.RelaySignal;
 import com.mcumod.phases.stark.jarvis.ServerState;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.station.KnownStation;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.ArrayList;
@@ -101,7 +102,7 @@ final class BaseReport {
 	}
 
 	private static boolean holds(Device device) {
-		return device.kind() == DeviceKind.STATION || device.kind() == DeviceKind.PLATFORM;
+		return device.kind().holdsSuit();
 	}
 
 	/** Id of the suit in there, empty without any. */
@@ -187,8 +188,13 @@ final class BaseReport {
 		}
 		if (!here.isEmpty()) return some(here);
 		if (worn != null && worn.id().equals(asked)) return List.of(Line.BASE_TELLS.with(Suits.name(asked), words("worn")));
-		if (out.contains(asked)) return List.of(Line.BASE_SUITS_AWAY.with(Suits.name(asked)));
+		if (out.contains(asked) || isAwaited(base, asked)) return List.of(Line.BASE_SUITS_AWAY.with(Suits.name(asked)));
 		return List.of((Suits.byId(asked) == null ? Line.SUIT_UNKNOWN : Line.SUIT_NONE).with(Suits.name(asked)));
+	}
+
+	/** A pod station of that base keeps its place for it. */
+	private static boolean isAwaited(JarvisServerBlockEntity base, String asked) {
+		return asked.equals(PodStationBlockEntity.SUIT.id()) && base.devices().stream().filter(Device::here).anyMatch(device -> base.getLevel().getBlockEntity(device.pos()) instanceof PodStationBlockEntity ramp && ramp.isReserved());
 	}
 
 	/** On their way, or busy somewhere. */

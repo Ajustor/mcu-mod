@@ -12,11 +12,8 @@ import com.mcumod.phases.stark.jarvis.Reading;
 import com.mcumod.phases.stark.jarvis.ServerState;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook.Entry;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook.Now;
-import com.mcumod.phases.stark.jarvis.talk.BaseReplyPayload.Ask;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -52,9 +49,7 @@ final class BaseAlerts {
 		List<ServerPlayer> audience = JarvisBases.audience(base);
 		List<Line.Said> said = words(base, base.alerts().toSay(!audience.isEmpty(), alert -> now(base, alert)));
 		if (said.isEmpty()) return;
-		Map<BlockPos, List<ServerPlayer>> by = new LinkedHashMap<>();
-		for (ServerPlayer player : audience) if (base.speaker(player) instanceof BlockPos speaker) by.computeIfAbsent(speaker, key -> new ArrayList<>()).add(player);
-		by.forEach((speaker, players) -> BaseVoice.say(base, speaker, players, said, null, Ask.NOTHING, List.of()));
+		BaseVoice.tell(base, audience, said);
 	}
 
 	private static Now now(JarvisServerBlockEntity base, Entry alert) {

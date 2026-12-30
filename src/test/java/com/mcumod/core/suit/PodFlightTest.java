@@ -56,6 +56,32 @@ class PodFlightTest {
 		return 2f * (float) Math.atan2(Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z), Math.abs(turn.w));
 	}
 
+	/** They run and turn while it comes: the path bends to where they are, with no jump, whichever way round they have turned. */
+	@Test
+	void itFollowsWhoeverMoves() {
+		for (Owner owner : owners()) for (float turns : new float[]{-15f, 15f}) {
+			if (owner.falls) continue; // it comes from the sky then
+			int crossing = owner.crossing();
+			PodFlight.Winding winding = new PodFlight.Winding();
+			PodHeading heading = new PodHeading(owner.yaw);
+			Matrix4f before = null;
+			Vector3f speed = null;
+			for (int t = 0; t <= PodLaunch.CLEAR + crossing; t++) {
+				float yaw = owner.yaw + turns * Math.min(t, 50);
+				if (t > 0) heading.tick(yaw, 0f);
+				Owner now = new Owner(owner.x + 0.28f * t, owner.y, owner.z, yaw, owner.falls, (float) Math.toRadians(-heading.behind(yaw, 1f)), owner.pace);
+				Matrix4f pod = PodFlight.to(t, crossing, now.body(), now.load(), owner.pace, winding);
+				if (before != null) {
+					Vector3f goes = middle(pod).sub(middle(before));
+					if (speed != null) assertTrue(goes.distance(speed) < 3f, owner + " at " + t + ": " + speed + " then " + goes);
+					assertTrue(turned(before, pod) < 1.2f, owner + " at " + t + ": turned by " + turned(before, pod));
+					speed = goes;
+				}
+				before = pod;
+			}
+		}
+	}
+
 	/** The last of the flight is the first frame of the arrival: at the same place, turned the same way, at the same speed. */
 	@Test
 	void itBecomesTheArrival() {
