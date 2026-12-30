@@ -368,15 +368,14 @@ final class DormammuFights extends HydraFights {
 		check("anybody can walk into the mirror", within(100, p -> MirrorDimension.isMirror(p.level())));
 		check("a rift leads back out", within(100, p -> p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive).stream().anyMatch(r -> r.kind() == DarkRift.Kind.BACK)));
 		check("he waits beside it", seen(k -> true, 300));
+		// Who fights beside the way out is thrown into it sooner or later, and all the rest would happen without him: it lets him by meanwhile.
+		server(p -> p.setPortalCooldown(20000));
 		boolean[] did = new boolean[3];
 		int[] actions = {Kaecilius.BLADES, Kaecilius.FOLD, Kaecilius.WIND_UP};
 		String[] names = {"blades", "fold", "rush"};
 		int[] waits = {36, 34, 14};
 		for (int round = 0; round < 14 && !(did[0] && did[1] && did[2]); round++) for (int i = 0; i < 3; i++) {
 			int action = actions[i];
-			// Who fights beside the way out is thrown into it sooner or later, and all the rest happens without him.
-			server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.BACK && r.distanceTo(p) < 5).stream().findFirst()
-					.ifPresent(r -> p.teleportTo(r.getX() + 7, r.getY(), r.getZ())));
 			if (did[i] || !seen(k -> k.action() == action, 60)) continue;
 			did[i] = true;
 			face(sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).getFirst().getEyePosition()));
@@ -428,6 +427,7 @@ final class DormammuFights extends HydraFights {
 		check("the zealots he called go with him", within(100, p -> p.level().getEntities(DormammuEntities.ZEALOT, Entity::isAlive).isEmpty()));
 		check("the dark is open where he stood", within(60, p -> p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive).stream().anyMatch(r -> r.kind() == DarkRift.Kind.DARK)));
 		check("he does not come back", !seen(k -> true, 160));
+		server(p -> p.setPortalCooldown(0));
 		server(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.kind() == DarkRift.Kind.DARK).stream().findFirst().ifPresent(r -> p.teleportTo(r.getX(), r.getY(), r.getZ())));
 		check("and leads to the Dark Dimension", within(100, p -> DarkDimension.isDark(p.level())));
 		check("the way home is the world, not the mirror", test(DarkDimension::leave) && within(40, p -> p.level() == p.level().getServer().overworld()));
