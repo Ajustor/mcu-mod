@@ -24,7 +24,7 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.10.6 | L'atelier Stark : plateforme d'enfilage des premières armures, station de pod de la Mark VII, chaîne de production ([plan](2026-12-29-atelier-stark.md)) |
 | 1.10.7 | Branches de Black Panther, Spider-Man et Ant-Man ([plan](2026-12-28-devenir-un-heros.md)) |
 | 1.10.8 | Les premières structures refaites : silhouette, abords, intérieur, habitants ([plan](2026-12-30-premieres-structures.md)) |
-| 1.11 | Combos d'équipe et contrats de Fury |
+| 1.11 | En trois versions ([plan](2026-12-30-combos-contrats-vilains.md)) : camps et contrats, de Fury ou d'HYDRA (1.11.0) ; combos d'équipe (1.11.1) ; Loki, Crâne Rouge en variante du super-soldat, Docteur Octopus (1.11.2) |
 | 1.12 | Missions personnelles et rivaux ; le Faucon et le Soldat de l'hiver avec Captain America |
 | 1.13 | War Machine ([notes](2026-12-28-war-machine-faucon.md)), Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |
 | 1.14 | La Dimension Miroir durable (bases, voyages, cachettes, vue à sens unique), de nouvelles planètes, Captain Marvel, les Gardiens de la Galaxie |
