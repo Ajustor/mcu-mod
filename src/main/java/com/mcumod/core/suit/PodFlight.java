@@ -9,7 +9,8 @@ import org.joml.Vector3f;
 /**
  * Where the pod of the Mark VII is between its ramp and its owner, with the clock of {@link PodLaunch}: off the ramp until
  * {@link PodLaunch#CLEAR}, then across, and into the first frame of {@link PodSequence}, at the same place, turned the same way and as fast.
- * Too far for that, it is lost in the sky, and comes out of it over there as it does without a ramp. Its shell is shut all along. All of it in
+ * Too far for that, it is lost in the sky, and comes out of it over there as it does without a ramp. It goes home, or out to take a suit back,
+ * nose first ({@link #home}, {@link #fetch}), from or into the frame of the arrival that is played there. Its shell is shut all along. All of it in
  * the space of the ramp, in blocks, y up, its front towards -z, for the pod as {@link PodRig} has it, in pixels. No Minecraft types, unit-tested.
  */
 public final class PodFlight {
@@ -25,6 +26,11 @@ public final class PodFlight {
 	private static final int SHORTEST = 16;
 	/** How far it leans towards where it goes, against how fast it climbs, when it is lost in the sky. */
 	private static final float LEANS = 0.8f;
+	/** Ticks it takes at least to turn round on the way; how far it may go then: it is well above its owner when it has put the suit on. */
+	private static final int TURNS = 26;
+	private static final float WIDE = NEAR + 32f;
+	/** Parts of the way until its nose is where it goes, and from which it rights itself. */
+	private static final float AHEAD = 0.4f, RIGHTS = 0.55f;
 	/** What of a tick is short enough to tell a speed. */
 	private static final float MOMENT = 1f / 16f;
 
@@ -108,5 +114,82 @@ public final class PodFlight {
 		float drift = LEANS * PodLaunch.HIGH * over * over * over / (climb * climb * climb), tips = (float) Math.atan2(LEANS * over * over, since * since);
 		Matrix4f from = above(t);
 		return place(middle(from).add(x / far * drift, 0f, z / far * drift), new Quaternionf().rotationAxis(tips, z / far, 0f, -x / far).mul(turned(from)), from.getScale(new Vector3f()).x);
+	}
+
+	// ------------------------------------------------------------------------------------------------ home, and out to take a suit back
+
+	/**
+	 * Where it is as somebody has just let go of it, or is about to take it over.
+	 *
+	 * @param speed blocks a tick; spin: radians a tick, around its length
+	 */
+	public record Moving(Matrix4f pod, Vector3f speed, float spin) {
+	}
+
+	/** @param way 1 as the arrival is played to put a suit on, -1 backwards to take one off */
+	private static Moving moving(float t, int way, Matrix4f body, Load load) {
+		float h = t <= 0f ? MOMENT : -MOMENT;
+		Matrix4f at = arrives(t, body, load), next = arrives(t + h, body, load);
+		return new Moving(at, middle(next).sub(middle(at)).mul(way / h), around(turned(at), turned(next)) * way / h);
+	}
+
+	/** It has just taken their suit back: the arrival, backwards, is over. */
+	public static Moving stored(Matrix4f body, Load load) {
+		return moving(0f, -1, body, load);
+	}
+
+	/** It has put the suit on somebody and is high above them, with nothing in it. */
+	public static Moving left(Matrix4f body, Load load) {
+		return moving(PodSequence.GONE, 1, body, load);
+	}
+
+	/** It comes down on somebody to take their suit back. */
+	public static Moving comes(Matrix4f body, Load load) {
+		return moving(PodSequence.GONE, -1, body, load);
+	}
+
+	/** Ticks between there and above its ramp, either way; 0 when that is too far to be seen. */
+	public static int crossing(Moving there) {
+		float far = middle(there.pod).distance(middle(above(PodLaunch.CLEAR)));
+		return far > WIDE ? 0 : Math.max(TURNS, Math.round(far / PACE));
+	}
+
+	private static Moving clear(int way) {
+		return new Moving(above(PodLaunch.CLEAR), new Vector3f(0f, way * PodLaunch.SPEED, 0f), 0f);
+	}
+
+	/** Home from there. @param t runs back to 0, from {@link PodLaunch#CLEAR} and that crossing */
+	public static Matrix4f home(float t, int crossing, Moving from) {
+		return t <= PodLaunch.CLEAR ? above(t) : across(1f - Math.min(1f, (t - PodLaunch.CLEAR) / crossing), crossing, from, clear(-1));
+	}
+
+	/** Out to somebody whose suit it takes back. @param to where it has to be then, wherever they go meanwhile */
+	public static Matrix4f fetch(float t, int crossing, Moving to) {
+		return t <= PodLaunch.CLEAR ? above(t) : across(Math.min(1f, (t - PodLaunch.CLEAR) / crossing), crossing, clear(1), to);
+	}
+
+	/** One curve from the one into the other; its nose turns to where it goes, then to where it has to be. */
+	private static Matrix4f across(float k, int ticks, Moving from, Moving to) {
+		Vector3f a = middle(from.pod), b = middle(to.pod), goes = b.sub(a, new Vector3f()).normalize();
+		Vector3f at = a.mul((1f + 2f * k) * (1f - k) * (1f - k)).fma(k * k * (3f - 2f * k), b).fma(k * (1f - k) * (1f - k) * ticks, from.speed).fma(k * k * (k - 1f) * ticks, to.speed);
+		Quaternionf first = turned(from.pod), last = turned(to.pod);
+		Quaternionf ahead = tips(nose(first), goes, 1f, first).mul(first), there = tips(nose(last), goes, 1f, last).mul(last);
+		float all = around(ahead, there), around = all * CaseSequence.ease(k, 0f, 1f) + ticks * k * (1f - k) * ((1f - k) * from.spin - k * to.spin);
+		// Between the two it is the same said either way: its nose is where it goes.
+		Quaternionf turned = k < RIGHTS ? tips(nose(first), goes, CaseSequence.ease(k, 0f, AHEAD), first).mul(first).rotateY(around)
+				: tips(nose(last), goes, 1f - CaseSequence.ease(k, RIGHTS, 1f), last).mul(last).rotateY(around - all);
+		return place(at, turned, from.pod.getScale(new Vector3f()).x * (1f - k) + to.pod.getScale(new Vector3f()).x * k);
+	}
+
+	private static Vector3f nose(Quaternionf turned) {
+		return turned.transform(new Vector3f(0f, -1f, 0f));
+	}
+
+	/** Part of the way from one to the other; straight over its back when that is all the way round. */
+	private static Quaternionf tips(Vector3f from, Vector3f to, float part, Quaternionf turned) {
+		Vector3f axis = from.cross(to, new Vector3f());
+		float angle = (float) Math.atan2(axis.length(), from.dot(to));
+		if (axis.length() < 1e-3f) turned.transform(axis.set(1f, 0f, 0f));
+		return new Quaternionf().rotationAxis(angle * part, axis.normalize());
 	}
 }

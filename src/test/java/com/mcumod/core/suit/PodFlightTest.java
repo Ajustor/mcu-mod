@@ -142,4 +142,61 @@ class PodFlightTest {
 		Matrix4f hull = PodFlight.above(20f);
 		assertTrue(hull.equals(PodRig.place(Shell.HULL, 0f, PodFlight.around(hull), Load.WHOLE), 1e-4f));
 	}
+
+	// ------------------------------------------------------------------------------------------------ home, and out to take a suit back
+
+	/** The four ways, each with what the arrival does at its end over there. */
+	private record Way(String name, int crossing, Function<Float, Matrix4f> path, Matrix4f there, Vector3f speed) {
+	}
+
+	private static List<Way> ways(Owner owner) {
+		List<Way> all = new ArrayList<>();
+		float h = 0.05f, gone = PodSequence.GONE;
+		Matrix4f begins = PodRig.place(Shell.HULL, 0f, owner.body(), owner.load()), over = PodRig.place(Shell.HULL, gone, owner.body(), owner.load());
+		Vector3f comes = middle(PodRig.place(Shell.HULL, h, owner.body(), owner.load())).sub(middle(begins)).div(h), leaves = middle(over).sub(middle(PodRig.place(Shell.HULL, gone - h, owner.body(), owner.load()))).div(h);
+		PodFlight.Moving stored = PodFlight.stored(owner.body(), owner.load()), left = PodFlight.left(owner.body(), owner.load()), down = PodFlight.comes(owner.body(), owner.load());
+		int a = PodFlight.crossing(stored), b = PodFlight.crossing(left), c = PodFlight.crossing(down);
+		all.add(new Way("home with the suit", a, t -> PodFlight.home(CLEAR + a - t, a, stored), begins, comes.negate(new Vector3f())));
+		all.add(new Way("home without it", b, t -> PodFlight.home(CLEAR + b - t, b, left), over, leaves));
+		// Backwards in time, to be looked at from its owner as well.
+		all.add(new Way("out to take it back", c, t -> PodFlight.fetch(CLEAR + c - t, c, down), over, leaves));
+		return all;
+	}
+
+	/** It is where the arrival has left it, goes on as fast, and there is no jump until it is on its ramp. */
+	@Test
+	void itGoesHomeFromWhereItIs() {
+		for (Owner owner : owners()) for (Way way : ways(owner)) {
+			String who = way.name + ", " + owner;
+			assertTrue(way.crossing > 0, who);
+			assertTrue(way.path.apply(0f).equals(way.there, 2e-3f), who + ": the same place\n" + way.there + way.path.apply(0f));
+			float h = 0.02f;
+			Vector3f goes = middle(way.path.apply(h)).sub(middle(way.path.apply(0f))).div(h);
+			assertEquals(0f, goes.distance(way.speed), 0.1f * way.speed.length(), who + ": as fast, " + way.speed + " then " + goes);
+			assertTrue(way.path.apply(way.crossing + CLEAR).equals(PodRamp.pod(), 1e-5f), who + ": on its ramp");
+			Vector3f before = middle(way.path.apply(way.crossing - h)), at = middle(way.path.apply((float) way.crossing)), after = middle(way.path.apply(way.crossing + h));
+			assertEquals(0f, at.sub(before, new Vector3f()).distance(after.sub(at)) / h, 0.1f, who + ": straight down over it");
+			Vector3f speed = new Vector3f(way.speed);
+			Matrix4f last = way.path.apply(0f);
+			for (float t = 0.1f; t <= way.crossing + CLEAR; t += 0.1f) {
+				Matrix4f now = way.path.apply(t);
+				Vector3f moves = middle(now).sub(middle(last)).div(0.1f);
+				assertTrue(moves.distance(speed) < 0.22f, who + " at " + t + ": " + speed + " then " + moves);
+				assertTrue(turned(last, now) < 0.08f, who + " at " + t + " turns by " + turned(last, now));
+				speed = moves;
+				last = now;
+			}
+		}
+	}
+
+	/** On its way it flies nose first; over its ramp its jets are under it. */
+	@Test
+	void itCrossesNoseFirst() {
+		for (Owner owner : owners()) for (Way way : ways(owner)) {
+			float t = way.crossing * 0.5f;
+			Vector3f goes = middle(way.path.apply(t + 0.1f)).sub(middle(way.path.apply(t))).normalize(), nose = way.path.apply(t).transformDirection(new Vector3f(0f, -1f, 0f)).normalize();
+			boolean out = way.name.startsWith("out");
+			if (middle(way.there).distance(middle(PodFlight.above(CLEAR))) > 25f) assertTrue((out ? -1 : 1) * goes.dot(nose) > 0.8f, way.name + ", " + owner + ": " + goes + " with its nose to " + nose);
+		}
+	}
 }
