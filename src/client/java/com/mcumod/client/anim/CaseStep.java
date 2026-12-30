@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.client.OldWorld;
 import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.render.portal.ForeignWorlds;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -63,7 +63,7 @@ public final class CaseStep {
 				if (step != null) step.tick(level, player);
 			}
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(ALL::clear));
+		OldWorld.forget(ALL::clear);
 	}
 
 	private boolean isOver(long time) {
