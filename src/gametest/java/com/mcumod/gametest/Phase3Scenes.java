@@ -562,7 +562,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("place feature mcu:sanctum 100 " + by + " 0");
 		ctx.waitTicks(20);
 		server(p -> {
-			var home = new net.minecraft.world.phys.AABB(90, by - 3, -10, 110, by + 10, 10);
+			var home = new net.minecraft.world.phys.AABB(68, by - 3, -32, 132, by + 24, 32);
 			var masters = p.level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, home,
 					v -> v.getVillagerData().profession().is(com.mcumod.village.McuVillagers.MYSTIC_MASTER.key()));
 			McuMod.LOGGER.info("[check] {} a master lives in the sanctum ({})", masters.size() == 1 ? "ok" : "FAIL", masters.size());

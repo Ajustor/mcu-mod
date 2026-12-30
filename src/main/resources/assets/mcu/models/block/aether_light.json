@@ -1,0 +1,69 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "particle": "mcu:block/aether_light",
+  "all": "mcu:block/aether_light"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    16,
+    14
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "north": {
+     "texture": "#all",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#all",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#all",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#all",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#all",
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#all",
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}

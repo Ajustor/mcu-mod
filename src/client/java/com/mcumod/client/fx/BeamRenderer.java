@@ -144,6 +144,11 @@ public final class BeamRenderer {
 		});
 	}
 
+	/** The light of a lamp in the air: no hard core, and wider the further it goes. @param strong 0 to 1 */
+	public static void cone(PoseStack pose, SubmitNodeCollector out, Vec3 from, Vec3 to, int rgb, float start, float end, float strong) {
+		out.submitCustomGeometry(pose, GLOW, (p, vc) -> ribbon(p, vc, from, to, start, end, argb(rgb, strong)));
+	}
+
 	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, float width, int argb) {
 		ribbon(pose, vc, a, b, width, width, argb);
 	}

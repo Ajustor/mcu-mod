@@ -268,6 +268,38 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				tony.setPos(where);
 				DuoScenes.signal(words[1], lost.toString());
 			}
+			case "fresco" -> {
+				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
+				BlockPos middle = new BlockPos(200, -60, 200);
+				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 2).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
+				var tree = com.mcumod.phases.phase1.block.Phase1Blocks.WORLD_TREE;
+				var part = com.mcumod.phases.phase1.block.WorldTreeBlock.PART;
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 12, 14))) {
+					var state = home.getBlockState(pos);
+					if (!state.is(tree) || state.getValue(part) != com.mcumod.phases.phase1.block.WorldTreeBlock.EYE) continue;
+					BlockPos low = com.mcumod.phases.phase1.block.WorldTreeBlock.partOf(state, pos, com.mcumod.phases.phase1.block.WorldTreeBlock.LOW);
+					var out = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+					DuoScenes.signal(words[1], pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + out.getStepX() + " " + out.getStepZ());
+					return;
+				}
+				// Done after this command, not within it: whoever asks again gets the answer.
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:tesseract_shrine 200 -60 200");
+			}
+			case "vault" -> {
+				// vault <signal>: puts the temple of Morag there; its stone, the middle of the light, the stone within and a spot in the hall
+				BlockPos middle = new BlockPos(200, -60, 300);
+				if (!net.minecraft.world.level.ChunkPos.rangeClosed(net.minecraft.world.level.ChunkPos.containing(middle), 3).allMatch(c -> home.getChunkSource().getChunkNow(c.x(), c.z()) != null)) return;
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-14, -4, -14), middle.offset(14, 16, 14))) {
+					if (!home.getBlockState(pos).is(com.mcumod.phases.phase2.morag.MoragBlocks.FIELD)) continue;
+					var turned = new com.mcumod.core.world.Sketch(new com.mcumod.core.world.Ground(new int[com.mcumod.core.world.Ground.SIDE * com.mcumod.core.world.Ground.SIDE], com.mcumod.core.world.Ground.Cover.GRASS), com.mcumod.core.world.Place.seed(home.getSeed(), middle.getX(), middle.getZ()));
+					StringBuilder told = new StringBuilder(pos.getX() + " " + pos.getY() + " " + pos.getZ());
+					// The lowest of the light is at the feet: that is how high the floor is.
+					for (int[] at : new int[][] {{7, -6}, {0, -10}, {2, -13}, {0, -7}}) told.append(' ').append(middle.getX() + turned.turned(at[0], 0, at[1]).getX()).append(' ').append(pos.getY()).append(' ').append(middle.getZ() + turned.turned(at[0], 0, at[1]).getZ());
+					DuoScenes.signal(words[1], told.toString());
+					return;
+				}
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:morag_vault 200 -60 300");
+			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");
@@ -287,6 +319,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				for (SuitPiece piece : SuitPiece.values()) {
 					player.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(Phase1Suits.MARK_VII, piece)));
 				}
+			}
+			case "hydrabase" -> {
+				// hydrabase raise: somebody was seen in the yard
+				Bunker base = Bunker.near(home, new BlockPos(60, -40, 60));
+				((com.mcumod.phases.story.world.TransmitterBlockEntity) home.getBlockEntity(base.radio())).alarm().raise(home, base.block(0, 0, 18));
 			}
 			case "base" -> {
 				// base <signal> <x> <y> <z>: who holds the place whose origin that is, and what is left of it

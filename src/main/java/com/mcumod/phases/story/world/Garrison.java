@@ -1,14 +1,17 @@
 package com.mcumod.phases.story.world;
 
+import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.ultron.entity.UltronEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,6 +37,22 @@ public final class Garrison {
 			case THRALL -> StoryEntities.ENTHRALLED_AGENT;
 			case SENTINEL -> UltronEntities.ULTRON_SENTINEL;
 			case STRIKER -> UltronEntities.ULTRON_STRIKER;
+		};
+	}
+
+	/** One who is there as soon as the place is, and whom its transmitter counts as his: see {@link Layout}. All of it from where he stands. */
+	public static Sketch.Touch stands(Post.Guard guard, BlockPos radio, int radius, List<BlockPos> rounds) {
+		return (level, pos, turn) -> {
+			ServerLevel world = level.getLevel();
+			// They would be gone at once: the transmitter sends for them the day it changes.
+			if (world.getDifficulty() == Difficulty.PEACEFUL || !(type(guard).create(world, EntitySpawnReason.STRUCTURE) instanceof HydraAgent one)) return;
+			float yaw = RandomSource.create(pos.asLong()).nextFloat() * 360;
+			one.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
+			one.setYHeadRot(yaw);
+			one.setYBodyRot(yaw);
+			one.station(pos.offset(radio), pos, radius);
+			one.watches(rounds.stream().map(pos::offset).toList());
+			level.addFreshEntity(one);
 		};
 	}
 

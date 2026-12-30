@@ -1,6 +1,7 @@
 package com.mcumod.phases.dormammu;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.world.LaidStructure;
 import com.mcumod.phases.dormammu.BreachRules.Cause;
 import com.mcumod.phases.dormammu.entity.DarkAnchor;
 import com.mcumod.phases.dormammu.entity.DarkRift;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -157,6 +159,8 @@ public final class Breaches {
 				if (start.isValid() && McuMod.id("sanctum").equals(structures.getKey(structure))) found[0] = start.getBoundingBox().getCenter();
 			});
 		}
+		Structure sanctum = structures.getValue(McuMod.id("sanctum"));
+		if (found[0] == null && sanctum != null) found[0] = LaidStructure.around(level, player.chunkPosition(), sanctum).stream().findFirst().orElse(null);
 		StoryProgress.Place place = progress.places().get(SANCTUM);
 		if (found[0] == null && place != null && place.world().equals(Goal.OVERWORLD)) found[0] = new BlockPos(place.x(), player.getBlockY(), place.z());
 		if (found[0] == null || Math.hypot(found[0].getX() - player.getX(), found[0].getZ() - player.getZ()) > COMES || Math.abs(found[0].getY() - player.getY()) > 16) return null;

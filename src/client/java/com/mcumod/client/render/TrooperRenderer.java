@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.phase2.entity.Apprentice;
+import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -39,10 +41,13 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 
 	private static final ModelLayerLocation LAYER = new ModelLayerLocation(McuMod.id("trooper"), "main");
 
+	private static final Identifier[] APPRENTICES = java.util.stream.IntStream.range(0, Apprentice.LOOKS).mapToObj(i -> McuMod.id("textures/entity/trooper/apprentice_" + i + ".png")).toArray(Identifier[]::new);
+
 	/** What each wears besides their clothes. */
 	private enum Look {
 		HYDRA_RIFLEMAN(false, true), HYDRA_HEAVY(false, true), HYDRA_OFFICER(true, true), RED_SKULL(true, true),
-		SHIELD_AGENT(false, false), NICK_FURY(true, false), ENTHRALLED_AGENT(false, false), LOKI(true, false);
+		SHIELD_AGENT(false, false), NICK_FURY(true, false), ENTHRALLED_AGENT(false, false), LOKI(true, false), TONSBERG_KEEPER(true, false),
+		APPRENTICE(true, false), HYDRA_PRISONER(false, false);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
 		/** A coat hinders the legs; the sculpted ones have theirs on the legs themselves. */
@@ -61,7 +66,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	}
 
 	public static final class State extends HumanoidRenderState {
-		private int action;
+		private int action, dress;
 		private float time;
 	}
 
@@ -253,6 +258,9 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
 		register(StoryEntities.LOKI, Look.LOKI);
+		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);
+		register(Phase2Entities.APPRENTICE, Look.APPRENTICE);
+		register(StoryEntities.PRISONER, Look.HYDRA_PRISONER);
 		// No shadow: that is how one knows.
 		EntityRendererRegistry.register(StoryEntities.LOKI_DOUBLE, context -> new TrooperRenderer(context, Look.LOKI, 0f));
 		RedSkull.beam = (skull, burning) -> {
@@ -277,11 +285,12 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	public void extractRenderState(Trooper trooper, State state, float partialTick) {
 		super.extractRenderState(trooper, state, partialTick);
 		state.action = trooper.action();
+		state.dress = trooper instanceof Apprentice one ? one.look() : 0;
 		state.time = trooper.actionTime() + partialTick;
 	}
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		return look.texture();
+		return look == Look.APPRENTICE ? APPRENTICES[state.dress] : look.texture();
 	}
 }

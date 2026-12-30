@@ -41,15 +41,18 @@ def ore(name, stone, deepslate, size, count, low, high, exposed_loss=0.0, rarity
         {"type": "minecraft:biome"}]})
 
 
-def structure(name, spacing, biomes, in_water=False, away_from="villages", apart_from=(), alone=True, headroom=0, around=None):
+def structure(name, spacing, biomes, laid=False, in_water=False, away_from="villages", apart_from=(), alone=True, headroom=0, around=None):
     """A ruin: the feature draws it, the structure tells the game where, so that /locate finds it. Those of the game that
     share its biomes would be built over it: it keeps six chunks away from them, and four away from those of apart_from.
-    Not alone: it shares the squares of a set written by set_of. Headroom: blocks there must be above the ground."""
+    Not alone: it shares the squares of a set written by set_of. Headroom: blocks there must be above the ground.
+    Laid: one of the wide places (Place, LaidStructure), that measures the land before it is announced and is drawn after what grows."""
     write("feature", name, {"type": f"mcu:{name}"})
     tags = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / f"{name}.json"
     tags.parent.mkdir(parents=True, exist_ok=True)
     tags.write_text(json.dumps({"values": [b.replace("#", "#minecraft:") if b[0] == "#" else f"minecraft:{b}" for b in biomes]}, indent=2) + "\n", encoding="utf-8")
     data = {"type": "mcu:ruin", "biomes": f"#mcu:has_structure/{name}", "feature": f"mcu:{name}", "spawn_overrides": {}, "step": "surface_structures"}
+    if laid:
+        data.update(type="mcu:laid", step="top_layer_modification", spacing=spacing, separation=spacing // 3)   # as in its set: two of them never touch
     if in_water:
         data["in_water"] = True
     if apart_from:
@@ -79,13 +82,13 @@ ore("ore_vibranium", "mcu:vibranium_ore", "mcu:vibranium_ore", 3, 1, -64, -20, 0
 # Uru: fallen from Nidavellir and sunk to the very bottom, a couple of blocks every third chunk
 ore("ore_uru", "mcu:uru_ore", "mcu:uru_ore", 3, 1, -64, -36, 0.5, rarity=3)
 # Spacing in chunks: one try per square of that size, kept if the biome is right.
-structure("mjolnir_crater", 24, ["#is_badlands", "desert", "plains"])                      # New Mexico
-structure("tesseract_shrine", 26, ["#is_taiga", "snowy_plains"])                           # Norway
-structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"])                        # Wakanda
-structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"])                # Himalaya
-structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], in_water=True)      # a flooded world
-structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], away_from="woodland_mansions")
-structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], away_from="pillager_outposts")  # Sokovia
+structure("mjolnir_crater", 24, ["#is_badlands", "desert", "plains"], laid=True)          # New Mexico
+structure("tesseract_shrine", 26, ["#is_taiga", "snowy_plains"], laid=True)               # Norway
+structure("vibranium_meteorite", 15, ["#is_savanna", "#is_jungle"], laid=True)             # Wakanda
+structure("sanctum", 16, ["#is_mountain", "cherry_grove", "bamboo_jungle"], laid=True)      # Himalaya
+structure("morag_vault", 18, ["#is_beach", "swamp", "mangrove_swamp"], laid=True)          # a flooded world
+structure("dark_monolith", 19, ["dark_forest", "pale_garden", "old_growth_spruce_taiga"], laid=True, away_from="woodland_mansions")
+structure("hydra_base", 22, ["forest", "birch_forest", "old_growth_birch_forest", "windswept_hills", "windswept_forest"], laid=True, away_from="pillager_outposts")  # Sokovia
 structure("benatar_wreck", 28, ["plains", "sunflower_plains", "savanna", "snowy_plains", "flower_forest"])   # wherever a jump ended badly
 # The story. HYDRA's bases share one set, so that none is ever built over another; both keep clear of whatever else may stand there.
 OTHERS = ["mcu:mjolnir_crater", "mcu:tesseract_shrine", "mcu:vibranium_meteorite", "mcu:sanctum", "mcu:dark_monolith", "mcu:hydra_base", "mcu:benatar_wreck",

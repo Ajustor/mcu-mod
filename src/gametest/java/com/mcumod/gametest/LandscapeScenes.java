@@ -56,7 +56,7 @@ final class LandscapeScenes {
 			var holder = s.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, structure));
 			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), BlockPos.ZERO, 100, false);
 			if (found == null) return null;
-			BlockPos at = new BlockPos((found.getFirst().getX() & ~15) + 8, 0, (found.getFirst().getZ() & ~15) + 8);
+			BlockPos at = HeroScenes.middle(found.getFirst());
 			level.getChunk(at);
 			return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
 		});
