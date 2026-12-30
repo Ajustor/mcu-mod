@@ -3,6 +3,7 @@ package com.mcumod.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.VoxyBridge;
@@ -27,6 +28,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Going to a dimension already seen through a portal: that very world becomes the player's, nothing is loaded again. */
@@ -66,6 +68,13 @@ public abstract class ClientPacketListenerMixin {
 		if (!ForeignWorlds.isSettling()) original.call(self, player, level, reason);
 	}
 
+	/** The game takes a creature it has just been told about for one that comes from the middle of the world, and leaves it out of the picture until its first tick. */
+	@ModifyArg(method = "handleAddEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addEntity(Lnet/minecraft/world/entity/Entity;)V"))
+	private Entity mcu$alreadyThere(Entity one) {
+		one.setOldPosAndRot();
+		return one;
+	}
+
 	/** The ship says what its pilot has to know itself; and again at each change of world would be too much. */
 	@WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/Hud;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
@@ -84,6 +93,16 @@ public abstract class ClientPacketListenerMixin {
 	private void mcu$aboard(ClientboundSetPassengersPacket packet, CallbackInfo ci) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player != null && player.getVehicle() instanceof Benatar ship && ship.getId() == packet.getVehicle()) ship.confirmed();
+	}
+
+	/** Whoever changes worlds is taken off its mount for the journey, and the game would show them on the ground until the next tick. */
+	@Inject(method = "handleSetEntityPassengersPacket", at = @At("TAIL"))
+	private void mcu$seated(ClientboundSetPassengersPacket packet, CallbackInfo ci, @Local(ordinal = 0) Entity mount) {
+		for (Entity rider : mount.getPassengers()) {
+			if (rider.tickCount > 0) continue;
+			mount.positionRider(rider);
+			rider.setOldPosAndRot();
+		}
 	}
 
 	/** The ship has jumped: the game would only put those aboard back in their seats at the next tick. */

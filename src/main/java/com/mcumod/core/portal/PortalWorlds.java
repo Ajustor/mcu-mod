@@ -101,6 +101,13 @@ public final class PortalWorlds {
 		if (before != null) before.forget();
 	}
 
+	/** Somebody has just come into that world: whoever looks into it is told at the end of this very tick. They may have gone through the ring in front of them. */
+	public static void comes(Entity one) {
+		for (Map<ServerLevel, Sight> all : SIGHTS.values()) {
+			if (one.level() instanceof ServerLevel level && all.get(level) instanceof Sight sight) sight.somebodyNew = true;
+		}
+	}
+
 	/** Implemented by the entity tracker: what it sends to nearby players also goes to these. */
 	public interface Tracker {
 
@@ -122,6 +129,8 @@ public final class PortalWorlds {
 		private final Map<Tracker, Integer> kept = new HashMap<>();
 		/** Whether the player's game was told about this view, and whether they are in that very world by now. */
 		private boolean opened, arrived;
+		/** Somebody has come into that world since it was last looked at who is there. */
+		private boolean somebodyNew;
 		/** For a world the player has left: when, whether it was only just now, whether their game still goes on in it, and who has disappeared meanwhile. */
 		private int leftAt;
 		private boolean justLeft, inUse;
@@ -265,6 +274,7 @@ public final class PortalWorlds {
 		}
 
 		private void followEntities() {
+			somebodyNew = false;
 			Set<Tracker> seen = new HashSet<>();
 			for (ChunkMap.TrackedEntity tracked : level.getChunkSource().chunkMap.entityMap.values()) {
 				Entity entity = tracked.entity;
@@ -377,7 +387,7 @@ public final class PortalWorlds {
 					if (sight.inUse && now - sight.leftAt >= LINGERS) sight.letGo();
 					if (sight.opened) {
 						sight.sendChunks();
-						if (now % ENTITY_SCAN == 0) sight.followEntities();
+						if (now % ENTITY_SCAN == 0 || sight.somebodyNew) sight.followEntities();
 					}
 					sight.flush();
 				} catch (RuntimeException e) {

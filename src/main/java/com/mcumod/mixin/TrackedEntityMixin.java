@@ -38,6 +38,11 @@ public class TrackedEntityMixin implements PortalWorlds.Tracker {
 	@Unique
 	private boolean mcu$waits;
 
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void mcu$comes(CallbackInfo ci) {
+		PortalWorlds.comes(entity);
+	}
+
 	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/server/level/ServerPlayer;position()Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 mcu$fromThePortal(ServerPlayer player, Operation<Vec3> original) {
