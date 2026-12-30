@@ -17,8 +17,11 @@ import net.minecraft.nbt.CompoundTag;
  * @param helpers  of their own side, still to come
  * @param people   there for it, loaded or not. Whoever says so and is not on it goes away
  * @param errand   what is particular to its kind
+ * @param rivals   of the other side, there to stop it
+ * @param disputed when the first of them came, {@link ContractRules#NEVER} until then
  */
-public record JobState(UUID id, String contract, long accepted, long arrived, BlockPos place, boolean settled, int helpers, List<Member> members, List<Roster.Person> people, int fallen, CompoundTag errand) {
+public record JobState(UUID id, String contract, long accepted, long arrived, BlockPos place, boolean settled, int helpers, List<Member> members, List<Roster.Person> people, int fallen, CompoundTag errand,
+		List<Member> rivals, long disputed) {
 
 	public record Member(UUID id, String name) {
 		static final Codec<Member> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -36,5 +39,7 @@ public record JobState(UUID id, String contract, long accepted, long arrived, Bl
 			Member.CODEC.listOf().fieldOf("members").forGetter(JobState::members),
 			Roster.Person.CODEC.listOf().fieldOf("people").forGetter(JobState::people),
 			Codec.INT.fieldOf("fallen").forGetter(JobState::fallen),
-			CompoundTag.CODEC.fieldOf("errand").forGetter(JobState::errand)).apply(i, JobState::new));
+			CompoundTag.CODEC.fieldOf("errand").forGetter(JobState::errand),
+			Member.CODEC.listOf().optionalFieldOf("rivals", List.of()).forGetter(JobState::rivals),
+			Codec.LONG.optionalFieldOf("disputed", ContractRules.NEVER).forGetter(JobState::disputed)).apply(i, JobState::new));
 }

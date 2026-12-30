@@ -100,8 +100,8 @@ class ContractFilesTest {
 
 	@Test
 	void whatEachStageAsksForIsWrittenInBothLanguages() throws IOException {
-		Map<Contract.Kind, String[]> stages = Map.of(Contract.Kind.TARGET, new String[]{"go", "there"}, Contract.Kind.RETRIEVE, new String[]{"go", "there", "bring", "again"},
-				Contract.Kind.SABOTAGE, new String[]{"go", "there", "hold"}, Contract.Kind.EXTRACTION, new String[]{"go", "there", "bring", "back"}, Contract.Kind.DEFENCE, new String[]{"go", "there", "wave", "rest"});
+		Map<Contract.Kind, String[]> stages = Map.of(Contract.Kind.TARGET, new String[]{"go", "there"}, Contract.Kind.RETRIEVE, new String[]{"go", "there", "bring", "again", "taken", "rival.go", "rival.there", "rival.bring", "rival.again", "rival.taken"},
+				Contract.Kind.SABOTAGE, new String[]{"go", "there", "hold"}, Contract.Kind.EXTRACTION, new String[]{"go", "there", "bring", "back"}, Contract.Kind.DEFENCE, new String[]{"go", "there", "wave", "rest", "rival.go", "rival.there"});
 		for (String language : new String[]{"en_us", "fr_fr"}) {
 			JsonObject texts = JsonParser.parseString(Files.readString(Path.of("src/main/generated/assets/mcu/lang/" + language + ".json"))).getAsJsonObject();
 			stages.forEach((kind, all) -> {
@@ -127,6 +127,10 @@ class ContractFilesTest {
 	void eachHasATitleAndABriefInBothLanguages() throws IOException {
 		for (String language : new String[]{"en_us", "fr_fr"}) {
 			JsonObject texts = JsonParser.parseString(Files.readString(Path.of("src/main/generated/assets/mcu/lang/" + language + ".json"))).getAsJsonObject();
+			for (Contract one : all().values()) {
+				boolean disputed = one.kind() == Contract.Kind.RETRIEVE || one.kind() == Contract.Kind.DEFENCE;
+				assertEquals(disputed, texts.has(Contract.rivalKey(one)) && texts.has("hud.mcu.contract_called." + one.kind().id()), language + " " + Contract.rivalKey(one));
+			}
 			for (String name : all().keySet()) {
 				assertTrue(texts.has(Contract.key("mcu:" + name)) && texts.has(Contract.key("mcu:" + name) + ".brief"), language + " " + name);
 			}

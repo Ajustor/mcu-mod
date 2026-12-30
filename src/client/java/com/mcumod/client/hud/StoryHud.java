@@ -6,6 +6,7 @@ import com.mcumod.client.gui.ContractsPage;
 import com.mcumod.client.gui.Sheet;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.hud.HudSpace;
+import com.mcumod.phases.contract.Contract;
 import com.mcumod.phases.contract.ContractView;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.story.Goal;
@@ -119,12 +120,13 @@ public final class StoryHud {
 		if (view.current().isPresent()) {
 			ContractView.Current contract = view.current().get();
 			StoryProgress.Place at = place(contract);
-			return new Note(task(contract), distance(player, at), at, ContractsPage.accent(player, contract.contract()));
+			return new Note(task(contract), distance(player, at), at, ContractsPage.accent(player, contract.contract(), contract.rival()));
 		}
 		if (view.invitation().isPresent()) {
 			ContractView.Invitation one = view.invitation().get();
-			return new Note(Component.translatable("hud.mcu.contract_asked", one.from()), Component.translatable("hud.mcu.contract_answer",
-					McuKeyMappings.journalKey().getTranslatedKeyMessage(), ContractSums.seconds(one.until(), player.level().getGameTime())), null, ContractsPage.accent(player, one.contract()));
+			Contract contract = one.rival() ? Contracts.get(player.registryAccess(), one.contract()) : null;
+			return new Note(contract != null ? Component.translatable("hud.mcu.contract_called." + contract.kind().id()) : Component.translatable("hud.mcu.contract_asked", one.from()), Component.translatable("hud.mcu.contract_answer",
+					McuKeyMappings.journalKey().getTranslatedKeyMessage(), ContractSums.seconds(one.until(), player.level().getGameTime())), null, ContractsPage.accent(player, one.contract(), one.rival()));
 		}
 		StoryProgress progress = Stories.progress(player);
 		Next next = progress.quiet() ? null : next(player);

@@ -55,8 +55,13 @@ final class ContractScreenTexts {
 		text("asks", "%s offers you this contract", "%s vous propose ce contrat");
 		text("join", "Join", "Rejoindre");
 		text("decline", "Decline", "Refuser");
+		text("asks.rival", "%s is on it for the other side. Stop them?", "%s s'en charge pour l'autre camp. Vous l'arrêtez\u00a0?");
+		text("against.shield", "against S.H.I.E.L.D.", "contre le S.H.I.E.L.D.");
+		text("against.hydra", "against HYDRA", "contre HYDRA");
 
 		add("hud.mcu.contract_asked", "%s offers you a contract", "%s vous propose un contrat");
+		add("hud.mcu.contract_called.retrieve", "The other side is after a crate: stop them", "L'autre camp veut une caisse\u00a0: arrêtez-le");
+		add("hud.mcu.contract_called.defence", "The other side protects a transmitter: destroy it", "L'autre camp protège un émetteur\u00a0: détruisez-le");
 		add("hud.mcu.contract_answer", "Journal [%s] · %s s", "Journal [%s] · %s s");
 	}
 }

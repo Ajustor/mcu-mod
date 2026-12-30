@@ -3,7 +3,9 @@ package com.mcumod.phases.contract;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.SideRules;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.Mission;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.StoryEntities;
 import java.util.ArrayList;
@@ -27,7 +29,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
-/** One contract that goes on: who is on it, where, for how long still. What there is to do is for its {@link Errand} to say. */
+/** One contract that goes on: who is on it, who is there to stop them, where, for how long still. What there is to do is for its {@link Errand} to say. */
 public final class Job {
 
 	/** Seconds somebody may be nowhere to be found, though the land where they were is there, before they count as gone. */
@@ -42,13 +44,14 @@ public final class Job {
 	private final String name;
 	private final Contract contract;
 	private final long accepted;
-	private final Map<UUID, String> members = new LinkedHashMap<>();
+	/** Those it was given to; and those of the other side, there to stop them. */
+	private final Map<UUID, String> members = new LinkedHashMap<>(), rivals = new LinkedHashMap<>();
 	private final Roster roster;
 	private final Errand errand;
 	private final Map<UUID, Integer> missing = new HashMap<>();
 	private BlockPos place;
 	private boolean settled, over;
-	private long arrived = ContractRules.NEVER;
+	private long arrived = ContractRules.NEVER, disputed = ContractRules.NEVER;
 	private int looked, helpers;
 
 	Job(ServerLevel level, String name, Contract contract, BlockPos place) {
@@ -69,18 +72,23 @@ public final class Job {
 		name = state.contract();
 		accepted = state.accepted();
 		arrived = state.arrived();
+		disputed = state.disputed();
 		place = state.place();
 		settled = state.settled();
 		helpers = state.helpers();
 		for (JobState.Member member : state.members()) members.put(member.id(), member.name());
+		for (JobState.Member rival : state.rivals()) rivals.put(rival.id(), rival.name());
 		roster = new Roster(state.people(), state.fallen());
 		errand = Errand.type(contract.kind()).make(this);
 		errand.load(state.errand());
 	}
 
 	JobState state() {
-		return new JobState(id, name, accepted, arrived, place, settled, helpers, members.entrySet().stream().map(one -> new JobState.Member(one.getKey(), one.getValue())).toList(),
-				roster.people(), roster.fallen(), errand.save());
+		return new JobState(id, name, accepted, arrived, place, settled, helpers, saved(members), roster.people(), roster.fallen(), errand.save(), saved(rivals), disputed);
+	}
+
+	private static List<JobState.Member> saved(Map<UUID, String> some) {
+		return some.entrySet().stream().map(one -> new JobState.Member(one.getKey(), one.getValue())).toList();
 	}
 
 	// ------------------------------------------------------------------------------------------------ what an errand may ask
@@ -98,30 +106,74 @@ public final class Job {
 		return place;
 	}
 
-	/** Whether one of them has been there. */
+	/** Whether one of them has been there. The rivals do not count. */
 	public boolean isThere() {
 		return arrived != ContractRules.NEVER;
+	}
+
+	/** Whether one of the rivals has been there. */
+	public boolean isDisputed() {
+		return disputed != ContractRules.NEVER;
+	}
+
+	/** Whether anybody has, of either side: nobody joins any more. */
+	boolean isReached() {
+		return isThere() || isDisputed();
+	}
+
+	/** The side of the rivals, whether there are any or not. */
+	Side against() {
+		return contract.side() == Side.HYDRA ? Side.SHIELD : Side.HYDRA;
 	}
 
 	public Roster roster() {
 		return roster;
 	}
 
-	/** How many players are on it, those who are away too. */
+	/** Whether anybody is on it to stop the others. */
+	boolean isOpposed() {
+		return !rivals.isEmpty();
+	}
+
+	/** How many players are on it, those who are away too. Without the rivals. */
 	public int players() {
 		return members.size();
 	}
 
-	/** Those who are in the game, wherever, dead or alive. */
+	/** Those who are in the game, wherever, dead or alive. Without the rivals. */
 	public List<ServerPlayer> online() {
+		return online(members);
+	}
+
+	/** Of the rivals. */
+	List<ServerPlayer> rivals() {
+		return online(rivals);
+	}
+
+	private List<ServerPlayer> online(Map<UUID, String> some) {
 		List<ServerPlayer> all = new ArrayList<>();
-		for (UUID one : members.keySet()) if (level.getServer().getPlayerList().getPlayer(one) instanceof ServerPlayer player) all.add(player);
+		for (UUID one : some.keySet()) if (level.getServer().getPlayerList().getPlayer(one) instanceof ServerPlayer player) all.add(player);
 		return all;
+	}
+
+	/** Both sides see something else than before. */
+	void refresh() {
+		online().forEach(Contracts::refresh);
+		rivals().forEach(Contracts::refresh);
 	}
 
 	/** Those who are alive, in this world and that close to a place, whatever its height. */
 	public List<ServerPlayer> near(BlockPos at, double distance) {
-		return online().stream().filter(p -> p.level() == level && Stories.takesPart(p) && Math.hypot(p.getX() - at.getX() - 0.5, p.getZ() - at.getZ() - 0.5) <= distance).toList();
+		return near(online(), at, distance);
+	}
+
+	/** Of the rivals. */
+	List<ServerPlayer> rivalsNear(BlockPos at, double distance) {
+		return near(rivals(), at, distance);
+	}
+
+	private List<ServerPlayer> near(List<ServerPlayer> some, BlockPos at, double distance) {
+		return some.stream().filter(p -> p.level() == level && Stories.takesPart(p) && Math.hypot(p.getX() - at.getX() - 0.5, p.getZ() - at.getZ() - 0.5) <= distance).toList();
 	}
 
 	/** Somebody comes to the place, where nobody sees it. @param wanted see {@link Roster} @return null when that cannot be now: ask again later */
@@ -155,9 +207,9 @@ public final class Job {
 		Contracts.save(level);
 	}
 
-	/** Somebody of the side it is for: on nobody's list, and worth nothing to whoever kills them. @param follows whether they go along with the players */
-	Mob side(BlockPos post, int strays, boolean follows, Vec3 at) {
-		Mob one = put(contract.side() == Side.HYDRA ? StoryEntities.HYDRA_RIFLEMAN : StoryEntities.SHIELD_AGENT, false, at, post, strays);
+	/** Somebody who waits for the players of that side, or helps them: on nobody's list, and worth nothing to whoever kills them. @param follows whether they go along with the players */
+	Mob side(Side side, BlockPos post, int strays, boolean follows, Vec3 at) {
+		Mob one = put(side == Side.HYDRA ? StoryEntities.HYDRA_RIFLEMAN : StoryEntities.SHIELD_AGENT, false, at, post, strays);
 		if (one != null) Crew.befriend(one, follows);
 		return one;
 	}
@@ -201,7 +253,12 @@ public final class Job {
 			player.sendOverlayMessage(Component.translatable("message.mcu.contract.left_side"));
 			Contracts.refresh(player);
 		}
-		if (members.isEmpty()) return end();
+		for (ServerPlayer player : rivals()) if (!SideRules.areFoes(contract.side(), Sides.side(player))) {
+			rivals.remove(player.getUUID());
+			player.sendOverlayMessage(Component.translatable("message.mcu.contract.left_side"));
+			Contracts.refresh(player);
+		}
+		if (members.isEmpty()) return givenUp();
 		// They are gone without a fight: that is not a victory.
 		if (level.getDifficulty() == Difficulty.PEACEFUL && Errand.type(contract.kind()).fights()) return fail("peaceful");
 		if (ContractRules.isLate(accepted, arrived, level.getGameTime())) return fail("late");
@@ -211,9 +268,18 @@ public final class Job {
 			if (level.getGameTime() % 5 == 0) settle();
 		} else {
 			if (second) watch();
-			if (second && !isThere() && errand.ready() && !near(place, ContractRules.REACHED).isEmpty()) arrive();
+			if (second && errand.ready()) {
+				if (!isThere() && isReached(online())) arrive();
+				if (!isDisputed() && isReached(rivals())) dispute();
+			}
 			errand.tick();
 			help();
+			if (errand.stopped() && isDisputed() && !rivals.isEmpty()) {
+				// As for the others: one of them has to be alive to be paid, if any is in the game.
+				List<ServerPlayer> all = rivals();
+				if (all.isEmpty() || all.stream().anyMatch(Stories::takesPart)) return stopped();
+				return true;
+			}
 			if (errand.lost()) return fail("lost");
 			if (isThere() && errand.finished() && online().stream().anyMatch(Stories::takesPart)) return done();
 		}
@@ -235,13 +301,26 @@ public final class Job {
 		settled = true;
 	}
 
+	/** Whether one of those is where it takes place, or where what it is about was brought since. */
+	private boolean isReached(List<ServerPlayer> some) {
+		return !near(some, place, ContractRules.REACHED).isEmpty() || !near(some, errand.heart(), ContractRules.REACHED).isEmpty();
+	}
+
 	private void arrive() {
 		arrived = level.getGameTime();
 		if (near(place, ContractRules.REACHED).stream().anyMatch(p -> ContractRules.isOpen(ContractRules.RANKS - 1, Sides.of(p).trust()))) helpers = ContractRules.helpers(contract.side());
 		errand.arrive();
 		Contracts.save(level);
-		tell(title(), Component.translatable(errand.task(), errand.count(), errand.total()), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
-		online().forEach(Contracts::refresh);
+		tell(online(), title(), Component.translatable(errand.task(), errand.count(), errand.total()), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
+		refresh();
+	}
+
+	/** A rival is there: from then on there is more to win, and to lose. */
+	private void dispute() {
+		disputed = level.getGameTime();
+		Contracts.save(level);
+		tell(rivals(), title(), Component.translatable(errand.rivalTask(), errand.count(), errand.total()), Alert.HOSTILE, SoundEvents.RAID_HORN.value());
+		refresh();
 	}
 
 	/** Those of their side whom they are trusted with, out of sight; from then on they go where the players go. */
@@ -252,7 +331,7 @@ public final class Job {
 		if (helpers > 0) {
 			// Counted first: the job is saved as they come.
 			helpers--;
-			if (side(with.blockPosition(), 8, true, Sites.unseen(level, with.blockPosition(), 0, Math.PI, 14, 60)) == null) helpers++;
+			if (side(contract.side(), with.blockPosition(), 8, true, Sites.unseen(level, with.blockPosition(), 0, Math.PI, 14, 60)) == null) helpers++;
 		}
 		if (level.getGameTime() % 20 != 0) return;
 		for (Roster.Person person : roster.people()) {
@@ -278,7 +357,7 @@ public final class Job {
 		roster.fell(one);
 		errand.fell(one);
 		Contracts.save(level);
-		online().forEach(Contracts::refresh);
+		refresh();
 	}
 
 	// ------------------------------------------------------------------------------------------------ the players
@@ -288,14 +367,31 @@ public final class Job {
 		Alerts.send(player, alert(title(), Component.translatable(Contract.key(name) + ".brief"), Alert.NEWS, SoundEvents.BOOK_PAGE_TURN));
 	}
 
+	/** To stop it. */
+	void oppose(ServerPlayer player) {
+		rivals.put(player.getUUID(), player.getGameProfile().name());
+		Alerts.send(player, alert(title(), Component.translatable(Contract.rivalKey(contract)), Alert.NEWS, SoundEvents.BOOK_PAGE_TURN));
+	}
+
+	/** Without the rivals. */
 	boolean has(UUID player) {
 		return members.containsKey(player);
 	}
 
-	/** Of their own will. The last one ends it. */
+	boolean isRival(UUID player) {
+		return rivals.containsKey(player);
+	}
+
+	/** On whichever side. */
+	boolean isOn(UUID player) {
+		return has(player) || isRival(player);
+	}
+
+	/** Of their own will. The last one ends it; the rivals never do. */
 	void leave(ServerPlayer player) {
+		rivals.remove(player.getUUID());
 		members.remove(player.getUUID());
-		if (members.isEmpty()) end();
+		if (members.isEmpty()) givenUp();
 	}
 
 	UUID id() {
@@ -314,8 +410,11 @@ public final class Job {
 		return arrived;
 	}
 
-	ContractView.Current view() {
-		return new ContractView.Current(name, isThere(), errand.goal(), errand.task(), errand.count(), errand.total(), List.copyOf(members.values()), ContractRules.until(accepted, arrived));
+	/** @param player one of those who are on it */
+	ContractView.Current view(ServerPlayer player) {
+		boolean rival = isRival(player.getUUID());
+		return new ContractView.Current(name, rival ? isDisputed() : isThere(), rival ? errand.rivalGoal() : errand.goal(), rival ? errand.rivalTask() : errand.task(), errand.count(), errand.total(),
+				List.copyOf((rival ? rivals : members).values()), ContractRules.until(accepted, arrived), rival);
 	}
 
 	private Component title() {
@@ -326,32 +425,58 @@ public final class Job {
 		return new Alert(title, text, colour, sound, 100);
 	}
 
-	private void tell(Component title, Component text, int colour, SoundEvent sound) {
-		for (ServerPlayer player : online()) Alerts.send(player, alert(title, text, colour, sound));
+	private void tell(List<ServerPlayer> some, Component title, Component text, int colour, SoundEvent sound) {
+		for (ServerPlayer player : some) Alerts.send(player, alert(title, text, colour, sound));
 	}
 
 	// ------------------------------------------------------------------------------------------------ its end
 
 	/** Paid to those who are there to be: whoever is dead or away did not come back in time. @return false */
 	boolean done() {
-		List<ServerPlayer> all = online();
+		return won(online(), rivals(), "done");
+	}
+
+	/** The same for the rivals, who kept the others from it. @return false */
+	boolean stopped() {
+		return won(rivals(), online(), "stopped");
+	}
+
+	/** @param how the end of what the winners are told */
+	private boolean won(List<ServerPlayer> winners, List<ServerPlayer> others, String how) {
+		boolean disputed = isDisputed();
 		end();
-		for (ServerPlayer player : all) {
+		List<Mission.Reward> rewards = contract.rewards().stream().map(one -> new Mission.Reward(one.item(), ContractRules.items(one.count(), disputed))).toList();
+		for (ServerPlayer player : winners) {
 			if (!Stories.takesPart(player)) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.contract.missed"));
 				continue;
 			}
-			Stories.reward(player, contract.rewards(), contract.experience());
-			Sides.trust(player, 1);
+			Stories.reward(player, rewards, ContractRules.experience(contract.experience(), disputed, true));
+			Sides.trust(player, ContractRules.trusted(disputed));
 			Contracts.refresh(player);
-			Alerts.send(player, alert(Component.translatable("alert.mcu.contract.done"), title(), Alert.NEWS, SoundEvents.PLAYER_LEVELUP));
+			Alerts.send(player, alert(Component.translatable("alert.mcu.contract." + how), disputed ? Component.translatable("alert.mcu.contract.won", title()) : title(), Alert.NEWS, SoundEvents.PLAYER_LEVELUP));
 		}
+		// Often dead at that moment: that takes nothing from them.
+		for (ServerPlayer player : others) {
+			if (!player.isSpectator()) Stories.reward(player, List.of(), ContractRules.experience(contract.experience(), disputed, false));
+		}
+		tell(others, Component.translatable("alert.mcu.contract.failed"), Component.translatable("alert.mcu.contract.failed.faster", title()), Alert.HOSTILE, SoundEvents.BEACON_DEACTIVATE);
 		return false;
+	}
+
+	/** None of those it was given to is left: the rivals who came have won, the others came for nothing. @return false */
+	private boolean givenUp() {
+		if (over) return false;
+		if (isDisputed() && !rivals.isEmpty()) return stopped();
+		tell(rivals(), Component.translatable("alert.mcu.contract.over"), Component.translatable("alert.mcu.contract.over.text", title()), Alert.NEWS, SoundEvents.BOOK_PAGE_TURN);
+		return end();
 	}
 
 	/** @param why the end of what is told */
 	private boolean fail(String why) {
-		tell(Component.translatable("alert.mcu.contract.failed"), Component.translatable("alert.mcu.contract.failed." + why, title()), Alert.HOSTILE, SoundEvents.BEACON_DEACTIVATE);
+		for (List<ServerPlayer> some : List.of(online(), rivals())) {
+			tell(some, Component.translatable("alert.mcu.contract.failed"), Component.translatable("alert.mcu.contract.failed." + why, title()), Alert.HOSTILE, SoundEvents.BEACON_DEACTIVATE);
+		}
 		return end();
 	}
 
@@ -360,8 +485,10 @@ public final class Job {
 		if (over) return false;
 		over = true;
 		List<ServerPlayer> all = online();
+		all.addAll(rivals());
 		errand.clean();
 		members.clear();
+		rivals.clear();
 		Contracts.forget(this);
 		all.forEach(Contracts::refresh);
 		return false;

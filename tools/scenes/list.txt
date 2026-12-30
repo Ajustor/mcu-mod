@@ -183,6 +183,7 @@ contracts:retrieve          720   40  finished  story    -
 contracts:sabotage          720   32  finished  story    -
 contracts:extraction        720   27  finished  story    -
 contracts:defence           900   29  finished  story    -
+contracts:rival             900   70  finished  story    -
 journal:contracts           600   81  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
@@ -270,6 +271,7 @@ duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
 duo:void                    420   20  -         duo      -
 duo:story                   480   35  -         duo      -
+duo:rivals                  600   55  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -

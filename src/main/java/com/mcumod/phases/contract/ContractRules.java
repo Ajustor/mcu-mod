@@ -1,6 +1,7 @@
 package com.mcumod.phases.contract;
 
 import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.SideRules;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -18,6 +19,8 @@ public final class ContractRules {
 	/** Whoever is that close when one accepts is asked along, and has that long to answer. */
 	public static final double SHARED = 48;
 	public static final int ANSWERS = 600;
+	/** Whoever is of the other side and that close is called to stop it; where they bring what they take is at least that far from where the others do, if the land allows. */
+	public static final double RIVALS = 300, APART = 150;
 	/** How far a place in the wild is from whoever accepts, and from where on one is there. */
 	public static final double NEAR = 200, FAR = 500, REACHED = 40;
 	/** Ticks to get there, and to be done once there. */
@@ -130,8 +133,38 @@ public final class ContractRules {
 		return player == contract || player == Side.FREE && contract == Side.SHIELD;
 	}
 
+	/** Who is called to stop it: the other side, never those on nobody's. @param mayFight whether the server lets the two hurt each other */
+	public static boolean isRival(Side contract, Side player, boolean busy, boolean mayFight, double distance) {
+		return !busy && mayFight && distance <= RIVALS && SideRules.areFoes(contract, player);
+	}
+
+	/** How far from one another the two sides bring what they take: less and less, where there is nothing better. @param looked how many times in vain */
+	public static double apart(int looked) {
+		return Math.max(60, APART - 5 * looked);
+	}
+
+	// ------------------------------------------------------------------------------------------------ what it is worth
+
+	/** @param disputed whether somebody of the other side really came @param won for those who did it, the others otherwise */
+	public static int experience(int worth, boolean disputed, boolean won) {
+		if (!disputed) return won ? worth : 0;
+		return won ? worth * 3 / 2 : worth / 4;
+	}
+
+	/** Of one kind, for those who did it. */
+	public static int items(int count, boolean disputed) {
+		return disputed ? Math.ceilDiv(count * 3, 2) : count;
+	}
+
+	/** For those who did it: the others lose none. */
+	public static int trusted(boolean disputed) {
+		return disputed ? 2 : 1;
+	}
+
+	// ------------------------------------------------------------------------------------------------ joining it
+
 	/** Until somebody is there, and within half a minute. */
-	public static boolean mayJoin(long asked, long arrived, long now) {
-		return arrived == NEVER && now >= asked && now - asked < ANSWERS;
+	public static boolean mayJoin(long asked, boolean reached, long now) {
+		return !reached && now >= asked && now - asked < ANSWERS;
 	}
 }

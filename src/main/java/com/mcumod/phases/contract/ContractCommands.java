@@ -12,7 +12,7 @@ import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-/** For operators: {@code /mcu contract offers}, {@code start <id> [distance]} whatever is offered, {@code finish} with its pay, {@code stop} for all who are on it. */
+/** For operators: {@code /mcu contract offers}, {@code start <id> [distance]} whatever is offered, {@code finish} with its pay for the side of whoever says it, {@code stop} for all who are on it. */
 final class ContractCommands {
 
 	private ContractCommands() {
@@ -54,7 +54,8 @@ final class ContractCommands {
 		ServerPlayer player = source.getPlayerOrException();
 		Job job = Contracts.of(player);
 		if (job == null) return refuse(source, "message.mcu.contract.none");
-		if (won) job.done();
+		if (won && job.isRival(player.getUUID())) job.stopped();
+		else if (won) job.done();
 		else job.end();
 		source.sendSuccess(() -> Component.translatable("message.mcu.contract.stopped"), true);
 		return 1;

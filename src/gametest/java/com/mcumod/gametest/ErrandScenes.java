@@ -39,14 +39,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** The other kinds of contracts, each won, lost, died in, saved in the middle, for one side and a look at the other; and the squad sent after whoever changed sides. */
-final class ErrandScenes extends ContractScenes {
+class ErrandScenes extends ContractScenes {
 
-	private static final String SAMPLES = "mcu:shield_samples", ARMS = "mcu:hydra_arms_crate", RADIO = "mcu:shield_dead_air", STATIC = "mcu:hydra_static",
+	static final String SAMPLES = "mcu:shield_samples", ARMS = "mcu:hydra_arms_crate", RADIO = "mcu:shield_dead_air", STATIC = "mcu:hydra_static",
 			AGENT = "mcu:shield_missing_agent", CAPTAIN = "mcu:hydra_captain", RELAY = "mcu:shield_relay", FOOTHOLD = "mcu:hydra_foothold";
 	/** Where the bases are built. */
 	private static final int BASE = FAR + 220, OTHER = FAR + 900;
 
-	private ErrandScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+	ErrandScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
 
@@ -56,6 +56,7 @@ final class ErrandScenes extends ContractScenes {
 			case "sabotage" -> twice(ctx, ErrandScenes::new, ErrandScenes::sabotage, ErrandScenes::sabotageAgain);
 			case "extraction" -> twice(ctx, ErrandScenes::new, ErrandScenes::extraction, ErrandScenes::extractionAgain);
 			case "defence" -> twice(ctx, ErrandScenes::new, ErrandScenes::defence, ErrandScenes::defenceAgain);
+			case "rival" -> twice(ctx, RivalScenes::new, RivalScenes::rival, RivalScenes::rivalAgain);
 			case "betrayal" -> twice(ctx, ErrandScenes::new, ErrandScenes::betrayal, ErrandScenes::betrayalAgain);
 			default -> throw new IllegalArgumentException(part);
 		}
@@ -64,12 +65,12 @@ final class ErrandScenes extends ContractScenes {
 	// ------------------------------------------------------------------------------------------------ tools
 
 	/** All that is there for the contract, and loaded. */
-	private static List<Entity> crew(ServerPlayer p) {
+	static List<Entity> crew(ServerPlayer p) {
 		Job job = Contracts.of(p);
 		return job == null ? List.of() : job.roster().people().stream().map(one -> job.level().getEntity(one.id())).filter(Objects::nonNull).toList();
 	}
 
-	private static List<Trooper> foes(ServerPlayer p) {
+	static List<Trooper> foes(ServerPlayer p) {
 		return crew(p).stream().filter(one -> one instanceof Trooper t && t.isAlive() && t.side() != Contracts.of(p).contract().side()).map(Trooper.class::cast).toList();
 	}
 
@@ -77,7 +78,7 @@ final class ErrandScenes extends ContractScenes {
 		return crew(p).stream().filter(one -> one instanceof Trooper t && !(t instanceof Captive) && t.isAlive() && t.side() == Contracts.of(p).contract().side()).map(Trooper.class::cast).toList();
 	}
 
-	private static <T extends Entity> T one(ServerPlayer p, Class<T> type) {
+	static <T extends Entity> T one(ServerPlayer p, Class<T> type) {
 		return p.level().getServer().overworld().getEntitiesOfClass(type, EVERYWHERE, Entity::isAlive).stream().findFirst().orElse(null);
 	}
 
@@ -87,36 +88,36 @@ final class ErrandScenes extends ContractScenes {
 		return level.getEntitiesOfClass(Crate.class, EVERYWHERE).size() + level.getEntitiesOfClass(FieldBeacon.class, EVERYWHERE).size() + level.getEntitiesOfClass(Captive.class, EVERYWHERE).size() + troops(p).size();
 	}
 
-	private void nothingLeft(String when) {
+	void nothingLeft(String when) {
 		boolean gone = soon(500, p -> left(p) == 0);
 		check("nothing is left " + when + (gone ? "" : ": " + ask(p -> p.level().getServer().overworld().getEntitiesOfClass(Entity.class, EVERYWHERE, e -> !(e instanceof ServerPlayer)).stream().map(Entity::toString).limit(6).toList().toString())), gone);
 	}
 
 	/** Where to go, once those who wait are there: what the players are told is up to a second late. */
-	private BlockPos settled() {
+	BlockPos settled() {
 		ctx.waitTicks(25);
 		return view().current().orElseThrow().goal();
 	}
 
-	private String task() {
+	String task() {
 		return view().current().map(ContractView.Current::task).orElse("none").replace("contract.mcu.task.", "");
 	}
 
-	private void go(double x, double up, double z) {
+	void go(double x, double up, double z) {
 		command("tp " + ME + " " + x + " " + up + " " + z);
 		ctx.waitTicks(3);
 	}
 
-	private void go(Vec3 at) {
+	void go(Vec3 at) {
 		go(at.x, at.y, at.z);
 	}
 
-	private static double flat(BlockPos one, BlockPos other) {
+	static double flat(BlockPos one, BlockPos other) {
 		return Math.hypot(one.getX() - other.getX(), one.getZ() - other.getZ());
 	}
 
 	/** Goes there and waits. @return how many things appeared before somebody's eyes, or -1 when what is waited for did not come */
-	private int unveil(Vec3 from, int ticks, Predicate<ServerPlayer> all) {
+	int unveil(Vec3 from, int ticks, Predicate<ServerPlayer> all) {
 		Set<UUID> known = new HashSet<>(ask(p -> crew(p).stream().map(Entity::getUUID).toList()));
 		if (from != null) go(from);
 		int[] seen = {0};
@@ -131,23 +132,23 @@ final class ErrandScenes extends ContractScenes {
 		return came ? seen[0] : -1;
 	}
 
-	private Vec3 place(double x, double z) {
+	Vec3 place(double x, double z) {
 		BlockPos at = ask(p -> Contracts.of(p).place());
 		return new Vec3(at.getX() + x, at.getY(), at.getZ() + z);
 	}
 
-	private boolean isThere(Vec3 from) {
+	boolean isThere(Vec3 from) {
 		go(from);
 		return soon(60, p -> Contracts.of(p) != null && Contracts.of(p).isThere());
 	}
 
-	private void strike(int count) {
+	void strike(int count) {
 		tell(p -> foes(p).stream().limit(count).forEach(t -> t.hurtServer(p.level().getServer().overworld(), p.damageSources().playerAttack(p), 1000)));
 		ctx.waitTicks(2);
 	}
 
 	/** A picture without anybody's hands in it, then back to where one was. */
-	private void picture(String name, Vec3 of, double away, double turn, double up) {
+	void picture(String name, Vec3 of, double away, double turn, double up) {
 		Vec3 back = ask(ServerPlayer::position);
 		command("gamemode spectator " + ME);
 		ctx.runOnClient(mc -> {
@@ -182,32 +183,32 @@ final class ErrandScenes extends ContractScenes {
 		return ask(p -> String.valueOf(Contracts.start(p, contract, 220, 220)));
 	}
 
-	private void open() {
+	void open() {
 		command("gamerule immediate_respawn true");
 		i("side shield");
 	}
 
 	// ------------------------------------------------------------------------------------------------ the crate
 
-	private static double pace(ServerPlayer p) {
+	static double pace(ServerPlayer p) {
 		return p.getAttributeValue(Attributes.MOVEMENT_SPEED);
 	}
 
-	private boolean isWorn() {
+	boolean isWorn() {
 		boolean server = ask(p -> Crate.onBack(p) != null);
 		ctx.waitTicks(2);
 		return server && ctx.computeOnClient(mc -> Crate.onBack(mc.player) != null);
 	}
 
 	/** With the mouse, from two steps away. */
-	private void take() {
+	void take() {
 		Vec3 at = ask(p -> one(p, Crate.class).position());
 		go(at.add(0, 0, 2));
 		face(at.add(0, 0.3, 0));
 		use();
 	}
 
-	private void crouchClick() {
+	void crouchClick() {
 		// What those who fell left is picked up in passing: the hand has to be empty.
 		command("kill @e[type=minecraft:item]");
 		tell(p -> p.getInventory().clearContent());
@@ -644,7 +645,7 @@ final class ErrandScenes extends ContractScenes {
 		return one(p, FieldBeacon.class);
 	}
 
-	private boolean waveIs(int wave, String stage, int ticks) {
+	boolean waveIs(int wave, String stage, int ticks) {
 		return soon(ticks, p -> Contracts.view(p).current().filter(one -> one.count() == wave && one.task().endsWith(stage)).isPresent());
 	}
 

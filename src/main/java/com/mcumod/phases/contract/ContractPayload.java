@@ -12,7 +12,7 @@ public record ContractPayload(Choice choice, String contract) implements CustomP
 	/** The numbers travel. */
 	public enum Choice {
 		ACCEPT,
-		/** Of an invitation. */
+		/** Of an invitation, of one's own or to stop the others. */
 		JOIN, DECLINE,
 		/** The one they are on. */
 		ABANDON,

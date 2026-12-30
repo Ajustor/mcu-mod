@@ -67,6 +67,20 @@ final class ContractTexts {
 		add("contract.mcu.task.defence.wave", "Protect the transmitter: wave %s/%s", "Protégez l'émetteur : vague %s/%s");
 		add("contract.mcu.task.defence.rest", "Wave %s/%s is over: stay by the transmitter to repair it", "Vague %s/%s repoussée : restez près de l'émetteur pour le réparer");
 
+		add("contract.mcu.task.retrieve.taken", "The other side has the crate: take it back", "L'autre camp a la caisse : reprenez-la");
+		add("contract.mcu.task.retrieve.rival.go", "Take the crate before they do", "Prenez la caisse avant eux");
+		add("contract.mcu.task.retrieve.rival.there", "Take the crate before they do: right click", "Prenez la caisse avant eux : clic droit");
+		add("contract.mcu.task.retrieve.rival.bring", "Bring the crate to your own people (crouch + right click: put it down)", "Apportez la caisse aux vôtres (accroupi + clic droit : la poser)");
+		add("contract.mcu.task.retrieve.rival.again", "Pick the crate up before they do", "Ramassez la caisse avant eux");
+		add("contract.mcu.task.retrieve.rival.taken", "They have the crate: take it from them", "Ils ont la caisse : prenez-la-leur");
+		add("contract.mcu.task.defence.rival.go", "Go to their transmitter", "Rendez-vous à leur émetteur");
+		add("contract.mcu.task.defence.rival.there", "Destroy their transmitter", "Détruisez leur émetteur");
+
+		add("contract.mcu.rival.retrieve.shield", "S.H.I.E.L.D. is after a crate that our soldiers hold. Take it first, and bring it to our people.", "Le S.H.I.E.L.D. veut une caisse que gardent nos soldats. Prenez-la avant lui, et apportez-la aux nôtres.");
+		add("contract.mcu.rival.retrieve.hydra", "HYDRA is after a crate that our agents hold. Take it first, and bring it to our people.", "HYDRA veut une caisse que gardent nos agents. Prenez-la avant elle, et apportez-la aux nôtres.");
+		add("contract.mcu.rival.defence.shield", "S.H.I.E.L.D. protects a transmitter in the field. Our soldiers attack it: help them destroy it.", "Le S.H.I.E.L.D. protège un émetteur de campagne. Nos soldats l'attaquent : aidez-les à le détruire.");
+		add("contract.mcu.rival.defence.hydra", "HYDRA protects a transmitter in the field. Our agents attack it: help them destroy it.", "HYDRA protège un émetteur de campagne. Nos agents l'attaquent : aidez-les à le détruire.");
+
 		add("entity.mcu.contract_crate", "Crate", "Caisse");
 		add("entity.mcu.field_beacon", "Field Transmitter", "Émetteur de campagne");
 		add("entity.mcu.captive_agent", "S.H.I.E.L.D. Prisoner", "Prisonnier du S.H.I.E.L.D.");
@@ -78,10 +92,16 @@ final class ContractTexts {
 		add("alert.mcu.squad.hydra.text", "You left it for S.H.I.E.L.D.: its soldiers are here for you", "Vous l'avez quittée pour le S.H.I.E.L.D. : ses soldats viennent vous chercher");
 
 		add("alert.mcu.contract.done", "Contract fulfilled", "Contrat rempli");
+		add("alert.mcu.contract.stopped", "You stopped them", "Vous les avez arrêtés");
+		add("alert.mcu.contract.won", "%s: won against the other side", "%s : gagné contre l'autre camp");
+		add("alert.mcu.contract.over", "Contract over", "Contrat terminé");
+		add("alert.mcu.contract.over.text", "%s: the other side gave up", "%s : l'autre camp a renoncé");
 		add("alert.mcu.contract.failed", "Contract lost", "Contrat perdu");
 		add("alert.mcu.contract.failed.late", "%s: too late, they are gone", "%s : trop tard, ils sont partis");
 		add("alert.mcu.contract.failed.peaceful", "%s: nobody fights in a peaceful world", "%s : personne ne se bat dans un monde paisible");
 		add("alert.mcu.contract.failed.lost", "%s: it cannot be done any more", "%s : ce n'est plus possible");
+
+		add("alert.mcu.contract.failed.faster", "%s: the other side was faster", "%s : l'autre camp a été plus rapide");
 
 		add("message.mcu.contract.no_offer", "Nobody offers you that today", "Personne ne vous propose cela aujourd'hui");
 		add("message.mcu.contract.no_offers", "Nobody offers you anything", "Personne ne vous propose rien");
@@ -100,6 +120,7 @@ final class ContractTexts {
 		add("message.mcu.contract.missed", "The contract ended without you", "Le contrat s'est achevé sans vous");
 		add("message.mcu.contract.asked", "%s asks you along: %s", "%s vous propose de l'accompagner : %s");
 		add("message.mcu.contract.asked.joins", "%s asks you along: %s (joins S.H.I.E.L.D.)", "%s vous invite : %s (entrée au S.H.I.E.L.D.)");
+		add("message.mcu.contract.called", "The other side is on a contract, %s: stop them", "L'autre camp a un contrat, %s : arrêtez-les");
 		add("message.mcu.contract.offer", "%s (%s)", "%s (%s)");
 		add("message.mcu.contract.offer.locked", "%s (%s), once trusted: %s", "%s (%s), avec assez de confiance : %s");
 		add("message.mcu.contract.started", "Contract started: %s", "Contrat commencé : %s");

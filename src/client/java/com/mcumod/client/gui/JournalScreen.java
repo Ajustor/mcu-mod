@@ -177,7 +177,7 @@ public class JournalScreen extends Screen {
 			g.text(font, getMessage(), getX(), top() + 9, here ? Sheet.WHITE : isHoveredOrFocused() ? Sheet.INK : Sheet.SOFT, false);
 			if (here) g.fill(getX(), top() + 19, getRight(), top() + 20, to ? page.accent() : NOW);
 			else if (isFocused()) g.fill(getX(), top() + 19, getRight(), top() + 20, Sheet.EDGE);
-			if (to) page.view().invitation().ifPresent(one -> g.fill(getRight() + 2, top() + 8, getRight() + 5, top() + 11, ContractsPage.accent(minecraft.player, one.contract())));
+			if (to) page.view().invitation().ifPresent(one -> g.fill(getRight() + 2, top() + 8, getRight() + 5, top() + 11, ContractsPage.accent(minecraft.player, one.contract(), one.rival())));
 		}
 	}
 

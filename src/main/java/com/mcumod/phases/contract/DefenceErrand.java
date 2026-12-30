@@ -21,7 +21,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
-/** A transmitter in the wild that has to stand until three waves have broken on it. Those who come are after it, and after whoever strikes them. */
+/** A transmitter in the wild that has to stand until three waves have broken on it. Those who come are after it, and after whoever strikes them; and so are the rivals, on whose side they are. */
 final class DefenceErrand extends Errand {
 
 	static final Type TYPE = new Type() {
@@ -35,6 +35,11 @@ final class DefenceErrand extends Errand {
 			if (!contract.where().equals(Contract.WILD)) return false;
 			for (int wave = 1; wave <= Waves.COUNT; wave++) if (!Muster.isPossible(contract, wave)) return false;
 			return true;
+		}
+
+		@Override
+		public boolean mayBeDisputed(Contract contract) {
+			return contract.where().equals(Contract.WILD);
 		}
 	};
 
@@ -121,7 +126,11 @@ final class DefenceErrand extends Errand {
 	}
 
 	private void show(FieldBeacon one) {
-		List<ServerPlayer> see = one == null ? List.of() : job.near(job.place(), SEEN);
+		List<ServerPlayer> see = new ArrayList<>();
+		if (one != null) {
+			see.addAll(job.near(job.place(), SEEN));
+			see.addAll(job.rivalsNear(job.place(), SEEN));
+		}
 		for (ServerPlayer player : new ArrayList<>(bar.getPlayers())) if (!see.contains(player)) bar.removePlayer(player);
 		if (one == null) return;
 		bar.setProgress(Math.clamp(one.getHealth() / one.getMaxHealth(), 0f, 1f));
@@ -137,7 +146,7 @@ final class DefenceErrand extends Errand {
 		stuck = 0;
 		job.level().playSound(null, job.place().getX() + Math.cos(way()) * 30, job.place().getY(), job.place().getZ() + Math.sin(way()) * 30, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4f, 1.1f);
 		Contracts.save(job.level());
-		job.online().forEach(Contracts::refresh);
+		job.refresh();
 	}
 
 	private void come() {
@@ -189,6 +198,12 @@ final class DefenceErrand extends Errand {
 	@Override
 	public boolean finished() {
 		return waves.isOver() && !lost;
+	}
+
+	/** Whoever of them broke it. */
+	@Override
+	public boolean stopped() {
+		return lost;
 	}
 
 	@Override
