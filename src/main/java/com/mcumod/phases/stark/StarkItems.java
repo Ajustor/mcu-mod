@@ -3,11 +3,7 @@ package com.mcumod.phases.stark;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import java.util.List;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 
 /** What comes out of the Stark machines, and what goes into everything electronic. Ids are frozen. */
@@ -35,9 +31,5 @@ public final class StarkItems {
 	}
 
 	public static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(out -> {
-			circuits().forEach(circuit -> out.accept(new ItemStack(circuit), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
-			out.accept(new ItemStack(NEW_ELEMENT), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-		});
 	}
 }

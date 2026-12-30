@@ -51,7 +51,7 @@ public final class Phase1Items {
 	private Phase1Items() {
 	}
 
-	/** Every suit piece, by suit id then piece. Insertion order = film order (creative tab, datagen). */
+	/** Every suit piece, by suit id then piece. Insertion order = film order (datagen). */
 	public static final Map<String, Map<SuitPiece, MarkSuitPieceItem>> SUITS = new LinkedHashMap<>();
 
 	public static final Item ARC_REACTOR = reactor(ArcReactor.PALLADIUM, Rarity.UNCOMMON);

@@ -151,6 +151,8 @@ thorflight:rules           1200   46  finished  heroes   -
 thorflight:look             900   17  finished  heroes   -
 thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
+creativetabs                300   60  finished  heroes   -
+creativetabs:create         360   60  finished  stark    create-fly
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
 spider:iron                 300   13  finished  heroes   -

@@ -30,7 +30,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
-import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.AetherBlocks;
 import com.mcumod.phases.phase2.world.DarkMonolithFeature;
@@ -40,17 +39,13 @@ import com.mcumod.phases.phase2.world.MoragVaultFeature;
 import com.mcumod.phases.phase2.world.SanctumFeature;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.serialization.MapCodec;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
 /** Phase 2 — Expansion, magic, portals and threats (mod v2.x). */
@@ -93,12 +88,6 @@ public final class Phase2Module implements PhaseModule {
 			if (server.getTickCount() % Phase1SuitRules.PERIOD != 0) return;
 			// Copied: leaving the Mirror Dimension changes a player's level.
 			for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) update(player);
-		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
-			out.accept(new ItemStack(Phase2Items.MARK_5_CASE), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-			for (Item other : new Item[]{Phase2Items.LOKI_SCEPTER, Phase2Items.CRADLE_ITEM, Phase2Items.INFINITY_GAUNTLET}) out.accept(new ItemStack(other), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-			out.accept(InfinityGauntletItem.complete(), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-			Phase2Items.all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 		});
 	}
 

@@ -8,7 +8,6 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.RedSkull;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -19,10 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.Consumables;
 
@@ -44,7 +40,6 @@ public final class SkullModule {
 		SkullAttachments.bootstrap();
 		SkullFx.register();
 		SkullPath.register();
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> out.accept(new ItemStack(FLAWED_SERUM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				RedFace.tick(player);

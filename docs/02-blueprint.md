@@ -110,6 +110,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `SkillMap` | Géométrie pure de la carte des compétences : cadre, limites, liens, flèches au bord. Un nœud se place à n'importe quelle colonne et ligne entière, négative comprise. |
 | `SkillNode.taught(savoir)` | Compétence qui s'apprend autrement qu'avec des points : `HeroPowers.teach(joueur, savoir)` côté serveur, `knows` des deux côtés. Elle vient seule à son niveau, sans coût, et reste à la réinitialisation. `requires` ne sert alors qu'à la placer sur la carte. Texte à fournir : `knowledge.mcu.<savoir>` (où le trouver). |
 | `ModPhases` / `PhaseModule` | Enregistrement par phase, dans l'ordre chronologique. |
+| `McuTabs` | Les deux onglets créatifs et leur ordre. Un nouvel objet s'ajoute **ici seulement**, par son id, dans `HEROES` ou `WORLD`, à côté de ce qu'il accompagne, ou dans `LEFT_OUT` avec la raison ; `McuTabsTest` (après le datagen) et la scène `creativetabs` échouent tant qu'il n'est nulle part, ou s'il est à deux endroits. |
 
 ## 4. Armures de la Phase 1 (ordre des films, de *Iron Man* à *Avengers*)
 

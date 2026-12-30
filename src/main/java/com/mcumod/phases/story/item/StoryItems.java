@@ -3,9 +3,7 @@ package com.mcumod.phases.story.item;
 import com.mcumod.McuMod;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.story.entity.EnergyBolt;
-import java.util.List;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,10 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -45,10 +40,6 @@ public final class StoryItems {
 	private StoryItems() {
 	}
 
-	public static List<Item> all() {
-		return List.of(FURY_PAGER, TESSERACT_CELL, HYDRA_RIFLE, HYDRA_CANNON, HYDRA_PISTOL, SKULL_PISTOL, SHIELD_PISTOL, LOKI_DAGGER, HYDRA_INSIGNIA);
-	}
-
 	private static Item gun(String name, int durability, Rarity rarity, EnergyWeaponItem.Shot shot) {
 		return register(name, p -> new EnergyWeaponItem(p, shot), ItemHints.hint(new Item.Properties().durability(durability).repairable(TESSERACT_CELL).rarity(rarity), "energy_weapon"));
 	}
@@ -59,7 +50,5 @@ public final class StoryItems {
 	}
 
 	public static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out ->
-				all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
 	}
 }

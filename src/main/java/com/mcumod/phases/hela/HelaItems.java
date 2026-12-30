@@ -7,7 +7,6 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
 import com.mcumod.phases.phase3.item.Phase3Suits;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -17,8 +16,6 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,6 +47,5 @@ public final class HelaItems {
 	}
 
 	public static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> out.accept(new ItemStack(NECROSWORD), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}
 }

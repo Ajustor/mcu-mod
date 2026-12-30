@@ -1463,6 +1463,8 @@
   "item.mcu.wasp_leggings": "Jambières de la Guêpe",
   "item.mcu.web_shooters": "Lance-toiles",
   "item.mcu.widow_bite": "Morsure de la Veuve",
+  "itemGroup.mcu.heroes": "MCU : héros",
+  "itemGroup.mcu.world": "MCU : monde",
   "jarvis.mcu.unnamed.line": "Chaîne de production en %s %s %s",
   "jarvis.mcu.unnamed.platform": "Plateforme d'enfilage en %s %s %s",
   "jarvis.mcu.unnamed.pod_station": "Station de pod en %s %s %s",

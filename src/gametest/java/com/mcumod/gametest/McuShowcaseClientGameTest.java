@@ -275,6 +275,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if ("creativetabs".equals(Played.scene())) { // also with Create
+			CreativeTabScenes.play(ctx);
+			return;
+		}
 		if ("gear".equals(Played.scene())) {
 			GearScenes.run(ctx);
 			return;

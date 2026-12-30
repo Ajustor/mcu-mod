@@ -13,7 +13,7 @@
 # Two players in suits.
 @suits      iron duo:fight duo:heroes duo:arsenal duo:motion duo:suitup duo:mark7 duo:suits duo:guard duo:legion duo:station duo:reactor duo:nano duo:nanites duo:mark85
 # The game starts, and finds its pictures and its words.
-@smoke      start gear2 helmet:fr
+@smoke      start gear2 helmet:fr creativetabs
 
 *.md                                                        nothing
 docs/*                                                      nothing
@@ -196,6 +196,7 @@ src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branc
 src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branches:spider_acrobat branches:spider_weaver branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/phase3/ability/AntTactics.java ant branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3 branches:panther_king branches:panther_hunter branches:spider_acrobat branches:spider_weaver branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
+src/main/java/com/mcumod/phases/McuTabs.java               creativetabs creativetabs:create
 src/main/java/com/mcumod/phases/*                           wide
 src/main/java/com/mcumod/*                                  wide
 src/main/resources/*                                        all
