@@ -231,7 +231,7 @@ duo:nano                    420   35  -         duo      -
 duo:nanites                 540   28  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
-duo:bifrost                 480   16  -         duo      -
+duo:bifrost                 480   18  -         duo      -
 duo:asgard                  360   17  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -

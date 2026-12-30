@@ -206,6 +206,37 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES)
 						.with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, Float.parseFloat(w[2])));
 			}
+			case "dive" -> {
+				// dive <signal>: what Steve, then a golem, lose to dives of Tony from as high, seen landing 2.7 blocks up and on the ground; then from higher
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				var golem = new net.minecraft.world.entity.animal.golem.IronGolem(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, home);
+				StringBuilder lost = new StringBuilder();
+				net.minecraft.world.phys.Vec3 where = tony.position();
+				for (net.minecraft.world.entity.LivingEntity victim : new net.minecraft.world.entity.LivingEntity[] {steve, golem}) {
+					net.minecraft.world.phys.Vec3 stood = victim.position(), moved = victim.getDeltaMovement();
+					if (victim == golem) {
+						golem.setPos(60.5, -60, 40.5);
+						home.addFreshEntity(golem);
+					}
+					for (double[] dive : new double[][] {{2.7, 24}, {0, 24}, {0, 60}}) {
+						victim.setHealth(victim.getMaxHealth());
+						tony.setPos(victim.getX(), -60 + dive[0], victim.getZ());
+						try {
+							var land = Class.forName("com.mcumod.phases.phase1.ability.ThunderDive").getDeclaredMethod("land", ServerPlayer.class, ServerLevel.class, double.class);
+							land.setAccessible(true);
+							land.invoke(null, tony, home, -60 + dive[1]);
+						} catch (ReflectiveOperationException e) {
+							throw new IllegalStateException(e);
+						}
+						lost.append(victim.getMaxHealth() - victim.getHealth()).append(' ');
+					}
+					victim.setDeltaMovement(moved);
+					if (victim == steve) steve.setHealth(steve.getMaxHealth());
+				}
+				golem.discard();
+				tony.setPos(where);
+				DuoScenes.signal(words[1], lost.toString());
+			}
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");

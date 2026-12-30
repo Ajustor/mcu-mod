@@ -1418,6 +1418,17 @@ final class DuoScenes {
 			check("still standing after it (" + health() + ")", health() > 6);
 		}
 		meet("dived");
+		if (host) {
+			server("dive dives");
+			await("dives");
+			String[] lost = read("dives").trim().split(" ");
+			McuMod.LOGGER.info("[check] note: lost to dives: {}", String.join(", ", lost));
+			float[] felt = new float[lost.length];
+			for (int i = 0; i < felt.length; i++) felt[i] = Float.parseFloat(lost[i]);
+			check("a dive is worth the same whenever the server sees it land", felt[0] > 9 && Math.abs(felt[0] - felt[1]) < 0.01 && felt[3] > 18 && Math.abs(felt[3] - felt[4]) < 0.01);
+			check("from higher it is worth more, never over 11 for a player", felt[2] > felt[1] && felt[2] <= 11.001f && felt[5] > felt[4]);
+		}
+		meet("measured");
 		if (!host) leave();
 	}
 
