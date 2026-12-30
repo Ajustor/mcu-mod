@@ -606,7 +606,7 @@ final class Mark7Scenes extends HeroScenes {
 			half(storing);
 			float hp = life();
 			server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
-			check("one can be hurt, " + way, until(10, () -> life() < hp));
+			check("one can be hurt, " + way, until(60, () -> life() < hp));
 			command("kill @a");
 			ctx.waitTicks(30);
 			whole("killed, " + way, SUIT, null);

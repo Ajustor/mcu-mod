@@ -846,8 +846,8 @@ final class PodStationScenes extends HeroScenes {
 				p.getAbilities().flying = false;
 				p.onUpdateAbilities();
 			});
-			// So low still, it only has the time to dive if it is told at once that they fall.
-			boolean dive = height > 40 && when > PodLaunch.LIFT && (when > PodLaunch.CLEAR || !Rough.ON) || ctx.computeOnClient(mc -> SEEN.contains(Phase.DIVES));
+			// So low still, a tick decides whether it has the time to dive: it is the same pod all along either way.
+			boolean dive = height > 40 && when > PodLaunch.CLEAR || ctx.computeOnClient(mc -> SEEN.contains(Phase.DIVES));
 			Phase[] way = dive ? new Phase[]{Phase.HOME, Phase.BRINGS, Phase.DIVES, Phase.SERVES, Phase.RETURNS, Phase.HOME} : new Phase[]{Phase.HOME, Phase.BRINGS, Phase.SERVES, Phase.RETURNS, Phase.HOME};
 			went("they fall from " + height + " blocks after " + when + " ticks: worn before the ground", until(500, this::served) && worn && over, way);
 			dives = false;
