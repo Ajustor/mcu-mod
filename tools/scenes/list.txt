@@ -281,6 +281,7 @@ lineup                        -    -  -         local    -  # pictures only, to 
 legion                        -    -  -         local    -  # pictures only, to be looked at
 mark3                         -    -  -         local    -  # pictures only, to be looked at
 landscapes                    -    -  -         local    -  # pictures only, to be looked at
+firstplaces                   -    -  -         local    -  # pictures only, to be looked at
 portraits                     -    -  -         local    -  # pictures only, to be looked at
 portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at

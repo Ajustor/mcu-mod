@@ -57,6 +57,10 @@ public final class Phase1Blocks {
 	public static final BlockItem TESSERACT_ITEM = registerBlockItem(TESSERACT,
 			com.mcumod.core.item.ItemHints.hint(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), "tesseract"));
 
+	/** The wall that hides it. */
+	public static final WorldTreeBlock WORLD_TREE = (WorldTreeBlock) block("world_tree", WorldTreeBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.DEEPSLATE).strength(3f, 6f).noLootTable().noOcclusion().lightLevel(state -> 9).sound(SoundType.DEEPSLATE_TILES));
+
 	/** Blocks dug with a pickaxe, for tags and loot. */
 	public static List<Block> ores() {
 		return List.of(PALLADIUM_ORE, DEEPSLATE_PALLADIUM_ORE, TITANIUM_ORE, DEEPSLATE_TITANIUM_ORE, VIBRANIUM_ORE, URU_ORE);

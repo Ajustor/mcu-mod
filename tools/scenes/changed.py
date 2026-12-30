@@ -155,7 +155,7 @@ def check():
     return wrong
 
 
-PICTURES = {'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
+PICTURES = {'LandscapeScenes', 'PortraitScenes', 'FirstPlacesScenes'}  # only for pictures, on the author's computer
 
 
 if __name__ == '__main__':

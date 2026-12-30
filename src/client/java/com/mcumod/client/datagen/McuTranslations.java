@@ -314,6 +314,7 @@ final class McuTranslations {
 		block("deepslate_titanium_ore", "Deepslate Titanium Ore", "Minerai de titane des abîmes");
 		block("vibranium_ore", "Vibranium Ore", "Minerai de vibranium");
 		block("mjolnir_rock", "Mjolnir in the Rock", "Mjolnir dans la roche");
+		block("world_tree", "Tree of the World", "Arbre-monde");
 		block("tesseract", "Tesseract", "Tesseract");
 
 		add("entity.mcu.thrown_vibranium_shield", "Vibranium Shield", "Bouclier en vibranium");

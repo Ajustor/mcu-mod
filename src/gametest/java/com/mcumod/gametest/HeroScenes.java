@@ -785,7 +785,8 @@ class HeroScenes {
 				BlockPos at = found.getFirst();
 				level.getChunk(at); // draws it
 				BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, new BlockPos((at.getX() & ~15) + 8, 0, (at.getZ() & ~15) + 8));
-				boolean there = BlockPos.betweenClosedStream(top.offset(-wide, -24, -wide), top.offset(wide, 14, wide)).anyMatch(pos -> level.getBlockState(pos).is(mark));
+				// The top is that of a roof, for the church: what it hides is in its crypt.
+				boolean there = BlockPos.betweenClosedStream(top.offset(-wide, -34, -wide), top.offset(wide, 14, wide)).anyMatch(pos -> level.getBlockState(pos).is(mark));
 				return (there ? "found at " : "announced but missing at ") + top.toShortString();
 			});
 			McuMod.LOGGER.info("[check] {} locate {}: {}", where.startsWith("found") ? "ok" : "FAIL", RUINS[i], where);
