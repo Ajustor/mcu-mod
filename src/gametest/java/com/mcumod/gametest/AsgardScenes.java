@@ -562,7 +562,7 @@ final class AsgardScenes extends HeroScenes {
 		command("execute in mcu:nidavellir run tp @a 60 60 0");
 		check("whoever falls is brought back", until(200, () -> test(p -> p.getY() > 122 && Math.abs(p.getX()) < 6)));
 		server(this::reset);
-		command("execute in mcu:nidavellir run tp @a 5 124 122 -120 -10");
+		command("execute in mcu:nidavellir run tp @a 3 124 122 -120 -10"); // beside the channel of melted metal, not over it
 		ctx.waitTicks(10);
 		interact(Asgardian.Role.EITRI);
 		check("Eitri calls Heimdall for anyone", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
