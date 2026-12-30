@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "B": "minecraft:iron_block",
+    "C": "mcu:stark_cable",
+    "P": "minecraft:piston",
+    "T": "mcu:titanium_ingot",
+    "W": "minecraft:crafting_table"
+  },
+  "pattern": [
+    "TPT",
+    "B#B",
+    "CWC"
+  ],
+  "result": {
+    "id": "mcu:production_line"
+  }
+}

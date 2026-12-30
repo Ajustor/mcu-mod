@@ -1,0 +1,143 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mcu:block/platform/casing"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/disc"
+      },
+      "when": {
+        "x": "2",
+        "z": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/floor"
+      },
+      "when": {
+        "x": "3",
+        "z": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/tray"
+      },
+      "when": {
+        "facing": "south",
+        "x": "2",
+        "z": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/inlay"
+      },
+      "when": {
+        "facing": "!south",
+        "x": "2",
+        "z": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/floor",
+        "y": 90
+      },
+      "when": {
+        "x": "1",
+        "z": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/tray",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "x": "1",
+        "z": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/inlay",
+        "y": 90
+      },
+      "when": {
+        "facing": "!west",
+        "x": "1",
+        "z": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/floor",
+        "y": 180
+      },
+      "when": {
+        "x": "1",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/tray",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "x": "2",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/inlay",
+        "y": 180
+      },
+      "when": {
+        "facing": "!north",
+        "x": "2",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/floor",
+        "y": 270
+      },
+      "when": {
+        "x": "3",
+        "z": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/tray",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "x": "3",
+        "z": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "mcu:block/platform/inlay",
+        "y": 270
+      },
+      "when": {
+        "facing": "!east",
+        "x": "3",
+        "z": "2"
+      }
+    }
+  ]
+}

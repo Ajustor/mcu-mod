@@ -2,8 +2,6 @@ package com.mcumod.client.render;
 
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.SuitPart;
-import com.mcumod.core.suit.SuitPiece;
-import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -82,34 +80,6 @@ final class OpenSuitModel extends Model<OpenSuitModel.Opening> {
 		rightLeg.loadPose(wearer.rightLeg.storePose());
 		leftLeg.loadPose(wearer.leftLeg.storePose());
 		pose(o.parts, o.open, o.spread, o.toes, o.shins);
-	}
-
-	/** For the arms of a gantry, which hold one limb of a piece at a time. @param right or left, or what else of that limb shuts first; other: the rest */
-	ModelPart held(SuitPiece piece, GantryArms.Limb limb, boolean left, float right, float other) {
-		float[] open = new float[Plate.values().length];
-		for (Plate plate : Plate.values()) open[plate.ordinal()] = switch (plate) {
-			case VISOR, LEFT_DOOR, RIGHT_CUFF, LEFT_CUFF, LEFT_LEG, LEFT_HEEL -> other;
-			default -> right;
-		};
-		resetPose();
-		Set<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
-		for (SuitPart part : SuitPart.values()) if (part.piece() == piece) parts.add(part);
-		pose(parts, open, 0f, true, true);
-		return switch (limb) {
-			case HEAD -> head;
-			case BODY -> body;
-			case ARMS -> left ? leftArm : rightArm;
-			case LEGS -> left ? leftLeg : rightLeg;
-		};
-	}
-
-	static ModelPart limb(HumanoidModel<?> model, GantryArms.Limb limb, boolean left) {
-		return switch (limb) {
-			case HEAD -> model.head;
-			case BODY -> model.body;
-			case ARMS -> left ? model.leftArm : model.rightArm;
-			case LEGS -> left ? model.leftLeg : model.rightLeg;
-		};
 	}
 
 	/** What hangs from each hinge of a limb, the pose being there; and whether it is the mask. */

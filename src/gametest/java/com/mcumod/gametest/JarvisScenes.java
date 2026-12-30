@@ -213,7 +213,7 @@ final class JarvisScenes extends HeroScenes {
 		glassesOn();
 		check("glasses are enough", ctx.computeOnClient(mc -> Assistants.available(mc.player)));
 		expect("call the mark seven", "Mark VII does not answer");
-		expect("call the mark three", "needs the armour gantry");
+		expect("call the mark three", "needs the suit-up platform");
 		expect("call my suit", "Your suit does not answer");
 		expect("call the mark ninety", "does not exist");
 		server(p -> {

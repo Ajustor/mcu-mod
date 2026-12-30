@@ -17,6 +17,7 @@ import com.mcumod.phases.stark.jarvis.Probes;
 import com.mcumod.phases.stark.jarvis.Reading;
 import com.mcumod.phases.stark.jarvis.RelayMode;
 import com.mcumod.phases.stark.jarvis.RelaySignal;
+import com.mcumod.phases.stark.jarvis.talk.Departures;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -94,6 +95,14 @@ class DeviceRowsTest {
 		assertEquals(List.of(Part.MEASURES), DeviceRows.parts(sensor(1, 3, false), false));
 		assertEquals(List.of(), DeviceRows.parts(other(1, DeviceKind.SPEAKER), true));
 		assertEquals(List.of(), DeviceRows.parts(away(1, DeviceKind.RELAY), true));
+	}
+
+	@Test
+	void aPodStationHasItsRoutines() {
+		Entry ramp = new Entry(new Device(DeviceKind.POD_STATION, pos(1), "", true), Optional.empty(), sensor(1, 2, false).reading(), Optional.of(new Departures.Chosen("Toit", "", true)));
+		assertEquals(List.of(Part.LEAVES, Part.RETURNS, Part.MEASURES), DeviceRows.parts(ramp, true));
+		assertEquals(List.of(Part.MEASURES), DeviceRows.parts(ramp, false));
+		assertEquals(DeviceRows.ROW + 2 * DeviceRows.LINE + 2 * DeviceRows.MEASURE + 5, DeviceRows.height(DeviceRows.lay(List.of(ramp), pos(1), true)));
 	}
 
 	@Test

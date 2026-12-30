@@ -28,7 +28,7 @@ public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> 
 		this(id, equipMode, pieces, abilities, false);
 	}
 
-	/** Pieces are locked on the wearer: only a gantry puts them on or takes them off. */
+	/** Pieces are locked on the wearer: only a suit-up platform puts them on or takes them off. */
 	public boolean isStationOnly() {
 		return equipMode == SuitEquipMode.STATION_ONLY;
 	}

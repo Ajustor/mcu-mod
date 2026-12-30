@@ -44,13 +44,22 @@ public final class StarkPower {
 	/** Each tick, for a whole network. */
 	public static final long CABLE_LIMIT = 2000;
 
-	public static final long GANTRY_CAPACITY = 20_000;
+	public static final long PLATFORM_CAPACITY = 20_000;
 	/** For each piece put on. */
-	public static final long GANTRY_PIECE = 2000;
+	public static final long PLATFORM_PIECE = 2000;
 
-	/** What a gantry still lacks to put those pieces on, 0 if it has enough. */
-	public static long gantryLacks(int pieces, long stored) {
-		return Math.max(0, pieces * GANTRY_PIECE - stored);
+	/** What a suit-up platform still lacks to put those pieces on, 0 if it has enough. */
+	public static long platformLacks(int pieces, long stored) {
+		return Math.max(0, pieces * PLATFORM_PIECE - stored);
+	}
+
+	/** The production line of suits, each tick: 20,000 for a piece, ten times what it takes to put one on. */
+	public static final long LINE_RATE = 50;
+	public static final long LINE_CAPACITY = 20_000;
+
+	/** Stopped, or between two pieces, it waits for two seconds of work. */
+	public static boolean lineRuns(boolean running, long stored) {
+		return stored >= (running ? LINE_RATE : LINE_RATE * 40);
 	}
 
 	public static final long COMPRESSOR_CAPACITY = 4000;

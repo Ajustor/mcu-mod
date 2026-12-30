@@ -2,8 +2,11 @@ package com.mcumod.phases.stark.jarvis;
 
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.jarvis.Fixing.Joint;
+import com.mcumod.phases.stark.line.ProductionLineBlock;
+import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.CableNetworks.Reach;
+import com.mcumod.phases.stark.station.PodStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,6 +68,13 @@ final class Wiring {
 		BlockState state = level.getBlockState(pos);
 		return state.is(StarkBlocks.JARVIS_SERVER) && state.getValue(JarvisServerBlock.HALF) == DoubleBlockHalf.UPPER
 				|| state.is(StarkBlocks.STATION) && state.getValue(SuitStationBlock.HALF) == SuitStationBlock.Half.UPPER ? pos.below() : pos;
+	}
+
+	/** Where what a machine has is kept, whichever of its blocks that is. */
+	static BlockPos machine(ServerLevel level, BlockPos pos) {
+		if (!CableNetworks.isThere(level, pos)) return pos;
+		BlockState state = level.getBlockState(pos);
+		return state.is(StarkBlocks.PLATFORM) ? SuitPlatformBlock.middle(state, pos) : state.is(StarkBlocks.POD_STATION) ? PodStationBlock.main(state, pos) : state.is(StarkBlocks.LINE) ? ProductionLineBlock.heart(state, pos) : foot(level, pos);
 	}
 
 	/** Whether one of the networks that machine is on goes on where nothing is loaded. */

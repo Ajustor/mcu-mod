@@ -55,6 +55,7 @@ final class Told {
 		if (what.equals(JarvisAlert.PALLADIUM_LOW) && reading.measure(Probes.PALLADIUM) instanceof Measure left) return words(left);
 		if (what.equals(JarvisAlert.SUIT_DAMAGED) && reading.measure(Probes.CONDITION) instanceof Measure state) return Component.translatable("screen.mcu.jarvis_damaged", state.percent());
 		if (what.equals(JarvisAlert.STORAGE_EMPTY)) return Component.translatable("screen.mcu.jarvis_empty");
+		if (what.equals(JarvisAlert.LINE_LACKS)) return Component.translatable("screen.mcu.jarvis_line_lacks");
 		return what.equals(JarvisAlert.OVERSTRESSED) ? Component.translatable("screen.mcu.jarvis_overstressed") : null;
 	}
 }

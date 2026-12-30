@@ -3,7 +3,7 @@ package com.mcumod.core.suit;
 /**
  * The way of a suit from its station to its owner, or back, tick by tick. No Minecraft types, unit-tested.
  *
- * <p>Anti-duplication rule, the same as the gantry's: pieces are moved, never copied, and only on two ticks. Until
+ * <p>Anti-duplication rule, the same as the suit-up platform's: pieces are moved, never copied, and only on two ticks. Until
  * {@link Step#TAKE} they are in the station; from then on nowhere but in the saved record of the trip; and out of it, into the
  * world or into a station, on {@link Step#LAND} or {@link Step#PARK}. Whatever stops it in between leaves them in one place.
  *

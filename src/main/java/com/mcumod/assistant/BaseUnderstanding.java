@@ -56,9 +56,14 @@ public final class BaseUnderstanding {
 	/** Along with {@link BaseRequest#MACHINES}. */
 	private static final List<List<String>> FRENCH_MACHINES = List.of(words("générateur|générateurs|réacteur|réacteurs|centrale"), words("moteur|moteurs"), words("coffre|coffres|stock|stocks"), words("batterie|batteries|accumulateur|accumulateurs|réserve|réserves")),
 			ENGLISH_MACHINES = List.of(words("generator|generators|reactor|reactors"), words("motor|motors|engine|engines"), words("chest|chests|stock|stocks"), words("battery|batteries|reserve|reserves"));
+	/** Of a production line: to have a suit made, what that is called, to stop it, and what is asked about it. */
+	private static final List<String> FRENCH_MAKE = words("fabrique|fabriques|fabriquez|fabriquer|construis|construisez|construire|produis|produire|forge|forger"), ENGLISH_MAKE = words("make|manufacture|produce|construct|build|forge"),
+			FRENCH_MAKING = words("fabrication|production|chaîne|assemblage"), ENGLISH_MAKING = words("manufacturing|making|production|assembly|line"),
+			FRENCH_CEASE = words("arrête|arrêtes|arrêtez|arrêter|stoppe|stopper|stop|annule|annulez|annuler|interromps|interrompre|cesse|cesser|abandonne|abandonner"), ENGLISH_CEASE = words("stop|cancel|abort|halt|end|cease"),
+			FRENCH_FAR = words("temps|avancement|avance|finie|fini|terminée|prête|bientôt"), ENGLISH_FAR = words("far|progress|time|done|finished|ready|along|soon");
 	/** What people have in their homes, named or not: one of these is never for the assistant in their ear. */
 	private static final Set<String> THINGS = plain("porte|portes|portail|portails|lumière|lumières|lampe|lampes|éclairage|grille|grilles|volet|volets|store|stores|trappe|trappes|pont|ascenseur|ventilation|chauffage|alarme|sirène|pompe|pompes|door|doors|gate|gates|light|lights|lamp|lamps|lighting|blinds|trapdoor|bridge|elevator|lift|heating|alarm|siren|pump|pumps");
-	private static final Set<String> SUITS = plain("armures|suits|armors|armours|marks"), SUIT = plain("armure|suit|armor|armour|mark|marc|marque|marks"), MANY = plain("les|des|mes|nos|ces|tes|vos|aux"), EVERY = plain("tout|tous|toute|toutes|chaque|all|every|each|both");
+	private static final Set<String> SUITS = plain("armures|suits|armors|armours|marks"), SUIT = plain("armure|suit|armor|armour|mark|marc|marque|marks|pod"), MANY = plain("les|des|mes|nos|ces|tes|vos|aux"), EVERY = plain("tout|tous|toute|toutes|chaque|all|every|each|both");
 
 	/** Before how much; what is said of it without a number, see {@link Sentence#much}. */
 	private static final Set<String> TO = plain("à|au|sur|to|at|niveau|level|puissance|intensité|force"), AMOUNTS = plain("niveau|vitesse|puissance|intensité|force|luminosité|level|speed|power|brightness|intensity");
@@ -112,8 +117,8 @@ public final class BaseUnderstanding {
 	public static Set<String> vocabulary(boolean french) {
 		Set<String> all = new LinkedHashSet<>();
 		(french ? FRENCH : ENGLISH).values().forEach(ways -> ways.forEach(way -> way.groups().forEach(all::addAll)));
-		for (List<String> some : french ? List.of(FRENCH_ASKS, FRENCH_TELLS, FRENCH_WRONG, FRENCH_BASE, FRENCH_RUN, FRENCH_ROUTINE, FRENCH_LEVELS, FRENCH_SMALL, List.of("armures"))
-				: List.of(ENGLISH_ASKS, ENGLISH_TELLS, ENGLISH_WRONG, ENGLISH_BASE, ENGLISH_RUN, ENGLISH_ROUTINE, ENGLISH_LEVELS, ENGLISH_SMALL, List.of("suits"))) all.addAll(some);
+		for (List<String> some : french ? List.of(FRENCH_ASKS, FRENCH_TELLS, FRENCH_WRONG, FRENCH_BASE, FRENCH_RUN, FRENCH_ROUTINE, FRENCH_LEVELS, FRENCH_SMALL, List.of("armures"), FRENCH_MAKE, FRENCH_MAKING, FRENCH_CEASE, FRENCH_FAR)
+				: List.of(ENGLISH_ASKS, ENGLISH_TELLS, ENGLISH_WRONG, ENGLISH_BASE, ENGLISH_RUN, ENGLISH_ROUTINE, ENGLISH_LEVELS, ENGLISH_SMALL, List.of("suits"), ENGLISH_MAKE, ENGLISH_MAKING, ENGLISH_CEASE, ENGLISH_FAR)) all.addAll(some);
 		(french ? FRENCH_MACHINES : ENGLISH_MACHINES).forEach(all::addAll);
 		all.addAll(Numbers.words(french));
 		return all;
@@ -121,7 +126,7 @@ public final class BaseUnderstanding {
 
 	/** A few things a base can be asked, with names of its own if it has any. */
 	public static List<String> examples(boolean french, List<String> devices, List<String> routines) {
-		List<String> all = new ArrayList<>(french ? List.of("état de la base", "état des armures") : List.of("state of the base", "state of the suits"));
+		List<String> all = new ArrayList<>(french ? List.of("état de la base", "état des armures", "fabrique la mark quarante trois") : List.of("state of the base", "state of the suits", "make the mark forty three"));
 		if (!devices.isEmpty()) all.addFirst((french ? "état : " : "status: ") + devices.getFirst());
 		if (!routines.isEmpty()) all.add(routines.getFirst());
 		return all;
@@ -416,6 +421,7 @@ public final class BaseUnderstanding {
 		if (said.has(REFUSALS)) return hits.isEmpty() && (order != null || said.command() == null) ? null : BaseRequest.unknown();
 		if (!hits.isEmpty()) return named(said, hits, names, order, equipped);
 
+		if (line(said, Understanding.suitIn(sentence, french)) instanceof BaseRequest line) return line;
 		if (suits(said, order) instanceof BaseRequest suits) return suits;
 		if (base(said)) return BaseRequest.of(Kind.BASE);
 		return partly(said, names, order, equipped);
@@ -490,6 +496,28 @@ public final class BaseUnderstanding {
 		}
 		String name = said.written(rest);
 		return BaseRequest.about(Kind.NOWHERE, name.length() > 32 ? name.substring(0, 32) : name);
+	}
+
+	/** "Fabrique la Mark 43", "où en est la fabrication ?", "arrête la production". */
+	private static BaseRequest line(Sentence said, String suit) {
+		boolean french = said.french;
+		Set<String> make = plain(french ? FRENCH_MAKE : ENGLISH_MAKE), making = plain(french ? FRENCH_MAKING : ENGLISH_MAKING), cease = plain(french ? FRENCH_CEASE : ENGLISH_CEASE);
+		if (!said.has(make) && !said.has(making)) return null;
+		Set<String> also = new HashSet<>(make);
+		also.addAll(making);
+		also.addAll(SUIT);
+		boolean stops = said.has(cease);
+		Set<String> asks = new HashSet<>(plain(french ? FRENCH_ASKS : ENGLISH_ASKS));
+		asks.addAll(plain(french ? FRENCH_FAR : ENGLISH_FAR));
+		boolean asked = !stops && said.has(asks);
+		if (asked) also.addAll(plain(french ? FRENCH_TELLS : ENGLISH_TELLS));
+		also.addAll(stops ? cease : asked ? asks : plain(french ? FRENCH_RUN : ENGLISH_RUN));
+		List<Integer> rest = said.rest(also);
+		if (!suit.isEmpty()) rest.removeIf(i -> Understanding.isOfSuit(said.words.get(i), french));
+		if (!rest.isEmpty()) return null;
+		if (stops) return BaseRequest.of(Kind.STOP_MAKING);
+		if (asked || suit.isEmpty() && !said.has(make) && !said.has(plain(french ? FRENCH_RUN : ENGLISH_RUN))) return BaseRequest.of(Kind.MAKING);
+		return suit.isEmpty() && !said.has(SUIT) && !said.has(making) ? null : BaseRequest.about(Kind.MAKE_SUIT, suit);
 	}
 
 	/** Several suits, or one that is not said to be worn: "état des armures", "où est la Mark 43". */

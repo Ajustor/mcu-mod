@@ -326,13 +326,13 @@ final class McuTranslations {
 		add("entity.mcu.hulk_rock", "Rock", "Rocher");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
 		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");
-		add("message.mcu.lasers_spent", "Cartridges spent: go back to the gantry", "Cartouches vides : repassez au portique");
+		add("message.mcu.lasers_spent", "Cartridges spent: go back to the suit-up platform", "Cartouches vides : repassez par la plateforme d'enfilage");
 		skill("scrap_rocket", "Rocket", "Roquette", "One rocket built from scrap: slow, but it hits hard", "Une roquette faite de ferraille : lente, mais elle frappe fort");
 		skill("shoulder_guns", "Shoulder Guns", "Canons d'épaule", "Hold: fires on up to three targets at once", "Maintenir : tire sur trois cibles à la fois");
 		skill("wrist_missile", "Wrist Missile", "Missile de poignet", "A single missile strong enough for a tank", "Un seul missile, assez puissant pour un char");
 		skill("flares", "Flares", "Leurres", "Homing missiles and monsters lose you for a few seconds", "Les missiles et les monstres vous perdent quelques secondes");
 		skill("open_helmet", "Helmet", "Casque", "Opens or closes the helmet. Less armour while open", "Ouvre ou ferme le casque. Moins d'armure quand il est ouvert");
-		skill("wrist_lasers", "Wrist Lasers", "Lasers de poignet", "Cut everything in front, once: the gantry fits new cartridges", "Coupent tout devant vous, une fois : le portique remet des cartouches");
+		skill("wrist_lasers", "Wrist Lasers", "Lasers de poignet", "Cut everything in front, once: the suit-up platform fits new cartridges", "Coupent tout devant vous, une fois : la plateforme d'enfilage remet des cartouches");
 		skill("hand_lasers", "Hand Lasers", "Lasers de main", "Cut everything in front, then recharge", "Coupent tout devant vous, puis se rechargent");
 		skill("grenades", "Grenades", "Grenades", "Lobs three grenades in a fan", "Lance trois grenades en éventail");
 		skill("side_thrusters", "Side Thrusters", "Propulseurs latéraux", "A burst the way you are moving, or back", "Une poussée dans le sens de votre déplacement, ou en arrière");
@@ -884,7 +884,7 @@ final class McuTranslations {
 		add("subtitles.mcu.spider_sense", "Spider sense tingles", "Sens d'araignée en alerte");
 		add("subtitles.mcu.hulk_roar", "Hulk roars", "Hulk rugit");
 		add("message.mcu.carrier_layers", "Take off the suit you are wearing first", "Retirez d'abord l'armure que vous portez");
-		add("message.mcu.carrier_busy", "Take off your suit at the gantry first", "Retirez d'abord votre armure au portique");
+		add("message.mcu.carrier_busy", "Take off your suit on the suit-up platform first", "Retirez d'abord votre armure sur la plateforme d'enfilage");
 		add("message.mcu.carrier_empty", "Empty: put its pieces in your inventory, then use it", "Vide : mettez ses pièces dans votre inventaire, puis utilisez-le");
 	}
 

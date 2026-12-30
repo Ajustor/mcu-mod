@@ -48,6 +48,11 @@ final class PodReach {
 		return PodFall.pace(air(player), -player.getKnownMovement().y, gravity);
 	}
 
+	/** They are in one, and it can shut on them there. */
+	static boolean falls(Player player) {
+		return isFree(player) && fall(player) > 0f && hasRoom(player, true);
+	}
+
 	/** Blocks of nothing below them: water ends it as well. */
 	private static double air(Player player) {
 		double air = -Entity.collideBoundingBox(player, new Vec3(0, -PodFall.DEEP, 0), player.getBoundingBox(), player.level(), java.util.List.of()).y;

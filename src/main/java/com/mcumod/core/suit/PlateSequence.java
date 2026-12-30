@@ -3,7 +3,7 @@ package com.mcumod.core.suit;
 /**
  * How a piece of plated armour lets a body in and shuts on it. Time is in ticks from the moment it is in its place: less than none while it
  * comes and opens, wide open when it gets there, then the plates shut one after the other and the lamps come on. Taken off, it goes through
- * the same the other way. Whoever draws it, in the air, on a body or in the arms of a gantry, asks here: nothing jumps when one takes over
+ * the same the other way. Whoever draws it, in the air, on a body or in the arms of a platform, asks here: nothing jumps when one takes over
  * from another. No Minecraft types, unit-tested.
  */
 public final class PlateSequence {

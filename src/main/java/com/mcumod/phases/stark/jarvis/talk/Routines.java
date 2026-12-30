@@ -4,6 +4,7 @@ import com.mcumod.phases.stark.jarvis.Answer;
 import com.mcumod.phases.stark.jarvis.DeviceNames;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -16,10 +17,22 @@ public final class Routines {
 
 	private final List<Routine> all = new ArrayList<>();
 	private final Runnable changed;
+	/** Told the name one had, and the one it has now: null once it is no more. */
+	private BiConsumer<String, String> followed = (was, now) -> {
+	};
 
 	/** @param changed called when there is something to save */
 	public Routines(Runnable changed) {
 		this.changed = changed;
+	}
+
+	void follow(BiConsumer<String, String> followed) {
+		this.followed = followed;
+	}
+
+	/** However they are written. */
+	static boolean isSame(String name, String other) {
+		return DeviceNames.key(name).equals(DeviceNames.key(other));
 	}
 
 	/** In the order they were made. */
@@ -57,7 +70,7 @@ public final class Routines {
 		if (at < 0 && all.size() >= MOST) return Answer.FULL;
 		if (at >= 0 && all.get(at).equals(routine)) return Answer.ALREADY;
 		if (at < 0) all.add(routine);
-		else all.set(at, routine);
+		else followed.accept(all.set(at, routine).name(), routine.name());
 		changed.run();
 		return Answer.DONE;
 	}
@@ -65,7 +78,7 @@ public final class Routines {
 	Answer remove(String which) {
 		int at = index(which);
 		if (at < 0) return Answer.GONE;
-		all.remove(at);
+		followed.accept(all.remove(at).name(), null);
 		changed.run();
 		return Answer.DONE;
 	}

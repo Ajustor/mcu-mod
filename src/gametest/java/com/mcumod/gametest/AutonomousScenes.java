@@ -380,7 +380,7 @@ final class AutonomousScenes extends HeroScenes {
 		clean();
 	}
 
-	/** It was hung there when it still needed one: saved like that, and taken back by hand. */
+	/** It was hung there when there still were some: saved like that, and taken back by hand. */
 	private void fromAGantry(SuitDefinition suit) {
 		clean();
 		BlockPos at = BlockPos.containing(at(60.5, 0, 3.5));
@@ -393,11 +393,7 @@ final class AutonomousScenes extends HeroScenes {
 			ContainerHelper.saveAllItems(saved, rack);
 			l.getBlockEntity(at).loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, l.registryAccess(), saved.buildResult()));
 			p.getInventory().setSelectedSlot(8); // with an empty hand every time
-			p.setShiftKeyDown(true);
-			for (SuitPiece piece : SuitPiece.values()) {
-				p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
-			}
-			p.setShiftKeyDown(false);
+			p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
 			p.getInventory().setSelectedSlot(0);
 		});
 		check(suit.id() + " left in a gantry comes back by hand, all of it", intact(suit, piece -> held(suit, piece)) && level(l -> ((ArmorGantryBlockEntity) l.getBlockEntity(at)).rackIsEmpty()));

@@ -18,6 +18,8 @@ import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.stark.SuitReactor;
+import com.mcumod.phases.stark.station.PodCalls;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.ward.Wards;
 import java.util.ArrayList;
 import java.util.List;
@@ -144,6 +146,7 @@ public class SuitCarrierItem extends Item {
 	private boolean store(ServerPlayer player, ItemStack carrier) {
 		// Half a suit in the carrier and the other half landing on what was underneath: no.
 		if (SuitCarrier.isDelivering(player)) return refuse(player, "message.mcu.carrier_coming");
+		if (suit == PodStationBlockEntity.SUIT && PodCalls.fetch(player)) return true; // to its ramp, if it has one
 		List<ItemStack> pieces = new ArrayList<>(), off = new ArrayList<>();
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (!suit.pieces().contains(piece)) continue;
@@ -163,12 +166,14 @@ public class SuitCarrierItem extends Item {
 			});
 		}
 		SuitSentry standing = pieces.isEmpty() ? SuitSentry.left(player, suit) : null;
+		if (standing != null && PodCalls.fetch(player.level(), standing)) return true;
 		if (standing != null && (suit == Phase2Suits.HULKBUSTER || !standing.isBusy())) {
 			List<ItemStack> apart = standing.takeApart();
 			SuitCarrier.takeAway(player.level(), player, suit, standing, apart);
 			carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(apart));
 			return true;
 		}
+		if (pieces.isEmpty() && suit == PodStationBlockEntity.SUIT && PodCalls.call(player) instanceof Boolean comes) return comes;
 		if (pieces.isEmpty()) return refuse(player, "message.mcu.carrier_empty");
 		carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 		UnderSuit.update(player);

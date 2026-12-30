@@ -49,7 +49,6 @@ public final class Phase1Module implements PhaseModule {
 			}
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> {
-			out.accept(new ItemStack(Phase1Blocks.ARMOR_GANTRY_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 			out.accept(new ItemStack(Phase1Blocks.TESSERACT_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out -> Phase1Blocks.ores()

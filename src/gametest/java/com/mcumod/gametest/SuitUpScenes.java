@@ -15,7 +15,6 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
@@ -470,7 +469,6 @@ final class SuitUpScenes extends HeroScenes {
 			Film.start(ctx, "porteur_" + Phase2Suits.HULKBUSTER.id()).until(160, () -> wears(SuitPart.values())).roll(40).stop();
 			ctx.waitTicks(60);
 		});
-		film(only, "portique", this::gantry);
 		film(only, "premiere", this::ownEyes);
 		visor(only, Phase1Suits.MARK_III, 1);
 		visor(only, Phase1Suits.MARK_V, 1);
@@ -555,23 +553,6 @@ final class SuitUpScenes extends HeroScenes {
 		film.stop();
 		ctx.getInput().resizeWindow(854, 480);
 		ownEyesShut();
-	}
-
-	private void gantry() {
-		BlockPos at = BlockPos.containing(X, y, Z);
-		sp.getServer().runOnServer(s -> {
-			s.overworld().setBlockAndUpdate(at, Phase1Blocks.ARMOR_GANTRY.defaultBlockState());
-			if (s.overworld().getBlockEntity(at) instanceof ArmorGantryBlockEntity gantry) for (SuitPiece piece : SuitPiece.values()) gantry.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
-			TestPower.fill(s.overworld(), at);
-		});
-		command("tp " + Doll.NAME + " " + X + " " + (y + 1) + " " + Z + " 180 0");
-		camera(150, 4.4, 2.6, 2, 48);
-		check("the gantry starts", sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(at) instanceof ArmorGantryBlockEntity gantry && gantry.tryStart(s.getPlayerList().getPlayerByName(Doll.NAME))));
-		Film.start(ctx, "portique").until(220, () -> wears(SuitPart.values())).roll(24).stop();
-		check("dressed by the gantry", wears(SuitPart.values()));
-		bare();
-		command("setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:air");
-		stand(0);
 	}
 
 	/** Through the eyes of whoever looks. */

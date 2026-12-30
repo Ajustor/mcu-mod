@@ -1,0 +1,454 @@
+{
+  "variants": {
+    "facing=east,x=0,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=0,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=0,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=0,y=1,z=1": {
+      "model": "mcu:block/line/bench_0",
+      "y": 90
+    },
+    "facing=east,x=0,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=0,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=1,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=1,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=1,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=1,y=1,z=1": {
+      "model": "mcu:block/line/bench_1",
+      "y": 90
+    },
+    "facing=east,x=1,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=1,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=2,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=2,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=2,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=2,y=1,z=1": {
+      "model": "mcu:block/line/bench_2",
+      "y": 90
+    },
+    "facing=east,x=2,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=2,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=3,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=3,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=3,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=3,y=1,z=1": {
+      "model": "mcu:block/line/bench_3",
+      "y": 90
+    },
+    "facing=east,x=3,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=3,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=4,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=4,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=4,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=4,y=1,z=1": {
+      "model": "mcu:block/line/bench_4",
+      "y": 90
+    },
+    "facing=east,x=4,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=east,x=4,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 90
+    },
+    "facing=north,x=0,y=0,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=0,y=0,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=0,y=1,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=0,y=1,z=1": {
+      "model": "mcu:block/line/bench_0"
+    },
+    "facing=north,x=0,y=2,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=0,y=2,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=1,y=0,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=1,y=0,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=1,y=1,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=1,y=1,z=1": {
+      "model": "mcu:block/line/bench_1"
+    },
+    "facing=north,x=1,y=2,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=1,y=2,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=2,y=0,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=2,y=0,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=2,y=1,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=2,y=1,z=1": {
+      "model": "mcu:block/line/bench_2"
+    },
+    "facing=north,x=2,y=2,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=2,y=2,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=3,y=0,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=3,y=0,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=3,y=1,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=3,y=1,z=1": {
+      "model": "mcu:block/line/bench_3"
+    },
+    "facing=north,x=3,y=2,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=3,y=2,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=4,y=0,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=4,y=0,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=4,y=1,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=4,y=1,z=1": {
+      "model": "mcu:block/line/bench_4"
+    },
+    "facing=north,x=4,y=2,z=0": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=north,x=4,y=2,z=1": {
+      "model": "mcu:block/line/cell"
+    },
+    "facing=south,x=0,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=0,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=0,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=0,y=1,z=1": {
+      "model": "mcu:block/line/bench_0",
+      "y": 180
+    },
+    "facing=south,x=0,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=0,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=1,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=1,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=1,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=1,y=1,z=1": {
+      "model": "mcu:block/line/bench_1",
+      "y": 180
+    },
+    "facing=south,x=1,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=1,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=2,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=2,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=2,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=2,y=1,z=1": {
+      "model": "mcu:block/line/bench_2",
+      "y": 180
+    },
+    "facing=south,x=2,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=2,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=3,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=3,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=3,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=3,y=1,z=1": {
+      "model": "mcu:block/line/bench_3",
+      "y": 180
+    },
+    "facing=south,x=3,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=3,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=4,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=4,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=4,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=4,y=1,z=1": {
+      "model": "mcu:block/line/bench_4",
+      "y": 180
+    },
+    "facing=south,x=4,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=south,x=4,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 180
+    },
+    "facing=west,x=0,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=0,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=0,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=0,y=1,z=1": {
+      "model": "mcu:block/line/bench_0",
+      "y": 270
+    },
+    "facing=west,x=0,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=0,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=1,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=1,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=1,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=1,y=1,z=1": {
+      "model": "mcu:block/line/bench_1",
+      "y": 270
+    },
+    "facing=west,x=1,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=1,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=2,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=2,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=2,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=2,y=1,z=1": {
+      "model": "mcu:block/line/bench_2",
+      "y": 270
+    },
+    "facing=west,x=2,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=2,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=3,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=3,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=3,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=3,y=1,z=1": {
+      "model": "mcu:block/line/bench_3",
+      "y": 270
+    },
+    "facing=west,x=3,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=3,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=4,y=0,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=4,y=0,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=4,y=1,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=4,y=1,z=1": {
+      "model": "mcu:block/line/bench_4",
+      "y": 270
+    },
+    "facing=west,x=4,y=2,z=0": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    },
+    "facing=west,x=4,y=2,z=1": {
+      "model": "mcu:block/line/cell",
+      "y": 270
+    }
+  }
+}

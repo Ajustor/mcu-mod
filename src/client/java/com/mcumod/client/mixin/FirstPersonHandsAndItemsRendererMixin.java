@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
+import com.mcumod.client.anim.PlatformStep;
 import com.mcumod.client.anim.HammerSpinView;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.client.anim.PodPose;
@@ -99,7 +100,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		LocalPlayer me = Minecraft.getInstance().player;
 		CasePose.Frame frame = me == null || player.avatarRenderState == null ? null : CaseStep.frame(me, partial);
 		PodPose.Frame pod = me == null ? null : PodStep.frame(me, partial);
-		float hidden = frame != null ? CaseSequence.hidden(frame.t) : pod != null ? OwnPod.hidden(pod.t()) : 0f;
+		float hidden = frame != null ? CaseSequence.hidden(frame.t) : pod != null ? OwnPod.hidden(pod.t()) : me == null ? 0f : PlatformStep.hidden(me, partial);
 		if (hidden < 1f) {
 			pose.pushPose();
 			pose.translate(0f, -0.9f * hidden, 0f);

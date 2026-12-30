@@ -118,11 +118,15 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('C', Items.COPPER_INGOT).define('L', Items.GLASS_PANE).define('R', Items.REDSTONE)
 						.define('P', Phase1Items.PALLADIUM_INGOT).define('#', StarkItems.CIRCUIT)
 						.unlockedBy("has_palladium", has(Phase1Items.PALLADIUM_INGOT)), "repulsor_emitter");
-				save(shaped(RecipeCategory.DECORATIONS, Phase1Blocks.ARMOR_GANTRY)
-						.pattern("TIT").pattern("I#I").pattern("BBB")
-						.define('T', Items.PISTON).define('I', Items.IRON_INGOT)
-						.define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK)
-						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "armor_gantry");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
+						.pattern("TGT").pattern("I#I").pattern("BWB")
+						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)
+						.define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "suit_platform");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.LINE)
+						.pattern("TPT").pattern("B#B").pattern("CWC").define('T', Phase1Items.TITANIUM_INGOT).define('P', Items.PISTON)
+						.define('#', StarkItems.ADVANCED_CIRCUIT).define('W', Items.CRAFTING_TABLE).define('B', Items.IRON_BLOCK).define('C', StarkBlocks.CABLE)
+						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "production_line");
 
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.GENERATOR)
 						.pattern("ICI").pattern("C#C").pattern("III").define('I', Items.IRON_INGOT).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
@@ -138,6 +142,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("EIE").pattern("C#C").pattern("BWB").define('E', Phase1Items.REPULSOR_EMITTER).define('I', Phase1Items.TITANIUM_INGOT)
 						.define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
 						.unlockedBy("has_generator", has(StarkBlocks.GENERATOR)), "suit_station");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.POD_STATION)
+						.pattern("T T").pattern("E#E").pattern("BWB").define('T', Phase1Items.TITANIUM_INGOT).define('E', Phase1Items.REPULSOR_EMITTER)
+						.define('#', StarkItems.ADVANCED_CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_station", has(StarkBlocks.STATION)), "pod_station");
 
 				// The server is an advanced machine; what is fixed to the walls around it is simple
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SERVER)

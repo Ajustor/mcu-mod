@@ -1,6 +1,7 @@
 package com.mcumod.phases.stark.jarvis;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.stark.jarvis.talk.Departures;
 import com.mcumod.phases.wakanda.dome.BaseDomePayloads;
 import com.mcumod.phases.wakanda.dome.BaseDomeRules.Friend;
 import io.netty.buffer.ByteBuf;
@@ -31,7 +32,9 @@ public final class JarvisPayloads {
 		/** Of a relay, with the ordinal of a {@link RelayMode}, then with ticks. */
 		MODE, PULSE,
 		/** With the id of the assistant, then with the name of a player. */
-		ASSISTANT, INVITE, DISMISS;
+		ASSISTANT, INVITE, DISMISS,
+		/** Of a pod station: the next routine for when its pod leaves, then for when it is back; the one before with a value below 0. */
+		LEAVES, RETURNS;
 
 		private static final Act[] ALL = values();
 	}
@@ -41,10 +44,14 @@ public final class JarvisPayloads {
 	/** Wishes of a player in one tick, and ticks between two that only look. */
 	private static final int MOST = 4, LOOKS = 5;
 
-	/** @param relay how a relay is set and what it gives, for one that is there */
-	public record Entry(Device device, Optional<RelaySignal> relay, Reading reading) {
+	/** @param relay how a relay is set and what it gives, for one that is there; departures: the routines of a pod station */
+	public record Entry(Device device, Optional<RelaySignal> relay, Reading reading, Optional<Departures.Chosen> departures) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Entry> CODEC = StreamCodec.composite(Device.STREAM_CODEC, Entry::device, ByteBufCodecs.optional(RelaySignal.STREAM_CODEC), Entry::relay,
-				Reading.STREAM_CODEC, Entry::reading, Entry::new);
+				Reading.STREAM_CODEC, Entry::reading, ByteBufCodecs.optional(Departures.Chosen.STREAM_CODEC), Entry::departures, Entry::new);
+
+		public Entry(Device device, Optional<RelaySignal> relay, Reading reading) {
+			this(device, relay, reading, Optional.empty());
+		}
 	}
 
 	/**
@@ -122,6 +129,7 @@ public final class JarvisPayloads {
 			case ASSISTANT -> server.setAssistant(player, wish.text);
 			case INVITE -> server.invite(player, wish.text);
 			case DISMISS -> server.dismiss(player, wish.text);
+			case LEAVES, RETURNS -> server.setRoutine(player, wish.device, act == Act.LEAVES, wish.value >= 0);
 		};
 		server.show(player, false, answer);
 	}

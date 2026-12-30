@@ -21,6 +21,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.ability.SuitCall;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Suits;
@@ -29,6 +30,7 @@ import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Vacuum;
 import com.mcumod.phases.stark.jarvis.talk.BaseOrders;
+import com.mcumod.phases.stark.platform.PlatformCalls;
 import com.mcumod.phases.stark.ward.SuitOrders;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,7 +63,7 @@ public final class Orders {
 	/** Those for suits that are not on whoever speaks. */
 	private static final Set<Order> SUITS = EnumSet.of(Order.CALL_SUIT, Order.SEND_SUIT, Order.STATION, Order.ATTACK, Order.PROTECT, Order.WEAR, Order.REMOTE, Order.REPAIR);
 
-	private static final Set<Line> DONE = EnumSet.of(Line.ALREADY, Line.SUIT_COMING, Line.SUIT_LEAVING, Line.ORDER_HOME, Line.ORDER_PROTECT, Line.ORDER_DRONE);
+	private static final Set<Line> DONE = EnumSet.of(Line.ALREADY, Line.SUIT_COMING, Line.SUIT_READY, Line.SUIT_CLOSES, Line.SUIT_LEAVING, Line.ORDER_HOME, Line.ORDER_PROTECT, Line.ORDER_DRONE);
 
 	private Orders() {
 	}
@@ -119,7 +121,12 @@ public final class Orders {
 		if (wanted == null && worn != null) return call(player, worn.id()); // the rest of it
 		if (wanted != null) {
 			if (Hulkbuster.wearsAll(player, wanted)) return Line.ALREADY.with();
-			if (wanted.isStationOnly() || wanted.equipMode() == SuitEquipMode.MANUAL) return Line.SUIT_STATION.with(Suits.name(id));
+		}
+		Line.Said ready = PlatformCalls.prepare(player, wanted, true);
+		if (ready != null) return ready;
+		if (wanted != null && (wanted.isStationOnly() || wanted.equipMode() == SuitEquipMode.MANUAL)) {
+			ready = PlatformCalls.prepare(player, wanted, false);
+			return ready != null ? ready : Line.SUIT_STATION.with(Suits.name(id));
 		}
 		Stations.Reply reply = SuitCall.answers(player, wanted);
 		Component other = Suits.name(reply.suit());
@@ -131,9 +138,11 @@ public final class Orders {
 				return Line.SUIT_CHARGE.with(other, reply.percent() + " %");
 			}
 			case INCOMPLETE -> {
-				return Line.SUIT_PARTIAL.with(other);
+				return reply.missing().isEmpty() ? Line.SUIT_PARTIAL.with(other) : Line.SUIT_LACKS.with(other, PodStationBlockEntity.names(reply.missing()));
 			}
 			case NONE -> {
+				ready = PlatformCalls.prepare(player, wanted, false);
+				if (ready != null) return ready;
 				if (wanted != null) return none(player, wanted, id);
 			}
 			case NO_TORSO -> {

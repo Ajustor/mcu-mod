@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 
 /**
  * Bitmask of armour slots (by {@link com.mcumod.core.suit.SuitPiece} ordinal) that were legitimately filled by a
- * gantry. Server-only, persistent. Any STATION_ONLY piece found in a slot whose bit is not set is ejected.
+ * platform. Server-only, persistent. Any STATION_ONLY piece found in a slot whose bit is not set is ejected.
  */
 public record SuitLock(int sealedMask) {
 

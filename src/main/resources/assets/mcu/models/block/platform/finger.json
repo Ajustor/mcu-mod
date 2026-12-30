@@ -1,0 +1,147 @@
+{
+ "textures": {
+  "particle": "mcu:block/platform_metal",
+  "metal": "mcu:block/platform_metal",
+  "floor": "mcu:block/platform_floor",
+  "light": "mcu:block/platform_light",
+  "glass": "mcu:block/platform_glass"
+ },
+ "elements": [
+  {
+   "from": [
+    -0.45,
+    -0.8,
+    0.2
+   ],
+   "to": [
+    0.45,
+    0.8,
+    3.2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "south": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "east": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "west": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "up": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    },
+    "down": {
+     "uv": [
+      4.02,
+      0.04,
+      7.98,
+      7.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  },
+  {
+   "from": [
+    -1.0,
+    -0.6,
+    2.4
+   ],
+   "to": [
+    -0.45,
+    0.6,
+    3.2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    },
+    "south": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    },
+    "east": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    },
+    "west": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    },
+    "up": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    },
+    "down": {
+     "uv": [
+      0.02,
+      8.04,
+      3.98,
+      15.96
+     ],
+     "texture": "#metal"
+    }
+   }
+  }
+ ]
+}

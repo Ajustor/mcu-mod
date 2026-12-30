@@ -19,7 +19,7 @@ public enum Order {
 			say("send|take|put suit|mark|armor back|away|off|home", "remove|store suit|mark|armor", "dismiss|undress"),
 			"renvoie mon armure", "send my suit away"),
 	CALL_SUIT(say("mark|armure", "appelle|envoie|amène|apporte|enfile|mets|prépare|donne|déploie|équipe|viens armure|mark", "habille", "équipe moi", "mets|enferme moi dans armure|mark"),
-			say("mark|suit|armor", "call|send|bring|get|give|deploy|ready|need|wear suit|mark|armor", "suit up", "dress", "put me in|into|inside suit|mark|armor"),
+			say("mark|suit|armor", "call|send|bring|get|give|deploy|prepare|ready|need|wear suit|mark|armor", "suit up", "dress", "put me in|into|inside suit|mark|armor"),
 			"appelle la mark sept", "call the mark seven"),
 	ENERGY(say("énergie|batterie|réacteur|puissance|charge", "reste énergie|batterie|puissance|charge"),
 			say("energy|battery|reactor|power|charge", "energy|battery|reactor|power|charge left|remaining"),

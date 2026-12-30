@@ -1,0 +1,10 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "mcu:block/platform_metal",
+  "metal": "mcu:block/platform_metal",
+  "light": "mcu:block/platform_light",
+  "hot": "mcu:block/line_hot"
+ },
+ "elements": []
+}

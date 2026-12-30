@@ -192,7 +192,7 @@ public final class PodStep {
 			boolean late = ticks(player, 0f) > 3f;
 			was = late ? t : PodSequence.at(0f, storing);
 			if (late) prone = goal;
-			if (player != null) heading = new PodHeading(player.yBodyRot);
+			if (player != null) heading = PodSight.heading(player);
 		}
 		before = prone;
 		prone = Mth.approach(prone, goal, Math.max(1f, carrier.pace()) / TIPS);

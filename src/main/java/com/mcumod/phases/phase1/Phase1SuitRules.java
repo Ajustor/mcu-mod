@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Server-side rules ticked every {@link #PERIOD} ticks:
  * <ul>
- *   <li>STATION_ONLY: a Mark piece in an armour slot not sealed by a gantry is moved back to the inventory
+ *   <li>STATION_ONLY: a Mark piece in an armour slot not sealed by a suit-up platform is moved back to the inventory
  *       (or dropped at the player's feet if full) — never deleted. Creative players are exempt (debug override).</li>
  *   <li>Seals whose slot no longer holds a Mark piece are cleared (piece taken off, died...).</li>
  *   <li>Held abilities tick every tick; hero bodies (serum, Hulk) and Mjolnir's judgement every period.</li>

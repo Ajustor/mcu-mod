@@ -23,16 +23,90 @@ final class StarkTexts {
 		add("tooltip.mcu.arc_reactor_mark2", "Next: the new element, made in a particle accelerator", "La suite : le nouvel élément, créé dans un accélérateur de particules");
 		add("tooltip.mcu.particle_accelerator", "A vibranium ingot, four diamonds and current: the new element", "Un lingot de vibranium, quatre diamants et du courant : le nouvel élément");
 		add("tooltip.mcu.new_element", "The heart of the New Element Arc Reactor", "Le cœur du réacteur Arc au nouvel élément");
-		add("tooltip.mcu.armor_gantry", "Needs current to put a suit on, none to take it off", "Demande du courant pour enfiler une armure, pas pour la retirer");
+		add("tooltip.mcu.armor_gantry", "Replaced by the suit-up platform: it only gives back the armour left in it", "Remplacée par la plateforme d'enfilage : elle ne fait plus que rendre l'armure laissée dedans");
 		add("tooltip.mcu.oxygen_compressor", "Needs current to fill bottles", "Demande du courant pour remplir les bouteilles");
 		add("message.mcu.no_current", "No current: plug in an Arc Generator", "Pas de courant : branchez un générateur Arc");
-		add("message.mcu.gantry_lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
-		add("message.mcu.gantry_undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
+		add("message.mcu.gantry_replaced", "The suit-up platform has replaced it", "La plateforme d'enfilage l'a remplacée");
+		platform("lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
+		platform("undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
 		add("message.mcu.accelerator.needs", "Vibranium: %s/1 · Diamonds: %s/4", "Vibranium : %s/1 · Diamants : %s/4");
 		add("message.mcu.accelerator.progress", "New element: %s%%", "Nouvel élément : %s %%");
 		add("message.mcu.accelerator.rate", "%s FE/t", "%s FE/tic");
 		add("message.mcu.accelerator.held", "Held by a redstone signal", "Arrêté par un signal de redstone");
 		add("message.mcu.accelerator.ready", "The new element is ready: take it with an empty hand", "Le nouvel élément est prêt : prenez-le à main vide");
+		McuTranslations.block("suit_platform", "Suit-up Platform", "Plateforme d'enfilage");
+		add("tooltip.mcu.suit_platform", "Set into a floor by its middle block: it takes the place of 5 by 5 of them and gives them back. Puts on the suits Mark I to VI, with current; takes them off without any",
+				"Se pose sur le bloc du milieu d'un sol : elle prend la place de 5 blocs sur 5 et les rend. Enfile les armures Mark I à VI avec du courant, et les retire sans");
+		platform("far", "The floor is not loaded that far", "Le sol n'est pas chargé jusque-là");
+		platform("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		platform("taken", "Another platform is in the way", "Une autre plateforme est déjà là");
+		platform("missing", "It takes a flat floor of 5 by 5 blocks: there is a block missing at %s", "Il faut un sol plat de 5 blocs sur 5 : il manque un bloc en %s");
+		platform("holds", "%s at %s cannot make room: it holds something", "%s en %s ne peut pas laisser sa place : ce bloc contient quelque chose");
+		platform("unbreakable", "%s at %s cannot make room: nothing breaks it", "%s en %s ne peut pas laisser sa place : rien ne casse ce bloc");
+		platform("away", "Stand in the middle, on the two soles", "Placez-vous au centre, sur les deux semelles");
+		platform("empty", "There is no suit under the glass", "Il n'y a pas d'armure sous la vitre");
+		platform("worn", "Take off the armour you are wearing first", "Retirez d'abord ce que vous portez");
+		platform("reactor", "Neither you nor this suit has an arc reactor", "Il faut un réacteur Arc : ni vous ni cette armure n'en avez");
+		platform("busy", "It is already at work", "Elle est déjà au travail");
+		McuTranslations.block("pod_station", "Pod Station", "Station de pod");
+		add("tooltip.mcu.pod_station", "2 by 2 blocks, 3 high. Holds the pod of the Mark VII with its suit, charges and repairs it: called, the pod flies to you, then comes back for the suit and sets down here",
+				"2 blocs sur 2, 3 de haut. Porte le pod de la Mark VII et son armure, les charge et les répare : appelé, le pod vole jusqu'à vous, puis revient chercher l'armure et se repose ici");
+		pod("high", "It is too high for it here", "C'est trop haut pour elle ici");
+		pod("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		pod("room", "It takes 2 by 2 blocks, 3 high: %s is in the way at %s", "Il faut 2 blocs sur 2 et 3 de haut : %s gêne en %s");
+		pod("somebody", "Somebody is standing there", "Quelqu'un se tient là");
+		pod("only", "Only the Mark VII goes in this pod", "Seule la Mark VII entre dans ce pod");
+		pod("reserved", "This place is kept for its own suit, which is out: break the station to free it", "Cette place est gardée pour son armure, qui est sortie : cassez la station pour la libérer");
+		pod("out", "The pod is in the air", "Le pod est en vol");
+		pod("waits", "The pod is empty: its suit is out", "Le pod est vide : son armure est sortie");
+		pod("empty", "Put the pieces of a Mark VII in it. %s/%s FE", "Placez-y les pièces d'une Mark VII. %s/%s FE");
+		pod("lacks", "The Mark VII is not whole: %s missing", "La Mark VII est incomplète : il manque %s");
+		pod("ready", "Pod ready, suit charged to %s%%", "Pod prêt, armure chargée à %s %%");
+		pod("fetches", "The pod is coming to take the suit back", "Le pod vient reprendre l'armure");
+		pod("on_its_way", "The pod is already on its way", "Le pod est déjà en route");
+		add("suit_missing.mcu.helmet", "the helmet", "le casque");
+		add("suit_missing.mcu.chest", "the chestplate", "le plastron");
+		add("suit_missing.mcu.legs", "the leggings", "les jambières");
+		add("suit_missing.mcu.boots", "the boots", "les bottes");
+		McuTranslations.block("production_line", "Suit Production Line", "Chaîne de production");
+		add("tooltip.mcu.production_line", "5 blocks long, 2 deep, 3 high. Makes the suits Mark II to 47 whole, out of the chests that touch it, with current",
+				"5 blocs de long, 2 de profondeur, 3 de haut. Fabrique les armures Mark II à 47 entières, avec ce que contiennent les coffres qui la touchent et du courant");
+		line("height", "It would go out of the world", "Elle sortirait du monde");
+		line("far", "The ground is not loaded that far", "Le terrain n'est pas chargé jusque-là");
+		line("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
+		line("room", "It takes 5 blocks by 2, and 3 high: %s is in the way at %s", "Il faut 5 blocs sur 2, et 3 de haut : %s gêne en %s");
+		line("somebody", "%s is in the way", "%s gêne");
+		line("theirs", "This production line belongs to %s", "Cette chaîne de production est à %s");
+		line("full", "Your inventory has no room: it takes %s free slots", "Votre inventaire est plein : il faut %s emplacements libres");
+		line("full_one", "Your inventory is full", "Votre inventaire est plein");
+		line("busy", "It is already making a suit", "Elle fabrique déjà une armure");
+		line("taken", "Take what is on the stand first", "Prenez d'abord ce qui est sur le support");
+		line("other", "It cannot make this one", "Elle ne sait pas fabriquer celle-là");
+		line("unknown", "You do not know its recipes yet", "Vous ne connaissez pas encore ses recettes");
+		line("idle", "It is not making anything", "Elle ne fabrique rien");
+		line("lacks", "Missing: %s", "Il manque : %s");
+		onLine("title", "PRODUCTION", "PRODUCTION");
+		onLine("ready", "Ready", "Prête");
+		onLine("running", "Running", "En marche");
+		onLine("no_current", "No current", "Sans courant");
+		onLine("stopped", "Stopped", "Arrêtée");
+		onLine("needs", "It takes", "Il faut");
+		onLine("left", "Still to take", "Reste à prendre");
+		onLine("nothing_left", "Everything is taken", "Tout est pris");
+		onLine("boots", "Boots", "Bottes");
+		onLine("legs", "Legs", "Jambes");
+		onLine("chest", "Torso", "Torse");
+		onLine("helmet", "Helmet", "Casque");
+		onLine("make", "Make", "Fabriquer");
+		onLine("stop", "Stop", "Arrêter");
+		onLine("time", "4 pieces, 1 min 20 s", "4 pièces, 1 min 20 s");
+		onLine("seconds", "%s s to go", "Encore %s s");
+		onLine("waits", "Ingredients are missing for the next piece", "Il manque des ingrédients pour la suite");
+		onLine("take", "Take the suit from its stand", "Prenez l'armure sur son support");
+		onLine("closed", "You do not know its recipes yet", "Vous ne connaissez pas encore ses recettes");
+		onLine("no_chest", "Put a chest against the machine", "Posez un coffre contre la machine");
+		onLine("lack", "%s ingredients missing", "Il manque %s ingrédients");
+		onLine("lack_one", "1 ingredient missing", "Il manque 1 ingrédient");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
 		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
 				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
@@ -101,6 +175,9 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.relay", "Relay at %s %s %s", "Relais en %s %s %s");
 		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
+		add("jarvis.mcu.unnamed.pod_station", "Pod station at %s %s %s", "Station de pod en %s %s %s");
+		add("jarvis.mcu.unnamed.line", "Production line at %s %s %s", "Chaîne de production en %s %s %s");
+		add("jarvis.mcu.unnamed.platform", "Suit-up platform at %s %s %s", "Plateforme d'enfilage en %s %s %s");
 		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
 		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");
 		server("left", "%s s left", "encore %s s");
@@ -131,6 +208,12 @@ final class StarkTexts {
 		measure("speed", "%1$s RPM out of %2$s", "%1$s tr/min sur %2$s");
 		measure("suit", "%4$s", "%4$s");
 		measure("suit.none", "No suit", "Aucune armure");
+		measure("pod", "%4$s", "%4$s");
+		measure("pod.ready", "Pod on its ramp", "Pod sur sa rampe");
+		measure("pod.out", "Pod in the air", "Pod en vol");
+		measure("pod.waits", "The ramp waits for its suit", "La rampe attend son armure");
+		measure("pod.lacks", "Missing: %s", "Il manque %s");
+		measure("making", "Made: %3$s %%", "Fabriquée à %3$s %%");
 		measure("charge", "Charge: %3$s %%", "Charge : %3$s %%");
 		measure("condition", "State: %3$s %%", "État : %3$s %%");
 		measure("energy", "%1$s FE out of %2$s (%3$s %%)", "%1$s FE sur %2$s (%3$s %%)");
@@ -165,6 +248,23 @@ final class StarkTexts {
 
 	private static void reactor(String key, String en, String fr) {
 		add("message.mcu.suit_reactor." + key, en, fr);
+	}
+
+	private static void pod(String key, String en, String fr) {
+		add("message.mcu.pod_station." + key, en, fr);
+	}
+
+	private static void platform(String key, String en, String fr) {
+		add("message.mcu.platform." + key, en, fr);
+	}
+
+	private static void line(String key, String en, String fr) {
+		add("message.mcu.line." + key, en, fr);
+	}
+
+	/** On its screen. */
+	private static void onLine(String key, String en, String fr) {
+		add("screen.mcu.line." + key, en, fr);
 	}
 
 	private static void station(String key, String en, String fr) {

@@ -22,6 +22,10 @@ public record JarvisAlert(Identifier what, BlockPos source, Device device, Readi
 	public static final Identifier SUIT_DAMAGED = McuMod.id("suit_damaged");
 	/** What turns there with Create asks for more than what turns it can give, and it has all stopped. */
 	public static final Identifier OVERSTRESSED = McuMod.id("overstressed");
+	/** The production line has nothing left to make the next piece of. */
+	public static final Identifier LINE_LACKS = McuMod.id("line_lacks");
+	/** It has made a suit, that waits on its stand: no trouble, but somebody waits for it. */
+	public static final Identifier LINE_DONE = McuMod.id("line_done");
 	/** The server has no current any more and goes out in a minute. */
 	public static final Identifier ON_RESERVE = McuMod.id("on_reserve");
 }

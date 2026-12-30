@@ -25,6 +25,7 @@ final class JarvisScreenTexts {
 		add("overstressed", "Overstressed", "Surcharge");
 		add("damaged", "Damaged, %s %%", "Abîmée %s %%");
 		add("empty", "Empty", "Vide");
+		add("line_lacks", "Ingredients missing", "Ingrédients manquants");
 		add("listens", "listening", "à l'écoute");
 		add("switch", "Switch: %s", "Basculer : %s");
 		add("mode", "Mode", "Mode");
@@ -36,6 +37,11 @@ final class JarvisScreenTexts {
 		add("longer", "Longer", "Plus long");
 		add("seconds", "%s s", "%s s");
 		add("level", "Level", "Niveau");
+		add("leaves", "On departure", "Au départ");
+		add("returns", "On return", "Au retour");
+		add("previous", "Previous routine", "Routine précédente");
+		add("next", "Next routine", "Routine suivante");
+		add("none", "None", "Aucune");
 
 		// With the name of the assistant.
 		add("name", "Name", "Nom");

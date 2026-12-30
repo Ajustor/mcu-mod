@@ -12,6 +12,7 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.ward.Lent;
@@ -43,7 +44,7 @@ public record SuitReport(List<Entry> suits) {
 	private static final int PERIOD = 40, RANGE = 48, MOST = 6;
 
 	public enum Place {
-		CARRIED, STANDING, GANTRY, STATION
+		CARRIED, STANDING, PLATFORM, STATION
 	}
 
 	/**
@@ -94,10 +95,12 @@ public record SuitReport(List<Entry> suits) {
 				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
 				if (chunk == null) continue;
 				for (BlockEntity block : chunk.getBlockEntities().values()) {
-					if (!(block instanceof ArmorGantryBlockEntity gantry) || gantry.rackIsEmpty()) continue;
 					List<ItemStack> rack = new ArrayList<>();
-					for (SuitPiece piece : SuitPiece.values()) rack.add(gantry.rackPiece(piece));
-					add(found, rack, Place.GANTRY, gantry.getBlockPos(), Doing.NOTHING);
+					for (SuitPiece piece : SuitPiece.values()) {
+						if (block instanceof SuitPlatformBlockEntity platform) rack.add(platform.piece(piece));
+						else if (block instanceof ArmorGantryBlockEntity gantry) rack.add(gantry.rackPiece(piece)); // left there
+					}
+					add(found, rack, Place.PLATFORM, block.getBlockPos(), Doing.NOTHING);
 				}
 			}
 		}

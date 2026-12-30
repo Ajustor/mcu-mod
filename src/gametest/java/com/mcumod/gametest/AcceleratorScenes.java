@@ -1,14 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
-import com.mcumod.core.attachment.HeroProfile;
-import com.mcumod.core.attachment.McuAttachments;
-import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
-import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
@@ -45,12 +38,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
-/** The particle accelerator and what comes out of it, then the gantry and the oxygen compressor with and without current. */
+/** The particle accelerator and what comes out of it, then the oxygen compressor with and without current. */
 final class AcceleratorScenes extends HeroScenes {
 
 	private final BlockPos machine, cable;
@@ -88,7 +80,6 @@ final class AcceleratorScenes extends HeroScenes {
 		hoppers();
 		broken();
 		recipes();
-		gantry();
 		compressor();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -360,89 +351,6 @@ final class AcceleratorScenes extends HeroScenes {
 			var input = CraftingInput.of(3, 3, List.of(grid));
 			return l.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, l).map(recipe -> recipe.value().assemble(input).getItem()).orElse(Items.AIR);
 		});
-	}
-
-	// ------------------------------------------------------------------------------------------------ the gantry
-
-	private void gantry() {
-		BlockPos at = new BlockPos(70, y, 4);
-		set(at, "mcu:armor_gantry");
-		server(p -> {
-			reset(p);
-			HeroPowers.grantPath(p, HeroProfile.IRON_MAN);
-			for (SuitPiece piece : SuitPiece.values()) gantryAt(p.level(), at).hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
-		});
-		command("tp @a 70.5 " + (y + 1) + " 4.5 180 0");
-		ctx.waitTicks(10);
-		check("current from every side but the top", level(l -> EnergyStorage.SIDED.find(l, at, Direction.UP) == null && EnergyStorage.SIDED.find(l, at, Direction.DOWN) != null && EnergyStorage.SIDED.find(l, at, Direction.NORTH) != null));
-		use(at, ItemStack.EMPTY, false);
-		check("no current, no suit: " + words(), !running(at) && worn() == 0 && said("message.mcu.gantry_lacks") && words().contains("8000"));
-		shot("d0_gantry_without_current");
-		push(at, 7999);
-		use(at, ItemStack.EMPTY, false);
-		check("one unit short: " + words(), !running(at) && words().contains(" 1 "));
-		push(at, 1);
-		use(at, ItemStack.EMPTY, false);
-		check("with enough, it starts", running(at));
-		untilDone(at);
-		check("four pieces for 8000", worn() == 4 && hung(at) == 0 && stored(at) == 0);
-		use(at, ItemStack.EMPTY, false);
-		untilDone(at);
-		check("taken off without any current", worn() == 0 && hung(at) == 4 && stored(at) == 0);
-
-		push(at, 100_000);
-		check("no more than it holds", stored(at) == StarkPower.GANTRY_CAPACITY);
-		use(at, ItemStack.EMPTY, false);
-		for (int i = 0; i < 120 && worn() < 2; i++) ctx.waitTicks(1);
-		level(l -> gantryAt(l, at).power().amount = 0);
-		untilDone(at);
-		check("out of current half way, nothing lost nor doubled (" + worn() + " worn, " + hung(at) + " hung)", worn() == 2 && hung(at) == 2);
-		use(at, ItemStack.EMPTY, false);
-		check("and whoever is half dressed gets out of it: " + words(), running(at) && said("message.mcu.gantry_undresses") && words().contains("4000"));
-		untilDone(at);
-		check("with nothing on", worn() == 0 && hung(at) == 4);
-
-		push(at, 5000);
-		Reloaded round = level(l -> {
-			var tag = l.getBlockEntity(at).saveWithFullMetadata(l.registryAccess());
-			long kept = ((ArmorGantryBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, l.getBlockState(at), tag, l.registryAccess())).power().amount;
-			tag.remove("Energy");
-			ArmorGantryBlockEntity old = (ArmorGantryBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, l.getBlockState(at), tag, l.registryAccess());
-			return new Reloaded(kept, old.power().amount, old.rackIsEmpty());
-		});
-		check("its current is saved, and one from an older world is empty: " + round, round.kept == 5000 && round.old == 0 && !round.lost);
-
-		level(l -> gantryAt(l, at).power().amount = 0);
-		use(at, ItemStack.EMPTY, true);
-		check("the reactor comes out all the same", test(p -> !p.getAttachedOrCreate(McuAttachments.HERO_PROFILE).ironMan()) && carried(Phase1Items.ARC_REACTOR) == 1);
-		command("tp @a 70.5 " + y + " 7.5 180 0");
-		ctx.waitTicks(5);
-		use(at, ItemStack.EMPTY, true);
-		check("and so do the pieces on the rack", hung(at) == 3);
-	}
-
-	private record Reloaded(long kept, long old, boolean lost) {
-	}
-
-	private static ArmorGantryBlockEntity gantryAt(ServerLevel level, BlockPos at) {
-		return (ArmorGantryBlockEntity) level.getBlockEntity(at);
-	}
-
-	private boolean running(BlockPos at) {
-		return level(l -> gantryAt(l, at).sequence().isRunning());
-	}
-
-	private void untilDone(BlockPos at) {
-		for (int i = 0; i < 260 && running(at); i++) ctx.waitTicks(1);
-	}
-
-	private int hung(BlockPos at) {
-		return level(l -> (int) Stream.of(SuitPiece.values()).filter(piece -> !gantryAt(l, at).rackPiece(piece).isEmpty()).count());
-	}
-
-	private int worn() {
-		return sp.getServer().computeOnServer(s -> (int) Stream.of(SuitPiece.values())
-				.filter(piece -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase1Suits.MARK_III, piece))).count());
 	}
 
 	// ------------------------------------------------------------------------------------------------ the compressor

@@ -26,6 +26,7 @@ import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.stark.station.PodCalls;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.stark.ward.Wards;
@@ -131,6 +132,7 @@ public final class SuitCall extends PlayerAbility {
 		}
 		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50, Phase3Suits.MARK_85}) {
 			if (!wears(player, suit)) continue;
+			if (suit == Phase1Suits.MARK_VII && !player.isShiftKeyDown() && PodCalls.fetch(player)) return true; // to its ramp, bracelets or not
 			if (NanoSuit.isNano(suit) && NanoSuit.isMissing(player)) {
 				ItemStack rest = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit() == suit && SuitCarrierItem.isLoaded(s));
 				if (!rest.isEmpty()) return SuitCarrierItem.toggle(player, rest); // the rest of it first

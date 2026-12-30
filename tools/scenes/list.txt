@@ -59,9 +59,14 @@ mark85                      360   54  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
 parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -
+podstation:block            300   26  finished  iron     -
+podstation:trips            600   31  finished  iron     -
+podstation:jarvis           420   30  finished  iron     -
+podstation:mishaps          720   59  finished  iron     -
+podstation:far              420   12  finished  iron     -
+podstation:save             540   32  finished  iron     -
 walkin                      480   84  finished  iron     -
 marks                       360   17  finished  iron     -
-gantry                      300    3  -         iron     -
 arsenal:weapons             300   13  finished  iron     -
 arsenal:defences            300   19  finished  iron     -
 arsenal:helmet              420   42  finished  iron     -
@@ -82,12 +87,25 @@ firstperson:late            900  224  finished  iron     -
 playernames                 300  121  finished  iron     -
 
 energy                      300   36  finished  stark    -
-accelerator                 420   54  finished  stark    -
+accelerator                 420   41  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   75  finished  stark    -
 motor                       300   36  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
+platform:rules              900  136  finished  stark    -
+platform:save               420    9  finished  stark    -
+platform:gantry             300   12  finished  stark    -
+platform:jarvis             420   24  finished  stark    -
+platform:look               300    3  finished  stark    -
+line:place                  300   24  finished  stark    -
+line:make                   600   34  finished  stark    -
+line:chests                 480   21  finished  stark    -
+line:stops                  480   40  finished  stark    -
+line:jarvis                 420   29  finished  stark    -
+line:screen                 420   24  finished  stark    -
+line:save                   420   18  finished  stark    -
+line:look                   480    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
 serverscreen                600  146  finished  stark    -
@@ -242,6 +260,9 @@ duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
+duo:platform                480   23  -         duo      -
+duo:podstation              480   28  -         duo      -
+duo:line                    480   30  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
@@ -297,12 +318,15 @@ suitreactor:films             -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
+platform:film                 -    -  -         local    -  # makes films
+line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films
 nanites:sheet                 -    -  -         local    -  # pictures to look at
 nanites:films                 -    -  -         local    -  # films: they become GIFs
 suitup:films                  -    -  -         local    -  # makes films
 mark7:films                   -    -  -         local    -  # makes films
+podstation:films              -    -  -         local    -  # makes films
 branches:legion_films         -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
 thorflight:films              -    -  -         local    -  # makes films

@@ -5,8 +5,11 @@ import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.phases.stark.jarvis.JarvisRules;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import com.mcumod.phases.stark.jarvis.talk.BaseReplyPayload.Ask;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -39,6 +42,14 @@ final class BaseVoice {
 			ServerPlayNetworking.send(player, new BaseReplyPayload(speaker, base.assistant(), said, yours, yours ? ask : Ask.NOTHING, yours ? choices : List.of()));
 		}
 		base.speak(speaker, BREATH + LINE * said.size());
+	}
+
+	/** Without being asked, to those it listens to: by the speaker that is nearest to each of them. */
+	static void tell(JarvisServerBlockEntity base, List<ServerPlayer> audience, List<Line.Said> said) {
+		if (said.isEmpty()) return;
+		Map<BlockPos, List<ServerPlayer>> by = new LinkedHashMap<>();
+		for (ServerPlayer player : audience) if (base.speaker(player) instanceof BlockPos speaker) by.computeIfAbsent(speaker, key -> new ArrayList<>()).add(player);
+		by.forEach((speaker, players) -> say(base, speaker, players, said, null, Ask.NOTHING, List.of()));
 	}
 
 	/** One after the other, with commas: a line takes few values. */

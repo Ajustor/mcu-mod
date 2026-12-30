@@ -8,8 +8,6 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -18,11 +16,14 @@ import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.SuitPlatformItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -221,10 +222,10 @@ final class HelmetScenes extends HeroScenes {
 			ItemStack bracelets = new ItemStack(Phase2Items.MARK_7_BRACELETS);
 			bracelets.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 			Gear.set(p, GearSlot.WRISTS, bracelets);
-			var at = p.blockPosition().offset(5, 0, -4);
-			p.level().setBlockAndUpdate(at, Phase1Blocks.ARMOR_GANTRY.defaultBlockState());
-			if (p.level().getBlockEntity(at) instanceof ArmorGantryBlockEntity gantry) {
-				for (SuitPiece piece : SuitPiece.values()) gantry.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_II, piece)));
+			var at = p.blockPosition().offset(5, -1, -4);
+			SuitPlatformItem.set(p.level(), at, Direction.SOUTH);
+			if (p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform) {
+				for (SuitPiece piece : SuitPiece.values()) platform.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_II, piece)));
 			}
 		});
 		view(CameraType.FIRST_PERSON, 180, 0);
@@ -235,7 +236,7 @@ final class HelmetScenes extends HeroScenes {
 		check("gauges on the glasses", gauges());
 		List<SuitReport.Entry> suits = ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits());
 		check("both suits are found: " + suits, suits.size() == 2 && suits.getFirst().suit().equals("mark7") && suits.getFirst().state() == 75
-				&& suits.get(1).suit().equals("mark2") && suits.get(1).place() == SuitReport.Place.GANTRY && suits.get(1).pieces() == 4);
+				&& suits.get(1).suit().equals("mark2") && suits.get(1).place() == SuitReport.Place.PLATFORM && suits.get(1).pieces() == 4);
 		shot("e_glasses");
 		check("seen on the face", ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SPECTACLED, false)));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 0);
