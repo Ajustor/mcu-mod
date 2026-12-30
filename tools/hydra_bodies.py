@@ -1,4 +1,4 @@
-"""HYDRA's soldiers and the Red Skull, made like the suits (gen_suit_models.py): leather over cloth, steel over leather, blue light in the glass.
+"""HYDRA's soldiers, the Red Skull, Baron Strucker and Baron Zemo, made like the suits (gen_suit_models.py): leather over cloth, steel over leather, blue light in the glass.
 
 Outputs: suit_models/<shape>.json (slot "all") and textures/entity/hydra/<shape>.png with <shape>_glow.png.
 Usage: python tools/hydra_bodies.py            -> build/hydra.png too, all of them from four sides
@@ -187,14 +187,14 @@ class Kit:
     def pouch(self, w=2, h=2):
         return sewn(self.k, front=line(self.dk, (0, h * 0.45), (w, h * 0.45)) + [("disc", self.steel, w / 2, h * 0.45, 0.2)], top=line(self.dk, (0, 0.4), (w, 0.4)))
 
-    def boots(self, top=6.4):
+    def boots(self, top=6.4, lip=0):
         l, dl, e = self.l, self.dl, self.edge
         return [
             Box("leg", -2, top, -2, 4, 11.5 - top if (11.5 - top) * 2 % 1 == 0 else 5, 4, sewn(l, around=line(dl, (0, 0.5), (4, 0.5)) + line(dl, (0, 3), (4, 3.3))), grow=(0.42, 0.3, 0.42)),
             Box("leg", -2.5, top - 0.6, -2.5, 5, 1, 5, sewn(l, around=line(e, (0, 0.15), (5, 0.15), w=0.08))),
             Box("leg", -1, top + 0.6, -2.85, 2, 3.5, 0.5, sewn(l, front=[s for k in range(4) for s in line(e, (0.2, 0.4 + k * 0.8), (1.8, 0.8 + k * 0.8), w=0.09)])),
             Box("leg", -2, 10.2, -3.4, 4, 1.5, 1.5, sewn(l, front=line(e, (0, 0.5), (4, 0.5), w=0.08)), grow=(0.3, 0, 0)),
-            Box("leg", -2.5, 11.4, -3.4, 5, 0.5, 6, cloth(BLACK, 5, 0.02)),
+            Box("leg", -2.5, 11.4, -3.4 - lip, 5, 0.5, 6, cloth(BLACK, 5, 0.02)),
             Box("leg", -2.5, 8.8, -2.55, 5, 0.5, 5, self.k, grow=0.06), Box("leg", -2.95, 8.5, -0.5, 0.5, 1, 1, panel(self.steel)),
         ]
 
@@ -442,7 +442,221 @@ def red_skull():
     return {"all": head + torso + arms + legs}
 
 
-BODIES = {"hydra_rifleman": rifleman, "hydra_heavy": heavy, "hydra_officer": officer, "red_skull": red_skull}
+def elder(skin):
+    """28 x 32: an old man without a hair left, pale, his brow drawn down over his eyes."""
+    brow, iris = hexc("#8D857C"), hexc("#8FA3AD")
+
+    @fine
+    def paint(side, x, y, w, h):
+        if side != "front":
+            f = x if side == "left" else w - 1 - x                       # from the face backwards
+            if side in ("right", "left") and (((f - 7) / 3.5) ** 2 + ((y - 11) / 3.5) ** 2 < 1 or f < 9 and abs(y - 21 - f * 0.3) < 1.2):
+                return shade(skin, 0.87)                                 # the temple, and the hollow of the cheek
+            return shade(skin, 0.7 if side == "bottom" else 0.86 if side == "back" and y > 25 and y % 3 == 0 else 0.94)
+        a, m = x - 13.5, abs(x - 13.5)
+        if 3.8 < m < 8.8 and abs(y - 15.2) < 1.3 - (0.6 if m > 7.8 else 0):
+            return hexc("#17181B") if 5.6 < m < 6.9 and abs(y - 15.2) < 0.8 else iris if 4.9 < m < 7.6 else hexc("#E6E3DC")
+        if 2.0 < m < 9.8 and abs(y - 10.4 - max(0, 7.4 - m) * 0.42) < 1.0:
+            return brow
+        if m < 0.8 and 9.5 < y < 13:
+            return shade(skin, 0.66)                                     # the frown
+        if ((m - 6.3) / 4.8) ** 2 + ((y - 15.4) / 3.6) ** 2 < 1:
+            return shade(skin, 0.74)
+        if m < 7.5 - (y - 4) * 0.5 and y in (4, 7):
+            return shade(skin, 0.86)
+        if abs(y - 21) < 0.7 and 0.9 < m < 2.8:
+            return shade(skin, 0.58)
+        if 1.0 < m < 2.0 and 13 < y < 20.8:
+            return shade(skin, 0.80 if a > 0 else 1.06)
+        if 20.5 < y < 27 and abs(m - 3.4 - (y - 20.5) * 0.42) < 0.55:
+            return shade(skin, 0.70)                                     # from the nose down to the jaw
+        if abs(y - 25.2 + m * -0.12) < 0.6 and m < 4.2:
+            return hexc("#7A5148")
+        if 7.6 < m and 19 < y < 28 and m > 8.6 + abs(y - 22.5) * 0.45 or m > 13.2 - max(0, y - 25) * 0.9:
+            return shade(skin, 0.78)
+        return shade(skin, 1.06 if y < 9 or m < 1 else 0.98)
+    return paint
+
+
+def monocle(steel):
+    """12 x 12: a rim of metal, the glass left open but for the light that crosses it."""
+    @fine
+    def paint(side, x, y, w, h):
+        if side not in ("front", "back"):
+            return None
+        u, v = x - 5.5, y - 5.5
+        r = math.hypot(u, v)
+        if 4.6 < r < 5.7:
+            return shade(steel, 1.45) if u + v < -5 else steel if u + v < 4 else shade(steel, 0.7)
+        return hexc("#F4F8FA") if side == "front" and r < 4.4 and u < 0 and v < 0 and abs(u + v + 5) < 0.6 else None
+    return paint
+
+
+def hood(cotton):
+    """28 x 32: a mask drawn tight over the whole head, two openings for the eyes."""
+    dark, deep, skin = shade(cotton, 0.62), shade(cotton, 0.42), hexc("#C99F84")
+
+    @fine
+    def paint(side, x, y, w, h):
+        if side != "front":
+            if side in ("right", "left"):
+                f = x if side == "left" else w - 1 - x                   # from the face backwards
+                if abs(f - 12 - math.sin(y / 32 * math.pi) * 3) < 0.6:
+                    return dark                                          # the seam goes over the ear
+            if side in ("top", "back") and abs(x - 13.5) < 0.9 or side != "top" and y > 25 and (y - 26) % 3 == 0:
+                return dark
+            return shade(cotton, 0.6 if side == "bottom" else 0.94)
+        m = abs(x - 13.5)
+        lid = 13.0 + max(0, 7 - m) * 0.35                                # both openings fall towards the nose: he scowls
+        if 3.2 < m < 10 and lid < y < 17.4 - max(0, m - 7.5) * 0.7:
+            if 4.9 < m < 7.6 and y > 13.6:
+                return hexc("#120E10") if 5.6 < m < 6.9 and 14.4 < y < 16.4 else hexc("#6B4A2C")
+            return hexc("#E9E4DC") if 4.0 < m < 8.6 and 13.8 < y < 16.8 else shade(skin, 0.86)
+        if 2.2 < m < 11 and lid - 1.3 < y < 18.7 - max(0, m - 7.5) * 0.7:
+            return deep                                                  # the hem of the openings
+        if m < 0.9 and (y < 11 or y > 27):
+            return dark
+        if abs(m - 6.5 - (y - 20) * 0.35) < 0.6 and y > 20:
+            return dark                                                  # a seam along each cheek
+        if 1.6 < m < 2.8 and 15 < y < 21 or abs(y - 21.5) < 0.6 and m < 2.6:
+            return shade(cotton, 0.76)
+        if abs(y - 25) < 0.7 and m < 4:
+            return shade(cotton, 0.66)                                   # the mouth, felt more than seen
+        if y > 28 and (y - 29) % 2 == 0:
+            return dark
+        return shade(cotton, 1.16 if y < 8 and m > 3 or m < 1.6 or 7 < m < 10 and 18.5 < y < 21 else 1.0)
+    return paint
+
+
+def fur(colour, seed):
+    """Tufts of a coat of fur that has seen winters, its lower edge ragged."""
+    @fine
+    def paint(side, x, y, w, h):
+        lock = (x + (y // 4) * 2 + seed) % 5
+        if side == "bottom" or side != "top" and y >= h - (1 + (x * 7 + seed) % 3):
+            return None
+        c = shade(colour, 0.88 + 0.22 * g.noise(x // 2, y // 3, seed) - 0.02 * lock)
+        if lock == 0 and (y + x * 3) % 7 > 1:
+            return shade(c, 0.66)
+        return shade(c, 1.2) if lock == 2 and (y * 5 + x) % 9 < 5 else c
+    return paint
+
+
+def long_coat(k, under, trousers, lining, tail, flare, opening):
+    """A coat worn open: its front is a hole over the clothes, its skirts hang from the legs. Returns torso and legs."""
+    o, d, e = k.s, k.ds, k.worn
+    hem = line(e, (4 - opening, 0), (4 - opening, 12), w=0.1) + line(e, (4 + opening, 0), (4 + opening, 12), w=0.1)
+    torso = [
+        Box("body", -4, 0, -2, 8, 12, 4, under, grow=0.14),
+        Box("body", -4, 0, -2, 8, 12, 4, sewn(o, front=[*hem, rect(None, 4 - opening, 0, 4 + opening, 12)], sides=line(d, (2, 0), (2, 12)),
+                                              back=line(d, (4, 0), (4, 12)) + line(d, (1.6, 0), (2, 12)) + line(d, (6.4, 0), (6, 12))), grow=0.4),
+    ]
+
+    def skirt(wide, inside, seed, **vent):
+        body = sewn(cloth(k.suit, seed, 0.12), around=line(e, (0, tail - 0.35), (wide, tail - 0.35), w=0.1) + line(d, (wide * 0.45, 0), (wide * 0.5, tail - 0.8), w=0.1), **vent)
+        inner = cloth(lining, 21, 0.06)
+
+        @fine
+        def paint(face, x, y, w, h):
+            return g.run(inner if face == inside else body, face, x, y, w, h)
+        return paint
+    legs = [
+        Box("leg", -2, 0, -2, 4, 12, 4, trousers, grow=0.24),
+        Box("leg", -2.75, -0.6, -2.95, 3, tail, 0.5, skirt(3, "back", 22), rot=(-flare, 0, flare)),
+        Box("leg", -2.95, -0.6, -2.5, 0.5, tail, 5, skirt(5, "left", 23), rot=(0, 0, flare)),
+        # Each leg carries its half of the back, open in the middle from the waist down.
+        Box("leg", -2.65, -0.6, 2.4, 4.5, tail + 0.5, 0.5, skirt(4.5, "front", 24, back=line(d, (0.12, 0), (0.12, tail + 0.5), w=0.14)), rot=(flare + 1, 0, 0)),
+    ]
+    return torso, legs
+
+
+def strucker():
+    k = Kit("#353D39", "#17181A", "#1F1D1C", "#8E918C", 111)
+    skin, wool, steel, dz = hexc("#E6CDBB"), hexc("#23262C"), k.steel, k.dz
+    d, e = k.ds, k.worn
+    bald = cloth(shade(skin, 1.03), 5, 0.02)
+    head = [
+        Box("head", -3.5, -8, -3.5, 7, 8, 7, elder(skin)),
+        Box("head", -3, -8.5, -2.9, 6, 1, 6, bald),
+        Box("head", -0.5, -5, -4.1, 1, 2.5, 1, bald, rot=(-10, 0, 0)),
+        *pair("head", -3.9, -5, -0.6, 0.5, 2, 1.5, cloth(shade(skin, 0.92), 6, 0.03)),
+        Box("head", -3.1, -5.7, -3.85, 3, 3, 0.5, monocle(hexc("#A3ABB3"))),
+    ]
+    tunic = sewn(cloth(wool, 112, 0.05), front=line(seam(wool), (4, 0), (4, 12), w=0.12) + [("disc", steel, 4.5, y, 0.2) for y in (1.2, 2.8, 4.4, 6, 7.6)])
+    torso, legs = long_coat(k, tunic, sewn(cloth(wool, 113, 0.05), around=line(seam(wool), (2, 0), (2, 6))), hexc("#1E2221"), 10.5, 3, 1.4)
+    # The buttons stand on the flaps, one row on each side of the opening.
+    flap = sewn(cloth(k.suit, 114, 0.06), front=line(e, (2.35, 0), (2.35, 7.5), w=0.1))
+    lapel = sewn(cloth(shade(k.suit, 0.82), 115, 0.05), front=line(e, (2.85, 0), (2.4, 6), w=0.1) + line(seam(k.suit), (0.2, 2.2), (1.5, 2.6), w=0.13))
+    high = sewn(cloth(shade(k.suit, 0.82), 116, 0.05), around=line(e, (0, 0.2), (7, 0.2), w=0.1))
+    torso += [
+        # The belt is the uniform's; the coat only has its half-belt, behind.
+        Box("body", -2, 8.7, -2.35, 4, 1.5, 0.5, sewn(k.k, front=line(k.dk, (0, 0.2), (4, 0.2), w=0.08) + line(k.dk, (0, 1.3), (4, 1.3), w=0.08))),
+        Box("body", -0.75, 8.6, -2.6, 1.5, 1.5, 0.5, panel(steel, front=[rect(dz, 0.4, 0.4, 1.1, 1.1)])),
+        Box("body", -3, 7.9, 2.2, 6, 1.5, 0.5, sewn(k.s, back=line(e, (0, 0.15), (6, 0.15), w=0.08) + line(e, (0, 1.35), (6, 1.35), w=0.08) + [("disc", steel, x, 0.75, 0.28) for x in (0.8, 5.2)])),
+        *pair("body", -4.2, 4.4, -2.75, 2.5, 7.5, 0.5, flap),
+        *pair("body", -4.05, -0.3, -3.05, 3, 6, 0.5, lapel, rot=(-3, 0, -8)),
+        *[b for y in (5.9, 7.7, 9.5, 11) for b in pair("body", -3.2, y, -3, 0.5, 0.5, 0.5, panel(steel))],
+        # The collar stands around the neck; its red is all he shows of the house he serves.
+        *pair("body", -4.15, -1.6, -2.6, 0.5, 2.5, 6.5, high, rot=(0, 0, -7)), Box("body", -4, -1.65, 3.6, 8, 2.5, 0.5, high, rot=(-7, 0, 0)),
+        Box("body", -4, -0.25, 1.9, 8, 1, 2, sewn(k.s), rot=(12, 0, 0)),                # what the back of the collar stands on
+        *pair("body", -3.45, 0.15, -3.35, 1, 1.5, 0.5, sewn(high, front=[rect(RED, 0.2, 0.2, 0.8, 1.3)]), rot=(-3, 0, -8)),
+        *pair("body", -4.45, -0.45, -2.45, 2, 1, 5, sewn(k.s, around=line(e, (0, 0.8), (5, 0.8), w=0.08)), rot=(0, 0, -9)),
+        Box("body", -1.5, -0.6, -2.5, 3, 1.5, 4.5, cloth(wool, 117, 0.04)),
+    ]
+    arms = [
+        # An arm narrower than the others have: he is all height.
+        Box("arm", -2, -2, -2, 3, 12, 4, sewn(k.s, around=[*k.glove(), *line(d, (0, 3), (4, 3.3)), *line(d, (0, 4.6), (4, 4.8))], bottom=[rect(k.hide, 0, 0, 4, 4)]), grow=0.3),
+        Box("arm", -2.4, -2.45, -2.45, 3.5, 1, 5, k.s, rot=(0, 0, -7)),
+        Box("arm", -2.5, 5.4, -2.5, 4, 2.5, 5, sewn(cloth(k.suit, 118, 0.05), around=line(e, (0, 0.2), (5, 0.2), w=0.1) + line(RED, (0, 2.1), (5, 2.1), w=0.16))),
+        Box("arm", -2.5, 8, -2.5, 4, 0.5, 5, sewn(k.l, around=line(k.edge, (0, 0.4), (5, 0.4), w=0.08))),
+    ]
+    return {"all": head + torso + arms + legs + k.boots(6, 0.08)}
+
+
+def zemo():
+    k = Kit("#2C231F", "#231D1A", "#43301F", "#8A7B62", 131)
+    hands = Kit("#2C231F", "#553A27", "#4A3222", "#8A7B62", 135)
+    purple, wool, pelt = hexc("#43265E"), hexc("#26262B"), hexc("#B3A281")
+    d, e = k.ds, k.worn
+    head = [
+        Box("head", -3.5, -8, -3.5, 7, 8, 7, hood(purple)),
+        Box("head", -3, -8.4, -3, 6, 1, 6, sewn(cloth(purple, 5, 0.03), top=line(shade(purple, 0.6), (3, 0), (3, 6), w=0.14))),
+        Box("head", -0.5, -4.8, -4, 1, 2, 1, cloth(shade(purple, 1.12), 6, 0.02), rot=(-10, 0, 0)),
+        *pair("head", -3.75, -4.8, -0.6, 0.5, 2, 1.5, cloth(purple, 7, 0.03)),
+    ]
+    knit = shade(purple, 0.86)
+    ribs = [t for x in range(1, 8) for t in line(shade(knit, 0.72), (x, 0), (x, 12), w=0.1)]
+    torso, legs = long_coat(k, sewn(cloth(knit, 132, 0.03), front=ribs), sewn(cloth(wool, 133, 0.05), around=line(seam(wool), (2, 0), (2, 6))), hexc("#4A3A2E"), 7, 6, 1.7)
+    front = sewn(cloth(k.suit, 134, 0.06), front=line(e, (2.0, 0), (2.0, 7), w=0.1))
+    torso += [
+        Box("body", -2.5, -1.3, -2.9, 5, 2, 5, sewn(cloth(purple, 136, 0.03), around=[t for y in (0.7, 1.3) for t in line(shade(purple, 0.62), (0, y), (5, y), w=0.1)])),
+        Box("body", -2, 9.4, -2.45, 4, 1.5, 0.5, sewn(k.k, front=line(k.dk, (0, 0.2), (4, 0.2), w=0.08) + line(k.dk, (0, 1.3), (4, 1.3), w=0.08))),
+        Box("body", -0.75, 9.3, -2.7, 1.5, 1.5, 0.5, k.buckle()),
+        *pair("body", -4.1, 5, -2.75, 2.5, 7, 0.5, front),
+        *pair("body", -4.15, 8.4, -3, 2, 0.5, 0.5, sewn(k.s, front=line(e, (0, 0.1), (2, 0.1), w=0.1)), rot=(0, 0, 8)),
+        # The fur: over the shoulders, down both sides of the chest, across the back.
+        *pair("body", -7, -1.6, -3.1, 4.5, 2.5, 6, fur(pelt, 1), rot=(0, 0, -14)),
+        *pair("body", -4.4, -1.2, -3.75, 2.5, 7, 1.5, fur(pelt, 2), rot=(-4, 0, -9)),
+        *pair("body", -5, -0.8, -3.55, 2, 4.5, 1.5, fur(shade(pelt, 0.86), 3), rot=(-4, 0, 4)),
+        Box("body", -4.5, -1.2, 2.1, 9, 4.5, 1.5, fur(pelt, 4), rot=(9, 0, 0)),
+        Box("body", -4, -2.2, 3.1, 8, 3.5, 1, fur(shade(pelt, 1.06), 5), rot=(-8, 0, 0)),
+    ]
+    arms = [
+        Box("arm", -3, -2, -2, 4, 12, 4, sewn(k.s, around=[*hands.glove(), *line(d, (0, 3.6), (4, 3.9)), *line(d, (0, 4.8), (4, 5))], bottom=[rect(hands.hide, 0, 0, 4, 4)]), grow=0.34),
+        Box("arm", -3.5, 5.9, -2.5, 5, 2, 5, sewn(cloth(k.suit, 137, 0.05), around=line(e, (0, 0.2), (5, 0.2), w=0.1) + line(e, (0, 1.8), (5, 1.8), w=0.08))),
+        Box("arm", -3.5, 7.9, -2.5, 5, 1, 5, sewn(hands.l, around=line(shade(hands.hide, 1.35), (0, 0.8), (5, 0.8), w=0.08))),
+        Box("arm", -3.75, 8.1, -0.5, 0.5, 0.5, 1, panel(k.steel)),
+    ]
+    return {"all": head + torso + arms + legs + k.boots(6, 0.08)}
+
+
+BODIES = {"hydra_rifleman": rifleman, "hydra_heavy": heavy, "hydra_officer": officer, "red_skull": red_skull, "strucker": strucker, "zemo": zemo}
+
+
+def save(art, path):
+    """Leaves a file alone when it already shows this: the same pixels may be written as other bytes on another machine."""
+    if not path.exists() or not np.array_equal(np.array(Image.open(path).convert("RGBA")), art):
+        Image.fromarray(art).save(path, optimize=True)
 
 
 def main():
@@ -460,8 +674,8 @@ def main():
             for side, area in b.faces().items():
                 u, v, tex = int((area[0] + b.uv[0]) * res), int((area[1] + b.uv[1]) * res), b.tex[side]
                 art[v:v + tex.shape[0], u:u + tex.shape[1]] = tex
-        Image.fromarray(art).save(OUT / f"{name}.png", optimize=True)
-        Image.fromarray(np.where(np.any([(art == c).all(-1) for c in (BLUE, AMBER)], 0)[..., None], art, 0).astype(np.uint8)).save(OUT / f"{name}_glow.png", optimize=True)
+        save(art, OUT / f"{name}.png")
+        save(np.where(np.any([(art == c).all(-1) for c in (BLUE, AMBER)], 0)[..., None], art, 0).astype(np.uint8), OUT / f"{name}_glow.png")
         parts = {}
         for b in boxes:
             parts.setdefault(b.part, []).append(b.to_json())
