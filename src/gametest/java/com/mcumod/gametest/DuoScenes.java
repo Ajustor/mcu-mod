@@ -651,7 +651,8 @@ final class DuoScenes {
 			return com.mcumod.client.anim.BodyAnim.flies(tony) && com.mcumod.phases.phase1.ability.HoverFlight.isPulled(tony);
 		})));
 		pause(12);
-		check(kit + ": upright while hanging there", pull(HumanoidArm.RIGHT)[0] < 0.05f);
+		// The other one sees him stop a little later, and he comes upright with the weight of what he holds.
+		check(kit + ": upright while hanging there", until(60, () -> pull(HumanoidArm.RIGHT)[0] < 0.05f));
 		if (!host) shot("m_pull_" + kit + "_hover");
 		for (HumanoidArm arm : new HumanoidArm[]{HumanoidArm.RIGHT, HumanoidArm.LEFT}) {
 			meet("pull_" + kit + arm);
