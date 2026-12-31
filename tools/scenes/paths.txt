@@ -201,7 +201,7 @@ src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* s
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard
 src/main/java/com/mcumod/phases/phase3/nidavellir/*         nidavellir planets:nidavellir storm gauntlet asgard
 src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asgard duo:void duo:space
-src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
+src/main/java/com/mcumod/phases/phase3/space/*              space farer duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck malekith:* duo:malekith
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/morag/*              start morag:* planets:morag unique korath:*

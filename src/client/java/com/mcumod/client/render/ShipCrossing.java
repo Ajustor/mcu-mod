@@ -62,6 +62,7 @@ public final class ShipCrossing {
 		});
 		OldWorld.forget(ShipCrossing::forget);
 		SpaceView.register();
+		SpaceCrossing.register();
 	}
 
 	/**
@@ -96,7 +97,7 @@ public final class ShipCrossing {
 		return ship.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 
-	private static Vec3[] trail(Entity one) {
+	static Vec3[] trail(Entity one) {
 		return new Vec3[]{one.position(), new Vec3(one.xo, one.yo, one.zo), new Vec3(one.xOld, one.yOld, one.zOld)};
 	}
 
@@ -111,7 +112,7 @@ public final class ShipCrossing {
 
 	/** Changing worlds right now: what other mods put away can wait. */
 	public static boolean isUnderWay() {
-		return Minecraft.getInstance().level != null && Util.getMillis() - left < 3000;
+		return Minecraft.getInstance().level != null && (Util.getMillis() - left < 3000 || SpaceCrossing.isUnderWay());
 	}
 
 	/** Before each frame: whoever has just arrived is still in their seat. */
@@ -131,7 +132,7 @@ public final class ShipCrossing {
 		Benatar now = player.getVehicle() instanceof Benatar own ? own : null;
 		Vec3 speed = ship.speed();
 		if (first) {
-			land(!Space.isSpace(level));
+			shift = shift((ClientLevel) ship.level(), ship.position(), drawn, crossing.shift(), !Space.isSpace(level));
 			Vec3 then = DEPARTURE.take(crossing.ship());
 			if (then != null && !ship.isLocalInstanceAuthoritative()) speed = then;
 		}
@@ -163,29 +164,37 @@ public final class ShipCrossing {
 	/**
 	 * The server knows where the ship was some ticks ago. From where it is now, what is around must not move at all: the way
 	 * there is worked out again here, only the place on the ground is the server's.
+	 *
+	 * @param at   where they are in the world they leave, and as last drawn
+	 * @param told what the server said
 	 */
-	private static void land(boolean landing) {
-		Vec3 at = ship.position();
-		Planet there = landing ? Space.near(at) : Space.planet(ship.level());
+	static Vec3 shift(ClientLevel from, Vec3 at, Vec3 drawn, Vec3 told, boolean landing) {
+		Planet there = landing ? Space.near(at) : Space.planet(from);
 		if (there != null && !there.hasAir()) {
-			shift = crossing.shift(); // the same place on both sides
 			SpaceView.arrived(Vec3.ZERO, false);
-		} else if (landing) {
+			return told; // the same place on both sides
+		}
+		if (landing) {
 			double height = Space.from(there, at).y() - Orbit.RADIUS;
 			Orbit.Point here = Space.from(there, drawn);
 			double left = Orbit.aside(here.y() - Orbit.RADIUS);
-			shift = new Vec3(crossing.shift().x, Orbit.altitude(height) - at.y, crossing.shift().z);
 			SpaceView.arrived(new Vec3(here.x() / left, 0, here.z() / left), true);
-		} else {
-			shift = SpaceView.from(ship.level(), at).add(0, Orbit.MIDDLE_Y, 0).subtract(at);
-			SpaceView.arrived(Vec3.ZERO, false);
+			return new Vec3(told.x, Orbit.altitude(height) - at.y, told.z);
 		}
+		Vec3 shift = SpaceView.from(from, at).add(0, Orbit.MIDDLE_Y, 0).subtract(at);
+		SpaceView.arrived(Vec3.ZERO, false);
+		return shift;
 	}
 
 	/** The game makes a new player, who would turn their head from the south for one tick. */
 	private static void look(LocalPlayer now, LocalPlayer then, Vec3 shift) {
 		Vec3[] sailed = trail(ship);
 		for (int i = 0; i < places.length; i++) places[i] = places[i].add(sailed[i].subtract(moored[i]));
+		goOnAs(now, then, places, shift);
+	}
+
+	/** @param places where they were, now, a tick ago and as drawn */
+	static void goOnAs(LocalPlayer now, LocalPlayer then, Vec3[] places, Vec3 shift) {
 		now.setPos(places[0].add(shift));
 		now.xo = places[1].x + shift.x;
 		now.yo = places[1].y + shift.y;

@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mcumod.client.render.portal.LivePortals;
 import com.mcumod.client.render.ShipCrossing;
+import com.mcumod.client.render.SpaceCrossing;
 import com.mcumod.client.render.portal.PortalCrossing;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
@@ -51,6 +52,7 @@ public class GameRendererMixin {
 	@Inject(method = "update", at = @At("HEAD"))
 	private void mcu$stepThrough(DeltaTracker delta, CallbackInfo ci) {
 		ShipCrossing.beforeCamera();
+		SpaceCrossing.beforeCamera();
 		PortalCrossing.beforeCamera(delta);
 	}
 

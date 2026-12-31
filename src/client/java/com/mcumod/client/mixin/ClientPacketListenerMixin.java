@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mcumod.client.render.ShipCrossing;
+import com.mcumod.client.render.SpaceCrossing;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.client.render.portal.PortalPassers;
 import com.mcumod.client.render.portal.VoxyBridge;
@@ -19,6 +20,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
@@ -130,5 +132,10 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleRespawn", at = @At("TAIL"))
 	private void mcu$arrived(ClientboundRespawnPacket packet, CallbackInfo ci) {
 		if (ForeignWorlds.settled()) notifyPlayerLoaded();
+	}
+
+	@Inject(method = "handleMovePlayer", at = @At("TAIL"))
+	private void mcu$flewOn(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+		SpaceCrossing.placed();
 	}
 }

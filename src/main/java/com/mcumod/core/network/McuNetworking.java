@@ -34,6 +34,7 @@ import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.ShipCrossingPayload;
+import com.mcumod.phases.phase3.space.SpaceCrossingPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
@@ -74,6 +75,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(CastEventPayload.TYPE, CastEventPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GhostsPayload.TYPE, GhostsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShipCrossingPayload.TYPE, ShipCrossingPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SpaceCrossingPayload.TYPE, SpaceCrossingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZonesPayload.TYPE, ZonesPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OrderPayload.TYPE, OrderPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ReplyPayload.TYPE, ReplyPayload.CODEC);

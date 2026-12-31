@@ -933,6 +933,7 @@ final class McuTranslations {
 		add("message.mcu.oxygen_better", "The bottles you wear are at least as full", "Les bouteilles déjà équipées sont au moins aussi pleines");
 		add("message.mcu.oxygen_plugged", "Oxygen: %s%%", "Oxygène : %s %%");
 		add("message.mcu.oxygen_out", "No oxygen left!", "Plus d'oxygène !");
+		add("message.mcu.no_way_down", "Nothing would hold you up on the way down", "Rien ne vous retiendrait pendant la descente");
 		add("message.mcu.oxygen_low", "Oxygen: %s seconds left", "Oxygène : encore %s secondes");
 		add("message.mcu.oxygen_full", "Two bottles are being filled already", "Deux bouteilles sont déjà en place");
 		add("message.mcu.oxygen_empty", "Put empty bottles in", "Placez-y des bouteilles vides");

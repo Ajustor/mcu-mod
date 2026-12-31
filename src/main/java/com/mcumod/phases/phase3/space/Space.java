@@ -37,6 +37,7 @@ public final class Space {
 	public static void register() {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("space"), SpaceGenerator.CODEC);
 		Vacuum.register();
+		SpaceFarer.register();
 		PortalWorlds.alsoShow((player, places) -> {
 			if (player.getVehicle() instanceof Benatar ship && ship.bound() != null) places.computeIfAbsent(ship.bound(), level -> new ArrayList<>()).add(ship.arrival());
 		});
@@ -89,6 +90,15 @@ public final class Space {
 		return new ShipFlight.Motion(now.x(), y, now.z());
 	}
 
+	/** The same for whoever is out there by themselves. @param lands whether they may go down to a planet */
+	public static Vec3 around(Level level, Vec3 at, Vec3 now, boolean lands) {
+		Planet near = near(at);
+		if (!isSpace(level) || !near.hasAir()) return now;
+		ShipFlight.Motion next = new ShipFlight.Motion(now.x, now.y, now.z);
+		next = lands ? Orbit.steer(from(near, at), next) : Orbit.aloft(from(near, at), next);
+		return new Vec3(next.x(), next.y(), next.z());
+	}
+
 	/** The planet somebody looks at, or null. */
 	public static Planet aimed(Vec3 at, Vec3 look) {
 		Planet best = null;
@@ -127,14 +137,19 @@ public final class Space {
 
 	/** Where the ship is about to go, or null. */
 	static ServerLevel bound(Benatar ship, ServerLevel level, ServerLevel before) {
+		return bound(ship.position(), level, before);
+	}
+
+	/** Where whoever flies there is about to go, or null. @param before the same, a tick ago */
+	static ServerLevel bound(Vec3 at, ServerLevel level, ServerLevel before) {
 		if (isSpace(level)) {
-			Planet near = near(ship.position());
+			Planet near = near(at);
 			double reach = near.hasAir() ? Orbit.RADIUS + Orbit.HEIGHT : Planet.ENTERED;
-			return from(near, ship.position()).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
+			return from(near, at).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
 		}
 		Planet here = planet(level);
 		if (here == null) return null;
-		boolean soon = here.hasAir() ? ship.getY() > (before == null ? AHEAD : AHEAD - 30) : fromStar(ship.position()) > (before == null ? 200 : 180);
+		boolean soon = here.hasAir() ? at.y > (before == null ? AHEAD : AHEAD - 30) : fromStar(at) > (before == null ? 200 : 180);
 		return soon ? level.getServer().getLevel(KEY) : null;
 	}
 
@@ -145,14 +160,18 @@ public final class Space {
 
 	/** Where it comes out over there. */
 	static Vec3 arrival(Benatar ship) {
-		Vec3 at = ship.position();
-		if (!isSpace(ship.level())) {
-			Planet here = planet(ship.level());
+		return arrival(ship.position(), ship.level(), ship.home());
+	}
+
+	/** @param home where on Earth they come down again */
+	static Vec3 arrival(Vec3 at, Level level, Vec3 home) {
+		if (!isSpace(level)) {
+			Planet here = planet(level);
 			return here.hasAir() ? new Vec3(here.x, Orbit.MIDDLE_Y + Orbit.RADIUS + Orbit.height(at.y), here.z) : at.add(shift(here));
 		}
 		Planet near = near(at);
 		if (!near.hasAir()) return at.subtract(shift(near));
-		Vec3 land = near == Planet.EARTH ? ship.home() : new Vec3(near.landX + 0.5, 0, near.landZ + 0.5);
+		Vec3 land = near == Planet.EARTH ? home : new Vec3(near.landX + 0.5, 0, near.landZ + 0.5);
 		double height = Math.clamp(from(near, at).y() - Orbit.RADIUS, 10, Orbit.HEIGHT);
 		return new Vec3(land.x, Orbit.altitude(height), land.z);
 	}
@@ -163,8 +182,11 @@ public final class Space {
 
 	/** @param moved since the last tick */
 	static boolean crossesNow(Benatar ship, Vec3 moved) {
-		Vec3 at = ship.position();
-		if (!isSpace(ship.level())) return planet(ship.level()).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromStar(at) > Planet.LEFT;
+		return crossesNow(ship.position(), ship.level(), moved);
+	}
+
+	static boolean crossesNow(Vec3 at, Level level, Vec3 moved) {
+		if (!isSpace(level)) return planet(level).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromStar(at) > Planet.LEFT;
 		Planet near = near(at);
 		Orbit.Point here = from(near, at);
 		return near.hasAir() ? Orbit.enters(here, moved.y) : here.length() < Planet.ENTERED;
@@ -180,7 +202,9 @@ public final class Space {
 		Vec3 from = ship.position(), to = arrival(ship);
 		if (planet(ship.level()) == Planet.EARTH) ship.setHome(from);
 		for (Entity one : ship.getPassengers()) {
-			if (one instanceof ServerPlayer player) ServerPlayNetworking.send(player, new ShipCrossingPayload(ship.getId(), ship.seat(player), to.subtract(from)));
+			if (!(one instanceof ServerPlayer player)) continue;
+			if (planet(ship.level()) == Planet.EARTH) SpaceFarer.leaves(player, from); // they may come back without it
+			ServerPlayNetworking.send(player, new ShipCrossingPayload(ship.getId(), ship.seat(player), to.subtract(from)));
 		}
 		ship.teleport(new TeleportTransition(there, to, Vec3.ZERO, 0f, 0f, Relative.union(Relative.DELTA, Relative.ROTATION), TeleportTransition.DO_NOTHING));
 	}

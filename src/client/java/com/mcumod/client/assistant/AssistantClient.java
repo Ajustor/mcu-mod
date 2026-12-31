@@ -23,6 +23,9 @@ import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.assist.Scan;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.stark.jarvis.Hearing;
+import com.mcumod.phases.phase3.space.Orbit;
+import com.mcumod.phases.phase3.space.Space;
+import com.mcumod.phases.phase3.space.Vacuum;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,6 +59,8 @@ public final class AssistantClient {
 	public static Conversation conversation;
 
 	private static final Alarm ENERGY = new Alarm(0.2f, 0.4f), OXYGEN = new Alarm(0.25f, 0.5f);
+	/** How far it still is to space, for whoever flies there: from 500 blocks up. */
+	private static final Alarm ABOVE = new Alarm(2 / 7f, 3 / 7f);
 	private static final Map<SuitPiece, Alarm> ARMOR = new EnumMap<>(SuitPiece.class);
 	private static int ticks, attentive, examples;
 	/** Whoever is attentive is in the server of a base, and not in what the player wears. */
@@ -97,6 +102,7 @@ public final class AssistantClient {
 	private static void leave() {
 		ENERGY.reset();
 		OXYGEN.reset();
+		ABOVE.reset();
 		ARMOR.values().forEach(Alarm::reset);
 		attentive = 0;
 		doubt = null;
@@ -315,5 +321,7 @@ public final class AssistantClient {
 		}
 		float air = Suits.air(player);
 		if (OXYGEN.rings(air)) say(Line.LOW_OXYGEN.with(Math.round(100 * air)));
+		boolean up = Space.hasAir(player.level()) && !player.isPassenger();
+		if (ABOVE.rings(up && !Vacuum.canGoOut(player) ? (float) (1 - Math.min(player.getY(), Orbit.EDGE) / Orbit.EDGE) : 1)) say(Line.NOT_AIRTIGHT.with());
 	}
 }

@@ -7,6 +7,7 @@ import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.phase3.space.Planet;
 import com.mcumod.phases.phase3.space.Space;
+import com.mcumod.phases.phase3.space.SpaceFarer;
 import com.mcumod.phases.phase3.space.Vacuum;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -33,11 +34,16 @@ public final class SpaceHud {
 		HudElementRegistry.addLast(McuMod.id("space_hud"), SpaceHud::extract);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			LocalPlayer player = mc.player;
-			if (player == null || mc.isPaused() || !Vacuum.floats(player) || !player.isAlive()) return;
-			if (HoverFlight.isUp(player)) return; // a suit flies by its own means
-			boolean keys = mc.gui.screen() == null;
-			player.setDeltaMovement(Vacuum.thrust(player, keys && mc.options.keyJump.isDown(), keys && mc.options.keyShift.isDown()));
+			if (player == null || mc.isPaused() || !Space.isSpace(player.level()) || player.isPassenger() || player.isSpectator() || !player.isAlive()) return;
+			jets(mc, player);
+			player.setDeltaMovement(Space.around(player.level(), player.position(), player.getDeltaMovement(), SpaceFarer.canComeDown(player)));
 		});
+	}
+
+	private static void jets(Minecraft mc, LocalPlayer player) {
+		if (!Vacuum.floats(player) || HoverFlight.isUp(player)) return; // a suit flies by its own means
+		boolean keys = mc.gui.screen() == null;
+		player.setDeltaMovement(Vacuum.thrust(player, keys && mc.options.keyJump.isDown(), keys && mc.options.keyShift.isDown()));
 	}
 
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {

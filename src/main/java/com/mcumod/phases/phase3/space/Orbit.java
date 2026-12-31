@@ -64,6 +64,15 @@ public final class Orbit {
 		return new ShipFlight.Motion(now.x(), y, now.z());
 	}
 
+	/** Whoever would only fall is kept off, wherever they come from. */
+	public static ShipFlight.Motion aloft(Point at, ShipFlight.Motion now) {
+		double far = at.length();
+		if (far >= RADIUS + HEIGHT + 12) return level(at, now);
+		double ox = at.x / far, oy = at.y / far, oz = at.z / far, in = now.x() * ox + now.y() * oy + now.z() * oz;
+		double out = Math.max(in, (RADIUS + HEIGHT + 6 - far) * 0.05) - in;
+		return level(at, new ShipFlight.Motion(now.x() + ox * out, now.y() + oy * out, now.z() + oz * out));
+	}
+
 	/** Nobody flies into the planet: from the side or from below, the ship is led around, to where one can go down. */
 	public static ShipFlight.Motion steer(Point at, ShipFlight.Motion now) {
 		double x = now.x(), y = now.y(), z = now.z(), far = at.length();

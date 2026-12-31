@@ -183,6 +183,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			OldWorldScenes.play(ctx);
 			return;
 		}
+		if ("farer".equals(Played.scene())) {
+			FarerScenes.play(ctx);
+			return;
+		}
 		if ("flightboost".equals(Played.scene())) {
 			FlightBoostScenes.play(ctx);
 			return;
