@@ -84,7 +84,17 @@ Les chiffres de la 1.11.1, sans cellules ni compétences, lus dans le code :
 
 - Ces durées comptent la recharge en vol, plus lente qu'au sol.
 - Armures autonomes : 40 min de vol au lieu de 8 min 20, et un tir coûte cinq fois moins. Batterie d'une armure portée pleine en 10 min au palladium, 1 min au nanotech.
-- Les armes gardent leur coût et leur chaleur : c'est elles qui limitent un combat, pas le vol.
+- **Le levier principal est la puissance des réacteurs**, demandé par l'auteur : plutôt que de baisser les coûts un par un, chaque réacteur donne plus (`ArcReactor.output`). Tout ce qu'il alimente en profite, le vol comme les armes. Points de départ, à régler en jeu :
+
+| Réacteur | Puissance en 1.11.1 | En 1.11.2 |
+|---|---|---|
+| Palladium | 1 | 3 |
+| Mark II | 1,35 | 5 |
+| Nouvel élément | 1,8 | 10 |
+| Nanotech | 2,5 | 20 |
+
+- La recharge en vol complète, pour atteindre les durées du tableau du dessus.
+- La chaleur des armes ne change pas : c'est elle qui limite un combat.
 - Des tests fixent ces durées.
 
 ## 8. Immersive VFX : portails et armures
