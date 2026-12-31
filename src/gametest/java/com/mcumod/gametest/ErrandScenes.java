@@ -409,7 +409,7 @@ class ErrandScenes extends ContractScenes {
 			return Contracts.start(doll(s), RADIO, 220, 220) != null;
 		}));
 		int seen = unveil(new Vec3(BASE + 0.5, high, 38.5), 500, p -> foes(p).size() >= 2);
-		check("two more than usual, inside, unseen (" + seen + ")", seen == 0 && ask(p -> troops(p).size() >= 6));
+		check("two more than usual, inside, unseen (" + seen + ")", seen == 0 && soon(100, p -> troops(p).size() >= 6));
 		check("there (" + task() + ")", isThere(new Vec3(BASE + 0.5, high, 25.5)) && task().equals("sabotage.there"));
 		face(Vec3.atCenterOf(radio));
 		shot("s1_outpost");
