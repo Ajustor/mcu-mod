@@ -64,6 +64,13 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 		return kind != Kind.SMALL;
 	}
 
+	/** Low lights that still burn, against the walls between two of the great lamps; at the foot and in the room at the top of the one that stands. */
+	private boolean glimmers(int by, double a, double b, double c, double m) {
+		if (kind == Kind.SWORD) return (by == GROUND || by == GROUND + CLIMB + 1) && Math.abs(Math.abs(b) - 3.6) < 0.55 && Math.abs(c - 2.6) < 0.55;
+		int frame = (int) Math.floor(a / FRAMES);
+		return c < DECK + 1.2 && frame % 2 == 0 && Math.abs(a % FRAMES - 3.5) < 0.6 && m > INNER - 0.5 && Math.abs(Math.abs(b) - 3.1) < 0.6;
+	}
+
 	/** From the line between its two ends, seen from above. */
 	double away(double bx, double bz) {
 		double ax = x + f[0] * from, az = z + f[2] * from, dx = f[0] * (to - from), dz = f[2] * (to - from), t = Math.clamp(((bx - ax) * dx + (bz - az) * dz) / Math.max(1e-6, dx * dx + dz * dz), 0, 1);
@@ -95,6 +102,7 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 			double m = Math.pow(Math.abs(b) / wide, 1.35) + Math.pow(Math.abs(c) / high, 1.35);
 			if (m <= 1) {
 				Mat in = kind == Kind.SMALL ? null : kind == Kind.LONG ? along(a, b, c, m) : around(by, a, b, c, m);
+				if (in == Mat.AIR && glimmers(by, a, b, c, m) && at(bx, by - 1, bz) == Mat.DECK) return Mat.GLIM;
 				if (in != null) return in;
 				return skin(a, b, c, bx, by, bz, m);
 			}

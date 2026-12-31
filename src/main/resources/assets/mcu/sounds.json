@@ -137,5 +137,17 @@
     "sounds": [
       "mcu:svartalf_wind"
     ]
+  },
+  "dark_ship": {
+    "subtitle": "subtitles.mcu.dark_ship",
+    "sounds": [
+      "mcu:dark_ship"
+    ]
+  },
+  "dark_matter": {
+    "subtitle": "subtitles.mcu.dark_matter",
+    "sounds": [
+      "mcu:dark_matter"
+    ]
   }
 }

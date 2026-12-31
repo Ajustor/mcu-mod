@@ -346,6 +346,26 @@ def svartalf_wind(rng, v):
     return whole
 
 
+def dark_ship(rng, v):
+    """Something long and heavy that nothing carries: a chord too low to be one, beating against itself, and the air it pushes aside."""
+    n = 5.5
+    shape = points(n, (0, 0), (1.6, 0.8), (3.0, 1), (4.2, 0.55), (n, 0))
+    fall = points(n, (0, 1.06), (3.0, 1.0), (n, 0.90))
+    drone = sum(tone(low * fall, shape="saw") * share for low, share in ((41, 1.0), (41.7, 0.9), (61.6, 0.5), (92.8, 0.22)))
+    throb = 0.72 + 0.28 * tone(points(n, (0, 2.2), (3, 3.4), (n, 2.0)))
+    air = swept(rng, n, 180, 520, 1.0, 0.8)[:len(drone)] * 0.35
+    return room(drive(band(drone, 30, 900) * throb * shape * 0.6, 2.2) + air * shape ** 2, rng, 1.8, 0.35, 1400)
+
+
+def dark_matter(rng, v):
+    """Everything around is sucked in, stops, and opens: a breath that runs backwards for a second, then a hollow that hums."""
+    before, after = 1.0, 1.6
+    breath = swept(rng, before, 2400, 160, 0.7, 1.4) * points(before, (0, 0.05), (0.85, 1), (before, 0.1))
+    rise = tone(glide(150, 48, before, 1.5)) * points(before, (0, 0), (0.9, 0.7), (before, 0.2))
+    hollow = tone(glide(64, 38, after, 0.5)) * points(after, (0, 1), (0.3, 0.8), (after, 0)) + 0.35 * tone(97, after) * tone(5.5, after) * points(after, (0, 0.6), (after, 0))
+    return room(drive(mix(before + after + 0.2, (0, 0.7, breath), (0, 0.8, rise), (before, 1.1, hollow)), 1.6), rng, 1.1, 0.3, 1800)
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -358,6 +378,7 @@ SOUNDS = {
     "aether_whisper": (aether_whisper, 3, -24), "aether_pulse": (aether_pulse, 1, -20),
     "siren": (siren, 1, -18),
     "svartalf_wind": (svartalf_wind, 1, -30),
+    "dark_ship": (dark_ship, 1, -17), "dark_matter": (dark_matter, 1, -18),
 }
 LOOPS = {"thrusters", "hammer_spin", "svartalf_wind"}
 

@@ -105,7 +105,7 @@ src/client/java/com/mcumod/client/render/dormammu/*         dormammu:* duo:dorma
 src/client/java/com/mcumod/client/render/hela/*             hela hela:* asgard duo:hela
 src/client/java/com/mcumod/client/render/invasion/*         invasion invasion:* duo:invasion
 src/client/java/com/mcumod/client/render/outriders/*        outriders outriders:* duo:outriders
-src/client/java/com/mcumod/client/render/outworld/*         start
+src/client/java/com/mcumod/client/render/outworld/*         start malekith:phase1 malekith:phase2
 src/client/java/com/mcumod/client/render/thanos/*           thanos thanos:* duo:thanos
 src/client/java/com/mcumod/client/render/ultron/*           ultron ultron:* duo:ultron
 src/client/java/com/mcumod/client/render/Ship*              space duo:space duo:ship duo:void
@@ -198,7 +198,7 @@ src/main/java/com/mcumod/phases/phase3/morag/*              start
 src/main/java/com/mcumod/phases/phase3/nidavellir/*         nidavellir planets:nidavellir storm gauntlet asgard
 src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asgard duo:void duo:space
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
-src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck
+src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck malekith:*
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/morag/*              morag:* planets:morag unique
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places

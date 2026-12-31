@@ -172,6 +172,8 @@ final class SvartalfScenes extends HeroScenes {
 	}
 
 	private void monolith() {
+		// Its guardian has scenes of his own: in a peaceful world he stays away, and the stone is anybody's.
+		command("difficulty peaceful");
 		CAME.set(0);
 		Aether.onApproach((level, player) -> CAME.incrementAndGet());
 		empty();
@@ -206,11 +208,7 @@ final class SvartalfScenes extends HeroScenes {
 		shot("m9_altar");
 		touch(false);
 		check("bare hands are warned first", !until(20, this::found));
-		Aether.guard((level, player) -> true);
 		server(p -> p.getInventory().add(new ItemStack(Phase2Items.CONTAINMENT_ORB)));
-		touch(false);
-		check("nobody takes it from under its guard", !until(20, this::found) && has(Phase2Items.CONTAINMENT_ORB));
-		Aether.guard((level, player) -> false);
 		touch(false);
 		check("with an orb, it goes into it", until(20, () -> has(Phase2Items.AETHER_VESSEL) && !has(Phase2Items.CONTAINMENT_ORB)) && found());
 		check("its light goes out", until(80, this::dark));

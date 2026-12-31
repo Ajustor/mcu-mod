@@ -51,6 +51,7 @@ public final class Svartalfheim {
 		Realms.register(new Realm(McuMod.id("svartalfheim"), KEY, level -> new PortalMark(GlobalPos.of(KEY, ARRIVAL), NORTH)));
 		KEEPER.register();
 		Aether.register();
+		AetherWatch.register();
 	}
 
 	/** Those of the ships, the last one at the top of the one that stands, then those beside the hall. */

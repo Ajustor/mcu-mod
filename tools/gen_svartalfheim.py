@@ -97,6 +97,9 @@ def loot():
         {"rolls": {"type": "minecraft:uniform", "min": 4, "max": 6}, "entries": [
             item("mcu:raw_titanium", 5, 2, 6), item("mcu:raw_palladium", 4, 2, 4), item("minecraft:iron_ingot", 6, 3, 8), item("minecraft:gold_ingot", 4, 2, 5), item("minecraft:coal", 5, 4, 10),
             item("minecraft:redstone", 5, 4, 10), item("minecraft:golden_carrot", 3, 2, 5), item("minecraft:amethyst_shard", 3, 2, 6), item("minecraft:diamond", 1)]}]})
+    # What the Aether is carried in goes to each of those who fought him, see AetherWatch: nobody misses it because a friend struck last.
+    for name, each in (("malekith", [item("minecraft:netherite_scrap", 1, 2, 4), item("minecraft:diamond", 1, 3, 6), item("minecraft:gold_ingot", 1, 6, 12)]), ("dark_elf", [item("minecraft:iron_nugget", 1, 2, 5)])):
+        dump(DATA / "mcu" / "loot_table" / "entities" / f"{name}.json", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [one]} for one in each]})
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import com.mcumod.phases.phase2.world.AetherBlocks;
 import com.mcumod.phases.phase3.svartalfheim.AetherRules.Answer;
+import com.mcumod.phases.story.Stories;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -46,8 +47,11 @@ public final class Aether {
 	private static BiPredicate<ServerLevel, ServerPlayer> guard = (level, player) -> false;
 	private static final Set<UUID> AROUND = new HashSet<>();
 	private static final List<BlockPos> LIGHTS = AetherMonolith.lights().stream().map(at -> new BlockPos(at[0], at[1], at[2])).toList();
-	/** How many of the lights are out so far, less than nothing when none is going out. */
-	private static int fading = -1;
+	/** How many of the lights have changed so far, less than nothing when none is going out nor coming back; and which of the two. */
+	private static int turning = -1;
+	private static boolean full;
+	/** Whether the hall is as it should be since the world was opened: until then nobody has seen it otherwise. */
+	private static boolean settled;
 
 	private Aether() {
 	}
@@ -65,34 +69,55 @@ public final class Aether {
 		guard = refuses;
 	}
 
+	/** Whoever is near walks up to it again. */
+	static void forget() {
+		AROUND.clear();
+	}
+
 	/** Whether it is there for whoever comes. */
 	public static boolean waits(ServerLevel level) {
 		return !UniqueStones.isFound(level.getServer(), InfinityStone.REALITY);
 	}
 
+	/** Whether one sees it there: whoever guards it may have it in them. */
+	private static boolean shows(ServerLevel level) {
+		return waits(level) && !AetherWatch.isDrawn(level);
+	}
+
+	static boolean isLit(ServerLevel level) {
+		BlockState altar = level.getBlockState(ALTAR);
+		return altar.is(Svartalfheim.ALTAR) && altar.getValue(AetherAltarBlock.FULL);
+	}
+
 	static void register() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (!Svartalfheim.isSvartalfheim(level)) return;
-			fade(level);
+			turnOn(level);
 			if (level.getGameTime() % PERIOD != 0) return;
 			watch(level);
-			if (fading < 0) light(level);
+			if (turning < 0) light(level);
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			AROUND.clear();
-			fading = -1;
+			turning = -1;
+			settled = false;
 		});
 	}
 
-	private static double away(ServerPlayer player) {
+	static double away(ServerPlayer player) {
 		return Math.hypot(player.getX(), player.getZ());
 	}
 
 	private static void watch(ServerLevel level) {
-		AROUND.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || away(player) > LEAVES);
+		AROUND.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer player) || !comes(player) || away(player) > LEAVES);
 		for (ServerPlayer player : List.copyOf(level.players())) {
-			if (player.isAlive() && !player.isSpectator() && away(player) < COMES && AROUND.add(player.getUUID())) COMING.forEach(then -> then.accept(level, player));
+			if (comes(player) && away(player) < COMES && AROUND.add(player.getUUID())) COMING.forEach(then -> then.accept(level, player));
 		}
+	}
+
+	/** Neither those who only look nor those who build. */
+	private static boolean comes(ServerPlayer player) {
+		return Stories.takesPart(player) && !player.isCreative();
 	}
 
 	static void touch(ServerPlayer player, ServerLevel level, BlockPos altar) {
@@ -112,7 +137,7 @@ public final class Aether {
 		level.playSound(null, altar, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2f, 0.6f);
 		level.playSound(null, altar, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.4f, 0.5f);
 		player.sendOverlayMessage(Component.translatable(answer == Answer.SEALED ? "message.mcu.aether_sealed" : "message.mcu.aether_bare"));
-		if (altar.equals(ALTAR) && Svartalfheim.isSvartalfheim(level)) fading = 0;
+		if (altar.equals(ALTAR) && Svartalfheim.isSvartalfheim(level)) turn(level);
 	}
 
 	/** Anywhere on them. */
@@ -121,14 +146,26 @@ public final class Aether {
 		return ItemStack.EMPTY;
 	}
 
+	/** It left its altar, or is back on it: its light goes out or comes back, before everybody. */
+	static void turn(ServerLevel level) {
+		turning = 0;
+		full = shows(level);
+	}
+
 	/** One after the other, from the altar up. */
-	private static void fade(ServerLevel level) {
-		if (fading < 0) return;
-		if (fading == 0) show(level, false);
-		if (level.isLoaded(ALTAR) && fading < LIGHTS.size()) {
-			BlockPos at = LIGHTS.get(fading++);
-			if (level.getBlockState(at).is(AetherBlocks.LIGHT)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
-		} else fading = -1;
+	private static void turnOn(ServerLevel level) {
+		if (turning < 0) return;
+		if (!level.isLoaded(ALTAR) || turning >= LIGHTS.size()) {
+			turning = -1;
+			return;
+		}
+		if (turning == 0) show(level, full);
+		light(level, LIGHTS.get(turning++), full);
+	}
+
+	private static void light(ServerLevel level, BlockPos at, boolean on) {
+		BlockState there = level.getBlockState(at);
+		if (on ? there.isAir() : there.is(AetherBlocks.LIGHT)) level.setBlock(at, on ? AetherBlocks.LIGHT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
 	}
 
 	private static void show(ServerLevel level, boolean full) {
@@ -139,14 +176,12 @@ public final class Aether {
 	/** Found elsewhere, or lost since: the hall says so to whoever comes next, never before somebody's eyes. */
 	private static void light(ServerLevel level) {
 		if (!level.isLoaded(ALTAR) || LIGHTS.isEmpty()) return;
-		boolean full = waits(level);
+		boolean full = shows(level), unseen = !settled;
+		settled = true;
 		BlockState altar = level.getBlockState(ALTAR), lamp = level.getBlockState(LIGHTS.getLast());
 		if (altar.is(Svartalfheim.ALTAR) && altar.getValue(AetherAltarBlock.FULL) == full && lamp.is(AetherBlocks.LIGHT) == full) return;
-		if (level.players().stream().anyMatch(p -> p.distanceToSqr(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()) < UNSEEN * UNSEEN)) return;
+		if (!unseen && level.players().stream().anyMatch(p -> p.distanceToSqr(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()) < UNSEEN * UNSEEN)) return;
 		show(level, full);
-		for (BlockPos at : LIGHTS) {
-			BlockState there = level.getBlockState(at);
-			if (full ? there.isAir() : there.is(AetherBlocks.LIGHT)) level.setBlock(at, full ? AetherBlocks.LIGHT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-		}
+		for (BlockPos at : LIGHTS) light(level, at, full);
 	}
 }
