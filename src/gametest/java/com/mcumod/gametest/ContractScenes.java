@@ -475,7 +475,9 @@ class ContractScenes extends HydraFights {
 		check("they come from behind (" + seen + ", " + men() + ")", seen == 0 && men() == 4);
 		// From up to 64 blocks away, on foot: each of them once, they do not stay put.
 		Set<UUID> close = new HashSet<>(), four = new HashSet<>(ask(p -> wanted(p).stream().map(Trooper::getUUID).toList()));
+		int[] look = {0};
 		boolean joined = soon(900, p -> {
+			if (look[0]++ % 60 == 0) McuMod.LOGGER.info("[look] {} {}, {}", look[0], p.position(), wanted(p).stream().map(t -> t.position() + " of " + t.getHomePosition() + " age " + t.tickCount + (t.onGround() ? "" : " in the air") + (p.level().isPositionEntityTicking(t.blockPosition()) ? "" : " ASLEEP") + " idle " + t.getNoActionTime() + " after " + t.getTarget() + " way " + t.getNavigation().getPath() + " goals " + t.getGoalSelector().getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()).toList());
 			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28) close.add(one.getUUID());
 			return close.containsAll(four);
 		});
@@ -665,6 +667,7 @@ class ContractScenes extends HydraFights {
 		check("the client still knows (" + view().current() + ")", isOn(SCOUTS) && view().current().orElseThrow().count() == 1 && view().current().orElseThrow().there());
 		check("the offers too", view().offers().size() == 2);
 		safe();
+		// Nothing harms whoever is back until their game says that it shows them the world.
 		check("back among them", arrive(ME) && soon(60, p -> wanted(p).size() == 3));
 
 		// All down while they lie dead: it waits for them, somebody has to be paid.
