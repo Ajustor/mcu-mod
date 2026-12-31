@@ -54,6 +54,8 @@
 | Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) | 1.10.8, en chantier |
 | Camps : S.H.I.E.L.D., HYDRA ou personne ; Strucker, Zemo et Crâne Rouge reçoivent les leurs, équipe envoyée après un traître ([plan](plans/2026-12-30-combos-contrats-vilains.md) ; scènes `sides`, `sides:betrayal`, `hydra:givers`, `hydra:story`, duo `sides`) | codé (1.11.0) |
 | Contrats, cinq espèces, seul, à plusieurs ou disputés par l'autre camp, onglet du journal (scènes `contracts:*`, `journal:contracts`, duos `contracts`, `rivals`, `restart`) | codé (1.11.0) |
+| Morag, sa marée, l'Orbe et Korath (scènes `planets:morag`, `morag:*`, `korath:*` ; pas de scène à deux pour Korath, accepté par l'auteur pour la 1.11.1) | codé (1.11.1) |
+| Svartalfheim, l'Éther et Malekith ([plan](plans/2026-12-31-morag-elfes-noirs.md) ; scènes `svartalf:*`, `malekith:*`, duo `malekith`) | codé (1.11.1) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -68,6 +70,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.10.6, 1.10.7 et 1.10.8 | `master` | Publiées |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11.0, une seule grosse version : camps et contrats, combos d'équipe, trois nouveaux pouvoirs ([plan](plans/2026-12-30-combos-contrats-vilains.md)) | `master` | Publiée. Notes : [`notes/1.11.0.md`](notes/1.11.0.md). Un échec en CI seulement ne bloque pas, si la scène passe en local (décision de l’auteur) |
+| 1.11.1 : Morag, le monde des Elfes noirs, le dôme avec Voxy, la Mark I ([plan](plans/2026-12-31-morag-elfes-noirs.md)) | `feat/1.11.1` | Réunie, en derniers essais avant publication. Notes : [`notes/1.11.1.md`](notes/1.11.1.md) |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 
