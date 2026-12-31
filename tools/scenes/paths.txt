@@ -84,7 +84,6 @@ src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jar
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
 src/client/java/com/mcumod/client/mixin/Octopus*            octopus:path duo:octopus
-src/client/java/com/mcumod/client/mixin/horizons/*          compile  # only with other mods: wakanda:far, on this computer
 src/client/java/com/mcumod/client/mixin/*                   all
 src/client/java/com/mcumod/client/render/OwnPod.java        mark7:* duo:mark7
 src/client/java/com/mcumod/client/render/Own*               firstperson:*

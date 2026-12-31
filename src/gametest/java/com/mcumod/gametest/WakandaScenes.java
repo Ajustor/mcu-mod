@@ -649,14 +649,19 @@ final class WakandaScenes extends HeroScenes {
 				scenes.around(middle, "a");
 				scenes.settle(middle);
 				scenes.base("a");
+				scenes.fly(middle.getX() + AWAY, middle.getY() + 41, middle.getZ() + 60, Vec3.atCenterOf(middle.above(9)));
 			}
 			failures = scenes.failures;
 			save = sp.getWorldSave();
 		}
 		if (middle != null) try (TestSingleplayerContext sp = save.open()) {
 			WakandaScenes scenes = new WakandaScenes(ctx, sp, 0);
+			for (int i = 0; i < 5; i++) {
+				scenes.shot("b0_as_it_opens_" + i);
+				ctx.waitTicks(4);
+			}
 			scenes.wait(60);
-			scenes.shot("b0_as_it_opens");
+			scenes.shot("b0_opened");
 			scenes.around(middle, "b");
 			scenes.base("b");
 			failures += scenes.failures;

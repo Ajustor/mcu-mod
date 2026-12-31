@@ -22,6 +22,7 @@ public final class VoxyVeil {
 
 	/** Cubes along a side of a piece. */
 	private static final int SIDE = 32;
+	private static final int TRIES = 3;
 	private static boolean known;
 
 	/** What a mixin adds to the engine of a world. */
@@ -47,8 +48,9 @@ public final class VoxyVeil {
 		/** Read by the threads that make shapes. */
 		private volatile List<Veil> now = List.of();
 		private volatile boolean busy;
-		/** What was asked for last. */
+		/** What was asked for last, null if it is to be done again. */
 		private List<FarVeil.Told> domes = List.of(), hidden = List.of();
+		private int failed;
 		/** Kept for the domes that are there: one walks in and out. By one thread at a time. */
 		private final Map<FarVeil.Told, Veil> made = new HashMap<>();
 	}
@@ -77,7 +79,7 @@ public final class VoxyVeil {
 		if (drawn == null) return;
 		WorldEngine engine = drawn.getEngine();
 		State state = ((Engine) (Object) engine).mcu$veil();
-		if (state.busy || state.hidden.equals(hidden) && state.domes.equals(domes)) return;
+		if (state.busy || hidden.equals(state.hidden) && domes.equals(state.domes)) return;
 		state.domes = domes;
 		state.hidden = hidden;
 		state.busy = true;
@@ -85,9 +87,12 @@ public final class VoxyVeil {
 		Util.backgroundExecutor().execute(() -> {
 			try {
 				change(engine, state, domes, hidden, top);
+				state.failed = 0;
 			} catch (RuntimeException | LinkageError problem) {
+				// Once is nothing: what draws the land may have been closed meanwhile, for another one that knows nothing yet.
 				state.now = List.of();
-				FarVeil.giveUp(problem);
+				state.hidden = null;
+				if (++state.failed == TRIES) FarVeil.giveUp(problem);
 			} finally {
 				state.busy = false;
 				engine.releaseRef();
