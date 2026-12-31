@@ -21,6 +21,14 @@ class StartChoicesTest {
 	}
 
 	@Test
+	void theMarkIComesOnceAndAtTheStart() {
+		assertTrue(StartChoices.withSuit(true, false));
+		assertFalse(StartChoices.withSuit(true, true), "given up, then chosen again");
+		assertFalse(StartChoices.withSuit(false, false), "Iron Man later in the game");
+		assertFalse(StartChoices.withSuit(false, true));
+	}
+
+	@Test
 	void orAllOfThem() {
 		List<String> open = StartChoices.open(ALL, true);
 		assertEquals(ALL, open);

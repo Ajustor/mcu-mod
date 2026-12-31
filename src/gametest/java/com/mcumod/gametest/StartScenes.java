@@ -3,20 +3,29 @@ package com.mcumod.gametest;
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.StartScreen;
 import com.mcumod.core.McuConfig;
+import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.ChooseStartPayload;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -103,6 +112,10 @@ final class StartScenes {
 				click(ctx, s -> s.centre("panther"));
 				ctx.takeScreenshot(name + "_open");
 				boolean fits = true;
+				click(ctx, s -> s.centre(HeroProfile.IRON_MAN));
+				ctx.takeScreenshot(name + "_iron_man");
+				fits &= ctx.computeOnClient(mc -> ((StartScreen) mc.gui.screen()).fits());
+				click(ctx, s -> s.centre("panther"));
 				for (String path : found) {
 					click(ctx, s -> s.centre(path));
 					ctx.takeScreenshot(name + "_" + path);
@@ -151,7 +164,8 @@ final class StartScenes {
 			click(ctx, StartScreen::centreOfGo);
 			ctx.waitTicks(10);
 			check("Iron Man, reactor in the chest", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p)));
-			check("and nothing else", test(sp, p -> p.getInventory().isEmpty() && !Gear.wears(p, Phase2Items.MARK_5_CASE)));
+			check("and the Mark I on his back, whole", test(sp, p -> worn(p) == 4));
+			check("and nothing else", test(sp, p -> carried(p) == 0 && !Gear.wears(p, Phase2Items.MARK_5_CASE)));
 			sp.getServer().runOnServer(s -> StartingPower.choose(s.getPlayerList().getPlayers().getFirst(), "thor"));
 			check("one choice only", test(sp, p -> !HeroPowers.has(p, "thor")));
 			for (HeroPath path : HeroPath.all()) {
@@ -161,7 +175,7 @@ final class StartScenes {
 					p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 					p.setAttached(McuAttachments.GEAR, GearContents.EMPTY);
 					p.getInventory().clearContent();
-					StartingPower.give(p, path.id());
+					begin(p, path.id());
 				});
 				ctx.waitTicks(30);
 				check(path.id() + ": has the power", test(sp, p -> HeroPowers.has(p, path.id())));
@@ -173,6 +187,7 @@ final class StartScenes {
 				ctx.takeScreenshot("82_" + path.id());
 				if (path.id().equals("spider") || path.id().equals("panther")) powers(ctx, sp, path.id());
 			}
+			markOne(ctx, sp);
 			check("Mjolnir is still in the inventory of the worthy", test(sp, p -> {
 				p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 				p.getInventory().clearContent();
@@ -181,6 +196,7 @@ final class StartScenes {
 			}));
 		}
 		begin(ctx, "spider", "a power set for everyone", p -> HeroPowers.has(p, "spider") && !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
+		begin(ctx, HeroProfile.IRON_MAN, "Iron Man for everyone, in his Mark I", p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && worn(p) == 4 && carried(p) == 0);
 		begin(ctx, McuConfig.RANDOM, "a power drawn at random, of those that are open", p -> HeroPowers.profile(p).paths().size() == 1 && StartingPower.open(p).containsAll(HeroPowers.profile(p).paths()));
 		McuConfig.setAllStartingPowers(true);
 		McuConfig.setStartingPower(McuConfig.CHOICE);
@@ -194,6 +210,132 @@ final class StartScenes {
 			McuConfig.setAllStartingPowers(false);
 		}
 		begin(ctx, McuConfig.NONE, "nothing asked, nothing given", p -> HeroPowers.profile(p).paths().isEmpty() && !StartingPower.isChoosing(p));
+	}
+
+	/** What they answer to the question of the start, whatever they were before. */
+	private static void begin(ServerPlayer p, String path) {
+		p.removeAttached(McuAttachments.HAD_REACTOR);
+		answer(p, path);
+	}
+
+	private static void answer(ServerPlayer p, String path) {
+		p.setAttached(McuAttachments.CHOOSING_POWER, true);
+		p.setAttached(McuAttachments.CHOOSING_ANY, true);
+		StartingPower.choose(p, path);
+	}
+
+	/** Pieces of the Mark I in their places. */
+	private static int worn(ServerPlayer p) {
+		return (int) Arrays.stream(SuitPiece.values()).filter(piece -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).is(Phase1Items.piece(Phase1Suits.MARK_I, piece))).count();
+	}
+
+	/** Things in the bag and in the hand, whatever they are. */
+	private static int carried(ServerPlayer p) {
+		return (int) p.getInventory().getNonEquipmentItems().stream().filter(stack -> !stack.isEmpty()).count();
+	}
+
+	private static void nobody(ServerPlayer p) {
+		p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+		p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+		p.setAttached(McuAttachments.GEAR, GearContents.EMPTY);
+		p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+		p.removeAttached(McuAttachments.RESOURCES);
+		p.removeAttached(McuAttachments.HAD_REACTOR);
+		p.getInventory().clearContent();
+	}
+
+	private static void server(TestSingleplayerContext sp, Consumer<ServerPlayer> what) {
+		sp.getServer().runOnServer(s -> what.accept(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	/** All that makes a Mark I one, as numbers and words: compared between the one of the start and one put on by hand. */
+	private static String state(TestSingleplayerContext sp) {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			StringBuilder all = new StringBuilder("worn " + worn(p) + ", sealed " + p.getAttachedOrCreate(McuAttachments.SUIT_LOCK).sealedMask() + ", health " + p.getMaxHealth() + ", armour "
+					+ p.getAttributeValue(Attributes.ARMOR) + ", energy " + p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY));
+			for (SuitPiece piece : SuitPiece.values()) all.append(", ").append(p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getComponentsPatch());
+			return all.toString();
+		});
+	}
+
+	/** The one of the start is worth one put on by hand, and is only had once. */
+	private static void markOne(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		server(sp, p -> {
+			nobody(p);
+			p.setAttached(McuAttachments.ARC_REACTOR, 0);
+			HeroPowers.grantPath(p, HeroProfile.IRON_MAN);
+		});
+		for (SuitPiece piece : SuitPiece.values()) {
+			server(sp, p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.piece(Phase1Suits.MARK_I, piece))));
+			ctx.waitTicks(5);
+			ctx.getInput().pressKey(Keys.USE);
+			ctx.waitTicks(5);
+		}
+		ctx.waitTicks(25);
+		String byHand = state(sp);
+		server(sp, p -> {
+			nobody(p);
+			begin(p, HeroProfile.IRON_MAN);
+		});
+		ctx.waitTicks(35);
+		String given = state(sp);
+		check("the Mark I of the start is one put on by hand: " + given + (given.equals(byHand) ? "" : " / " + byHand), given.startsWith("worn 4") && given.equals(byHand));
+
+		var golem = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
+		for (boolean rocket : new boolean[]{false, true}) {
+			server(sp, p -> {
+				var target = golem.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				target.setNoAi(true);
+				target.snapTo(p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(rocket ? 9 : 4)));
+				p.level().addFreshEntity(target);
+			});
+			ctx.waitTicks(10);
+			ctx.getInput().holdKeyFor(rocket ? Keys.SECONDARY : Keys.PRIMARY, rocket ? 1 : 25);
+			ctx.waitTicks(rocket ? 50 : 5);
+			ctx.takeScreenshot("84_" + (rocket ? "rocket" : "flamethrower"));
+			check((rocket ? "its rocket" : "its flamethrower") + " works at once", sp.getServer().computeOnServer(s -> s.overworld().getEntities(golem, e -> true).stream().anyMatch(e -> e.getHealth() < e.getMaxHealth())));
+			sp.getServer().runOnServer(s -> s.overworld().getEntities(golem, e -> true).forEach(net.minecraft.world.entity.Entity::discard));
+		}
+		check("and so does what it takes from the reactor", test(sp, p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY) < ResourceType.ARC_ENERGY.max()));
+		// The jump is a skill of level 2, on this one as on any other.
+		server(sp, p -> p.setAttached(McuAttachments.HERO_PROGRESS, new HeroProgress(Map.of(HeroProfile.IRON_MAN, 9000), Map.of("rocket_jump", 1), List.of())));
+		ctx.waitTicks(5);
+		double low = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getY());
+		ctx.getInput().pressKey(Keys.UTILITY);
+		ctx.waitTicks(12);
+		check("its jump, once learnt", test(sp, p -> p.getY() > low + 3));
+		ctx.waitTicks(80);
+
+		check("worn, it keeps the reactor in", test(sp, p -> Renunciation.refusal(p, HeroProfile.IRON_MAN) != null));
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		ctx.waitTicks(3);
+		for (int slot = 5; slot < 9; slot++) {
+			int armour = slot;
+			ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, armour, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+			ctx.waitTicks(3);
+		}
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(25);
+		check("it comes off by hand", test(sp, p -> worn(p) == 0 && carried(p) == 4));
+		server(sp, p -> {
+			Renunciation.renounce(p, HeroProfile.IRON_MAN);
+			answer(p, HeroProfile.IRON_MAN);
+		});
+		ctx.waitTicks(5);
+		check("given up and chosen again: no second one", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && worn(p) == 0 && carried(p) == 5)); // and the first reactor
+		server(sp, p -> {
+			nobody(p);
+			StartingPower.give(p, HeroProfile.IRON_MAN);
+		});
+		check("nor any for whoever becomes Iron Man later", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && worn(p) == 0 && carried(p) == 0));
+		server(sp, p -> {
+			nobody(p);
+			p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+			begin(p, HeroProfile.IRON_MAN);
+		});
+		check("where something is worn already, the piece is in the bag", test(sp, p -> worn(p) == 3 && carried(p) == 1 && p.getItemBySlot(EquipmentSlot.HEAD).is(net.minecraft.world.item.Items.LEATHER_HELMET)));
 	}
 
 	/** By their keys, without a single skill point. */

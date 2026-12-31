@@ -26,4 +26,9 @@ public final class StartChoices {
 	public static boolean allows(Collection<String> open, String path) {
 		return path.isEmpty() || open.contains(path);
 	}
+
+	/** Whether the Mark I comes with the reactor: once, and only for whoever begins the game with it. */
+	public static boolean withSuit(boolean begins, boolean hadReactor) {
+		return begins && !hadReactor;
+	}
 }

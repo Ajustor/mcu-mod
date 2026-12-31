@@ -817,7 +817,7 @@ final class McuTranslations {
 		add("gamerule.mcu.starting_power", "Starting power", "Pouvoir de départ");
 		add("gamerule.mcu.starting_power.description", "Newcomers may begin with a power and its equipment, as set in config/mcu.json", "Les nouveaux joueurs peuvent commencer avec un pouvoir et son équipement, selon config/mcu.json");
 		add("start.mcu.human.desc", "No power: find yours in the world. Every path stays open to you.", "Aucun pouvoir : trouvez le vôtre dans le monde. Toutes les voies vous restent ouvertes.");
-		add("start.mcu.iron_man.desc", "An arc reactor in the chest, and nothing else: the suits are yours to build.", "Un réacteur Arc dans la poitrine, et rien d'autre : les armures, c'est à vous de les construire.");
+		add("start.mcu.iron_man.desc", "An arc reactor in the chest, and on your back the Mark I, made in a cave with scraps. The next suits are yours to build, the Mark II first.", "Un réacteur Arc dans la poitrine et, sur le dos, la Mark I, faite de ferraille dans une grotte. À vous de construire les suivantes, la Mark II d'abord.");
 		add("start.mcu.soldier.desc", "The super soldier serum: faster, stronger, with a shield that always comes back.", "Le sérum du super-soldat : plus rapide, plus fort, et un bouclier qui revient toujours.");
 		add("start.mcu.thor.desc", "Worthy of Mjolnir from the first day. Stay so: it leaves whoever harms the innocent.", "Digne de Mjolnir dès le premier jour. Restez-le : il quitte qui s'en prend aux innocents.");
 		add("start.mcu.hulk.desc", "Gamma rays in the blood. Anger does the rest, no equipment needed.", "Des rayons gamma dans le sang. La colère fait le reste, sans aucun équipement.");
