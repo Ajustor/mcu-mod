@@ -9,6 +9,7 @@
 4. **Captain America** est un nouveau personnage, qui donne des missions.
 5. **Missions personnelles** : oui, pour raconter un peu plus.
 6. **Rivaux** : oui, un ennemi attitré qui revient.
+7. **Ordre** (31 décembre 2026) : d'abord les modèles de Captain America et des ailes du Faucon, images montrées, puis le reste.
 
 Le reste du plan a été validé dans ses grandes lignes (dernière section). Les chiffres et les branches restent à confirmer en jouant.
 
@@ -24,7 +25,7 @@ Base : [notes du 28 décembre](2026-12-28-war-machine-faucon.md).
 
 - **Obtenir** : la mission « Les ailes » mène aux plans, gardés dans une base d'HYDRA. Les plans ne s'usent pas et se lisent une fois ; ensuite les ailes se fabriquent. Les plans se trouvent aussi sans la mission, dans le même coffre.
 - **Porter** : emplacement du dos (**I**), à la place de la cape ou des bras d'Octopus. Incompatible avec Hulk.
-- **Voler** : double saut pour déployer. Plus rapide qu'une armure en ligne droite, mais on ne reste pas sur place. Une réserve se vide quand on pousse et se remplit au sol.
+- **Voler** : double saut pour déployer. Plus rapide que les armures au sprint, et le plus agile en virage et en piqué ; les armures en poussée (1.11.3) restent devant (décidé par l'auteur le 31 décembre 2026). On ne reste pas sur place. Une réserve se vide quand on pousse et se remplit au sol.
 
 | Touche | Capacité |
 |---|---|
