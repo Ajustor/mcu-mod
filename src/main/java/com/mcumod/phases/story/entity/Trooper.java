@@ -133,7 +133,8 @@ public abstract class Trooper extends PathfinderMob {
 		EnergyWeaponItem gun = getMainHandItem().getItem() instanceof EnergyWeaponItem held ? held : null;
 		boolean left = getMainArm() == HumanoidArm.LEFT && (gun != null || getMainHandItem().is(Phase2Items.LOKI_SCEPTER));
 		double yaw = Math.toRadians(yHeadRot), away = gun != null && gun.grip() == EnergyWeaponItem.Grip.RIFLE ? 0.1 : 0.25, side = left ? -away : away;
-		return getEyePosition().add(getViewVector(1f).scale(0.9)).add(-Math.cos(yaw) * side, -0.25, -Math.sin(yaw) * side);
+		double down = gun != null && gun.grip() == EnergyWeaponItem.Grip.LANCE ? 0.5 : 0.25;
+		return getEyePosition().add(getViewVector(1f).scale(0.9)).add(-Math.cos(yaw) * side, -down, -Math.sin(yaw) * side);
 	}
 
 	/** Lets go what {@link ShootGoal} aimed. */

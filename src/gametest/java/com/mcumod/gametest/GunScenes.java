@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.network.CastEventPayload;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.contract.ContractEntities;
 import com.mcumod.phases.contract.entity.Captive;
@@ -29,6 +30,7 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -351,9 +353,9 @@ class GunScenes extends HeroScenes {
 				ctx.waitTicks(16);
 				String name = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(gun).getPath();
 				picture("own_" + arm.getSerializedName() + "_" + name);
-				if (!(gun instanceof EnergyWeaponItem)) continue;
-				ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
-				ctx.waitTicks(1);
+				if (gun instanceof EnergyWeaponItem) ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+				else server(p -> ServerPlayNetworking.send(p, new CastEventPayload(p.getId(), POWERS.get(gun), 0)));
+				ctx.waitTicks(gun instanceof EnergyWeaponItem ? 1 : 2);
 				picture("own_" + arm.getSerializedName() + "_" + name + "_fires");
 				ctx.waitTicks(4);
 			}

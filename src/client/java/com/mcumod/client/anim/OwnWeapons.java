@@ -331,6 +331,13 @@ public final class OwnWeapons {
 		return from(player, Mount.hand(SuitParts.isLeftHanded(player) ? -1 : 1), others);
 	}
 
+	/** The same from the end of a pistol, which is held up in front of the eyes without the arm being seen. */
+	public static Vec3 pistol(Player player, boolean left, Vec3 others) {
+		if (!own(player)) return others;
+		Vector3f end = new Vector3f(left ? -0.45f : 0.45f, -0.14f, -0.7f), away = away(player, isFresh(shaken) ? sway.transformPosition(end) : end, lens());
+		return Minecraft.getInstance().gameRenderer.mainCamera().position().add(away.x, away.y, away.z);
+	}
+
 	/** The same from one palm or the other. */
 	public static Vec3 palm(Player player, int side) {
 		return from(player, Mount.hand(side), Mark85Weapons.palm(player, side));

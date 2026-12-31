@@ -63,13 +63,13 @@ public final class Phase2Fx {
 		CastFxHandler.add(AgentTactics.ICER, (level, p) -> {
 			LivingEntity target = AgentTactics.aimed(p);
 			Vec3 end = target == null ? Combat.lookEnd(p, AgentTactics.ICER_RANGE) : middle(target);
-			BeamRenderer.add(ChannelFx.weapon(p, AgentTactics.ICER, 0.7), end, 0x9FE8FF, 0.06f, 4);
+			BeamRenderer.add(ChannelFx.pistol(p, AgentTactics.ICER, 0.7), end, 0x9FE8FF, 0.06f, 4);
 			CastFxHandler.impact(level, end, 0x9FE8FF, 5);
 			CastFxHandler.sound(level, p, SoundEvents.SNOWBALL_THROW, 1f, 1.6f);
 		});
 		CastFxHandler.add(AgentTactics.TURRET, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 0.8f, 1.5f));
 		CastFxHandler.add(AgentAbilities.GRAPPLE, (level, p) -> {
-			BeamRenderer.add(ChannelFx.weapon(p, AgentAbilities.GRAPPLE, 0.6), Combat.lookEnd(p, AgentAbilities.GRAPPLE_RANGE), 0x55606A, 0.05f, 12);
+			BeamRenderer.add(ChannelFx.pistol(p, AgentAbilities.GRAPPLE, 0.6), Combat.lookEnd(p, AgentAbilities.GRAPPLE_RANGE), 0x55606A, 0.05f, 12);
 			CastFxHandler.sound(level, p, SoundEvents.CROSSBOW_SHOOT, 1f, 0.8f);
 		});
 		CastFxHandler.add(StoneAbilities.POWER_BLAST, (level, p) -> {

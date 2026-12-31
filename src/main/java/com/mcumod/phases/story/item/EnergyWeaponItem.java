@@ -56,7 +56,8 @@ public class EnergyWeaponItem extends Item {
 			Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
 			// Between where others see the barrel, and where one does at the edge of the screen.
 			double away = grip == Grip.RIFLE ? 0.2 : 0.3, side = hand.asArm(player.getMainArm()) == HumanoidArm.RIGHT ? away : -away, yaw = Math.toRadians(player.getYRot());
-			Vec3 from = eye.add(look.scale(0.4)).add(-Math.cos(yaw) * side, -0.2, -Math.sin(yaw) * side);
+			double down = grip == Grip.LANCE && !player.isCrouching() ? 0.45 : 0.2; // crouching, it still has to go over the wall one looks over
+			Vec3 from = eye.add(look.scale(0.4)).add(-Math.cos(yaw) * side, -down, -Math.sin(yaw) * side);
 			EnergyBolt.fire(here, player, from, eye.add(look.scale(24)), shot.speed(), shot.damage(), shot.blast(), shot.colour());
 			here.playSound(null, from.x, from.y, from.z, shot.sound(), SoundSource.PLAYERS, 0.7f, shot.pitch());
 			CastEventPayload shown = new CastEventPayload(player.getId(), BuiltInRegistries.ITEM.getKey(this).toString(), hand.ordinal());

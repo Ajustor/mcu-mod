@@ -95,6 +95,13 @@ public final class ChannelFx {
 		return hand(player, forward, arm == null ? SuitParts.isLeftHanded(player) : arm == HumanoidArm.LEFT);
 	}
 
+	/** The same for a pistol: from the end of it when it is one's own. */
+	public static Vec3 pistol(Player player, AbilityId power, double forward) {
+		HumanoidArm arm = GunHold.arm(player, power.toString());
+		Vec3 others = weapon(player, power, forward);
+		return arm == null ? others : OwnWeapons.pistol(player, arm == HumanoidArm.LEFT, others);
+	}
+
 	private static Vec3 hand(Player player, double forward, boolean left) {
 		Vec3 look = player.getLookAngle();
 		Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
