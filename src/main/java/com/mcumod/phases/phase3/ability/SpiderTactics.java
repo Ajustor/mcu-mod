@@ -221,7 +221,7 @@ public final class SpiderTactics {
 		// He goes through a block or two in a tick.
 		List<LivingEntity> touched = Combat.around(player, player.getBoundingBox().expandTowards(player.getKnownMovement().scale(-1)).inflate(0.8));
 		if (touched.isEmpty()) {
-			if (age > 4 && (player.onGround() || player.getKnownMovement().length() < 0.2)) KICKING.remove(player); // down, or against a wall
+			if (told && age > 4 && (player.onGround() || player.getKnownMovement().length() < 0.2)) KICKING.remove(player); // down, or against a wall
 			return;
 		}
 		KICKING.remove(player);

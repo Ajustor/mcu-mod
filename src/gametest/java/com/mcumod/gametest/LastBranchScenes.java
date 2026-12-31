@@ -993,6 +993,8 @@ class LastBranchScenes extends BranchScenes {
 		rest();
 		hang();
 		letGoAt(-11.5);
+		ctx.waitTicks(1); // on purpose: the server has not had the time to answer
+		check("his own game does not wait for the server to let go", ctx.computeOnClient(mc -> !mc.player.hasAttached(McuAttachments.WEB_LINE)));
 		check("let go in full flight, it is a kick", until(20, () -> test(SpiderTactics::isKicking) || zombies() < 500));
 		shot("81_swing_kick");
 		check("that finds whoever is ahead", until(40, () -> zombies() < 490));
