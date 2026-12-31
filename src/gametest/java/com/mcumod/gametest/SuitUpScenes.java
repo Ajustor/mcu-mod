@@ -36,6 +36,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -291,12 +292,10 @@ final class SuitUpScenes extends HeroScenes {
 		send(3, new Vec3(3, 0.6, -4), SuitPart.values());
 		ctx.waitTicks(2);
 		watch();
-		soon(120, () -> {
-			goAtOnce();
-			return wears(SuitPart.values());
-		});
-		goAtOnce();
+		goAtOnce(true);
+		until(120, () -> wears(SuitPart.values()));
 		ctx.waitTicks(40);
+		goAtOnce(false);
 		seen("out of the air, on and gone from there in one word of the server", 8);
 		shut("out of the air, on and gone from there in one word of the server");
 		bare();
@@ -356,20 +355,16 @@ final class SuitUpScenes extends HeroScenes {
 	}
 
 	/** As after a moment without a word from the server: that a piece is on, and that it is no longer in the air, are heard at the same tick. */
-	private void goAtOnce() {
-		doll(p -> {
-			List<FlyingSuitPiece> there = p.level().getEntitiesOfClass(FlyingSuitPiece.class, p.getBoundingBox().inflate(8), piece -> piece.getItem().isEmpty());
-			if (there.isEmpty()) return;
-			try {
-				var tells = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");
-				tells.setAccessible(true);
-				tells.invoke(p);
-			} catch (ReflectiveOperationException e) {
-				throw new IllegalStateException(e);
-			}
-			there.forEach(Entity::discard);
+	private void goAtOnce(boolean from) {
+		if (!hurries) ServerTickEvents.END_LEVEL_TICK.register(level -> { // the players tell what they have on after that
+			if (atOnce) level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, piece -> piece.getItem().isEmpty()).forEach(Entity::discard);
 		});
+		hurries = true;
+		atOnce = from;
 	}
+
+	private static boolean hurries;
+	private static volatile boolean atOnce;
 
 	private void carrier(SuitDefinition suit) {
 		doll(p -> {
