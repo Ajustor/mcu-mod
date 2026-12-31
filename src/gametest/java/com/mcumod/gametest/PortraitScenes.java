@@ -301,6 +301,7 @@ class PortraitScenes extends HeroScenes {
 	/** Korath, the Sakaarans, Malekith and his soldiers: turned around, their faces, walking, aiming, striking, then what may happen to them, and beside those one knows. */
 	private void outworld() {
 		List<Outsider> all = List.of(KORATH, SAKAARANS.get(0), MALEKITH, AETHER, ELF, RIFLE_ELF);
+		nearer = 1.2;
 		for (Outsider who : all) {
 			crowd(p -> {
 				for (int i = 0; i < 4; i++) stand(p, who, (i - 1.5) * 1.6, 0, AROUND[i]);
@@ -429,13 +430,16 @@ class PortraitScenes extends HeroScenes {
 		clear();
 	}
 
+	/** By how much the camera comes nearer to a crowd. */
+	private double nearer;
+
 	private void crowd(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> who, String name, int ticks, int pitch) {
 		view(CameraType.FIRST_PERSON, 180, pitch);
 		server(p -> {
 			reset(p);
 			who.accept(p);
 		});
-		command("tp @a 60.5 " + y + " 2.8 180 " + (pitch + 5));
+		command("tp @a 60.5 " + y + " " + (2.8 - nearer) + " 180 " + (pitch + 5));
 		ctx.waitTicks(ticks);
 		picture(name);
 		clear();

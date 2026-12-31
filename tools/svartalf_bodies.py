@@ -23,7 +23,7 @@ from suit_finish import fine  # noqa: E402
 RED, EMBER = hexc("#FF3040"), hexc("#FF7A52")       # what shines: the Aether; the light of the soldiers' rifles
 GLOWS = (RED, EMBER)
 FOLDER = "svartalf"
-PALE, CHAR, WHITE, SILVER, NIGHT = hexc("#BDC1CC"), hexc("#352C2C"), hexc("#C6CAD2"), hexc("#8B94A3"), hexc("#23252D")
+PALE, CHAR, WHITE, SILVER, NIGHT = hexc("#BDC1CC"), hexc("#352C2C"), hexc("#D9DCE2"), hexc("#8B94A3"), hexc("#23252D")
 
 
 # ---------------------------------------------------------------------------------------------------------------- Malekith
@@ -34,7 +34,7 @@ def plait(colour, seed=0):
         if face in ("top", "bottom"):
             return shade(colour, 0.6)
         u, v = abs((x + 0.5) / w - 0.5) * 2, (y + 0.5) / h
-        c = 1.12 - 0.34 * u * u - 0.55 * max(0, v - 0.55) - (0.40 if y == h - 1 else 0)
+        c = 1.08 - 0.30 * u * u - 0.50 * max(0, v - 0.6) - (0.22 if y == h - 1 else 0)
         return shade(colour, c * (0.90 if (x + y + seed) % 3 == 0 else 1))
     paint.raw = True
     return paint
@@ -51,10 +51,15 @@ def hair(colour, seed=0):
     return paint
 
 
-def braided(part, x, y, z, w, count, colour, seed=0, tilt=0.0):
-    """A braid that hangs: knots leaning one way, then the other, a ring of silver at the end."""
-    out = [Box(part, x - w / 2, y + 1.1 * i, z - 0.5, w, 1.5, 1, plait(colour, seed + i), rot=(tilt, 0, 24 if i % 2 else -24)) for i in range(count)]
-    return out + [Box(part, x - w / 2, y + 1.1 * count, z - 0.5, w, 1, 1, panel(SILVER, around=line(seam(SILVER), (0, 0.5), (w, 0.5), w=0.1)), grow=0.06), Box(part, x - 0.5, y + 1.1 * count + 0.9, z - 0.5, 1, 1.5, 1, hair(colour, seed), grow=(0, 0, -0.1))]
+def braided(part, x, y, z, w, count, colour, seed=0):
+    """A braid that hangs: two strands that cross, knot over knot; a ring of silver at the end."""
+    k, out = max(0.5, round(w * 1.2) / 2), []
+    for i in range(count):
+        for side in (-1, 1):
+            deep = 0.05 * ((i + (side > 0)) % 2)                          # never two of them in the same plane
+            out.append(Box(part, x + side * w * 0.26 - k / 2, y + 1.1 * i + (0.3 if side > 0 else 0), z - 0.5 + deep, k, 1.5, 1, plait(shade(colour, 1.0 if side > 0 else 0.93), seed + i), rot=(0, 0, side * 34)))
+    end = y + 1.1 * count + 0.3
+    return out + [Box(part, x - w / 2, end, z - 0.5, w, 1, 1, panel(SILVER, around=line(seam(SILVER), (0, 0.5), (w, 0.5), w=0.1)), grow=0.06), Box(part, x - 0.5, end + 0.9, z - 0.5, 1, 1.5, 1, hair(colour, seed), grow=(0, 0, -0.1))]
 
 
 def sovereign(aether):
@@ -153,9 +158,15 @@ def wisps(part):
     """What rises from behind a shoulder, thick as a wrist, and comes apart as it goes: no two alike."""
     out = []
     for i, (points, wide) in enumerate((([(1.6, 2.4, -0.2), (-0.4, -0.6, 1.2), (-2.6, -2.4, 0.6), (-3.4, -4.8, -0.8), (-2.4, -6.8, -1.2)], 2.4), ([(-0.6, 3.6, 0.2), (-3.2, 2.2, 1.6), (-5.4, 0.2, 1.8), (-6.4, -2.4, 0.8), (-5.8, -4.6, 0.2)], 2.2),
-                                        ([(2.2, 1.0, 0.6), (1.6, -1.8, 1.8), (2.0, -4.2, 1.6), (1.0, -6.4, 0.8)], 1.7), ([(-2.6, -2.4, 0.6), (-4.6, -3.6, 1.6), (-5.2, -5.6, 2.4)], 1.1), ([(-5.4, 0.2, 1.8), (-7.4, 0.0, 2.6), (-8.6, -1.4, 3.0)], 1.0))):
+                                        ([(0.6, 1.4, 0.6), (0.0, -1.8, 1.6), (0.4, -4.2, 1.4), (-0.6, -6.4, 0.6)], 1.7), ([(-2.6, -2.4, 0.6), (-4.6, -3.6, 1.6), (-5.2, -5.6, 2.4)], 1.1), ([(-5.4, 0.2, 1.8), (-7.4, 0.0, 2.6), (-8.6, -1.4, 3.0)], 1.0))):
         out += horn_line(part, points, (wide, 0.35), (wide * 0.7, 0.35), matter(20 + i), steps=2)
     return out
+
+
+def calves(p, q):
+    """Over a boot: three plates behind, one on each side with its rib."""
+    return [*[Box("leg", -2 + 0.25 * n, 6.8 + 1.3 * n, 2.35 - 0.08 * n, 4 - 0.5 * n, 1.5, 0.5, p(1.1 - 0.08 * n, ((0.4, 0.2), (2 - 0.25 * n, 1.0), (3.6 - 0.5 * n, 0.2))), rot=(5, 0, 0)) for n in range(3)],
+            *pair("leg", -2.8, 6.9, -1.75, 0.5, 2, 3.5, p(1.1, sides=line(BLACK, (0.4, 0.3), (1.75, 1.3), (3.1, 0.3))), rot=(0, 0, 3)), *pair("leg", -2.75, 8.8, -1.5, 0.5, 2, 3, q(1.0, sides=[t for x in (1, 2) for t in line(BLACK, (x, 0.2), (x, 1.6), w=0.1)]), rot=(0, 0, 2))]
 
 
 def malekith(aether=False):
@@ -175,7 +186,7 @@ def malekith(aether=False):
         *pair("head", -4.0, -8.5, -3.2, 0.5, 3, 6.5, h(4, 0.95)), *pair("head", -4.0, -5.7, 0.6, 0.5, 4.5, 3, h(5, 0.9)), Box("head", -4, -8.5, 3.2, 8, 7.5, 1, h(6, 0.95)), Box("head", -3.5, -8.9, 2.6, 7, 2, 1.5, h(7), rot=(-28, 0, 0)),
         # Two braids along each side of the skull; one more falls before each ear.
         *[x for y, z in ((-7.9, 0.5), (-6.7, 0.7)) for x in pair("head", -4.5, y, -3.3 + z, 0.5, 1, 6.5, plait(shade(WHITE, 1.02), 8), rot=(-9, 0, 0))],
-        *[x for i in range(4) for x in pair("head", -4.35, -5.9 + 1.1 * i, -3.6, 1, 1.5, 1, plait(WHITE, 30 + i), rot=(0, 0, 22 if i % 2 else -22))], *pair("head", -4.35, -1.6, -3.6, 1, 1, 1, silver(1.0, around=line(ds, (0, 0.5), (1, 0.5), w=0.1)), grow=0.05),
+        *[x for i in range(4) for x in pair("head", -4.35, -5.9 + 1.1 * i, -3.6 + 0.12 * (i % 2), 1, 1.5, 1, plait(WHITE, 30 + i), rot=(0, 0, 22 if i % 2 else -22))], *pair("head", -4.35, -1.6, -3.6, 1, 1, 1, silver(1.0, around=line(ds, (0, 0.5), (1, 0.5), w=0.1)), grow=0.05),
     ]
     for side, coat in ((1, burnt), (-1, skin)):                              # the ears
         head += [Box("head", -4.2 if side > 0 else 3.2, -5.4, -1.5, 1, 2.5, 1.5, coat), *horn_line("head", [(-3.8, -4.4, -0.8), (-4.5, -5.6, 0.2), (-5.2, -6.6, 1.6), (-5.6, -7.2, 2.9)], (0.6, 0.4), (1.7, 0.4), coat, side, steps=1)]
@@ -213,9 +224,9 @@ def malekith(aether=False):
         # A skirt of plates, longer in front of each leg; behind there is the cloak.
         Box("leg", -2.65, -0.9, -3.0, 4, 3.5, 0.5, burn(p(1.2, ((0.3, 0.4), (3.0, 2.6)), ((1.6, 0.2), (3.7, 1.9))), 61, 1), rot=(-6, 0, 3)), Box("leg", -2.5, 2.2, -2.95, 3.5, 3, 0.5, p(1.05, ((0.3, 0.4), (2.6, 2.2))), rot=(-5, 0, 3)), Box("leg", -2.3, 4.8, -2.85, 3, 2.5, 0.5, p(0.92, ((0.3, 0.3), (2.2, 1.8))), rot=(-4, 0, 3)),
         Box("leg", -3.0, -0.9, -2.4, 0.5, 4.5, 5, p(1.1, sides=line(d, (0.4, 0.5), (4.6, 3.2))), rot=(0, 0, 5)), Box("leg", -3.1, 3.3, -2.2, 0.5, 3.5, 4.5, p(0.95, sides=line(d, (0.4, 0.4), (4.1, 2.4))), rot=(0, 0, 3)), Box("leg", -2.4, -0.6, 2.2, 4, 7, 0.5, sewn(cloth(k.suit, 413, 0.1), back=line(dim, (0, 6.7), (4, 6.7), w=0.1)), rot=(4, 0, 0)),
-        *k.boots(7, 0.1)[:2], *k.boots(7, 0.1)[3:5],
+        *k.boots(7, 0.1)[:2], *k.boots(7, 0.1)[3:5], *calves(p, q),
         Box("leg", -1.5, 5.9, -3.0, 3, 5, 0.5, burn(p(1.2, ((1.5, 0), (1.5, 4.4)), ((0.3, 0.4), (1.2, 3.8)), ((2.7, 0.4), (1.8, 3.8))), 62, 1)), *horn_line("leg", [(0, 6.8, -2.9), (0, 5.2, -3.4), (0, 3.4, -3.6)], (1.8, 0.4), (0.8, 0.4), blade, steps=1),
-        *pair("leg", -2.75, 7.6, -1.75, 0.5, 3, 3.5, q(1.05)), Box("leg", -1.5, 10.4, -4.2, 3, 1.5, 2, p(1.05, top=line(d, (1.5, 0), (1.5, 2)))), Box("leg", -0.5, 10.9, -5.2, 1, 1, 1.5, silver(0.9)),
+        Box("leg", -1.5, 10.4, -4.2, 3, 1.5, 2, p(1.05, top=line(d, (1.5, 0), (1.5, 2)))), Box("leg", -0.5, 10.9, -5.2, 1, 1, 1.5, silver(0.9)),
     ]
     # Behind: his hair to the middle of the back, three braids over it. It hangs from the body, not from a head that would turn it into the cloak.
     mane = [Box("mane", -3.5, -1.5, -0.7, 7, 7, 1, h(11, 0.92)), Box("mane", -3, 5, -0.6, 6, 4.5, 1, h(12, 0.86)), *[Box("mane", x, 9, -0.6, 2, 2 + n, 1, h(16 + x, 0.8), rot=(0, 0, r)) for x, n, r in ((-3, 0, 3), (-1, 1, 0), (1, 0.5, -3))],
@@ -346,8 +357,8 @@ def dark_elf():
         Box("leg", -2, 0, -2, 4, 12, 4, sewn(k.s, around=weave), grow=0.2),
         Box("leg", -2.7, -0.8, -2.85, 3.5, 3, 0.5, p(1.2, ((0.3, 0.4), (2.8, 2.2))), rot=(-5, 0, 4)), Box("leg", -2.55, 1.9, -2.8, 3, 2.5, 0.5, q(1.05, ((0.3, 0.3), (2.4, 1.8))), rot=(-4, 0, 3)), Box("leg", -2.95, -0.8, -2.3, 0.5, 3.5, 4.5, p(1.1), rot=(0, 0, 6)), Box("leg", -2.9, 2.5, -2.1, 0.5, 2.5, 4, q(1.0), rot=(0, 0, 4)),
         Box("leg", -2.5, -0.6, 2.1, 4.5, 6, 0.5, sewn(cloth(PLUM, 433, 0.10), back=line(e, (0, 5.75), (4.5, 5.75), w=0.12) + line(shade(PLUM, 0.5), (1.5, 0), (1.6, 5.4), w=0.12) + line(shade(PLUM, 0.5), (3.1, 0), (3.0, 5.4), w=0.12)), rot=(5, 0, 0)),
-        Box("leg", -1.5, 4.4, -2.95, 3, 2, 1, p(1.3, ((0.4, 0.3), (1.5, 1.2), (2.6, 0.3)))), *k.boots(7, 0.06)[:2], *k.boots(7, 0.06)[3:5],
-        Box("leg", -1.5, 6.4, -2.95, 3, 4.5, 0.5, p(1.15, ((1.5, 0), (1.5, 4)), ((0.3, 0.5), (1.1, 3.4)), ((2.7, 0.5), (1.9, 3.4)))), *pair("leg", -2.7, 7.4, -1.75, 0.5, 3, 3.5, q(1.0)), Box("leg", -1.5, 10.5, -4.1, 3, 1.5, 2, q(1.1, top=line(d, (1.5, 0), (1.5, 2)))),
+        Box("leg", -1.5, 4.4, -2.95, 3, 2, 1, p(1.3, ((0.4, 0.3), (1.5, 1.2), (2.6, 0.3)))), *k.boots(7, 0.06)[:2], *k.boots(7, 0.06)[3:5], *calves(p, q),
+        Box("leg", -1.5, 6.4, -2.95, 3, 4.5, 0.5, p(1.15, ((1.5, 0), (1.5, 4)), ((0.3, 0.5), (1.1, 3.4)), ((2.7, 0.5), (1.9, 3.4)))), Box("leg", -1.5, 10.5, -4.1, 3, 1.5, 2, q(1.1, top=line(d, (1.5, 0), (1.5, 2)))),
     ]
     return head + torso + arms + legs, [Moving("sabre", "right_arm", GRIP, sabre()), Moving("rifle", "root", hand((0, 0, 0), GRIP), long_gun())]
 
@@ -376,7 +387,7 @@ def main():
     if "faces" in sys.argv:
         for body, moving in (calm, burning):
             g.paint_boxes("malekith", body + flatten(moving))
-            rows.append(shown(stood(body, moving, rest, red), (0, 35, -35, 90), 19, 13, 13, -10, zoom=2))
+            rows.append(shown(stood(body, moving, rest, red), (0, 35, 180, 90), 19, 13, 20, -10, zoom=2))
         g.paint_boxes("dark_elf", elf[0] + flatten(elf[1]))
         rows.append(shown(stood(*elf, {}, ("rifle",)), (0, 35, 90, 180), 19, 14, 15, -12, zoom=2))
     sheet(g.ROOT / "build" / "svartalf.png", *rows, shown(stood(loki + cape, []), turns))

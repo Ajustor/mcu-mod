@@ -185,7 +185,7 @@ def korath():
     arms = [
         Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=0.3),
         # Four plates down the shoulder, wide enough to be known from afar.
-        Box("arm", -4.4, -3.6, -3, 5.5, 2, 6, p(1.15, right=line(d, (0.6, 0.6), (3, 1.2), (5.4, 0.6)) + [("disc", db, 3, 0.6, 0.34), ("disc", e, 3, 0.6, 0.2)], top=line(d, (1.6, 0), (1.6, 6))), rot=(0, 0, -13)),
+        Box("arm", -4.4, -3.6, -3, 5.5, 2, 6, p(1.15, right=line(d, (0.6, 0.6), (3, 1.2), (5.4, 0.6)) + [("disc", db, 3, 0.6, 0.34), ("disc", e, 3, 0.6, 0.2)], top=[*line(d, (1.6, 0), (1.6, 6)), *line(d, (4.0, 0), (4.0, 6)), *line(d, (1.6, 1.1), (4.0, 1.1)), *line(d, (1.6, 4.9), (4.0, 4.9)), *[t for z in (2.0, 2.7, 3.4, 4.1) for t in line(BLACK, (2.0, z), (3.6, z), w=0.14)], *[("disc", e, 0.8, z, 0.28) for z in (1, 3, 5)]]), rot=(0, 0, -13)),
         Box("arm", -4.6, -1.9, -2.75, 3, 1.5, 5.5, q(1.05), rot=(0, 0, -9)), Box("arm", -4.35, -0.6, -2.6, 2.5, 1.5, 5, q(0.95), rot=(0, 0, -6)), Box("arm", -4.0, 0.6, -2.4, 2, 2, 5, p(0.88), rot=(0, 0, -3)),
         Box("arm", -3.45, 2.9, -2.45, 5, 1, 5, sewn(k.k, around=line(e, (0, 0.15), (5, 0.15), w=0.08) + line(e, (0, 0.85), (5, 0.85), w=0.08))), Box("arm", -2.5, 2.4, 1.9, 3, 2, 1, q(1.0)),
         # The forearm: a shell in two lengths, a cell of light on its outer side.
@@ -195,7 +195,8 @@ def korath():
         Box("arm", -3.7, 9, -1.5, 0.5, 1, 3, b(0.9, right=[t for z in (0.75, 1.5, 2.25) for t in line(db, (z, 0), (z, 1))])),
         # On the right shoulder alone a crest; on the left what looks at whom he aims at.
         Box("right_arm", -3.4, -5.2, -2, 0.5, 2.5, 4.5, b(1.0, sides=line(db, (0.4, 2), (4.1, 0.8)) + line(db, (0.4, 1.2), (3.2, 0.3))), rot=(-10, 0, -16)),
-        Box("left_arm", -3.3, -4.7, -1.5, 2, 1.5, 3, plain(1.35, front=[("disc", BLACK, 1, 0.75, 0.6), ("disc", COLD, 1, 0.75, 0.36)], sides=line(e, (0, 1.3), (3, 1.3), w=0.1)), rot=(0, 0, -13)),
+        Box("left_arm", -3.3, -4.7, -1.5, 2, 1.5, 3, plain(1.35, front=[("disc", BLACK, 1, 0.75, 0.6), ("disc", COLD, 1, 0.75, 0.36)], sides=line(e, (0, 1.3), (3, 1.3), w=0.1), back=[rect(BLACK, x, 0.4, x + 0.35, 1.1) for x in (0.4, 0.95, 1.5)],
+                                                                   top=[*[t for z in (0.6, 1.2, 1.8, 2.4) for t in line(d, (0.3, z), (1.7, z), w=0.12)], rect(COLD, 0.85, 2.6, 1.15, 2.85)]), rot=(0, 0, -13)),
     ]
     legs = [
         Box("leg", -2, 0, -2, 4, 12, 4, sewn(cloth(weave, 313, 0.05), around=quilt), grow=0.24),
@@ -304,8 +305,9 @@ def light_rifle():
 def sakaaran():
     k = Kit("#2F2E30", "#352D27", "#3A3128", "#8F826C", 341)
     c = lambda seed, light=1.0, **f: chitin(SHELL, seed, RIM, light=light, **f)  # noqa: E731
-    d, sinews = seam(SHELL), shade(FLESH, 0.55)
-    bands = [t for y in range(0, 12) for t in line(sinews, (0, y + 0.5), (4, y + 0.5), w=0.1)]
+    d, hollow, sinew = seam(SHELL), shade(FLESH, 0.42), shade(FLESH, 1.65)
+    # Under the shell, rings: each sags in the middle, and catches the light.
+    bands = [t for y in range(-1, 12) for t in [*line(hollow, (0, y + 0.3), (2, y + 0.7), (4, y + 0.3), w=0.2), *line(sinew, (0, y + 0.75), (2, y + 1.1), (4, y + 0.75), w=0.09)]]
     under = sewn(cloth(FLESH, 342, 0.06), around=bands)
     torso = [
         # Deep at the breast, thin at the waist.

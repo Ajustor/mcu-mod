@@ -19,7 +19,7 @@ final class OutworldModel extends HumanoidModel<State> {
 	// Rifles: across the chest, at the shoulder, then its butt in someone's face.
 	private static final Stance READY = Stance.both(new Turn(-0.52f, -0.30f, 0.10f), new Turn(0.72f, -0.75f, 0.10f), 0, 0), AIMED = Stance.both(new Turn(-Mth.HALF_PI, -0.42f, 0), Turn.NONE, 0, 0),
 			BUTT_BACK = Stance.both(new Turn(-0.35f, -0.10f, 0.25f), new Turn(-0.90f, -0.50f, 0.25f), 0.45f, 0), BUTT = Stance.both(new Turn(-1.55f, -0.15f, 0), new Turn(-1.90f, -0.35f, 0.10f), -0.35f, 0.12f),
-			LOWERED = Stance.both(new Turn(-0.35f, -0.20f, 0.10f), new Turn(1.10f, -0.50f, 0), 0, 0.45f);
+			LOWERED = Stance.both(new Turn(-0.45f, -0.25f, 0.10f), new Turn(0.60f, -0.70f, 0), 0, 0.40f);
 	// The long blade of the elves.
 	private static final Turn SABRE = new Turn(0.55f, 0, 0);
 	private static final Stance GUARD = new Stance(new Turn(-1.0f, -0.35f, 0.10f), new Turn(-0.35f, 0, -0.20f), new Turn(-0.50f, 0, 0), 0, 0),
@@ -150,7 +150,10 @@ final class OutworldModel extends HumanoidModel<State> {
 			Vector3f hand = Stance.at(new Vector3f(rightArm.x, rightArm.y, rightArm.z), right, Stance.GRIP);
 			rifle.setPos(hand.x, hand.y, hand.z);
 			turn(rifle, stance.held());
-			turn(leftArm, Stance.reach(new Vector3f(leftArm.x, leftArm.y, leftArm.z), stance.held().apply(Stance.FORE).add(hand)));
+			Vector3f fore = stance.held().apply(Stance.FORE).add(hand), shoulder = new Vector3f(leftArm.x, leftArm.y, leftArm.z);
+			turn(leftArm, Stance.reach(shoulder, fore));
+			shoulder.add(Stance.lean(shoulder, fore));
+			leftArm.setPos(shoulder.x, shoulder.y, shoulder.z);
 			return;
 		}
 		turn(leftArm, stance.left().plus(0, stance.twist(), 0));

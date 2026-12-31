@@ -30,6 +30,14 @@ class StanceTest {
 	}
 
 	@Test
+	void aShoulderGoesWithTheHandButNotFar() {
+		Vector3f shoulder = new Vector3f(5, 2, 0);
+		assertEquals(0, Stance.lean(shoulder, new Vector3f(5, 8, 0)).length(), 0.001f);
+		near(new Vector3f(0, 0, -1), Stance.lean(shoulder, new Vector3f(5, 2, -11)));
+		near(new Vector3f(0, 0, -2), Stance.lean(shoulder, new Vector3f(5, 2, -30)));
+	}
+
+	@Test
 	void aBlowStartsAndEndsAtRestAndLandsInTime() {
 		int sign = Outworlder.STRIKE_SIGN, lasts = Outworlder.STRIKE_LASTS;
 		assertEquals(REST, Stance.blow(0, sign, lasts, REST, UP, DOWN));

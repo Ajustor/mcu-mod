@@ -64,6 +64,15 @@ record Stance(Turn right, Turn left, Turn held, float twist, float bend) {
 		return arm.apply(point).add(shoulder);
 	}
 
+	/** From the shoulder to the palm; and how far a shoulder goes with the hand that lacks a little. */
+	private static final float ARM = 10, GIVES = 2;
+
+	/** How much of the way to that point an arm lacks: the shoulder moves by it. */
+	static Vector3f lean(Vector3f shoulder, Vector3f point) {
+		Vector3f way = new Vector3f(point).sub(shoulder);
+		return way.normalize(Math.clamp(way.length() - ARM, 0f, GIVES));
+	}
+
 	/** How an arm that hangs turns for its hand to go towards that point. */
 	static Turn reach(Vector3f shoulder, Vector3f point) {
 		Vector3f way = new Vector3f(point).sub(shoulder).normalize();
