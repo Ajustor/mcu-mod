@@ -196,6 +196,17 @@ class UnderstandingTest {
 		assertNull(Understanding.read("ne donne pas la mark sept à Valentin", true, here, true));
 	}
 
+	@Test
+	void neverHearsOfAMarkForty() {
+		for (String heard : List.of("appelle là mark quarante deux", "appelle là mark quarante de", "appelle là mark quarante", "appelle là mark quarante d'", "appelle là mark quarante du", "appelle là mark quarante [unk]", "appelle là quarante"))
+			assertEquals(new Understanding.Request(Order.CALL_SUIT, "mark42", ""), Understanding.read(heard, true, List.of(), true).request(), heard);
+		assertEquals("mark42", Understanding.read("call the mark forty", false, List.of(), true).request().suit());
+		for (String[] other : new String[][] {{"trois", "43"}, {"quatre", "44"}, {"cinq", "45"}, {"six", "46"}, {"sept", "47"}}) assertEquals("mark" + other[1], Understanding.read("appelle là mark quarante " + other[0], true, List.of(), true).request().suit());
+		// Typed, it is what it says.
+		assertEquals("mark40", Understanding.read("appelle la mark 40", true, List.of(), false).request().suit());
+		lent("mark42", "Tony", "mes tony dans là mark quarante deux", true, List.of(new Someone("Tony", "")), true);
+	}
+
 	private static void lent(String suit, String who, String sentence, boolean french, List<Someone> here, boolean heard) {
 		assertEquals(new Understanding.Request(Order.WEAR, suit, who), Understanding.read(sentence, french, here, heard).request(), sentence + (heard ? ", heard" : ""));
 	}

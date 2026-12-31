@@ -84,6 +84,8 @@ public final class Understanding {
 	/** The same, without a word about the suit. */
 	private static final Set<String> DRESSING = Set.of("equipe", "equiper", "habille", "habiller", "dress", "equip");
 	private static final Set<String> TO = Set.of("a", "au", "sur", "pour", "vers", "to", "on", "onto", "for");
+	/** "Mets Tony dans la mark sept" may come out as "mes Tony dans". */
+	private static final Set<String> INSIDE = Set.of("dans", "in", "into", "inside");
 	private static final Set<String> THEM = Set.of("lui", "elle", "him", "her", "them");
 	/** Said after one of {@link #TO}, and nobody. */
 	private static final Set<String> NOWHERE = Set.of("cote", "bord", "distance", "nouveau", "place");
@@ -289,7 +291,7 @@ public final class Understanding {
 		if (request == null || request.order == Order.CALL_SUIT) {
 			// "Donne la mark sept à Tony", "équipe Tony". A name that means something else has to be where a name is: "envoie une armure" is not for somebody called Une.
 			String before = at > 0 ? words.get(at - 1) : "";
-			boolean dressed = rest.stream().anyMatch(DRESSING::contains) || !french && rest.contains("suit") && rest.contains("up"), given = request != null && rest.stream().anyMatch(GIVING::contains);
+			boolean dressed = rest.stream().anyMatch(DRESSING::contains) || !french && rest.contains("suit") && rest.contains("up"), given = request != null && rest.stream().anyMatch(word -> GIVING.contains(word) || INSIDE.contains(word));
 			if (!dressed && !given || rest.stream().anyMatch(MYSELF::contains) || own == 0 && !TO.contains(before) && !DRESSING.contains(before) && !before.equals("up")) return null;
 			if (rest.stream().anyMatch(NO::contains)) return null;
 			request = new Request(Order.WEAR, request == null ? "" : request.suit);
@@ -474,11 +476,14 @@ public final class Understanding {
 			if (word.matches("mark\\d+")) return word;
 			if (!MARK.contains(word)) continue;
 			int number = number(words, i + 1, french, true);
+			// There is no Mark 40: the microphone lost the end of it, and "deux" is the one it loses, or writes "du".
+			if (number == 40 && !words.get(i + 1).equals("40")) number = 42;
 			if (number > 0) return "mark" + number;
 		}
 		// "La quarante-trois": big enough not to be anything else.
 		for (int i = 0; i < words.size(); i++) {
 			int number = number(words, i, french, false);
+			if (number == 40 && !words.get(i).equals("40")) number = 42;
 			if (number >= 5 && (i == 0 || !Set.of("a", "et", "and", "at").contains(words.get(i - 1)))) return "mark" + number;
 		}
 		return words.contains(POD) ? "mark7" : null;
