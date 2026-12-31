@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -110,7 +111,14 @@ public final class RingStep {
 		player.yBodyRot += Mth.clamp(Mth.wrapDegrees(ring.heading() - player.yBodyRot), -TURNS, TURNS);
 		if (!(player instanceof LocalPlayer me) || !me.onGround()) return;
 		Vec3 aside = ring.across(), speed = me.getDeltaMovement();
+		if (Math.abs(goes(me).dot(aside)) > 0.6) return; // they want to go
 		me.setDeltaMovement(speed.add(aside.scale(-PULL * ring.fromLine(me))));
+	}
+
+	/** The way their keys take them. */
+	private static Vec3 goes(LocalPlayer me) {
+		Vec2 keys = me.input.getMoveVector();
+		return new Vec3(keys.x, 0, keys.y).yRot(-me.getYRot() * Mth.DEG_TO_RAD);
 	}
 
 	private static void noise(ClientLevel level, SuitRingBlockEntity ring) {

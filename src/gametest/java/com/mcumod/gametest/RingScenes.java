@@ -378,11 +378,14 @@ final class RingScenes extends HeroScenes {
 		parted("far away");
 
 		halfway();
+		command("gamemode creative @a"); // nobody knows what is there
 		command("execute in minecraft:the_nether run tp @a 0 100 0");
 		check("in another world too", soon(200, () -> !isSlow()) && on() == 2);
 		command("execute in minecraft:overworld run tp @a 64 " + y + " 8");
 		sp.getConnection().waitForChunksRender();
+		command("gamemode survival @a");
 		entrance();
+		count(); // that land was put away meanwhile
 		parted("in another world");
 
 		halfway();

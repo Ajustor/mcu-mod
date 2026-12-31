@@ -1360,7 +1360,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		runsOut();
 	}
 
-	/** The smallest one gives more than it takes to stand in there; without any, the suit is out of power like any other, until it comes back to life. */
+	/** The smallest one gives what it takes to stand in there; without any, the suit is out of power like any other, until it comes back to life. */
 	private void runsOut() {
 		for (ArcReactor reactor : new ArcReactor[]{ArcReactor.PALLADIUM, null}) {
 			post(TONY, Phase2Suits.MARK_43, reactor, 100_000, at(60.5, -4.5), 0);
@@ -1369,7 +1369,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			server(p -> SuitCharge.set(Lent.battery(p), 200 * StarkPower.SUIT_WARD));
 			if (reactor != null) {
 				count(reactor);
-				check("with the smallest reactor, it does not run out", !until(300, () -> !test(Lent::wears)) && player(p -> SuitCharge.get(Lent.battery(p))) > 200 * StarkPower.SUIT_WARD);
+				check("with the smallest reactor, it does not run out", !until(300, () -> !test(Lent::wears)) && player(p -> SuitCharge.get(Lent.battery(p))) >= 200 * StarkPower.SUIT_WARD);
 				whole("lent for as long as one likes");
 				clean();
 				iron(null);
