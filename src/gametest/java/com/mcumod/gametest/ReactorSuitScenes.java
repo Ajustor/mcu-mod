@@ -1035,11 +1035,11 @@ final class ReactorSuitScenes extends HeroScenes {
 			gains("in a station without current, " + name, StarkPower.regain(reactor), stationed);
 			clean();
 			wear(Phase2Suits.MARK_43, reactor, 100_000);
-			gains("worn by somebody who has none, " + name, StarkPower.regain(reactor), mine);
+			gains("worn by somebody who has none, " + name, StarkPower.regain(null, reactor), mine);
 			iron(ArcReactor.PALLADIUM);
-			gains("worn over a palladium one, " + name, Math.max(5, StarkPower.regain(reactor)), mine);
+			gains("worn over a palladium one, " + name, StarkPower.regain(ArcReactor.PALLADIUM, reactor), mine);
 			iron(ArcReactor.NEW_ELEMENT);
-			gains("worn over a new element, " + name, Math.max(12, StarkPower.regain(reactor)), mine);
+			gains("worn over a new element, " + name, StarkPower.regain(ArcReactor.NEW_ELEMENT, reactor), mine);
 			clean();
 		}
 		put(20, chest(Phase2Suits.MARK_43, ArcReactor.NANOTECH, 100_000));

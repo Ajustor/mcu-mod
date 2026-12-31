@@ -76,7 +76,7 @@ public class ArcReactorItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
 		if (reactor == ArcReactor.PALLADIUM) return;
-		line(lines, "energy", reactor.output - 1f);
+		line(lines, "energy", reactor.output / ArcReactor.PALLADIUM.output - 1f);
 		line(lines, "power", reactor.power);
 		line(lines, "cooling", reactor.cooling);
 	}

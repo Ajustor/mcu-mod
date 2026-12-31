@@ -37,9 +37,9 @@ class ArcReactorTest {
 	void whatWasAddedToTheirOwnIsWorthNothingWithThatOfASuit() {
 		assertEquals(ReactorCells.NONE.worth(NEW_ELEMENT), ArcReactor.worth(null, STORES, NEW_ELEMENT));
 		assertEquals(STORES.worth(PALLADIUM), ArcReactor.worth(PALLADIUM, STORES, null));
-		// A better one in the suit never makes anything dearer than it was without.
-		assertTrue(STORES.worth(PALLADIUM) > ReactorCells.NONE.worth(REFINED));
-		assertEquals(STORES.worth(PALLADIUM), ArcReactor.worth(PALLADIUM, STORES, REFINED));
+		// A better one in the suit never makes anything dearer than it was without, and three cells are not worth the next reactor.
+		for (ArcReactor suit : ArcReactor.values()) assertTrue(ArcReactor.worth(PALLADIUM, STORES, suit) >= STORES.worth(PALLADIUM), suit.id);
+		assertTrue(STORES.worth(PALLADIUM) < ReactorCells.NONE.worth(REFINED));
 	}
 
 	@Test

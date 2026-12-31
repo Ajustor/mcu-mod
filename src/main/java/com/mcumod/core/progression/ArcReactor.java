@@ -15,13 +15,13 @@ import net.minecraft.world.entity.player.Player;
 public enum ArcReactor {
 
 	/** Out of a cave, with a box of scraps. */
-	PALLADIUM("arc_reactor", 1f, 0f, 0f),
+	PALLADIUM("arc_reactor", 5f, 1200, 0f, 0f),
 	/** Cast anew in the workshop. */
-	REFINED("arc_reactor_mark2", 1.35f, 0.1f, 0.1f),
+	REFINED("arc_reactor_mark2", 9.5f, 800, 0.1f, 0.1f),
 	/** The element Howard Stark left to his son. */
-	NEW_ELEMENT("arc_reactor_new_element", 1.8f, 0.2f, 0.2f),
+	NEW_ELEMENT("arc_reactor_new_element", 19f, 500, 0.2f, 0.2f),
 	/** The housing of the Mark 50. */
-	NANOTECH("arc_reactor_nanotech", 2.5f, 0.3f, 0.3f);
+	NANOTECH("arc_reactor_nanotech", 38f, 300, 0.3f, 0.3f);
 
 	private static final ArcReactor[] ALL = values();
 
@@ -29,16 +29,19 @@ public enum ArcReactor {
 	public static Function<Player, ArcReactor> suit = player -> null;
 
 	public final String id;
-	/** Energy it gives, compared with the first one. */
+	/** Energy it gives: everything takes that many times less of the gauge. */
 	public final float output;
+	/** Ticks to fill an empty gauge again on the ground, in a suit. */
+	public final int fill;
 	/** Added to the damage of everything it powers. */
 	public final float power;
 	/** Heat it spares. */
 	public final float cooling;
 
-	ArcReactor(String id, float output, float power, float cooling) {
+	ArcReactor(String id, float output, int fill, float power, float cooling) {
 		this.id = id;
 		this.output = output;
+		this.fill = fill;
 		this.power = power;
 		this.cooling = cooling;
 	}

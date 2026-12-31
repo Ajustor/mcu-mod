@@ -36,7 +36,13 @@ public final class BaseDomeRules {
 
 	/** A palladium reactor holds six sticks of dynamite, and is back a minute later. */
 	public static EnergyReserve.Rules reserve(ArcReactor reactor) {
-		return new EnergyReserve.Rules(200 * reactor.output, 0.1f * reactor.output, 200, 0.5f);
+		float strength = switch (reactor) { // not what it gives a suit: a dome must be possible to bring down
+			case PALLADIUM -> 1;
+			case REFINED -> 1.35f;
+			case NEW_ELEMENT -> 1.8f;
+			case NANOTECH -> 2.5f;
+		};
+		return new EnergyReserve.Rules(200 * strength, 0.1f * strength, 200, 0.5f);
 	}
 
 	/** With an amplifier, a reactor keeps half as much again; it fills up no faster. */

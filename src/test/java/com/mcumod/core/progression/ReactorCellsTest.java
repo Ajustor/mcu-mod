@@ -13,35 +13,62 @@ class ReactorCellsTest {
 
 	private static final ReactorCells FULL = new ReactorCells(3, 3, 3);
 
-	/** Seconds in the air on a full gauge. */
+	/** Minutes in the air on a full gauge, what comes back on the way counted. */
 	private static float flight(ArcReactor reactor, ReactorCells cells, float drain) {
-		return ResourceType.ARC_ENERGY.max() / (HoverFlight.ARC_PER_TICK * drain / cells.worth(reactor)) / 20;
+		float worth = cells.worth(reactor), net = HoverFlight.ARC_PER_TICK * drain / worth - cells.refill(reactor, worth, true, true);
+		return net <= 0 ? Float.POSITIVE_INFINITY : ResourceType.ARC_ENERGY.max() / net / 20 / 60;
+	}
+
+	/** Seconds to fill the gauge. */
+	private static float fill(ArcReactor reactor, ReactorCells cells, boolean suited) {
+		return ResourceType.ARC_ENERGY.max() / cells.refill(reactor, cells.worth(reactor), suited, false) / 20;
 	}
 
 	@Test
-	void aFlightLastsLongerWithEachReactor() {
-		assertEquals(83, flight(ArcReactor.PALLADIUM, ReactorCells.NONE, 1), 2);
-		float before = 0;
-		for (ArcReactor reactor : ArcReactor.values()) {
-			float now = flight(reactor, ReactorCells.NONE, 1);
-			assertTrue(now > before);
-			before = now;
-		}
-		assertTrue(flight(ArcReactor.NANOTECH, FULL, 0.6f) < 11 * 60, "it still runs out");
+	void theFirstSuitsFlyForMinutesOnAnyReactor() {
+		assertEquals(8, flight(ArcReactor.PALLADIUM, ReactorCells.NONE, 1), 0.5);
+		assertEquals(15, flight(ArcReactor.REFINED, ReactorCells.NONE, 1), 0.5);
+		assertEquals(30, flight(ArcReactor.NEW_ELEMENT, ReactorCells.NONE, 1), 1);
 	}
 
 	@Test
-	void theFirstReactorFiresFortyTimes() {
-		assertEquals(41, (int) (1000 / (60 / ReactorCells.NONE.worth(ArcReactor.PALLADIUM))));
+	void theMark7AndThoseAfterItFlyTwiceAsLong() {
+		assertEquals(15, flight(ArcReactor.PALLADIUM, ReactorCells.NONE, 0.6f), 0.5);
+		assertEquals(29, flight(ArcReactor.REFINED, ReactorCells.NONE, 0.6f), 1.5);
+		assertEquals(58, flight(ArcReactor.NEW_ELEMENT, ReactorCells.NONE, 0.6f), 2.5);
 	}
 
 	@Test
-	void fillsUpFastWithoutASuitAndSlowlyInOne() {
-		assertEquals(33, 1000 / ReactorCells.NONE.refill(false, false) / 20, 1);
-		assertEquals(13, 1000 / FULL.refill(false, false) / 20, 1);
-		assertEquals(500, 1000 / ReactorCells.NONE.refill(true, false) / 20, 1);
-		assertEquals(125, 1000 / FULL.refill(true, false) / 20, 1);
-		assertEquals(0, FULL.refill(true, true));
+	void theNanotechOneNeverComesDown() {
+		for (float drain : new float[]{0.6f, 1, 2, 3}) assertEquals(Float.POSITIVE_INFINITY, flight(ArcReactor.NANOTECH, ReactorCells.NONE, drain));
+	}
+
+	@Test
+	void eachCellMakesAFlightLonger() {
+		float bare = flight(ArcReactor.PALLADIUM, ReactorCells.NONE, 1);
+		assertTrue(flight(ArcReactor.PALLADIUM, new ReactorCells(1, 0, 0), 1) > bare);
+		assertTrue(flight(ArcReactor.PALLADIUM, new ReactorCells(0, 0, 1), 1) > bare);
+	}
+
+	@Test
+	void theFirstReactorFiresTwoHundredTimes() {
+		assertEquals(208, (int) (1000 / (60 / ReactorCells.NONE.worth(ArcReactor.PALLADIUM))));
+	}
+
+	@Test
+	void fillsUpInAMinuteAtMostInASuit() {
+		assertEquals(60, fill(ArcReactor.PALLADIUM, ReactorCells.NONE, true), 0.5);
+		assertEquals(40, fill(ArcReactor.REFINED, ReactorCells.NONE, true), 0.5);
+		assertEquals(25, fill(ArcReactor.NEW_ELEMENT, ReactorCells.NONE, true), 0.5);
+		assertEquals(15, fill(ArcReactor.NANOTECH, ReactorCells.NONE, true), 0.5);
+		assertEquals(24, fill(ArcReactor.PALLADIUM, FULL, true), 0.5);
+	}
+
+	@Test
+	void neverSlowerWithoutASuit() {
+		assertEquals(33, fill(ArcReactor.PALLADIUM, ReactorCells.NONE, false), 1);
+		assertEquals(13, fill(ArcReactor.PALLADIUM, FULL, false), 1);
+		for (ArcReactor reactor : ArcReactor.values()) for (ReactorCells cells : new ReactorCells[]{ReactorCells.NONE, FULL}) assertTrue(fill(reactor, cells, false) <= fill(reactor, cells, true));
 	}
 
 	@Test

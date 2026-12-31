@@ -32,6 +32,7 @@ class OldWorldTest {
 	/** Of the game of the player: what cannot go by in another world though it is not told of the change, and why. */
 	private static final Map<String, String> SAFE = Map.ofEntries(
 			Map.entry("OldWorld.FORGET", "what forgets"),
+			Map.entry("ViewGrass.MAPS", "each closed with its view, and LivePortals closes them all"),
 			Map.entry("AssistantHud.WAITING", "by AssistantClient.leave"),
 			Map.entry("Speaker.READY", "by AssistantClient.leave"),
 			Map.entry("AlertBanner.WAITING", "by its own tick, without a world"),

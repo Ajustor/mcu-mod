@@ -51,11 +51,17 @@ class StarkPowerTest {
 	@Test
 	void wornItRegainsAtTheRateOfTheBest() {
 		assertEquals(0, StarkPower.regain(null, null));
-		assertEquals(5, StarkPower.regain(ArcReactor.PALLADIUM, null), "never less than it used to");
-		assertEquals(5, StarkPower.regain(ArcReactor.PALLADIUM, ArcReactor.PALLADIUM), "and not both");
-		assertEquals(2, StarkPower.regain(null, ArcReactor.PALLADIUM), "that is for the one in the chest");
-		assertEquals(25, StarkPower.regain(ArcReactor.REFINED, ArcReactor.NANOTECH));
-		assertEquals(25, StarkPower.regain(ArcReactor.NANOTECH, ArcReactor.REFINED));
+		assertEquals(StarkPower.regain(null, ArcReactor.PALLADIUM), StarkPower.regain(ArcReactor.PALLADIUM, null), "wherever it is");
+		assertEquals(StarkPower.regain(null, ArcReactor.PALLADIUM), StarkPower.regain(ArcReactor.PALLADIUM, ArcReactor.PALLADIUM), "and not both");
+		assertEquals(StarkPower.regain(null, ArcReactor.NANOTECH), StarkPower.regain(ArcReactor.REFINED, ArcReactor.NANOTECH));
+		assertEquals(StarkPower.regain(null, ArcReactor.NANOTECH), StarkPower.regain(ArcReactor.NANOTECH, ArcReactor.REFINED));
+		assertEquals(10, FULL / StarkPower.regain(null, ArcReactor.PALLADIUM) / 1200f, 0.5, "minutes to fill it");
+		assertEquals(1, FULL / StarkPower.regain(null, ArcReactor.NANOTECH) / 1200f, 0.05);
+	}
+
+	@Test
+	void onItsOwnItFliesForFortyMinutes() {
+		assertTrue(FULL / StarkPower.SUIT_FLIGHT >= 40 * 1200);
 	}
 
 	@Test

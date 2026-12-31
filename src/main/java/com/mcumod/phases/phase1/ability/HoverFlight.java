@@ -41,7 +41,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class HoverFlight {
 
-	/** Per-tick drain while flying: 83 s on the first reactor, more with better ones ({@link com.mcumod.core.progression.ReactorCells}). */
+	/** Per-tick drain while flying: 8 min on the first reactor in the first suits, more with better ones ({@link com.mcumod.core.progression.ReactorCells}). */
 	public static final float ARC_PER_TICK = 1.5f;
 	/** Per-tick heat while flying (cooling -0.4 → net +0.15/tick: overheats after ~33 s of continuous flight). */
 	public static final float HEAT_PER_TICK = 0.55f;

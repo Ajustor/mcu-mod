@@ -86,10 +86,8 @@ public final class StarkPower {
 
 	/** What a suit holds. */
 	public static final long SUIT_CAPACITY = 200_000;
-	/** Regained each tick on the reactor in the chest of its owner, at least. */
-	public static final long SUIT_REGAIN = 5;
 
-	/** What the reactor in a suit gives its battery, each tick, whoever wears it if anybody does. It never runs out. 0 without one. */
+	/** What the reactor in a suit gives its battery, each tick, while nobody wears it or somebody it was lent to. It never runs out. 0 without one. */
 	public static long regain(ArcReactor inSuit) {
 		return inSuit == null ? 0 : switch (inSuit) {
 			case PALLADIUM -> 2;
@@ -99,9 +97,15 @@ public final class StarkPower {
 		};
 	}
 
-	/** While its owner wears it: the best of the two. @param own the one in their chest, or null */
+	/** While its owner wears it: from the best of the two, full in 10 minutes, 5, 2 and a half, 1. @param own the one in their chest, or null */
 	public static long regain(ArcReactor own, ArcReactor inSuit) {
-		return Math.max(own == null ? 0 : SUIT_REGAIN, regain(ArcReactor.best(own, inSuit)));
+		ArcReactor best = ArcReactor.best(own, inSuit);
+		return best == null ? 0 : switch (best) {
+			case PALLADIUM -> 17;
+			case REFINED -> 34;
+			case NEW_ELEMENT -> 68;
+			case NANOTECH -> 170;
+		};
 	}
 
 	/** Out of power, one with a reactor waits for that part of its charge, or it would go out again at once. */
@@ -119,13 +123,13 @@ public final class StarkPower {
 
 	/** Each tick, on its own: standing guard, flying, fighting. */
 	public static final long SUIT_GUARD = 1;
-	public static final long SUIT_FLIGHT = 20;
-	public static final long SUIT_FIGHT = 10;
+	public static final long SUIT_FLIGHT = 4;
+	public static final long SUIT_FIGHT = 2;
 	/** For each shot it fires on its own. */
-	public static final long SUIT_SHOT = 200;
+	public static final long SUIT_SHOT = 40;
 	/** Around somebody it protects: each tick, then for each point of energy their weapons and flight cost. */
-	public static final long SUIT_WARD = 10;
-	public static final long SUIT_WARD_ENERGY = 50;
+	public static final long SUIT_WARD = 2;
+	public static final long SUIT_WARD_ENERGY = 10;
 	/** To come when called, then for each block of the way. */
 	public static final long SUIT_CALL = 1000;
 	public static final long SUIT_CALL_BLOCK = 10;
