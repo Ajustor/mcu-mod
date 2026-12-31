@@ -647,6 +647,9 @@ final class Mark7Scenes extends HeroScenes {
 				late(p);
 				p.teleportTo(460.5, y + 1, 0.5);
 			});
+			// Late from when the game knows that they are there: on a slow line it hears of both at almost the same time.
+			soon(40, () -> ctx.computeOnClient(mc -> mc.player.getX() > 400));
+			server(Mark7Scenes::late);
 			check("sent far away, " + way, until(160, () -> (storing ? stored() : worn()) && carriers() == 0));
 			ctx.waitTicks(10);
 			whole("sent far away, " + way, SUIT, storing ? List.of("worn", "held", "bare") : List.of("bare", "held", "worn"));
