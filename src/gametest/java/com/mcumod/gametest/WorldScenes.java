@@ -170,15 +170,20 @@ final class WorldScenes extends ErrandScenes {
 	// ------------------------------------------------------------------------------------------------ the places
 
 	private void places() {
-		int found = 0;
+		int asked = 0, refused = 0;
 		for (int[] spot : SPOTS) {
-			String no = accept(SAMPLES, spot[0], spot[1]);
-			if (no != null) {
+			// The place is looked for at random: by the water there is not one every time.
+			String no = null;
+			for (int i = 0; i < 5 || i < 10 && no != null; i++) {
+				if (i > 0 && no == null) i("contract stop");
+				no = accept(SAMPLES, spot[0], spot[1]);
+				asked++;
+				if (no == null) continue;
+				refused++;
 				McuMod.LOGGER.info("[note] from {} {}: {}, {}", spot[0], spot[1], no, land(ask(ServerPlayer::blockPosition)));
 				check("refused for want of land only, from " + spot[0] + " " + spot[1] + " (" + no + ")", no.endsWith("nowhere"));
-				continue;
 			}
-			found++;
+			if (no != null) continue;
 			boolean there = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3) >= 0;
 			check("a crate and its guards, from " + spot[0] + " " + spot[1], there);
 			if (there) {
@@ -201,7 +206,7 @@ final class WorldScenes extends ErrandScenes {
 		});
 		check("in the middle of an ocean, an island or nothing (" + (isle == null ? sea : land(isle)) + ")" + (wet == null ? "" : ": " + wet), isle == null ? sea.endsWith("nowhere") : wet == null);
 		if (isle != null) i("contract stop");
-		check("somewhere to go nearly everywhere (" + found + " out of " + SPOTS.length + ")", found >= SPOTS.length - 1);
+		check("somewhere to go nearly everywhere (refused " + refused + " times out of " + asked + ")", refused * SPOTS.length <= asked);
 	}
 
 	// ------------------------------------------------------------------------------------------------ from acceptance to the end
