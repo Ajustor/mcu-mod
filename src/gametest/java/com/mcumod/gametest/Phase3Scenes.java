@@ -188,7 +188,8 @@ final class Phase3Scenes extends HeroScenes {
 		tap(Keys.UTILITY, 5);
 		shot("20i_pounce");
 		float whole = hp;
-		check("the pounce lands on its prey (" + (hp - health()) + ")", until(60, () -> health() < whole && playerZ() < -2));
+		boolean landed = until(60, () -> health() < whole && playerZ() < -2);
+		check("the pounce lands on its prey (" + (hp - health()) + ", at " + playerZ() + ")", landed);
 		latePounce();
 		clearTargets();
 
@@ -1104,7 +1105,14 @@ final class Phase3Scenes extends HeroScenes {
 			other.setOnGround(true);
 			return com.mcumod.core.McuCore.PIPELINE.cast(PantherAbilities.POUNCE, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1)).toString();
 		});
-		ctx.waitTicks(12); // on purpose: as long as his line is silent
+		// Until then he still stands there, and says so.
+		for (int ticks : new int[]{2, 10}) {
+			ctx.waitTicks(ticks);
+			sp.getServer().runOnServer(s -> {
+				ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
+				Doll.walk(other, java.util.List.of(other.position()));
+			});
+		}
 		sp.getServer().runOnServer(s -> {
 			ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
 			java.util.List<Vec3> way = new java.util.ArrayList<>();
