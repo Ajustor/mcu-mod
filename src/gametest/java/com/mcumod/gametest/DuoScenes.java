@@ -3396,6 +3396,9 @@ final class DuoScenes {
 	private void wakeTheCore(String who, int x, int high) {
 		place(who, "minecraft:overworld", x + ".5 " + high + " -4.9 180 0");
 		pause(20);
+		// They come from far: before the land is there, their hand would only meet the air.
+		check("the core is within reach of " + who, until(400, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))));
 		for (int i = 0; i < 2; i++) {
 			ctx.getInput().pressKey(options -> options.keyUse);
 			pause(12);

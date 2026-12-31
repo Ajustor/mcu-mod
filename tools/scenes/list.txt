@@ -259,7 +259,7 @@ ruins                       900   12  enough    world    -
 rocks:rules                 420   30  finished  world    -
 hydrabase:rules             900   56  finished  world    -
 firstplaces:rules_crater    600   24  finished  world    -
-firstplaces:rules_church    600   40  finished  world    -
+firstplaces:rules_church    600   41  finished  world    -
 firstplaces:rules_land      600    6  finished  world    -
 firstplaces:rules_mystics   600   22  finished  world    -
 firstplaces:rules_vault     600   24  finished  world    -
@@ -300,7 +300,7 @@ duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
-duo:ultron                  660   35  -         duo      -
+duo:ultron                  660   38  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
