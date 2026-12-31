@@ -221,7 +221,7 @@ def hasty(base):
 
 
 FEW = 12  # scenes that are played several times on a slow machine
-PICTURES = {'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
+PICTURES = {'GunScenes', 'LandscapeScenes', 'PortraitScenes'}  # only for pictures, on the author's computer
 
 
 if __name__ == '__main__':

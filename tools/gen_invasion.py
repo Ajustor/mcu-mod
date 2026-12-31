@@ -317,7 +317,7 @@ def held(scale, hold, gui, first=None):
 
 
 def items():
-    # Barrel towards the north, a grip at z 9..11, where the hand is.
+    # Barrel towards the north, a grip at z 9..11: once in the hand, what is above it lies on the fist (see GunHold.FIST).
     rifle = [(7, 4, 9, 9, 8, 11, "dark"), (6.5, 7.5, 1, 9.5, 10.5, 13, "plate"), (7, 8, 13, 9, 11.5, 20, "bronze", ("x", 22.5)), (7.25, 8, -9, 8.75, 9.5, 1, "dark"), (6.25, 8.4, 2, 9.75, 9.4, 9, "glow"),
              (7.4, 10.5, -4, 8.6, 12.5, 11, "bronze"), (7.4, 5.5, -7, 8.6, 8, 1, "bronze", ("x", -22.5)), (6.8, 7.4, -11, 9.2, 10, -8, "bronze"), (7.4, 9.5, -14, 8.6, 10.5, -9, "bone"), (7.5, 8.2, -9.3, 8.5, 9.2, -8.9, "glow")]
     lance = [(7.3, 7.3, -6, 8.7, 8.7, 26, "dark"), (7, 7, 4, 9, 9, 7, "bronze"), (7, 7, 15, 9, 9, 18, "bronze"), (6.5, 6, -10, 9.5, 10, -5, "plate"), (7.5, 6.5, -20, 8.5, 9.5, -10, "bone"), (7.6, 7.2, -25, 8.4, 8.8, -20, "bone"),
@@ -327,8 +327,8 @@ def items():
     lance = [(*map(small, b[:6]), *b[6:]) for b in lance]
     trophy = [(2, 3, 13, 14, 15, 15, "dark"), (3, 6, 5, 13, 12, 13, "plate"), (4, 6.5, 0, 12, 10.5, 5, "plate"), (6.5, 11.5, 3, 9.5, 14, 13, "bronze", ("x", 22.5)), (4.5, 2.5, 1, 11.5, 5, 12, "dark"), (3.6, 8, 4.4, 4.6, 9.5, 5.9, "glow"), (11.4, 8, 4.4, 12.4, 9.5, 5.9, "glow"),
               (1.5, 7, 9, 3, 11, 14, "bronze"), (13, 7, 9, 14.5, 11, 14, "bronze")] + [(x, 4.6, z, x + 0.9, 6.6, z + 0.9, "bone") for z in (0.4, 2.6, 4.8, 7) for x in (4.2, 10.9)] + [(x, 4.6, 0.2, x + 0.9, 6.6, 1.1, "bone") for x in (6, 7.6, 9.2)]
-    dump(ASSETS / "models" / "item" / "chitauri_rifle.json", item_model(rifle, held(0.72, (0, 2.6, 1), ([20, 130, 0], [0, 0, 0], 0.62))))
-    dump(ASSETS / "models" / "item" / "chitauri_lance.json", item_model(lance, held(1.25, (0, 2.2, 0), ([30, 130, 0], [0, 0, 0], 0.58))))
+    dump(ASSETS / "models" / "item" / "chitauri_rifle.json", item_model(rifle, held(0.72, (0, 0.35, 0), ([20, 130, 0], [0, 0, 0], 0.62), (1, 4.6, 1))))
+    dump(ASSETS / "models" / "item" / "chitauri_lance.json", item_model(lance, held(1.25, (0, -0.6, 0), ([30, 130, 0], [0, 0, 0], 0.58), (1, 4.2, 0))))
     dump(ASSETS / "models" / "item" / "leviathan_trophy.json", item_model(trophy, held(0.55, (0, 3, 1), ([20, 200, 0], [0, 0, 0], 0.95)) | {"fixed": t([0, 180, 0], [0, 0, 0], 1.2)}))
 
 

@@ -2,6 +2,7 @@ package com.mcumod.client.fx;
 
 import com.mcumod.client.OldWorld;
 import com.mcumod.client.render.skull.SkullClient;
+import com.mcumod.client.anim.GunHold;
 import com.mcumod.client.anim.OwnSight.Mount;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
@@ -28,6 +29,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -84,10 +86,27 @@ public final class ChannelFx {
 
 	/** Point on the side of the arm that shoots, in front of the body. */
 	public static Vec3 hand(Player player, double forward) {
+		return hand(player, forward, SuitParts.isLeftHanded(player));
+	}
+
+	/** The same for a power that comes out of a weapon: on the side of the arm that has it. */
+	public static Vec3 weapon(Player player, AbilityId power, double forward) {
+		HumanoidArm arm = GunHold.arm(player, power.toString());
+		return hand(player, forward, arm == null ? SuitParts.isLeftHanded(player) : arm == HumanoidArm.LEFT);
+	}
+
+	/** The same for a pistol: from the end of it when it is one's own. */
+	public static Vec3 pistol(Player player, AbilityId power, double forward) {
+		HumanoidArm arm = GunHold.arm(player, power.toString());
+		Vec3 others = weapon(player, power, forward);
+		return arm == null ? others : OwnWeapons.pistol(player, arm == HumanoidArm.LEFT, others);
+	}
+
+	private static Vec3 hand(Player player, double forward, boolean left) {
 		Vec3 look = player.getLookAngle();
 		Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
 		double scale = player.getScale();
-		return player.getEyePosition().add(look.scale(forward * scale)).add(right.scale((SuitParts.isLeftHanded(player) ? -0.35 : 0.35) * scale)).add(0, -0.35 * scale, 0);
+		return player.getEyePosition().add(look.scale(forward * scale)).add(right.scale((left ? -0.35 : 0.35) * scale)).add(0, -0.35 * scale, 0);
 	}
 
 	private static void flames(ClientLevel level, Player player, int tick) {

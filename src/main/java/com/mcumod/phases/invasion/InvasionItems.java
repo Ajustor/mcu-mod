@@ -21,10 +21,10 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 public final class InvasionItems {
 
 	public static final Item CHITAURI_METAL = register("chitauri_metal", Item::new, ItemHints.hint(new Item.Properties().rarity(Rarity.UNCOMMON), "chitauri_metal"));
-	public static final Item CHITAURI_RIFLE = register("chitauri_rifle", p -> new EnergyWeaponItem(p, new EnergyWeaponItem.Shot(7, 0, 1.7, 13, Chitauri.LIGHT, SoundEvents.SHULKER_SHOOT, 1.35f)),
+	public static final Item CHITAURI_RIFLE = register("chitauri_rifle", p -> new EnergyWeaponItem(p, new EnergyWeaponItem.Shot(7, 0, 1.7, 13, Chitauri.LIGHT, SoundEvents.SHULKER_SHOOT, 1.35f), EnergyWeaponItem.Grip.RIFLE),
 			ItemHints.hint(new Item.Properties().durability(260).repairable(CHITAURI_METAL).rarity(Rarity.UNCOMMON), "energy_weapon"));
 	/** A blade first, and a slow shot. */
-	public static final Item CHITAURI_LANCE = register("chitauri_lance", p -> new EnergyWeaponItem(p, new EnergyWeaponItem.Shot(8, 1.8f, 1.5, 36, Chitauri.LIGHT, SoundEvents.SHULKER_SHOOT, 1f)),
+	public static final Item CHITAURI_LANCE = register("chitauri_lance", p -> new EnergyWeaponItem(p, new EnergyWeaponItem.Shot(8, 1.8f, 1.5, 36, Chitauri.LIGHT, SoundEvents.SHULKER_SHOOT, 1f), EnergyWeaponItem.Grip.LANCE),
 			ItemHints.hint(new Item.Properties().durability(420).repairable(CHITAURI_METAL).rarity(Rarity.RARE).attributes(ItemAttributeModifiers.builder()
 					.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 					.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.7, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)

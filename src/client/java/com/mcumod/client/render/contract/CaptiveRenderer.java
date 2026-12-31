@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 
 /** An agent or an officer, with the body and the clothes of the others: on the ground with their wrists tied, or on their feet. */
 class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State, CaptiveRenderer.Model> {
@@ -72,9 +73,11 @@ class CaptiveRenderer extends HumanoidMobRenderer<Captive, CaptiveRenderer.State
 			}
 			if (state.action != Trooper.AIM) return;
 			float in = Mth.clamp(state.time / 5f, 0f, 1f);
-			rightArm.xRot = Mth.lerp(in, rightArm.xRot, -Mth.HALF_PI + head.xRot);
-			rightArm.yRot = Mth.lerp(in, rightArm.yRot, head.yRot - 0.08f);
-			rightArm.zRot *= 1 - in;
+			boolean left = state.mainArm == HumanoidArm.LEFT;
+			ModelPart arm = left ? leftArm : rightArm;
+			arm.xRot = Mth.lerp(in, arm.xRot, -Mth.HALF_PI + head.xRot);
+			arm.yRot = Mth.lerp(in, arm.yRot, head.yRot - (left ? -0.08f : 0.08f));
+			arm.zRot *= 1 - in;
 		}
 	}
 

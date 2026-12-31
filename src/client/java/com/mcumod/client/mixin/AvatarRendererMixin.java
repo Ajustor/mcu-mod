@@ -28,7 +28,9 @@ import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.Pose;
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
 import com.mcumod.client.anim.CaseStep;
@@ -124,6 +126,8 @@ public abstract class AvatarRendererMixin {
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.RIGHT))) state.rightHandItemState.clear();
 			if (CaseStep.isWorn(player, player.getItemHeldByArm(HumanoidArm.LEFT))) state.leftHandItemState.clear();
 		}
+		boolean holds = seen && suitcase == null && state.getData(McuRenderData.NANO_TOOL) == null && !state.isUsingItem && !state.isFallFlying && !state.hasPose(Pose.SLEEPING);
+		state.setData(McuRenderData.GUN, holds ? BodyAnim.gun((Player) entity, partialTick, (1f - state.swimAmount) * (1f - Mth.sin(state.swingAnimation * Mth.PI))) : null);
 		PodPose.Frame pod = seen ? PodStep.frame((Player) entity, partialTick) : null;
 		state.setData(McuRenderData.POD, pod);
 		if (pod != null) pod.strip(state);

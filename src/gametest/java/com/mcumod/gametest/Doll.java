@@ -86,6 +86,11 @@ final class Doll {
 		return new NameAndId(UUID.nameUUIDFromBytes(name.getBytes()), name);
 	}
 
+	/** One more of those who do nothing at all. Whoever asks for it says when its time passes: {@code doTick}. */
+	static ServerPlayer join(MinecraftServer server, String name) {
+		return join(server, name, new Connection(PacketFlow.SERVERBOUND));
+	}
+
 	private static ServerPlayer join(MinecraftServer server, String name, Connection connection) {
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id(name).id(), name), false);
 		ServerPlayer doll = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
