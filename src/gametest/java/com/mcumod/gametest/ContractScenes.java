@@ -274,8 +274,9 @@ class ContractScenes extends HydraFights {
 			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
 			if (to == null || to.equals(at)) break;
 			at = to;
-			move("@a", to.getX() + from, to.getZ() + 0.5);
-			tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
+			// Turned at once: whoever came behind their back would be before their eyes a moment later.
+			command("tp @a " + (to.getX() + from) + " " + y + " " + (to.getZ() + 0.5) + " 90 0");
+			ctx.waitTicks(3);
 			soon(500, p -> {
 				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
 				ContractView.Current now = Contracts.view(p).current().orElse(null);
@@ -429,7 +430,8 @@ class ContractScenes extends HydraFights {
 		tell(p -> troops(p).stream().filter(t -> t.isNoAi()).forEach(t -> t.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000)));
 		ctx.waitTicks(5); // on purpose: the time a fall takes to be counted
 		check("a stranger's fall does not count", view().current().orElseThrow().count() == 0);
-		check("they fight", soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
+		// Some of them may still be on their way there, on foot, from up to 48 blocks on the other side.
+		check("they fight", soon(600, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
 		check("and call for help", soon(500, p -> troops(p).size() > all));
 		int more = men();
 		check("who are not asked for (" + more + ")", view().current().orElseThrow().total() == all);
