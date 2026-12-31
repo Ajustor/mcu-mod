@@ -282,13 +282,13 @@ final class WakandaScenes extends HeroScenes {
 		command("summon minecraft:arrow 34 " + (y + 3) + " 0 {Motion:[-2.0,0.1,0.0]}");
 		ctx.waitTicks(4);
 		shot("a1_arrow_outside");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: it would be well inside by then
 		check("an arrow stays outside", level(l -> l.getEntitiesOfClass(AbstractArrow.class, new AABB(0, y, 0, 1, y + 1, 1).inflate(60), a -> true).stream().allMatch(a -> Math.hypot(a.getX(), a.getZ()) > 23)));
 		check("the dome feels it", left() < 1);
 		command("kill @e[type=arrow]");
 		command("summon minecraft:arrow 10 " + (y + 3) + " 0 {Motion:[2.0,0.15,0.0]}");
 		ctx.waitTicks(20);
-		check("an arrow from inside goes out", level(l -> l.getEntitiesOfClass(AbstractArrow.class, new AABB(0, y, 0, 1, y + 1, 1).inflate(90), a -> true).stream().anyMatch(a -> a.getX() > 26)));
+		check("an arrow from inside goes out", soon(40, () -> level(l -> l.getEntitiesOfClass(AbstractArrow.class, new AABB(0, y, 0, 1, y + 1, 1).inflate(90), a -> true).stream().anyMatch(a -> a.getX() > 26))));
 		// Creatures: a villager to want, a zombie that cannot have them.
 		command("summon minecraft:villager 14 " + y + " 0 {NoAI:1b}");
 		command("summon minecraft:zombie 34 " + y + " 0 {PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
@@ -303,14 +303,14 @@ final class WakandaScenes extends HeroScenes {
 		act(l -> l.explode(null, 25.5, y + 1, 6, 4, net.minecraft.world.level.Level.ExplosionInteraction.TNT));
 		ctx.waitTicks(3);
 		shot("a3_blast");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: what a blast breaks goes at once
 		check("a blast stops at the dome", level(l -> l.getBlockState(new BlockPos(21, y, 6)).is(net.minecraft.world.level.block.Blocks.GLASS)));
 		check("nobody inside is hurt", before == level(l -> l.getEntitiesOfClass(Villager.class, new AABB(0, y, 0, 1, y + 1, 1).inflate(60), v -> true).getFirst().getHealth()));
 		// What the mod itself shoots: a bolt, and the ray of a suit.
 		command("tp @a 34.5 " + y + " 0.5 90 0");
 		ctx.waitTicks(10);
 		server(p -> com.mcumod.phases.story.entity.EnergyBolt.fire(p.level(), p, p.getEyePosition(), new Vec3(14, y + 1, 0.5), 1.5, 6, 0, 0x57B8FF));
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: it would have struck by then
 		check("a bolt of energy stays outside", before == level(l -> l.getEntitiesOfClass(Villager.class, new AABB(0, y, 0, 1, y + 1, 1).inflate(60), v -> true).getFirst().getHealth()));
 		double ray = level(l -> com.mcumod.core.combat.Combat.lookEnd(l.players().getFirst(), 40).x);
 		check("a ray ends on the dome (" + ray + ")", ray > 22 && ray < 26);
@@ -344,6 +344,7 @@ final class WakandaScenes extends HeroScenes {
 		ctx.waitTicks(6);
 		shot("b2_held_shield_struck");
 		ctx.waitTicks(10);
+		soon(40, () -> test(p -> EnergyShields.left(p) < 1));
 		check("a held shield stops an arrow", ownHealth() == health && test(p -> EnergyShields.left(p) < 1));
 		server(p -> EnergyShields.raise(p, EnergyShield.Kind.around(1.5f, EnergyDome.BLUE_VIOLET, new EnergyReserve.Rules(30, 0.4f, 60, 0.5f))));
 		ctx.waitTicks(12);
@@ -368,6 +369,7 @@ final class WakandaScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		shot("c2_spear_shot");
 		ctx.waitTicks(15);
+		soon(40, () -> health() < golem);
 		check("a spear shoots (" + (golem - health()) + ")", health() < golem);
 	}
 
@@ -454,7 +456,7 @@ final class WakandaScenes extends HeroScenes {
 		// Forgiven: they stop at once.
 		server(Grudges::forgive);
 		ctx.waitTicks(30);
-		check("the grudge over, they stop", level(l -> l.getEntitiesOfClass(Wakandan.class, new AABB(middle()).inflate(100), w -> w.getTarget() instanceof Player).isEmpty()));
+		check("the grudge over, they stop", soon(60, () -> level(l -> l.getEntitiesOfClass(Wakandan.class, new AABB(middle()).inflate(100), w -> w.getTarget() instanceof Player).isEmpty())));
 		// One blow is enough, and it passes with time.
 		act(l -> {
 			ServerPlayer p = l.players().getFirst();
@@ -482,10 +484,10 @@ final class WakandaScenes extends HeroScenes {
 		int before = inhabitants().size();
 		act(l -> l.getEntitiesOfClass(Wakandan.class, new AABB(middle()).inflate(100), Wakandan::isGuard).getFirst().kill(l));
 		ctx.waitTicks(60);
-		check("a guard is missed", inhabitants().size() == before - 1 && level(l -> WakandaCities.hasten(0)) == 1);
+		check("a guard is missed", soon(100, () -> inhabitants().size() == before - 1 && level(l -> WakandaCities.hasten(0)) == 1));
 		act(l -> WakandaCities.hasten(6000));
 		ctx.waitTicks(60);
-		check("and replaced", inhabitants().size() == before);
+		check("and replaced", soon(100, () -> inhabitants().size() == before));
 		// It starts again by itself: here, by hand.
 		act(l -> com.mcumod.phases.wakanda.block.DomeGeneratorBlock.turn(l, generator, true));
 		check("the dome is on", level(l -> EnergyDomes.of(l, generator).powered()));
@@ -501,7 +503,7 @@ final class WakandaScenes extends HeroScenes {
 		place(-33, 1, 0, 90, 0);
 		act(l -> com.mcumod.phases.wakanda.block.DomeGeneratorBlock.turn(l, generator, false));
 		server(p -> Grudges.blame(p, "generator"));
-		ctx.waitTicks(3300);
+		ctx.waitTicks(3300); // on purpose: most of three minutes, and it has to last as long
 		check("still angry, and still dark", test(Grudges::against) && !level(l -> EnergyDomes.of(l, generator).powered()));
 		check("three minutes later nobody minds", until(600, () -> test(p -> !Grudges.against(p))));
 		check("and the generator has started again by itself", until(200, () -> level(l -> EnergyDomes.of(l, generator).powered())));

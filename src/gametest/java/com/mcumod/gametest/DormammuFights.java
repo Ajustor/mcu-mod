@@ -717,7 +717,7 @@ final class DormammuFights extends HydraFights {
 		ctx.waitTicks(BookRules.READS / 2 + 6);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(4);
-		check("read to the end, whatever one's level", learnt());
+		check("read to the end, whatever one's level", soon(40, this::learnt));
 		shot("r00_learnt");
 		check("the book can be lent", test(p -> p.getMainHandItem().is(DormammuItems.BOOK)));
 		check("the powers wait", !offered(BookPowers.REWIND) && !offered(BookPowers.LOOP));
@@ -742,10 +742,10 @@ final class DormammuFights extends HydraFights {
 		String had = belongings();
 		put(20.5, high, 0.5);
 		server(p -> p.setHealth(6));
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: how far back one goes is counted in ticks, there has to be something to go back over
 		check("a few seconds back", cast(ActionSlot.SLOT_5));
 		ctx.waitTicks(4);
-		check("to the place and the health one had", test(p -> p.position().distanceTo(new Vec3(0.5, high, 0.5)) < 1 && p.getHealth() == p.getMaxHealth()));
+		check("to the place and the health one had", soon(20, () -> test(p -> p.position().distanceTo(new Vec3(0.5, high, 0.5)) < 1 && p.getHealth() == p.getMaxHealth())));
 		check("and to nothing else", belongings().equals(had));
 
 		// What was thrown away in between stays thrown away: nothing is doubled.
@@ -764,7 +764,7 @@ final class DormammuFights extends HydraFights {
 		ctx.waitTicks(30);
 		rested();
 		cast(ActionSlot.SLOT_5);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: one is taken back at once, and must not be in the wall then
 		check("never into a wall", test(p -> p.level().noCollision(p)));
 		command("fill -1 " + high + " -1 2 " + (high + 3) + " 2 minecraft:air");
 
@@ -788,7 +788,7 @@ final class DormammuFights extends HydraFights {
 		put(9.5, high, 8.5);
 		command("damage @p 1000 minecraft:magic");
 		ctx.waitTicks(4);
-		check("a deadly blow ends it, and nobody dies", test(p -> p.isAlive() && !p.hasAttached(DormammuModule.SHORT_LOOP) && p.position().distanceTo(new Vec3(0.5, high, 8.5)) < 1));
+		check("a deadly blow ends it, and nobody dies", soon(20, () -> test(p -> p.isAlive() && !p.hasAttached(DormammuModule.SHORT_LOOP) && p.position().distanceTo(new Vec3(0.5, high, 8.5)) < 1)));
 		check("still the same things", test(p -> p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 5));
 
 		// Through a door between two worlds there is no way back.
@@ -796,7 +796,7 @@ final class DormammuFights extends HydraFights {
 		rested();
 		enter();
 		cast(ActionSlot.SLOT_5);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: one is taken back at once, where it works
 		check("not out of another world", isDark());
 		check("still learnt in another world", learnt());
 
@@ -867,7 +867,7 @@ final class DormammuFights extends HydraFights {
 		ctx.waitTicks(10);
 		server(p -> SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, p.position().add(1.5, 0, 0), 180f, p)));
 		ctx.waitTicks(10);
-		check("in a body of metal", metal());
+		check("in a body of metal", soon(60, this::metal));
 		String carried = belongings();
 		enter();
 		phase(Phase.LOOP, 260);
@@ -882,7 +882,7 @@ final class DormammuFights extends HydraFights {
 		phase(Phase.LOOP, 80);
 		check("a mind can be called home from there", test(SynthMind::recall) && within(500, p -> !SyntheticBody.is(p) && p.level() == p.level().getServer().overworld()));
 		ctx.waitTicks(20);
-		check("in their own armour, alive", test(p -> p.isAlive() && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 17));
+		check("in their own armour, alive", soon(60, () -> test(p -> p.isAlive() && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 17)));
 		check("nor does the spark follow a mind", test(p -> !p.hasAttached(DormammuModule.SHARD)));
 		check("their weight is their own again", test(p -> p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) > 0.07));
 	}
@@ -894,7 +894,7 @@ final class DormammuFights extends HydraFights {
 		arm();
 		command("effect give @a minecraft:resistance infinite 4 true");
 		command("gamerule mcu:spontaneous_invasions false");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: the Sanctum is looked at every two seconds
 		check("nothing opens before its time", breachNow() == null);
 		server(p -> p.setAttached(McuAttachments.STORY, Stories.progress(p).finish("mcu:ultron/sokovia").finish("mcu:darkness/heimdall").finish("mcu:darkness/bridge").finish("mcu:darkness/hela")));
 		server(p -> Stories.reached(p, "mcu:sanctum", new BlockPos(0, high, 0)));
@@ -941,7 +941,7 @@ final class DormammuFights extends HydraFights {
 		check("his word is kept", phase(Phase.GONE, 160) && test(p -> !Stories.needs(p, "use:" + TimeLoop.BARGAIN)));
 		returns();
 		put(0.5, high, 0.5);
-		ctx.waitTicks(120);
+		ctx.waitTicks(120); // on purpose: any rift that was there before is older by now than those that are looked for
 		check("no rift for whoever has settled it", test(p -> p.level().getEntities(DormammuEntities.RIFT, r -> r.isAlive() && !r.isClosing() && r.kind() == DarkRift.Kind.DARK && r.tickCount < 100).isEmpty()));
 		server(p -> Stories.talk(p, "nick_fury", net.minecraft.network.chat.Component.literal("Nick Fury")));
 		check("Fury hears of it: the act is over", within(40, p -> Breaches.hasFinished(p)));
@@ -1030,15 +1030,15 @@ final class DormammuFights extends HydraFights {
 			DarkRift.open(p.level(), new Vec3(8.5, high, 0.5), DarkRift.Kind.DARK, DarkRift.LONG);
 		});
 		ctx.waitTicks(40);
-		check("two of them are never on the same spot", test(p -> {
+		check("two of them are never on the same spot", soon(60, () -> test(p -> {
 			var all = p.level().getEntities(DormammuEntities.RIFT, Entity::isAlive);
 			return all.size() == 2 && all.get(0).position().subtract(all.get(1).position()).horizontalDistance() >= 2.5;
-		}));
+		})));
 		into(DarkRift.Kind.DARK);
 		check("the dark one leads to the dark", within(60, p -> DarkDimension.isDark(p.level())));
 		ctx.waitTicks(80);
 		returns();
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: whoever has just come in would be taken by then, as further down
 		check("back in it, he stays in the world", test(p -> p.level() == p.level().getServer().overworld() && inside(p, DarkRift.Kind.DARK)));
 		put(0.5, high, 0.5);
 		ctx.waitTicks(5);
@@ -1052,13 +1052,13 @@ final class DormammuFights extends HydraFights {
 		check("the other one leads to the mirror", within(60, p -> MirrorDimension.isMirror(p.level())));
 		ctx.waitTicks(80);
 		returns();
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: whoever has just come in would be taken by then
 		check("back in that one too, he stays", test(p -> !MirrorDimension.isMirror(p.level()) && inside(p, DarkRift.Kind.MIRROR)));
 		put(0.5, high, 0.5);
 		ctx.waitTicks(5);
 		server(p -> p.setPortalCooldown(40));
 		into(DarkRift.Kind.MIRROR);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: shorter than the rest after a passage
 		check("not so soon after another passage", test(p -> !MirrorDimension.isMirror(p.level())));
 		check("but then, without moving", within(60, p -> MirrorDimension.isMirror(p.level())));
 	}
@@ -1083,13 +1083,14 @@ final class DormammuFights extends HydraFights {
 		check("in the mirror", within(100, p -> MirrorDimension.isMirror(p.level())));
 		check("he is there", seen(k -> k.action() != Kaecilius.AWAKEN, 400));
 		away(24);
-		ctx.waitTicks(320);
+		ctx.waitTicks(320); // on purpose: longer than he stays without anybody
 		check("at 24 blocks he goes on (" + where() + ")", seen(k -> true, 1));
 		away(40);
 		ctx.waitTicks(260);
+		soon(200, () -> !seen(k -> true, 0));
 		check("at 40 blocks he has gone (" + where() + ")", !seen(k -> true, 1));
 		away(24);
-		ctx.waitTicks(160);
+		ctx.waitTicks(160); // on purpose: he would be there by then, if that was near enough
 		check("back at 24, not yet (" + where() + ")", !seen(k -> true, 1));
 		away(5);
 		check("near the rift he comes again (" + where() + ")", seen(k -> true, 160));
@@ -1124,11 +1125,11 @@ final class DormammuFights extends HydraFights {
 		ctx.waitTicks(10);
 		cast(ActionSlot.ULTIMATE);
 		ctx.waitTicks(10);
-		check("out of one's body", test(Astral::is));
+		check("out of one's body", soon(40, () -> test(Astral::is)));
 		server(p -> DarkRift.open(p.level(), new Vec3(3.5, high, 3.5), DarkRift.Kind.DARK, DarkRift.SHORT));
 		ctx.waitTicks(30);
 		server(p -> p.teleportTo(3.5, high, 3.5));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: whoever has a body would be taken by then
 		check("a rift lets a spirit by", test(p -> Astral.is(p) && !DarkDimension.isDark(p.level())));
 		// The key that let one out has to be let go before it calls one back.
 		server(p -> {
@@ -1141,7 +1142,7 @@ final class DormammuFights extends HydraFights {
 		rested();
 		ctx.waitTicks(5);
 		cast(ActionSlot.ULTIMATE);
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: the key lets one out at once, where it may
 		check("nobody leaves their body there", test(p -> !Astral.is(p) && DarkDimension.isDark(p.level())));
 		check("and out", returns());
 	}

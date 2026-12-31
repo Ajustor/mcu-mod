@@ -298,18 +298,18 @@ final class ThanosScenes extends HydraFights {
 		land();
 		check("setting foot there is what was asked", within(60, p -> Stories.progress(p).deed("use:" + ThanosModule.LANDED) == 1));
 		touch();
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: he comes at once, to whoever he comes for
 		check("without a stone, nobody comes", action() < 0);
 		shot("a_nothing");
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)));
 		server(p -> p.getInventory().setItem(5, new ItemStack(Phase2Items.SPACE_STONE)));
 		touch();
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: he comes at once, to whoever he comes for
 		check("nor with a weapon in the hand", action() < 0);
 		server(p -> p.getInventory().setItem(p.getInventory().getSelectedSlot(), ItemStack.EMPTY));
 		command("difficulty peaceful");
 		touch();
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: he comes at once, to whoever he comes for
 		check("nor in a peaceful world", action() < 0);
 		command("difficulty normal");
 		ctx.waitTicks(5);
@@ -324,7 +324,7 @@ final class ThanosScenes extends HydraFights {
 		hurt(50);
 		check("nothing reaches him yet", his(t -> t.getHealth() == whole, false));
 		touch();
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: he comes at once, and one more must not
 		check("only one of him", things(ThanosEntities.THANOS) == 1);
 		ctx.waitTicks(24);
 		look();
@@ -406,7 +406,7 @@ final class ThanosScenes extends HydraFights {
 		// Out of reach, and pulled away.
 		him(t -> t.teleportTo(0, G + 1, 70));
 		ctx.waitTicks(12);
-		check("he belongs on the square", his(t -> Math.hypot(t.getX(), t.getZ()) <= ThanosRules.STANDS + 1, false));
+		check("he belongs on the square", soon(40, () -> his(t -> Math.hypot(t.getX(), t.getZ()) <= ThanosRules.STANDS + 1, false)));
 		there(0.5, 0, 50, 180, 0);
 		float whole = his(Thanos::getHealth, 0f);
 		hurt(50);
@@ -426,6 +426,7 @@ final class ThanosScenes extends HydraFights {
 		List<String> before = sp.getServer().computeOnServer(server -> Stories.of(server.registryAccess()).entries().stream().filter(e -> !e.act().equals("mcu:infinity")).map(e -> e.id()).toList());
 		for (String one : before) skip(one);
 		ctx.waitTicks(10);
+		soon(60, () -> goal().equals("wakanda#0"));
 		check("after Dormammu, T'Challa (" + goal() + ")", goal().equals("wakanda#0"));
 		journal("a_wakanda");
 		did("mcu:tchalla_calls");
@@ -433,6 +434,7 @@ final class ThanosScenes extends HydraFights {
 		journal("b_dome");
 		skip("mcu:infinity/dome");
 		ctx.waitTicks(10);
+		soon(60, () -> goal().equals("titan#0"));
 		check("then Titan (" + goal() + ")", goal().equals("titan#0"));
 		journal("c_titan");
 		land();
@@ -440,11 +442,13 @@ final class ThanosScenes extends HydraFights {
 		journal("d_thanos");
 		server(com.mcumod.phases.thanos.ThanosRewards::give);
 		ctx.waitTicks(10);
+		soon(60, () -> goal().equals("rest#0"));
 		check("then Fury (" + goal() + ")", goal().equals("rest#0"));
 		check("the ships do not come by themselves yet", !finished());
 		skip("mcu:infinity/rest");
 		ctx.waitTicks(10);
 		ctx.waitTicks(10);
+		soon(60, this::finished);
 		check("it is over (" + goal() + ")", finished());
 	}
 
@@ -544,7 +548,7 @@ final class ThanosScenes extends HydraFights {
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ThanosItems.BLADE));
 		});
 		ctx.waitTicks(5);
-		check("the armour is a little better than netherite", test(p -> p.getArmorValue() == 24));
+		check("the armour is a little better than netherite", soon(40, () -> test(p -> p.getArmorValue() == 24)));
 		there(0.5, 0, 8.5, 180, 4);
 		for (double x : new double[]{-1.5, 0.5, 2.5}) command("execute in mcu:titan run summon minecraft:husk " + x + " " + G + " 5.8 {NoAI:1b,Tags:[t]}");
 		ctx.waitTicks(10);

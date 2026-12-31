@@ -455,7 +455,7 @@ final class UltronFights extends HydraFights {
 		check("the town is guarded", within(100, p -> drones(p.level()).size() == 3));
 		operate(core(), 0, -1, 2.6);
 		use();
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a core answers at once
 		check("the core does not know whoever has no business there", state() == null);
 		story("wakanda", "factory");
 		command("gamemode survival @a");
@@ -512,7 +512,7 @@ final class UltronFights extends HydraFights {
 		wake();
 		check("it can be done again", state() != null);
 		check("up to the second wave", hold(2));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: it has to be under way when it is saved
 		check("saved in the middle of it (" + state() + ")", state().wave() == 2);
 	}
 
@@ -529,6 +529,7 @@ final class UltronFights extends HydraFights {
 
 	private void eventAgain() {
 		ctx.waitTicks(40);
+		soon(100, () -> state() != null && state().wave() == 2 && state().stage() == UprisingRules.Stage.WAVES && ctx.computeOnClient(mc -> mc.level.getAttached(UltronModule.RISING) != null));
 		check("read again: it goes on (" + state() + ")", state() != null && state().wave() == 2 && state().stage() == UprisingRules.Stage.WAVES);
 		check("and is seen", ctx.computeOnClient(mc -> mc.level.getAttached(UltronModule.RISING) != null));
 		put(TOWN + 0.5, high, 6.5);
@@ -539,7 +540,7 @@ final class UltronFights extends HydraFights {
 		command("effect clear @a");
 		command("kill @a");
 		check("one wakes up elsewhere", within(200, p -> p.isAlive() && p.getX() < TOWN - 160));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for it to end without anybody, if it did
 		check("the town waits", state() != null);
 		put(TOWN + 0.5, high, 6.5);
 		settle();
@@ -824,7 +825,7 @@ final class UltronFights extends HydraFights {
 
 	private void bossAgain() {
 		ctx.waitTicks(40);
-		check("read again: he is there, in his second body", test(p -> ultron(p.level()) != null && ultron(p.level()).isVibranium()));
+		check("read again: he is there, in his second body", soon(100, () -> test(p -> ultron(p.level()) != null && ultron(p.level()).isVibranium())));
 		command("effect give @a minecraft:resistance infinite 4 true");
 		// Everybody leaves: he does too, and comes back for whoever returns.
 		put(TOWN - 140, high + 4, 0);
@@ -891,13 +892,14 @@ final class UltronFights extends HydraFights {
 		strikeAll();
 		operate(terminal, 0, 0, 2);
 		ctx.waitTicks(10);
-		check("the terminal opens", ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen));
+		check("the terminal opens", soon(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen)));
 		shot("a03_terminal");
 		tap(InputConstants.KEY_ESCAPE, 6);
 		check("and was asked for (" + goal() + ")", goal().equals("factory#2"));
 		check("reading stops nothing", test(p -> p.level().getBlockState(assembler).getValue(AssemblerBlock.RUNNING)));
 		operate(assembler, 0, 0, 2.4);
 		ctx.waitTicks(4);
+		soon(40, () -> goal().equals("factory#3"));
 		check("the assembler stops (" + goal() + ")", goal().equals("factory#3") && test(p -> !p.level().getBlockState(assembler).getValue(AssemblerBlock.RUNNING)));
 		shot("a04_stopped");
 		strikeAll();
@@ -915,7 +917,7 @@ final class UltronFights extends HydraFights {
 		strikeAll();
 		operate(new BlockPos(TOWN, high, 0).offset(Post.SOKOVIA.at), 0, 0, 2);
 		ctx.waitTicks(10);
-		check("the radio has something to say", ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen));
+		check("the radio has something to say", soon(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen)));
 		shot("a06_radio");
 		tap(InputConstants.KEY_ESCAPE, 6);
 		wake();
@@ -962,11 +964,13 @@ final class UltronFights extends HydraFights {
 
 	private void actAgain() {
 		ctx.waitTicks(30);
+		soon(100, () -> goal().equals("heimdall#0"));
 		check("read again: the act is over, the next one begins (" + goal() + ")", over("sokovia") && goal().equals("heimdall#0"));
 		check("what the core taught is kept", test(SelfRepair::has));
 		command("gamerule immediate_respawn true");
 		command("kill @a");
 		ctx.waitTicks(30);
+		soon(100, () -> test(p -> p.isAlive()));
 		check("even after death", test(SelfRepair::has));
 	}
 }

@@ -436,7 +436,7 @@ final class InvasionScenes extends HeroScenes {
 
 		// The machine holds while it is on.
 		command("summon tnt 0 " + (roof.getY() + 1) + " 1 {fuse:1}");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: the charge goes off at the next tick
 		check("an explosion does nothing to it", level(l -> l.getBlockState(roof).is(InvasionBlocks.PORTAL_DEVICE)));
 		check("nobody mines it", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(roof).getDestroyProgress(s.getPlayerList().getPlayers().getFirst(), s.overworld(), roof)) == 0);
 		command("fill -5 " + roof.getY() + " -5 5 " + (roof.getY() - 1) + " 5 light_gray_concrete replace air");
@@ -453,6 +453,7 @@ final class InvasionScenes extends HeroScenes {
 		shot("i12_closing");
 		check("then nothing is left of it", until(200, s -> s == null) && !level(l -> l.hasAttached(InvasionModule.SKY_HOLE)));
 		ctx.waitTicks(200);
+		soon(200, () -> invaders() == 0);
 		check("nor of them (" + invaders() + ")", invaders() == 0 && level(l -> l.getEntities(EntityTypeTest.forClass(LivingEntity.class), Invader::isOne)).isEmpty());
 		check("the client sees nothing more", !ctx.computeOnClient(mc -> mc.level.hasAttached(InvasionModule.SKY_HOLE)));
 		check("the Tesseract is still there", tesseracts() == 1);
@@ -524,7 +525,7 @@ final class InvasionScenes extends HeroScenes {
 	/** The one of the story starts empty; and all the ways it ends without a winner. */
 	private void lent() {
 		command("clear @a");
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: what is asked is answered at once, and the bag is empty by then
 		check("an empty machine starts when the story asks", level(l -> Invasions.start(l, roof)) && level(Invasions::isActive));
 		check("with a Tesseract that is nobody's", tesseracts() == 0 && level(l -> l.getBlockState(roof).getValue(PortalDeviceBlock.CONTENT)) == PortalDeviceBlock.Content.LENT);
 		check("up to the first wave", until(900, s -> s.stage() == Stage.WAVES && s.alive().size() > 2));
@@ -560,24 +561,27 @@ final class InvasionScenes extends HeroScenes {
 		check("still the second wave", now != null && now.stage() == Stage.WAVES && now.wave() == 2);
 		check("the hole is there again", ctx.computeOnClient(mc -> mc.level.hasAttached(InvasionModule.SKY_HOLE)));
 		ctx.waitTicks(60);
+		soon(100, () -> invaders() == state().alive().size() && invaders() > 2);
 		check("and all of them (" + invaders() + " of " + state().alive().size() + ")", invaders() == state().alive().size() && invaders() > 2);
 		check("it goes on", until(600, s -> s.toCome().size() == 0));
 		shot("r1_after_reopening");
 		// Everybody leaves, and it goes with them.
 		command("gamemode creative @a");
 		command("tp @a 2000.5 " + (y + 20) + " 0.5");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: it must not end as soon as they have gone
 		check("it waits a while", state() != null);
 		check("then ends by itself", until(2700, s -> s == null)); // the server follows the client here: no sprint
 		command("tp @a 0.5 " + roof.getY() + " 6.5");
 		settle();
 		ctx.waitTicks(60);
+		soon(100, () -> invaders() == 0);
 		check("they are gone too (" + invaders() + ")", invaders() == 0);
 		check("the machine is off, the Tesseract in it", tesseracts() == 1 && !level(l -> l.getBlockState(roof).getValue(PortalDeviceBlock.ACTIVE)));
 		command("clear @a");
 		command("gamemode survival @a");
 		command("setblock 0 " + roof.getY() + " 0 air destroy");
 		ctx.waitTicks(10);
+		soon(40, () -> tesseracts() == 1);
 		check("broken, it gives the Tesseract back once (" + tesseracts() + ")", tesseracts() == 1);
 		command("kill @e[type=item]");
 

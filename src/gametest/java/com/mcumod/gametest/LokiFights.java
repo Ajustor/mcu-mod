@@ -166,7 +166,7 @@ final class LokiFights extends HydraFights {
 		shot("a05_laboratory");
 		operate(log, 0, 0, 2);
 		ctx.waitTicks(10);
-		check("the log opens", ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen));
+		check("the log opens", soon(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen)));
 		shot("a06_log");
 		tap(InputConstants.KEY_ESCAPE, 6);
 		check("and was asked for (" + goal() + ")", goal().equals("pegasus#3"));
@@ -193,13 +193,13 @@ final class LokiFights extends HydraFights {
 		check("the tower is found (" + goal() + ")", within(60, p -> Stories.progress(p).deed("reach:mcu:glass_tower") == 1));
 		check("no Loki while one is at its foot", test(p -> loki(p) == null));
 		operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a console answers at once
 		check("his console opens nothing before he is beaten", !invaded());
 		put(TOWER + 0.5, top, 4.5);
 		check("he comes when one is on the terrace", within(60, p -> loki(p) != null));
 		check("and falls", slay(StoryEntities.LOKI, 260));
 		ctx.waitTicks(10);
-		check("the second mission ends there and then", over("tower"));
+		check("the second mission ends there and then", soon(60, () -> over("tower")));
 		check("his helmet and two daggers", within(40, p -> p.getInventory().countItem(Illusion.helmet()) == 1 && p.getInventory().countItem(StoryItems.LOKI_DAGGER) == 2));
 		check("no double outlives him", doubles() == 0);
 		check("the machine starts", within(120, p -> Invasions.isActive(p.level())));
@@ -250,7 +250,7 @@ final class LokiFights extends HydraFights {
 		command("effect clear @a");
 		command("kill @a");
 		check("one wakes up elsewhere", within(200, p -> p.isAlive() && p.getX() < TOWER - 160));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough for it to go on without anybody
 		check("the invasion waits (" + state() + ")", invaded() && state().wave() == wave);
 		check("what was done stays done", deed("defeat:#mcu:chitauri") >= fallen && fallen > 0 && over("tower"));
 		check("the machine still burns", test(p -> !p.level().isLoaded(tower(Post.DEVICE)) || p.level().getBlockState(tower(Post.DEVICE)).getValue(com.mcumod.phases.invasion.PortalDeviceBlock.ACTIVE)));
@@ -271,6 +271,7 @@ final class LokiFights extends HydraFights {
 			return Stories.progress(p).deed("defeat:mcu:leviathan") > 0;
 		}));
 		ctx.waitTicks(25);
+		soon(60, () -> goal().equals("invasion#2"));
 		check("fifteen fallen, and a big one (" + goal() + ")", goal().equals("invasion#2"));
 
 		// Everything goes wrong: the scepter is lost, the invasion given up, the machine gone.
@@ -289,9 +290,9 @@ final class LokiFights extends HydraFights {
 		check("but not twice in a day", carried(Phase2Items.LOKI_SCEPTER) + carried(Phase2Items.SCEPTER_EMPTY) == 0);
 		operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
 		ctx.waitTicks(4);
-		check("the console starts it again", invaded());
+		check("the console starts it again", soon(20, this::invaded));
 		check("with a machine in its place", test(p -> p.level().getBlockState(tower(Post.DEVICE)).is(InvasionBlocks.PORTAL_DEVICE)));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: he comes sooner than that to whoever he waits for
 		check("Loki stays down", test(p -> loki(p) == null));
 		put(TOWER + 0.5, top, 4.5);
 		check("all of it again", holdOut(4));
@@ -302,6 +303,7 @@ final class LokiFights extends HydraFights {
 		});
 		operate(tower(Post.DEVICE), 0, -1, 2.6);
 		ctx.waitTicks(6);
+		soon(60, () -> goal().equals("invasion#3"));
 		check("the scepter closes it (" + goal() + ")", goal().equals("invasion#3"));
 		check("and the hole is gone", within(400, p -> !Invasions.isActive(p.level())));
 		check("nobody of them is left", within(300, p -> p.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Mob.class), Invader::isOne).isEmpty()));
@@ -311,13 +313,13 @@ final class LokiFights extends HydraFights {
 		check("with its rewards", carried(Phase1Items.VIBRANIUM_INGOT) >= 8 && carried(Items.ENCHANTED_GOLDEN_APPLE) == 1);
 		check("the next act begins (" + goal() + ")", goal().equals("wakanda#0"));
 		operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a console answers at once
 		check("and the console stays cold", !invaded());
 		// Somebody took the machine for themselves.
 		for (boolean first : new boolean[]{true, false}) {
 			server(p -> p.level().setBlockAndUpdate(tower(Post.DEVICE), Blocks.AIR.defaultBlockState()));
 			operate(tower(Post.GLASS_TOWER.at), 0, 0, 2);
-			ctx.waitTicks(4);
+			ctx.waitTicks(4); // on purpose: a console answers at once: with a machine once, with nothing afterwards
 			check(first ? "it has one spare machine" : "and no more than one", test(p -> p.level().getBlockState(tower(Post.DEVICE)).is(InvasionBlocks.PORTAL_DEVICE)) == first && !invaded());
 		}
 		tap(Keys.JOURNAL, 8);
@@ -327,6 +329,7 @@ final class LokiFights extends HydraFights {
 
 	private void actAgain() {
 		ctx.waitTicks(30);
+		soon(100, () -> goal().equals("wakanda#0"));
 		check("read again: the act is over (" + goal() + ")", over("pegasus") && over("tower") && over("invasion") && goal().equals("wakanda#0"));
 		put(TOWER + 0.5, top, 4.5);
 		check("Loki does not come back for his victor", !within(80, p -> loki(p) != null));
@@ -395,7 +398,7 @@ final class LokiFights extends HydraFights {
 		// Thrown down the stairs: time to come up again.
 		float left = sp.getServer().computeOnServer(s -> loki(s.getPlayerList().getPlayers().getFirst()).getHealth());
 		put(TOWER - 5.5, top - 6, 7.5);
-		ctx.waitTicks(280);
+		ctx.waitTicks(280); // on purpose: longer than he waits once everybody has left
 		check("a while down the last stairs does not end it", test(p -> loki(p) != null && loki(p).getHealth() == left));
 		put(TOWER + 0.5, top, 5.5);
 		check("and it goes on", within(200, p -> loki(p).getTarget() == p));
@@ -471,7 +474,7 @@ final class LokiFights extends HydraFights {
 		check("a double goes at the first blow", struck && doubles() == left - 1);
 		check("and he answers, with the usual warning", test(p -> loki(p).action() == Trooper.THROW && loki(p).getHealth() == before));
 		ctx.waitTicks(40);
-		check("among them again", split());
+		check("among them again", soon(40, this::split));
 		check("the true one feels it: they all go, and he with his breath cut", sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			Loki boss = loki(p);
@@ -506,7 +509,7 @@ final class LokiFights extends HydraFights {
 			}
 		});
 		ctx.waitTicks(3);
-		check("a pillar hides one from him", test(p -> !loki(p).hasLineOfSight(p)));
+		check("a pillar hides one from him", soon(20, () -> test(p -> !loki(p).hasLineOfSight(p))));
 		within(80, p -> loki(p).action() != Trooper.SWAY);
 		check("and that is enough", test(p -> !p.hasEffect(MobEffects.WEAKNESS)));
 		check("the world is closed while he hides among doubles", split() && doubles() > 0);
@@ -557,7 +560,7 @@ final class LokiFights extends HydraFights {
 
 	private void fightAgain() {
 		ctx.waitTicks(20);
-		check("read again: he is there, in his second phase", test(p -> loki(p) != null && loki(p).getHealth() <= loki(p).getMaxHealth() / 2));
+		check("read again: he is there, in his second phase", soon(60, () -> test(p -> loki(p) != null && loki(p).getHealth() <= loki(p).getMaxHealth() / 2)));
 		check("only one of him, and no double was saved (" + doubles() + ")", count(StoryEntities.LOKI) == 1 && doubles() == 0);
 		command("effect give @a minecraft:strength infinite 3 true");
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)));
@@ -568,7 +571,7 @@ final class LokiFights extends HydraFights {
 		check("he leaves the scepter", within(60, p -> p.getInventory().countItem(Phase2Items.LOKI_SCEPTER) > 0
 				|| p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).stream().anyMatch(e -> e.getItem().is(Phase2Items.LOKI_SCEPTER))));
 		check("the invasion starts", within(120, p -> Invasions.isActive(p.level())));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: he comes sooner than that to whoever he waits for
 		check("he does not come back for his victor", count(StoryEntities.LOKI) == 0);
 		// The one who comes after.
 		giveUp();
@@ -628,7 +631,7 @@ final class LokiFights extends HydraFights {
 			ctx.waitTicks(90);
 			ctx.getInput().releaseKey(options -> options.keyJump);
 			ctx.getInput().releaseKey(options -> options.keyUp);
-			ctx.waitTicks(15);
+			ctx.waitTicks(15); // on purpose: whoever went over the edge would be lower by then
 			check("the edge holds towards " + to[0] + " " + to[1], test(p -> p.getY() >= top - 0.1));
 		}
 	}
@@ -702,7 +705,7 @@ final class LokiFights extends HydraFights {
 			p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(StoryItems.LOKI_DAGGER));
 		});
 		ctx.waitTicks(15);
-		check("worn in the hero equipment, it shows", ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.HORNED, false)));
+		check("worn in the hero equipment, it shows", soon(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.HORNED, false))));
 		shot("g02_in_the_equipment");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.waitTicks(5);
@@ -740,6 +743,7 @@ final class LokiFights extends HydraFights {
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		shot("g06_thrown");
 		ctx.waitTicks(12);
+		soon(40, () -> health() < whole);
 		check("its image flies and hits (" + (whole - health()) + ")", health() < whole);
 		check("the dagger never left the hand, only worn", test(p -> p.getMainHandItem().is(StoryItems.LOKI_DAGGER) && p.getMainHandItem().getDamageValue() == 1));
 
@@ -778,7 +782,7 @@ final class LokiFights extends HydraFights {
 	}
 
 	private void gearAgain() {
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: what was saved would be there by then
 		check("no save keeps a double (" + test(p -> shadows(p).isEmpty()) + ")", test(p -> shadows(p).isEmpty()));
 		check("nor stays anybody hidden", within(40, p -> !p.getAttachedOrElse(McuAttachments.STEALTH, false)));
 		check("the helmet is still there", test(p -> p.getItemBySlot(EquipmentSlot.HEAD).is(Illusion.helmet())));

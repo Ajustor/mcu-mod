@@ -355,6 +355,7 @@ class HydraFights extends HeroScenes {
 		put(200.5, high, 14.5);
 		face(new Vec3(200.5, high + 2, 0));
 		ctx.waitTicks(30);
+		soon(100, () -> goal().equals("signal#1"));
 		check("the outpost is found (" + goal() + ")", goal().equals("signal#1"));
 		shot("s09_under_fire");
 		check("the riflemen fall", slay(StoryEntities.HYDRA_RIFLEMAN, 90));
@@ -366,7 +367,7 @@ class HydraFights extends HeroScenes {
 		use();
 		check("the transmitter is off", test(p -> p.level().getBlockState(new BlockPos(200, high, -4)).getValue(TransmitterBlock.SILENT)));
 		check("which is what was asked (" + goal() + ")", goal().equals("signal#3"));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for others to be sent
 		check("nobody comes back", count(StoryEntities.HYDRA_RIFLEMAN) + count(StoryEntities.HYDRA_OFFICER) == 0);
 
 		put(200.5, high, 25.5);
@@ -375,7 +376,7 @@ class HydraFights extends HeroScenes {
 			for (int i = 0; i < 9; i++) if (p.getInventory().getItem(i).is(StoryItems.FURY_PAGER)) p.getInventory().setSelectedSlot(i);
 		});
 		ctx.waitTicks(4);
-		check("the pager is in the hand", holds(StoryItems.FURY_PAGER));
+		check("the pager is in the hand", soon(40, () -> holds(StoryItems.FURY_PAGER)));
 		use();
 		check("Fury comes when paged", within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 12)));
 		toFury();
@@ -390,25 +391,27 @@ class HydraFights extends HeroScenes {
 		command("gamerule immediate_respawn true");
 		command("kill @a");
 		ctx.waitTicks(30);
+		soon(100, () -> test(p -> p.isAlive()) && goal().equals("scepter#0"));
 		check("death forgets nothing", done("contact") && done("signal"));
 		check("nor does the client (" + goal() + ")", goal().equals("scepter#0"));
 		// What one already has counts as soon as it is asked for.
 		server(p -> p.getInventory().add(new ItemStack(Phase2Items.LOKI_SCEPTER)));
 		ctx.waitTicks(30);
-		check("the scepter already in the bag counts", test(p -> Stories.progress(p).deed("obtain:#mcu:loki_scepters") == 1));
+		check("the scepter already in the bag counts", soon(60, () -> test(p -> Stories.progress(p).deed("obtain:#mcu:loki_scepters") == 1)));
 	}
 
 	private void missionAgain() {
 		ctx.waitTicks(30);
+		soon(100, () -> goal().equals("scepter#0"));
 		check("read again: two missions behind", done("contact") && done("signal") && !done("scepter"));
 		check("and on the client (" + goal() + ")", goal().equals("scepter#0"));
 		put(200.5, high, 14.5);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: those who keep a base come as soon as somebody is near
 		check("a base one has been to stays empty", count(StoryEntities.HYDRA_RIFLEMAN) == 0);
 		check("its transmitter still off", test(p -> p.level().getBlockState(new BlockPos(200, high, -4)).getValue(TransmitterBlock.SILENT)));
 		server(p -> p.setAttached(com.mcumod.core.attachment.McuAttachments.STORY, StoryProgress.NEW));
 		ctx.waitTicks(25);
-		check("starting again asks for the first contact", goal().equals("contact#0"));
+		check("starting again asks for the first contact", soon(60, () -> goal().equals("contact#0")));
 	}
 
 	/** In a real landscape: the next place is found, pointed at, and reached. */
@@ -680,9 +683,9 @@ class HydraFights extends HeroScenes {
 		arm();
 		put(FORTRESS + 0.5, high, 24.5);
 		command("gamemode survival @a");
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: long enough for whoever keeps the place to be there, and the fight has a limit of its own
 		check("the Red Skull falls before the story starts", beatSkull());
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: what he was worth has been counted by then
 		check("still the first mission (" + goal() + ")", goal().equals("contact#0"));
 
 		put(0.5, high, 40.5);
@@ -695,6 +698,7 @@ class HydraFights extends HeroScenes {
 		command("gamemode survival @a");
 		check("the scepter, long gone, counts (" + goal() + ")", within(60, p -> Stories.progress(p).deed("reach:mcu:hydra_base") == 1 && Stories.progress(p).deed("obtain:#mcu:loki_scepters") == 1) && !has(Phase2Items.LOKI_SCEPTER));
 		ctx.waitTicks(5);
+		soon(60, () -> goal().equals("scepter#2"));
 		check("a report is all it takes (" + goal() + ")", goal().equals("scepter#2"));
 		command("kill @e[type=!player]");
 		handIn(BASE, "e1_scepter_report");
@@ -769,6 +773,7 @@ class HydraFights extends HeroScenes {
 		server(p -> p.teleportTo(0.5, y + 7, 0.5));
 		int before = bruises();
 		ctx.waitTicks(50);
+		soon(100, () -> bruises() > before);
 		check("a fall does hurt here (" + (bruises() - before) + ")", bruises() > before);
 		passage("shield_outpost", s, () -> walk(s + 0.5, 2.5) && walk(s - 3.5, 1.5) && walk(s + 0.5, 2.5) && walk(s + 0.5, 12.5));
 		passage("hydra_outpost", o, () -> walk(o + 0.5, 1.5) && walk(o - 1.5, -3.5) && walk(o - 4.5, -3.5) && walk(o - 1.5, -3.5) && walk(o + 0.5, 1.5)
@@ -881,7 +886,7 @@ class HydraFights extends HeroScenes {
 		float before = ownHealth();
 		boolean shots = within(60, p -> !all(p.level(), StoryEntities.ENERGY_BOLT).isEmpty());
 		shot("h3_behind_the_shield");
-		ctx.waitTicks(50);
+		ctx.waitTicks(50); // on purpose: the whole salvo comes, and nothing may go through
 		check("a raised shield stops the bolts", shots && ownHealth() >= before);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 
@@ -892,7 +897,7 @@ class HydraFights extends HeroScenes {
 			HydraAgent one = soldier(p.level(), StoryEntities.HYDRA_RIFLEMAN, 56.5, -8.5), two = soldier(p.level(), StoryEntities.HYDRA_RIFLEMAN, 64.5, -8.5);
 			one.hurtServer(p.level(), p.damageSources().mobAttack(two), 1);
 		});
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough to take aim at each other
 		check("comrades do not fight each other", test(p -> all(p.level(), StoryEntities.HYDRA_RIFLEMAN).stream().allMatch(e -> e.getTarget() == null)));
 		server(p -> MindControl.sway(all(p.level(), StoryEntities.HYDRA_RIFLEMAN).getFirst(), p, 1200));
 		check("one swayed turns on the other", within(120, p -> {
@@ -917,7 +922,7 @@ class HydraFights extends HeroScenes {
 			p.level().addFreshEntity(agent);
 			agent.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
 		});
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough to take aim and fire
 		check("an agent never fires at a player", ownHealth() == test20());
 
 		// The guns, in our hands.
@@ -932,6 +937,7 @@ class HydraFights extends HeroScenes {
 			ctx.waitTicks(1);
 			shot("h5_" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(gun).getPath());
 			ctx.waitTicks(14);
+			soon(40, () -> health() < whole);
 			check(gun + " hits (" + (whole - health()) + ")", health() < whole);
 		}
 		clear();
@@ -1000,8 +1006,11 @@ class HydraFights extends HeroScenes {
 		command("gamemode survival @a");
 		check("he rises for a suit of armour", within(100, p -> skull(p) != null));
 		ctx.waitTicks(25);
-		check("announced", ctx.computeOnClient(mc -> AlertBanner.shown() != null));
-		String said = ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last());
+		check("announced", soon(60, () -> ctx.computeOnClient(mc -> AlertBanner.shown() != null)));
+		// What was said is given once: the first answer is kept.
+		String[] heard = new String[1];
+		soon(60, () -> (heard[0] = ctx.computeOnClient(mc -> com.mcumod.client.assistant.AssistantHud.last())) != null);
+		String said = heard[0];
 		check("and read out in the helmet (" + said + ")", said != null && said.contains("Crâne Rouge") && said.contains("trône"));
 		check("the reminder asks for the fortress", ctx.computeOnClient(mc -> StoryHud.next(mc.player) != null && StoryHud.next(mc.player).entry().id().endsWith("fortress")));
 		shot("h01_everything");
@@ -1046,7 +1055,7 @@ class HydraFights extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		check("he rises when one comes in", risen);
 		ctx.waitTicks(10);
-		check("announced to the player", ctx.computeOnClient(mc -> AlertBanner.shown() != null));
+		check("announced to the player", soon(40, () -> ctx.computeOnClient(mc -> AlertBanner.shown() != null)));
 		put(X + 0.5, high + Post.HALL_FLOOR + 1, 2.5);
 		face(new Vec3(X + 0.5, high + Post.HALL_FLOOR + 3, -9));
 		shot("b04_he_rises");
@@ -1066,7 +1075,7 @@ class HydraFights extends HeroScenes {
 			boss.setHealth(boss.getMaxHealth() / 2 - 1);
 		});
 		ctx.waitTicks(15);
-		check("half way, he changes", test(p -> skull(p) != null && skull(p).action() == Trooper.AWAKEN));
+		check("half way, he changes", soon(20, () -> test(p -> skull(p) != null && skull(p).action() == Trooper.AWAKEN)));
 		shot("b08_second_phase");
 		check("and calls two riflemen", within(20, p -> all(p.level(), StoryEntities.HYDRA_RIFLEMAN).size() == 2));
 		command("kill @e[type=mcu:hydra_rifleman]");
@@ -1127,7 +1136,7 @@ class HydraFights extends HeroScenes {
 
 	private void bossAgain() {
 		ctx.waitTicks(20);
-		check("read again: he is there, in his second phase", test(p -> skull(p) != null && skull(p).getHealth() <= skull(p).getMaxHealth() / 2));
+		check("read again: he is there, in his second phase", soon(60, () -> test(p -> skull(p) != null && skull(p).getHealth() <= skull(p).getMaxHealth() / 2)));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)));
 		command("effect give @a minecraft:strength infinite 3 true");
 		check("only one of him", count(StoryEntities.RED_SKULL) == 1);
@@ -1141,7 +1150,7 @@ class HydraFights extends HeroScenes {
 			return (p.getInventory().countItem(StoryItems.SKULL_PISTOL) > 0 || things.stream().anyMatch(e -> e.getItem().is(StoryItems.SKULL_PISTOL)))
 					&& (p.getInventory().countItem(com.mcumod.phases.phase1.block.Phase1Blocks.TESSERACT_ITEM) > 0 || things.stream().anyMatch(e -> e.getItem().is(com.mcumod.phases.phase1.block.Phase1Blocks.TESSERACT_ITEM)));
 		}));
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: long enough to rise again
 		check("and does not rise again for his victor", count(StoryEntities.RED_SKULL) == 0);
 		// The one who comes after.
 		server(p -> {

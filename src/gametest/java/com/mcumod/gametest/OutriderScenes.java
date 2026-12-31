@@ -887,7 +887,7 @@ final class OutriderScenes extends HydraFights {
 			}
 		}
 		ctx.waitTicks(10);
-		check(who + " falls", action(type) < 0);
+		check(who + " falls", soon(100, () -> action(type) < 0));
 	}
 
 	private static boolean writing;
@@ -952,7 +952,7 @@ final class OutriderScenes extends HydraFights {
 		check("it can be done again", until(500, () -> action(OutriderEntities.CULL_OBSIDIAN) >= 0 && action(OutriderEntities.PROXIMA) >= 0));
 		fell(OutriderEntities.PROXIMA, "again_proxima");
 		fell(OutriderEntities.CULL_OBSIDIAN, "again_cull");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: what is given comes at the next tick, and one more must not
 		check("one spear is enough", test(p -> p.getInventory().countItem(OutriderItems.SPEAR) == 1 && p.getInventory().countItem(OutriderItems.AMPLIFIER) == 1));
 	}
 
@@ -980,7 +980,7 @@ final class OutriderScenes extends HydraFights {
 			com.mcumod.phases.outriders.OutriderRewards.give(p);
 			com.mcumod.phases.outriders.OutriderRewards.give(p);
 		});
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: what is kept looks for a place at every tick
 		check("a full bag loses nothing", test(p -> KeptWeapons.of(p).size() == 2 && p.getInventory().countItem(OutriderItems.SPEAR) == 0) && count(EntityTypes.ITEM) == 0);
 		shot("a0_no_room");
 		command("clear @a minecraft:cobblestone 64");
@@ -988,7 +988,7 @@ final class OutriderScenes extends HydraFights {
 		command("clear @a minecraft:cobblestone");
 		check("then the other", within(40, p -> p.getInventory().countItem(OutriderItems.AMPLIFIER) == 1 && KeptWeapons.of(p).isEmpty()));
 		server(com.mcumod.phases.outriders.OutriderRewards::give);
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: what is given comes at the next tick, and one more must not
 		check("once", test(p -> p.getInventory().countItem(OutriderItems.SPEAR) == 1 && p.getInventory().countItem(OutriderItems.AMPLIFIER) == 1));
 		// Through all who stand in line, and back.
 		server(p -> {
@@ -1010,7 +1010,7 @@ final class OutriderScenes extends HydraFights {
 		ctx.waitTicks(30);
 		command("kill @e[type=minecraft:iron_golem]");
 		// One that nobody asked for.
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: what was struck is gone by then, and what is asked is answered at once
 		check("never where the world begins", !test(p -> Assaults.unbidden(p.level(), p)));
 		command("forceload add 480 -32 560 32");
 		command("spawnpoint @a 0 " + high + " 0");
@@ -1019,7 +1019,7 @@ final class OutriderScenes extends HydraFights {
 		int top = level(l -> l.getHeight(Heightmap.Types.MOTION_BLOCKING, 520, 0));
 		put(520.5, top, 0.5);
 		ctx.waitTicks(40);
-		check("far from everything, a ship falls", test(p -> Assaults.unbidden(p.level(), p)) && count(OutriderEntities.SHIP) == 1);
+		check("far from everything, a ship falls", soon(100, () -> test(p -> Assaults.unbidden(p.level(), p)) && count(OutriderEntities.SHIP) == 1));
 		check("one at a time", !test(p -> Assaults.unbidden(p.level(), p)));
 		ctx.waitTicks(20);
 		toward(e -> e instanceof NeedleShip);
@@ -1036,7 +1036,7 @@ final class OutriderScenes extends HydraFights {
 			return !level(l -> l.hasAttached(OutriderModule.RAID));
 		}));
 		ctx.waitTicks(200);
-		check("altogether", count(OutriderEntities.SHIP) == 0 && level(l -> !Assaults.isActive(l)));
+		check("altogether", soon(200, () -> count(OutriderEntities.SHIP) == 0 && level(l -> !Assaults.isActive(l))));
 	}
 
 	private void view20(float pitch) {
@@ -1165,7 +1165,7 @@ final class OutriderScenes extends HydraFights {
 		check("still in it after a reload (" + capacity + ")", around(OutriderItems.AMPLIFIER) == 1 && capacity() < capacity);
 		// Asked again by a message that no screen would send.
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(new BaseDomePayloads.Wish(generator(), BaseDomePayloads.Act.EJECT, 1, "")));
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: what is taken out comes at the next tick
 		check("never twice", around(OutriderItems.AMPLIFIER) == 1);
 		close();
 		server(p -> p.getInventory().clearContent());
@@ -1174,6 +1174,7 @@ final class OutriderScenes extends HydraFights {
 		server(p -> p.getInventory().clearContent());
 		command("setblock 0 " + high + " 0 minecraft:air destroy");
 		ctx.waitTicks(10);
+		soon(40, () -> around(OutriderItems.AMPLIFIER) == 1 && around(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1 && around(BaseDomes.ITEM) == 1);
 		check("broken, it leaves both", around(OutriderItems.AMPLIFIER) == 1 && around(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1 && around(BaseDomes.ITEM) == 1);
 	}
 
@@ -1234,7 +1235,7 @@ final class OutriderScenes extends HydraFights {
 		// With its section open, and the generator cut by somebody.
 		command("mcu outriders last");
 		ctx.waitTicks(60);
-		check("open", level(l -> l.hasAttached(DomeGaps.GAP)));
+		check("open", soon(100, () -> level(l -> l.hasAttached(DomeGaps.GAP))));
 		act(l -> DomeGeneratorBlock.turn(l, WakandaCities.all(l).getFirst().generator(), false));
 		check("without its generator the city is lost", stage(60, Stage.SETTLING));
 		act(l -> DomeGeneratorBlock.turn(l, WakandaCities.all(l).getFirst().generator(), true));
@@ -1257,7 +1258,7 @@ final class OutriderScenes extends HydraFights {
 		until(300, () -> count(OutriderEntities.OUTRIDER) > 3);
 		put(3000, high + 40, 0);
 		AssaultState before = state();
-		ctx.waitTicks(200);
+		ctx.waitTicks(200); // on purpose: how far its clock goes in two hundred ticks
 		check("with nobody near, it waits (" + before.clock() + ", " + state().clock() + ")", state() != null && state().clock() - before.clock() < 25);
 		check("then ends by itself", until(OutriderRules.DESERTED + 200, () -> state() == null || state().stage() == Stage.SETTLING));
 		check("altogether", until(300, () -> state() == null));

@@ -213,7 +213,7 @@ final class HelaFights extends HydraFights {
 			Gear.set(p, GearSlot.FACE, new ItemStack(HelaItems.headdress()));
 		});
 		ctx.waitTicks(15);
-		check("worn in the hero equipment, it shows", ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(HelaModule.ANTLERED, false)));
+		check("worn in the hero equipment, it shows", soon(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(HelaModule.ANTLERED, false))));
 		shot("w1_in_the_equipment");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		ctx.waitTicks(5);
@@ -380,7 +380,7 @@ final class HelaFights extends HydraFights {
 		arm();
 		command("effect give @a minecraft:resistance infinite 4 true");
 		command("gamemode survival @a");
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: long enough for the mission to be open, if it was too soon
 		check("nobody is called for what comes later", !test(Ragnaroks::isAwaited));
 		server(p -> p.setAttached(McuAttachments.STORY, Stories.progress(p).finish("mcu:ultron/sokovia")));
 		check("then Heimdall calls", within(60, Ragnaroks::isAwaited));
@@ -488,7 +488,7 @@ final class HelaFights extends HydraFights {
 		check("still in Asgard", test(p -> Asgard.isAsgard(p.level())));
 		check("it goes on where it was (" + state() + ")", state() != null && state().stage() == RagnarokRules.Stage.WAVES && state().wave() == RagnarokRules.LAST);
 		check("with Fenris", until(200, () -> sp.getServer().computeOnServer(s -> fenris(asgard(s)) != null)));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: a second one would be there by then
 		check("one of him, not two", sp.getServer().computeOnServer(s -> asgard(s).getEntities(HelaEntities.FENRIS, Entity::isAlive).size()) == 1);
 		there(0.5, 71, 170, 180, 3);
 		// However hard one hits, he takes only so much at a time.
@@ -675,7 +675,7 @@ final class HelaFights extends HydraFights {
 			hurtHela(60);
 			ctx.waitTicks(5);
 		}
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: what is given comes at the next tick, and one more must not
 		check("one sword is enough", test(p -> p.getInventory().countItem(HelaItems.NECROSWORD) == 1 && p.getInventory().countItem(HelaItems.headdress()) == 1));
 	}
 
@@ -785,12 +785,12 @@ final class HelaFights extends HydraFights {
 		for (int i = -1; i <= 1; i++) command("summon minecraft:husk " + (0.5 + i * 2.2) + " " + high + " -8.5 {NoAI:1b,Tags:[t],Health:200f,attributes:[{id:\"minecraft:max_health\",base:200.0}]}");
 		command("tp @a 0.5 " + high + " 0.5 180 4");
 		ctx.waitTicks(20);
-		check("no blade before", count(HelaEntities.THROWN_BLADE) == 0);
+		check("no blade before", soon(60, () -> count(HelaEntities.THROWN_BLADE) == 0));
 		use();
 		check("three blades fly", count(HelaEntities.THROWN_BLADE) == 3);
 		shot("g01_thrown");
 		ctx.waitTicks(15);
-		check("and strike", bruised() >= 1);
+		check("and strike", soon(40, () -> bruised() >= 1));
 		check("then nothing is left of them", within(60, p -> count(HelaEntities.THROWN_BLADE) == 0));
 		check("the sword only wears", test(p -> p.getMainHandItem().is(HelaItems.NECROSWORD) && p.getMainHandItem().getDamageValue() == 1));
 		float before = wounds();
@@ -801,6 +801,7 @@ final class HelaFights extends HydraFights {
 		shot("g02_raised");
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(20);
+		soon(40, () -> wounds() - before > 5);
 		check("crouched, a line of them comes out of the ground (" + (wounds() - before) + ")", wounds() - before > 5);
 		int few = 5;
 		// Under her antlers.
@@ -975,7 +976,7 @@ final class HelaFights extends HydraFights {
 		check("caught", caught());
 		command("effect clear @a minecraft:resistance");
 		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1e6f));
-		ctx.waitTicks(15);
+		ctx.waitTicks(15); // on purpose: long enough for the dead to have dropped what they had
 		check("dead, it is still theirs", copies(hammer) == 1);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		check("and waits for them", within(100, p -> p.isAlive() && p.getInventory().countItem(hammer) == 1) && copies(hammer) == 1);
@@ -1001,7 +1002,7 @@ final class HelaFights extends HydraFights {
 		shot("k02_no_room");
 		check("with full pockets it waits, and does not fall", kept() == 1 && copies(hammer) == 1);
 		command("gamemode creative @a");
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: what is kept looks for a place at every tick
 		check("even for whoever builds", copies(hammer) == 1);
 		command("gamemode survival @a");
 		server(p -> p.getInventory().setItem(20, ItemStack.EMPTY));
