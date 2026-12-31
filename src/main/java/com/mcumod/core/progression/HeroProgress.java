@@ -78,11 +78,25 @@ public record HeroProgress(Map<String, Integer> xp, Map<String, Integer> ranks, 
 		return (xp(path) - from) / (float) (xpForLevel(level + 1) - from);
 	}
 
-	/** One point per level, minus what was spent in this path's tree. */
+	private static final String WON = "points/";
+
+	/** One point per level and those won otherwise, minus what was spent in this path's tree. */
 	public int points(String path) {
 		int spent = 0;
 		for (SkillNode node : tree(path)) spent += node.cost() * ranks.getOrDefault(node.id(), 0);
-		return level(path) - spent;
+		return level(path) + won(path) - spent;
+	}
+
+	/** Points of that path that came from something else than a level: each is remembered under what it was won for, once. */
+	public int won(String path) {
+		String start = WON + path + "/";
+		int sum = 0;
+		for (String one : known) if (one.startsWith(start)) sum += Integer.parseInt(one.substring(start.length(), one.indexOf('/', start.length())));
+		return sum;
+	}
+
+	static String won(String path, int points, String what) {
+		return WON + path + "/" + points + "/" + what;
 	}
 
 	public int rank(String skillId) {

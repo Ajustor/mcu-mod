@@ -11,7 +11,7 @@ import java.util.List;
  * @param needs      missions that must be done first: of the same act by their name, of another one as {@code namespace:act/name}
  * @param experience for each hero path of the player, and in the game's own measure for those who have none
  */
-public record Mission(String id, String giver, List<Goal> goals, List<String> needs, List<Reward> rewards, int experience) {
+public record Mission(String id, String giver, List<Goal> goals, List<String> needs, List<Reward> rewards, int experience, int points) {
 
 	/** @param item its id: one that does not exist, from a mod that left, is skipped */
 	public record Reward(String item, int count) {
@@ -27,6 +27,11 @@ public record Mission(String id, String giver, List<Goal> goals, List<String> ne
 			Goal.CODEC.listOf().fieldOf("goals").forGetter(Mission::goals),
 			Codec.STRING.listOf().optionalFieldOf("needs", List.of()).forGetter(Mission::needs),
 			Reward.CODEC.listOf().optionalFieldOf("rewards", List.of()).forGetter(Mission::rewards),
-			Codec.INT.optionalFieldOf("experience", 0).forGetter(Mission::experience)
+			Codec.INT.optionalFieldOf("experience", 0).forGetter(Mission::experience),
+			Codec.INT.optionalFieldOf("points", 0).forGetter(Mission::points)
 	).apply(i, Mission::new));
+
+	public Mission(String id, String giver, List<Goal> goals, List<String> needs, List<Reward> rewards, int experience) {
+		this(id, giver, goals, needs, rewards, experience, 0);
+	}
 }

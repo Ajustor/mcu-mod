@@ -1,0 +1,82 @@
+{
+  "order": 23,
+  "hero": "hulk",
+  "missions": [
+    {
+      "id": "trail",
+      "giver": "abomination",
+      "goals": [
+        {
+          "kind": "reach",
+          "target": "mcu:pegasus"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:abomination_met"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "experience": 160,
+      "points": 1
+    },
+    {
+      "id": "trial",
+      "giver": "abomination",
+      "needs": [
+        "trail"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:abomination_trial",
+          "count": 15
+        },
+        {
+          "kind": "use",
+          "target": "mcu:abomination_again"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "item": "mcu:advanced_circuit"
+        }
+      ],
+      "experience": 240,
+      "points": 1
+    },
+    {
+      "id": "duel",
+      "giver": "abomination",
+      "needs": [
+        "trial"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:abomination_beaten",
+          "place": "mcu:mjolnir_crater"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:trophy_abomination_helmet"
+        },
+        {
+          "item": "mcu:vibranium_ingot",
+          "count": 4
+        }
+      ],
+      "experience": 420,
+      "points": 2
+    }
+  ]
+}

@@ -162,4 +162,47 @@ class SideStoryTest {
 		assertEquals(List.of("mcu:wings_orders/plans"), open(progress));
 		assertEquals(160 + 240 + 280 + 360, experience);
 	}
+
+	private static final List<String> RIVALS = List.of("rival_crossbones", "rival_whiplash", "rival_mordo", "rival_abomination", "rival_killmonger");
+
+	private static Story rivals() {
+		Map<String, Act> acts = new HashMap<>();
+		for (String name : RIVALS) {
+			try {
+				acts.put("mcu:" + name, Act.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(ACTS.resolve(name + ".json")))).getOrThrow());
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+		return new Story(acts);
+	}
+
+	@Test
+	void aRivalIsOnlyForHisHeroWhateverTheirSide() {
+		Story story = rivals();
+		assertTrue(story.open(StoryProgress.NEW).isEmpty());
+		for (Side side : Side.values()) assertEquals(List.of("mcu:rival_whiplash/trail"), story.open(StoryProgress.NEW.with(java.util.Set.of("iron_man")).as(side)).stream().map(Story.Entry::id).toList());
+	}
+
+	@Test
+	void oneRivalAtATimeAndWhatWasBegunFirst() {
+		Story story = rivals();
+		StoryProgress two = StoryProgress.NEW.with(java.util.Set.of("panther", "soldier"));
+		assertEquals(List.of("mcu:rival_crossbones/trail"), story.open(two).stream().map(Story.Entry::id).toList());
+		StoryProgress begun = two.finish("mcu:rival_killmonger/trail");
+		assertEquals(List.of("mcu:rival_killmonger/trial"), story.open(begun).stream().map(Story.Entry::id).toList());
+		StoryProgress over = begun.finish("mcu:rival_killmonger/trial").finish("mcu:rival_killmonger/duel");
+		assertEquals(List.of("mcu:rival_crossbones/trail"), story.open(over).stream().map(Story.Entry::id).toList());
+	}
+
+	@Test
+	void everyRivalHasThreeMissionsWorthFourPoints() {
+		for (String name : RIVALS) {
+			List<Story.Entry> his = rivals().entries().stream().filter(entry -> entry.act().equals("mcu:" + name)).toList();
+			assertEquals(List.of("trail", "trial", "duel"), his.stream().map(entry -> entry.mission().id()).toList());
+			assertEquals(4, his.stream().mapToInt(entry -> entry.mission().points()).sum());
+			String who = name.substring("rival_".length());
+			assertTrue(his.getLast().mission().rewards().stream().anyMatch(reward -> reward.item().equals("mcu:trophy_" + who + "_helmet")), who);
+		}
+	}
 }

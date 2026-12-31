@@ -25,11 +25,14 @@ public final class McuConfig {
 	private static final String STARTING_POWER = "starting_power";
 	/** Whether one may begin with any power, also those that are to be found in the world. */
 	public static final String ALL_STARTING_POWERS = "all_starting_powers";
+	/** Whether the rivals of the heroes come for them. */
+	private static final String RIVALS = "rivals";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("mcu.json");
 
 	private static String startingPower = CHOICE;
 	private static boolean allStartingPowers;
+	private static boolean rivals = true;
 
 	private McuConfig() {
 	}
@@ -44,6 +47,7 @@ public final class McuConfig {
 			JsonObject json = GSON.fromJson(Files.readString(FILE), JsonObject.class);
 			String asked = json != null && json.has(STARTING_POWER) ? json.get(STARTING_POWER).getAsString() : CHOICE;
 			allStartingPowers = json != null && json.has(ALL_STARTING_POWERS) && json.get(ALL_STARTING_POWERS).getAsBoolean();
+			rivals = json == null || !json.has(RIVALS) || json.get(RIVALS).getAsBoolean();
 			if (!setStartingPower(asked)) McuMod.LOGGER.warn("{}: unknown {} \"{}\", one of {} expected", FILE, STARTING_POWER, asked, startingPowers());
 		} catch (IOException | JsonParseException | IllegalStateException | UnsupportedOperationException e) {
 			// Left as it is: a slip of the pen must not cost its author the whole file.
@@ -56,6 +60,7 @@ public final class McuConfig {
 		json.addProperty("_" + STARTING_POWER, String.join(", ", startingPowers()));
 		json.addProperty(STARTING_POWER, startingPower);
 		json.addProperty(ALL_STARTING_POWERS, allStartingPowers);
+		json.addProperty(RIVALS, rivals);
 		try {
 			Files.createDirectories(FILE.getParent());
 			Files.writeString(FILE, GSON.toJson(json) + "\n");
@@ -83,6 +88,14 @@ public final class McuConfig {
 
 	public static void setAllStartingPowers(boolean all) {
 		allStartingPowers = all;
+	}
+
+	public static boolean rivals() {
+		return rivals;
+	}
+
+	public static void setRivals(boolean come) {
+		rivals = come;
 	}
 
 	public static List<String> startingPowers() {

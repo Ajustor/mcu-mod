@@ -16,7 +16,7 @@ import java.util.Set;
  * @param quiet  no reminder on the screen
  * @param side   of the player as this is read: never saved nor sent, see {@link Stories#progress}
  */
-public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet, Side side) {
+public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet, Side side, Set<String> heroes) {
 
 	public record Place(String world, int x, int z) {
 		static final Codec<Place> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -36,13 +36,14 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 	).apply(i, StoryProgress::new));
 
 	public StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet) {
-		this(deeds, done, places, quiet, Side.FREE);
+		this(deeds, done, places, quiet, Side.FREE, Set.of());
 	}
 
 	public StoryProgress {
 		deeds = Map.copyOf(deeds);
 		done = Set.copyOf(done);
 		places = Map.copyOf(places);
+		heroes = Set.copyOf(heroes);
 	}
 
 	public int deed(String deed) {
@@ -62,7 +63,7 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 		if (count <= deed(deed)) return this;
 		Map<String, Integer> all = new HashMap<>(deeds);
 		all.put(deed, count);
-		return new StoryProgress(all, done, places, quiet, side);
+		return new StoryProgress(all, done, places, quiet, side, heroes);
 	}
 
 	/** Whether what is only given once still is: never yet, or not since they gave up what it led to. */
@@ -81,25 +82,30 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 
 	public StoryProgress finish(String mission) {
 		Set<String> all = new HashSet<>(done);
-		return all.add(mission) ? new StoryProgress(deeds, all, places, quiet, side) : this;
+		return all.add(mission) ? new StoryProgress(deeds, all, places, quiet, side, heroes) : this;
 	}
 
 	public StoryProgress found(String structure, Place place) {
 		Map<String, Place> all = new HashMap<>(places);
-		return place.equals(all.put(structure, place)) ? this : new StoryProgress(deeds, done, all, quiet, side);
+		return place.equals(all.put(structure, place)) ? this : new StoryProgress(deeds, done, all, quiet, side, heroes);
 	}
 
 	public StoryProgress lost(String structure) {
 		Map<String, Place> all = new HashMap<>(places);
-		return all.remove(structure) == null ? this : new StoryProgress(deeds, done, all, quiet, side);
+		return all.remove(structure) == null ? this : new StoryProgress(deeds, done, all, quiet, side, heroes);
 	}
 
 	public StoryProgress quiet(boolean quiet) {
-		return new StoryProgress(deeds, done, places, quiet, side);
+		return new StoryProgress(deeds, done, places, quiet, side, heroes);
 	}
 
 	/** The same, seen by somebody of that side. */
 	public StoryProgress as(Side side) {
-		return side == this.side ? this : new StoryProgress(deeds, done, places, quiet, side);
+		return side == this.side ? this : new StoryProgress(deeds, done, places, quiet, side, heroes);
+	}
+
+	/** The same, seen by somebody who has come far enough on those paths to have a story of their own there. */
+	public StoryProgress with(Set<String> heroes) {
+		return heroes.equals(this.heroes) ? this : new StoryProgress(deeds, done, places, quiet, side, heroes);
 	}
 }

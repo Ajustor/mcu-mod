@@ -13,6 +13,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.phases.invasion.entity.Flyer;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -66,6 +67,8 @@ public final class Stories {
 
 	public static final ResourceKey<Registry<Act>> ACTS = ResourceKey.createRegistryKey(McuMod.id("act"));
 	private static final int PERIOD = 20;
+	/** The level of a path from which its own missions are told. */
+	public static final int OWN_STORY = 5;
 	private static final String RED_SKULL = Goal.deed(Goal.Kind.DEFEAT, "mcu:red_skull");
 	/** A fight is shared by whoever is that close to its end; a place is reached from that far. */
 	private static final double SHARED = 48, REACHED = 26, FROM_BELOW = 128;
@@ -116,7 +119,15 @@ public final class Stories {
 
 	/** Seen from the side they are on now: that is what opens or pauses missions. The same on both sides of the game. */
 	public static StoryProgress progress(Player player) {
-		return player.getAttachedOrElse(McuAttachments.STORY, StoryProgress.NEW).as(Sides.side(player));
+		return player.getAttachedOrElse(McuAttachments.STORY, StoryProgress.NEW).as(Sides.side(player)).with(heroes(player));
+	}
+
+	/** The paths they have come far enough on to have a story of their own there. */
+	private static Set<String> heroes(Player player) {
+		Set<String> paths = HeroPowers.paths(player);
+		if (paths.isEmpty()) return Set.of();
+		HeroProgress hero = HeroPowers.progress(player);
+		return paths.stream().filter(path -> hero.level(path) >= OWN_STORY).collect(java.util.stream.Collectors.toUnmodifiableSet());
 	}
 
 	/** Somebody of this world: neither a spectator nor a mind out of its body. */
@@ -362,6 +373,7 @@ public final class Stories {
 		for (Story.Entry entry : of(player.registryAccess()).finished(progress(player))) {
 			update(player, progress -> progress.finish(entry.id()));
 			reward(player, entry.mission().rewards(), entry.mission().experience());
+			if (entry.mission().points() > 0 && !entry.hero().isEmpty()) HeroPowers.addPoints(player, entry.hero(), entry.mission().points(), entry.id());
 		}
 	}
 

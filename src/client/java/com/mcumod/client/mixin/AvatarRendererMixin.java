@@ -95,6 +95,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.MASK, entity.getAttachedOrElse(McuAttachments.MASKED, false));
 		state.setData(McuRenderData.GLASSES, entity.getAttachedOrElse(McuAttachments.SPECTACLED, false) && !astral);
 		state.setData(McuRenderData.HORNS, entity.getAttachedOrElse(McuAttachments.HORNED, false) && !astral);
+		state.setData(McuRenderData.TROPHY, astral ? null : entity.getAttached(com.mcumod.phases.rival.Trophies.WORN));
 		state.setData(McuRenderData.ANTLERS, entity.getAttachedOrElse(HelaModule.ANTLERED, false) && !astral);
 		state.setData(McuRenderData.CLOAK, entity.getAttachedOrElse(McuAttachments.CLOAKED, false) && !astral);
 		state.setData(McuRenderData.BODY, entity instanceof Player player && !player.isSpectator() ? BodyAnim.extract(player, partialTick) : null);

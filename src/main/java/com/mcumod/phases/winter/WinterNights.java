@@ -4,19 +4,17 @@ import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Sites;
+import com.mcumod.phases.rival.Ambush;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.WinterSoldier;
-import com.mcumod.phases.story.world.Garrison;
-import com.mcumod.phases.story.world.Hosts;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -101,7 +99,7 @@ public final class WinterNights {
 
 	/** Far away, behind them for now. Null when there is nowhere to stand. */
 	public static WinterSoldier appear(ServerPlayer player) {
-		Vec3 at = place(player, WinterRules.NEAR, WinterRules.FAR, true);
+		Vec3 at = Ambush.place(player, WinterRules.NEAR, WinterRules.FAR, true);
 		if (at == null) return null;
 		WinterSoldier one = put(player, at);
 		if (one != null) one.watch(player);
@@ -110,7 +108,7 @@ public final class WinterNights {
 
 	/** For good this time. */
 	public static WinterSoldier come(ServerPlayer player) {
-		Vec3 at = place(player, 11, 18, false);
+		Vec3 at = Ambush.place(player, 11, 18, false);
 		if (at == null) return null;
 		WinterSoldier one = put(player, at);
 		if (one == null) return null;
@@ -124,30 +122,8 @@ public final class WinterNights {
 		ServerLevel level = player.level();
 		WinterSoldier one = StoryEntities.WINTER_SOLDIER.create(level, EntitySpawnReason.EVENT);
 		if (one == null) return null;
-		Vec3 to = player.position().subtract(at);
-		float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-		one.snapTo(at.x, at.y, at.z, yaw, 0);
-		one.setYHeadRot(yaw);
-		one.setYBodyRot(yaw);
+		Ambush.facing(one, at, player.position());
 		return level.addFreshEntity(one) ? one : null;
-	}
-
-	/** Somewhere under the sky where they are not looking. @param sight whether he has to see them from there */
-	private static Vec3 place(ServerPlayer player, double min, double max, boolean sight) {
-		ServerLevel level = player.level();
-		for (int i = 0; i < 24; i++) {
-			Vec3 at = Garrison.spot(level, player.position(), min, max, 2);
-			if (at == null || !level.canSeeSky(BlockPos.containing(at))) continue;
-			boolean inView = at.add(0, 1, 0).subtract(player.getEyePosition()).normalize().dot(player.getLookAngle()) > 0.35;
-			if (inView && Hosts.isSeen(List.of(player), at)) continue;
-			if (sight && !clear(level, player, at)) continue;
-			return at;
-		}
-		return null;
-	}
-
-	private static boolean clear(ServerLevel level, ServerPlayer player, Vec3 at) {
-		return level.clip(new net.minecraft.world.level.ClipContext(at.add(0, 1.6, 0), player.getEyePosition(), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
 	}
 
 	// ------------------------------------------------------------------------------------------------ what he says of it

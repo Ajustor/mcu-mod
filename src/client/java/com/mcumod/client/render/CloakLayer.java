@@ -4,6 +4,7 @@ import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.rival.Trophies;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -24,6 +25,8 @@ public class CloakLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.GLASSES))) SuitArmorRenderer.renderFace(Phase3Suits.SMART_GLASSES, state, pose, collector, light);
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.HORNS))) SuitArmorRenderer.renderFace(Phase3Suits.LOKI, state, pose, collector, light);
 		if (!state.isInvisible && Boolean.TRUE.equals(state.getData(McuRenderData.ANTLERS))) SuitArmorRenderer.renderFace(Phase3Suits.HELA, state, pose, collector, light);
+		Integer trophy = state.getData(McuRenderData.TROPHY);
+		if (!state.isInvisible && trophy != null && trophy < Trophies.ALL.size()) SuitArmorRenderer.renderFace(Trophies.ALL.get(trophy), state, pose, collector, light);
 		if (state.isInvisible || !Boolean.TRUE.equals(state.getData(McuRenderData.CLOAK))) return;
 		if (SuitParts.overTorso(state.chestEquipment).getItem() instanceof MarkSuitPieceItem worn && (worn.suit().isPowered() || worn.suit() == Phase2Suits.CLOAK)) return;
 		SuitArmorRenderer.renderCloak(state, pose, collector, light);

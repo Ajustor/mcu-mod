@@ -105,6 +105,11 @@ public final class HeroPowers {
 		return progress(player).knows(knowledge);
 	}
 
+	/** Points won otherwise than by a level, once for each thing they are won for. */
+	public static void addPoints(ServerPlayer player, String path, int points, String what) {
+		if (teach(player, HeroProgress.won(path, points, what))) player.sendSystemMessage(points == 1 ? Component.translatable("message.mcu.point_won", pathName(player, path)) : Component.translatable("message.mcu.points_won", points, pathName(player, path)));
+	}
+
 	/**
 	 * Learnt for good, through death and points given back: the skills that depend on it (see {@link SkillNode#taught}) come at
 	 * their level, whether the player has their path yet or not. Says nothing to the player. False if they knew already.

@@ -69,6 +69,7 @@ final class McuTranslations {
 		HydraTexts.write();
 		RogersTexts.write();
 		WinterTexts.write();
+		RivalTexts.write();
 		ContractScreenTexts.write();
 		ComboTexts.write();
 		PlaceTexts.write();

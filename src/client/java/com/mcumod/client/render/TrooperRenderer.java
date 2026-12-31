@@ -7,6 +7,7 @@ import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.entity.Apprentice;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
+import com.mcumod.phases.rival.RivalEntities;
 import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -48,6 +49,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	private enum Look {
 		HYDRA_RIFLEMAN("hydra", false), HYDRA_HEAVY("hydra", false), HYDRA_OFFICER("hydra", true), RED_SKULL("hydra", true), STRUCKER("hydra", true), ZEMO("hydra", true),
 		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true), CAPTAIN_ROGERS("shield", false), BUCKY_BARNES("hydra", false), WINTER_SOLDIER("hydra", false),
+		CROSSBONES("rival", false), WHIPLASH("rival", false), MORDO("rival", true), ABOMINATION("rival", false), KILLMONGER("rival", false),
 		ENTHRALLED_AGENT("shield", false), CAPTIVE_AGENT("shield", false), LOKI_HIMSELF("loki", true), TONSBERG_KEEPER("trooper", true), APPRENTICE("trooper", true);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
@@ -309,6 +311,11 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.CAPTAIN_ROGERS, Look.CAPTAIN_ROGERS);
 		register(StoryEntities.BARNES, Look.BUCKY_BARNES);
 		register(StoryEntities.WINTER_SOLDIER, Look.WINTER_SOLDIER);
+		register(RivalEntities.CROSSBONES, Look.CROSSBONES);
+		register(RivalEntities.WHIPLASH, Look.WHIPLASH);
+		register(RivalEntities.MORDO, Look.MORDO);
+		register(RivalEntities.ABOMINATION, Look.ABOMINATION);
+		register(RivalEntities.KILLMONGER, Look.KILLMONGER);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
 		register(StoryEntities.LOKI, Look.LOKI_HIMSELF);
 		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);

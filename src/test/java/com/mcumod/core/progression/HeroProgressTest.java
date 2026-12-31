@@ -230,4 +230,14 @@ class HeroProgressTest {
 		assertEquals(20, old.level(PATH));
 		assertEquals(21, old.addXp(PATH, HeroProgress.xpForLevel(21) - HeroProgress.xpForLevel(20)).level(PATH));
 	}
+
+	@Test
+	void pointsCanBeWonOnceForEachThing() {
+		HeroProgress hero = atLevel(5);
+		int before = hero.points(PATH);
+		HeroProgress won = hero.learn(HeroProgress.won(PATH, 2, "a/duel")).learn(HeroProgress.won(PATH, 2, "a/duel")).learn(HeroProgress.won(PATH, 1, "a/trail"));
+		assertEquals(before + 3, won.points(PATH));
+		assertEquals(0, won.won("another_path"));
+		assertEquals(5, won.level(PATH), "a level is something else");
+	}
 }

@@ -67,6 +67,7 @@ public final class McuMod implements ModInitializer {
 		com.mcumod.phases.loki.LokiModule.register();
 		com.mcumod.phases.skull.SkullModule.register();
 		com.mcumod.phases.winter.WinterModule.register();
+		com.mcumod.phases.rival.RivalModule.register();
 		com.mcumod.phases.combo.TeamCombos.register(); // after whoever may refuse a blow
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuTabs.register(); // after every item

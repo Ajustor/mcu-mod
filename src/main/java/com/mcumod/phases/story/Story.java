@@ -14,7 +14,7 @@ public final class Story {
 	public static final Story NONE = new Story(Map.of());
 
 	/** @param id {@code namespace:act/mission}, what saves remember @param side of its act */
-	public record Entry(String id, String act, Mission mission, Side side) {
+	public record Entry(String id, String act, Mission mission, Side side, String hero) {
 
 		/** What its texts start with. */
 		public String key() {
@@ -52,7 +52,7 @@ public final class Story {
 	public Story(Map<String, Act> acts) {
 		acts.entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<String, Act> act) -> act.getValue().order()).thenComparing(Map.Entry::getKey)).forEach(act -> {
 			for (Mission mission : act.getValue().missions()) {
-				entries.add(new Entry(act.getKey() + "/" + mission.id(), act.getKey(), mission, act.getValue().side()));
+				entries.add(new Entry(act.getKey() + "/" + mission.id(), act.getKey(), mission, act.getValue().side(), act.getValue().hero()));
 				for (Goal goal : mission.goals()) deeds.add(goal.deed());
 			}
 		});
@@ -73,13 +73,21 @@ public final class Story {
 
 	/** Missions one can work at now, the oldest first. Those told to another side wait until they come back to it. */
 	public List<Entry> open(StoryProgress progress) {
-		return entries.stream().filter(entry -> isTold(progress, entry) && !progress.isDone(entry.id()) && entry.mission().needs().stream()
+		String own = own(progress);
+		return entries.stream().filter(entry -> isTold(progress, entry) && (entry.hero().isEmpty() || entry.act().equals(own)) && !progress.isDone(entry.id()) && entry.mission().needs().stream()
 				.allMatch(need -> progress.isDone(need.indexOf(':') < 0 ? entry.act() + "/" + need : need))).toList();
 	}
 
 	/** Whether that mission is for somebody of their side. */
 	public boolean isTold(StoryProgress progress, Entry entry) {
-		return Act.isFor(entry.side(), progress.side());
+		return entry.hero().isEmpty() ? Act.isFor(entry.side(), progress.side()) : progress.heroes().contains(entry.hero());
+	}
+
+	/** Of the stories of one hero, the one they are in: only one at a time, and what was begun first. Null when there is none. */
+	private String own(StoryProgress progress) {
+		List<Entry> left = entries.stream().filter(entry -> !entry.hero().isEmpty() && isTold(progress, entry) && !progress.isDone(entry.id())).toList();
+		return left.stream().filter(entry -> entries.stream().anyMatch(other -> other.act().equals(entry.act()) && progress.isDone(other.id()))).findFirst()
+				.or(() -> left.stream().findFirst()).map(Entry::act).orElse(null);
 	}
 
 	/** How far a goal is, never more than what is asked. */

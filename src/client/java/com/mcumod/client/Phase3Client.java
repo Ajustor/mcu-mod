@@ -33,6 +33,7 @@ final class Phase3Client {
 
 	static void register() {
 		Phase3Suits.ALL.forEach(SuitArmorRenderer::register);
+		com.mcumod.phases.rival.Trophies.ALL.forEach(SuitArmorRenderer::register);
 		// Grey while there is not enough to let out.
 		HeroHud.gauge(new HeroHud.Gauge(PantherAbilities.KINETIC, 0xFFA66BFF, 0xFF6E6880, PantherAbilities.MIN_BURST / PantherAbilities.KINETIC.max(), (p, pool) -> true));
 		HeroHud.gauge(new HeroHud.Gauge(NanoSuit.NANITES, 0xFFE8C15A, 0xFFFF6A3D, 0.15f, (p, pool) -> true));

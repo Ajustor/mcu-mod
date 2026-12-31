@@ -26,6 +26,8 @@ public final class McuRenderData {
 	/** The connected glasses of the hero equipment. */
 	public static final RenderStateDataKey<Boolean> GLASSES = RenderStateDataKey.create(() -> "mcu:glasses");
 	/** Loki's helmet, in the hero equipment. */
+	/** Which trophy of a rival is on the face, see {@link com.mcumod.phases.rival.Trophies#ALL}; none when absent. */
+	public static final RenderStateDataKey<Integer> TROPHY = RenderStateDataKey.create(() -> "mcu:trophy");
 	public static final RenderStateDataKey<Boolean> HORNS = RenderStateDataKey.create(() -> "mcu:horns");
 	/** Hela's, worn in the hero equipment. */
 	public static final RenderStateDataKey<Boolean> ANTLERS = RenderStateDataKey.create(() -> "mcu:antlers");

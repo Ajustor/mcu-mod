@@ -29,8 +29,9 @@ public enum GearSlot {
 			case BELT_1 -> List.of(Phase2Items.GRAPPLE_GUN, Phase2Items.ICER, Phase2Items.MARK_5_CASE, Phase2Items.VERONICA_BEACON, Phase3Items.NANO_HOUSING, Phase3Items.MARK_85_HOUSING);
 			case BELT_2 -> List.of(Phase2Items.VERONICA_BEACON, Phase2Items.MARK_5_CASE, Phase2Items.GRAPPLE_GUN, Phase2Items.ICER, Phase3Items.NANO_HOUSING, Phase3Items.MARK_85_HOUSING);
 			case BACK -> List.of(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST), com.mcumod.phases.octopus.OctopusItems.ARMS, com.mcumod.phases.falcon.FalconItems.WINGS);
-			case FACE -> List.of(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET),
-					Phase1Items.piece(Phase3Suits.LOKI, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.HELA, SuitPiece.HELMET));
+			case FACE -> java.util.stream.Stream.concat(java.util.stream.Stream.of(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET),
+					Phase1Items.piece(Phase3Suits.LOKI, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.HELA, SuitPiece.HELMET)),
+					com.mcumod.phases.rival.Trophies.items().stream()).toList();
 		};
 	}
 

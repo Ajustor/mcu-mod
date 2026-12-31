@@ -1,0 +1,82 @@
+{
+  "order": 21,
+  "hero": "iron_man",
+  "missions": [
+    {
+      "id": "trail",
+      "giver": "whiplash",
+      "goals": [
+        {
+          "kind": "reach",
+          "target": "mcu:hydra_laboratory"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:whiplash_met"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "experience": 160,
+      "points": 1
+    },
+    {
+      "id": "trial",
+      "giver": "whiplash",
+      "needs": [
+        "trail"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:whiplash_trial",
+          "count": 10
+        },
+        {
+          "kind": "use",
+          "target": "mcu:whiplash_again"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "item": "mcu:advanced_circuit"
+        }
+      ],
+      "experience": 240,
+      "points": 1
+    },
+    {
+      "id": "duel",
+      "giver": "whiplash",
+      "needs": [
+        "trial"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:whiplash_beaten",
+          "place": "mcu:drone_factory"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:trophy_whiplash_helmet"
+        },
+        {
+          "item": "mcu:vibranium_ingot",
+          "count": 4
+        }
+      ],
+      "experience": 420,
+      "points": 2
+    }
+  ]
+}

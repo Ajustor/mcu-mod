@@ -1,0 +1,82 @@
+{
+  "order": 20,
+  "hero": "soldier",
+  "missions": [
+    {
+      "id": "trail",
+      "giver": "crossbones",
+      "goals": [
+        {
+          "kind": "reach",
+          "target": "mcu:hydra_outpost"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:crossbones_met"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "experience": 160,
+      "points": 1
+    },
+    {
+      "id": "trial",
+      "giver": "crossbones",
+      "needs": [
+        "trail"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:crossbones_trial",
+          "count": 8
+        },
+        {
+          "kind": "use",
+          "target": "mcu:crossbones_again"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "item": "mcu:advanced_circuit"
+        }
+      ],
+      "experience": 240,
+      "points": 1
+    },
+    {
+      "id": "duel",
+      "giver": "crossbones",
+      "needs": [
+        "trial"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:crossbones_beaten",
+          "place": "mcu:hydra_fortress"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:trophy_crossbones_helmet"
+        },
+        {
+          "item": "mcu:vibranium_ingot",
+          "count": 4
+        }
+      ],
+      "experience": 420,
+      "points": 2
+    }
+  ]
+}

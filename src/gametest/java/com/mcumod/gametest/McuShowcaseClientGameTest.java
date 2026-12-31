@@ -283,6 +283,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			SkullPathScenes.play(ctx);
 			return;
 		}
+		if ("rival".equals(Played.scene())) {
+			NemesisScenes.play(ctx);
+			return;
+		}
 		if ("winter".equals(Played.scene())) {
 			WinterScenes.play(ctx);
 			return;
