@@ -108,6 +108,8 @@ final class SvartalfScenes extends HeroScenes {
 		look(60, 40, 62, 60, -4, "e5_rift");
 		look(-150, 96, -180, -40, 8, "e6_far_side");
 		looks(false);
+		go(30.5, -20, 60.5, 0, 0);
+		check("whoever falls out of it is caught, unhurt", until(100, () -> test(p -> p.onGround() && p.blockPosition().closerThan(Svartalfheim.ARRIVAL, 3) && p.getHealth() >= p.getMaxHealth() - 1)));
 		go(1.5, 64, 149.5, 238, 0);
 		until(60, () -> sentinels() == 1);
 		server(p -> p.level().getEntities(Phase3Entities.ASGARDIAN, a -> a.role() == Asgardian.Role.SENTINEL).getFirst().interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));

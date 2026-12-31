@@ -105,7 +105,7 @@ class SvartalfPlanTest {
 		}
 	}
 
-	/** Whoever falls into the rift and lives walks out of it. */
+	/** Whoever falls into the rift and lives walks out of it: from a ledge of its walls, six blocks further down at most, which nobody dies of. */
 	@Test
 	void oneWalksOutOfTheRift() {
 		int out = 0;
@@ -114,7 +114,7 @@ class SvartalfPlanTest {
 			while (!stands(x, y, z)) y++;
 			if (y > GROUND - 10 || Math.abs(Math.hypot(x, z) - 88) > 12) continue;
 			out++;
-			assertTrue(walked(new int[] {x, y, z}, 40).get(key(ARRIVAL)), "stuck at " + x + " " + y + " " + z);
+			assertTrue(walked(new int[] {x, y, z}, 6).get(key(ARRIVAL)), "stuck at " + x + " " + y + " " + z);
 			z += 12;
 		}
 		assertTrue(out > 15, out + " places down there");
