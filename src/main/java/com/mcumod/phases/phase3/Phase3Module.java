@@ -22,13 +22,9 @@ import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.titan.Titan;
 import com.mcumod.phases.phase3.vormir.Vormir;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.ItemStack;
 
 /** Phase 3 — Civil War to Endgame (mod v3.x). */
 public final class Phase3Module implements PhaseModule {
@@ -62,11 +58,5 @@ public final class Phase3Module implements PhaseModule {
 				Mark85Weapons.update(player);
 			});
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
-			Phase3Items.all().forEach(item -> out.accept(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
-			out.accept(new ItemStack(Phase3Items.STORMBREAKER), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out ->
-				out.accept(new ItemStack(Phase3Blocks.HEART_SHAPED_HERB_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}
 }

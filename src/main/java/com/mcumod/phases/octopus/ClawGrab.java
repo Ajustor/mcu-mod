@@ -1,11 +1,13 @@
 package com.mcumod.phases.octopus;
 
+import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.contract.entity.Captive;
 import com.mcumod.phases.loki.LokiModule;
 import com.mcumod.phases.octopus.ArmTasks.Job;
+import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.story.entity.StoryBoss;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,12 +17,15 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -45,6 +50,7 @@ public final class ClawGrab {
 	/** One thrown at something, what it takes and what those take who stand there. */
 	private static final float CRASH = 6f, STRUCK = 5f;
 	private static final int FLIES = 50, SAFE = 3;
+	private static final Identifier HANGS = McuMod.id("claw_held");
 
 	/** Somebody on their way through the air. */
 	private record Thrown(ServerPlayer by, LivingEntity who, ServerLevel level, long since, List<Entity> met) {
@@ -127,7 +133,10 @@ public final class ClawGrab {
 	/** Opens, whatever it held. */
 	static void letGo(Rig rig) {
 		if (rig.claw != ArmTasks.NONE) rig.release(rig.claw);
-		if (rig.held != null) OctopusPowers.sound(rig.player, SoundEvents.PISTON_CONTRACT, 0.5f, 1.5f);
+		if (rig.held != null) {
+			hang(rig.held, false);
+			OctopusPowers.sound(rig.player, SoundEvents.PISTON_CONTRACT, 0.5f, 1.5f);
+		}
 		rig.claw = ArmTasks.NONE;
 		rig.held = null;
 		rig.item = null;
@@ -150,6 +159,7 @@ public final class ClawGrab {
 		if (now < rig.pulls) return;
 		if (now == rig.pulls) {
 			held.stopRiding();
+			hang(held, true);
 			OctopusPowers.sound(rig.player, SoundEvents.CHAIN_PLACE, 1f, 0.6f);
 		}
 		OctopusPowers.drain(rig, ArmsCost.HOLD);
@@ -165,6 +175,11 @@ public final class ClawGrab {
 		else if (pull.length() > fastest) pull = pull.normalize().scale(fastest);
 		push(held, pull);
 		held.resetFallDistance();
+	}
+
+	/** The claw bears the weight of a player: they would sink in their own game each time what they are told comes a tick late. */
+	private static void hang(LivingEntity held, boolean on) {
+		if (held instanceof Player) HeroStats.set(held, Attributes.GRAVITY, HANGS, on, -1, Operation.ADD_MULTIPLIED_TOTAL);
 	}
 
 	/** Where whoever is held hangs, for that look. */

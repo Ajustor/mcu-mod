@@ -102,7 +102,7 @@ platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   39  finished  heroes   -
-octopus:path                600   82  finished  heroes   -
+octopus:path                600   84  finished  heroes   -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
@@ -151,6 +151,8 @@ thorflight:rules           1200   46  finished  heroes   -
 thorflight:look             900   17  finished  heroes   -
 thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
+creativetabs                300   60  finished  heroes   -
+creativetabs:create         360   60  finished  stark    create-fly
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
 spider:iron                 300   13  finished  heroes   -
@@ -330,7 +332,7 @@ duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
-duo:octopus                 480   31  -         duo      -
+duo:octopus                 480   34  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
 duo:basevoice               540   64  -         duo      -
 

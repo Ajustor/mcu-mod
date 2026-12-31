@@ -1463,6 +1463,8 @@
   "item.mcu.wasp_leggings": "Wasp Leggings",
   "item.mcu.web_shooters": "Web-Shooters",
   "item.mcu.widow_bite": "Widow's Bite",
+  "itemGroup.mcu.heroes": "MCU: Heroes",
+  "itemGroup.mcu.world": "MCU: World",
   "jarvis.mcu.unnamed.line": "Production line at %s %s %s",
   "jarvis.mcu.unnamed.platform": "Suit-up platform at %s %s %s",
   "jarvis.mcu.unnamed.pod_station": "Pod station at %s %s %s",

@@ -3,7 +3,6 @@ package com.mcumod.phases.dormammu;
 import com.mcumod.McuMod;
 import com.mcumod.core.item.ItemHints;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -11,7 +10,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -40,10 +38,5 @@ public final class DormammuItems {
 	}
 
 	public static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> {
-			out.accept(SEAL);
-			out.accept(PAGES);
-			out.accept(BOOK);
-		});
 	}
 }

@@ -48,6 +48,8 @@ final class McuTranslations {
 	}
 
 	static {
+		add("itemGroup.mcu.heroes", "MCU: Heroes", "MCU : héros");
+		add("itemGroup.mcu.world", "MCU: World", "MCU : monde");
 		interfaceTexts();
 		phase1Content();
 		phase1Skills();

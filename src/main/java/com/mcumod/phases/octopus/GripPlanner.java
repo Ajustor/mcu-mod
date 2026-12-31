@@ -33,6 +33,8 @@ public final class GripPlanner {
 	private static final double USED = 0.95, LATE = 4;
 	/** Ticks: between two that leave, before an arm that found nothing looks again, between two looks at what they hold. */
 	private static final int NEXT = 4, AGAIN = 6, LOOKS = 10;
+	/** Blocks at once that nobody walks: they are somewhere else, or all of a second comes late over a bad line. */
+	private static final double LEAP = 4;
 	/** How far a wall is looked for, unless told otherwise: see {@link #farthest}. */
 	static final double WALL = 2.6;
 	/** Other places to try, as shares of the way: across, along. */
@@ -100,8 +102,8 @@ public final class GripPlanner {
 	 * @return whether any of them goes somewhere else
 	 */
 	public boolean tick(ArmBody body, ArmMode[] modes, long time, Probe probe) {
-		boolean fresh = time - now > 5 || Math.abs(body.x - x) + Math.abs(body.y - y) + Math.abs(body.z - z) > 4;
-		if (fresh) forget();
+		boolean unseen = time - now > 5, fresh = unseen || Math.abs(body.x - x) + Math.abs(body.y - y) + Math.abs(body.z - z) > LEAP;
+		if (unseen) forget();
 		vx = fresh ? 0 : vx + ((float) (body.x - x) - vx) * 0.35f;
 		vy = fresh ? 0 : vy + ((float) (body.y - y) - vy) * 0.35f;
 		vz = fresh ? 0 : vz + ((float) (body.z - z) - vz) * 0.35f;
@@ -112,7 +114,7 @@ public final class GripPlanner {
 		frame.set(x, y, z, body.yaw, body.scale, false);
 		frame.turnToWorld(-1f, 0f, 0f, right);
 		frame.turnToWorld(0f, 0f, -1f, ahead);
-		boolean holds = false, changed = false;
+		boolean holds = false, changed = fresh && !unseen && leapt(body);
 		double under = 0;
 		int stand = 0;
 		for (int i = 0; i < ArmChain.ARMS; i++) {
@@ -159,6 +161,22 @@ public final class GripPlanner {
 		spots[worst] = next;
 		since[worst] = left = time;
 		return true;
+	}
+
+	/** Only what is out of reach is let go: all four at once, and nothing would carry them. */
+	private boolean leapt(ArmBody body) {
+		double reach = reach(body);
+		boolean any = false;
+		for (int i = 0; i < spots.length; i++) {
+			tried[i] = Long.MIN_VALUE / 2;
+			root(i, body);
+			if (spots[i] == null || spots[i].from(root.x, root.y, root.z) <= reach) continue;
+			spots[i] = null;
+			any = true;
+		}
+		wall = false;
+		left = Long.MIN_VALUE / 2;
+		return any;
 	}
 
 	/** Their socket, in the world. */

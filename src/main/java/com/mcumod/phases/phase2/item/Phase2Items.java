@@ -111,7 +111,7 @@ public final class Phase2Items {
 				.build());
 	}
 
-	/** Everything with a flat icon, in creative tab order. */
+	/** Everything with a flat icon. */
 	public static List<Item> all() {
 		return List.of(MARK_7_BRACELETS, VERONICA_BEACON, SLING_RING, EYE_OF_AGAMOTTO, EYE_EMPTY, SHIELD_BADGE, WIDOW_BITE, GRAPPLE_GUN, ICER, CONTAINMENT_ORB,
 				POWER_STONE, POWER_ORB, REALITY_STONE, AETHER_VESSEL,

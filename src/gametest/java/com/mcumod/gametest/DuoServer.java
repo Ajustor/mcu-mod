@@ -44,6 +44,15 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
+	/** What the blows since somebody asked have taken from Tony, and what he had before the last one. His bar would say less: his arms mend him. */
+	private static float lost, had;
+	/** What to tell once Steve hangs from a claw that can throw him; and whether one has him. */
+	private static String hangs;
+	private static boolean held;
+	/** For how many ticks he has been off the ground there, and how low he was once he was where they hold him. */
+	private static int up;
+	private static double low;
+	private static String holds = "";
 
 	@Override
 	public void onInitializeServer() {
@@ -58,11 +67,47 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
 					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
 		});
+		if ("octopus".equals(System.getenv("MCU_DUO_STORY"))) arms();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
 					return 1;
 				}))));
+	}
+
+	/** What only the server knows at the moment it happens, for the story of the arms. */
+	private static void arms() {
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+			if (!isTony(victim)) return true;
+			had = victim.getHealth();
+			com.mcumod.McuMod.LOGGER.info("[check] note: {} for Tony, who looks to {} and holds {}, tick {}", amount, victim.getYRot(), holds, victim.level().getGameTime());
+			return true;
+		});
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+			if (isTony(victim)) lost += had - victim.getHealth();
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+			if (tony == null || steve == null) return;
+			long now = steve.level().getGameTime();
+			if (held != com.mcumod.phases.octopus.ClawGrab.isHeld(steve)) {
+				held = !held;
+				if (held) up = 0;
+				com.mcumod.McuMod.LOGGER.info("[check] note: Steve {} at {}, tick {}, going {}", held ? "is seized" : "is let go", steve.position(), now, steve.getDeltaMovement());
+			}
+			if (held && (up > 0 || steve.getY() > -59.95) && ++up >= 8) low = Math.min(up == 8 ? 9 : low, steve.getY() + 60);
+			String does = tony.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability();
+			if (!does.equals(holds)) com.mcumod.McuMod.LOGGER.info("[check] note: Tony holds {} after {}, tick {}", does, holds, now);
+			holds = does;
+			if (hangs == null || !held || steve.getY() < -59.8 || !tony.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(com.mcumod.phases.octopus.Octopus.GRAB.toString(), now)) return;
+			com.mcumod.McuMod.LOGGER.info("[check] note: Steve hangs at {}, tick {}", steve.position(), now);
+			DuoScenes.signal(hangs, "");
+			hangs = null;
+		});
+	}
+
+	private static boolean isTony(net.minecraft.world.entity.Entity one) {
+		return one instanceof ServerPlayer p && p.getPlainTextName().equals("Tony");
 	}
 
 	/** Pieces in the platform, and on Tony. */
@@ -826,6 +871,12 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				} else {
 					DuoScenes.signal(words[1], LegionScenes.report(home));
 				}
+			}
+			case "hangs" -> hangs = words[1]; // hangs <signal>: as soon as Steve is off the ground in a claw that can throw him
+			case "low" -> DuoScenes.signal(words[1], Double.toString(low)); // low <signal>: how far off the ground Steve was held, at the lowest
+			case "lost" -> { // lost <signal>: what blows have taken from Tony since the last time
+				DuoScenes.signal(words[1], Float.toString(lost));
+				lost = 0;
 			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();

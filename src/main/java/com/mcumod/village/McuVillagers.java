@@ -8,7 +8,6 @@ import com.mcumod.phases.phase2.item.PathItem;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.List;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -23,10 +22,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.level.WorldGenLevel;
@@ -86,9 +82,5 @@ public final class McuVillagers {
 	}
 
 	public static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out ->
-				all().forEach(job -> out.accept(new ItemStack(job.item()), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out ->
-				out.accept(new ItemStack(MYSTIC_TOME), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}
 }

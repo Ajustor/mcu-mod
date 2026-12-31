@@ -3,11 +3,8 @@ package com.mcumod.phases.octopus;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -38,10 +35,5 @@ public final class OctopusItems {
 	}
 
 	static void bootstrap() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> out.accept(new ItemStack(ARMS), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(out -> {
-			out.accept(new ItemStack(MECHANICAL_ARM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-			out.accept(new ItemStack(HARNESS), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-		});
 	}
 }
