@@ -173,7 +173,7 @@ final class SuitUpScenes extends HeroScenes {
 				if (plates != null) open = plates.open().clone();
 			}
 			for (Entity e : mc.level.entitiesForRendering()) {
-				if (!(e instanceof FlyingSuitPiece piece) || piece.isWorn() || !piece.parts().contains(part)) continue;
+				if (!(e instanceof FlyingSuitPiece piece) || piece.isWorn() || piece.isStillOn() || !piece.parts().contains(part)) continue;
 				if (by != null) wrong(part + " is drawn by " + by + " and in the air");
 				by = "air";
 				for (Plate plate : SuitPlates.of(part)) {
