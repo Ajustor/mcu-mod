@@ -3975,10 +3975,10 @@ final class DuoScenes {
 			pause(2);
 			ctx.getInput().releaseKey(Keys.USE);
 		} else {
-			float[] spun = new float[1];
+			float[] seen = new float[1]; // nothing, when it comes to him only along with the blow
 			until(120, () -> {
 				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
-					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
+					if (e instanceof ThrownMjolnir hammer) seen[0] = Math.max(seen[0], hammer.spun());
 				}));
 				return health() < pendingHealth;
 			});
@@ -3987,10 +3987,12 @@ final class DuoScenes {
 			// computer hangs, at the start as at the end. What it has seen of the button is what the throw is worth, and that is not all of it.
 			server("turned steve_asks_turned");
 			await("steve_asks_turned");
-			int held = Integer.parseInt(read("steve_asks_turned").trim());
-			float worth = spun[0] * com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER;
-			check("half of its strength, or as much as the server saw it turn (" + worth + " ticks for " + held + ")", Math.abs(worth - held) <= 1 && held > 0 && held < com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER);
-			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
+			String[] told = read("steve_asks_turned").trim().split(" ");
+			int held = Integer.parseInt(told[0]);
+			float spun = Float.parseFloat(told[1]), worth = spun * com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER;
+			check("half of its strength, or as much as the server saw it turn (" + worth + " ticks for " + held + ", he saw " + seen[0] + ")",
+					Math.abs(worth - held) <= 1 && held > 0 && held < com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER && (seen[0] == 0 || Math.abs(seen[0] - spun) < 1e-3f));
+			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun) < 0.02f);
 		}
 
 		round("spun_hammer", "thor", "none");

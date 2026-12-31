@@ -44,6 +44,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static int least = 8, most = 8;
 	/** The first and the last tick of the server at the end of which Tony held the button that turns Mjolnir, the last time he did. */
 	private static int turnedFrom, turnedTo;
+	/** How much the last Mjolnir in flight had been spun before it left. */
+	private static float spun;
 	/** What Tony's blows have done to Steve since they were last counted from none: how many, the first and the last tick, and how much in all. */
 	private static int blows, firstBlow, lastBlow;
 	private static float bruises;
@@ -77,6 +79,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(askedForBlows, blows + " " + (lastBlow - firstBlow) + " " + bruises + " " + (fistsTo - fistsFrom + 1) + " " + (lastBlow - fistsTo));
 				askedForBlows = null;
 			}
+			for (var one : server.overworld().getAllEntities()) if (one instanceof com.mcumod.phases.phase1.entity.ThrownMjolnir hammer) spun = hammer.spun();
 			if (tony == null || !tony.isUsingItem() || !tony.getUseItem().is(Phase1Items.MJOLNIR)) return;
 			int now = server.getTickCount();
 			if (now != turnedTo + 1) turnedFrom = now;
@@ -233,7 +236,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				if (words.length > 1) askedForBlows = words[1];
 				else bruises = blows = 0;
 			}
-			case "turned" -> DuoScenes.signal(words[1], String.valueOf(turnedTo - turnedFrom));
+			case "turned" -> DuoScenes.signal(words[1], (turnedTo - turnedFrom) + " " + spun);
 			case "beyond" -> {
 				// What the server itself has there, for when the players miss it.
 				ServerLevel nether = server.getLevel(Level.NETHER);
