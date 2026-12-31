@@ -49,7 +49,7 @@ public final class FarVeil {
 	static void giveUp(Throwable problem) {
 		if (!there) return;
 		there = false;
-		McuMod.LOGGER.warn("This version of Voxy is not known: from far away it shows what domes hide", problem);
+		McuMod.LOGGER.warn("This version of Voxy is not known: from far away it shows what domes hide ({})", problem.toString());
 	}
 
 	static boolean isThere() {
