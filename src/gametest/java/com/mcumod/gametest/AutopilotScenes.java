@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -44,6 +45,11 @@ final class AutopilotScenes extends HeroScenes {
 				Spots.add("a scene", () -> List.copyOf(MAP));
 			});
 			for (String command : new String[] {"time set noon", "weather clear", "gamerule spawn_mobs false", "gamerule advance_time false"}) scenes.command(command);
+			if ("maps".equals(Played.part())) {
+				scenes.maps();
+				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+				return;
+			}
 			scenes.words();
 			scenes.wall();
 			scenes.hall();
@@ -137,6 +143,26 @@ final class AutopilotScenes extends HeroScenes {
 	}
 
 	// ------------------------------------------------------------------------------------------------
+
+	/** What is on the maps of others, whichever are there. */
+	private void maps() {
+		suit(Phase1Suits.MARK_III, 0, y, 0);
+		map("diorama", "Vieux moulin", 0, 90, MapSide.Diorama::add);
+		map("xaerominimap", "Tour carrée", 90, 90, MapSide.Xaero::add);
+		map("journeymap", "Port de pêche", 90, 0, MapSide.Journey::add);
+	}
+
+	private interface Pins {
+		boolean add(String name, int x, int y, int z);
+	}
+
+	private void map(String mod, String name, int x, int z, Pins pins) {
+		check("there is " + mod, FabricLoader.getInstance().isModLoaded(mod));
+		check(mod + ": a point is put", until(200, () -> ctx.computeOnClient(mc -> pins.add(name, x, y, z))));
+		check(mod + ": it is known", until(200, () -> ctx.computeOnClient(mc -> Spots.all(mc.player).stream().anyMatch(spot -> spot.name().equals(name) && spot.world().equals("minecraft:overworld") && spot.x() == x && spot.z() == z))));
+		says("emmène moi à " + name.toLowerCase(java.util.Locale.ROOT), "Cap sur " + name);
+		arrives(name, x, z, 900);
+	}
 
 	private void words() {
 		suit(Phase1Suits.MARK_III, 0, y, 0);

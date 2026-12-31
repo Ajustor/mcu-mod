@@ -8,6 +8,8 @@
 		"preLaunch": ["com.mcumod.gametest.QuietVoiceChat"],
 		"server": ["com.mcumod.gametest.DuoServer"],
 		"client": ["com.mcumod.gametest.Silence"],
+		"diorama": ["com.mcumod.gametest.MapSide$Diorama"],
+		"journeymap": ["com.mcumod.gametest.MapSide$Journey"],
 		"fabric-client-gametest": ["com.mcumod.gametest.McuShowcaseClientGameTest"]
 	},
 	"mixins": ["mcu-gametest.mixins.json"],

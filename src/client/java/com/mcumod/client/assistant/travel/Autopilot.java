@@ -317,7 +317,7 @@ public final class Autopilot {
 		if (backwards) {
 			backwards = false;
 			in = state == State.FOUND ? search.path().reversed() : null;
-			McuMod.LOGGER.info("[pilot] way in: {} {}", state, in);
+			McuMod.LOGGER.debug("[pilot] way in: {} {}", state, in);
 			if (in == null) look(player, true, end(player.level())); // shut in: as near as can be
 			else {
 				Cell door = in.getFirst();
@@ -337,7 +337,7 @@ public final class Autopilot {
 			return Vec3.ZERO;
 		}
 		path = search.path();
-		McuMod.LOGGER.info("[pilot] {} at {} arrives {}: {}", state, player.position(), arrives, path);
+		McuMod.LOGGER.debug("[pilot] {} at {} arrives {}: {}", state, player.position(), arrives, path);
 		search = null;
 		next = Math.min(1, path.size() - 1);
 		leg = Leg.FOLLOW;
@@ -437,7 +437,7 @@ public final class Autopilot {
 	}
 
 	private static void again(LocalPlayer player) {
-		McuMod.LOGGER.info("[pilot] again {} at {} in {} next {}", tries, player.position(), leg, next);
+		McuMod.LOGGER.debug("[pilot] again {} at {} in {} next {}", tries, player.position(), leg, next);
 		still = 0;
 		in = null;
 		best = Double.MAX_VALUE;

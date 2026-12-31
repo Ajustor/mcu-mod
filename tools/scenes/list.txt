@@ -79,6 +79,7 @@ helmet                      300   26  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   64  finished  iron     -
 autopilot                   600   30  finished  iron     -
+autopilot:maps              420   14  finished  iron     diorama-map,xaeros-minimap,journeymap
 mind                        420   40  finished  iron     -
 voices                      300   11  finished  iron     -
 firstperson:hands           420   81  finished  iron     -

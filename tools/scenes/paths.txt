@@ -70,7 +70,7 @@ src/client/java/com/mcumod/client/assistant/travel/*        autopilot mind
 src/client/java/com/mcumod/client/assistant/mind/*          mind
 src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr playernames basevoice serverscreen duo:basevoice
 src/client/java/com/mcumod/client/compat/create/*           motor basecreate basecreate:*
-src/client/java/com/mcumod/client/compat/map/*              autopilot
+src/client/java/com/mcumod/client/compat/map/*              autopilot autopilot:maps
 src/client/java/com/mcumod/client/compat/voicechat/*        voices
 src/client/java/com/mcumod/client/compat/modmenu/*          start
 src/client/java/com/mcumod/client/config/*                  start helmet jarvis conflicts

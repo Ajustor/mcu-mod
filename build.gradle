@@ -103,6 +103,10 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	}
 }
 
+configurations {
+	journeymap { transitive = false }
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -127,6 +131,13 @@ dependencies {
 	// Likewise: places on the maps of others, for the pilot (compat/map).
 	clientCompileOnly "maven.modrinth:diorama-map:${project.diorama_version}"
 	clientCompileOnly "maven.modrinth:xaeros-minimap:${project.xaero_version}"
+	gametestCompileOnly "maven.modrinth:diorama-map:${project.diorama_version}"
+	gametestCompileOnly "maven.modrinth:xaeros-minimap:${project.xaero_version}"
+	// What JourneyMap lets others use is a jar inside its own.
+	journeymap "maven.modrinth:journeymap:${project.journeymap_version}"
+	def journeymapApi = files({ zipTree(configurations.journeymap.singleFile).matching { include "META-INF/jars/journeymap-api-*.jar" }.files })
+	clientCompileOnly journeymapApi
+	gametestCompileOnly journeymapApi
 
 	// Likewise: voices through helmets (compat/voicechat). All rights reserved: never in our jar, players bring the mod themselves.
 	compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"

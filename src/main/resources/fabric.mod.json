@@ -20,6 +20,9 @@
 		"modmenu": [
 			"com.mcumod.client.compat.modmenu.ModMenuEntry"
 		],
+		"journeymap": [
+			"com.mcumod.client.compat.map.JourneyMapPlaces"
+		],
 		"diorama": [
 			"com.mcumod.client.compat.map.DioramaPlaces"
 		],

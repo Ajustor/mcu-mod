@@ -87,7 +87,7 @@ final class MindScenes extends HeroScenes {
 			JsonObject whole = new JsonObject();
 			if (exchange.getRequestURI().getPath().endsWith("/models")) {
 				JsonArray all = new JsonArray();
-				for (String id : new String[] {"petit-modele", "grand-modele"}) {
+				for (String id : new String[] {"un-petit-modele", "un-grand-modele"}) {
 					JsonObject one = new JsonObject();
 					one.addProperty("id", id);
 					all.add(one);
@@ -194,14 +194,12 @@ final class MindScenes extends HeroScenes {
 		});
 		ctx.waitTicks(3);
 		press("settings.mcu.mind_models");
-		check("it finds what models there are", waits(5, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("petit-modele")));
-		String verdict = ctx.computeOnClient(mc -> ((MindScreen) mc.gui.screen()).verdict().getString());
-		McuMod.LOGGER.info("[mind] {}", verdict);
+		check("it finds what models there are", waits(5, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("un-grand-modele")));
 		shot("b_found");
 		press("settings.mcu.mind_models");
-		check("and goes to the next one", ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("grand-modele"));
+		check("and goes to the next one", ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("un-petit-modele"));
 		press("settings.mcu.mind_test");
-		check("a try asks it", waits(5, () -> asked.size() == 1) && asked.getFirst().contains("grand-modele"));
+		check("a try asks it", waits(5, () -> asked.size() == 1) && asked.getFirst().contains("un-petit-modele"));
 		check("and says what came of it", waits(5, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof MindScreen one && one.verdict().getString().contains("Bonsoir"))));
 		press("settings.mcu.mind_off");
 		check("on", ctx.computeOnClient(mc -> Mind.isOn()));
