@@ -11,7 +11,6 @@ import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
@@ -95,20 +94,9 @@ final class WorldScenes extends ErrandScenes {
 		});
 	}
 
-	/** Goes within sight of the place, and after its marker: something may stand there, which is only known from near, and the contract goes elsewhere then. @return what {@link #unveil} does */
-	private int reveal(Predicate<ServerPlayer> all) {
-		int before = 0;
-		for (int i = 0; i < 6; i++) {
-			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
-			if (to == null) return -1;
-			boolean[] moved = {false};
-			int seen = unveil(outside(70, 0), 1200, p -> all.test(p) || (moved[0] = flat(Contracts.of(p).place(), to) > 30));
-			if (seen < 0) return -1;
-			before += seen;
-			if (!moved[0]) return before;
-			McuMod.LOGGER.info("[note] no longer at {}, but at {}", to, ask(p -> String.valueOf(Contracts.of(p) == null ? null : Contracts.of(p).place())));
-		}
-		return -1;
+	@Override
+	Vec3 ground(Vec3 at) {
+		return on(at.x, at.z);
 	}
 
 	private Vec3 outside(double x, double z) {
@@ -170,16 +158,21 @@ final class WorldScenes extends ErrandScenes {
 	// ------------------------------------------------------------------------------------------------ the places
 
 	private void places() {
-		int found = 0;
+		int asked = 0, refused = 0;
 		for (int[] spot : SPOTS) {
-			String no = accept(SAMPLES, spot[0], spot[1]);
-			if (no != null) {
+			// The place is looked for at random: by the water there is not one every time.
+			String no = null;
+			for (int i = 0; i < 5 || i < 10 && no != null; i++) {
+				if (i > 0 && no == null) i("contract stop");
+				no = accept(SAMPLES, spot[0], spot[1]);
+				asked++;
+				if (no == null) continue;
+				refused++;
 				McuMod.LOGGER.info("[note] from {} {}: {}, {}", spot[0], spot[1], no, land(ask(ServerPlayer::blockPosition)));
 				check("refused for want of land only, from " + spot[0] + " " + spot[1] + " (" + no + ")", no.endsWith("nowhere"));
-				continue;
 			}
-			found++;
-			boolean there = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3) >= 0;
+			if (no != null) continue;
+			boolean there = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3) >= 0;
 			check("a crate and its guards, from " + spot[0] + " " + spot[1], there);
 			if (there) {
 				ctx.waitTicks(20);
@@ -201,7 +194,7 @@ final class WorldScenes extends ErrandScenes {
 		});
 		check("in the middle of an ocean, an island or nothing (" + (isle == null ? sea : land(isle)) + ")" + (wet == null ? "" : ": " + wet), isle == null ? sea.endsWith("nowhere") : wet == null);
 		if (isle != null) i("contract stop");
-		check("somewhere to go nearly everywhere (" + found + " out of " + SPOTS.length + ")", found >= SPOTS.length - 1);
+		check("somewhere to go nearly everywhere (refused " + refused + " times out of " + asked + ")", refused * SPOTS.length <= asked);
 	}
 
 	// ------------------------------------------------------------------------------------------------ from acceptance to the end
@@ -257,7 +250,7 @@ final class WorldScenes extends ErrandScenes {
 
 	private void crate() {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
-		int seen = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3);
+		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
 		go(inSight());
 		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
@@ -288,7 +281,7 @@ final class WorldScenes extends ErrandScenes {
 
 	private void transmitter() {
 		check("a transmitter", accept(RELAY, SPOTS[1][0], SPOTS[1][1]) == null && isOn(RELAY));
-		int seen = reveal(p -> beacon(p) != null);
+		int seen = unveil(outside(70, 0), 1200, p -> beacon(p) != null);
 		check("nobody sees it come (" + seen + ")", seen == 0);
 		BlockPos at = ask(p -> beacon(p).blockPosition());
 		String wrong = ask(p -> wrong(p.level().getServer().overworld(), at));

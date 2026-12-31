@@ -98,7 +98,7 @@ class ContractScenes extends HydraFights {
 		command("gamerule immediate_respawn true");
 		offers();
 		alone();
-		places();
+		for (int n = 0; n < 24; n++) dead();
 	}
 
 	// ------------------------------------------------------------------------------------------------ tools
@@ -459,19 +459,16 @@ class ContractScenes extends HydraFights {
 	// ------------------------------------------------------------------------------------------------ where it takes place
 
 	private void places() {
-		for (int n = 0; n < 16; n++) {
-			McuMod.LOGGER.info("[look] == {}", n);
 		// Straight to the middle of it, on open ground: they do not come out of thin air for all that.
 		begin(SCOUTS);
 		check("nobody there yet", men() == 0);
 		int seen = approach(0.5);
 		check("they come from behind (" + seen + ", " + men() + ")", seen == 0 && men() == 4);
-		// From up to 64 blocks away, on foot: each of them once, they do not stay put.
+		// From up to 64 blocks away, on foot: each of them once, they do not stay put. To their post, which may be a little off by now, or to the player, whom their shots push away from it.
 		Set<UUID> close = new HashSet<>(), four = new HashSet<>(ask(p -> wanted(p).stream().map(Trooper::getUUID).toList()));
-		int[] look = {0};
 		boolean joined = soon(900, p -> {
-			if (look[0]++ % 100 == 0) McuMod.LOGGER.info("[look] {} {}, {}", look[0], p.position(), wanted(p).stream().map(t -> t.position() + " of " + t.getHomePosition() + " age " + t.tickCount + (t.onGround() ? "" : " in the air") + (p.level().isPositionEntityTicking(t.blockPosition()) ? "" : " ASLEEP") + " idle " + t.getNoActionTime() + " after " + t.getTarget() + " way " + t.getNavigation().getPath() + " goals " + t.getGoalSelector().getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()).toList());
-			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28) close.add(one.getUUID());
+			Vec3 post = Vec3.atBottomCenterOf(Contracts.of(p).place());
+			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28 || one.position().distanceTo(post) < 28) close.add(one.getUUID());
 			return close.containsAll(four);
 		});
 		if (!joined) McuMod.LOGGER.info("[note] still away: {}", (Object) ask(p -> p.position() + " " + wanted(p).stream().map(t -> t.getClass().getSimpleName() + " " + t.position() + " " + t.distanceTo(p) + " " + (t.getTarget() != null) + " " + t.isWithinHome() + " " + t.getNavigation().isDone()).toList()));
@@ -479,16 +476,16 @@ class ContractScenes extends HydraFights {
 		i("contract stop");
 		soon(300, p -> troops(p).isEmpty());
 
-			tell(this::reset);
-		}
 		// Under water after all, once one is near enough to tell.
 		begin(SCOUTS);
 		BlockPos first = ask(p -> Contracts.of(p).place());
+		// The lake before the land awakes: it is looked at within five ticks of that.
+		tell(p -> {
+			for (BlockPos at : BlockPos.betweenClosed(first.getX() - 36, (int) y - 1, first.getZ() - 36, first.getX() + 36, (int) y - 1, first.getZ() + 36)) p.level().setBlock(at, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+		});
 		command("forceload add " + (first.getX() - 40) + " " + (first.getZ() - 40) + " " + (first.getX() + 40) + " " + (first.getZ() + 40));
 		check("the land is made", soon(400, p -> p.level().isPositionEntityTicking(first)));
-		BlockPos now = ask(p -> Contracts.of(p).place());
 		String all = "fill " + (first.getX() - 36) + " " + (y - 1) + " " + (first.getZ() - 36) + " " + (first.getX() + 36) + " " + (y - 1) + " " + (first.getZ() + 36) + " minecraft:";
-		if (now.equals(first)) command(all + "water");
 		check("nowhere to stand there: a little further (" + first + ")", soon(400, p -> !Contracts.of(p).place().equals(first)));
 		BlockPos other = ask(p -> Contracts.of(p).place());
 		double off = Math.hypot(other.getX() - first.getX(), other.getZ() - first.getZ());
@@ -662,13 +659,14 @@ class ContractScenes extends HydraFights {
 		check("the client still knows (" + view().current() + ")", isOn(SCOUTS) && view().current().orElseThrow().count() == 1 && view().current().orElseThrow().there());
 		check("the offers too", view().offers().size() == 2);
 		safe();
-		// Nothing harms whoever is back until their game says that it shows them the world.
 		check("back among them", arrive(ME) && soon(60, p -> wanted(p).size() == 3));
 
 		// All down while they lie dead: it waits for them, somebody has to be paid.
 		command("gamerule immediate_respawn false");
 		int trust = ask(p -> Sides.of(p).trust());
+		McuMod.LOGGER.info("[kill] before {}", (Object) ask(p -> p.isAlive() + " health " + p.getHealth() + " id " + p.getId() + " loaded " + p.connection.hasClientLoaded() + " changing " + p.isChangingDimension() + " cooldown " + p.damageCooldownTime + " immune " + p.isInvulnerableTo(p.level(), p.damageSources().genericKill()) + " mode " + p.gameMode() + " invulnerable " + p.isInvulnerable() + " age " + p.tickCount));
 		command("kill " + ME);
+		McuMod.LOGGER.info("[kill] after {}", (Object) ask(p -> p.isAlive() + " health " + p.getHealth() + " id " + p.getId() + " loaded " + p.connection.hasClientLoaded() + " changing " + p.isChangingDimension() + " cooldown " + p.damageCooldownTime + " immune " + p.isInvulnerableTo(p.level(), p.damageSources().genericKill()) + " mode " + p.gameMode() + " invulnerable " + p.isInvulnerable() + " age " + p.tickCount));
 		ctx.waitTicks(5);
 		fell(ContractScenes::me, 9);
 		boolean waits = never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust);

@@ -212,8 +212,8 @@ contracts:extraction        720   30  finished  story    -
 contracts:bunker           1200   42  finished  story    -
 contracts:old_base          720    9  finished  story    -
 contracts:defence           900   30  finished  story    -
-contracts:rival             900  105  finished  story    -
-contracts:world             900   66  finished  story    -
+contracts:rival             900  106  finished  story    -
+contracts:world             900   69  finished  story    -
 journal:contracts           600   79  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
