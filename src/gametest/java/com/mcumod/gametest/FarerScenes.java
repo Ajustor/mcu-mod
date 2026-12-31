@@ -173,7 +173,7 @@ final class FarerScenes extends HeroScenes {
 		for (int i = 0; i < 700 && inSpace(); i++) {
 			near = Math.min(near, Planet.EARTH.from(at().x, at().y, at().z).length());
 			// Once above it, down by the key: a suit flies level, wherever one looks.
-			if (at().y > Orbit.MIDDLE_Y + Orbit.RADIUS + 30 && Math.abs(at().x) < 60) {
+			if (at().y > Orbit.MIDDLE_Y + Orbit.RADIUS + 24 && Math.abs(at().x) < 60) {
 				ctx.getInput().releaseKey(o -> o.keyUp);
 				ctx.getInput().holdKey(o -> o.keyShift);
 			}
