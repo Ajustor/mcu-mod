@@ -45,7 +45,8 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 /** The Mark 85: what it looks like, its weapons of energy, lightning, an empty reactor, death, other worlds, the game opened again. */
 final class Mark85Scenes extends HydraFights {
 
-	private static final KeyMapping FIRE = Keys.PRIMARY, BLADE = Keys.SECONDARY, SHIELD = Keys.SLOT_6, REPAIR = Keys.SLOT_7, COLLECTOR = Keys.SLOT_8;
+	private static final KeyMapping FIRE = Keys.PRIMARY, BLADE = Keys.SECONDARY;
+	private static final ActionSlot SHIELD = ActionSlot.SLOT_6, REPAIR = ActionSlot.SLOT_7, COLLECTOR = ActionSlot.SLOT_8;
 
 	Mark85Scenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -75,7 +76,7 @@ final class Mark85Scenes extends HydraFights {
 	}
 
 	private String now(ActionSlot slot) {
-		return sp.getServer().computeOnServer(s -> McuCore.INPUT_ROUTER.resolve(new PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+		return sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot));
 	}
 
 	private void ready() {
@@ -129,6 +130,14 @@ final class Mark85Scenes extends HydraFights {
 			p.hurtServer(p.level(), p.damageSources().mobAttack(golem), damage);
 			return before - p.getHealth();
 		});
+	}
+
+	private void hold(ActionSlot place, int ticks) {
+		hold(Reserve.key(ctx, place), ticks);
+	}
+
+	private void release(ActionSlot place) {
+		release(Reserve.last(place));
 	}
 
 	private void hold(KeyMapping key, int ticks) {
@@ -305,16 +314,13 @@ final class Mark85Scenes extends HydraFights {
 		server(p -> {
 			for (SuitPiece piece : SuitPiece.values()) p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).setDamageValue(300);
 		});
-		tap(REPAIR, 6);
+		tap(Reserve.key(ctx, REPAIR), 6);
 		check("mends itself", test(p -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getDamageValue() < 200));
 
 		// Without the left arm no shield, without the right one no blade.
 		rested();
 		server(p -> NanoSuit.toggle(p, SuitPart.LEFT_GLOVE.ordinal()));
-		ctx.waitTicks(25);
-		hold(SHIELD, 6);
-		check("no shield without the whole left arm", !test(EnergyShields::up) && now(ActionSlot.SLOT_6).isEmpty());
-		release(SHIELD);
+		check("no shield without the whole left arm", until(40, () -> now(SHIELD).isEmpty() && ActionSlot.keys().stream().noneMatch(key -> now(key).equals("forearm_shield"))));
 		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("07_without_a_gauntlet");
 		ready();
@@ -402,11 +408,12 @@ final class Mark85Scenes extends HydraFights {
 		check("the blade goes out with the energy", !test(Mark85Weapons::isBladeLit));
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		float whole = health();
-		for (KeyMapping key : new KeyMapping[]{FIRE, BLADE, SHIELD, COLLECTOR}) {
+		for (ActionSlot place : List.of(ActionSlot.PRIMARY, ActionSlot.SECONDARY, SHIELD, COLLECTOR)) {
+			KeyMapping key = place.isKey() ? Keys.of(place) : Reserve.key(ctx, place);
 			drain();
 			ctx.getInput().holdKey(key);
 			drained(5);
-			check("nothing without energy, " + key.getName(), !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
+			check("nothing without energy, " + place, !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
 			release(key);
 		}
 		ctx.waitTicks(10);

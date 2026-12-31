@@ -93,23 +93,25 @@ final class AstralScenes extends HeroScenes {
 		return ticks[0];
 	}
 
+	/** The key to leave one's body and come back: with five of them for a sorcerer, one is given to it. */
+	private net.minecraft.client.KeyMapping leave() {
+		return Reserve.key(ctx, Astral.ID);
+	}
+
 	private void out() {
 		ready();
 		server(p -> {
 			dress(p, Phase1Suits.MARK_III);
 			p.getInventory().add(new ItemStack(Items.DIAMOND, 5));
 			p.setHealth(16f);
-			// H belongs to that suit: one puts the skill there oneself.
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_7, Astral.ID.toString()));
 		});
 		ctx.waitTicks(10);
 		float before = ownHealth();
 		// The key held down for a while: its repeats must not call the mind back.
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(leave());
 		ctx.waitTicks(25);
-		ctx.getInput().releaseKey(Keys.SLOT_7);
-		ctx.waitTicks(5);
-		check("slot 7: out of one's body", isOut());
+		ctx.getInput().releaseKey(leave());
+		check("out of one's body", until(20, this::isOut));
 		if (!isOut()) return;
 		shot("b1_out");
 		check("the body sleeps in the likeness of the armour", test(p -> body(p).getItemBySlot(EquipmentSlot.CHEST).is(p.getItemBySlot(EquipmentSlot.CHEST).getItem())
@@ -149,9 +151,8 @@ final class AstralScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		check("not further than " + reach + " blocks", test(p -> p.distanceTo(body(p)) <= reach + 1) && isOut());
 
-		tap(Keys.SLOT_7, 2);
-		ctx.waitTicks(10);
-		check("slot 7 again: back in one's body", isBack() && test(p -> p.distanceToSqr(60.5, y, 0.5) < 9));
+		tap(leave(), 2);
+		check("the same key again: back in one's body", until(40, () -> isBack() && test(p -> p.distanceToSqr(60.5, y, 0.5) < 9)));
 		ctx.waitTicks(20);
 		check("still wearing the sealed suit, carrying the same things", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(
 				com.mcumod.phases.phase1.item.Phase1Items.piece(Phase1Suits.MARK_III, com.mcumod.core.suit.SuitPiece.CHEST)) && p.getInventory().countItem(Items.DIAMOND) == 5));
@@ -162,7 +163,7 @@ final class AstralScenes extends HeroScenes {
 
 	private void danger() {
 		ready();
-		tap(Keys.SLOT_7, 2);
+		tap(leave(), 2);
 		ctx.waitTicks(5);
 		command("time set midnight");
 		command("summon minecraft:zombie 60.5 " + y + " -6.5 {PersistenceRequired:1b}");
@@ -171,13 +172,13 @@ final class AstralScenes extends HeroScenes {
 		shot("c1_attacked");
 		check("a zombie goes for the body", hurt);
 		check("and the spirit feels nothing", isOut());
-		tap(Keys.SLOT_7, 2);
+		tap(leave(), 2);
 		ctx.waitTicks(4);
 		check("one comes back wounded (" + ownHealth() + ")", isBack() && ownHealth() < 20);
 		command("kill @e[type=zombie]");
 
 		ready();
-		tap(Keys.SLOT_7, 2);
+		tap(leave(), 2);
 		ctx.waitTicks(5);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttached(McuAttachments.RESOURCES).with(ResourceType.MYSTIC_MANA, 5f)));
 		check("out of energy, one is called back", until(100, this::isBack));
@@ -186,7 +187,7 @@ final class AstralScenes extends HeroScenes {
 		command("gamerule immediate_respawn true");
 		command("gamerule keep_inventory false");
 		server(p -> p.getInventory().add(new ItemStack(Items.DIAMOND, 7)));
-		tap(Keys.SLOT_7, 2);
+		tap(leave(), 2);
 		ctx.waitTicks(5);
 		command("tp @a 60.5 " + (y + 30) + " -30");
 		ctx.waitTicks(5);
@@ -203,7 +204,7 @@ final class AstralScenes extends HeroScenes {
 	/** Whoever leaves the game outside their body finds themselves in it again. The mark of this life is dropped, as a restart does. */
 	private void relog() {
 		ready();
-		tap(Keys.SLOT_7, 2);
+		tap(leave(), 2);
 		ctx.waitTicks(5);
 		command("tp @a 60.5 " + (y + 10) + " -40");
 		ctx.waitTicks(5);

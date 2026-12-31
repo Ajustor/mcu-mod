@@ -72,7 +72,7 @@ public final class Illusion extends PlayerAbility {
 
 	public static void register() {
 		McuCore.ABILITIES.register(new Illusion());
-		// Behind everything else on that key, a suit, a spell or the Bifrost: the skill screen then puts it wherever one likes.
+		// Behind everything else on that place, a suit, a spell or the Bifrost: the skill screen then puts it wherever one likes.
 		McuCore.INPUT_ROUTER.register(PRIORITY, (caster, slot) -> caster.handle(Player.class).filter(player -> slot == ActionSlot.SLOT_6 && wearsHelmet(player))
 				.map(player -> new AbilityProvider.Grant(ID, AbilitySource.RELIC, 1)));
 		ServerTickEvents.END_SERVER_TICK.register(server -> CASTS.entrySet().removeIf(one -> {

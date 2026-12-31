@@ -18,6 +18,7 @@ import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -42,8 +43,9 @@ import net.minecraft.sounds.SoundEvents;
  * without any power is told they are an ordinary human. The skill pointed at, or else the last one clicked, is explained on
  * the right, with the button that learns it. The tree is a map ({@link SkillMap}): drag its background, or turn the wheel; a mark
  * on its edge leads to a skill that could be learnt further away. To put an ability on a key: drag it there,
- * click it then the slot (in any order), or point at it and press the key. That goes for the slots too, and for what the
- * equipment offers without a key (tags out on the right). Right-click a slot to free it.
+ * click it then the slot (in any order), or point at it and press the key. That goes for the slots too, and for what has no key, after them
+ * behind a rule, then out on the right when there is a lot of it. Right-click a slot to free it. An ordinary human who holds or wears something
+ * that does more than there are keys has those alone.
  * Everything shown comes from synced attachments; clicks are only requests to the server.
  */
 public class SkillScreen extends Screen {
@@ -57,6 +59,10 @@ public class SkillScreen extends Screen {
 	private static final double STILL = 2;
 	private static final int TAB = 24;
 	private static final int SLOT = 24;
+	/** Between the keys and what has none, the rule in the middle. */
+	private static final int ASIDE = 9;
+	/** Between two of these. */
+	private static final int BESIDE = 4;
 
 	private static String lastPath;
 	/** Skill last clicked, and where the map was left, by path. As long as the game runs. */
@@ -76,6 +82,8 @@ public class SkillScreen extends Screen {
 	private AbilityId picked;
 	/** Slot it was taken from, if any. */
 	private ActionSlot pickedFrom;
+	/** What has no key, looked for once a frame. */
+	private List<AbilityId> spare;
 	/** Empty slot clicked first, waiting for an ability. */
 	private ActionSlot waiting;
 
@@ -107,6 +115,7 @@ public class SkillScreen extends Screen {
 	/** Paths come and go (reactor taken off): never stay on one the player no longer has. Null for an ordinary human. */
 	private void keepOwnedPath() {
 		List<HeroPath> paths = paths();
+		if (path == null && paths.isEmpty()) return; // whoever has none may be dragging what they hold
 		if (paths.stream().noneMatch(p -> p.id().equals(path))) {
 			path = paths.isEmpty() ? null : paths.getFirst().id();
 			letGo();
@@ -129,11 +138,17 @@ public class SkillScreen extends Screen {
 
 	/** Room is left on both sides for the tabs and the tags. */
 	private int panelWidth() {
-		return Math.min(width - 60, 520);
+		return path == null ? Math.min(width - 60, 280) : Math.min(width - 60, 520);
 	}
 
 	private int panelHeight() {
-		return Math.clamp(height - 14, 226, 300);
+		return path != null ? Math.clamp(height - 14, 226, 300) : hasSlots() ? 102 : 54;
+	}
+
+	/** An ordinary human has keys only for what they hold or wear. */
+	private boolean hasSlots() {
+		LocalPlayer player = minecraft.player;
+		return path != null || player != null && !McuCore.INPUT_ROUTER.offers(new PlayerCaster(player)).isEmpty();
 	}
 
 	private int left() {
@@ -219,9 +234,26 @@ public class SkillScreen extends Screen {
 	}
 
 	private int slotX(ActionSlot slot) {
-		int gap = Math.min(11, (panelWidth() - 24 - 8 * SLOT) / 7);
-		int total = ActionSlot.values().length * (SLOT + gap) - gap;
-		return (width - total) / 2 + slot.ordinal() * (SLOT + gap);
+		return keysX(Math.min(spare().size(), beside())) + slot.ordinal() * (SLOT + slotGap());
+	}
+
+	private int slotGap() {
+		return Math.min(11, (panelWidth() - 200) / 12);
+	}
+
+	private int keysWidth() {
+		return ActionSlot.keys().size() * (SLOT + slotGap()) - slotGap();
+	}
+
+	/** The keys, and what is beside them, in the middle. */
+	private int keysX(int beside) {
+		int total = keysWidth() + (beside == 0 ? 0 : 2 * ASIDE + beside * (NODE + BESIDE) - BESIDE);
+		return (width - total) / 2;
+	}
+
+	/** How many of those without a key there is room for beside the keys. */
+	private int beside() {
+		return Math.min(6, (panelWidth() - 16 - keysWidth() - 2 * ASIDE + BESIDE) / (NODE + BESIDE));
 	}
 
 	private int slotY() {
@@ -262,8 +294,8 @@ public class SkillScreen extends Screen {
 	}
 
 	private ActionSlot slotAt(double mx, double my) {
-		if (path == null) return null;
-		for (ActionSlot slot : ActionSlot.values()) {
+		if (!hasSlots()) return null;
+		for (ActionSlot slot : ActionSlot.keys()) {
 			if (inside(mx, my, slotX(slot), slotY(), SLOT, SLOT)) return slot;
 		}
 		return null;
@@ -298,28 +330,46 @@ public class SkillScreen extends Screen {
 		return new int[]{foldX() + 8 + textWidth() / 2, learnY() + 8};
 	}
 
-	/** On no key: what the player's choices pushed aside, and what is in no skill tree to be taken from. */
+	/** On no key: there are not enough of them, or the player's choices pushed it aside. First what is in no skill tree to be taken from. */
 	private List<AbilityId> spare() {
+		if (spare == null) spare = findSpare();
+		return spare;
+	}
+
+	private List<AbilityId> findSpare() {
 		LocalPlayer player = minecraft.player;
-		if (player == null) return List.of();
+		if (player == null || !hasSlots()) return List.of();
 		PlayerCaster caster = new PlayerCaster(player);
 		Set<AbilityId> spare = McuCore.INPUT_ROUTER.withoutKey(caster);
 		for (AbilityId offered : McuCore.INPUT_ROUTER.offers(caster)) if (SkillTree.forAbility(offered) == null) spare.add(offered);
-		for (ActionSlot slot : ActionSlot.values()) carried(player, slot).ifPresent(spare::remove);
-		return spare.stream().limit(5).toList();
+		for (ActionSlot slot : ActionSlot.keys()) {
+			carried(player, slot).ifPresent(spare::remove);
+			now(player, slot).ifPresent(spare::remove); // on that key until what was put there wakes up
+		}
+		int out = Math.max(0, (panelHeight() - 53) / (NODE + 5));
+		return spare.stream().sorted(Comparator.comparing(ability -> SkillTree.forAbility(ability) != null)).limit(beside() + out).toList();
 	}
 
-	private int spareX() {
-		return left() + panelWidth() + 3;
+	private int spareX(int index) {
+		int beside = beside();
+		return index >= beside ? left() + panelWidth() + 3 : keysX(Math.min(spare().size(), beside)) + keysWidth() + 2 * ASIDE + index * (NODE + BESIDE);
 	}
 
 	private int spareY(int index) {
-		return top() + 53 + index * (NODE + 5);
+		int beside = beside();
+		return index >= beside ? top() + 53 + (index - beside) * (NODE + 5) : slotY() + (SLOT - NODE) / 2;
+	}
+
+	/** Middle of what is offered and on no key, on the screen; null if it is not there. */
+	public int[] centreOfSpare(String ability) {
+		List<AbilityId> spare = spare();
+		for (int i = 0; i < spare.size(); i++) if (spare.get(i).path().equals(ability)) return new int[]{spareX(i) + NODE / 2, spareY(i) + NODE / 2};
+		return null;
 	}
 
 	private AbilityId spareAt(double mx, double my) {
 		List<AbilityId> spare = spare();
-		for (int i = 0; i < spare.size(); i++) if (inside(mx, my, spareX(), spareY(i), NODE, NODE)) return spare.get(i);
+		for (int i = 0; i < spare.size(); i++) if (inside(mx, my, spareX(i), spareY(i), NODE, NODE)) return spare.get(i);
 		return null;
 	}
 
@@ -363,8 +413,13 @@ public class SkillScreen extends Screen {
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
 		keepOwnedPath();
+		spare = findSpare();
 		if (path == null) {
 			human(g);
+			if (hasSlots()) {
+				slots(g, player, mouseX, mouseY);
+				over(g, player, mouseX, mouseY);
+			}
 			return;
 		}
 		HeroProgress progress = HeroPowers.progress(player);
@@ -391,11 +446,26 @@ public class SkillScreen extends Screen {
 		if (called >= 0) g.fill(foldX() - 1, called - 1, foldX() + 2, called + 2, Sheet.INK);
 		explain(g, player, progress, told, current, mouseX, mouseY);
 		slots(g, player, mouseX, mouseY);
+		over(g, player, mouseX, mouseY);
+	}
 
+	/** What has no key, what is carried, and what is said of what is pointed at. */
+	private void over(GuiGraphicsExtractor g, LocalPlayer player, int mouseX, int mouseY) {
 		List<AbilityId> spare = spare();
 		for (int i = 0; i < spare.size(); i++) {
-			Sheet.well(g, spareX(), spareY(i), NODE, Sheet.EDGE, spare.get(i).equals(spareAt(mouseX, mouseY)) ? Sheet.WHITE : Sheet.color(spare.get(i)));
-			HeroHud.icon(g, spare.get(i), spareX() + 4, spareY(i) + 4, 0xFFFFFFFF);
+			int x = spareX(i), y = spareY(i);
+			boolean pointed = spare.get(i).equals(spareAt(mouseX, mouseY));
+			Sheet.plate(g, x, y, NODE, NODE, Sheet.WELL, 4, 0);
+			dashes(g, x, y, NODE, pointed ? Sheet.WHITE : Sheet.SOFT);
+			HeroHud.icon(g, spare.get(i), x + 4, y + 4, pointed ? 0xFFFFFFFF : 0xFFB0B0B0);
+		}
+		int beside = Math.min(spare.size(), beside());
+		if (beside > 0) {
+			int rule = spareX(0) - ASIDE, last = spareX(beside - 1) + NODE;
+			g.fill(rule, slotY() - 1, rule + 1, slotY() + SLOT + 11, Sheet.EDGE);
+			Component none = Component.translatable("screen.mcu.without_key");
+			int centre = Math.min((spareX(0) + last) / 2, left() + panelWidth() - 8 - font.width(none) / 2);
+			g.centeredText(font, none, Math.max(centre, rule + 5 + font.width(none) / 2), slotY() + SLOT + 3, Sheet.SOFT);
 		}
 		AbilityId loose = spareAt(mouseX, mouseY);
 		if (loose != null && picked == null) {
@@ -414,6 +484,8 @@ public class SkillScreen extends Screen {
 				lines.add(Component.translatable("skill.mcu." + ability.path()));
 				lines.add(about(ability.path()).copy().withStyle(ChatFormatting.GRAY));
 			});
+			McuCore.INPUT_ROUTER.crouching(new PlayerCaster(player), slot).ifPresent(grant -> lines.add(Component.translatable("screen.mcu.slot_crouching",
+					Component.translatable("skill.mcu." + grant.ability().path())).withStyle(ChatFormatting.GRAY)));
 			if (new PlayerCaster(player).assigned(slot).isEmpty()) {
 				lines.add(Component.translatable("screen.mcu.slot_auto").withStyle(ChatFormatting.DARK_GRAY));
 			} else if (sleeps(player, slot)) {
@@ -425,14 +497,26 @@ public class SkillScreen extends Screen {
 		}
 	}
 
-	/** On as many lines as it takes to stay in a small window. */
+	/** On as many lines as it takes to stay in a small window, and above the keys: that is where things go. */
 	private void tooltip(GuiGraphicsExtractor g, List<Component> lines, int x, int y) {
-		g.setTooltipForNextFrame(font, lines.stream().flatMap(line -> font.split(line, Math.min(240, width / 2)).stream()).toList(), x, y);
+		var split = lines.stream().flatMap(line -> font.split(line, Math.min(240, width / 2)).stream()).toList();
+		g.setTooltipForNextFrame(font, split, x, y < slotY() ? y : slotY() + 10 - 10 * split.size());
+	}
+
+	/** A frame with holes in it: nothing presses this. */
+	private static void dashes(GuiGraphicsExtractor g, int x, int y, int size, int color) {
+		for (int i = 1; i < size - 1; i += 4) {
+			int end = Math.min(i + 2, size);
+			if (i + 2 < size - 4) g.fill(x + i, y, x + end, y + 1, color);
+			g.fill(x + i, y + size - 1, x + end, y + size, color);
+			g.fill(x, y + i, x + 1, y + end, color);
+			if (i > 4) g.fill(x + size - 1, y + i, x + size, y + end, color);
+		}
 	}
 
 	private void human(GuiGraphicsExtractor g) {
-		int w = 220, h = 54, x = (width - w) / 2, y = (height - h) / 2;
-		Sheet.sheet(g, x, y, w, h);
+		int y = top();
+		Sheet.sheet(g, left(), y, panelWidth(), panelHeight());
 		g.centeredText(font, Component.translatable("screen.mcu.human"), width / 2, y + 14, 0xFFFFFFFF);
 		g.centeredText(font, Component.translatable("screen.mcu.human_hint"), width / 2, y + 30, Sheet.SOFT);
 	}
@@ -597,7 +681,7 @@ public class SkillScreen extends Screen {
 
 	private void slots(GuiGraphicsExtractor g, LocalPlayer player, int mouseX, int mouseY) {
 		ActionSlot hovered = slotAt(mouseX, mouseY);
-		for (ActionSlot slot : ActionSlot.values()) {
+		for (ActionSlot slot : ActionSlot.keys()) {
 			int x = slotX(slot), y = slotY();
 			Optional<AbilityId> carried = carried(player, slot);
 			boolean sleeps = sleeps(player, slot);
@@ -612,17 +696,17 @@ public class SkillScreen extends Screen {
 
 	/** The player's choice, or else whatever the worn suit or held item puts there. */
 	private static Optional<AbilityId> carried(LocalPlayer player, ActionSlot slot) {
-		return new PlayerCaster(player).assigned(slot).or(() -> now(player, slot));
+		return McuCore.INPUT_ROUTER.chosen(new PlayerCaster(player), slot).or(() -> now(player, slot));
 	}
 
 	/** What the key does right now. */
 	private static Optional<AbilityId> now(LocalPlayer player, ActionSlot slot) {
-		return McuCore.INPUT_ROUTER.resolve(new PlayerCaster(player), slot).map(AbilityProvider.Grant::ability);
+		return McuCore.INPUT_ROUTER.standing(new PlayerCaster(player), slot).map(AbilityProvider.Grant::ability);
 	}
 
 	/** The player's choice needs gear they do not have on. */
 	private static boolean sleeps(LocalPlayer player, ActionSlot slot) {
-		Optional<AbilityId> chosen = new PlayerCaster(player).assigned(slot);
+		Optional<AbilityId> chosen = McuCore.INPUT_ROUTER.chosen(new PlayerCaster(player), slot);
 		return chosen.isPresent() && !chosen.equals(now(player, slot));
 	}
 
@@ -631,7 +715,7 @@ public class SkillScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
 		double mx = event.x(), my = event.y();
-		if (path == null) return super.mouseClicked(event, doubled);
+		if (!hasSlots()) return super.mouseClicked(event, doubled);
 		int tab = tabAt(mx, my);
 		if (tab >= 0) {
 			select(paths().get(tab).id());
@@ -640,7 +724,7 @@ public class SkillScreen extends Screen {
 		}
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) { // a key can be a mouse button
 			AbilityId pointed = picked != null ? picked : abilityAt(mx, my);
-			for (ActionSlot slot : ActionSlot.values()) {
+			for (ActionSlot slot : ActionSlot.keys()) {
 				if (pointed == null || !McuKeyMappings.key(slot).matchesMouse(event)) continue;
 				assign(slot, pointed.toString());
 				return true;
@@ -671,6 +755,10 @@ public class SkillScreen extends Screen {
 		if (spare != null) {
 			take(spare);
 			return true;
+		}
+		if (path == null) {
+			letGo();
+			return super.mouseClicked(event, doubled);
 		}
 		SkillMap.Arrow arrow = arrowAt(mx, my);
 		if (arrow != null) {
@@ -777,7 +865,7 @@ public class SkillScreen extends Screen {
 		AbilityId pointed = picked != null ? picked : abilityAt(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),
 				minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
 		if (pointed != null) {
-			for (ActionSlot slot : ActionSlot.values()) {
+			for (ActionSlot slot : ActionSlot.keys()) {
 				if (!McuKeyMappings.key(slot).matches(event)) continue;
 				assign(slot, pointed.toString());
 				return true;

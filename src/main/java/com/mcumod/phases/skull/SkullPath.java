@@ -85,6 +85,8 @@ public final class SkullPath {
 		});
 		McuCore.INPUT_ROUTER.register(HELD_PRIORITY, (caster, slot) -> caster.handle(Player.class).filter(SkullPath::isArmed)
 				.map(player -> onKey(player, slot)).map(id -> new AbilityProvider.Grant(id, AbilitySource.ITEM, 1)));
+		McuCore.INPUT_ROUTER.claim((caster, slot) -> slot != ActionSlot.UTILITY && slot != ActionSlot.SLOT_5
+				&& caster.handle(Player.class).filter(player -> HeroPowers.has(player, Serum.FLAWED)).isPresent()); // the pistol comes and goes
 		skillTree();
 	}
 

@@ -127,9 +127,9 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 
 \* elle vole, par double espace : aucune touche, aucune compétence (`SuitDefinition.flies`, `IronManAbilities.canHover`). `hover_assist` n'est plus que l'ordre donné à JARVIS.
 
-**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), unibeam (Z) et vol (double espace), sauf la Mark I (aucun des trois) et la Mark V (répulseur seulement). V reste libre, sauf sur la Mark I ; B aussi : il sert à appeler ou retirer l'armure.
+**Équipement propre à chaque armure, d'après les films** (`SuitWeapons`, `Phase2SuitWeapons`, `SuitTraits`). Il vient avec l'armure : aucun point à dépenser. Toutes ont répulseur (R), unibeam (Z) et vol (double espace), sauf la Mark I (aucun des trois) et la Mark V (répulseur seulement). B sert à appeler ou retirer l'armure. V est libre, sauf sur la Mark I : la première capacité en réserve (§7) y va d'elle-même, les autres attendent dans l'écran K.
 
-| Armure | G | N | H | J | Traits |
+| Armure | G | Réserve 1 | Réserve 2 | Réserve 3 | Traits |
 |---|---|---|---|---|---|
 | Mark I | roquette, une à la fois | | | | coups dans le dos × 1,5 |
 | Mark II | | | | | givre au-dessus de y 200, les propulseurs lâchent jusqu'à y 160 |
@@ -229,7 +229,8 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 
 | Canal | Sens | Contenu | Règle |
 |---|---|---|---|
-| `mcu:activate_slot` | C2S | `ActionSlot` (varint) | Intention seulement. Le serveur résout et valide tout. |
+| `mcu:activate_slot` | C2S | `ActionSlot` (varint) | Intention seulement. Le serveur résout et valide tout ; une place de réserve n'est pas une touche, elle est refusée (assignation comprise). |
+| `mcu:open_start_choices` | S2C | les voies qu'on peut choisir au départ | Le serveur décide, et vérifie la réponse (`choose_start`). |
 | `mcu:cast_event` | S2C | `casterId`, `abilityId`, `slot` | Envoyé au lanceur + joueurs qui le *trackent*. Cosmétique (particules, son, recul). |
 | Attachment `mcu:resources` | S2C auto | `ResourcePool` | Synchro **à tous** (les autres voient la pulsation du réacteur). Régénération groupée toutes les 10 ticks. |
 | Attachment `mcu:cooldowns` | S2C auto | `CooldownTracker` | Synchro **au propriétaire** seulement (HUD). |
@@ -253,10 +254,19 @@ Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/n
 ## 7. Phase 1 : voies et compétences
 
 Voies : `iron_man` (Réacteur Arc), `soldier` (sérum), `thor` (soulever Mjolnir), `hulk` (sérum gamma). Chaque capacité lancée ou monstre tué
-donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Huit emplacements de touches : R G V Z B N H J (réassignables).
-Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>` (avec son équipement), `/mcu xp <voie> <quantité>`, `/mcu config starting_power <valeur>`.
+donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Cinq touches : R G V Z B (réassignables).
 
-**Pouvoir de départ** (`StartingPower`, `McuConfig`, scène `start`) : ne concerne que les nouveaux joueurs (aucun temps de jeu, aucune voie). `config/mcu.json` dit comment (`choice`, `none`, `random` ou une voie), la règle de jeu `mcu:starting_power` si ce monde le fait. C'est la configuration du serveur qui compte. `StartScreen` se rouvre à la connexion suivante ou par `/mcu choose` tant que rien n'est choisi ; une seule réponse est acceptée. `StartingPower.kit` liste ce que chaque voie reçoit : une nouvelle voie doit y être ajoutée. Thor reçoit aussi la dignité nécessaire pour Mjolnir.
+**Touches et réserve** (`ActionSlot`, `InputRouter`) : les places 6 à 8 de l'énumération restent (leurs ordinaux voyagent et sont dans les sauvegardes), mais comme **réserve** : on y offre, rien ne s'y presse (`ActionSlot.keys()`, `reserve()`, `isKey()`).
+- *Remplissage* : une touche sans rien prend la première capacité en réserve qui n'est sur aucune autre, dans l'ordre B, V, Z, G, R (les moins disputées d'abord). Cela ne dépend que de ce qui est offert et assigné, jamais des recharges, de l'énergie, d'accroupi ni de ce qui peut servir à l'instant : même résultat chez le client et le serveur, sans clignoter. Deux capacités à la même place de réserve y sont toutes les deux.
+- *Réclamées* (`claim`) : une touche que l'arme retrouve d'un instant à l'autre (marteau, bouclier, pistolet, outils d'agent) n'est jamais remplie entre-temps.
+- *Accroupi* (`registerCrouched`) : la seconde capacité suit la première, quelle que soit sa touche.
+- *À tour de rôle* (`takeTurns`) : gadgets et armes en nanites ; la touche donnée à l'une fait celle qui est choisie.
+- *Choix du joueur* : il passe devant s'il peut servir ou si l'équipement l'offre ; dans une armure qui ne l'a pas, la touche retombe sur ce qu'elle offre. Ce qui reste (`withoutKey`) est montré dans l'écran K, « Sans touche ».
+- *Anciennes parties* (`FiveKeys`, `KeyAssignment.moveFromReserve`) : ce qui était sur les places 6 à 8 va une fois sur une touche libre qui ne cache rien ; sinon il est retiré et le joueur en est prévenu à la connexion, une fois.
+
+Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>` (avec son équipement), `/mcu xp <voie> <quantité>`, `/mcu config starting_power <valeur>`, `/mcu config all_starting_powers <true|false>`.
+
+**Pouvoir de départ** (`StartingPower`, `McuConfig`, scène `start`) : ne concerne que les nouveaux joueurs (aucun temps de jeu, aucune voie). `config/mcu.json` dit comment (`choice`, `none`, `random` ou une voie), la règle de jeu `mcu:starting_power` si ce monde le fait. C'est la configuration du serveur qui compte. `StartScreen` se rouvre à la connexion suivante ou par `/mcu choose` tant que rien n'est choisi ; une seule réponse est acceptée. Choix ouverts (`StartChoices`) : Iron Man, super-soldat, Hulk, arts mystiques, Black Panther, et rester humain ; les six autres sont montrés en gris avec l'endroit où les trouver (`start.mcu.<voie>.where`). `choose` refuse une voie fermée, `random` tire parmi les ouvertes ; une voie nommée dans la configuration, `/mcu path` et `/mcu choose` par un opérateur (`CHOOSING_ANY`) passent. `all_starting_powers` rouvre tout. `StartingPower.kit` liste ce que chaque voie reçoit : une nouvelle voie doit y être ajoutée. Thor reçoit aussi la dignité nécessaire pour Mjolnir.
 
 **Expérience** (`HeroExperience`) : le dernier niveau se dit voie par voie (`HeroPath.maxLevel`, lu par `HeroProgress.maxLevel`) : 30, et 35 pour Iron Man. La courbe est la même pour tous ; `Mastery` et la portée astrale restent bornées au niveau 20. `share` donne tout à la voie principale (dernier pouvoir utilisé, sinon la plus avancée) et la moitié aux autres : missions, puis `won` (boss rebattu 150, événement tenu 250, une fois par jour de jeu et par sorte, `McuAttachments.WINS`). `isFighting` : un coup donné ou reçu depuis moins de dix secondes, connu aussi du client (`FIGHTING`).
 
@@ -279,7 +289,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | `piercing_unibeam` | 20, 4 | traverse les murs sans rien casser ; un dôme d'énergie l'arrête (`Combat.lookThrough`) |
 | `full_salvo` | 30, 5 | une seconde de montée, puis six secondes où répulseurs, micro-missiles et unibeam de l'armure tirent seuls sur ce qui est devant ; surchauffe à la fin. 300 d'énergie, 2 min |
 
-- Touches : Barrage sur **J** quand l'armure n'en fait rien, accroupi + **J** partout ; Feu à volonté sur accroupi + **Z**, libre sur toutes les armures.
+- Touches : Barrage en réserve (place 8) quand l'armure n'y a rien, sinon accroupi avec la touche de ce qu'elle y a ; Feu à volonté sur accroupi + **Z**, libre sur toutes les armures.
 - Les compétences ne sont envoyées qu'à leur propriétaire : ce que les autres doivent voir passe par `ChannelState.form` (`PlayerAbility.form`, lu une fois au début). Le serveur et chaque client lisent là si l'unibeam traverse (`Artillery.beamEnd`). Les cibles sont dans l'attachement `LOCKED_ON`, jamais sauvegardé, envoyé à tous ; `ArtilleryFx` ne dessine les repères que pour celui qui vise.
 - `ChanneledAbility` a deux réglages de plus : `untilReleased` (faux : un appui suffit, le reste va tout seul) et `wasted` (n'a servi à rien : énergie, chaleur et recharge rendues).
 - Contre un joueur, une seule réduction : 1/8 pour un missile du Barrage, 1/4 pour Feu à volonté, 1/2 pour l'unibeam perforant.
@@ -295,7 +305,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | `twin_suits` | 20, 4 | quatre au lieu de deux, pour les ordres et les Renforts |
 | `iron_legion` | 30, 5 | toutes les armures chargées, huit dehors au plus avec celles des Renforts, pour 45 s. 300 d'énergie, 5 min, recharge gardée après la mort |
 
-- Touches : Renforts sur **J** quand rien d'autre n'y est, accroupi + **J** partout ; Iron Legion sur accroupi + **Z**. Pas besoin de porter une armure.
+- Touches : Renforts en réserve (place 8) quand rien d'autre n'y est, sinon accroupi avec la touche de ce qui y est ; Iron Legion sur accroupi + **Z**. Pas besoin de porter une armure.
 - **Appelée** : `SuitTask.called(until)`, une tâche « suivre » avec l'heure du retour. Elle ne compte pas dans la limite des ordres ; un ordre donné à l'une d'elles en fait une armure sous ordre. Ni la tâche ni le trajet ne survivent à une sauvegarde : relue, l'armure rentre.
 - **Départ** : `Stations.sendOut(..., wait)`. Chacune attend son tour dans sa station (`TripSequence.after`), sept ticks après la précédente, et se pose dans son propre coin (`SuitSentry.roomAround`). Même règle de charge que pour un ordre. Jamais : Hulkbuster, armure portée, prêtée, déjà dehors ou sous ordre.
 - **Cibles** (`SuitTargets`, pur et testé) : un seul regard autour du joueur toutes les dix ticks pour toutes les armures. Une chacune, d'abord ce qui menace le joueur ou un allié ; celles qui restent aident les autres. Un joueur n'est visé que s'il a frappé le propriétaire : par une armure à la fois, deux tirs pour toutes, à demi-dégâts.
@@ -312,14 +322,14 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 
 | Élément | Comment l'obtenir | Capacités |
 |---|---|---|
-| Arts mystiques (`mystic`) | utiliser l'anneau de lancement (sanctuaire en montagne, ou fabriqué) | trait R, mandala G, portail V, Dimension Miroir Z, fouet B, destinations N, forme astrale H (niveau 8) |
+| Arts mystiques (`mystic`) | utiliser l'anneau de lancement (sanctuaire en montagne, ou fabriqué) | trait R, mandala G, portail V, Dimension Miroir Z, fouet B ; en réserve, donc à placer : destinations, forme astrale (niveau 8) |
 | Combinaisons (compétence *Tissage de sorts*) | rang 1 / rang 2 | mandala → trait = nova ; fouet, fouet, trait = Bandes cramoisies |
 | Œil d'Agamotto | sanctuaire (une chance sur deux) | arrêt du temps (Z, œil en main) : rien ne bouge dans la zone, sauf les joueurs |
 | Cape de lévitation | sanctuaire (une chance sur deux) | vol au mana (double espace) |
-| Agent (`agent`) | insigne du S.H.I.E.L.D. (fabriqué) | morsure R, grappin V, furtivité H |
+| Agent (`agent`) | insigne du S.H.I.E.L.D. (fabriqué) | morsure R, grappin V, furtivité en réserve (B si rien d'autre) |
 | Orbe / Pierre du Pouvoir | introuvable pour le moment : elle attend Morag, une autre planète | onde de pouvoir G |
 | Éther / Pierre de Réalité | introuvable pour le moment : elle attend le monde des Elfes noirs | distorsion G |
-| Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, une station de charge ou l'armure partie seule (J) |
+| Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, une station de charge ou l'armure partie seule (pilotage en réserve, sur V) |
 | Mark VII | fabriquée, avec ses bracelets | bracelets ou `suit_call` (B) : elle va dans son pod et en revient ; accroupi + B, ou sans bracelets, on en sort et elle reste là comme une autre. Les bracelets vides, à la main, la reprennent |
 | Mark VIII, IX, X, 39, 43 | fabriquées | `suit_call` (B) : en sortir, elle monte la garde ; clic droit pour y entrer |
 | Mark 45, 46, 47 | fabriquées | comme la Mark 43 |
@@ -379,7 +389,7 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 - `CradleBlock` : deux blocs, `CONTENT` de 0 à 3. La foudre à moins de 6 blocs éveille Vision.
 - `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
 - `SynthMind` : le corps laissé est un `Mannequin` du jeu, endormi, avec l'armure portée ; `OwnBody` garde le profil et le lieu, dont les chunks sont rechargés au retour. Restent avec le corps les voies qui sont dans le sang ; suivent celles qui s'apprennent (`SyntheticBody.LEARNT`). D'une machine à l'autre (`move`), `OwnBody` ne change pas : le vrai corps dort toujours, ou reste perdu.
-- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V, apparence J), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V, apparence en réserve, sur B), Ultron (rayon R, magnétisme G, légion V), retour Z.
 - Ces corps ne mangent ni ne respirent (`SynthMind.update`) : `MachineHud` cache les deux barres. Ils volent sans rien dépenser (`HoverFlight.Source.free`). `MCU_PART=needs` ne joue que cela.
 - `Disguise` : l'apparence d'un joueur, prise à son pseudo. Le serveur cherche le profil hors de son fil (joueur connecté d'abord, sinon Mojang ; une demande toutes les 1,5 s) et le pose dans l'attachement synchronisé `DISGUISE`, perdu avec le corps. `getSkin` et `getDisplayName` le lisent : skin, bras, cape, nom au-dessus de la tête, chat, messages du serveur, viseur des casques. La liste des joueurs passe par `getTabListDisplayName` et par `Faces`, envoyé à tous, car l'attachement n'arrive qu'à ceux qui sont proches. Les commandes prennent toujours le vrai pseudo ; le journal du serveur note chaque changement, car les lignes de chat n'y portent que le pseudo emprunté. Joué par `MCU_PART=needs` et par la scène à deux `snap` ; les deux demandent Internet.
 - Textures et modèles : `tools/gen_synth.py`.
@@ -408,7 +418,7 @@ le nom de la dimension (`mcu:portal_world*`). `ForeignWorlds` (client) en fait u
 En traversant, ce monde devient celui du joueur, sans écran de chargement, et l'ancien prend sa place derrière le portail.
 *Traversée.* `PortalCrossing` déplace le joueur dans l'image même du passage, puis `SlingPortal.stepThrough` vérifie côté serveur.
 
-*Destinations (N).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). S'y ajoute « Dernier portail », gratuit et hors des 24 : l'endroit d'où l'on a ouvert son dernier portail, remplacé à chaque ouverture (sauf dans la dimension Miroir). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
+*Destinations (en réserve).* Jusqu'à 24 lieux personnels, nommés (20 mana pour en mémoriser un). S'y ajoute « Dernier portail », gratuit et hors des 24 : l'endroit d'où l'on a ouvert son dernier portail, remplacé à chaque ouverture (sauf dans la dimension Miroir). La compétence *Coordonnées cosmiques* (niveau 6, 3 points)
 permet n'importe quelles coordonnées. Surcoût en mana : 1 par 40 blocs (160 au plus), 100 pour une autre dimension, payé à l'ouverture.
 L'autre bout se pose sur le meilleur sol libre alentour (48 blocs près en hauteur), sinon dans le creux le plus proche, à la surface de l'eau ou en l'air, sinon dans la roche même : un portail n'est jamais refusé faute de place. On en sort au premier endroit où l'on tient, à 5 blocs au plus ; si tout est muré, on reste de son côté (`portal_blocked`). Visée à moins de 4 blocs : il s'ouvre au-delà de l'obstacle (`beyond`, 24 blocs).
 
@@ -435,12 +445,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Balancement** : le serveur choisit l'accroche (`WEB_LINE`, synchro à tous) et la revérifie ; le mouvement est calculé chez le joueur (`SpiderMotion`, `WebSwing`). Saut monte le long du fil, accroupi descend tête en bas. Relâcher projette en avant.
 - **Murs et plafonds** (`WallCrawl`) : sauter contre un mur en avançant pour s'y tenir, avancer pour monter, regarder en bas ou s'accroupir pour descendre, sauter pour s'élancer. Au plafond on a la tête en bas, et les yeux aussi (`AvatarMixin`) ; V y laisse descendre au bout d'un fil. Le jeu du joueur annonce sa prise (`mcu:grip`, C2S), le serveur la vérifie et ne le prend pas pour un tricheur qui flotte.
 - **Sens** : prévient de qui prend le joueur pour cible ; éveillé, il évite les coups directs contre 10 d'endurance chacun. Ni la magie, ni les explosions.
-- **Gadgets** des deux combinaisons, pas des lance-toiles seuls (`SpiderGadgets`, attachement `SPIDER_GADGET`) : N choisit (accroupi : le précédent), H utilise. Toile électrique (saute sur trois voisins), grenade à toile (`WebGrenade`, 3,5 blocs), drone éclaireur (`ScoutDrone`, 35 s ; ce qu'il voit ne se montre qu'à son propriétaire, H le rappelle). Entre joueurs : moitié des dégâts et du temps de toile.
+- **Gadgets** des deux combinaisons, pas des lance-toiles seuls (`SpiderGadgets`, attachement `SPIDER_GADGET`) , en réserve : la première place utilise (B si elle est libre), la seconde choisit (accroupi : le précédent). Toile électrique (saute sur trois voisins), grenade à toile (`WebGrenade`, 3,5 blocs), drone éclaireur (`ScoutDrone`, 35 s ; ce qu'il voit ne se montre qu'à son propriétaire, la même touche le rappelle). Entre joueurs : moitié des dégâts et du temps de toile.
 - **Ailes de toile** (`WebWings`, combinaison `spider_man` seulement) : sauter en tombant les ouvre. C'est le vol plané du jeu (`EntityElytraEvents.CUSTOM`), freiné chez le joueur pour ne jamais remonter, sans fusées ; un mur sur le chemin se tient au lieu de blesser.
 
 **Iron Spider** (`IronSpider`, costume `iron_spider`, 18 points de vie ; voie `spider`, pas de réacteur)
 - Nanites : chaque pièce coule sur le corps (`BodyAnim.spreads`), s'use puis se répare seule (1 toutes les 2 s). Étanche dans l'espace, casque fermé (`Vacuum`).
-- **Pattes** J : quatre coups devant (plus forts à plusieurs sur la même cible) ; maintenu, elles se croisent et arrêtent les coups de face, 2,5 d'endurance par point de dégât. Sur un mur elles tiennent d'un peu plus loin, et rien n'en décroche.
+- **Pattes** (en réserve) : quatre coups devant (plus forts à plusieurs sur la même cible) ; maintenu, elles se croisent et arrêtent les coups de face, 2,5 d'endurance par point de dégât. Sur un mur elles tiennent d'un peu plus loin, et rien n'en décroche.
 - Pattes, voiles et ailes sont hors du modèle humanoïde : `SuitLimbs` (poses côté client) et `SuitLimbsLayer`, modèles `iron_spider_legs`, `web_wings`, `wasp_wings`.
 
 **Ant-Man et la Guêpe** (voie `ant_man`)
@@ -453,7 +463,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 **Docteur Octopus** (voie `octopus`, `phases/octopus`, 24 points sur 30)
 - **Bras** (`OctopusArms`, `OctopusCharge`) : ce qu'ils montrent et leur batterie. `OctopusPowers` tient un `Rig` par porteur (serveur) : porter les bras donne la voie, et tout finit au même endroit (`end`) : sans énergie, ôtés, mort, départ, autre monde, spectateur, poigne de la Hulkbuster.
 - **Qui fait quoi** (`ArmTasks`, pur et testé) : une pince, un travail. Un ordre (frapper, saisir, garder) prend une pince à un réflexe (parer, creuser, se battre seule), un réflexe à une corvée (rapporter, réparer), jamais l'inverse. Portés, deux pinces au moins portent. Tout pouvoir demande là. Ce que coûte chaque chose est dans `ArmsCost` ; la jauge de l'affichage n'est que le reflet de la batterie, qui n'a pas de recharge propre.
-- **Touches** : coups R, saisir et lancer G, se soulever V, garde N maintenu, capacité de la branche Z. Une armure portée passe d'abord. Parer et creuser sont là dès le début.
+- **Touches** : coups R, saisir et lancer G, se soulever V, garde maintenue en réserve (B si elle est libre), capacité de la branche Z. Une armure portée passe d'abord. Parer et creuser sont là dès le début.
 - **Portés** : le jeu du joueur le déplace (`ArmsWalk`, `LiftMotion`), sans attendre le serveur ; celui-ci vérifie à chaque tick appui et allure (`LiftCheck`), et lâche. `LiftRules` dit ce que les pinces trouvent autour. Hauteurs 4, puis 8, 12 et 16 (`long_arms`).
 - **Parer** (`ClawWard`) : tirs arrêtés (ceux d'un ami ou d'un camarade seulement s'ils touchent et blessent), coups à mains nues ôtés d'un tiers (pas les explosions), une seconde et demie de repos par pince ; ni ce que les boucliers n'arrêtent pas, ni les coups des boss. **Creuser** (`ClawDig`) : seules la vitesse et ce que valent des mains nues changent, le jeu casse le bloc ; le 3 × 3 passe par `ServerPlayerGameMode.destroyBlock` pour chacun.
 - **Branches** : Ingénieur (`Engineer`), Poigne d'acier (`SteelGrip`). Ne va ni avec Hulk ni avec Spider-Man. Un joueur sans équipe ni camp opposé est un ami : jamais saisi.
@@ -473,7 +483,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 **Crâne Rouge** (variante de la voie `soldier`, `phases/skull` ; mêmes incompatibilités que le super-soldat)
 - **Un sérum, pas une voie** : `HeroProgress.serum` (`Serum.ERSKINE` par défaut, donc toute sauvegarde d'avant, ou `FLAWED`), sauvegardé et envoyé avec le reste. Même niveau, même expérience. `SkillNode.of(serum)` réserve une compétence ; ce qui compte pour un joueur se lit par `HeroProgress.tree(path)`, jamais par `SkillTree.ofPath`. Ce qui est de l'autre sérum a le rang 0. Le corps est commun (`soldier_charge`, `soldier_endurance`, `soldier_strength`), le bouclier est à Captain America seul.
 - **L'obtenir** : `flawed_serum`, un par joueur à moins de 48 blocs quand Crâne Rouge meurt, au retour pour qui l'avait battu avant, ou de ses mains dès 8 de confiance pour un membre d'HYDRA (`FlawedSerum.give`, une seule fois par joueur, d'où qu'il vienne). Jamais fabriqué. Boire l'autre sérum change de variante et rend les points (`HeroPowers.inject`) ; boire le sien ne fait rien et ne le consomme pas. Le premier donne `skull_pistol` à qui n'en a pas.
-- **Touches** : `SkullPath.onKey`, priorité 205, le pistolet dans une main ou l'autre : salve R, marques G, rayon Z, ordre ou débordement N. Sans lui, seule reste la charge, sur V. Nombres et règles dans `SkullPathRules`, sans classe du jeu.
+- **Touches** : `SkullPath.onKey`, priorité 205, le pistolet dans une main ou l'autre : salve R, marques G, rayon Z, ordre ou débordement en réserve (B). Sans lui, seule reste la charge, sur V. Nombres et règles dans `SkullPathRules`, sans classe du jeu.
 - **Armes** (`TesseractArms`) : celles du boss, moitié moins fortes contre un joueur, sans dégâts aux blocs. Salve de trois traits (quatre au rang 3 de *Main sûre*) ; trois cercles qui éclatent après 1,2 s, une seule fois par cible ; rayon de 3 s au plus, qui tourne de 2,2° par tic et s'arrête au premier corps ; charge qui frappe d'énergie, sans égard pour l'armure.
 - **Commandant** (`Commander`) : +10 % à qui se bat à 12 blocs de lui (amis, animaux, camarades de camp, créatures qui lui obéissent), +20 % pendant un ordre. Le meilleur commandant compte seul, et jamais pour lui-même.
 - **Arme vivante** (`LivingWeapon`) : une charge par coup, cinq au plus, +4 % chacune, perdues avec le combat ; le débordement les libère ; à cinq, le rayon traverse et coûte moitié moins.
@@ -482,11 +492,11 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
-- *Rayon convergent* (H maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
+- *Rayon convergent* (maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
 
 **Mark 46 et 47** (`Phase3SuitWeapons`)
-- *Analyse de combat* (Mark 46, N) : 10 s contre la cible visée, coups donnés ×1,35 et reçus ×0,65 (×1,15 et ×0,85 entre joueurs).
-- *Propulseurs de sauvetage* (Mark 47, H maintenu) : soulèvent un ennemi puis le projettent, ou freinent la chute d'un allié.
+- *Analyse de combat* (Mark 46) : 10 s contre la cible visée, coups donnés ×1,35 et reçus ×0,65 (×1,15 et ×0,85 entre joueurs).
+- *Propulseurs de sauvetage* (Mark 47, maintenu) : soulèvent un ennemi puis le projettent, ou freinent la chute d'un allié.
 
 **Réacteurs Arc** en relief (`tools/gen_reactors.py`, `--preview image.png` pour les voir sans le jeu) : un seul dessin sert à l'objet, à la poitrine et au Moteur Arc. Sur la poitrine, `ArcReactorLayer` dessine le modèle éteint (`_off`) puis sa seule lumière, qui suit la charge. Les Mark gardent leur propre logement, sauf la Mark 50.
 
@@ -545,8 +555,8 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Mark 50** (`NanoSuit`)
 - **Nanites** : une seule réserve (jauge `nanites`) pour les armes et les réparations. Au-dessus de 25, l'armure se répare seule, lentement.
-- **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau, pinces, canons flottants. Les propulseurs dorsaux (J) sortent aussi seuls en vol rapide. **`Restraint`** (`phase2/entity`) est ce qui retient quelqu'un : pinces de la Mark 50 et cage de Veronica ; jamais enregistré, plus court sur un boss ou un joueur, avec un répit avant de pouvoir être repris (`tools/gen_restraints.py`). N change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
-- **Réparation** (H) : 45 nanites, 30 % de chaque pièce et 8 points de vie, toutes les 20 s.
+- **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau, pinces, canons flottants. Les propulseurs dorsaux sortent aussi seuls en vol rapide. **`Restraint`** (`phase2/entity`) est ce qui retient quelqu'un : pinces de la Mark 50 et cage de Veronica ; jamais enregistré, plus court sur un boss ou un joueur, avec un répit avant de pouvoir être repris (`tools/gen_restraints.py`). La première place de réserve (V) change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
+- **Réparation** : 45 nanites, 30 % de chaque pièce et 8 points de vie, toutes les 20 s.
 - **Pose et retrait** : `NANO_FOLDING` (un bit par partie) prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.
 - **Par parties** : accroupi + B ouvre le même panneau que la Mark 42 (Tab passe d'une armure à l'autre quand les deux sont là). `NanoSuit.toggle` sort une partie du boîtier ou l'y renvoie ; le plastron se partage avec `SuitParts`. Un gant tire, le bras droit et son gant ensemble font les armes, les bottes volent, le torse donne l'unirayon ; étanche seulement complète. Chaque partie déployée prend 4 nanites à la réserve, et ce qui reste dans le boîtier la recharge jusqu'à deux fois plus vite. Le composant `mcu:worn_over`, sur la pièce portée, dit ce qu'il y a dessous : on le voit et il protège encore là où l'armure n'est pas. B amène le reste, puis reprend tout.
 - **Dessin** : `*_mask.png` (`gen_suit_models.py`) donne à chaque point l'instant où les nanites l'atteignent, `*_swarm.png` l'essaim qui précède le métal. L'opacité de la couleur fait avancer le tout (`entityCutoutDissolve`). Les armes sont des modèles du bras droit, sur le même principe.
@@ -571,12 +581,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Les deux à la fois** : accroupi + clic gauche lance l'arme en main ; sans arme de Thor en main, G rappelle celle qui manque, une à chaque appui. Les entités gardent leurs noms d'origine (`thrown_mjolnir`, `resting_mjolnir`), l'arme est dans l'objet qu'elles portent.
 
 **Bifrost** (`phases/phase3/bifrost`, compétence `bifrost`, voie `thor` niveau 5)
-- **Destinations** : les lieux de l'écran N (ici sans mana ni magie), et les royaumes (`Realms`), que le Bifrost connaît sans y être allé. Midgard (le point de départ du monde) et Asgard. Une nouvelle planète s'ajoute avec `Realms.register`.
+- **Destinations** : les lieux de l'écran des destinations (ici sans mana ni magie), et les royaumes (`Realms`), que le Bifrost connaît sans y être allé. Midgard (le point de départ du monde) et Asgard. Une nouvelle planète s'ajoute avec `Realms.register`.
 - **Voyage** : 2 s de charge, qu'un coup reçu interrompt, puis on attend que l'arrivée soit chargée (10 s au plus). La colonne frappe, soulève, et 16 ticks plus tard tout le monde est ailleurs (`BifrostSequence`). 60 d'endurance, rendus si le voyage n'a pas lieu.
 - **Passagers** : le porteur, les joueurs accroupis et les animaux apprivoisés debout, à moins de 4,5 blocs. Un joueur debout n'est jamais emporté.
 - **Arrivée** : les monstres et les joueurs adverses sont repoussés à 7 blocs à la ronde, une fois ; ni villageois, ni bétail. Le cercle de runes n'est que de la lumière (`BifrostColumn`, jamais sauvegardé) : aucun bloc ne change, il s'efface en 30 s.
 - **Vue** : les couleurs cachent le changement de monde ; elles remplacent aussi l'écran de chargement (`LevelLoadingScreenMixin`).
-- **Appel à Heimdall** (`heimdall_call`) : qui a la voie `thor` appelle Heimdall, sans arme ni compétence à débloquer. Il mène à Asgard et nulle part ailleurs, puis on lui parle. Mjolnir ne commande pas le Bifrost ; Stormbreaker en main, N est le vrai Bifrost.
+- **Appel à Heimdall** (`heimdall_call`) : qui a la voie `thor` appelle Heimdall, sans arme ni compétence à débloquer. Il mène à Asgard et nulle part ailleurs, puis on lui parle. Mjolnir ne commande pas le Bifrost ; Stormbreaker en main, la même place est le vrai Bifrost.
 - Ni depuis la dimension miroir, ni vers elle.
 
 **Asgard** (`phases/phase3/asgard`, dimension `mcu:asgard`)

@@ -1066,7 +1066,7 @@ final class Phase3Scenes extends HeroScenes {
 	}
 
 	private static String now(net.minecraft.server.level.ServerPlayer p, com.mcumod.core.abilities.ActionSlot slot) {
-		return com.mcumod.core.McuCore.INPUT_ROUTER.resolve(new PlayerCaster(p), slot).map(g -> g.ability().path()).orElse("");
+		return Reserve.now(p, slot);
 	}
 
 	private static LivingEntity golemOf(net.minecraft.server.level.ServerPlayer p) {

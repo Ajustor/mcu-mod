@@ -243,7 +243,7 @@ class OctopusPathScenes extends HeroScenes {
 		command("summon minecraft:husk " + X + " " + y + " 2.5 {NoAI:1b," + STAYS + "}");
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		double pace = pace();
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SLOT_6));
 		ctx.waitTicks(14);
 		check("two arms cross", soon(40, () -> arms(ArmMode.CROSS).size() == 2));
 		look(28, 8, 4.4, 1.3, 0);
@@ -255,7 +255,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("slowly", pace() < pace * 0.6);
 		float front = blow(9, p -> p.damageSources().mobAttack(husk(p, -1.5))), back = blow(9, p -> p.damageSources().mobAttack(husk(p, 2.5)));
 		check("nothing gets through in front (" + front + "), a third less behind (" + back + ")", front == 0 && Math.abs(back - 6) < 0.05);
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_6));
 		ctx.waitTicks(6);
 		check("let go, all is as before", soon(40, () -> arms(ArmMode.CROSS).isEmpty() && Math.abs(pace() - pace) < 1.0E-6 && !channelling()));
 		clearHusks();
@@ -599,12 +599,12 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		check("whoever begins with that power has the arms, full", soon(40, () -> test(p -> HeroPowers.has(p, PATH)
 				&& (Gear.get(p, GearSlot.BACK).is(OctopusItems.ARMS) && OctopusCharge.get(Gear.get(p, GearSlot.BACK)) == OctopusCharge.CAPACITY || p.getInventory().contains(s -> s.is(OctopusItems.ARMS) && OctopusCharge.get(s) == OctopusCharge.CAPACITY)))));
-		ctx.setScreen(StartScreen::new);
+		ctx.setScreen(() -> new StartScreen(com.mcumod.core.progression.HeroPath.all().stream().map(com.mcumod.core.progression.HeroPath::id).toList()));
 		ctx.waitTicks(5);
 		shot("l_start");
 		ctx.getInput().resizeWindow(1920, 1080);
 		ctx.waitTicks(5);
-		ctx.setScreen(StartScreen::new);
+		ctx.setScreen(() -> new StartScreen(com.mcumod.core.progression.HeroPath.all().stream().map(com.mcumod.core.progression.HeroPath::id).toList()));
 		ctx.waitTicks(5);
 		shot("la_start_large");
 		ctx.setScreen(() -> null);
@@ -844,7 +844,7 @@ class OctopusPathScenes extends HeroScenes {
 	}
 
 	private boolean does(ActionSlot slot, String ability) {
-		return test(p -> McuCore.INPUT_ROUTER.resolve(new PlayerCaster(p), slot).map(grant -> grant.ability().path()).orElse("").equals(ability));
+		return test(p -> Reserve.now(p, slot).equals(ability));
 	}
 
 	/** Those that do that now. */

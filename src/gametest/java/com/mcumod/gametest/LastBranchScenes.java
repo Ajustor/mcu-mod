@@ -274,11 +274,11 @@ class LastBranchScenes extends BranchScenes {
 		float usual = hit();
 		command("fill 57 " + y + " -8 64 " + (y + 4) + " -8 minecraft:stone_bricks");
 		rest();
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		check("nobody is hunted through a wall", !test(p -> p.hasAttached(McuAttachments.PREY)) && cooldown(PantherTactics.HUNT) == 0);
 		command("fill 57 " + y + " -8 64 " + (y + 4) + " -8 minecraft:air");
 		ctx.waitTicks(3);
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		shot("80_hunt");
 		check("the prey is told apart", until(20, () -> outlined(EntityTypes.HUSK)));
 		command("fill 57 " + y + " -8 64 " + (y + 4) + " -8 minecraft:stone_bricks");
@@ -293,24 +293,24 @@ class LastBranchScenes extends BranchScenes {
 		command("summon minecraft:warden 60.5 " + y + " -7 {NoAI:1b,PersistenceRequired:1b}");
 		rest();
 		view(CameraType.FIRST_PERSON, 180, 2);
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		check("one prey at a time, and as big as one likes", until(20, () -> outlined(EntityTypes.WARDEN)) && !outlined(EntityTypes.HUSK));
 		command("tp @e[type=minecraft:warden] 60.5 " + y + " " + (int) -(PantherTactics.TRAIL + 6));
 		check("too far, it is lost", until(20, () -> !test(p -> p.hasAttached(McuAttachments.PREY))));
 		command("kill @e[type=minecraft:warden]");
 		until(60, () -> of(p -> p.level().getEntities(EntityTypes.WARDEN, e -> true).isEmpty()));
 		rest();
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		boolean hunted = test(p -> p.hasAttached(McuAttachments.PREY));
 		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().genericKill(), 100_000)));
 		check("dead, it is over", hunted && until(20, () -> !test(p -> p.hasAttached(McuAttachments.PREY))));
 		husk(-14, 500);
 		rest();
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		hunted = test(p -> p.hasAttached(McuAttachments.PREY));
 		check("no longer than its time", hunted && until(PantherTactics.HUNT_TICKS + 40, () -> !test(p -> p.hasAttached(McuAttachments.PREY))));
 		rest();
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		hunted = test(p -> p.hasAttached(McuAttachments.PREY));
 		check("nor into another world", hunted && goneInAnotherWorld(() -> !test(p -> p.hasAttached(McuAttachments.PREY))));
 
@@ -452,7 +452,7 @@ class LastBranchScenes extends BranchScenes {
 		view(CameraType.FIRST_PERSON, 180, 5);
 		rest();
 		check("the boss is in sight", soon(100, () -> test(p -> PantherTactics.aimed(p) == skull(p))));
-		tap(Keys.SLOT_6, 0);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 0);
 		boolean hunted = soon(20, () -> test(p -> PantherTactics.prey(p) == skull(p)));
 		if (!hunted) McuMod.LOGGER.info("[check] note: hunted {}, aimed at {}, the boss at {}, {} to wait", sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
@@ -586,7 +586,7 @@ class LastBranchScenes extends BranchScenes {
 		if (!own) stage(new Vec3(66.5, y + 2.4, -1.6), new Vec3(60.5, y + 1.0, -3.8), 70);
 		plain();
 		Film film = Film.start(ctx, name).roll(8);
-		tap(Keys.SLOT_6, 0);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 0);
 		film.roll(30);
 		tap(Keys.ATTACK, 0);
 		film.roll(16).stop();
@@ -795,7 +795,7 @@ class LastBranchScenes extends BranchScenes {
 		husk(-5, 100);
 		view(CameraType.FIRST_PERSON, 180, 6);
 		rest();
-		tap(Keys.SLOT_6, 1);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 1);
 		check(who + " goes through", until(20, () -> playerZ() < -5.5) && zombies() < 100 && cooldown(AntTactics.PASS) > 0);
 		check(who + " is back to size", until(20, () -> Math.abs(scale() - 1) < 0.01));
 		check(who + " faces their back", ctx.computeOnClient(mc -> Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot()))) < 30);
@@ -813,21 +813,21 @@ class LastBranchScenes extends BranchScenes {
 		husk(-5.4, 100);
 		command("tp @a 60.5 " + y + " 0.5 180 6");
 		rest();
-		tap(Keys.SLOT_6, 14);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 14);
 		check("never into the wall behind them, nor past it (" + playerZ() + ")", playerZ() > -6 && test(p -> p.level().noCollision(p)));
 		command("fill 59 " + y + " -7 61 " + (y + 4) + " -4 minecraft:stone_bricks");
 		command("fill 60 " + y + " -6 60 " + (y + 4) + " -4 minecraft:air");
 		husk(-5.4, 100);
 		command("tp @a 60.5 " + y + " 0.5 180 6");
 		rest();
-		tap(Keys.SLOT_6, 14);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 14);
 		check("no room behind, no way", Math.abs(playerZ() - 0.5) < 0.1 && cooldown(AntTactics.PASS) == 0 && zombies() == 100 && Math.abs(scale() - 1) < 0.01);
 		command("fill 56 " + y + " -7 65 " + (y + 4) + " -4 minecraft:air");
 		net.minecraft.core.BlockPos source = new net.minecraft.core.BlockPos(60, y - 1, -13);
 		husk(-5, 100);
 		server(p -> com.mcumod.core.energy.EnergyDomes.raise(p.level(), com.mcumod.core.energy.EnergyDome.over(source, new Vec3(60.5, y, -13.5), y, 0.5f, 7.9f, 7.9f, com.mcumod.core.energy.EnergyDome.BLUE_VIOLET, new com.mcumod.core.energy.EnergyReserve.Rules(400, 1, 100, 0.5f))));
 		rest();
-		tap(Keys.SLOT_6, 14);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 14);
 		McuMod.LOGGER.info("[check] note: at the edge of a dome he ends at {}", playerZ());
 		check("never into a dome", test(p -> com.mcumod.core.energy.EnergyDomes.covering(p.level(), p.getBoundingBox().getCenter()) == null));
 		server(p -> com.mcumod.core.energy.EnergyDomes.remove(p.level(), source));
@@ -836,12 +836,12 @@ class LastBranchScenes extends BranchScenes {
 		command("summon minecraft:warden 60.5 " + y + " -4 {NoAI:1b}");
 		ctx.waitTicks(3);
 		rest();
-		tap(Keys.SLOT_6, 14);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 14);
 		check("not through somebody as big as a room", Math.abs(playerZ() - 0.5) < 0.1 && cooldown(AntTactics.PASS) == 0);
 		command("tp @e[type=minecraft:warden] 0 -100 0");
 		command("kill @e[type=minecraft:warden]");
 		friend(60.5, -4);
-		tap(Keys.SLOT_6, 14);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 14);
 		check("nor through a friend", Math.abs(playerZ() - 0.5) < 0.1);
 		command("kill @e[type=minecraft:wolf]");
 
@@ -886,7 +886,7 @@ class LastBranchScenes extends BranchScenes {
 		long since = of(p -> p.level().getGameTime());
 		check("a giant", until(40, () -> scale() > 4.9));
 		rest();
-		tap(Keys.SLOT_6, 3);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 3);
 		check("too big to go through anybody", cooldown(AntTactics.PASS) == 0);
 		until(460, () -> of(p -> p.getAttachedOrElse(McuAttachments.PYM_SIZE, 0)) == 0);
 		long lasted = of(p -> p.level().getGameTime()) - since;
@@ -1209,7 +1209,7 @@ class LastBranchScenes extends BranchScenes {
 		view(CameraType.FIRST_PERSON, 173, 3);
 		stage(new Vec3(62.6, y + 2.6, 4.6), new Vec3(60.6, y + 1.2, -5), 66);
 		Film film = Film.start(ctx, "traque").roll(4);
-		tap(Keys.SLOT_6, 0);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 0);
 		film.roll(16);
 		// It walks behind the wall, and still shows.
 		for (int i = 0; i < 50; i++) {

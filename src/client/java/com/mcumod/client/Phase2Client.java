@@ -50,7 +50,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 /** Client side of Phase 2. */
 final class Phase2Client {
 
-	private static boolean choosing;
+	private static List<String> choosing;
 
 	private Phase2Client() {
 	}
@@ -94,12 +94,13 @@ final class Phase2Client {
 		LivePortals.register();
 		ForeignWorlds.register();
 		// Asked while the world is still loading: shown once there is something behind it.
-		ClientPlayNetworking.registerGlobalReceiver(OpenStartPayload.TYPE, (payload, context) -> choosing = true);
-		OldWorld.forget(() -> choosing = false);
+		ClientPlayNetworking.registerGlobalReceiver(OpenStartPayload.TYPE, (payload, context) -> choosing = payload.open());
+		OldWorld.forget(() -> choosing = null);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (!choosing || client.player == null || client.gui.screen() != null || client.gui.overlay() != null) return;
-			choosing = false;
-			client.setScreenAndShow(new StartScreen());
+			if (choosing == null || client.player == null || client.gui.screen() != null || client.gui.overlay() != null) return;
+			StartScreen screen = new StartScreen(choosing);
+			choosing = null;
+			client.setScreenAndShow(screen);
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new DestinationScreen()));

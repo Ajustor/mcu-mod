@@ -10,6 +10,7 @@ import com.mcumod.core.phase.ModPhases;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.McuCommands;
 import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.FiveKeys;
 import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.Phase1Module;
 import com.mcumod.phases.phase2.Phase2Module;
@@ -65,6 +66,7 @@ public final class McuMod implements ModInitializer {
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
 		McuConfig.load();
 		StartingPower.register();
+		FiveKeys.register();
 	}
 
 	public static Identifier id(String path) {

@@ -73,6 +73,7 @@ public final class McuNetworking {
 		// Fabric runs play payload handlers on the server thread.
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
+			if (!payload.slot().isKey()) return; // the reserve is offered, never pressed
 			if (player.isAlive() && Astral.is(player)) {
 				Astral.key(player, McuCore.INPUT_ROUTER.resolve(new ServerPlayerCaster(player), payload.slot()).map(AbilityProvider.Grant::ability).orElse(null));
 				return;
@@ -93,6 +94,7 @@ public final class McuNetworking {
 			Octopus.explain(player, payload.slot(), result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
+			if (!payload.slot().isKey()) return;
 			Astral.released(context.player());
 			McuCore.PIPELINE.channels().release(new ServerPlayerCaster(context.player()), payload.slot());
 		});
@@ -142,6 +144,7 @@ public final class McuNetworking {
 			case SkillActionPayload.ASSIGN -> {
 				if (payload.slot() < 0 || payload.slot() >= ActionSlot.values().length) return;
 				ActionSlot slot = ActionSlot.byOrdinal(payload.slot());
+				if (!slot.isKey()) return;
 				if (payload.id().isEmpty()) after = before.assign(slot, "");
 				else if (canAssign(player, payload.id())) {
 					after = KeyAssignment.put(McuCore.INPUT_ROUTER, new ServerPlayerCaster(player), before, slot, AbilityId.parse(payload.id()));

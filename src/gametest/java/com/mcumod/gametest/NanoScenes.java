@@ -95,9 +95,9 @@ final class NanoScenes extends HeroScenes {
 		command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
 		weapon("hammer", 5, -5, 9);
 		command("item replace entity @a weapon.mainhand with minecraft:air");
-		tap(Keys.SLOT_6, 4);
-		tap(Keys.SLOT_6, 4);
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 4);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 4);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 8);
 		check("and back to the blade", test(p -> NanoSuit.Weapon.of(p) == NanoSuit.Weapon.BLADE));
 		clearTargets();
 
@@ -112,7 +112,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		float health = ownHealth();
-		tap(Keys.SLOT_7, 6);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 6);
 		shot("50_repair");
 		check("all of it at once (" + (little - worn()) + "), and its wearer (" + health + " to " + ownHealth() + ")", little - worn() > 400 && ownHealth() > health + 5);
 		target(-4.6);
@@ -223,7 +223,7 @@ final class NanoScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(20);
 		float before = foe().getHealth();
-		tap(Keys.SLOT_8, 5);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_8), 5);
 		shot("55_thrusters");
 		ctx.waitTicks(15);
 		double z = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getZ());
@@ -454,7 +454,7 @@ final class NanoScenes extends HeroScenes {
 
 	/** The next weapon in both views, then what it does to a golem. {@code least} 0: the shield. */
 	private void weapon(String name, int pitch, double z, float least) {
-		if (!name.equals("blade")) tap(Keys.SLOT_6, 10);
+		if (!name.equals("blade")) tap(Reserve.key(ctx, ActionSlot.SLOT_6), 10);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		refill();
 		target(z);

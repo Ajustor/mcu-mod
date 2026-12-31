@@ -487,7 +487,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
 
 		// Back by the place of the last portal, overhead.
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		shot("73a_list");
 		ctx.setScreen(() -> null);
 		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.onPlace(
@@ -749,7 +749,7 @@ final class Phase2Scenes extends HeroScenes {
 		});
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ctx.waitTicks(20);
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		check("slot 6 opens the destinations", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
 		check("the place of the old version is there", places(p -> p.places().size() == 1 && p.places().getFirst().at().place().pos().getX() == 12));
 		type(0, "Sanctum");
@@ -765,7 +765,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, new com.mcumod.core.progression.HeroProgress(java.util.Map.of("mystic", 9000),
 				java.util.Map.of("sling_mark", 1, "mirror_dimension", 1, "portal_coordinates", 1), java.util.List.of())));
 		ctx.waitTicks(4);
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		type(1, "-2500");
 		type(2, "oops");
 		type(3, "1800");
@@ -910,7 +910,7 @@ final class Phase2Scenes extends HeroScenes {
 		// Marked place, reached from far away.
 		command("tp @a 60.5 " + y + " 0.5 90 0");
 		settle();
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		server(p -> com.mcumod.phases.phase2.ability.PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("Here")));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
@@ -1336,11 +1336,11 @@ final class Phase2Scenes extends HeroScenes {
 		refill();
 		command(String.format(zombie, "-4.5"));
 		ctx.waitTicks(5);
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(25);
 		shot("38h1_grip");
 		double lifted = foe().getY() - y, hp = foe().getHealth();
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
 		check("lifted (" + lifted + ") and crushed (" + hp + ")", lifted > 0.5 && hp < 200);
 		ctx.waitTicks(25);
@@ -1353,7 +1353,7 @@ final class Phase2Scenes extends HeroScenes {
 		ctx.waitTicks(4);
 		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		ctx.getInput().releaseKey(Keys.SNEAK);
 		shot("38h3_cage_falls");
 		ctx.waitTicks(20);
@@ -1905,7 +1905,7 @@ final class Phase2Scenes extends HeroScenes {
 		shot("32a_widow_bite");
 		check("widow's bite hurts", health() < hp);
 		ctx.waitTicks(10);
-		tap(Keys.SLOT_7, 5);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 5);
 		check("stealth on", test(AgentAbilities::isHidden));
 		check("mobs cannot see the agent", test(p -> !p.canBeSeenAsEnemy()));
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);

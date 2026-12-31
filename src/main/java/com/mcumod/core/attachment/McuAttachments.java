@@ -233,6 +233,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> CHOOSING_POWER = AttachmentRegistry.create(McuMod.id("choosing_power"),
 			b -> b.persistent(Codec.BOOL).copyOnDeath());
 
+	/** An operator lets them choose among all the powers, also those to be found in the world. */
+	public static final AttachmentType<Boolean> CHOOSING_ANY = AttachmentRegistry.create(McuMod.id("choosing_any"),
+			b -> b.persistent(Codec.BOOL).copyOnDeath());
+
 	/** Follows somebody's will. Synced to everyone, whose own game must not aim at an ally. Saved: a minute is a minute. */
 	public static final AttachmentType<Sway> SWAYED = AttachmentRegistry.create(McuMod.id("swayed"),
 			b -> b.persistent(Sway.CODEC).syncWith(Sway.STREAM_CODEC, AttachmentSyncPredicate.all()));

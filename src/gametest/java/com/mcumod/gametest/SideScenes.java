@@ -401,7 +401,7 @@ final class SideScenes extends HydraFights {
 		// The double a horned helmet leaves.
 		server(p -> p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Illusion.helmet())));
 		summon(StoryEntities.HYDRA_HEAVY, LAWN + 0.5, 2.5, true);
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 6);
 		check("a double stands there", count(EntityTypes.MANNEQUIN) == 1);
 		check("that comrades leave alone", never(60, p -> all(p.level(), StoryEntities.HYDRA_HEAVY).stream().anyMatch(m -> m.getTarget() != null)));
 		sweep();
@@ -411,7 +411,6 @@ final class SideScenes extends HydraFights {
 			reset(p);
 			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("mystic"));
 			maxOut(p, "mystic");
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_7, Astral.ID.toString()));
 		});
 		ctx.waitTicks(10);
 		astral();
@@ -428,9 +427,9 @@ final class SideScenes extends HydraFights {
 	}
 
 	private void astral() {
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, Astral.ID));
 		ctx.waitTicks(25);
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.key(ctx, Astral.ID));
 		ctx.waitTicks(10);
 	}
 

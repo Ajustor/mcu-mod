@@ -207,7 +207,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 - `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
 - Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
 - Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.
-- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_8)`, `options.keyShift`), pas sur une lettre.
+- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_5)`, `options.keyShift`), pas sur une lettre. Ce qui est en réserve (places 6 à 8) se met d'abord sur une touche : `Reserve.key(ctx, ActionSlot.SLOT_8)`.
 - Avant de l'inscrire : `REPEAT=5`, cinq sur cinq.
 
 ### Avant une version

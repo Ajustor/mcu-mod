@@ -556,9 +556,9 @@ final class SkullPathScenes extends HydraFights {
 		server(p -> wolves(p).forEach(w -> w.setTarget(null)));
 		FixedCamera.place(ctx, new Vec3(66.5, y + 3.4, 3.5), new Vec3(60.5, y + 1, -4), 70);
 		Film film = Film.start(ctx, "order").roll(3);
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		film.roll(1);
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		film.roll(7);
 		shot("k09_order");
 		check("whoever is aimed at is seen by all", test(p -> husks(p).getFirst().hasEffect(MobEffects.GLOWING)));
@@ -585,7 +585,7 @@ final class SkullPathScenes extends HydraFights {
 		server(p -> p.level().getEntities(EntityTypes.ZOMBIE, LivingEntity::isAlive).forEach(z -> com.mcumod.phases.phase2.stone.MindControl.sway(z, p, 1200)));
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ready();
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		check("whoever obeys goes for them too", within(20, p -> p.level().getEntities(EntityTypes.ZOMBIE, LivingEntity::isAlive).stream().allMatch(z -> z.getTarget() == husks(p).getFirst())));
 		ctx.waitTicks(200);
 		alone();
@@ -608,7 +608,7 @@ final class SkullPathScenes extends HydraFights {
 		alone();
 		dummy(60.5, -2.5);
 		view(CameraType.FIRST_PERSON, 180, 5);
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		check("nothing to let out yet", life() == 500);
 		float first = blow();
 		check("a blow charges one", charges() == 1);
@@ -635,9 +635,9 @@ final class SkullPathScenes extends HydraFights {
 		float before = life();
 		FixedCamera.place(ctx, new Vec3(66, y + 4.4, 5.5), new Vec3(60.5, y + 1, 0), 70);
 		Film film = Film.start(ctx, "overflow").roll(5);
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		film.roll(1);
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		film.roll(5);
 		shot("k11_overflow");
 		film.roll(22).stop();

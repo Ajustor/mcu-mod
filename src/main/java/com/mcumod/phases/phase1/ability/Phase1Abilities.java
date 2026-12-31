@@ -70,15 +70,15 @@ public final class Phase1Abilities {
 					default -> null;
 				});
 		provide(SUIT_PRIORITY, AbilitySource.SUIT, slot -> player -> suitGrant(player, slot).orElse(null));
-		// What a gunner has whatever the suit: crouching, where that suit has something else on the key, or a Mark 42 away is called back by it.
-		provide(SUIT_PRIORITY + 1, AbilitySource.SUIT, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
+		// What a gunner has whatever the suit: crouching, with what that suit has on that place, or with the key that calls back a Mark 42 that is away.
+		crouched(SUIT_PRIORITY + 1, AbilitySource.SUIT, slot -> player -> switch (slot) {
 			case ULTIMATE -> gunner(player, Artillery.SALVO);
 			case SLOT_8 -> isTaken(player, slot) ? gunner(player, Artillery.BARRAGE) : null;
 			default -> null;
 		});
 		provide(INNATE_PRIORITY - 1, AbilitySource.SUIT, slot -> player -> slot == ActionSlot.SLOT_8 && !isTaken(player, slot) ? gunner(player, Artillery.BARRAGE) : null);
-		// The same two keys for whoever leads their suits: they need not wear one.
-		provide(SUIT_PRIORITY + 1, AbilitySource.INNATE, slot -> player -> !player.isShiftKeyDown() ? null : switch (slot) {
+		// The same two places for whoever leads their suits: they need not wear one.
+		crouched(SUIT_PRIORITY + 1, AbilitySource.INNATE, slot -> player -> switch (slot) {
 			case ULTIMATE -> learnt(player, Legion.IRON_LEGION);
 			case SLOT_8 -> isTaken(player, slot) ? learnt(player, Legion.REINFORCEMENTS) : null;
 			default -> null;
@@ -92,7 +92,19 @@ public final class Phase1Abilities {
 			case ULTIMATE -> HeroPowers.has(player, HulkAbilities.PATH) ? HulkAbilities.TRANSFORM : null;
 			default -> null;
 		});
+		// A weapon thrown, put away or taken in hand changes these from one moment to the next: nothing else goes there meanwhile.
+		McuCore.INPUT_ROUTER.claim((caster, slot) -> caster.handle(Player.class).filter(player -> switch (slot) {
+			case PRIMARY, UTILITY, ULTIMATE -> HeroPowers.has(player, ThorAbilities.PATH);
+			case SECONDARY -> HeroPowers.has(player, ThorAbilities.PATH) || HeroPowers.has(player, Serum.ERSKINE);
+			default -> false;
+		}).isPresent());
 		skillTrees();
+	}
+
+	private static void crouched(int priority, AbilitySource source, Function<ActionSlot, Function<Player, AbilityId>> rule) {
+		McuCore.INPUT_ROUTER.registerCrouched(priority, (caster, slot) -> caster.handle(Player.class)
+				.map(player -> rule.apply(slot).apply(player))
+				.map(id -> new AbilityProvider.Grant(id, source, 1)));
 	}
 
 	private static void provide(int priority, AbilitySource source, Function<ActionSlot, Function<Player, AbilityId>> rule) {

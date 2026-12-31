@@ -180,7 +180,7 @@ final class FirstPersonScenes extends HeroScenes {
 
 	private static ActionSlot slot(MinecraftServer server, AbilityId ability) {
 		PlayerCaster caster = new PlayerCaster(server.getPlayerList().getPlayers().getFirst());
-		for (ActionSlot slot : ActionSlot.values()) if (McuCore.INPUT_ROUTER.resolve(caster, slot).filter(g -> g.ability().equals(ability)).isPresent()) return slot;
+		for (ActionSlot slot : ActionSlot.keys()) if (McuCore.INPUT_ROUTER.resolve(caster, slot).filter(g -> g.ability().equals(ability)).isPresent()) return slot;
 		return null;
 	}
 

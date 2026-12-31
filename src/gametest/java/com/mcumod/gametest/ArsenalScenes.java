@@ -72,8 +72,9 @@ final class ArsenalScenes extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	private void fires(SuitDefinition suit, String name, KeyMapping key, int hold, double golem, double atLeast) {
+	private void fires(SuitDefinition suit, String name, com.mcumod.core.abilities.ActionSlot place, int hold, double golem, double atLeast) {
 		wear(suit, golem, CameraType.THIRD_PERSON_BACK);
+		KeyMapping key = place.isKey() ? Keys.of(place) : Reserve.key(ctx, place);
 		float hp = health();
 		ctx.getInput().holdKey(key);
 		ctx.waitTicks(hold);
@@ -88,19 +89,19 @@ final class ArsenalScenes extends HeroScenes {
 	}
 
 	private void weapons() {
-		fires(Phase1Suits.MARK_I, "scrap_rocket", Keys.SECONDARY, 1, -9, 10);
-		fires(Phase1Suits.MARK_III, "shoulder_guns", Keys.SECONDARY, 40, -9, 15);
-		fires(Phase1Suits.MARK_III, "wrist_missile", Keys.SLOT_7, 1, -9, 15);
-		fires(Phase1Suits.MARK_VI, "grenades", Keys.SLOT_6, 1, -8, 6);
-		fires(Phase1Suits.MARK_VII, "hand_lasers", Keys.SLOT_7, 1, -9, 12);
-		fires(Phase1Suits.MARK_X, "flank_repulsors", Keys.SLOT_6, 1, 5, 6);
-		fires(Phase2Suits.MARK_43, "bunker_buster", Keys.SLOT_7, 1, -9, 20);
+		fires(Phase1Suits.MARK_I, "scrap_rocket", com.mcumod.core.abilities.ActionSlot.SECONDARY, 1, -9, 10);
+		fires(Phase1Suits.MARK_III, "shoulder_guns", com.mcumod.core.abilities.ActionSlot.SECONDARY, 40, -9, 15);
+		fires(Phase1Suits.MARK_III, "wrist_missile", com.mcumod.core.abilities.ActionSlot.SLOT_7, 1, -9, 15);
+		fires(Phase1Suits.MARK_VI, "grenades", com.mcumod.core.abilities.ActionSlot.SLOT_6, 1, -8, 6);
+		fires(Phase1Suits.MARK_VII, "hand_lasers", com.mcumod.core.abilities.ActionSlot.SLOT_7, 1, -9, 12);
+		fires(Phase1Suits.MARK_X, "flank_repulsors", com.mcumod.core.abilities.ActionSlot.SLOT_6, 1, 5, 6);
+		fires(Phase2Suits.MARK_43, "bunker_buster", com.mcumod.core.abilities.ActionSlot.SLOT_7, 1, -9, 20);
 
-		fires(Phase1Suits.MARK_VI, "wrist_lasers", Keys.SLOT_7, 1, -9, 25);
+		fires(Phase1Suits.MARK_VI, "wrist_lasers", com.mcumod.core.abilities.ActionSlot.SLOT_7, 1, -9, 25);
 		check("the cartridges are spent", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).has(Phase1Items.SPENT_LASERS)));
 		refill();
 		float hp = health();
-		tap(Keys.SLOT_7, 10);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 10);
 		check("they only fire once", health() == hp);
 
 		// Twelve targets in one go.
@@ -117,7 +118,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:stone");
 		ctx.waitTicks(5);
 		hp = health();
-		tap(Keys.SLOT_7, 50);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 50);
 		check("the bunker buster goes through two blocks of stone (" + (hp - health()) + ")", health() < hp - 15);
 		check("and leaves the wall alone", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(60, y + 1, -4)).is(net.minecraft.world.level.block.Blocks.STONE)));
 		command("fill 58 " + y + " -5 63 " + (y + 4) + " -4 minecraft:air");
@@ -185,7 +186,7 @@ final class ArsenalScenes extends HeroScenes {
 			s.overworld().addFreshEntity(missile);
 		});
 		float before = ownHealth();
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		shot("42_flares");
 		check("flares: it loses them", !hunted());
 		ctx.waitTicks(45);
@@ -199,12 +200,12 @@ final class ArsenalScenes extends HeroScenes {
 		wear(Phase1Suits.MARK_IV, 0, CameraType.THIRD_PERSON_FRONT);
 		int armour = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
 		shot("43a_helmet_on");
-		tap(Keys.SLOT_8, 15);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 15);
 		shot("43b_helmet_off");
 		check("helmet off: less armour", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour - 3));
-		tap(Keys.SLOT_8, 15);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 15);
 		check("helmet back on", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) && p.getArmorValue() == armour));
-		tap(Keys.SLOT_8, 15);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 15);
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		ctx.waitTicks(15);
 		check("another suit always has its helmet", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
@@ -412,7 +413,7 @@ final class ArsenalScenes extends HeroScenes {
 		double from = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getX());
 		ctx.getInput().holdKey(Keys.RIGHT);
 		ctx.waitTicks(2);
-		tap(Keys.SLOT_6, 2);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 2);
 		shot("44_side_thrusters");
 		ctx.waitTicks(6);
 		ctx.getInput().releaseKey(Keys.RIGHT);
@@ -438,20 +439,20 @@ final class ArsenalScenes extends HeroScenes {
 
 	private void mark42() {
 		wear(Phase2Suits.MARK_42, 0, CameraType.THIRD_PERSON_BACK);
-		tap(Keys.SLOT_8, 10);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 10);
 		check("Mark 42 walks off on its own", sentry() != null && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
 		shot("46a_remote_out");
 		ctx.waitTicks(40); // it shuts first
 		view(CameraType.FIRST_PERSON, 90, 12); // west
 		double x = sentry().getX();
-		tap(Keys.SLOT_8, 50);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 50);
 		shot("46b_remote_sent");
 		check("it goes where they look (" + (x - sentry().getX()) + ")", x - sentry().getX() > 3);
 		view(CameraType.FIRST_PERSON, 0, 2);
 		golem(60.5, 12);
 		ctx.waitTicks(5);
 		float hp = health();
-		tap(Keys.SLOT_8, 80);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 80);
 		shot("46c_remote_shoots");
 		check("it shoots who they look at (" + (hp - health()) + ")", health() < hp);
 		clearTargets();
@@ -467,7 +468,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:stone");
 		ctx.waitTicks(10);
 		check("nothing shows before the scan", !scanned());
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		shot("47_infrared");
 		check("the scan finds the golem behind the wall", scanned());
 		check("the server knows nothing of it", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).stream().noneMatch(g -> g.isCurrentlyGlowing())));
@@ -492,7 +493,7 @@ final class ArsenalScenes extends HeroScenes {
 			}
 		});
 		ctx.waitTicks(3);
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		shot("48_spare_module");
 		check("the spare module replaces the worst part only", test(p -> {
 			var legs = p.getItemBySlot(EquipmentSlot.LEGS);
@@ -502,7 +503,7 @@ final class ArsenalScenes extends HeroScenes {
 		command("time set midnight");
 		command("summon minecraft:zombie 60.5 " + y + " -5 {PersistenceRequired:1b}");
 		for (int i = 0; i < 40 && !hunted(); i++) ctx.waitTicks(1);
-		tap(Keys.SLOT_7, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 6);
 		shot("49_sleeping_gas");
 		List<Double> from = where();
 		ctx.waitTicks(60);

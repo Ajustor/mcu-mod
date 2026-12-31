@@ -245,7 +245,7 @@ final class McuTranslations {
 		add("key.mcu.secondary", "Ability slot 2", "Emplacement de capacité 2");
 		add("key.mcu.utility", "Ability slot 3", "Emplacement de capacité 3");
 		add("key.mcu.ultimate", "Ability slot 4", "Emplacement de capacité 4");
-		for (int i = 5; i <= 8; i++) add("key.mcu.slot_" + i, "Ability slot " + i, "Emplacement de capacité " + i);
+		add("key.mcu.slot_5", "Ability slot 5", "Emplacement de capacité 5");
 		add("key.mcu.skills", "Skills screen", "Écran des compétences");
 
 		add("key.mcu.helmet", "Open or close the helmet", "Ouvrir ou fermer le casque");
@@ -282,6 +282,10 @@ final class McuTranslations {
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
 		add("screen.mcu.assign_tip", "Drag it onto a key, or press the key", "Glissez-la sur une touche, ou appuyez sur la touche");
 		add("screen.mcu.no_key", "On no key: drag it onto one", "Sur aucune touche : glissez-la sur l'une d'elles");
+		add("screen.mcu.without_key", "No key", "Sans touche");
+		add("screen.mcu.slot_crouching", "Crouching: %s", "Accroupi : %s");
+		add("message.mcu.five_keys", "Powers now have five keys instead of eight. These no longer have one: %s. Press %s and drag them onto the key you want.",
+				"Les pouvoirs ont maintenant cinq touches au lieu de huit. Ceux-ci n'en ont plus : %s. Appuyez sur %s, puis glissez-les sur la touche de votre choix.");
 		add("screen.mcu.slot_sleeps", "Needs other gear than what you have on", "Demande un autre équipement que le vôtre");
 		add("screen.mcu.slot_meanwhile", "Meanwhile: %s", "En attendant : %s");
 		add("screen.mcu.slot_auto", "Automatic: follows your equipment", "Automatique : suit votre équipement");
@@ -782,6 +786,21 @@ final class McuTranslations {
 		add("screen.mcu.start_hint", "Later: close this and type /mcu choose", "Plus tard : fermez, puis tapez /mcu choose");
 		add("start.mcu.human", "Ordinary human", "Simple humain");
 		add("message.mcu.already_chosen", "You have already chosen what you begin as", "Vous avez déjà choisi votre départ");
+		add("screen.mcu.start_found", "Found in the world", "À trouver en jeu");
+		add("start.mcu.thor.where", "His hammer has fallen from the sky: look for its crater in plains, deserts and badlands. It obeys whoever has fought many monsters and spared the innocent.",
+				"Son marteau est tombé du ciel : cherchez son cratère dans les plaines, les déserts et les badlands. Il obéit à qui a combattu bien des monstres et épargné les innocents.");
+		add("start.mcu.agent.where", "Make a S.H.I.E.L.D. badge at a crafting table, then put it on with the hero equipment.",
+				"Fabriquez un insigne du S.H.I.E.L.D. à l'établi, puis portez-le avec l'équipement de héros.");
+		add("start.mcu.spider.where", "It takes the bite of a genetically altered spider. A jar, palladium and what other spiders leave: a crafting table will do.",
+				"Il faut la morsure d'une araignée génétiquement modifiée. Un bocal, du palladium et ce que laissent les autres araignées : un établi suffit.");
+		add("start.mcu.ant_man.where", "Make Pym particles, then the suit of Ant-Man or the Wasp. The power is in the suit: wear it.",
+				"Fabriquez des particules Pym, puis la combinaison d'Ant-Man ou de la Guêpe. Le pouvoir est dans la combinaison : portez-la.");
+		add("start.mcu.octopus.where", "Build a harness and four mechanical arms, assemble them, then wear them on your back with the hero equipment.",
+				"Fabriquez un harnais et quatre bras mécaniques, assemblez-les, puis portez-les dans le dos avec l'équipement de héros.");
+		add("start.mcu.loki.where", "He waits at the top of a glass tower. Beat him there: he leaves something to read.",
+				"Il attend en haut d'une tour de verre. Battez-l'y : il laisse de quoi lire.");
+		add("message.mcu.all_starting_powers.true", "Every power can be chosen at the start", "Tous les pouvoirs peuvent être choisis au départ");
+		add("message.mcu.all_starting_powers.false", "Some powers cannot be chosen at the start: they are to be found in the world", "Certains pouvoirs ne peuvent pas être choisis au départ : ils se trouvent dans le monde");
 		add("message.mcu.starting_power", "Starting power: %s", "Pouvoir de départ : %s");
 		add("gamerule.mcu.starting_power", "Starting power", "Pouvoir de départ");
 		add("gamerule.mcu.starting_power.description", "Newcomers may begin with a power and its equipment, as set in config/mcu.json", "Les nouveaux joueurs peuvent commencer avec un pouvoir et son équipement, selon config/mcu.json");

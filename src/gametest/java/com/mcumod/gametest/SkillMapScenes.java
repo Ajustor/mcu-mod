@@ -115,7 +115,7 @@ class SkillMapScenes extends HeroScenes {
 		int before = y(bolt);
 		drag(at(bolt), new int[]{at(bolt)[0], at(bolt)[1] - 60}, InputConstants.MOUSE_BUTTON_LEFT);
 		check("dragging a skill does not move the map", y(bolt) == before);
-		check("and picks it up", put(ActionSlot.SLOT_8, "eldritch_bolt"));
+		check("and picks it up", put(ActionSlot.SLOT_5, "eldritch_bolt"));
 		int[] ground = gap();
 		drag(ground, new int[]{ground[0], ground[1] - 25}, InputConstants.MOUSE_BUTTON_LEFT);
 		check("dragging the background moves it (" + (y(bolt) - before) + ")", y(bolt) == before - 25);
@@ -134,23 +134,22 @@ class SkillMapScenes extends HeroScenes {
 		int[] hidden = at(bolt);
 		check("the first skill is out of the frame", !on(s -> s.view().shows(bolt)));
 		pointAt(hidden);
-		tap(Keys.SLOT_8, 4);
-		check("a hidden skill cannot be put on a key", !on(ActionSlot.SLOT_8, "eldritch_bolt"));
+		tap(Keys.SLOT_5, 4);
+		check("a hidden skill cannot be put on a key", !on(ActionSlot.SLOT_5, "eldritch_bolt"));
 
 		// Held while the map moves; a mere click lets go.
 		click(s -> s.centre("sling_portal"), InputConstants.MOUSE_BUTTON_LEFT);
 		drag(ground, new int[]{ground[0], ground[1] + 30}, InputConstants.MOUSE_BUTTON_LEFT);
-		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(4);
-		check("what is held stays held while the map moves", on(ActionSlot.SLOT_8, "sling_portal"));
-		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_RIGHT);
+		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_LEFT);
+		check("what is held stays held while the map moves", until(20, () -> on(ActionSlot.SLOT_5, "sling_portal")));
+		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_RIGHT);
 		click(s -> s.centre("sling_portal"), InputConstants.MOUSE_BUTTON_LEFT);
 		pointAt(gap());
 		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(2);
-		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(4);
-		check("a click on the background lets go", !on(ActionSlot.SLOT_8, "sling_portal"));
+		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4); // on purpose: nothing must happen
+		check("a click on the background lets go", !on(ActionSlot.SLOT_5, "sling_portal"));
 
 		// The place is kept, and the last skill looked at is there when it opens.
 		click(s -> s.centre("astral_form"), InputConstants.MOUSE_BUTTON_LEFT);
@@ -237,11 +236,11 @@ class SkillMapScenes extends HeroScenes {
 		ctx.waitTicks(4);
 		check("it comes at its level, for both sides", rankHere("test_page") == 1 && test(p -> HeroPowers.rank(p, "test_page") == 1)
 				&& test(p -> new PlayerCaster(p).isUnlocked(AbilityId.mcu("test_page"))) && ctx.computeOnClient(mc -> new PlayerCaster(mc.player).isUnlocked(AbilityId.mcu("test_page"))));
-		check("it can be put on a key", put(ActionSlot.SLOT_8, "test_page"));
+		check("it can be put on a key", put(ActionSlot.SLOT_5, "test_page"));
 		shot("63_known");
 		int points = points();
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("mystic")));
-		check("a reset gives the points back, not the page", points() == 10 && points < 10 && test(p -> HeroPowers.rank(p, "test_page") == 1) && on(ActionSlot.SLOT_8, "test_page"));
+		check("a reset gives the points back, not the page", points() == 10 && points < 10 && test(p -> HeroPowers.rank(p, "test_page") == 1) && on(ActionSlot.SLOT_5, "test_page"));
 		ctx.setScreen(() -> null);
 		command("kill @a");
 		ctx.waitTicks(10);

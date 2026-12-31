@@ -15,6 +15,7 @@ import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.phase1.ability.Phase1Abilities;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
 import net.minecraft.world.entity.player.Player;
 
 /** Phase 3 abilities, default keys and skill trees. */
@@ -43,6 +44,8 @@ public final class Phase3Abilities {
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(player, slot) : wasp(player, slot) : null);
+		McuCore.INPUT_ROUTER.takeTurns(Stream.of(SpiderGadgets.Gadget.values()).map(gadget -> gadget.id).toList());
+		McuCore.INPUT_ROUTER.takeTurns(Stream.of(NanoSuit.Weapon.values()).map(weapon -> weapon.id).toList());
 		Bifrost.register();
 		// Above the sling ring: whoever holds the axe up wants the bridge. Not learnt yet, one calls Heimdall like any bearer of the powers of Thor.
 		provide(HELD_PRIORITY, AbilitySource.ITEM, (player, slot) -> slot == ActionSlot.SLOT_6 && Bifrost.able(player) ? Bifrost.ID : null);
@@ -75,11 +78,11 @@ public final class Phase3Abilities {
 		};
 	}
 
-	/** The suits also carry gadgets, one key to choose and one to use; the legs are those of the Iron Spider alone. */
+	/** The suits also carry gadgets, one to use and the other to choose which: the first is of use without the second. The legs are those of the Iron Spider alone. */
 	private static AbilityId spiderSuit(Player player, ActionSlot slot) {
 		return switch (slot) {
-			case SLOT_6 -> SpiderGadgets.SWITCH;
-			case SLOT_7 -> SpiderGadgets.Gadget.of(player).id;
+			case SLOT_6 -> SpiderGadgets.Gadget.of(player).id;
+			case SLOT_7 -> SpiderGadgets.SWITCH;
 			case SLOT_8 -> SpiderAbilities.wears(player, Phase3Suits.IRON_SPIDER) ? IronSpider.LEGS : null;
 			default -> spider(player, slot);
 		};

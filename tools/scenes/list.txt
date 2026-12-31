@@ -158,8 +158,9 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   25  finished  heroes   -
-start                       300   34  -         heroes,alone -  # what a game says that nobody has set up yet
+start                       300   61  -         heroes,alone -  # what a game says that nobody has set up yet
 skills                      300    6  -         heroes   -
+skills:keys                 300   24  finished  heroes,alone -  # writes in the options file
 assign                      300   15  finished  heroes   -
 storm                       300   12  -         heroes   -
 villagers                   300   10  -         heroes   -
@@ -296,7 +297,7 @@ duo:nanites                 540   28  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
 duo:bifrost                 480   18  -         duo      -
-duo:asgard                  360   17  -         duo      -
+duo:asgard                  360   19  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -

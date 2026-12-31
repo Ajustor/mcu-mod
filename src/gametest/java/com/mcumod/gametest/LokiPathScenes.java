@@ -65,11 +65,13 @@ final class LokiPathScenes extends HydraFights {
 	private void beginning() {
 		check("horns and two daggers to begin with", StartingPower.kit(LokiPath.PATH).stream().anyMatch(s -> s.is(Illusion.helmet()))
 				&& StartingPower.kit(LokiPath.PATH).stream().filter(s -> s.is(StoryItems.LOKI_DAGGER)).mapToInt(ItemStack::getCount).sum() == 2);
-		List<String> paths = HeroPath.all().stream().map(HeroPath::id).toList();
-		int row = paths.indexOf(LokiPath.PATH) + 1, high = Math.min(17, 168 / (paths.size() + 1));
-		ctx.setScreen(StartScreen::new);
+		ctx.setScreen(() -> new StartScreen(HeroPath.all().stream().map(HeroPath::id).toList())); // as where every choice is open
 		ctx.waitTicks(4);
-		click(-100, -107 + 24 + row * high + high / 2);
+		int[] row = ctx.computeOnClient(mc -> {
+			int[] at = ((StartScreen) mc.gui.screen()).centre(LokiPath.PATH);
+			return new int[]{at[0] - mc.getWindow().getGuiScaledWidth() / 2, at[1] - mc.getWindow().getGuiScaledHeight() / 2};
+		});
+		click(row[0], row[1]);
 		shot("p01_beginning");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(4);

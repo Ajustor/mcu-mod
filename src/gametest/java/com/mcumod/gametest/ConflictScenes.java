@@ -116,7 +116,7 @@ final class ConflictScenes {
 		ctx.waitTicks(5);
 		check("the command makes room", test(p -> HeroPowers.profile(p).paths().equals(Set.of("hulk", "mystic"))));
 
-		// Thor and a sorcerer: N stays with the places of the portals, the call goes on another key.
+		// Thor and a sorcerer: that place stays with the portals, the call is offered all the same.
 		server(p -> {
 			p.getInventory().clearContent();
 			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("thor").with("mystic"));
@@ -127,8 +127,8 @@ final class ConflictScenes {
 			return !key(p, com.mcumod.core.abilities.ActionSlot.SLOT_6).equals("heimdall_call")
 					&& com.mcumod.core.McuCore.INPUT_ROUTER.offers(caster).contains(com.mcumod.phases.phase3.bifrost.Bifrost.CALL);
 		}));
-		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_8, "mcu:heimdall_call")));
-		check("put on slot 8, it works there", test(p -> key(p, com.mcumod.core.abilities.ActionSlot.SLOT_8).equals("heimdall_call")));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_5, "mcu:heimdall_call")));
+		check("put on slot 5, it works there", test(p -> key(p, com.mcumod.core.abilities.ActionSlot.SLOT_5).equals("heimdall_call")));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 

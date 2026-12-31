@@ -28,8 +28,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 
 /**
- * One key per {@link ActionSlot}, plus the skill screen. Keys only send intent (pressed / released); the server
- * decides which ability that means. Defaults: R G V Z, then B N H J, K for the skills, I for the equipment and U for the helmet (rebindable in Controls).
+ * One key per {@link ActionSlot} that is one ({@link ActionSlot#keys}), plus the skill screen. Keys only send intent (pressed / released); the server
+ * decides which ability that means. Defaults: R G V Z B, K for the skills, I for the equipment and U for the helmet (rebindable in Controls).
  */
 public final class McuKeyMappings {
 
@@ -50,9 +50,6 @@ public final class McuKeyMappings {
 		bind(ActionSlot.UTILITY, InputConstants.KEY_V);
 		bind(ActionSlot.ULTIMATE, InputConstants.KEY_Z);
 		bind(ActionSlot.SLOT_5, InputConstants.KEY_B);
-		bind(ActionSlot.SLOT_6, InputConstants.KEY_N);
-		bind(ActionSlot.SLOT_7, InputConstants.KEY_H);
-		bind(ActionSlot.SLOT_8, InputConstants.KEY_J);
 		skills = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.skills", InputConstants.KEY_K, CATEGORY));
 		gear = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.gear", InputConstants.KEY_I, CATEGORY));
 		helmet = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.helmet", InputConstants.KEY_U, CATEGORY));
@@ -90,6 +87,7 @@ public final class McuKeyMappings {
 	}
 
 	public static KeyMapping key(ActionSlot slot) {
+		if (!slot.isKey()) throw new IllegalArgumentException(slot + " is no key");
 		return KEYS.get(slot);
 	}
 

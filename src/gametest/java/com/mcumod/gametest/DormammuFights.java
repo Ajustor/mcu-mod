@@ -681,7 +681,7 @@ final class DormammuFights extends HydraFights {
 
 	/** On two keys of their own, as from the screen of skills. */
 	private void keys() {
-		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, BookPowers.REWIND.toString()).assign(ActionSlot.SLOT_6, BookPowers.LOOP.toString())));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, BookPowers.REWIND.toString()).assign(ActionSlot.UTILITY, BookPowers.LOOP.toString())));
 		rested();
 	}
 
@@ -770,7 +770,7 @@ final class DormammuFights extends HydraFights {
 
 		put(0.5, high, 8.5);
 		rested();
-		check("the short loop closes", cast(ActionSlot.SLOT_6) && within(5, p -> p.hasAttached(DormammuModule.SHORT_LOOP)));
+		check("the short loop closes", cast(ActionSlot.UTILITY) && within(5, p -> p.hasAttached(DormammuModule.SHORT_LOOP)));
 		int turns = 0;
 		for (int i = 0; i < 3; i++) {
 			put(9.5, high, 8.5);
@@ -784,7 +784,7 @@ final class DormammuFights extends HydraFights {
 		check("then it lets go", within(20, p -> !p.hasAttached(DormammuModule.SHORT_LOOP)));
 
 		rested();
-		cast(ActionSlot.SLOT_6);
+		cast(ActionSlot.UTILITY);
 		put(9.5, high, 8.5);
 		command("damage @p 1000 minecraft:magic");
 		ctx.waitTicks(4);
@@ -1118,11 +1118,11 @@ final class DormammuFights extends HydraFights {
 			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("mystic"));
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
 			HeroScenes.maxOut(p, "mystic");
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_7, Astral.ID.toString()));
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.ULTIMATE, Astral.ID.toString()));
 		});
 		rested();
 		ctx.waitTicks(10);
-		cast(ActionSlot.SLOT_7);
+		cast(ActionSlot.ULTIMATE);
 		ctx.waitTicks(10);
 		check("out of one's body", test(Astral::is));
 		server(p -> DarkRift.open(p.level(), new Vec3(3.5, high, 3.5), DarkRift.Kind.DARK, DarkRift.SHORT));
@@ -1140,7 +1140,7 @@ final class DormammuFights extends HydraFights {
 		phase(Phase.LOOP, 260);
 		rested();
 		ctx.waitTicks(5);
-		cast(ActionSlot.SLOT_7);
+		cast(ActionSlot.ULTIMATE);
 		ctx.waitTicks(10);
 		check("nobody leaves their body there", test(p -> !Astral.is(p) && DarkDimension.isDark(p.level())));
 		check("and out", returns());

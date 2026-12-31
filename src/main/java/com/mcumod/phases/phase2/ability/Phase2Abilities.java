@@ -81,8 +81,8 @@ public final class Phase2Abilities {
 		// Whatever else they hold: whoever a suit closed on can always leave it.
 		provide(HELD_PRIORITY + 20, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_5 && Lent.wears(player) ? SuitCall.ID : null);
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
-		// Both come from Veronica, on one key: a module for its wearer, a cage for the others.
-		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6 && player.isShiftKeyDown()
+		// Both come from Veronica, on one key: a module for its wearer, crouching a cage for the others.
+		crouched(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6
 				&& Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) ? Hulkbuster.CAGE : null);
 		// The sling ring in hand turns the main keys into spells, whatever else the player is.
 		provide(HELD_PRIORITY, AbilitySource.RELIC, (player, slot) -> holds(player, Phase2Items.SLING_RING) ? spell(player, slot) : null);
@@ -94,7 +94,7 @@ public final class Phase2Abilities {
 		});
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_5
 				&& HeroPowers.has(player, IronManAbilities.PATH) ? SuitCall.ID : null);
-		// Below whatever suit is worn meanwhile: its own J comes first.
+		// Below whatever suit is worn meanwhile: what it has there comes first.
 		provide(INNATE_PRIORITY, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8
 				&& player.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false) ? Phase2SuitWeapons.REMOTE : null);
 		provide(INNATE_PRIORITY - 1, AbilitySource.INNATE, Phase2Abilities::spell);
@@ -102,26 +102,36 @@ public final class Phase2Abilities {
 			if (!HeroPowers.has(player, AgentAbilities.PATH)) return null;
 			return switch (slot) {
 				case SLOT_5 -> MysticAbilities.carries(player, Phase2Items.ICER) && !holds(player, Phase2Items.ICER) ? Phase1Abilities.learnt(player, AgentTactics.ICER) : null;
-				case SLOT_6 -> Phase1Abilities.learnt(player, AgentTactics.SMOKE);
-				case SLOT_7 -> AgentAbilities.STEALTH;
+				case SLOT_6 -> AgentAbilities.STEALTH; // first: what every agent has must not move when another skill is learnt
+				case SLOT_7 -> Phase1Abilities.learnt(player, AgentTactics.SMOKE);
 				case SLOT_8 -> Phase1Abilities.learnt(player, AgentTactics.EXECUTION) != null ? AgentTactics.EXECUTION : Phase1Abilities.learnt(player, AgentTactics.TURRET);
 				default -> null;
 			};
 		});
-		// Below stealth, which had that key first: whoever has both puts one of them elsewhere.
+		// Tools go from the hand to the bag and back: the keys they answer to wait for them.
+		McuCore.INPUT_ROUTER.claim((caster, slot) -> caster.handle(Player.class).filter(player -> HeroPowers.has(player, AgentAbilities.PATH) && switch (slot) {
+			case PRIMARY -> MysticAbilities.carries(player, Phase2Items.WIDOW_BITE) || hasIcer(player);
+			case UTILITY -> MysticAbilities.carries(player, Phase2Items.GRAPPLE_GUN);
+			case SLOT_5 -> hasIcer(player);
+			default -> false;
+		}).isPresent());
 		provide(INNATE_PRIORITY - 3, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_7
 				&& HeroPowers.has(player, MysticAbilities.PATH) ? Astral.ID : null);
-		// Worn gear, on the keys nothing else uses: the skill screen puts it wherever one likes.
+		// Worn gear, on the places nothing else uses: the skill screen puts it wherever one likes.
 		provide(INNATE_PRIORITY - 3, AbilitySource.RELIC, (player, slot) -> switch (slot) {
 			case PRIMARY -> HeroPowers.has(player, AgentAbilities.PATH) && Gear.wears(player, Phase2Items.WIDOW_BITE) ? AgentAbilities.BITE : null;
 			case UTILITY -> HeroPowers.has(player, AgentAbilities.PATH) && Gear.wears(player, Phase2Items.GRAPPLE_GUN) ? AgentAbilities.GRAPPLE : null;
 			case SLOT_8 -> HeroPowers.has(player, MysticAbilities.PATH) && Gear.wears(player, Phase2Items.EYE_OF_AGAMOTTO) ? MysticAbilities.TIME_STOP : null;
 			default -> null;
 		});
-		// The same key as the Eye: crouching when it is worn, or when another power has that key.
-		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 && player.isShiftKeyDown() ? chosenWay(player) : null);
+		// The same key as the Eye: crouching when it is worn, or when another power has that place.
+		crouched(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 ? chosenWay(player) : null);
 		provide(INNATE_PRIORITY - 4, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 ? chosenWay(player) : null);
 		skillTrees();
+	}
+
+	private static boolean hasIcer(Player player) {
+		return Phase1Abilities.learnt(player, AgentTactics.ICER) != null && MysticAbilities.carries(player, Phase2Items.ICER);
 	}
 
 	private static AbilityId chosenWay(Player player) {
@@ -144,6 +154,11 @@ public final class Phase2Abilities {
 	private static boolean holds(Player player, Item... items) {
 		for (Item item : items) if (SoldierAbilities.handHolding(player, item) != null) return true;
 		return false;
+	}
+
+	private static void crouched(int priority, AbilitySource source, BiFunction<Player, ActionSlot, AbilityId> rule) {
+		McuCore.INPUT_ROUTER.registerCrouched(priority, (caster, slot) -> caster.handle(Player.class)
+				.map(player -> rule.apply(player, slot)).map(id -> new AbilityProvider.Grant(id, source, 1)));
 	}
 
 	private static void provide(int priority, AbilitySource source, BiFunction<Player, ActionSlot, AbilityId> rule) {

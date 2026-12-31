@@ -215,6 +215,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ThanosScenes.play(ctx);
 			return;
 		}
+		if ("skills".equals(Played.scene()) && "keys".equals(Played.part(""))) {
+			KeysScenes.play(ctx);
+			return;
+		}
 		if ("mark85".equals(Played.scene())) {
 			Mark85Scenes.play(ctx);
 			return;

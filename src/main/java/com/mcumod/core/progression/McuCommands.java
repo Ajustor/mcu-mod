@@ -4,9 +4,11 @@ import com.mcumod.core.McuConfig;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -25,14 +27,21 @@ public final class McuCommands {
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(Commands.literal("mcu")
 				.then(Commands.literal("choose").executes(c -> {
 					ServerPlayer player = c.getSource().getPlayerOrException();
-					if (!StartingPower.isChoosing(player) && !Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(c.getSource())) {
+					boolean operator = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(c.getSource());
+					if (!StartingPower.isChoosing(player) && !operator) {
 						c.getSource().sendFailure(Component.translatable("message.mcu.already_chosen"));
 						return 0;
 					}
-					StartingPower.offer(player);
+					StartingPower.offer(player, operator); // who may give any power may choose any
 					return 1;
 				}))
-				.then(Commands.literal("config").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.literal("starting_power")
+				.then(Commands.literal("config").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.literal(McuConfig.ALL_STARTING_POWERS)
+						.executes(c -> allStartingPowers(c.getSource(), false))
+						.then(Commands.argument("value", BoolArgumentType.bool()).executes(c -> {
+							McuConfig.setAllStartingPowers(BoolArgumentType.getBool(c, "value"));
+							McuConfig.save();
+							return allStartingPowers(c.getSource(), true);
+						}))).then(Commands.literal("starting_power")
 						.executes(c -> {
 							c.getSource().sendSuccess(() -> Component.translatable("message.mcu.starting_power", McuConfig.startingPower()), false);
 							return 1;
@@ -67,6 +76,11 @@ public final class McuCommands {
 							HeroPowers.addXp(c.getSource().getPlayerOrException(), path, IntegerArgumentType.getInteger(c, "amount"));
 							return 1;
 						}))))));
+	}
+
+	private static int allStartingPowers(CommandSourceStack source, boolean tellOthers) {
+		source.sendSuccess(() -> Component.translatable("message.mcu.all_starting_powers." + McuConfig.allStartingPowers()), tellOthers);
+		return 1;
 	}
 
 	/** An operator changes powers as they please: what cannot stay leaves. Its levels are kept. */

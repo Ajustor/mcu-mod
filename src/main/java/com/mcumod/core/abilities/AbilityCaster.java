@@ -41,6 +41,11 @@ public interface AbilityCaster {
 		return cost;
 	}
 
+	/** Crouching gives some keys a second ability. */
+	default boolean isCrouching() {
+		return false;
+	}
+
 	/** Ability the player put on this key, if any. */
 	default Optional<AbilityId> assigned(ActionSlot slot) {
 		return Optional.empty();

@@ -191,7 +191,7 @@ final class AsgardScenes extends HeroScenes {
 		// Crouching: the list.
 		ctx.getInput().holdKey(options -> options.keyShift);
 		ctx.waitTicks(4);
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		shot("61a_where_to");
 		check("crouching opens the list", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
@@ -200,11 +200,11 @@ final class AsgardScenes extends HeroScenes {
 
 		refill();
 		float stamina = stamina();
-		tap(Keys.SLOT_6, 12);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 12);
 		check("let go too early, nothing happens and nothing is lost", columns(Level.OVERWORLD) == 0 && stamina() > stamina - 0.1f);
 		ctx.waitTicks(100);
 		refill();
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		ctx.waitTicks(30);
 		shot("61b_opening");
 		check("the column strikes", until(100, () -> columns(Level.OVERWORLD) == 1));
@@ -212,7 +212,7 @@ final class AsgardScenes extends HeroScenes {
 		shot("61c_struck");
 		ctx.waitTicks(6);
 		shot("61d_colours");
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		check("carried there", until(100, () -> test(p -> Math.abs(p.getX() - 3000.5) < 4)));
 		ctx.waitTicks(16);
 		shot("61e_arriving");
@@ -464,7 +464,7 @@ final class AsgardScenes extends HeroScenes {
 		check("Stormbreaker is no longer made at a table", sp.getServer().computeOnServer(s -> s.getRecipeManager().getRecipes().stream().noneMatch(r -> r.id().identifier().getPath().equals("stormbreaker"))));
 		settle();
 		refill();
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		ctx.waitTicks(30);
 		shot("65a_calling_heimdall");
 		check("Stormbreaker in hand but the bridge not learnt, one still calls Heimdall", test(p -> {
@@ -474,7 +474,7 @@ final class AsgardScenes extends HeroScenes {
 			return calls;
 		}));
 		check("the powers of Thor call Heimdall, empty-handed", until(400, () -> in(Asgard.KEY)));
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		ctx.waitTicks(130);
 		command("execute in mcu:asgard run tp @a 0.5 71 212 0 -5");
 		ctx.waitTicks(10);
@@ -694,7 +694,7 @@ final class AsgardScenes extends HeroScenes {
 		loading = false;
 		ctx.waitTicks(100);
 		refill();
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		if (look) {
 			// Told by the screen itself: it may come and go between two ticks.
 			boolean seen = until(200, () -> loading);
@@ -703,7 +703,7 @@ final class AsgardScenes extends HeroScenes {
 		} else {
 			ctx.waitTicks(60);
 		}
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 	}
 
 	private void ask(DestinationPayload request) {

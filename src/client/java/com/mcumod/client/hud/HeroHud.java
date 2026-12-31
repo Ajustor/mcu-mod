@@ -102,9 +102,9 @@ public final class HeroHud {
 		PlayerCaster caster = new PlayerCaster(player);
 		List<ActionSlot> slots = new ArrayList<>();
 		List<AbilityId> abilities = new ArrayList<>();
-		for (ActionSlot slot : ActionSlot.values()) {
+		for (ActionSlot slot : ActionSlot.keys()) {
 			Optional<AbilityId> shown = McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability)
-					.or(() -> caster.assigned(slot));
+					.or(() -> McuCore.INPUT_ROUTER.chosen(caster, slot));
 			if (shown.isEmpty() || McuCore.ABILITIES.get(shown.get()).isEmpty()) continue;
 			slots.add(slot);
 			abilities.add(shown.get());
