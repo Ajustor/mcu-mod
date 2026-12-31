@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityId;
@@ -19,7 +20,6 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -82,7 +82,7 @@ public final class SpiderTactics {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (slows(player)) watch(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> WebTrap.forsaken(player, from));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> WebTrap.forsaken(handler.player, handler.player.level()));
+		Leaving.listen(player -> WebTrap.forsaken(player, player.level()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			KICKING.clear();
 			SLOWED.clear();
@@ -199,9 +199,17 @@ public final class SpiderTactics {
 		return new Vec3(way.x / across, (way.y - fallen) / up, way.z / across);
 	}
 
+	/** One step of a player, who may have gone on, or back, by the end of the tick: whom he kicks on the way, and what he walks into. */
+	public static void steps(ServerPlayer player, Vec3 way) {
+		if (HeroPowers.rank(player, KICK.path()) > 0) com.mcumod.McuMod.LOGGER.info("[kick] step {} to {} ground {} kicks {}", way, player.position(), player.onGround(), KICKING.containsKey(player));
+		if (KICKING.containsKey(player)) kick(player);
+		WebTrap.crossed(player, way);
+	}
+
 	private static void kick(ServerPlayer player) {
 		Kick kick = KICKING.get(player);
 		int age = player.tickCount - kick.since();
+		com.mcumod.McuMod.LOGGER.info("[kick] {} at {} known {} age {} ground {} flying {}", player.getPlainTextName(), player.position(), player.getKnownMovement(), age, player.onGround(), player.getAbilities().flying);
 		if (!player.isAlive() || player.isRemoved() || age < 0 || age > KICK_TICKS || player.hasAttached(McuAttachments.WEB_LINE) || !SpiderAbilities.spider(player)
 				|| WallCrawl.grip(player) != WallCrawl.NONE || player.getAbilities().flying) {
 			KICKING.remove(player);
@@ -215,6 +223,7 @@ public final class SpiderTactics {
 		}
 		KICKING.remove(player);
 		LivingEntity target = touched.getFirst();
+		com.mcumod.McuMod.LOGGER.info("[kick] touches {}", touched);
 		ServerLevel level = player.level();
 		float damage = HeroPowers.damage(player, SpiderAbilities.PATH, 4f + 4f * (float) Math.min(1.5, kick.speed()));
 		target.hurtServer(level, player.damageSources().playerAttack(player), target instanceof Player ? damage * 0.5f : damage);

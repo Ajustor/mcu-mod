@@ -70,6 +70,14 @@ public record PortalFrame(Vec3 center, float yaw, float pitch, double radius) {
 		return exit.center.add(rotate(position.subtract(center), exit));
 	}
 
+	/**
+	 * Whether somebody who was at {@code from} and is at {@code to} now has come by way of this opening and {@code exit}: each place is within
+	 * {@code reach} of its own end, and through them it was a short way.
+	 */
+	public boolean leads(PortalFrame exit, Vec3 from, Vec3 to, double reach) {
+		return center.distanceTo(from) <= reach && exit.center.distanceTo(to) <= reach && map(from, exit).distanceTo(to) <= from.distanceTo(to) / 2;
+	}
+
 	/** Signed distance to the plane: positive on the side one walks out to. */
 	public double side(Vec3 position) {
 		return position.subtract(center).dot(normal());
