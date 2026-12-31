@@ -5,11 +5,13 @@ import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.contract.entity.Crate;
 import com.mcumod.phases.contract.entity.FieldBeacon;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
@@ -20,6 +22,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,6 +95,22 @@ final class WorldScenes extends ErrandScenes {
 		});
 	}
 
+	/** Goes within sight of the place, and after its marker: something may stand there, which is only known from near, and the contract goes elsewhere then. @return what {@link #unveil} does */
+	private int reveal(Predicate<ServerPlayer> all) {
+		int before = 0;
+		for (int i = 0; i < 6; i++) {
+			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
+			if (to == null) return -1;
+			boolean[] moved = {false};
+			int seen = unveil(outside(70, 0), 1200, p -> all.test(p) || (moved[0] = flat(Contracts.of(p).place(), to) > 30));
+			if (seen < 0) return -1;
+			before += seen;
+			if (!moved[0]) return before;
+			McuMod.LOGGER.info("[note] no longer at {}, but at {}", to, ask(p -> String.valueOf(Contracts.of(p) == null ? null : Contracts.of(p).place())));
+		}
+		return -1;
+	}
+
 	private Vec3 outside(double x, double z) {
 		Vec3 at = place(x, z);
 		return on(at.x, at.z);
@@ -150,18 +170,21 @@ final class WorldScenes extends ErrandScenes {
 	// ------------------------------------------------------------------------------------------------ the places
 
 	private void places() {
-		int found = 0;
+		int asked = 0, refused = 0;
 		for (int[] spot : SPOTS) {
-			String no = accept(SAMPLES, spot[0], spot[1]);
-			if (no != null) {
+			// The place is looked for at random: by the water there is not one every time.
+			String no = null;
+			for (int i = 0; i < 5 || i < 10 && no != null; i++) {
+				if (i > 0 && no == null) i("contract stop");
+				no = accept(SAMPLES, spot[0], spot[1]);
+				asked++;
+				if (no == null) continue;
+				refused++;
 				McuMod.LOGGER.info("[note] from {} {}: {}, {}", spot[0], spot[1], no, land(ask(ServerPlayer::blockPosition)));
 				check("refused for want of land only, from " + spot[0] + " " + spot[1] + " (" + no + ")", no.endsWith("nowhere"));
-				continue;
 			}
-			found++;
-			Vec3 from = outside(70, 0);
-			go(from);
-			boolean there = soon(1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
+			if (no != null) continue;
+			boolean there = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3) >= 0;
 			check("a crate and its guards, from " + spot[0] + " " + spot[1], there);
 			if (there) {
 				ctx.waitTicks(20);
@@ -183,14 +206,39 @@ final class WorldScenes extends ErrandScenes {
 		});
 		check("in the middle of an ocean, an island or nothing (" + (isle == null ? sea : land(isle)) + ")" + (wet == null ? "" : ": " + wet), isle == null ? sea.endsWith("nowhere") : wet == null);
 		if (isle != null) i("contract stop");
-		check("somewhere to go nearly everywhere (" + found + " out of " + SPOTS.length + ")", found >= SPOTS.length - 1);
+		check("somewhere to go nearly everywhere (refused " + refused + " times out of " + asked + ")", refused * SPOTS.length <= asked);
 	}
 
 	// ------------------------------------------------------------------------------------------------ from acceptance to the end
 
-	/** From wherever one can stand and see it: there are trees, steps and tall grass around it. */
+	/** Some way off, where one of them sees whoever stands there: not in a tree, nor behind a hill. */
+	private Vec3 inSight() {
+		return ask(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			for (int i = 0; i < 96; i++) for (Trooper foe : foes(p)) {
+				double angle = i * Math.PI / 8, away = 14 - i / 16 * 2;
+				BlockPos column = BlockPos.containing(foe.getX() + Math.cos(angle) * away, 0, foe.getZ() + Math.sin(angle) * away);
+				Vec3 feet = Vec3.atBottomCenterOf(column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ())));
+				if (!level.noCollision(new net.minecraft.world.phys.AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3))) continue;
+				if (level.clip(new net.minecraft.world.level.ClipContext(feet.add(0, 1.62, 0), foe.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
+						== net.minecraft.world.phys.HitResult.Type.MISS) return feet;
+			}
+			throw new AssertionError("Nobody could see any of them: " + foes(p));
+		});
+	}
+
+	/** From wherever one can stand and see it: there are trees and steps around it. */
 	private void takeThere() {
 		ctx.waitTicks(25); // those who fell on it are gone by then
+		// The grass and the flowers go at one blow of the hand.
+		tell(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			BlockPos lies = one(p, Crate.class).blockPosition();
+			for (BlockPos pos : BlockPos.betweenClosed(lies.offset(-3, -2, -3), lies.offset(3, 3, 3))) {
+				BlockState there = level.getBlockState(pos);
+				if (!there.isAir() && there.getFluidState().isEmpty() && there.getCollisionShape(level, pos).isEmpty() && there.getDestroySpeed(level, pos) == 0) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			}
+		});
 		Vec3 crate = ask(p -> one(p, Crate.class).position()), from = ask(p -> {
 			ServerLevel level = p.level().getServer().overworld();
 			for (int i = 0; i < 96; i++) {
@@ -214,9 +262,9 @@ final class WorldScenes extends ErrandScenes {
 
 	private void crate() {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
-		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
+		int seen = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
-		go(outside(12, 0));
+		go(inSight());
 		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
 		face(ask(p -> one(p, Crate.class).position()));
 		shot("w1_crate");
@@ -245,7 +293,7 @@ final class WorldScenes extends ErrandScenes {
 
 	private void transmitter() {
 		check("a transmitter", accept(RELAY, SPOTS[1][0], SPOTS[1][1]) == null && isOn(RELAY));
-		int seen = unveil(outside(70, 0), 1200, p -> beacon(p) != null);
+		int seen = reveal(p -> beacon(p) != null);
 		check("nobody sees it come (" + seen + ")", seen == 0);
 		BlockPos at = ask(p -> beacon(p).blockPosition());
 		String wrong = ask(p -> wrong(p.level().getServer().overworld(), at));
@@ -259,7 +307,10 @@ final class WorldScenes extends ErrandScenes {
 			String them = people();
 			check("on foot" + (them == null ? "" : ": " + them), them == null);
 			// They have to find their way to it over that land.
-			check("they get within reach of it", soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth()));
+			boolean reached = soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth());
+			if (!reached) McuMod.LOGGER.info("[check] note: nobody hurts it: {} at {}, {}", ask(p -> p.position().toString()), at, ask(p -> foes(p).stream().map(f -> f + " " + f.distanceTo(beacon(p)) + ", after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees it " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath())
+					+ ", does " + f.action() + (f.onGround() ? "" : ", in the air")).toList().toString()));
+			check("they get within reach of it", reached);
 			if (wave == 1) {
 				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
 				shot("w4_wave");

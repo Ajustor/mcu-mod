@@ -99,7 +99,7 @@ platform:rules              900  136  finished  stark    -
 platform:hand               420   57  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
-platform:jarvis             420   24  finished  stark    -
+platform:jarvis             420   25  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   39  finished  heroes   -
@@ -213,7 +213,7 @@ contracts:bunker           1200   42  finished  story    -
 contracts:old_base          720    9  finished  story    -
 contracts:defence           900   30  finished  story    -
 contracts:rival             900  105  finished  story    -
-contracts:world             900   68  finished  story    -
+contracts:world             900   69  finished  story    -
 journal:contracts           600   79  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -

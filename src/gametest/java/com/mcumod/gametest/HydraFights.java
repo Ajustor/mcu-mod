@@ -505,7 +505,7 @@ class HydraFights extends HeroScenes {
 	}
 
 	/** Who or what one would act upon. */
-	private String faced() {
+	String faced() {
 		return ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() instanceof NickFury ? "Fury" : hit.getEntity().toString() : mc.hitResult == null ? "nothing" : mc.hitResult.getType().toString());
 	}
 
