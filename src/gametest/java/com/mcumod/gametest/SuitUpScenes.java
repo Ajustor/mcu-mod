@@ -356,11 +356,26 @@ final class SuitUpScenes extends HeroScenes {
 
 	/** As after a moment without a word from the server: that a piece is on, and that it is no longer in the air, are heard at the same tick. */
 	private void goAtOnce(boolean from) {
-		if (!hurries) ServerTickEvents.END_LEVEL_TICK.register(level -> { // the players tell what they have on after that
-			if (atOnce) level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, piece -> piece.getItem().isEmpty()).forEach(Entity::discard);
+		if (!hurries) ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (!atOnce) return;
+			for (FlyingSuitPiece piece : level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, one -> one.getItem().isEmpty())) {
+				tells(piece.target());
+				piece.discard();
+			}
 		});
 		hurries = true;
 		atOnce = from;
+	}
+
+	/** What they have on, before anything else is said: they would do it themselves later in the same tick. */
+	private static void tells(Player player) {
+		try {
+			var tells = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");
+			tells.setAccessible(true);
+			tells.invoke(player);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static boolean hurries;
