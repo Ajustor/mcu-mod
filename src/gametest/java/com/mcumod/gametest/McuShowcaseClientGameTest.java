@@ -374,6 +374,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new SoundScenes(ctx, sp, ground).play();
 				return;
 			}
+			if ("guns".equals(Played.scene())) {
+				new GunScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("portraits".equals(Played.scene())) {
 				new PortraitScenes(ctx, sp, ground).play();
 				return;
