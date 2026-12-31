@@ -250,7 +250,7 @@ titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
-space:late                  420   20  finished  space    -
+space:late                  420   24  finished  space    -
 voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
@@ -267,7 +267,7 @@ pack                        300    9  -         world    -
 
 duo:portals                 420   30  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  960   75  -         duo      -
+duo:heroes                  960   77  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  100  -         duo      -
 duo:suitup                  480   28  -         duo      -

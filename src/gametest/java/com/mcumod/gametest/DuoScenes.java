@@ -1567,10 +1567,7 @@ final class DuoScenes {
 		meet("flown");
 		// The pilot leaves: the other one takes over.
 		if (host) {
-			ctx.getInput().holdKey(options -> options.keyShift);
-			pause(4);
-			ctx.getInput().releaseKey(options -> options.keyShift);
-			check("the pilot is out", until(40, () -> !seated()));
+			check("the pilot is out", getsOut());
 			check("and alive on the ground", until(400, () -> ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.isAlive())));
 			meet("handed");
 		} else {
@@ -1591,6 +1588,14 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The key is held until one is out, as anybody would: a server that hangs sees nothing of a key pressed and let go in between two of its ticks. */
+	private boolean getsOut() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		boolean out = until(40, () -> !seated());
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		return out;
 	}
 
 	private boolean out() {
@@ -1670,9 +1675,7 @@ final class DuoScenes {
 		meet("whole");
 		if (!host) {
 			// Nothing of the crossing may hold anyone in their seat.
-			ctx.getInput().holdKeyFor(options -> options.keyShift, 5);
-			pause(20);
-			check("gets out like before", ctx.computeOnClient(mc -> mc.player.getVehicle() == null));
+			check("gets out like before", getsOut());
 		}
 		meet("end");
 		if (!host) leave();
@@ -2171,8 +2174,8 @@ final class DuoScenes {
 			tap(Keys.PRIMARY);
 		} else {
 			check("Steve sees the Hulk", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && HulkAbilities.isHulk(other(mc)))));
-			pause(20);
-			check("much bigger than a man", ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * 1.2f));
+			// He grows in surges, at the pace of the server.
+			check("much bigger than a man", until(2 * HulkAbilities.GROW, () -> ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * (0.95f + HulkAbilities.SIZE))));
 			shot("b_hulk");
 			Vec3 before = me();
 			signal("steve_saw_hulk", "");
@@ -2245,8 +2248,10 @@ final class DuoScenes {
 					server("fill 58 -60 -4 62 -57 -4 minecraft:stone");
 					place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
 				}
+				if (host) server("blows");
 				pause(15);
 				pendingHealth = health();
+				float unhurt = pendingHealth;
 				meet("fists");
 				if (host) {
 					ctx.getInput().holdKey(Keys.SECONDARY);
@@ -2258,11 +2263,21 @@ final class DuoScenes {
 					hurt("the Hulkbuster's fists hurt another player", true);
 					pause(12);
 					shot("d_jackhammer");
-					pause(50);
-					// Thirteen blows of 1.09 each: the key is let go just after the sixtieth tick.
-					check("held to the end, they leave them standing (" + health() + ")", health() > 5 && health() < 13);
 				}
 				meet("fists_done");
+				if (!host) {
+					// Sixty ticks of Tony's game: the server counts its own, and may have seen a few more or less of the key.
+					server("blows steve_asks_blows");
+					await("steve_asks_blows");
+					String[] told = read("steve_asks_blows").trim().split(" ");
+					int blows = Integer.parseInt(told[0]), over = Integer.parseInt(told[1]), rhythm = com.mcumod.phases.phase2.ability.Hulkbuster.RHYTHM;
+					float all = Float.parseFloat(told[2]), left = unhurt - all / blows * (60 / rhythm + 1);
+					int held = Integer.parseInt(told[3]), late = Integer.parseInt(told[4]);
+					check("one blow after another for as long as he holds it, and none after (" + blows + " over " + over + " ticks, held for " + held + ", the last " + late + " after)",
+							blows > 6 && over == (blows - 1) * rhythm && Math.abs(held - over) <= rhythm + 1 && late <= 1);
+					check("he feels each of them (" + all + ")", until(40, () -> Math.abs(unhurt - all - health()) < 0.1f));
+					check("held for three seconds, they leave them standing (" + left + ")", left > 5 && left < 13);
+				}
 				if (host) server("fill 58 -60 -4 62 -57 -4 minecraft:air");
 			}
 		}
@@ -2300,6 +2315,7 @@ final class DuoScenes {
 			check("Tony aims at his suit", aimsAtSuit());
 			ctx.getInput().pressKey(options -> options.keyUse);
 		}
+		meet("boarded"); // Steve would count from the last meeting, long before Tony has turned to his suit
 		check("its owner gets back in, for both", until(80, () -> wears(Phase2Suits.MARK_43) == SuitPiece.values().length
 				&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 0));
 		meet("end");
@@ -3974,16 +3990,24 @@ final class DuoScenes {
 			pause(2);
 			ctx.getInput().releaseKey(Keys.USE);
 		} else {
-			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
+			float[] seen = new float[1]; // nothing, when it comes to him only along with the blow
 			until(120, () -> {
 				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
-					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
+					if (e instanceof ThrownMjolnir hammer) seen[0] = Math.max(seen[0], hammer.spun());
 				}));
 				return health() < pendingHealth;
 			});
 			float half = lost("Mjolnir, spun for a second");
-			check("about half of its strength (" + spun[0] + ")", Math.abs(spun[0] - 0.5f) < 0.15f);
-			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
+			// Twenty ticks of Tony's game. The server counts its own: it may be ahead of him or behind (DuoPace), and is told late of the button when a
+			// computer hangs, at the start as at the end. What it has seen of the button is what the throw is worth, and that is not all of it.
+			server("turned steve_asks_turned");
+			await("steve_asks_turned");
+			String[] told = read("steve_asks_turned").trim().split(" ");
+			int held = Integer.parseInt(told[0]);
+			float spun = Float.parseFloat(told[1]), worth = spun * com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER;
+			check("half of its strength, or as much as the server saw it turn (" + worth + " ticks for " + held + ", he saw " + seen[0] + ")",
+					Math.abs(worth - held) <= 1 && held > 0 && held < com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER && (seen[0] == 0 || Math.abs(seen[0] - spun) < 1e-3f));
+			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun) < 0.02f);
 		}
 
 		round("spun_hammer", "thor", "none");
