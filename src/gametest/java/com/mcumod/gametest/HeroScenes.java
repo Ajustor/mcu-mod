@@ -856,6 +856,8 @@ class HeroScenes {
 	}
 
 	void command(String command) {
+		// Nothing harms whoever comes back or has just changed world, not even that, until their own game shows them the land.
+		if (command.matches("kill (@[ap].*|\\w+)")) soon(100, () -> sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().stream().noneMatch(p -> p.isAlive() && !p.getGameProfile().name().equals(Doll.NAME) && !p.connection.hasClientLoaded())));
 		sp.getServer().runCommand(command);
 	}
 

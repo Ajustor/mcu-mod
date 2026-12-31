@@ -235,8 +235,14 @@ class ContractScenes extends HydraFights {
 		return job == null ? List.of() : troops(p).stream().filter(t -> job.roster().people().stream().anyMatch(one -> one.wanted() && one.id().equals(t.getUUID()))).toList();
 	}
 
+	/** Those of the contract the player is on. One of an earlier contract may be found again where its land comes back, for the second it takes them to go. */
+	static List<Trooper> theirs(ServerPlayer p) {
+		Job job = Contracts.of(p);
+		return job == null ? troops(p) : troops(p).stream().filter(t -> job.roster().people().stream().anyMatch(one -> one.id().equals(t.getUUID()))).toList();
+	}
+
 	int men() {
-		return ask(p -> troops(p).size());
+		return ask(p -> theirs(p).size());
 	}
 
 	void safe() {
@@ -265,7 +271,7 @@ class ContractScenes extends HydraFights {
 
 	/** Goes within sight of the place, and waits for its people. @return how many appeared before somebody's eyes, or -1 when they did not all come */
 	int approach(double from) {
-		Set<UUID> known = new HashSet<>(ask(p -> troops(p).stream().map(Trooper::getUUID).toList()));
+		Set<UUID> known = new HashSet<>(ask(p -> theirs(p).stream().map(Trooper::getUUID).toList()));
 		int[] seen = {0};
 		boolean[] came = {false};
 		BlockPos at = null;
@@ -274,10 +280,14 @@ class ContractScenes extends HydraFights {
 			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
 			if (to == null || to.equals(at)) break;
 			at = to;
-			move("@a", to.getX() + from, to.getZ() + 0.5);
-			tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
+			// Turned at once: whoever came behind their back would be before their eyes a moment later.
+			command("tp @a " + (to.getX() + from) + " " + y + " " + (to.getZ() + 0.5) + " 90 0");
+			ctx.waitTicks(3);
 			soon(500, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
+				for (Trooper one : theirs(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+					seen[0]++;
+					McuMod.LOGGER.info("[note] seen as it came: {} at {}, age {}, from {}", one, one.position(), one.tickCount, p.position());
+				}
 				ContractView.Current now = Contracts.view(p).current().orElse(null);
 				came[0] = now != null && now.total() > 0 && wanted(p).size() >= now.total();
 				return came[0] || Contracts.of(p) == null || Math.hypot(Contracts.of(p).place().getX() - to.getX(), Contracts.of(p).place().getZ() - to.getZ()) > 30;
@@ -429,7 +439,8 @@ class ContractScenes extends HydraFights {
 		tell(p -> troops(p).stream().filter(t -> t.isNoAi()).forEach(t -> t.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000)));
 		ctx.waitTicks(5); // on purpose: the time a fall takes to be counted
 		check("a stranger's fall does not count", view().current().orElseThrow().count() == 0);
-		check("they fight", soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
+		// Some of them may still be on their way there, on foot, from up to 48 blocks on the other side.
+		check("they fight", soon(600, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
 		check("and call for help", soon(500, p -> troops(p).size() > all));
 		int more = men();
 		check("who are not asked for (" + more + ")", view().current().orElseThrow().total() == all);
@@ -473,10 +484,11 @@ class ContractScenes extends HydraFights {
 		check("nobody there yet", men() == 0);
 		int seen = approach(0.5);
 		check("they come from behind (" + seen + ", " + men() + ")", seen == 0 && men() == 4);
-		// From up to 64 blocks away, on foot: each of them once, they do not stay put.
+		// From up to 64 blocks away, on foot: each of them once, they do not stay put. To their post, which may be a little off by now, or to the player, whom their shots push away from it.
 		Set<UUID> close = new HashSet<>(), four = new HashSet<>(ask(p -> wanted(p).stream().map(Trooper::getUUID).toList()));
 		boolean joined = soon(900, p -> {
-			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28) close.add(one.getUUID());
+			Vec3 post = Vec3.atBottomCenterOf(Contracts.of(p).place());
+			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28 || one.position().distanceTo(post) < 28) close.add(one.getUUID());
 			return close.containsAll(four);
 		});
 		if (!joined) McuMod.LOGGER.info("[note] still away: {}", (Object) ask(p -> p.position() + " " + wanted(p).stream().map(t -> t.getClass().getSimpleName() + " " + t.position() + " " + t.distanceTo(p) + " " + (t.getTarget() != null) + " " + t.isWithinHome() + " " + t.getNavigation().isDone()).toList()));
@@ -487,11 +499,13 @@ class ContractScenes extends HydraFights {
 		// Under water after all, once one is near enough to tell.
 		begin(SCOUTS);
 		BlockPos first = ask(p -> Contracts.of(p).place());
+		// The lake before the land awakes: it is looked at within five ticks of that.
+		tell(p -> {
+			for (BlockPos at : BlockPos.betweenClosed(first.getX() - 36, (int) y - 1, first.getZ() - 36, first.getX() + 36, (int) y - 1, first.getZ() + 36)) p.level().setBlock(at, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+		});
 		command("forceload add " + (first.getX() - 40) + " " + (first.getZ() - 40) + " " + (first.getX() + 40) + " " + (first.getZ() + 40));
 		check("the land is made", soon(400, p -> p.level().isPositionEntityTicking(first)));
-		BlockPos now = ask(p -> Contracts.of(p).place());
 		String all = "fill " + (first.getX() - 36) + " " + (y - 1) + " " + (first.getZ() - 36) + " " + (first.getX() + 36) + " " + (y - 1) + " " + (first.getZ() + 36) + " minecraft:";
-		if (now.equals(first)) command(all + "water");
 		check("nowhere to stand there: a little further (" + first + ")", soon(400, p -> !Contracts.of(p).place().equals(first)));
 		BlockPos other = ask(p -> Contracts.of(p).place());
 		double off = Math.hypot(other.getX() - first.getX(), other.getZ() - first.getZ());
@@ -602,7 +616,10 @@ class ContractScenes extends HydraFights {
 			Set<UUID> known = new HashSet<>();
 			int[] seen = {0};
 			boolean all = soon(1000, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
+				for (Trooper one : theirs(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+					seen[0]++;
+					McuMod.LOGGER.info("[note] seen as it came: {} at {}, age {}, from {}", one, one.position(), one.tickCount, p.position());
+				}
 				return wanted(p).size() >= 4;
 			});
 			check("they come, unseen (" + ask(p -> Contracts.of(p).place()) + ", " + known.size() + ", " + seen[0] + ")", all && seen[0] == 0);
@@ -631,6 +648,11 @@ class ContractScenes extends HydraFights {
 		ctx.waitTicks(3);
 		check("one down", until(100, () -> view().current().orElseThrow().count() == 1));
 		int points = points(), trust = ask(p -> Sides.of(p).trust());
+		// The three that are left walk about, and may all be too far to notice anybody by now. What the first one left may lie on the way to them.
+		command("kill @e[type=minecraft:experience_orb]");
+		Vec3 one = ask(p -> troops(p).stream().min(Comparator.comparingDouble(t -> t.distanceToSqr(p))).orElseThrow().position());
+		Vec3 aside = ask(Entity::position).subtract(one).normalize().scale(10);
+		move(ME, one.x + aside.x, one.z + aside.z);
 		boolean after = soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p));
 		if (!after) McuMod.LOGGER.info("[note] nobody is after them: {}", (Object) ask(p -> p.position() + " " + Sides.of(p) + " " + p.isCreative() + " " + troops(p).stream().map(t -> t.position() + " " + t.distanceTo(p) + " " + t.canAttack(p) + " " + t.hasLineOfSight(p) + " " + t.tickCount + " " + t.isNoAi()).toList().toString()));
 		check("they are after them", after);
@@ -668,7 +690,9 @@ class ContractScenes extends HydraFights {
 		command("kill " + ME);
 		ctx.waitTicks(5);
 		fell(ContractScenes::me, 9);
-		check("not over while nobody is there to see it", never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust));
+		boolean waits = never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust);
+		if (!waits) McuMod.LOGGER.info("[check] note: {}, alive {}, trust {} for {}, the screen {}", (Object) ask(p -> String.valueOf(Contracts.of(p))), ask(ServerPlayer::isAlive), ask(p -> Sides.of(p).trust()), trust, ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
+		check("not over while nobody is there to see it", waits);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		check("over as they come back", soon(60, p -> p.isAlive() && Contracts.of(p) == null && Sides.of(p).trust() == trust + 1));
 		check("and paid", count(Phase1Items.TITANIUM_INGOT) == 4);
