@@ -51,7 +51,7 @@ public class SuitRingRenderer implements BlockEntityRenderer<SuitRingBlockEntity
 
 	public static class State extends BlockEntityRenderState {
 		float t, yaw, at, turn, out, time;
-		final MachineArms arms = new MachineArms(RingRig.ARMS, 0.026f);
+		final MachineArms arms = new MachineArms(RingRig.ARMS, 0.034f);
 		/** Where the wearer is from the middle of the ring. */
 		final Vector3f off = new Vector3f();
 		final ItemStack[] suit = new ItemStack[SuitPiece.values().length];

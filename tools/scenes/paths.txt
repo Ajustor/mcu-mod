@@ -81,6 +81,7 @@ src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
 src/client/java/com/mcumod/client/gui/Journal*              journal:contracts story: story:rest
 src/client/java/com/mcumod/client/gui/Renounce*             renounce
 src/client/java/com/mcumod/client/gui/*                     start renounce skills skills:map skills:keys controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
+src/client/java/com/mcumod/client/hud/SuitWheel*            suitwheel
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
@@ -96,7 +97,7 @@ src/client/java/com/mcumod/client/render/station/*          station:* stations s
 src/client/java/com/mcumod/client/render/MachineModels*     ring:look platform:look duo:platform
 src/client/java/com/mcumod/client/render/SuitRing*          ring:* duo:ring
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
-src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath
+src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath ring:look platform:look
 src/client/java/com/mcumod/client/render/skull/*            soldier:skull duo:skull
 src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
@@ -111,9 +112,9 @@ src/client/java/com/mcumod/client/render/outriders/*        outriders outriders:
 src/client/java/com/mcumod/client/render/outworld/*         start malekith:phase1 malekith:phase2 korath:fight korath:half
 src/client/java/com/mcumod/client/render/thanos/*           thanos thanos:* duo:thanos
 src/client/java/com/mcumod/client/render/ultron/*           ultron ultron:* duo:ultron
-src/client/java/com/mcumod/client/render/Ship*              space duo:space duo:ship duo:void
-src/client/java/com/mcumod/client/render/Space*             space duo:space duo:ship duo:void
-src/client/java/com/mcumod/client/render/Benatar*           space duo:space duo:ship duo:void
+src/client/java/com/mcumod/client/render/Ship*              space farer duo:space duo:ship duo:void
+src/client/java/com/mcumod/client/render/Space*             space farer duo:space duo:ship duo:void
+src/client/java/com/mcumod/client/render/Benatar*           space farer duo:space duo:ship duo:void
 src/client/java/com/mcumod/client/render/*Sky.java          space duo:space
 src/client/java/com/mcumod/client/render/*                  suits heroes duo:phase3
 src/client/java/com/mcumod/client/*                         wide
@@ -196,6 +197,7 @@ src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vau
 src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics
 src/main/java/com/mcumod/phases/phase2/gear/*               gear gear2 conflicts spider ant panther heroes: duo:heroes
 src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
+src/main/java/com/mcumod/phases/phase2/ability/SuitChoice* suitwheel carriers
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
 src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* storm bifrost worldgen duo:asgard duo:hela
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard

@@ -283,6 +283,7 @@ nidavellir                  360   19  finished  space    -
 ship                        300   26  finished  space    -
 farer                       420   20  finished  space    -
 farer:others                300    4  finished  space    -
+suitwheel                   300   19  finished  iron     -
 planets:vormir              300   13  finished  space    -
 planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
