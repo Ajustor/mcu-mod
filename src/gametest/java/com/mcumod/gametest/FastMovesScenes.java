@@ -86,7 +86,7 @@ final class FastMovesScenes extends HeroScenes {
 			other.setDeltaMovement(0, 0, -0.1);
 			other.syncVelocity = true;
 		});
-		ctx.waitTicks(2);
+		ctx.waitTicks(2); // on purpose: the server tells him at the end of its tick
 		check("a light blow on the way changes nothing", takes(steady(1.7)));
 		become(HulkAbilities.PATH, other -> other.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(Set.of(HulkAbilities.PATH), true, 0)));
 		thrown("a leap of Hulk", 0, cast(HulkAbilities.LEAP));
