@@ -291,8 +291,11 @@ final class MindScenes extends HeroScenes {
 		hear("jarvis énergie", new CompletableFuture<>());
 		String said = said(5);
 		check("an order waits for no other ear: " + said, said != null && said.contains("Énergie à"));
-		free.complete("jarvis raconte moi une histoire sur le capitaine rogers");
-		check("the other ear knew better", waits(5, () -> asked.size() > before && asked.getLast().contains("une histoire sur le capitaine rogers")));
+		// By a thread of its own, as the ear does: that of the test may not speak to the game.
+		free.completeAsync(() -> "jarvis raconte moi une histoire sur le capitaine rogers");
+		boolean better = waits(5, () -> asked.size() > before && asked.getLast().contains("une histoire sur le capitaine rogers"));
+		String then = ctx.computeOnClient(mc -> AssistantHud.last());
+		check("the other ear knew better (" + (asked.size() - before) + " asked, " + then + ")", better);
 		check("it is answered", waits(5, () -> thinks(false)));
 	}
 
