@@ -631,7 +631,8 @@ class ContractScenes extends HydraFights {
 		ctx.waitTicks(3);
 		check("one down", until(100, () -> view().current().orElseThrow().count() == 1));
 		int points = points(), trust = ask(p -> Sides.of(p).trust());
-		// The three that are left walk about, and may all be too far to notice anybody by now.
+		// The three that are left walk about, and may all be too far to notice anybody by now. What the first one left may lie on the way to them.
+		command("kill @e[type=minecraft:experience_orb]");
 		Vec3 one = ask(p -> troops(p).stream().min(Comparator.comparingDouble(t -> t.distanceToSqr(p))).orElseThrow().position());
 		Vec3 aside = ask(Entity::position).subtract(one).normalize().scale(10);
 		move(ME, one.x + aside.x, one.z + aside.z);
