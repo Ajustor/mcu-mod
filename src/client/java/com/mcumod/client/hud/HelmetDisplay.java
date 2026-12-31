@@ -12,6 +12,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.story.StoryProgress;
 import java.util.List;
@@ -191,7 +192,7 @@ final class HelmetDisplay {
 	private void instruments(double speed, boolean air) {
 		int off = radius - 24, x = x(-FOOT, radius + 13), y = y(-FOOT, radius + 13);
 		String fast = Component.translatable("hud.mcu.speed", String.format(Locale.ROOT, "%.0f", speed)).getString();
-		double high = Mth.lerp(partial, player.yo, player.getY());
+		double high = Space.altitude(player.level(), Mth.lerp(partial, player.yo, player.getY()));
 		String at = Component.translatable("hud.mcu.altitude", Mth.floor(high)).getString();
 		note(fast, x, y - 4, -1, colour(WHITE, 1));
 		note(at, x, y + 6, -1, colour(PALE, 1));

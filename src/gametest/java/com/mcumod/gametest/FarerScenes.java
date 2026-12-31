@@ -83,6 +83,10 @@ final class FarerScenes extends HeroScenes {
 				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 				return;
 			}
+			if ("film".equals(Played.part(""))) {
+				scenes.film();
+				return;
+			}
 			if ("side".equals(Played.part(""))) {
 				scenes.fromTheSide();
 				scenes.open();
@@ -115,6 +119,8 @@ final class FarerScenes extends HeroScenes {
 		ctx.waitTicks(8);
 		seam("up");
 		shot("a1_space");
+		double high = ctx.computeOnClient(mc -> Space.altitude(mc.level, mc.player.getY()));
+		check("the altimeter goes on from there (" + high + ")", high > Orbit.EDGE - 5 && high < Orbit.EDGE + 40);
 		check("still flying, in the same suit", flying() && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(com.mcumod.phases.phase1.item.Phase1Items.piece(Phase3Suits.MARK_85, com.mcumod.core.suit.SuitPiece.CHEST))));
 		ctx.getInput().releaseKey(o -> o.keyJump);
 		ctx.waitTicks(20);
@@ -135,6 +141,17 @@ final class FarerScenes extends HeroScenes {
 		shot("a3_home");
 		ctx.getInput().releaseKey(o -> o.keyShift);
 		check("still flying", flying());
+	}
+
+	/** For the README and the release: from the sky to space without a break. */
+	private void film() {
+		suit(Phase3Suits.MARK_85, 0.5);
+		lift(560);
+		behind(180, 25);
+		ctx.getInput().holdKey(o -> o.keyJump);
+		ctx.waitTicks(10);
+		Film.start(ctx, "farer").until(400, this::inSpace).roll(40).stop();
+		ctx.getInput().releaseKey(o -> o.keyJump);
 	}
 
 	/** Whoever is left on Earth goes on changing, and the server tells those who look: with the mods of others beside ours, that may not bring it down. */

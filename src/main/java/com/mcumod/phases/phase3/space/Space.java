@@ -51,6 +51,11 @@ public final class Space {
 		return ResourceKey.create(Registries.DIMENSION, Identifier.parse(planet.world));
 	}
 
+	/** What an altimeter says there: in space it goes on from where the sky ended. */
+	public static double altitude(Level level, double y) {
+		return isSpace(level) ? Orbit.EDGE + y - Orbit.MIDDLE_Y - Orbit.RADIUS - Orbit.HEIGHT : y;
+	}
+
 	/** Whose ground that world is, or null. */
 	public static Planet planet(Level level) {
 		return Planet.of(level.dimension().identifier().toString());

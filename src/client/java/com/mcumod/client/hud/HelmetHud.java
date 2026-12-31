@@ -11,6 +11,7 @@ import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitTask.Doing;
 import com.mcumod.phases.phase2.gear.SuitReport;
+import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.story.StoryProgress;
 import java.util.ArrayList;
@@ -185,7 +186,7 @@ public final class HelmetHud {
 		int row = y + 5;
 		int yaw = Math.floorMod(Math.round(player.getYRot()), 360);
 		row = line(g, font, x, row, Component.translatable("hud.mcu.heading." + WINDS[(yaw + 22) / 45 % 8], String.format(Locale.ROOT, "%03d", (yaw + 180) % 360)),
-				Component.translatable("hud.mcu.altitude", player.getBlockY()), Sheet.WHITE, Sheet.WHITE);
+				Component.translatable("hud.mcu.altitude", Mth.floor(Space.altitude(player.level(), player.getY()))), Sheet.WHITE, Sheet.WHITE);
 		row = line(g, font, x, row, Component.literal(clock(player)), Component.translatable("hud.mcu.speed", String.format(Locale.ROOT, "%.0f", speed)), Sheet.INK, Sheet.INK);
 		row = line(g, font, x, row, biome(player), weather(player), DIM, DIM);
 		if (reactor) {

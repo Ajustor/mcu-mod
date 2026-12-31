@@ -281,9 +281,9 @@ wakanda:world               540   12  finished  story    -
 asgard                      660   32  finished  space    -
 nidavellir                  360   19  finished  space    -
 ship                        300   26  finished  space    -
-farer                       420   20  finished  space    -
+farer                       420   22  finished  space    -
 farer:others                300    4  finished  space    -
-suitwheel                   300   19  finished  iron     -
+suitwheel                   300   20  finished  iron     -
 planets:vormir              300   13  finished  space    -
 planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
@@ -443,6 +443,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+farer:film                    -    -  -         local    -  # makes films
 ring:film                     -    -  -         local    -  # makes films
 octopus:film                  -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films
