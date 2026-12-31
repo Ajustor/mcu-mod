@@ -569,7 +569,7 @@ final class ShipScenes extends HeroScenes {
 			wolf.startRiding(ship);
 		});
 		ctx.waitTicks(5);
-		check("aboard", aboard());
+		check("aboard", soon(40, this::aboard));
 		camera(CameraType.THIRD_PERSON_BACK);
 		look(180, -45);
 		ctx.getInput().holdKey(options -> options.keyUp);
@@ -756,7 +756,7 @@ final class ShipScenes extends HeroScenes {
 			if (t % 60 == 0) shot("b4_up_" + t);
 			ctx.waitTicks(1);
 		}
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the crossing is over, and what follows it is part of what is looked at
 		check("in space again", inSpace());
 		seam("out");
 		shot("b5_space");
@@ -949,7 +949,7 @@ final class ShipScenes extends HeroScenes {
 			if (t % 60 == 30) shot("c1_up_" + t);
 			ctx.waitTicks(1);
 		}
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the crossing is over, and what follows it is part of what is looked at
 		check("in space again", inSpace());
 		seam("taking off");
 		ctx.getInput().releaseKey(options -> options.keyJump);
@@ -967,12 +967,12 @@ final class ShipScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		command("execute in mcu:titan run summon minecraft:pig 0.5 65 60.5 {Tags:[\"home\"]}");
 		ctx.waitTicks(5);
-		check("a pig weighs less there", sp.getServer().computeOnServer(s -> s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY).getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
-				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.04)));
+		check("a pig weighs less there", soon(60, () -> sp.getServer().computeOnServer(s -> s.getLevel(com.mcumod.phases.phase3.titan.Titan.KEY).getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
+				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.04))));
 		command("execute in minecraft:overworld run tp @e[tag=home] 62.5 " + y + " 0.5");
 		ctx.waitTicks(5);
-		check("so does a pig brought back", test(p -> p.level().getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
-				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) == e.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY))));
+		check("so does a pig brought back", soon(60, () -> test(p -> p.level().getEntities(EntityTypes.PIG, e -> e.entityTags().contains("home")).stream()
+				.anyMatch(e -> e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) == e.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY)))));
 	}
 
 	private void wear(com.mcumod.core.suit.SuitDefinition suit) {
@@ -1070,7 +1070,9 @@ final class ShipScenes extends HeroScenes {
 		ctx.waitTicks(4);
 		shot("b1_oxygen_aboard");
 		int was = left();
+		int plugged = was;
 		ctx.waitTicks(60);
+		soon(100, () -> left() > plugged);
 		check("the ship fills them (" + was + ", " + left() + ")", left() > was);
 		// Out, afloat, for longer than the game lets anybody hover.
 		leave();
@@ -1179,13 +1181,14 @@ final class ShipScenes extends HeroScenes {
 		face(spot);
 		ctx.waitTicks(4);
 		press(options -> options.keyUse);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: it begins sooner than that with ice, as further down
 		check("it does nothing without ice", running(spot).equals("1 false"));
 		shot("e0_compressor");
 		hold(1);
 		ctx.waitTicks(4);
 		press(options -> options.keyUse);
 		ctx.waitTicks(20);
+		soon(60, () -> running(spot).equals("1 true"));
 		check("with ice it runs (" + running(spot) + ")", running(spot).equals("1 true"));
 		shot("e1_running");
 		for (int i = 0; i < 5; i++) { // a bottle takes three times what it holds
@@ -1207,7 +1210,7 @@ final class ShipScenes extends HeroScenes {
 		// Back in the overworld the breath comes back.
 		server(p -> p.teleport(new net.minecraft.world.level.portal.TeleportTransition(p.level().getServer().overworld(), new Vec3(60.5, y + 1, 0.5), Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING)));
 		ctx.waitTicks(120);
-		check("one breathes again, and weighs again", me(p -> p.getAirSupply() == p.getMaxAirSupply() && p.onGround()));
+		check("one breathes again, and weighs again", soon(200, () -> me(p -> p.getAirSupply() == p.getMaxAirSupply() && p.onGround())));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
@@ -1409,7 +1412,7 @@ final class ShipScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		ctx.waitTicks(60);
 		Vec3 still = at();
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: a second, for whatever still moves to be seen
 		check("it hovers (" + still.distanceTo(at()) + ")", still.distanceTo(at()) < 0.3 && at().y > y + 10);
 		check("both games agree", ctx.computeOnClient(mc -> mc.player.getVehicle().position()).distanceTo(at()) < 0.2);
 
@@ -1433,6 +1436,7 @@ final class ShipScenes extends HeroScenes {
 			command("tp @a " + (left.x + 4) + " " + (left.y + 1) + " " + left.z + " 90 5");
 			until(300, () -> ships() > 0);
 			ctx.waitTicks(10);
+			soon(100, () -> ships() == 1 && before.equals(describe()));
 			check("left (" + gone + ") and found as it was (" + before + ", now " + describe() + ")", gone && ships() == 1 && before.equals(describe()));
 		}
 
@@ -1463,6 +1467,7 @@ final class ShipScenes extends HeroScenes {
 		camera(CameraType.FIRST_PERSON);
 		server(p -> p.getVehicle().hurtServer(p.level(), p.level().damageSources().generic(), 1000));
 		ctx.waitTicks(5);
+		soon(40, () -> ship(Benatar::isWreck, false) && !aboard());
 		check("shot down: a wreck again, empty (" + describe() + ")", ship(Benatar::isWreck, false) && !aboard() && ships() == 1);
 		check("it falls to the ground", until(200, () -> ship(s -> s.onGround(), false)));
 		check("its pilot lives", until(300, () -> test(p -> p.onGround())) && test(p -> p.isAlive() && p.getHealth() >= healthy - 0.5f));

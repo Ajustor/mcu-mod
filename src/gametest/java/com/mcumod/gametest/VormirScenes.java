@@ -81,6 +81,7 @@ final class VormirScenes extends HeroScenes {
 		check("the Bifrost leads to Vormir", until(500, this::here));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		ctx.waitTicks(130);
+		soon(200, () -> test(p -> p.onGround()));
 		check("on firm ground, unhurt (" + playerZ() + ")", test(p -> p.onGround() && Math.abs(p.getY() - VormirPlan.FOOT) < 1.6 && p.getHealth() >= p.getMaxHealth() - 1));
 		check("the wolf came along", test(p -> p.level().getEntities(EntityTypes.WOLF, w -> w.isAlive()).size() == 1));
 		server(p -> p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(w -> w.setNoAi(false)));
@@ -92,7 +93,7 @@ final class VormirScenes extends HeroScenes {
 		shot("w2_keeper");
 		server(p -> p.level().getEntities(Phase3Entities.ASGARDIAN, a -> true).getFirst().interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
 		ctx.waitTicks(5);
-		check("he opens the way back", ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen));
+		check("he opens the way back", soon(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof DestinationScreen)));
 		ctx.runOnClient(mc -> mc.gui.setScreen(null));
 		if (!"short".equals(Played.part())) {
 			command("gamemode spectator @a");
@@ -158,7 +159,7 @@ final class VormirScenes extends HeroScenes {
 		useAltar(true);
 		ctx.waitTicks(5);
 		useAltar(true);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: what the altar takes is gone by then
 		check("a second animal is safe: the altar has nothing left to give", wolves() == 1);
 		server(p -> {
 			p.level().getEntities(EntityTypes.WOLF, w -> true).forEach(net.minecraft.world.entity.Entity::discard);

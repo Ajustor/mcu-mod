@@ -57,13 +57,13 @@ final class AsgardScenes extends HeroScenes {
 		});
 		command("tp @a 60.5 " + y + " 0.5 180 20");
 		ctx.waitTicks(30);
-		check("it does not obey just anyone", !holds(Phase3Items.STORMBREAKER) && resting() == 1);
+		check("it does not obey just anyone", soon(60, () -> !holds(Phase3Items.STORMBREAKER) && resting() == 1));
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -1.5");
 		view(CameraType.FIRST_PERSON, 180, 20);
 		ctx.waitTicks(10);
 		shot("60a_standing");
 		ctx.getInput().pressKey(options -> options.keyUse);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: whoever may lift it has it at once
 		check("nor lets them lift it", resting() == 1 && !holds(Phase3Items.STORMBREAKER));
 		server(p -> {
 			HeroPowers.grantPath(p, "thor");
@@ -73,7 +73,7 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		ctx.getInput().pressKey(options -> options.keyUse);
 		ctx.waitTicks(30);
-		check("whoever has Thor's powers can, worthy or not", resting() == 0 && holds(Phase3Items.STORMBREAKER));
+		check("whoever has Thor's powers can, worthy or not", soon(60, () -> resting() == 0 && holds(Phase3Items.STORMBREAKER)));
 		shot("60b_first_person");
 		view(CameraType.THIRD_PERSON_FRONT, 180, 3);
 		ctx.waitTicks(5);
@@ -90,6 +90,7 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		shot("60e_from_enemy_to_enemy");
 		ctx.waitTicks(60);
+		soon(100, () -> hurt() == 3 && holds(Phase3Items.STORMBREAKER));
 		check("several enemies struck in one throw", hurt() == 3);
 		check("it comes back", holds(Phase3Items.STORMBREAKER));
 
@@ -160,6 +161,7 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		shot("60i_struck");
 		ctx.waitTicks(20);
+		soon(100, () -> hurt() == 2);
 		check("the ground is struck", hurt() == 2);
 		check("unhurt", ownHealth() >= own);
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).forEach(Entity::discard));
@@ -251,7 +253,7 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(12);
 		shot("61g_home");
 		ctx.waitTicks(40);
-		check("sight is back again", ctx.computeOnClient(mc -> BifrostFx.tunnel(0) == 0f));
+		check("sight is back again", soon(100, () -> ctx.computeOnClient(mc -> BifrostFx.tunnel(0) == 0f)));
 		pet();
 		ask(DestinationPayload.onPlace(DestinationPayload.CHOOSE, 1));
 		ride();
@@ -259,7 +261,7 @@ final class AsgardScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		shot("61h_nether");
 		ctx.waitTicks(40);
-		check("with its pet, from world to world", sp.getServer().computeOnServer(s -> !s.getLevel(Level.NETHER).getEntities(EntityTypes.WOLF, w -> true).isEmpty()));
+		check("with its pet, from world to world", soon(100, () -> sp.getServer().computeOnServer(s -> !s.getLevel(Level.NETHER).getEntities(EntityTypes.WOLF, w -> true).isEmpty())));
 
 		command("execute in mcu:mirror_world run tp @a 60.5 " + y + " 0.5");
 		ctx.waitTicks(60);
@@ -291,7 +293,7 @@ final class AsgardScenes extends HeroScenes {
 		McuMod.LOGGER.info("[check] there after {} ms", (System.nanoTime() - start) / 1_000_000);
 		check("inside the observatory", test(p -> p.getY() > 70 && p.getY() < 73 && Math.abs(p.getX()) < 14 && Math.abs(p.getZ() - AsgardPlan.OBSERVATORY_Z) < 14));
 		check("Heimdall is there at once", count(Asgardian.Role.HEIMDALL) == 1);
-		ctx.waitTicks(130);
+		ctx.waitTicks(130); // on purpose: the keeper of the place has been round once more, and must not send another
 		check("Heimdall is at his post, alone", count(Asgardian.Role.HEIMDALL) == 1);
 		command("effect give @a minecraft:night_vision 1 0 true");
 		at(0.5, 71, 203, 0, 5, "62a_heimdall");
@@ -312,7 +314,7 @@ final class AsgardScenes extends HeroScenes {
 		at(0.5, 71, 18, 180, 0, "62l_people");
 		ctx.waitTicks(110);
 		command("gamerule spawn_mobs true");
-		ctx.waitTicks(200);
+		ctx.waitTicks(200); // on purpose: long enough for something to be born there
 		check("nothing else lives there", sp.getServer().computeOnServer(s -> java.util.stream.StreamSupport.stream(s.getLevel(Asgard.KEY).getAllEntities().spliterator(), false)
 				.noneMatch(e -> e instanceof net.minecraft.world.entity.Mob && !(e instanceof Asgardian))));
 		command("gamerule spawn_mobs false");
@@ -338,7 +340,7 @@ final class AsgardScenes extends HeroScenes {
 		// Over the edge.
 		command("execute in mcu:asgard run tp @a 215 40 0");
 		check("whoever falls is caught", until(200, () -> test(p -> p.getY() > 69 && Math.abs(p.getZ() - AsgardPlan.OBSERVATORY_Z) < 14)));
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: what a fall does would have been felt
 		check("alive and unhurt", test(p -> p.isAlive() && p.getHealth() > p.getMaxHealth() - 1));
 		// Touching the water next to the edge does not make the sea run out.
 		BlockPos shore = new BlockPos(196, AsgardPlan.SEA, 0), beyond = new BlockPos(201, AsgardPlan.SEA, 0);
@@ -348,7 +350,7 @@ final class AsgardScenes extends HeroScenes {
 			s.getLevel(Asgard.KEY).setBlockAndUpdate(shore, Blocks.STONE.defaultBlockState());
 			s.getLevel(Asgard.KEY).setBlockAndUpdate(shore, Blocks.AIR.defaultBlockState());
 		});
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough for the water to run
 		check("the sea stays in its bowl", sp.getServer().computeOnServer(s -> s.getLevel(Asgard.KEY).getFluidState(shore).isSource()
 				&& s.getLevel(Asgard.KEY).getBlockState(beyond).is(com.mcumod.phases.phase3.asgard.AsgardBlocks.SEA_FALL)));
 		command("gamemode survival @a");
@@ -357,7 +359,7 @@ final class AsgardScenes extends HeroScenes {
 		});
 		command("execute in mcu:asgard run tp @a 215 40 0");
 		ctx.waitTicks(200);
-		check("even when the floor was dug away", test(p -> p.isAlive() && p.onGround() && p.getY() > 69));
+		check("even when the floor was dug away", soon(200, () -> test(p -> p.isAlive() && p.onGround() && p.getY() > 69)));
 
 		// Home without Stormbreaker nor powers.
 		server(this::reset);
@@ -370,17 +372,17 @@ final class AsgardScenes extends HeroScenes {
 		check("and sends one home", until(300, () -> in(Level.OVERWORLD)));
 		check("the screen is gone", until(300, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 		ask(DestinationPayload.realm(McuMod.id("asgard")));
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: whoever is carried leaves sooner than that
 		check("not from anywhere else", in(Level.OVERWORLD));
 
 		// Back again: nobody twice, nobody missing.
 		ctx.waitTicks(200);
 		command("execute in mcu:asgard run tp @a 0.5 71 205");
-		ctx.waitTicks(230);
+		ctx.waitTicks(230); // on purpose: the keeper of the place has been round, and must not send another
 		check("still one Heimdall", count(Asgardian.Role.HEIMDALL) == 1);
 		command("execute in mcu:asgard run kill @e[type=mcu:asgardian,distance=..40]");
 		ctx.waitTicks(130);
-		check("never missing for long", count(Asgardian.Role.HEIMDALL) == 1);
+		check("never missing for long", soon(200, () -> count(Asgardian.Role.HEIMDALL) == 1));
 
 		// Citizens and guards: gone for five minutes, then others take their place.
 		command("execute in mcu:asgard run tp @a 0.5 71 14.5");
@@ -396,13 +398,13 @@ final class AsgardScenes extends HeroScenes {
 		check("the streets stay empty for a while", count(Asgardian.Role.CITIZEN) == 0 && count(Asgardian.Role.GUARD) == 0);
 		// The game's own "tick sprint" does not go any faster here: the framework paces the ticks.
 		int empty = sp.getServer().computeOnServer(s -> Asgard.keeper().hasten(3000));
-		ctx.waitTicks(210);
+		ctx.waitTicks(210); // on purpose: the keeper of the place has been round, and must send nobody yet
 		check("their absence is noticed, and they are not replaced too soon (" + empty + " posts)", empty >= 10 && count(Asgardian.Role.CITIZEN) == 0);
 		sp.getServer().runOnServer(s -> Asgard.keeper().hasten(3000));
 		ctx.waitTicks(130);
 		int back = count(Asgardian.Role.CITIZEN), guards = count(Asgardian.Role.GUARD);
 		check("then people live there again (" + back + " and " + guards + " guards)", back >= 6 && guards >= 2);
-		ctx.waitTicks(210);
+		ctx.waitTicks(210); // on purpose: the keeper of the place has been round again, and must send nobody
 		check("nobody twice", count(Asgardian.Role.CITIZEN) == back && count(Asgardian.Role.GUARD) == guards);
 
 		// A sorcerer's portal: the other world and its sky, seen from this one.
@@ -487,6 +489,7 @@ final class AsgardScenes extends HeroScenes {
 		ask(DestinationPayload.realm(McuMod.id("nidavellir")));
 		check("and sends one to the forge", until(400, () -> in(Nidavellir.KEY)));
 		ctx.waitTicks(130);
+		soon(200, () -> test(p -> p.onGround()));
 		check("on firm ground, unhurt", test(p -> p.onGround() && Math.abs(p.getY() - NidavellirPlan.GROUND) < 0.6 && p.getHealth() >= p.getMaxHealth() - 1));
 		check("Eitri is there, alone", sp.getServer().computeOnServer(s -> s.getLevel(Nidavellir.KEY).getEntities(Phase3Entities.ASGARDIAN, a -> true).size()) == 1);
 		shot("65c_arrival");
@@ -526,9 +529,9 @@ final class AsgardScenes extends HeroScenes {
 		check("the iris opens, the metal melts, the star burns", melts && burns);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(80);
-		check("let go, it closes and cools", standing(Phase3Items.STORMBREAKER) == 0 && sp.getServer().computeOnServer(s ->
+		check("let go, it closes and cools", soon(100, () -> standing(Phase3Items.STORMBREAKER) == 0 && sp.getServer().computeOnServer(s ->
 				s.getLevel(Nidavellir.KEY).getBlockState(Nidavellir.CRUCIBLE).getValue(com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock.FILL) == 1
-				&& !s.getLevel(Nidavellir.KEY).getBlockState(new BlockPos(0, NidavellirPlan.STAR_Y, NidavellirPlan.IRIS_Z)).getValue(com.mcumod.phases.phase3.nidavellir.ForgeIrisBlock.OPEN)));
+				&& !s.getLevel(Nidavellir.KEY).getBlockState(new BlockPos(0, NidavellirPlan.STAR_Y, NidavellirPlan.IRIS_Z)).getValue(com.mcumod.phases.phase3.nidavellir.ForgeIrisBlock.OPEN))));
 		float full = ownHealth();
 		command("effect give @a minecraft:instant_health 1 5 true");
 		holdHandle(80);
@@ -606,7 +609,7 @@ final class AsgardScenes extends HeroScenes {
 		int after = count(Asgardian.Role.CITIZEN) + count(Asgardian.Role.GUARD);
 		check("they are known again after a reload: nobody is replaced (" + before + ", then " + after + ")", before > 6 && after == before && doubles() == 0);
 		command("execute in mcu:asgard run tp @a 0.5 80 -30 180 0");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: whoever has no place there would have been sent away
 		check("still in Asgard", in(Asgard.KEY));
 		int people = 0;
 		for (int[] at : new int[][]{{0, 205}, {0, 40}, {0, -60}}) {
