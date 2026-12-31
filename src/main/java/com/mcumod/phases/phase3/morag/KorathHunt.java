@@ -60,7 +60,7 @@ public final class KorathHunt {
 	private static final int MISSING = 45, STUCK = 10;
 	/** Those who go do it out of sight, and that far from everybody; after so many ticks, out of sight is enough. */
 	private static final int FAR = 16, GONE = 600;
-	private static final double SIGHT = 200, WALKS = 1.05, RUNS = 1.3;
+	private static final double SIGHT = 200, WALKS = 1.05, FOLLOWS = 1.25, RUNS = 1.3;
 	private static final AABB TEMPLE = new AABB(-22, 46, -88, 40, 86, 2);
 	private static final BlockPos FIELD = new BlockPos(0, Tide.HIGH + 1, -60), WAY_OUT = new BlockPos(23, Tide.HIGH + 1, -45);
 
@@ -404,7 +404,7 @@ public final class KorathHunt {
 			owed = 0;
 			save();
 		}
-		for (Trooper one : mine()) if (one instanceof Sakaaran && one.getTarget() == null && clock % 10 == one.getId() % 10) walk(level, one, nearest(one, foes).position(), WALKS);
+		for (Trooper one : mine()) if (one instanceof Sakaaran && one.getTarget() == null && clock % 10 == one.getId() % 10) walk(level, one, nearest(one, foes).position(), FOLLOWS);
 	}
 
 	private void leave(List<ServerPlayer> foes) {

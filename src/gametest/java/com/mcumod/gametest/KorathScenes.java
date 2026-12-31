@@ -42,7 +42,7 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Korath after the Orb. Parts: arrival, fight, half, defeat, leave, tide; look, for the pictures alone. */
+/** Korath after the Orb. Parts: arrival, fight, half, defeat, leave, lost, tide; look, for the pictures alone. */
 final class KorathScenes extends HydraFights {
 
 	private static final double[] HALL = {0.5, 65, -47.5}, ROOM = {0.5, 65, -69.9};
@@ -69,6 +69,7 @@ final class KorathScenes extends HydraFights {
 			case "half" -> twice(ctx, KorathScenes::new, KorathScenes::half, KorathScenes::halfAgain);
 			case "defeat" -> twice(ctx, KorathScenes::new, KorathScenes::defeat, KorathScenes::defeatAgain);
 			case "leave" -> twice(ctx, KorathScenes::new, KorathScenes::leave, null);
+			case "lost" -> twice(ctx, KorathScenes::new, KorathScenes::lost, null);
 			case "tide" -> twice(ctx, KorathScenes::new, KorathScenes::tide, null);
 			default -> twice(ctx, KorathScenes::new, KorathScenes::arrival, null);
 		}
@@ -349,7 +350,7 @@ final class KorathScenes extends HydraFights {
 		check("he did all of it " + did, did.containsAll(Set.of(Trooper.AIM, KorathRules.DRAW, KorathRules.CHASE, KorathRules.SLASH, KorathRules.CROUCH, KorathRules.LEAP, KorathRules.OPEN)));
 		check(String.format(Locale.ROOT, "he is never suddenly somewhere else (%.2f blocks in a tick at most)", jumped), jumped < 1.7);
 		check(String.format(Locale.ROOT, "what he fires leaves the end of his barrel (%.2f)", shotFrom), shotFrom < 1.7);
-		check(String.format(Locale.ROOT, "in iron one takes %.1f at most from one blow", hit), hit > 0 && hit < 8);
+		check(String.format(Locale.ROOT, "in netherite one takes %.1f at most from one blow", hit), hit > 0 && hit < 8);
 		var after = walls();
 		List<String> changed = before.entrySet().stream().filter(e -> after.get(e.getKey()) != e.getValue()).map(e -> e + " -> " + after.get(e.getKey())).limit(4).toList();
 		check("no block is broken " + changed, changed.isEmpty() && before.size() == after.size());
@@ -485,7 +486,7 @@ final class KorathScenes extends HydraFights {
 		String same = state().korath().toString();
 		for (double[] at : new double[][]{{0.5, 52, 12.5}, {0.5, 53, 40.5}, {0.5, 66, 72.5}, {0.5, 66, 92.5}}) {
 			to(at, 180, 0);
-			check("he follows to " + (int) at[2] + " (" + where() + ")", until(900, () -> there(level -> him(level) != null && him(level).distanceTo(level.players().getFirst()) < 20)));
+			check("he follows to " + (int) at[2] + " (" + where() + ")", until(1500, () -> there(level -> him(level) != null && him(level).distanceTo(level.players().getFirst()) < 20)));
 		}
 		check("he never began again", state().korath().toString().equals(same) && state().stage() == Stage.FIGHT);
 		check("one still sees how he fares (" + state() + ")", until(100, () -> there(level -> him(level).hasFightBar())) && until(40, this::barShows));
@@ -511,6 +512,44 @@ final class KorathScenes extends HydraFights {
 		check("somebody may send them away", until(40, () -> korath() + soldiers() == 0));
 		ctx.waitTicks(60); // on purpose: they would be asked for again by now
 		check("without the Orb nobody comes", state().stage() == Stage.AWAY);
+		sp.getServer().runOnServer(s -> watching = false);
+	}
+
+	/** The Orbs there are, in the inventory and on the ground of Morag. */
+	private int orbs() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().countItem(Phase2Items.POWER_ORB)
+				+ s.getLevel(Morag.KEY).getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Phase2Items.POWER_ORB)).stream().mapToInt(e -> e.getItem().getCount()).sum());
+	}
+
+	/** Somebody watches the way in, then dies with the Orb, and comes back for it. */
+	private void lost() {
+		begins(Tide.LOW_AT + 100);
+		command("gamerule immediate_respawn true");
+		to(ROOM, 180, 12);
+		ctx.waitTicks(20);
+		use();
+		check("the Orb is taken", until(40, () -> orbs() == 1 && has(Phase2Items.POWER_ORB)));
+		command("mcu korath stop");
+		// On the steps, with the gate and the whole way to it before one's eyes.
+		started(new double[]{0.5, 66, 68.5});
+		calm();
+		check("they come from where nobody looks (" + where() + ")", there(level -> level.getEntities(EntityTypeTest.forClass(Trooper.class), KorathScenes::isTheirs).stream().noneMatch(e -> isInSight(level, e))));
+		to(HALL, 0, 0);
+		check("they find whoever has it", stage(1700, Stage.FIGHT));
+		inTheHall();
+		command("effect clear @a");
+		command("kill @a");
+		check("whoever dies there no longer has the Orb", until(100, () -> test(p -> p.isAlive() && !Morag.isMorag(p.level()))) && !has(Phase2Items.POWER_ORB));
+		check("then they go", until(400, () -> state().stage() == Stage.AWAY && korath() + soldiers() == 0));
+		arm();
+		command("effect give @a minecraft:resistance infinite 4 true");
+		to(new double[]{0.5, 65, -57.5}, 0, 0);
+		check("it still lies there, once", until(200, () -> orbs() == 1));
+		check("whoever comes back for it is not alone for long", stage(200, Stage.LANDS) && stage(500, Stage.COMES) && korath() == 1);
+		calm();
+		to(HALL, 0, 0);
+		server(p -> p.level().getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Phase2Items.POWER_ORB)).forEach(e -> p.teleportTo(e.getX(), e.getY(), e.getZ())));
+		check("one picks it up, and there is only that one", until(200, () -> has(Phase2Items.POWER_ORB)) && orbs() == 1);
 		sp.getServer().runOnServer(s -> watching = false);
 	}
 

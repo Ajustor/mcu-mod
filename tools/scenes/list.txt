@@ -285,6 +285,7 @@ korath:fight                480   20  finished  space    -
 korath:half                 480   14  finished  space    -
 korath:defeat               480   11  finished  space    -
 korath:leave                480   10  finished  space    -
+korath:lost                 480   10  finished  space    -
 korath:tide                 480    9  finished  space    -
 svartalf:land               420    8  finished  space    -
 svartalf:monolith           480   16  finished  space    -

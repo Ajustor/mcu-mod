@@ -250,7 +250,7 @@ public class Korath extends StoryBoss {
 	protected void follow(ServerLevel level, LivingEntity target, boolean seen) {
 		double away = distanceTo(target);
 		if (!seen || away > 18) {
-			if (tickCount % 8 == 0) approach(level, target, 1.15);
+			if (tickCount % 8 == 0) approach(level, target, away > 18 ? 1.4 : 1.15);
 			return;
 		}
 		getNavigation().stop();
@@ -268,7 +268,10 @@ public class Korath extends StoryBoss {
 		if (target == null) return;
 		Vec3 down = lands(target);
 		int next = KorathRules.next(hasBlades(), before, away, target.getY() - getY(), down != null, bursts, leaps, second);
-		if (next == CROUCH) to = down;
+		if (next == CROUCH) {
+			to = down;
+			helped = false;
+		}
 		if (next == DRAW || next == SLING) {
 			draw(next == DRAW);
 			bursts = leaps = 0;

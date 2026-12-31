@@ -199,7 +199,7 @@ src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asg
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
-src/main/java/com/mcumod/phases/phase3/morag/*              morag:* planets:morag unique korath:*
+src/main/java/com/mcumod/phases/phase3/morag/*              start morag:* planets:morag unique korath:*
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
 src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branches:panther_king branches:panther_hunter branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branches:spider_acrobat branches:spider_weaver branches:boss_attack duo:branches

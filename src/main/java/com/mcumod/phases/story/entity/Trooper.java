@@ -57,10 +57,12 @@ public abstract class Trooper extends PathfinderMob {
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
 		super.onSyncedDataUpdated(data);
-		if (!ACTION.equals(data) || action() == shown) return;
-		last = shown;
-		lasted = tickCount - since;
-		shown = action();
+		if (!ACTION.equals(data)) return;
+		if (action() != shown) {
+			last = shown;
+			lasted = tickCount - since;
+			shown = action();
+		}
 		since = tickCount;
 	}
 
