@@ -6,8 +6,8 @@ import net.minecraft.world.phys.Vec3;
 /** A body at the end of a line. Pure arithmetic, one step per tick. */
 public final class WebSwing {
 
-	/** Blocks per tick. The server questions moves of ten. */
-	private static final double FASTEST = 1.7;
+	/** Blocks per tick. */
+	static final double FASTEST = 1.7;
 	private static final double DRAG = 0.996, PUSH = 0.018;
 	/** Blocks a tick, at least, that a line shot from far away brings one closer. */
 	private static final double REELS = 0.15;

@@ -975,6 +975,22 @@ class LastBranchScenes extends BranchScenes {
 		ctx.getInput().releaseKey(Keys.UTILITY);
 	}
 
+	private List<Vec3> straight(int moves, double pace) {
+		return java.util.stream.IntStream.rangeClosed(1, moves).mapToObj(i -> new Vec3(60.5, y + 1, 0.5 - i * pace)).toList();
+	}
+
+	/** Whether the server takes that many moves of the other player in one tick, or pulls them back. @param pace blocks for each */
+	private boolean lateBy(int moves, double pace, boolean web) {
+		return of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			other.teleportTo(60.5, y + 1, 0.5);
+			if (web) other.setAttached(McuAttachments.WEB_LINE, new com.mcumod.core.attachment.WebLine(other.level().dimension().identifier().toString(), new Vec3(60.5, y + 24, -20), 30));
+			boolean taken = Doll.takes(other, straight(moves, pace));
+			other.removeAttached(McuAttachments.WEB_LINE);
+			return taken;
+		});
+	}
+
 	private int webbed() {
 		return of(p -> (int) husks(p).stream().filter(e -> e.getAttachedOrElse(McuAttachments.WEBBED, 0L) > p.level().getGameTime()).count());
 	}
@@ -1055,6 +1071,29 @@ class LastBranchScenes extends BranchScenes {
 			return before + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
 		});
 		check("and however long nothing is heard of him (" + silent + ")", silent.contains("server: true") && until(5, () -> zombies() < 500));
+		// Eight moves heard in one tick: on foot the game takes nobody that far, and on a web no further than webs go.
+		clear();
+		check("nobody goes that fast on foot, however late the server is", !lateBy(8, 1.65, false));
+		check("on a web they do", lateBy(8, 1.65, true));
+		check("but not twice as fast", !lateBy(8, 3.4, true));
+		husk(-13, 500);
+		server(p -> Doll.with(p.level().getServer(), other -> {
+			fill(other);
+			other.teleportTo(other.level(), 60.5, y + 1, 0.5, java.util.Set.of(), 180, -48, false);
+			var cast = com.mcumod.core.McuCore.PIPELINE.cast(com.mcumod.phases.phase3.ability.SpiderAbilities.SWING, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1));
+			McuMod.LOGGER.info("[check] note: the other one swings: {}", cast);
+			Doll.walk(other, List.of(new Vec3(60.5, y + 1.2, -0.8)));
+		}));
+		ctx.waitTicks(15); // on purpose: as long as his line is silent
+		String late = of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			String before = "on a web: " + other.hasAttached(McuAttachments.WEB_LINE) + ", on the ground for the server: " + other.onGround();
+			com.mcumod.core.McuCore.PIPELINE.channels().release(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY);
+			return before + ", a kick: " + SpiderTactics.isKicking(other);
+		});
+		check("he let go in the air, whatever the server believes (" + late + ")", late.equals("on a web: true, on the ground for the server: true, a kick: true"));
+		boolean taken = of(p -> Doll.takes(p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME), straight(8, 1.65)));
+		check("and kicks from as far as he comes (" + taken + ")", taken && until(5, () -> zombies() < 500));
 		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
 
 		// Nobody ahead but a friend: straight on, and it ends with the flight.

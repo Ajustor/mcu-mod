@@ -34,7 +34,6 @@ public final class SpiderMotion {
 	private static boolean touches;
 	private static int free;
 	private static boolean jumped;
-	private static int trace;
 	private static int told;
 
 	private SpiderMotion() {
@@ -57,11 +56,7 @@ public final class SpiderMotion {
 				told = WallCrawl.own = WallCrawl.NONE;
 			}
 			boolean jump = mc.options.keyJump.isDown();
-			boolean says = line != null || kicked != null || trace-- > 0;
-			if (line != null || kicked != null) trace = 25;
-			if (says) com.mcumod.McuMod.LOGGER.info("[kick] before {} at {} going {} ground {} web {} line {} kicked {} touches {}", player.tickCount, player.position(), player.getDeltaMovement(), player.onGround(), player.hasAttached(McuAttachments.WEB_LINE), line != null, kicked == null ? null : kicked.position(), touches);
 			swing(mc, player, jump);
-			if (says) com.mcumod.McuMod.LOGGER.info("[kick] after {} going {}", player.tickCount, player.getDeltaMovement());
 			glide(player);
 			crawl(mc, player, jump);
 			WebWings.busy = free > 0 || line != null;
@@ -74,7 +69,6 @@ public final class SpiderMotion {
 	 * past whoever he means to kick.
 	 */
 	public static void letGo(LocalPlayer player) {
-		com.mcumod.McuMod.LOGGER.info("[kick] lets go {}", player.tickCount);
 		player.removeAttached(McuAttachments.WEB_LINE);
 	}
 
@@ -109,7 +103,7 @@ public final class SpiderMotion {
 			if (kick != null) {
 				player.setDeltaMovement(kick);
 				kicked = SpiderTactics.ahead(player);
-			} else if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * 0.22, 0.28, look.z * 0.22));
+			} else if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * SpiderTactics.THROWS, SpiderTactics.LIFTS, look.z * SpiderTactics.THROWS));
 		}
 		line = now;
 		land(player);
