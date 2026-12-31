@@ -25,6 +25,8 @@ public abstract class CaseClock<P> {
 	private int ahead = -1;
 	/** All of it was shown to its end without its entity, which has come back for the last ticks of it: there is nothing left to show. */
 	private boolean shown;
+	/** Its entity has come back, as another one: this is over, even if that one is lost sight of too. */
+	private boolean followed;
 
 	/** Ticks since it began, as its entity has it: what it was at last once that one is gone. */
 	protected abstract float played(float partial);
@@ -81,7 +83,7 @@ public abstract class CaseClock<P> {
 			gone = lost = -1;
 			if (ahead < 0) goesOn(all, now);
 		} else {
-			if (!id(player).equals(wearer)) return false;
+			if (followed || !id(player).equals(wearer)) return false;
 			if (gone < 0) gone = now;
 			if (isTooLate(now)) return false;
 		}
@@ -98,6 +100,7 @@ public abstract class CaseClock<P> {
 		for (CaseClock<P> one : all) {
 			if (one == this || one.gone < 0 || !wearer.equals(one.wearer) || one.isStoring() != isStoring()) continue;
 			int behind = Math.round(one.ticks(0f, now) - ticks(0f, now));
+			one.followed = true;
 			if (behind <= 0 || behind > AHEAD) continue;
 			shown = one.isAtItsEnd(now) && ticks(0f, now) >= CaseSequence.LENGTH;
 			ahead = behind;

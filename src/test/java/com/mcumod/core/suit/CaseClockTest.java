@@ -161,4 +161,21 @@ class CaseClockTest {
 		tick();
 		assertTrue(shown.getLast() >= 0f, shown.toString());
 	}
+
+	/** Its entity comes back at once, five ticks further, where there is no ground: it does not move; then that one is lost sight of too. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void lostSightOfTwiceItDoesNotStepBack(boolean storing) {
+		Seen first = comes(0, storing);
+		ticks(26);
+		first.gone = true;
+		ground = false;
+		Seen second = comes(31, storing);
+		ticks(3);
+		assertEquals(31f, shown.getLast());
+		second.gone = true;
+		ticks(10);
+		neverStepsBack();
+		assertEquals(1, times());
+	}
 }
