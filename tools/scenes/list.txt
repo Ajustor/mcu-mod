@@ -102,6 +102,11 @@ platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
 platform:stations           480   40  finished  stark    -
 platform:look               300    3  finished  stark    -
+ring:walk                   420   40  finished  stark    -
+ring:troubles               480   40  finished  stark    -
+ring:jarvis                 420   40  finished  stark    -
+ring:save                   300   40  finished  stark    -
+ring:look                   300   40  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   41  finished  heroes   -
 octopus:path                600  102  finished  heroes   -
@@ -431,6 +436,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+ring:film                     -    -  -         local    -  # makes films
 octopus:film                  -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films

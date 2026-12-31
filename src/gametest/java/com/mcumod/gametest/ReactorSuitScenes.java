@@ -39,7 +39,8 @@ import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.platform.FloorItem;
+import com.mcumod.phases.stark.platform.FloorPlan;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
@@ -945,7 +946,7 @@ final class ReactorSuitScenes extends HeroScenes {
 	}
 
 	private void platform() {
-		server(p -> SuitPlatformItem.set(p.level(), other.below(), Direction.NORTH));
+		server(p -> FloorItem.set(FloorPlan.PLATFORM, p.level(), other.below(), Direction.NORTH));
 		for (boolean followed : new boolean[]{false, true}) {
 			if (followed) iron(null);
 			server(p -> {

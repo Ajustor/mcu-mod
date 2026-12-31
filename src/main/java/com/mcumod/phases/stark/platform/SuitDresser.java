@@ -2,7 +2,7 @@ package com.mcumod.phases.stark.platform;
 
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.stark.jarvis.NamedMachine;
-import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity.Ready;
+import com.mcumod.phases.stark.platform.DresserBlockEntity.Ready;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;

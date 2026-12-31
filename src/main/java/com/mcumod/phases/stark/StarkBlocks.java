@@ -15,7 +15,9 @@ import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.line.ProductionLineItem;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.platform.FloorItem;
+import com.mcumod.phases.stark.platform.SuitRingBlock;
+import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
 import com.mcumod.phases.stark.station.PodStationBlock;
 import com.mcumod.phases.stark.station.PodStationBlockEntity;
 import com.mcumod.phases.stark.station.PodStationItem;
@@ -60,9 +62,15 @@ public final class StarkBlocks {
 
 	/** Never dropped by a table: whichever of its 25 blocks is broken, it gives itself back once. */
 	public static final Block PLATFORM = block("suit_platform", SuitPlatformBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
-			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noLootTable().pushReaction(PushReaction.IMMOVEABLE), "suit_platform", SuitPlatformItem::new);
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noLootTable().pushReaction(PushReaction.IMMOVEABLE), "suit_platform", FloorItem::platform);
 	public static final BlockEntityType<SuitPlatformBlockEntity> PLATFORM_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			McuMod.id("suit_platform"), FabricBlockEntityTypeBuilder.create(SuitPlatformBlockEntity::new, PLATFORM).build());
+
+	/** The same for the 27 blocks of the walkway of the ring. */
+	public static final Block RING = block("suit_ring", SuitRingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noLootTable().pushReaction(PushReaction.IMMOVEABLE), "suit_ring", FloorItem::ring);
+	public static final BlockEntityType<SuitRingBlockEntity> RING_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("suit_ring"), FabricBlockEntityTypeBuilder.create(SuitRingBlockEntity::new, RING).build());
 
 	/** Never dropped by a table either: whichever of its 12 blocks is broken, it gives itself back once. */
 	public static final Block POD_STATION = block("pod_station", PodStationBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
@@ -98,7 +106,7 @@ public final class StarkBlocks {
 	}
 
 	public static List<Block> all() {
-		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, POD_STATION, LINE, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
+		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, RING, POD_STATION, LINE, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

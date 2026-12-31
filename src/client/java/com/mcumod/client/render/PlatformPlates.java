@@ -3,6 +3,7 @@ package com.mcumod.client.render;
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.PlatformRig;
 import com.mcumod.core.suit.PlatformRig.Load;
+import com.mcumod.core.suit.SuitFilm;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,7 +20,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * The plates of a suit on the platform, where {@link PlatformRig} has each load: the closed model cut along its hinges ({@link SuitCut},
+ * The plates of a suit on the platform, where a {@link SuitFilm} has each load: the closed model cut along its hinges ({@link SuitCut},
  * {@link OpenSuitModel}), its boxes held apart until the tool comes to them. Once a load has shut, those are the very faces of the armour as
  * it is worn. Works for any suit that has a model.
  */
@@ -40,8 +41,15 @@ final class PlatformPlates {
 	/** The boxes that turn with the mask. */
 	private final Set<ModelPart> visors = Collections.newSetFromMap(new IdentityHashMap<>());
 
-	/** @param brow see {@link SuitCut} */
+	private final SuitFilm film;
+
 	PlatformPlates(String id, boolean brow) {
+		this(id, brow, SuitFilm.PLATFORM);
+	}
+
+	/** @param brow see {@link SuitCut} */
+	PlatformPlates(String id, boolean brow, SuitFilm film) {
+		this.film = film;
 		lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false, brow), true);
 		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load(id, slot).bakeRoot(), piece == SuitPiece.BOOTS, false, brow), false)));
 		OpenSuitModel.eachGroup(suit.get(SuitPiece.HELMET).root().getChild("head"), new PoseStack(), (hung, visor) -> {
@@ -66,8 +74,8 @@ final class PlatformPlates {
 
 	/** @param ownEyes seen by whoever puts it on: of a helmet around their head, only the mask that comes down */
 	void draw(Load load, float t, Set<SuitPiece> pieces, boolean ownEyes, Out out) {
-		if (ownEyes && load == Load.HELMET && t > load.there - 1f) {
-			if (pieces.contains(SuitPiece.HELMET) && t < load.shut) mask(t, out);
+		if (ownEyes && load == Load.HELMET && t > (film == SuitFilm.PLATFORM ? load.there - 1f : film.there(load) - 0.1f)) {
+			if (pieces.contains(SuitPiece.HELMET) && t < film.shut(load)) mask(t, out);
 			return;
 		}
 		float[] open = open(load, t);
@@ -98,7 +106,7 @@ final class PlatformPlates {
 	}
 
 	/** Each hinge shuts with the plate the tool is on at that time. */
-	static float[] open(Load load, float t) {
+	float[] open(Load load, float t) {
 		float[] open = new float[Plate.values().length];
 		for (Plate plate : Plate.values()) {
 			int at = switch (plate) {
@@ -115,17 +123,17 @@ final class PlatformPlates {
 				case NAPE -> load == Load.HELMET ? 0 : -1;
 				case VISOR -> load == Load.HELMET ? 2 : -1;
 			};
-			if (at >= 0) open[plate.ordinal()] = PlatformRig.open(load, at, t);
+			if (at >= 0) open[plate.ordinal()] = film.open(load, at, t);
 		}
 		return open;
 	}
 
 	private void limb(Load load, SuitPiece piece, String limb, float[] open, boolean shins, float t, Out out) {
 		limb(suit.get(piece), false, load, piece, limb, open, shins, t, out);
-		if (t > load.taken - 1f && t < load.shut) limb(lining, true, load, piece, limb, open, shins, t, out);
+		if (t > film.taken(load) && t < film.shut(load)) limb(lining, true, load, piece, limb, open, shins, t, out);
 	}
 
-	private static void limb(OpenSuitModel model, boolean inside, Load load, SuitPiece piece, String name, float[] open, boolean shins, float t, Out out) {
+	private void limb(OpenSuitModel model, boolean inside, Load load, SuitPiece piece, String name, float[] open, boolean shins, float t, Out out) {
 		Set<SuitPart> parts = EnumSet.noneOf(SuitPart.class);
 		for (SuitPart part : SuitPart.values()) if (part.piece() == piece) parts.add(part);
 		model.resetPose();
@@ -133,7 +141,7 @@ final class PlatformPlates {
 		ModelPart limb = model.root().getChild(name);
 		PartPose joint = limb.getInitialPose();
 		PoseStack pose = new PoseStack();
-		pose.mulPose(PlatformRig.place(load, t).mul(standing()).translate(joint.x() / 16f, joint.y() / 16f, joint.z() / 16f));
+		pose.mulPose(film.place(load, name, t).mul(standing()).translate(joint.x() / 16f, joint.y() / 16f, joint.z() / 16f));
 		int[] boxes = {0};
 		OpenSuitModel.eachGroup(limb, pose, (hung, visor) -> {
 			for (int i = 0; i < 64; i++) if (hung.hasChild("box" + i)) boxes[0] = Math.max(boxes[0], i + 1);
@@ -144,7 +152,7 @@ final class PlatformPlates {
 				if (!hung.hasChild("box" + i)) continue;
 				ModelPart box = hung.getChild("box" + i);
 				// The shell itself, the first box, only turns on its hinges.
-				float loose = inside || i == 0 ? 0f : PlatformRig.loose(load, i * load.plates / boxes[0], t);
+				float loose = inside || i == 0 ? 0f : film.loose(load, i * load.plates / boxes[0], t);
 				pose.pushPose();
 				if (load == Load.TORSO) loose *= 0.4f; // there are arms on both sides of it
 				if (loose != 0f) apart(pose, box, hung, middle, loose);

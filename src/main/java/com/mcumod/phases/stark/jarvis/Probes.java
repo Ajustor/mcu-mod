@@ -11,7 +11,8 @@ import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
 import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.DresserBlockEntity;
+import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.PodStationBlockEntity;
@@ -41,7 +42,7 @@ import team.reborn.energy.api.EnergyStorage;
 public final class Probes {
 
 	/** Kinds of machine known here. */
-	public static final Identifier ARC_GENERATOR = McuMod.id("arc_generator"), SUIT_STATION = McuMod.id("suit_station"), SUIT_PLATFORM = McuMod.id("suit_platform"), POD_STATION = McuMod.id("pod_station"), PRODUCTION_LINE = McuMod.id("production_line"), STORAGE = McuMod.id("energy_storage"),
+	public static final Identifier ARC_GENERATOR = McuMod.id("arc_generator"), SUIT_STATION = McuMod.id("suit_station"), SUIT_PLATFORM = McuMod.id("suit_platform"), SUIT_RING = McuMod.id("suit_ring"), POD_STATION = McuMod.id("pod_station"), PRODUCTION_LINE = McuMod.id("production_line"), STORAGE = McuMod.id("energy_storage"),
 			CONTAINER = McuMod.id("container"), COMPARATOR = McuMod.id("comparator");
 	/** Measures: whether there is a reactor, whether it runs, FE a tick, minutes of palladium. */
 	public static final Identifier REACTOR = McuMod.id("reactor"), RUNNING = McuMod.id("running"), OUTPUT = McuMod.id("output"), PALLADIUM = McuMod.id("palladium");
@@ -123,10 +124,10 @@ public final class Probes {
 	}
 
 	private static Reading platform(ServerLevel level, BlockPos pos, BlockState state, BlockEntity entity, Direction side) {
-		if (!(entity instanceof SuitPlatformBlockEntity platform)) return null;
+		if (!(entity instanceof DresserBlockEntity platform)) return null;
 		SuitDefinition suit = platform.suit();
 		List<Measure> measures = new ArrayList<>(List.of(Measure.text(SUIT, suit == null ? Component.translatable("measure.mcu.suit.none") : Suits.name(suit.id()))));
-		if (platform.sequence().isRunning()) measures.add(Measure.flag(RUNNING, true));
+		if (platform.isBusy()) measures.add(Measure.flag(RUNNING, true));
 		int condition = 100;
 		for (SuitPiece piece : SuitPiece.values()) if (!platform.piece(piece).isEmpty()) condition = Math.min(condition, SuitReport.state(platform.piece(piece)));
 		if (suit != null) {
@@ -134,7 +135,7 @@ public final class Probes {
 			if (SuitCharge.isIn(platform.piece(SuitPiece.CHEST))) measures.add(Measure.amount(CHARGE, SuitCharge.get(platform.piece(SuitPiece.CHEST)), StarkPower.SUIT_CAPACITY));
 		}
 		measures.add(Measure.amount(ENERGY, platform.power().getAmount(), platform.power().getCapacity()));
-		return Reading.of(SUIT_PLATFORM, measures, condition < JarvisRules.SUIT_DAMAGED ? List.of(JarvisAlert.SUIT_DAMAGED) : List.of());
+		return Reading.of(platform instanceof SuitRingBlockEntity ? SUIT_RING : SUIT_PLATFORM, measures, condition < JarvisRules.SUIT_DAMAGED ? List.of(JarvisAlert.SUIT_DAMAGED) : List.of());
 	}
 
 	/** The suit it is at, or the one on its stand. */

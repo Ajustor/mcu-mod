@@ -16,6 +16,8 @@ public enum DeviceKind implements StringRepresentable {
 	STATION,
 	/** A suit-up platform, likewise. */
 	PLATFORM,
+	/** The ring one walks through, likewise. */
+	RING,
 	/** The ramp of the pod of the Mark VII, likewise. */
 	POD_STATION,
 	/** A production line of suits, likewise. */
@@ -36,7 +38,7 @@ public enum DeviceKind implements StringRepresentable {
 
 	/** It puts one of the first suits on somebody. */
 	public boolean dresses() {
-		return this == PLATFORM;
+		return this == PLATFORM || this == RING;
 	}
 
 	/** It has something to say when it is asked. */
@@ -46,7 +48,7 @@ public enum DeviceKind implements StringRepresentable {
 
 	/** A suit can be in there. */
 	public boolean holdsSuit() {
-		return this == STATION || this == PLATFORM || this == POD_STATION || this == LINE;
+		return this == STATION || dresses() || this == POD_STATION || this == LINE;
 	}
 
 	@Override

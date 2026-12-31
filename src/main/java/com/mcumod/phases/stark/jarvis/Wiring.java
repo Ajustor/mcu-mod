@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.jarvis;
 
+import com.mcumod.phases.stark.platform.SuitRingBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.jarvis.Fixing.Joint;
 import com.mcumod.phases.stark.line.ProductionLineBlock;
@@ -74,7 +75,7 @@ final class Wiring {
 	static BlockPos machine(ServerLevel level, BlockPos pos) {
 		if (!CableNetworks.isThere(level, pos)) return pos;
 		BlockState state = level.getBlockState(pos);
-		return state.is(StarkBlocks.PLATFORM) ? SuitPlatformBlock.middle(state, pos) : state.is(StarkBlocks.POD_STATION) ? PodStationBlock.main(state, pos) : state.is(StarkBlocks.LINE) ? ProductionLineBlock.heart(state, pos) : foot(level, pos);
+		return state.is(StarkBlocks.PLATFORM) ? SuitPlatformBlock.middle(state, pos) : state.is(StarkBlocks.RING) ? SuitRingBlock.middle(state, pos) : state.is(StarkBlocks.POD_STATION) ? PodStationBlock.main(state, pos) : state.is(StarkBlocks.LINE) ? ProductionLineBlock.heart(state, pos) : foot(level, pos);
 	}
 
 	/** Whether one of the networks that machine is on goes on where nothing is loaded. */

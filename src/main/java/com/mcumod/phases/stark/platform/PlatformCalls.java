@@ -10,7 +10,7 @@ import com.mcumod.phases.stark.jarvis.Device;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisBases.Heard;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity.Ready;
+import com.mcumod.phases.stark.platform.DresserBlockEntity.Ready;
 import com.mcumod.phases.stark.station.SuitRacks;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.Comparator;

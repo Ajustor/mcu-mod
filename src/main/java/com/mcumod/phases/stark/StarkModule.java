@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark;
 
+import com.mcumod.phases.stark.platform.SuitRingBlock;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
@@ -32,6 +33,8 @@ public final class StarkModule {
 		CrouchClick.register(StarkBlocks.GENERATOR, ArcGeneratorBlock::takes);
 		CrouchClick.register(StarkBlocks.PLATFORM, SuitPlatformBlockEntity::takes);
 		SuitPlatformBlock.register();
+		CrouchClick.register(StarkBlocks.RING, SuitPlatformBlockEntity::takes);
+		SuitRingBlock.register();
 		CrouchClick.register(StarkBlocks.LINE, stack -> false);
 		ProductionLineBlock.register();
 		LinePayloads.register();

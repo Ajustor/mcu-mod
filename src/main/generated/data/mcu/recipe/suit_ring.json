@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "A": "mcu:mechanical_arm",
+    "B": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "W": "mcu:stark_cable"
+  },
+  "pattern": [
+    "AIA",
+    "I#I",
+    "BWB"
+  ],
+  "result": {
+    "id": "mcu:suit_ring"
+  }
+}

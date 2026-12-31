@@ -26,6 +26,7 @@ import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -774,7 +775,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
 					kit(tony, "none");
 					HeroPowers.grantPath(tony, "iron_man");
-					com.mcumod.phases.stark.platform.SuitPlatformItem.set(home, at, net.minecraft.core.Direction.NORTH);
+					com.mcumod.phases.stark.platform.FloorItem.set(com.mcumod.phases.stark.platform.FloorPlan.PLATFORM, home, at, net.minecraft.core.Direction.NORTH);
 					var platform = (com.mcumod.phases.stark.platform.SuitPlatformBlockEntity) home.getBlockEntity(at);
 					for (SuitPiece piece : SuitPiece.values()) platform.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_III, piece)));
 					TestPower.fill(home, at);

@@ -196,6 +196,7 @@ a856d32b5cde3d5aef89f41e9497b14252b02362 data/mcu/advancement/recipes/redstone/p
 366a0f403f889fe7968e75e7364ec1e371c286f6 data/mcu/advancement/recipes/redstone/production_line.json
 b95b1615be3dc2fb9f6aeba5c546ac1fbb2379fe data/mcu/advancement/recipes/redstone/stark_cable.json
 2187cf58029549e9deb0b14cc7c4cf932abef1de data/mcu/advancement/recipes/redstone/suit_platform.json
+6bb0de0a8485a24fc7635fecbe90ea4ad0d914f3 data/mcu/advancement/recipes/redstone/suit_ring.json
 12866cead8c29e0f219d09fa4c8bd2be961222b1 data/mcu/advancement/recipes/redstone/suit_station.json
 db3658d17a78122500c7b43f3339b9c8c8ce69c2 data/mcu/advancement/recipes/tools/fury_pager.json
 70ffeb5a6fddbf2cc0493d4711c1b914b756f16d data/mcu/advancement/recipes/tools/grapple_gun.json
@@ -383,6 +384,7 @@ b614ed6115ecff8797439dd34ac9de0081f13f79 data/mcu/recipe/stark_cable.json
 d4b5d395b996d49c4c1f828862e1c12e09fe8b51 data/mcu/recipe/stark_circuit.json
 2d2a53c6a08a8c19cc9f51144a184c494c2768b2 data/mcu/recipe/stark_workbench.json
 3aca8ec74603cb2d9fe0fa8e846580eac3c4536e data/mcu/recipe/suit_platform.json
+cc7190cdea0d70a3bd1b7a0ea3785b9d7652a9c6 data/mcu/recipe/suit_ring.json
 49223f5b915527024feb31de371f68dcaad13df4 data/mcu/recipe/suit_station.json
 134f6498fbbdcc3f8ec334e90252e8aa540fd8a1 data/mcu/recipe/super_soldier_serum.json
 1b604df4925491a586ce679b28079d6c08cb08d8 data/mcu/recipe/titanium_ingot_from_blasting_deepslate_titanium_ore.json

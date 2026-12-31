@@ -47,7 +47,8 @@ import com.mcumod.phases.stark.jarvis.Probes;
 import com.mcumod.phases.stark.jarvis.ServerState;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.platform.FloorItem;
+import com.mcumod.phases.stark.platform.FloorPlan;
 import com.mcumod.phases.stark.station.SuitStationBlock;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.ArrayList;
@@ -374,7 +375,7 @@ final class PlatformScenes extends HeroScenes {
 
 	private void ready(BlockPos at, SuitDefinition suit, SuitPiece... pieces) {
 		level(l -> {
-			if (there(l, at) == null) SuitPlatformItem.set(l, at, Direction.SOUTH);
+			if (there(l, at) == null) FloorItem.set(FloorPlan.PLATFORM, l, at, Direction.SOUTH);
 			for (SuitPiece piece : pieces) if (!there(l, at).hang(stack(suit, piece))) McuMod.LOGGER.error("[check] FAIL a piece was refused");
 			TestPower.fill(l, at);
 			return 0;
@@ -435,7 +436,7 @@ final class PlatformScenes extends HeroScenes {
 			level(l -> l.removeBlock(cell(next, 7), false));
 			back("taken away, looking " + facing, next);
 			level(l -> {
-				SuitPlatformItem.set(l, next, facing);
+				FloorItem.set(FloorPlan.PLATFORM, l, next, facing);
 				return 0;
 			});
 			check("the one next to it does not mind", platformIs(near, Direction.SOUTH) && platformIs(next, facing));
@@ -706,7 +707,7 @@ final class PlatformScenes extends HeroScenes {
 		inTheMiddle(near);
 		check("put on", until(40, () -> runs(near)) && rests(near) && wears(Phase1Suits.MARK_III, SuitPiece.values()));
 		stand(near.getX() + 0.5, near.getZ() + 5.5, 180, 30);
-		ask("prepare the mark 6 on the terrace", "what you are");
+		ask("prepare the mark 6 on the terrace", "you are wearing first");
 		check("not over another", holds(first, Phase1Suits.MARK_VI) && has(near, null));
 		inTheMiddle(near);
 		press();
@@ -773,7 +774,7 @@ final class PlatformScenes extends HeroScenes {
 	private void suit() {
 		watched = near;
 		level(l -> {
-			SuitPlatformItem.set(l, near, Direction.SOUTH);
+			FloorItem.set(FloorPlan.PLATFORM, l, near, Direction.SOUTH);
 			return 0;
 		});
 		count();
@@ -1261,7 +1262,7 @@ final class PlatformScenes extends HeroScenes {
 			for (BlockPos pos : BlockPos.betweenClosed(beyond.offset(-4, -1, -4), before.offset(4, -1, 4))) l.setBlock(pos, Blocks.STONE.defaultBlockState(), 2 | 16);
 			for (BlockPos at : List.of(beyond, before)) {
 				lay(l, at);
-				SuitPlatformItem.set(l, at, Direction.NORTH);
+				FloorItem.set(FloorPlan.PLATFORM, l, at, Direction.NORTH);
 				for (SuitPiece piece : SuitPiece.values()) there(l, at).hang(stack(Phase1Suits.MARK_II, piece));
 			}
 			return 0;
@@ -1388,7 +1389,7 @@ final class PlatformScenes extends HeroScenes {
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			level(l -> {
 				if (there(l, next) != null) l.removeBlock(next, false);
-				SuitPlatformItem.set(l, next, facing);
+				FloorItem.set(FloorPlan.PLATFORM, l, next, facing);
 				for (SuitPiece piece : SuitPiece.values()) there(l, next).hang(stack(Phase1Suits.MARK_VI, piece));
 				return 0;
 			});

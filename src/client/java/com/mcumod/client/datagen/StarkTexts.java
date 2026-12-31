@@ -37,9 +37,13 @@ final class StarkTexts {
 		McuTranslations.block("suit_platform", "Suit-up Platform", "Plateforme d'enfilage");
 		add("tooltip.mcu.suit_platform", "Set into a floor by its middle block: it takes the place of 5 by 5 of them and gives them back. Puts on the suits Mark I to VI, with current; takes them off without any",
 				"Se pose sur le bloc du milieu d'un sol : elle prend la place de 5 blocs sur 5 et les rend. Enfile les armures Mark I à VI avec du courant, et les retire sans");
+		McuTranslations.block("suit_ring", "Suit-up Ring", "Anneau d'enfilage");
+		add("tooltip.mcu.suit_ring", "Set into a floor by its middle block: it takes the place of 3 by 9 of them and gives them back. Walk through: it takes your suit off, Mark I to VI, or puts on the one that waits there, with current. Crouch to pass",
+				"Se pose sur le bloc du milieu d'un sol : il prend la place de 3 blocs sur 9 et les rend. Traversez-le : il retire votre armure, Mark I à VI, ou enfile celle qui y attend, avec du courant. Accroupi, on passe sans rien déclencher");
+		platform("ring_missing", "It takes a flat floor of 3 by 9 blocks, along the way you look: there is a block missing at %s", "Il faut un sol plat de 3 blocs sur 9, dans le sens de votre regard : il manque un bloc en %s");
 		platform("far", "The floor is not loaded that far", "Le sol n'est pas chargé jusque-là");
 		platform("guarded", "You may not build here", "Vous ne pouvez pas construire ici");
-		platform("taken", "Another platform is in the way", "Une autre plateforme est déjà là");
+		platform("taken", "Another platform or ring is in the way", "Une autre plateforme ou un autre anneau est déjà là");
 		platform("missing", "It takes a flat floor of 5 by 5 blocks: there is a block missing at %s", "Il faut un sol plat de 5 blocs sur 5 : il manque un bloc en %s");
 		platform("holds", "%s at %s cannot make room: it holds something", "%s en %s ne peut pas laisser sa place : ce bloc contient quelque chose");
 		platform("unbreakable", "%s at %s cannot make room: nothing breaks it", "%s en %s ne peut pas laisser sa place : rien ne casse ce bloc");
@@ -120,7 +124,7 @@ final class StarkTexts {
 		reactor("remote", "Without a reactor in your chest, you could not steer it from outside", "Sans réacteur dans votre poitrine, vous ne pourriez pas la piloter de l'extérieur");
 		station("theirs", "This station belongs to %s", "Cette station est à %s");
 		station("not_that_one", "This suit has no place here", "Cette armure n'a pas sa place ici");
-		station("by_machine", "Ask JARVIS to prepare this suit on a platform, or crouch to take its pieces", "Demandez à JARVIS de préparer cette armure sur une plateforme, ou accroupissez-vous pour reprendre ses pièces");
+		station("by_machine", "Ask JARVIS to prepare this suit on a platform or in a ring, or crouch to take its pieces", "Demandez à JARVIS de préparer cette armure sur une plateforme ou dans un anneau, ou accroupissez-vous pour reprendre ses pièces");
 		station("taken", "Another suit is already here", "Une autre armure est déjà ici");
 		station("has_it", "This piece is already here", "Cette pièce y est déjà");
 		station("incomplete", "A piece of the suit is missing", "Il manque une pièce de l'armure");
@@ -178,6 +182,7 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
 		add("jarvis.mcu.unnamed.pod_station", "Pod station at %s %s %s", "Station de pod en %s %s %s");
 		add("jarvis.mcu.unnamed.line", "Production line at %s %s %s", "Chaîne de production en %s %s %s");
+		add("jarvis.mcu.unnamed.ring", "Suit-up ring at %s %s %s", "Anneau d'enfilage en %s %s %s");
 		add("jarvis.mcu.unnamed.platform", "Suit-up platform at %s %s %s", "Plateforme d'enfilage en %s %s %s");
 		server("theirs", "This server belongs to %s", "Ce serveur est à %s");
 		server("second", "The server at %s %s %s has this network already", "Le serveur en %s %s %s a déjà ce réseau");

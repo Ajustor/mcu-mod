@@ -159,6 +159,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			PlatformScenes.play(ctx);
 			return;
 		}
+		if ("ring".equals(Played.scene())) {
+			RingScenes.play(ctx);
+			return;
+		}
 		if ("line".equals(Played.scene())) {
 			LineScenes.play(ctx);
 			return;

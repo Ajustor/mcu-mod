@@ -1,0 +1,409 @@
+{
+  "variants": {
+    "facing=east,x=0,z=0": {
+      "model": "mcu:block/ring/floor_0_in",
+      "y": 90
+    },
+    "facing=east,x=0,z=1": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 90
+    },
+    "facing=east,x=0,z=2": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 90
+    },
+    "facing=east,x=0,z=3": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 90
+    },
+    "facing=east,x=0,z=4": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 90
+    },
+    "facing=east,x=0,z=5": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 90
+    },
+    "facing=east,x=0,z=6": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 90
+    },
+    "facing=east,x=0,z=7": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 90
+    },
+    "facing=east,x=0,z=8": {
+      "model": "mcu:block/ring/floor_0_out",
+      "y": 90
+    },
+    "facing=east,x=1,z=0": {
+      "model": "mcu:block/ring/floor_1_in",
+      "y": 90
+    },
+    "facing=east,x=1,z=1": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 90
+    },
+    "facing=east,x=1,z=2": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 90
+    },
+    "facing=east,x=1,z=3": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 90
+    },
+    "facing=east,x=1,z=4": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 90
+    },
+    "facing=east,x=1,z=5": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 90
+    },
+    "facing=east,x=1,z=6": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 90
+    },
+    "facing=east,x=1,z=7": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 90
+    },
+    "facing=east,x=1,z=8": {
+      "model": "mcu:block/ring/floor_1_out",
+      "y": 90
+    },
+    "facing=east,x=2,z=0": {
+      "model": "mcu:block/ring/floor_2_in",
+      "y": 90
+    },
+    "facing=east,x=2,z=1": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 90
+    },
+    "facing=east,x=2,z=2": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 90
+    },
+    "facing=east,x=2,z=3": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 90
+    },
+    "facing=east,x=2,z=4": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 90
+    },
+    "facing=east,x=2,z=5": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 90
+    },
+    "facing=east,x=2,z=6": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 90
+    },
+    "facing=east,x=2,z=7": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 90
+    },
+    "facing=east,x=2,z=8": {
+      "model": "mcu:block/ring/floor_2_out",
+      "y": 90
+    },
+    "facing=north,x=0,z=0": {
+      "model": "mcu:block/ring/floor_0_in"
+    },
+    "facing=north,x=0,z=1": {
+      "model": "mcu:block/ring/floor_0"
+    },
+    "facing=north,x=0,z=2": {
+      "model": "mcu:block/ring/floor_0_lit"
+    },
+    "facing=north,x=0,z=3": {
+      "model": "mcu:block/ring/floor_0"
+    },
+    "facing=north,x=0,z=4": {
+      "model": "mcu:block/ring/floor_0_lit"
+    },
+    "facing=north,x=0,z=5": {
+      "model": "mcu:block/ring/floor_0"
+    },
+    "facing=north,x=0,z=6": {
+      "model": "mcu:block/ring/floor_0_lit"
+    },
+    "facing=north,x=0,z=7": {
+      "model": "mcu:block/ring/floor_0"
+    },
+    "facing=north,x=0,z=8": {
+      "model": "mcu:block/ring/floor_0_out"
+    },
+    "facing=north,x=1,z=0": {
+      "model": "mcu:block/ring/floor_1_in"
+    },
+    "facing=north,x=1,z=1": {
+      "model": "mcu:block/ring/floor_1"
+    },
+    "facing=north,x=1,z=2": {
+      "model": "mcu:block/ring/floor_1_lit"
+    },
+    "facing=north,x=1,z=3": {
+      "model": "mcu:block/ring/floor_1"
+    },
+    "facing=north,x=1,z=4": {
+      "model": "mcu:block/ring/floor_1_lit"
+    },
+    "facing=north,x=1,z=5": {
+      "model": "mcu:block/ring/floor_1"
+    },
+    "facing=north,x=1,z=6": {
+      "model": "mcu:block/ring/floor_1_lit"
+    },
+    "facing=north,x=1,z=7": {
+      "model": "mcu:block/ring/floor_1"
+    },
+    "facing=north,x=1,z=8": {
+      "model": "mcu:block/ring/floor_1_out"
+    },
+    "facing=north,x=2,z=0": {
+      "model": "mcu:block/ring/floor_2_in"
+    },
+    "facing=north,x=2,z=1": {
+      "model": "mcu:block/ring/floor_2"
+    },
+    "facing=north,x=2,z=2": {
+      "model": "mcu:block/ring/floor_2_lit"
+    },
+    "facing=north,x=2,z=3": {
+      "model": "mcu:block/ring/floor_2"
+    },
+    "facing=north,x=2,z=4": {
+      "model": "mcu:block/ring/floor_2_lit"
+    },
+    "facing=north,x=2,z=5": {
+      "model": "mcu:block/ring/floor_2"
+    },
+    "facing=north,x=2,z=6": {
+      "model": "mcu:block/ring/floor_2_lit"
+    },
+    "facing=north,x=2,z=7": {
+      "model": "mcu:block/ring/floor_2"
+    },
+    "facing=north,x=2,z=8": {
+      "model": "mcu:block/ring/floor_2_out"
+    },
+    "facing=south,x=0,z=0": {
+      "model": "mcu:block/ring/floor_0_in",
+      "y": 180
+    },
+    "facing=south,x=0,z=1": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 180
+    },
+    "facing=south,x=0,z=2": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 180
+    },
+    "facing=south,x=0,z=3": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 180
+    },
+    "facing=south,x=0,z=4": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 180
+    },
+    "facing=south,x=0,z=5": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 180
+    },
+    "facing=south,x=0,z=6": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 180
+    },
+    "facing=south,x=0,z=7": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 180
+    },
+    "facing=south,x=0,z=8": {
+      "model": "mcu:block/ring/floor_0_out",
+      "y": 180
+    },
+    "facing=south,x=1,z=0": {
+      "model": "mcu:block/ring/floor_1_in",
+      "y": 180
+    },
+    "facing=south,x=1,z=1": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 180
+    },
+    "facing=south,x=1,z=2": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 180
+    },
+    "facing=south,x=1,z=3": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 180
+    },
+    "facing=south,x=1,z=4": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 180
+    },
+    "facing=south,x=1,z=5": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 180
+    },
+    "facing=south,x=1,z=6": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 180
+    },
+    "facing=south,x=1,z=7": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 180
+    },
+    "facing=south,x=1,z=8": {
+      "model": "mcu:block/ring/floor_1_out",
+      "y": 180
+    },
+    "facing=south,x=2,z=0": {
+      "model": "mcu:block/ring/floor_2_in",
+      "y": 180
+    },
+    "facing=south,x=2,z=1": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 180
+    },
+    "facing=south,x=2,z=2": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 180
+    },
+    "facing=south,x=2,z=3": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 180
+    },
+    "facing=south,x=2,z=4": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 180
+    },
+    "facing=south,x=2,z=5": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 180
+    },
+    "facing=south,x=2,z=6": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 180
+    },
+    "facing=south,x=2,z=7": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 180
+    },
+    "facing=south,x=2,z=8": {
+      "model": "mcu:block/ring/floor_2_out",
+      "y": 180
+    },
+    "facing=west,x=0,z=0": {
+      "model": "mcu:block/ring/floor_0_in",
+      "y": 270
+    },
+    "facing=west,x=0,z=1": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 270
+    },
+    "facing=west,x=0,z=2": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 270
+    },
+    "facing=west,x=0,z=3": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 270
+    },
+    "facing=west,x=0,z=4": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 270
+    },
+    "facing=west,x=0,z=5": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 270
+    },
+    "facing=west,x=0,z=6": {
+      "model": "mcu:block/ring/floor_0_lit",
+      "y": 270
+    },
+    "facing=west,x=0,z=7": {
+      "model": "mcu:block/ring/floor_0",
+      "y": 270
+    },
+    "facing=west,x=0,z=8": {
+      "model": "mcu:block/ring/floor_0_out",
+      "y": 270
+    },
+    "facing=west,x=1,z=0": {
+      "model": "mcu:block/ring/floor_1_in",
+      "y": 270
+    },
+    "facing=west,x=1,z=1": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 270
+    },
+    "facing=west,x=1,z=2": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 270
+    },
+    "facing=west,x=1,z=3": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 270
+    },
+    "facing=west,x=1,z=4": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 270
+    },
+    "facing=west,x=1,z=5": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 270
+    },
+    "facing=west,x=1,z=6": {
+      "model": "mcu:block/ring/floor_1_lit",
+      "y": 270
+    },
+    "facing=west,x=1,z=7": {
+      "model": "mcu:block/ring/floor_1",
+      "y": 270
+    },
+    "facing=west,x=1,z=8": {
+      "model": "mcu:block/ring/floor_1_out",
+      "y": 270
+    },
+    "facing=west,x=2,z=0": {
+      "model": "mcu:block/ring/floor_2_in",
+      "y": 270
+    },
+    "facing=west,x=2,z=1": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 270
+    },
+    "facing=west,x=2,z=2": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 270
+    },
+    "facing=west,x=2,z=3": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 270
+    },
+    "facing=west,x=2,z=4": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 270
+    },
+    "facing=west,x=2,z=5": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 270
+    },
+    "facing=west,x=2,z=6": {
+      "model": "mcu:block/ring/floor_2_lit",
+      "y": 270
+    },
+    "facing=west,x=2,z=7": {
+      "model": "mcu:block/ring/floor_2",
+      "y": 270
+    },
+    "facing=west,x=2,z=8": {
+      "model": "mcu:block/ring/floor_2_out",
+      "y": 270
+    }
+  }
+}

@@ -137,6 +137,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)
 						.define('#', StarkItems.CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
 						.unlockedBy("has_arc_reactor", has(Phase1Items.ARC_REACTOR)), "suit_platform");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.RING)
+						.pattern("AIA").pattern("I#I").pattern("BWB")
+						.define('A', OctopusItems.MECHANICAL_ARM).define('I', Items.IRON_INGOT)
+						.define('#', StarkItems.ADVANCED_CIRCUIT).define('B', Items.IRON_BLOCK).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_suit_platform", has(StarkBlocks.PLATFORM)), "suit_ring");
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.LINE)
 						.pattern("TPT").pattern("B#B").pattern("CWC").define('T', Phase1Items.TITANIUM_INGOT).define('P', Items.PISTON)
 						.define('#', StarkItems.ADVANCED_CIRCUIT).define('W', Items.CRAFTING_TABLE).define('B', Items.IRON_BLOCK).define('C', StarkBlocks.CABLE)

@@ -44,7 +44,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);
-		StarkBlocks.all().stream().filter(block -> block != StarkBlocks.STATION && block != StarkBlocks.PLATFORM && block != StarkBlocks.POD_STATION && block != StarkBlocks.LINE && block != StarkBlocks.JARVIS_SERVER && !(block instanceof JarvisDeviceBlock)).forEach(this::dropSelf);
+		StarkBlocks.all().stream().filter(block -> block != StarkBlocks.STATION && block != StarkBlocks.PLATFORM && block != StarkBlocks.RING && block != StarkBlocks.POD_STATION && block != StarkBlocks.LINE && block != StarkBlocks.JARVIS_SERVER && !(block instanceof JarvisDeviceBlock)).forEach(this::dropSelf);
 		add(StarkBlocks.STATION, createSinglePropConditionTable(StarkBlocks.STATION, SuitStationBlock.HALF, SuitStationBlock.Half.LOWER)); // once for both halves
 		add(StarkBlocks.JARVIS_SERVER, createSinglePropConditionTable(StarkBlocks.JARVIS_SERVER, JarvisServerBlock.HALF, DoubleBlockHalf.LOWER));
 		dropSelf(StarkBlocks.JARVIS_SPEAKER);

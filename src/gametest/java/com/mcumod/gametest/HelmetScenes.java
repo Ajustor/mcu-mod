@@ -19,7 +19,8 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.platform.FloorItem;
+import com.mcumod.phases.stark.platform.FloorPlan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -269,7 +270,7 @@ final class HelmetScenes extends HeroScenes {
 			bracelets.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
 			Gear.set(p, GearSlot.WRISTS, bracelets);
 			var at = p.blockPosition().offset(5, -1, -4);
-			SuitPlatformItem.set(p.level(), at, Direction.SOUTH);
+			FloorItem.set(FloorPlan.PLATFORM, p.level(), at, Direction.SOUTH);
 			if (p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity platform) {
 				for (SuitPiece piece : SuitPiece.values()) platform.hang(new ItemStack(Phase1Items.piece(Phase1Suits.MARK_II, piece)));
 			}

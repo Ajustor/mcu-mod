@@ -21,7 +21,8 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
-import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.platform.FloorItem;
+import com.mcumod.phases.stark.platform.FloorPlan;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -2082,7 +2083,7 @@ final class Phase2Scenes extends HeroScenes {
 		server(p -> {
 			reset(p);
 			HeroPowers.grantPath(p, "iron_man");
-			if (!(p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity)) SuitPlatformItem.set(p.level(), at, Direction.NORTH);
+			if (!(p.level().getBlockEntity(at) instanceof SuitPlatformBlockEntity)) FloorItem.set(FloorPlan.PLATFORM, p.level(), at, Direction.NORTH);
 		});
 		command("tp @a 60.5 " + y + " 8.5 180 0");
 		ctx.waitTicks(10);

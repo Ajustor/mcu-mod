@@ -5,7 +5,7 @@ e76786c648bef6b4e6b9b06f448d07eb13b2d3ab data/mcu/tags/block/natural_ground.json
 b1a069129b6ee9ce4316d50af6f505f5960cf926 data/minecraft/tags/block/leaves.json
 2a6dfee710616048b69905b46e6afb5378a0f4d1 data/minecraft/tags/block/mineable/axe.json
 3187ed99b0a891e438400d20f7393f8ccd13136a data/minecraft/tags/block/mineable/hoe.json
-0a782b0b6c157261236a29f3d35a50562ec3f21a data/minecraft/tags/block/mineable/pickaxe.json
+4a44817c46280a672c1347d718ef7cb8cefcb7c7 data/minecraft/tags/block/mineable/pickaxe.json
 3a49fdcb50e15a9c2b5bbed2e1d6bdd9e1de5e26 data/minecraft/tags/block/mineable/shovel.json
 3555d43acc7bc6b095a62612f02cd96278cc1d74 data/minecraft/tags/block/needs_diamond_tool.json
 1b7cd22caaccc530447525da154b08776cd07706 data/minecraft/tags/block/needs_iron_tool.json

@@ -1,5 +1,7 @@
 package com.mcumod.client.datagen;
 
+import com.mcumod.core.suit.RingWalk;
+import com.mcumod.phases.stark.platform.SuitRingBlock;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.client.renderer.item.properties.conditional.CustomModelDataProperty;
@@ -170,6 +172,7 @@ public class McuModelProvider extends FabricModelProvider {
 		accelerator(blocks);
 		station(blocks);
 		platform(blocks);
+		ring(blocks);
 		podStation(blocks);
 		line(blocks);
 		jarvis(blocks);
@@ -279,6 +282,13 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(all);
 	}
 
+	/** Written by tools/gen_ring.py: a slot on each side, a line of light at both ends. The ring is drawn by the block entity. */
+	private static void ring(BlockModelGenerators blocks) {
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.RING).with(PropertyDispatch.initial(SuitRingBlock.X, SuitRingBlock.Z)
+				.generate((x, z) -> BlockModelGenerators.plainVariant(McuMod.id("block/ring/floor_" + x + (z == 0 ? "_in" : z == RingWalk.LENGTH - 1 ? "_out" : z % 2 == 0 ? "_lit" : "")))))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+	}
+
 	/** Written by tools/gen_podstation.py: all that stands still is drawn by two of its twelve blocks, the crown by the upper one. The block entity draws the rest. */
 	private static void podStation(BlockModelGenerators blocks) {
 		MultiPartGenerator all = MultiPartGenerator.multiPart(StarkBlocks.POD_STATION).with(BlockModelGenerators.plainVariant(McuMod.id("block/podstation/empty")));
@@ -341,6 +351,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(StarkItems.NEW_ELEMENT, ItemModelUtils.composite(ItemModelUtils.plainModel(McuMod.id("item/new_element")),
 				ItemModelUtils.specialModel(McuMod.id("item/new_element"), new com.mcumod.client.render.stark.NewElementGlow.Unbaked())));
 		for (Item circuit : StarkItems.circuits()) items.generateFlatItem(circuit, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(StarkBlocks.RING.asItem(), ItemModelUtils.plainModel(McuMod.id("block/ring/item"))); // tools/gen_ring.py
 		items.itemModelOutput.accept(StarkBlocks.PLATFORM.asItem(), ItemModelUtils.plainModel(McuMod.id("block/platform/item"))); // tools/gen_platform.py
 		items.itemModelOutput.accept(StarkBlocks.POD_STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/podstation/item"))); // tools/gen_podstation.py
 		items.itemModelOutput.accept(StarkBlocks.LINE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/line/item"))); // tools/gen_line.py

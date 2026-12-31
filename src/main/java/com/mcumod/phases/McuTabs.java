@@ -63,7 +63,7 @@ public final class McuTabs {
 	/** What is built, dug up and brought back. */
 	public static final List<String> WORLD = order(
 			// Current, what runs on it, and what a base is run with
-			List.of("arc_generator", "stark_cable", "arc_motor", "stark_workbench", "particle_accelerator", "production_line", "suit_platform", "suit_station", "pod_station"),
+			List.of("arc_generator", "stark_cable", "arc_motor", "stark_workbench", "particle_accelerator", "production_line", "suit_platform", "suit_ring", "suit_station", "pod_station"),
 			List.of("jarvis_server", "jarvis_speaker", "jarvis_relay", "jarvis_sensor", "regeneration_cradle", "oxygen_compressor", "portal_device"),
 			List.of("mystic_lectern", "wakandan_stall", "shuri_bench", "dome_generator", "base_dome_generator", "dome_amplifier"),
 			// Building blocks: Wakanda, Asgard, Nidavellir, Vormir, asteroids

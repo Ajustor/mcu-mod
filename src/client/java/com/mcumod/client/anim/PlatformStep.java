@@ -61,9 +61,9 @@ public final class PlatformStep {
 		return null;
 	}
 
-	/** Their plates are seen shutting, or opening, on the platform. */
+	/** Their plates are seen shutting, or opening, on the platform or in the ring. */
 	public static boolean isHandled(Player player) {
-		return of(player) != null;
+		return of(player) != null || RingStep.isHandled(player);
 	}
 
 	private static boolean holds(SuitPlatformBlockEntity platform) {
@@ -103,7 +103,7 @@ public final class PlatformStep {
 	/** Through one's own eyes: the hands leave the screen, for they are held aside. */
 	public static float hidden(Player player, float partial) {
 		Frame frame = frame(player, partial);
-		return frame == null ? 0f : frame.held;
+		return frame == null ? RingStep.hidden(player, partial) : frame.held;
 	}
 
 	/** Everybody faces the entrance. One's own game also brings oneself to the middle, unless one wants to go, and turns the view that way once. */

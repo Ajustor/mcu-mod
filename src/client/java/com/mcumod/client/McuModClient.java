@@ -64,6 +64,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.phases.story.world.SearchlightBlockEntity.shine = com.mcumod.client.render.SearchlightRenderer::shine;
 		com.mcumod.client.render.WorldTreeRenderer.register();
 		com.mcumod.client.render.SuitPlatformRenderer.register();
+		com.mcumod.client.render.SuitRingRenderer.register();
 		com.mcumod.client.render.PodStationRenderer.register();
 		com.mcumod.client.render.ProductionLineRenderer.register();
 		com.mcumod.client.gui.jarvis.LineScreen.register();

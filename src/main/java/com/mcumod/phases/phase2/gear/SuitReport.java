@@ -12,7 +12,7 @@ import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
-import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.DresserBlockEntity;
 import com.mcumod.phases.stark.station.KnownStation;
 import com.mcumod.phases.stark.station.Stations;
 import com.mcumod.phases.stark.ward.Lent;
@@ -97,7 +97,7 @@ public record SuitReport(List<Entry> suits) {
 				for (BlockEntity block : chunk.getBlockEntities().values()) {
 					List<ItemStack> rack = new ArrayList<>();
 					for (SuitPiece piece : SuitPiece.values()) {
-						if (block instanceof SuitPlatformBlockEntity platform) rack.add(platform.piece(piece));
+						if (block instanceof DresserBlockEntity platform) rack.add(platform.piece(piece));
 						else if (block instanceof ArmorGantryBlockEntity gantry) rack.add(gantry.rackPiece(piece)); // left there
 					}
 					add(found, rack, Place.PLATFORM, block.getBlockPos(), Doing.NOTHING);

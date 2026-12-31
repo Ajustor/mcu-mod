@@ -122,7 +122,7 @@ public final class ArmsView {
 		body.depth = seen.fit.depth();
 		if ((level.getGameTime() + player.getId()) % LOOKS == 0) seen.space = room(level, player);
 		// Between the arms of a machine that puts a suit on them, they are in the way.
-		boolean dressed = player instanceof Player one && (PlatformStep.frame(one, 1f) != null || CaseStep.frame(one, 1f) != null || PodStep.frame(one, 1f) != null);
+		boolean dressed = player instanceof Player one && (PlatformStep.frame(one, 1f) != null || com.mcumod.client.anim.RingStep.frame(one, 1f) != null || CaseStep.frame(one, 1f) != null || PodStep.frame(one, 1f) != null);
 		body.room += ((dressed ? 0f : seen.space) - body.room) * 0.12f;
 		for (int i = 0; i < ArmChain.ARMS; i++) seen.tasks[i] = task(level, state.arm(i));
 		seen.motion.tick(body, seen.tasks, level.getGameTime());

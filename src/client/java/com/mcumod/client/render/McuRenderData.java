@@ -69,6 +69,7 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
 	/** The Mark V suitcase becoming the armour on them, or the armour the suitcase; null the rest of the time. */
 	/** Set while the arms of a suit-up platform are around them. */
+	public static final RenderStateDataKey<com.mcumod.client.anim.RingStep.Frame> RING = RenderStateDataKey.create(() -> "mcu:ring");
 	public static final RenderStateDataKey<com.mcumod.client.anim.PlatformStep.Frame> PLATFORM = RenderStateDataKey.create(() -> "mcu:platform");
 	public static final RenderStateDataKey<com.mcumod.client.anim.CasePose.Frame> SUITCASE = RenderStateDataKey.create(() -> "mcu:suitcase");
 	/** The pod of the Mark VII around them; null the rest of the time. */

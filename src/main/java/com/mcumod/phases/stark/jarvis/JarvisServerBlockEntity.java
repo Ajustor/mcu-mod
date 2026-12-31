@@ -1,5 +1,7 @@
 package com.mcumod.phases.stark.jarvis;
 
+import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
+import com.mcumod.phases.stark.platform.SuitRingBlock;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.jarvis.Fixing.Joint;
@@ -298,6 +300,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				if (machine.equals(worldPosition) || !CableNetworks.isThere(here, machine)) continue;
 				BlockEntity there = here.getBlockEntity(machine);
 				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, platform.name(), 0));
+				else if (SuitRingBlock.of(here, machine) instanceof SuitRingBlockEntity ring) found.put(ring.getBlockPos(), new Found(DeviceKind.RING, machine, ring.name(), 0));
 				else if (PodStationBlock.of(here, machine) instanceof PodStationBlockEntity ramp) found.put(ramp.getBlockPos(), new Found(DeviceKind.POD_STATION, machine, "", 0));
 				else if (ProductionLineBlock.of(here, machine) instanceof ProductionLineBlockEntity line) found.put(line.getBlockPos(), new Found(DeviceKind.LINE, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
@@ -361,6 +364,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				case STATION -> there instanceof SuitStationBlockEntity && !(there instanceof PodStationBlockEntity);
 				case POD_STATION -> there instanceof PodStationBlockEntity;
 				case PLATFORM -> there instanceof SuitPlatformBlockEntity;
+				case RING -> there instanceof SuitRingBlockEntity;
 				case LINE -> there instanceof ProductionLineBlockEntity;
 				case SERVER -> there instanceof JarvisServerBlockEntity;
 				case SPEAKER, RELAY, SENSOR -> false;

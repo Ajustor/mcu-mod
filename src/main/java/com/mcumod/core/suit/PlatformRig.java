@@ -122,7 +122,7 @@ public final class PlatformRig {
 	}
 
 	/** An arm of the wearer, turned around its shoulder. @param side 1 for the right one */
-	private static Matrix4f sleeve(int side, float angle) {
+	static Matrix4f sleeve(int side, float angle) {
 		float x = side * 5 * PIXEL, y = 22 * PIXEL;
 		return new Matrix4f().translate(x, y, 0f).rotateZ(side * angle).translate(-x, -y, 0f);
 	}
@@ -305,7 +305,7 @@ public final class PlatformRig {
 	// ------------------------------------------------------------------------------------------------ between two moments
 
 	/** From one value to the next, stopping at each. */
-	private static float keys(float t, float... keys) {
+	static float keys(float t, float... keys) {
 		for (int i = 2; i < keys.length; i += 2) if (t < keys[i]) return keys[i - 1] + (keys[i + 1] - keys[i - 1]) * ease(t, keys[i - 2], keys[i]);
 		return keys[keys.length - 1];
 	}

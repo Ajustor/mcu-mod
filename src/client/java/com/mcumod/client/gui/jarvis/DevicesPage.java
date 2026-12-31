@@ -183,6 +183,7 @@ final class DevicesPage extends JarvisPage {
 			case SPEAKER -> StarkBlocks.JARVIS_SPEAKER;
 			case STATION -> StarkBlocks.STATION;
 			case PLATFORM -> StarkBlocks.PLATFORM;
+			case RING -> StarkBlocks.RING;
 			case POD_STATION -> StarkBlocks.POD_STATION;
 			case LINE -> StarkBlocks.LINE;
 			case SERVER -> StarkBlocks.JARVIS_SERVER;

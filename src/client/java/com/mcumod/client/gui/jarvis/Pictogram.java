@@ -115,7 +115,7 @@ enum Pictogram {
 		return switch (kind) {
 			case RELAY -> RELAY;
 			case SENSOR -> SENSOR;
-			case STATION, PLATFORM, POD_STATION, LINE -> STATION;
+			case STATION, PLATFORM, RING, POD_STATION, LINE -> STATION;
 			case SPEAKER, SERVER -> SPEAKER;
 		};
 	}
