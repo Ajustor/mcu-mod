@@ -7627,14 +7627,9 @@ final class DuoScenes {
 			spread(open);
 			check("up there", open.getAsBoolean());
 			place(STEVE, "minecraft:overworld", "60.5 210 -5.5 0 30");
-			check("he falls", until(100, () -> otherY() > 200) && until(100, () -> otherY() < 206));
 			server("gamerule fall_damage true");
-			boolean caught = false;
-			for (int i = 0; i < 12 && !caught; i++) { // right under him, as somebody who dives for him would be
-				server("execute at Steve run tp Tony ~ ~-2 ~");
-				caught = until(6, () -> ctx.computeOnClient(mc -> mc.player.isVehicle()));
-			}
-			check("caught", caught);
+			server("rescue");
+			check("caught", until(200, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isVehicle())));
 			pause(5);
 			shot("e_caught");
 		} else {

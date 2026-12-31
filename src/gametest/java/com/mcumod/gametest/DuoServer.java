@@ -81,6 +81,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			ServerPlayer one = server.getPlayerList().getPlayerByName(landless);
 			if (one != null) ShipScenes.quota(one, -1000f);
 		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(DuoServer::dive);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
 			if (tony != null && com.mcumod.phases.phase2.ability.Hulkbuster.JACKHAMMER.toString().equals(tony.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability())) {
@@ -274,6 +275,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.falcon.FalconItems.WINGS));
 			HeroPowers.addXp(p, "falcon", 1_000_000);
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.falcon.Falcon.WINGER)));
+			for (int pass = 0; pass < 4; pass++) for (var node : com.mcumod.core.progression.SkillTree.ofPath("falcon")) // that way first, to its end: there are not points enough for everything
+				if (com.mcumod.phases.falcon.Falcon.WINGER.equals(node.branch())) p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(node));
 			HeroScenes.maxOut(p, "falcon");
 			heal(p);
 			return;
@@ -456,6 +459,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				}
 				server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "place feature mcu:morag_vault 200 -60 300");
 			}
+			case "rescue" -> diving = 200;
 			case "heal" -> server.getPlayerList().getPlayers().forEach(DuoServer::heal);
 			case "health" -> {
 				String[] w = words[1].split(" ");
@@ -1017,5 +1021,16 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			default -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), what);
 		}
+	}
+
+	/** Ticks left for Tony to be under Steve again and again, as somebody who dives for him would be, until he has him. */
+	private static int diving;
+
+	private static void dive(net.minecraft.server.MinecraftServer server) {
+		ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+		if (diving <= 0 || tony == null || steve == null) return;
+		diving--;
+		if (tony.isVehicle()) diving = 0;
+		else if (diving % 8 == 0 && steve.getKnownMovement().y < -0.6) tony.teleportTo(steve.getX(), steve.getY() - 2.5 + 4 * steve.getKnownMovement().y, steve.getZ());
 	}
 }
