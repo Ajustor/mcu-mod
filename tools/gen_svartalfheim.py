@@ -56,7 +56,7 @@ def sky(size=384):
         thick = 0.0075 + 0.006 * (0.5 + 0.5 * np.cos(round_ - 2.3)) ** 3
         rgb = rgb + (np.array([240, 244, 255.0]) - rgb) * np.exp(-((near - 0.137) / thick) ** 2)[..., None]
         rgb = np.where((near < 0.131)[..., None], np.array([6, 6, 9.0]), rgb)
-        rgb = np.where((up < -0.02)[..., None], np.array([70, 72, 78.0]) * (0.8 + 0.2 * low[..., None]), rgb)
+        rgb = np.where((up < -0.02)[..., None], np.array([89, 92, 103.0]), rgb)
         fx, fy = face % 3 * size, face // 3 * size
         picture[fy:fy + size, fx:fx + size] = np.clip(rgb, 0, 255)
     out = TEX / "environment" / "svartalfheim_sky.png"
@@ -69,11 +69,11 @@ def world():
     dump(mcu / "dimension" / "svartalfheim.json", {"type": "mcu:svartalfheim", "generator": {"type": "mcu:svartalfheim", "settings": {
         "biome": "mcu:svartalfheim", "features": False, "lakes": False, "layers": [{"block": "minecraft:air", "height": 1}], "structure_overrides": []}}})
     dump(mcu / "dimension_type" / "svartalfheim.json", {
-        "ambient_light": 0.12,
+        "ambient_light": 0.2,
         "attributes": {
             "minecraft:gameplay/bed_rule": {"can_set_spawn": "always", "can_sleep": "never", "error_message": {"translate": "block.minecraft.bed.no_sleep"}},
             "minecraft:gameplay/respawn_anchor_works": False,
-            "minecraft:visual/ambient_light_color": "#3a3c44", "minecraft:visual/fog_color": "#4c4e55", "minecraft:visual/sky_color": "#26272d",
+            "minecraft:visual/ambient_light_color": "#3a3c44", "minecraft:visual/fog_color": "#585b66", "minecraft:visual/sky_color": "#26272d",
             "minecraft:visual/sky_light_color": "#c8d2e6", "minecraft:visual/sky_light_factor": 0.5},
         "coordinate_scale": 1.0, "default_clock": "minecraft:overworld", "has_ceiling": False, "has_ender_dragon_fight": False, "has_fixed_time": True,
         "has_skylight": True, "height": 256, "infiniburn": "#minecraft:infiniburn_overworld", "logical_height": 256, "min_y": 0,

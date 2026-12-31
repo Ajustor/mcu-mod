@@ -58,11 +58,12 @@ final class SvartalfScenes extends HeroScenes {
 		command("execute in mcu:svartalfheim run tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
 	}
 
+	private boolean first = true;
+
 	private void look(double x, double y, double z, float yaw, float pitch, String name) {
 		go(x, y, z, yaw, pitch);
-		ctx.waitTicks(20);
-		sp.getConnection().waitForChunksRender();
-		ctx.waitTicks(20);
+		ctx.waitTicks(first ? 200 : 60);
+		first = false;
 		shot(name);
 	}
 
@@ -249,7 +250,7 @@ final class SvartalfScenes extends HeroScenes {
 		}
 		BlockPos first = Svartalfheim.chests().getFirst(), last = Svartalfheim.chests().get(2), top = Svartalfheim.chests().get(3);
 		look(first.getX() + 3.5, first.getY() + 0.4, first.getZ() + 3.5, 135, 14, "s3_front");
-		look(last.getX() + 4.5, last.getY() + 0.4, last.getZ() - 3.5, -56, 5, "s4_inside");
+		look(last.getX() + 2.7, last.getY() + 0.2, last.getZ() + 2.1, -56, 5, "s4_inside");
 		look(60, 80, 60, 236, -10, "s5_standing");
 		look(116.5, 65, 22.5, 90, -20, "s6_foot");
 		look(top.getX() + 0.5, top.getY() + 1, top.getZ() + 2.5, 180, 20, "s7_top");

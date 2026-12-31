@@ -1,5 +1,5 @@
 {
- "ambient_light": 0.12,
+ "ambient_light": 0.2,
  "attributes": {
   "minecraft:gameplay/bed_rule": {
    "can_set_spawn": "always",
@@ -10,7 +10,7 @@
   },
   "minecraft:gameplay/respawn_anchor_works": false,
   "minecraft:visual/ambient_light_color": "#3a3c44",
-  "minecraft:visual/fog_color": "#4c4e55",
+  "minecraft:visual/fog_color": "#585b66",
   "minecraft:visual/sky_color": "#26272d",
   "minecraft:visual/sky_light_color": "#c8d2e6",
   "minecraft:visual/sky_light_factor": 0.5

@@ -123,7 +123,9 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 		if (kind != Kind.SMALL && noise(a / 5 + 40, (b + c) / 3.5, 63) > 0.87 && c > 0) return Mat.AIR; // holed when it came down
 		if (Math.abs(b) > kind.wide * full(a) * 0.86 || kind == Kind.SMALL && Math.abs(c) < 0.6 && m > 0.6) return Mat.EDGE;
 		if (Math.floorMod((int) Math.floor(a), FRAMES) == 0) return Mat.SEAM;
-		return noise((bx + by) / 4.0, (bz - by) / 4.0, 64) > 0.66 ? Mat.HULL_WORN : Mat.HULL;
+		boolean worn = noise((bx + by) / 4.0, (bz - by) / 4.0, 64) > 0.66;
+		if (kind != Kind.SMALL && m < INNER + 0.13) return worn ? Mat.HULL_WORN : Mat.SEAM; // lined: black on black, one would see nothing in there
+		return worn ? Mat.HULL_WORN : Mat.HULL;
 	}
 
 	/** Lying: a passage from one end to the other, cabins between the walls, those who slept there behind dark glass. Null in its skin. */
@@ -134,7 +136,7 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 		int frame = (int) Math.floor(a / FRAMES);
 		if (Math.floorMod((int) Math.floor(a), WALLS) == 0) return side < 1.8 && up < 3.8 ? Mat.AIR : up > 3.8 && up < 5 && side < 1.8 ? Mat.SIGN : Mat.FRAME;
 		if (m > INNER - 0.11 && Math.abs(a % FRAMES - 3.5) > 2.6) return Mat.FRAME;
-		if (m > INNER - 0.12 && up > 4.4 && side < 2.2 && frame % 3 == 1 && Math.abs(a % FRAMES - 3.5) < 1) return Mat.SHIP_LAMP;
+		if (m > INNER - 0.12 && up > 4.4 && side < 2.2 && frame % 2 == 1 && Math.abs(a % FRAMES - 3.5) < 1) return Mat.SHIP_LAMP;
 		// The sleepers, on both sides of the stern.
 		if (a > 58 && a < 86 && side > 4 && up < 3.2 && Math.abs(a % FRAMES - 3.5) < 2.1) {
 			boolean opened = hash(frame, b > 0 ? 1 : 0, 65) < 0.35;
@@ -154,7 +156,7 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 		double door = Math.pow((b + kind.wide * full(a)) / 5.5, 2) + Math.pow(c / 2.6, 2) + Math.pow((up - 1) / 3.6, 2);
 		if (door < 1 && m > 0.12) return Mat.AIR;
 		if (m > INNER) return up > CLIMB && noise(b / 3, c / 3 + up * 0.2, 66) > 0.5 + (CLIMB + 8 - up) * 0.03 ? Mat.AIR : c > 0 && Math.abs(b) < 1 && up > 3 && Math.floorMod(up, TURN) < 3 && m < 0.95 ? Mat.WINDOW : m > 0.95 || Math.abs(b) >= 1 || up <= 3 || Math.floorMod(up, TURN) >= 3 ? null : Mat.WINDOW;
-		if (Math.hypot(b, c) < 1.3 && up <= CLIMB) return Math.floorMod(up, 8) == 5 ? Mat.SHIP_LAMP : Mat.FRAME;
+		if (Math.hypot(b, c) < 1.3 && up <= CLIMB) return Math.floorMod(up, 7) == 4 ? Mat.SHIP_LAMP : Mat.FRAME;
 		int step = (int) Math.floor((Math.toDegrees(Math.atan2(c, b)) + 180) / 360 * TURN) % TURN;
 		if (up == CLIMB) return Math.floorMod(CLIMB - step, TURN) <= 0 || Math.floorMod(CLIMB - step, TURN) > 3 ? Mat.DECK : Mat.AIR;
 		return up < CLIMB && Math.floorMod(up, TURN) == step ? Mat.DECK : Mat.AIR;
