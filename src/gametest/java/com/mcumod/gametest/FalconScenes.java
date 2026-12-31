@@ -88,7 +88,6 @@ final class FalconScenes extends HeroScenes {
 		check("the hud has their reserve", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(Falcon.RESERVE))));
 		around("a_folded_back", 180, 12, 3.2, 1.1);
 		around("aa_folded_side", 90, 8, 3.2, 1.1);
-		FixedCamera.leave(ctx);
 
 		home(180, 0);
 		double ground = playerY();
@@ -117,7 +116,7 @@ final class FalconScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.setXRot(60));
 		check("a dive is faster still (" + total() + ")", until(30, () -> total() > GlideRules.PUSHED + 0.2) || total() > GlideRules.PUSHED + 0.2);
 		ctx.runOnClient(mc -> mc.player.setXRot(-20));
-		server(p -> reserve(p, 0));
+		server(p -> reserve(p, 0.5f));
 		check("empty, they push no more and still carry", until(60, () -> !ctx.computeOnClient(mc -> FalconFlight.isPushed(mc.player))) && glides());
 		check("and one is told", until(40, () -> said("empty")));
 		ctx.getInput().releaseKey(o -> o.keySprint);
@@ -211,7 +210,7 @@ final class FalconScenes extends HeroScenes {
 		ctx.waitTicks(10); // on purpose: nothing may happen
 		check("and nobody flies", !glides());
 		server(p -> {
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
+			p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE);
 			HeroPowers.grantPath(p, "hulk");
 			Gear.set(p, GearSlot.BACK, new ItemStack(FalconItems.WINGS));
 		});
@@ -357,14 +356,13 @@ final class FalconScenes extends HeroScenes {
 	private void pilot() {
 		learn(node -> node.branch() == null || node.branch().equals(Falcon.PILOT));
 		check("the pilot jams", does(ActionSlot.ULTIMATE, "redwing_jam"));
-		home(180, 2);
+		home(180, 18); // near enough for what they do around them
 		clear();
 		tap(Keys.ULTIMATE, 4);
 		check("not without a drone", until(20, () -> said("no_drone")));
 		server(p -> p.setHealth(8));
 		tap(Keys.SECONDARY, 4);
 		check("two of them go out", until(20, () -> drones() == 2));
-		server(p -> RedwingPowers.of(p).forEach(one -> one.snapTo(p.getX(), p.getY() + 3, p.getZ() - 4)));
 		check("they heal", until(160, () -> life() > 8));
 		command("summon mcu:hydra_rifleman " + X + " " + y + " -9 {NoAI:1b,PersistenceRequired:1b}");
 		ctx.waitTicks(5);
@@ -415,6 +413,7 @@ final class FalconScenes extends HeroScenes {
 			Gear.set(p, GearSlot.BACK, new ItemStack(FalconItems.WINGS));
 			fill(p);
 		});
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		check("the wings are on", until(20, () -> test(FalconFlight::wears) && ctx.computeOnClient(mc -> FalconFlight.wears(mc.player))));
 	}
 

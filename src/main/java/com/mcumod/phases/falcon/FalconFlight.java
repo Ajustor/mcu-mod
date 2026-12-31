@@ -43,6 +43,8 @@ public final class FalconFlight {
 
 	/** In one's own game: the key is held; and whether they have just turned with a crouch. */
 	public static boolean ownPush, ownBrake;
+	/** Ticks left of the leap they opened with. */
+	public static int ownRise;
 
 	private FalconFlight() {
 	}
@@ -83,6 +85,7 @@ public final class FalconFlight {
 
 	/** In the game of whoever flies, instead of what an elytra does. */
 	public static Vec3 step(Player player, Vec3 speed) {
+		if (ownRise > 0) return GlideRules.step(speed, GlideRules.rising(player.getLookAngle()), true, false, false);
 		return GlideRules.step(speed, player.getLookAngle(), isPushed(player), ownBrake, HeroPowers.rank(player, Falcon.WINGER) > 0);
 	}
 

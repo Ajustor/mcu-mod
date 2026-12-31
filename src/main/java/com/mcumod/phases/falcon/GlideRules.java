@@ -18,6 +18,10 @@ public final class GlideRules {
 	/** What it takes to leave the ground. */
 	public static final float LEAP = 4f;
 
+	/** For that many ticks they go on carrying one up, wherever one looks. */
+	public static final int RISES = 9;
+	private static final double STEEP = 1.1;
+
 	private GlideRules() {
 	}
 
@@ -46,6 +50,11 @@ public final class GlideRules {
 	/** What they are at once the wings have just opened: up, and a little ahead. */
 	public static Vec3 leap(Vec3 speed, Vec3 look) {
 		return new Vec3(speed.x + look.x * 0.55, Math.max(speed.y, 0) + 0.75 + Math.max(0, look.y) * 0.35, speed.z + look.z * 0.55);
+	}
+
+	/** Where they go while they rise. */
+	public static Vec3 rising(Vec3 look) {
+		return new Vec3(look.x, Math.max(look.y, STEEP), look.z).normalize();
 	}
 
 	/** @param saved share of it that is not burnt */

@@ -55,6 +55,19 @@ class GlideRulesTest {
 	}
 
 	@Test
+	void they_open_with_a_leap_wherever_one_looks() {
+		for (Vec3 look : new Vec3[]{AHEAD, new Vec3(0, -0.5, 0.87), new Vec3(0, 0.7, 0.7)}) {
+			Vec3 speed = GlideRules.leap(Vec3.ZERO, look);
+			double y = speed.y;
+			for (int i = 0; i < GlideRules.RISES; i++) {
+				speed = GlideRules.step(speed, GlideRules.rising(look), true, false, false);
+				y += speed.y;
+			}
+			assertTrue(y > 5 && y < 12, look + ": " + y);
+		}
+	}
+
+	@Test
 	void nobody_stays_where_they_are() {
 		Vec3 speed = AHEAD;
 		double y = 0;

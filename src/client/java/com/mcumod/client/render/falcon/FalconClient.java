@@ -44,6 +44,11 @@ public final class FalconClient {
 		boolean jumps = player != null && player.input.keyPresses.jump(), glides = player != null && FalconFlight.glides(player);
 		if (glides && !glided && jumps && !jumped && FalconFlight.reserve(player) >= GlideRules.LEAP) {
 			player.setDeltaMovement(GlideRules.leap(player.getDeltaMovement(), player.getLookAngle()));
+			FalconFlight.ownRise = GlideRules.RISES;
+		} else if (!glides) {
+			FalconFlight.ownRise = 0;
+		} else if (FalconFlight.ownRise > 0) {
+			FalconFlight.ownRise--;
 		} else if (glides && glided && jumps && !jumped) {
 			player.stopFallFlying();
 			player.connection.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
