@@ -498,6 +498,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new VormirScenes(ctx, sp, ground).play();
 				return;
 			}
+			if ("svartalf".equals(Played.scene())) {
+				new SvartalfScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("gauntlet".equals(Played.scene())) {
 				new GauntletScenes(ctx, sp, ground).play();
 				return;

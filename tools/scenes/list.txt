@@ -276,6 +276,9 @@ planets:vormir              300   13  finished  space    -
 planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
 titan                       540   27  finished  space    -
+svartalf:land               420    8  finished  space    -
+svartalf:monolith           480   18  finished  space    -
+svartalf:wreck              360    7  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
