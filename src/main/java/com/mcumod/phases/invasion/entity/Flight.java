@@ -3,6 +3,7 @@ package com.mcumod.phases.invasion.entity;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.world.phys.Vec3;
 
 /** How the big things of the Chitauri move: never on the spot, always along a curve. Nothing of the world in here. */
@@ -27,6 +28,21 @@ public final class Flight {
 		Vec3 aside = wanted.subtract(now.scale(now.dot(wanted)));
 		if (aside.lengthSqr() < 1.0e-6) aside = Math.abs(now.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(-now.z, 0, now.x);
 		return now.scale(Math.cos(turn)).add(aside.normalize().scale(Math.sin(turn))).scale(speed);
+	}
+
+	/**
+	 * Where it is a tick later when it goes that way and over all that stands there: it begins to climb as late as it still can, and rises on the spot
+	 * along a wall it has turned to too late.
+	 *
+	 * @param ground how high the ground is at that place @param clear blocks kept above it @param climb blocks it rises by in a tick, at most
+	 * @param ahead ticks it looks ahead
+	 */
+	public static Vec3 over(ToDoubleFunction<Vec3> ground, Vec3 from, Vec3 way, double clear, double climb, int ahead) {
+		Vec3 next = from.add(way);
+		double floor = ground.applyAsDouble(next);
+		for (int i = 1; i <= ahead; i++) floor = Math.max(floor, ground.applyAsDouble(next.add(way.scale(i))) - climb * (i - 1));
+		if (next.y < floor + clear) next = new Vec3(next.x, Math.min(floor + clear, next.y + climb), next.z);
+		return next.y < ground.applyAsDouble(next) ? from.add(0, climb, 0) : next;
 	}
 
 	public static float yaw(Vec3 way) {

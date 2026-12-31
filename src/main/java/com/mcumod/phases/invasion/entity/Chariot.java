@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 /** A flying chariot, its pilot in front and its gunner behind: one thing, that falls as one. It comes from afar, warns, fires all along its run, and turns round. */
 public class Chariot extends Flyer {
 
-	private static final int WARNS = 18, BURST = 5, BETWEEN = 4;
+	private static final int WARNS = 18, BURST = 5, BETWEEN = 4, SEES = 40;
 	private static final double SPEED = 0.85, TURN = 0.075;
 
 	/** Whether it comes at somebody, or gets further away to come back. */
@@ -92,6 +92,12 @@ public class Chariot extends Flyer {
 			act(NONE);
 			run = false;
 		}
+	}
+
+	/** Low over the streets, it meets towers: it sees them from far enough to be above them in time. */
+	@Override
+	protected Vec3 step(Vec3 way, double speed, double clear) {
+		return Flight.over(this::ground, position(), way, clear, climb(speed), SEES);
 	}
 
 	private void fire(ServerLevel level, LivingEntity target) {

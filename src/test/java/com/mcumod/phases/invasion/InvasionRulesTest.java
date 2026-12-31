@@ -9,7 +9,9 @@ import com.mcumod.phases.invasion.InvasionRules.Wave;
 import com.mcumod.phases.invasion.entity.Flight;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -128,5 +130,35 @@ class InvasionRulesTest {
 		Vec3 still = trail.at(5);
 		trail.push(new Vec3(50, 0, 0));
 		assertEquals(still, trail.at(5));
+	}
+
+	/** Low passes over somebody in a street, between towers of any height, from any side. */
+	@Test
+	void aChariotGoesOverTheTowersAndNeverThroughThem() {
+		int[][] towers = {{0, 0, 6, 29}, {26, 14, 5, 18}, {-24, 20, 6, 22}, {20, -28, 6, 24}, {-6, 44, 6, 16}};
+		ToDoubleFunction<Vec3> ground = at -> {
+			double high = 0;
+			for (int[] t : towers) if (Math.abs(Math.floor(at.x) - t[0]) <= t[2] && Math.abs(Math.floor(at.z) - t[1]) <= t[2]) high = Math.max(high, t[3] + 1);
+			return high;
+		};
+		Random random = new Random(7);
+		Vec3 target = new Vec3(12.5, 0, 40.5), at = new Vec3(0, 50, 0), way = new Vec3(0, -0.85, 0);
+		int low = 0;
+		for (int pass = 0; pass < 400; pass++) {
+			double angle = random.nextDouble() * Math.PI * 2;
+			Vec3 from = target.add(Math.cos(angle) * 38, 15, Math.sin(angle) * 38);
+			for (int i = 0; i < 300; i++) {
+				boolean comes = i >= 140;
+				Vec3 to = comes ? target.add(0, 4.2, 0) : from;
+				if (comes && at.subtract(to).horizontalDistance() < 5) break;
+				way = Flight.steer(way, to.subtract(at), 0.85, 0.075);
+				Vec3 next = Flight.over(ground, at, way, comes ? 2.6 : 5, 0.915, 40);
+				assertTrue(next.distanceTo(at) < 2, "it leaps from " + at + " to " + next);
+				at = next;
+				assertTrue(at.y >= ground.applyAsDouble(at), "through a tower at " + at);
+				if (at.y < 6) low++;
+			}
+		}
+		assertTrue(low > 400, "it still comes down to whoever is in the street: " + low);
 	}
 }

@@ -97,18 +97,27 @@ public abstract class Flyer extends PathfinderMob implements Enemy, Invader {
 		Vec3 centre = home();
 		if (Math.hypot(getX() - centre.x, getZ() - centre.z) > LEASH) to = new Vec3(centre.x, to.y, centre.z);
 		way = Flight.steer(way, to.subtract(position()), speed, turn);
-		Vec3 next = position().add(way);
-		double floor = Math.max(ground(next), ground(next.add(way.scale(5)))) + clear;
-		if (next.y < floor) next = new Vec3(next.x, Math.min(floor, next.y + speed * 0.9 + 0.15), next.z);
+		Vec3 next = step(way, speed, clear);
 		if (!((ServerLevel) level()).isPositionEntityTicking(BlockPos.containing(next))) {
 			// The edge of the land that lives: turn round, or it would hang there.
 			way = Flight.steer(way, centre.subtract(position()), speed, Math.PI);
-			next = position().add(way.x, 0, way.z);
+			next = step(new Vec3(way.x, 0, way.z), speed, clear);
 		}
 		setPos(next.x, next.y, next.z);
 		setYRot(Flight.yaw(way));
 		setXRot(Flight.pitch(way));
 		yBodyRot = yHeadRot = getYRot();
+	}
+
+	/** Where that way takes it in a tick, above what stands there. */
+	protected Vec3 step(Vec3 way, double speed, double clear) {
+		Vec3 next = position().add(way);
+		double floor = Math.max(ground(next), ground(next.add(way.scale(5)))) + clear;
+		return next.y < floor ? new Vec3(next.x, Math.min(floor, next.y + climb(speed)), next.z) : next;
+	}
+
+	protected static double climb(double speed) {
+		return speed * 0.9 + 0.15;
 	}
 
 	protected double ground(Vec3 at) {
