@@ -145,11 +145,11 @@ final class ArmsMesh {
 		boolean flat = pixel > 1f; // on a screen: all of it is as near, and nothing is where the eye is
 		collector.submitCustomGeometry(pose, SOLID, (p, vc) -> {
 			if (frame.fit != null) harness(frame.fit, p, vc, lightAround, overlay);
-			for (int arm = 0; arm < ArmChain.ARMS; arm++) if (frame.shown[arm]) arm(frame, arm, flat, p, vc, lightAround, overlay);
+			for (int arm = 0; arm < frame.count; arm++) if (frame.shown[arm]) arm(frame, arm, flat, p, vc, lightAround, overlay);
 		});
 		if (!frame.lit()) return;
 		collector.order(1).submitCustomGeometry(pose, LIGHT, (p, vc) -> {
-			for (int arm = 0; arm < ArmChain.ARMS; arm++) {
+			for (int arm = 0; arm < frame.count; arm++) {
 				if (!frame.shown[arm] || frame.glow[arm] <= 0.02f) continue;
 				drawnIn = frame.goesIn[arm] ? frame.chains[arm] : null;
 				hand(frame, arm);
@@ -163,7 +163,7 @@ final class ArmsMesh {
 	/** The glow of a reactor, small, around each light. */
 	private void halo(ArmsFrame frame, PoseStack pose, float pixel, SubmitNodeCollector collector) {
 		Vector3f eye = pose.last().pose().invert(at).getTranslation(new Vector3f());
-		for (int arm = 0; arm < ArmChain.ARMS; arm++) {
+		for (int arm = 0; arm < frame.count; arm++) {
 			if (!frame.shown[arm] || frame.glow[arm] <= 0.02f) continue;
 			hand(frame, arm);
 			at.transformPosition(point.set(0f, LAMP, 0f));
@@ -225,6 +225,7 @@ final class ArmsMesh {
 			write(far > DETAILS && many == 1 ? shell : link, p, vc, light, overlay, -1, cut);
 			if (k % 3 == 0 && far <= DETAILS) write(ring, p, vc, light, overlay, -1, cut);
 		}
+		if (!frame.claw[arm]) return;
 		drawnIn = frame.goesIn[arm] ? chain : null;
 		hand(frame, arm);
 		write(wrist, p, vc, light, overlay, -1);

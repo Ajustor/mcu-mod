@@ -11,6 +11,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.client.render.octopus.MachineArms;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashSet;
 import java.util.Set;
@@ -42,8 +43,8 @@ public class SuitPlatformRenderer implements BlockEntityRenderer<SuitPlatformBlo
 
 	public static void register() {
 		Set<String> names = new HashSet<>();
-		for (Manner manner : Manner.values()) PlatformParts.moving(PlatformRig.DONE, manner, (model, at) -> names.add(model));
-		PlatformParts.moving(PlatformRig.Load.LEGS.there, Manner.FINE, (model, at) -> names.add(model)); // the racks are up
+		for (Manner manner : Manner.values()) PlatformParts.moving(PlatformRig.DONE, manner, (model, at) -> names.add(model), (which, arm, tool) -> { });
+		PlatformParts.moving(PlatformRig.Load.LEGS.there, Manner.FINE, (model, at) -> names.add(model), (which, arm, tool) -> { }); // the racks are up
 		MODELS.register(names);
 		BlockEntityRendererRegistry.register(StarkBlocks.PLATFORM_ENTITY, SuitPlatformRenderer::new);
 		PlatformStep.register();
@@ -57,6 +58,7 @@ public class SuitPlatformRenderer implements BlockEntityRenderer<SuitPlatformBlo
 		final ItemStack[] suit = new ItemStack[SuitPiece.values().length];
 		/** It waits for somebody; and it is seen through the eyes of whoever is in it. */
 		boolean awaits, ownEyes;
+		final MachineArms carriers = new MachineArms(2, 0.045f), tools = new MachineArms(4, 0.034f);
 	}
 
 	/** From the way its rig looks to the way it does, in radians. */
@@ -93,7 +95,13 @@ public class SuitPlatformRenderer implements BlockEntityRenderer<SuitPlatformBlo
 		pose.pushPose();
 		pose.translate(0.5, 1, 0.5);
 		pose.mulPose(new Matrix4f().rotationY(state.yaw));
-		PlatformParts.moving(state.t, state.manner, (model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector));
+		float out = PlatformRig.out(state.t);
+		PlatformParts.moving(state.t, state.manner, (model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector),
+				(which, arm, tool) -> (tool ? state.tools : state.carriers).put(which, arm.bones(), arm.hold(), out, state.time, tool));
+		if (out > 0f) {
+			state.carriers.submit(pose, collector, state.lightCoords);
+			state.tools.submit(pose, collector, state.lightCoords);
+		}
 		// Its light runs around while it waits for whoever had the suit made ready.
 		if (state.awaits && PlatformRig.glow(state.t) <= 0.05f) for (int i = 0; i < 2; i++) drawing.metal("runner", new Matrix4f().rotationY(-PlatformRig.runs(state.time) + i * Mth.PI), state.lightCoords, pose, collector);
 		// Its lamps go out as the platform wakes up; those of whoever has it on come up by themselves.

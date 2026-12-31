@@ -44,7 +44,9 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 	/** Half the width one is still seen to in, and half the length, in blocks. */
 	private static final double SIDE = 1.4, END = RingWalk.LENGTH / 2.0 + 0.1;
 	/** Blocks a tick, and degrees: how fast the ring gets to somebody, and back. */
-	private static final float RUNS = 0.5f, RESTS = 0.12f, TURNS = 20f;
+	private static final float RUNS = 0.5f, TURNS = 20f;
+	/** Of the ring that comes out of the floor, or goes back, each tick. */
+	private static final float RISES = 1 / 8f, SINKS = 1 / 14f;
 
 	/** On the server: whoever is slowed down, and when a ring last saw to them. */
 	private static final Map<UUID, Integer> CARRIED = new HashMap<>();
@@ -58,7 +60,7 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 	/** Those who are not to be seen to until they have left. */
 	private final Set<UUID> passing = new HashSet<>();
 	/** Client: where the ring is along the walkway, which way it looks, where its film is and how far they are from the middle; now, then a tick ago. */
-	private float at, turn, beat, oldAt, oldTurn, oldBeat;
+	private float at, turn, beat, out, oldAt, oldTurn, oldBeat, oldOut;
 	private final Vector3f off = new Vector3f(), oldOff = new Vector3f();
 
 	public SuitRingBlockEntity(BlockPos pos, BlockState state) {
@@ -192,24 +194,37 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 
 	// ------------------------------------------------------------------------------------------------ for others to see
 
-	/** Client: it glides to whoever walks and stays around them, then goes back to the middle. */
+	/** Client: it comes out of the floor around whoever walks, stays around them, and goes back in where they leave it. */
 	@Override
 	void follow() {
 		oldAt = at;
 		oldTurn = turn;
 		oldBeat = beat;
 		oldOff.set(off);
+		oldOut = out;
+		out = Mth.clamp(out + (isBusy() ? RISES : -SINKS), 0f, 1f);
 		Player player = isBusy() ? wearer() : null;
 		Vec3 in = player == null ? Vec3.ZERO : within(player.position());
 		if (player != null) walk.walk((float) in.z);
-		float to = Mth.clamp((float) in.z, -4.1f, 4.1f), looks = isBusy() && walk.towards() < 0 ? 180f : 0f, fast = isBusy() ? RUNS : RESTS;
-		at += Mth.clamp(to - at, -fast, fast);
-		turn += Mth.clamp(looks - turn, -TURNS, TURNS);
+		if (player != null) {
+			float to = Mth.clamp((float) in.z, -4.1f, 4.1f), looks = walk.towards() < 0 ? 180f : 0f;
+			at += Mth.clamp(to - at, -RUNS, RUNS);
+			turn += Mth.clamp(looks - turn, -TURNS, TURNS);
+			if (oldOut <= 0f) { // nobody saw it get there
+				oldAt = at = to;
+				oldTurn = turn = looks;
+			}
+		}
 		beat = walk.beat();
 		// The film starts and ends where the ring is at rest: no way between the two.
 		if (Math.abs(beat - oldBeat) > 2f) oldBeat = beat;
 		off.set(player == null ? 0f : Mth.clamp((float) in.x * -walk.towards(), -0.45f, 0.45f), player == null ? 0f : Mth.clamp((float) in.y, -0.3f, 0.6f), 0f);
 		super.follow();
+	}
+
+	/** Client: 0 while it is all under the floor, 1 once it stands. */
+	public float out(float partial) {
+		return Mth.lerp(partial, oldOut, out);
 	}
 
 	/** Client: blocks from the middle, along the walkway. */

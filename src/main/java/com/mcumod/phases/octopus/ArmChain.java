@@ -40,6 +40,8 @@ public final class ArmChain {
 
 	/** How many there are now, and how much of the first one is still in the harness: behind its socket, none of it to be seen. */
 	public int links = LINKS;
+	/** How few there may be when all of it is out. */
+	public int least = LINKS;
 	public float hidden;
 	/** Joints, one more than there are links: x, y, z. */
 	public final float[] joints = new float[3 * (MOST + 1)];
@@ -85,8 +87,8 @@ public final class ArmChain {
 		start.set(socket);
 		this.socket.set(socket);
 		end.set(pose.tip);
-		size = Math.clamp(pose.length, LENGTH, LONGEST);
-		links = Math.clamp((int) Math.ceil(size / PITCH - 1.0E-3f), LINKS, MOST);
+		size = Math.clamp(pose.length, least * PITCH, LONGEST);
+		links = Math.clamp((int) Math.ceil(size / PITCH - 1.0E-3f), least, MOST);
 		hidden = Math.max(0f, links * PITCH - size);
 		if (around == Around.BODY) end.y = Math.min(end.y, floor - THICK);
 		float far = start.distance(end), most = size * 0.985f;

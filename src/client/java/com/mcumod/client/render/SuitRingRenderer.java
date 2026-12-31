@@ -1,6 +1,8 @@
 package com.mcumod.client.render;
 
 import com.mcumod.client.anim.RingStep;
+import com.mcumod.client.render.octopus.MachineArms;
+import com.mcumod.core.suit.RingFold;
 import com.mcumod.core.suit.RingParts;
 import com.mcumod.core.suit.RingRig;
 import com.mcumod.core.suit.SuitPiece;
@@ -32,22 +34,24 @@ public class SuitRingRenderer implements BlockEntityRenderer<SuitRingBlockEntity
 	private static final int FAR = 128;
 	private static final MachineModels MODELS = new MachineModels("ring");
 
-	private final MachineModels.Drawing drawing = MODELS.drawing(RingRig.FILM);
+	private final RingFold fold = new RingFold();
+	private final MachineModels.Drawing drawing = MODELS.drawing(fold);
 
 	public SuitRingRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
 	public static void register() {
 		Set<String> names = new HashSet<>();
-		RingParts.frame((model, at) -> names.add(model));
-		RingParts.arms(0f, new Vector3f(), (model, at) -> names.add(model));
+		RingParts.frame(1f, (model, at) -> names.add(model));
+		RingParts.arms(0f, new Vector3f(), 1f, (model, at) -> names.add(model), (which, arm, out) -> { });
 		MODELS.register(names);
 		BlockEntityRendererRegistry.register(StarkBlocks.RING_ENTITY, SuitRingRenderer::new);
 		RingStep.register();
 	}
 
 	public static class State extends BlockEntityRenderState {
-		float t, yaw, at, turn;
+		float t, yaw, at, turn, out, time;
+		final MachineArms arms = new MachineArms(RingRig.ARMS, 0.026f);
 		/** Where the wearer is from the middle of the ring. */
 		final Vector3f off = new Vector3f();
 		final ItemStack[] suit = new ItemStack[SuitPiece.values().length];
@@ -79,6 +83,8 @@ public class SuitRingRenderer implements BlockEntityRenderer<SuitRingBlockEntity
 		BlockEntityRenderer.super.extractRenderState(ring, state, partialTick, cameraPos, crumbling);
 		state.t = ring.beat(partialTick);
 		state.yaw = yaw(ring);
+		state.out = ring.out(partialTick);
+		state.time = ring.getLevel() == null ? 0f : ring.getLevel().getGameTime() % 24000 + partialTick;
 		state.at = ring.at(partialTick);
 		state.turn = turned(ring.turn(partialTick));
 		state.off.set(ring.off(partialTick));
@@ -90,12 +96,17 @@ public class SuitRingRenderer implements BlockEntityRenderer<SuitRingBlockEntity
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		if (state.out <= 0f) return; // all of it is under the floor
 		pose.pushPose();
 		pose.translate(0.5, 1, 0.5);
 		pose.mulPose(new Matrix4f().rotationY(state.yaw).translate(0f, 0f, state.at));
-		RingParts.frame((model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector));
+		RingParts.frame(state.out, (model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector));
 		pose.mulPose(new Matrix4f().rotationY(state.turn).translate(state.off));
-		RingParts.arms(state.t, state.off, (model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector));
+		state.arms.clear();
+		RingParts.arms(state.t, state.off, state.out, (model, at) -> drawing.metal(model, at, state.lightCoords, pose, collector),
+				(which, arm, out) -> state.arms.put(which, arm.bones(), arm.hold(), out, state.time, false));
+		state.arms.submit(pose, collector, state.lightCoords);
+		fold.set(state.out, state.off);
 		drawing.suits(state.suit, state.t, 1f - state.t, state.ownEyes, state.lightCoords, pose, collector);
 		pose.popPose();
 	}

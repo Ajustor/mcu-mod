@@ -22,7 +22,7 @@ final class PlatformPictures {
 		out.append(",\n\"beats\": [");
 		for (int i = 0; i <= 2 * PlatformRig.ASLEEP; i++) {
 			float t = i / 2f;
-			models(out.append(i > 0 ? ",\n" : "").append("{\"models\": "), to -> PlatformParts.moving(t, PlatformSequence.Manner.FINE, to));
+			models(out.append(i > 0 ? ",\n" : "").append("{\"models\": "), to -> PlatformParts.moving(t, PlatformSequence.Manner.FINE, to, (which, arm, tool) -> { }));
 			out.append(", \"glow\": ").append(PlatformRig.glow(t)).append(", \"arms\": [");
 			matrix(out, PlatformRig.arm(1, t));
 			matrix(out.append(", "), PlatformRig.arm(-1, t));
