@@ -61,15 +61,15 @@ final class FastMovesScenes extends HeroScenes {
 		ctx.waitTicks(5);
 
 		become("", other -> {});
-		check("on foot nobody goes that fast", !takes(steady((0.13 * 2 * 0.98 / 0.09))));
+		check("on foot nobody goes that fast", !takes(steady(HoverFlight.full(0.13f))));
 
 		fly();
-		check("the fastest suit does", takes(steady((0.13 * 2 * 0.98 / 0.09))));
+		check("the fastest suit does", takes(steady(HoverFlight.full(0.13f))));
 		fly();
-		check("but not twice as fast", !takes(steady(2 * (0.13 * 2 * 0.98 / 0.09))));
+		check("but not twice as fast", !takes(steady(2 * HoverFlight.full(0.13f))));
 		fly();
 		of(-14);
-		check("nor through a wall", !takes(steady((0.13 * 2 * 0.98 / 0.09))));
+		check("nor through a wall", !takes(steady(HoverFlight.full(0.13f))));
 		fly();
 		thrown("the thrusters of a suit that flies", 0, other -> {
 			IronManAbilities.launch(other, other.getLookAngle().scale(3));
@@ -82,6 +82,12 @@ final class FastMovesScenes extends HeroScenes {
 		check("and it is over after a second", !takes(steady(2)));
 		become(ThorAbilities.PATH, other -> other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.STORMBREAKER)));
 		thrown("his dive", 60, cast(ThorAbilities.FLIGHT));
+		doll(other -> {
+			other.setDeltaMovement(0, 0, -0.1);
+			other.syncVelocity = true;
+		});
+		ctx.waitTicks(2); // on purpose: the server tells him at the end of its tick
+		check("a light blow on the way changes nothing", takes(steady(1.7)));
 		become(HulkAbilities.PATH, other -> other.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(Set.of(HulkAbilities.PATH), true, 0)));
 		thrown("a leap of Hulk", 0, cast(HulkAbilities.LEAP));
 		become(AgentAbilities.PATH, other -> other.getInventory().add(new ItemStack(Phase2Items.GRAPPLE_GUN)));
