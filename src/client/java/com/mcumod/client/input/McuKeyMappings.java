@@ -1,5 +1,6 @@
 package com.mcumod.client.input;
 
+import com.mcumod.client.gui.SuitStonesScreen;
 import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
@@ -10,6 +11,8 @@ import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.entity.player.Player;
@@ -72,6 +75,10 @@ public final class McuKeyMappings {
 						client.setScreenAndShow(SuitPartsScreen.of(client.player));
 						continue;
 					}
+					if (opensStones(client.player, slot)) {
+						client.setScreenAndShow(new SuitStonesScreen());
+						continue;
+					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
@@ -91,6 +98,11 @@ public final class McuKeyMappings {
 	private static boolean opensParts(Player player, ActionSlot slot) {
 		if (!player.isShiftKeyDown() || Lent.wears(player) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
 		return offers(player, slot, SuitCall.ID) && SuitPartsScreen.of(player) != null;
+	}
+
+	/** There is nothing to make a gauntlet of yet: one is shown where the stones go. */
+	private static boolean opensStones(Player player, ActionSlot slot) {
+		return player.isShiftKeyDown() && offers(player, slot, NanoGauntlet.ID) && InfinityGauntletItem.stones(NanoGauntlet.chest(player)).isEmpty();
 	}
 
 	private static boolean offers(Player player, ActionSlot slot, AbilityId ability) {

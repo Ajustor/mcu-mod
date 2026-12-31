@@ -8,7 +8,9 @@ import com.mcumod.core.network.SuitPartPayload;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.ability.ModularSuit;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
+import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +28,7 @@ import net.minecraft.world.entity.player.Player;
 public class SuitPartsScreen extends Screen {
 
 	private static final int WIDTH = 250;
-	private static final int HEIGHT = 196;
+	private static final int HEIGHT = 196, STONES = 20;
 	private static final int UNIT = 5;
 	private static final int ROW = 18;
 	private static final int GOLD = 0xFFE4C078;
@@ -70,12 +72,25 @@ public class SuitPartsScreen extends Screen {
 		return nano ? isAround(minecraft.player) : !(NanoSuit.worn(minecraft.player).isEmpty() && NanoSuit.near(minecraft.player).isEmpty());
 	}
 
+	/** The Mark 85, whose torso is on, holds stones too. */
+	private boolean hasStones() {
+		return nano && minecraft.player != null && !NanoGauntlet.chest(minecraft.player).isEmpty();
+	}
+
+	private int tall() {
+		return nano && NanoSuit.called(Minecraft.getInstance().player) == Phase3Suits.MARK_85 ? HEIGHT + STONES : HEIGHT;
+	}
+
+	private boolean isOnStones(double x, double y) {
+		return hasStones() && x >= left() + 108 && x < left() + WIDTH - 10 && y >= top() + HEIGHT - 17 && y < top() + HEIGHT - 1;
+	}
+
 	private int left() {
 		return (width - WIDTH) / 2;
 	}
 
 	private int top() {
-		return Math.max(4, (height - HEIGHT) / 2);
+		return Math.max(4, (height - tall()) / 2);
 	}
 
 	private int zoneX(Zone zone) {
@@ -101,7 +116,7 @@ public class SuitPartsScreen extends Screen {
 		super.extractBackground(g, mouseX, mouseY, delta);
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
-		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
+		Sheet.sheet(g, left(), top(), WIDTH, tall());
 		g.text(font, title, left() + 108, top() + 9, GOLD);
 		Set<SuitPart> worn = nano ? NanoSuit.worn(player) : ModularSuit.worn(player), coming = nano ? Set.of() : ModularSuit.coming(player), near = nano ? NanoSuit.near(player) : ModularSuit.near(player);
 		int hovered = zoneAt(mouseX, mouseY);
@@ -130,7 +145,8 @@ public class SuitPartsScreen extends Screen {
 			g.fill(bar, y, left() + WIDTH - 10, y + 3, Sheet.WELL);
 			g.fill(bar, y, bar + (WIDTH - 118) * left / 100, y + 3, GOLD);
 		}
-		g.centeredText(font, Component.translatable(hasOther() ? "screen.mcu.suit_parts_other" : "screen.mcu.suit_parts_hint"), width / 2, top() + HEIGHT - 12, Sheet.SOFT);
+		if (hasStones()) Sheet.key(g, font, Component.translatable("screen.mcu.suit_stones"), left() + 108, top() + HEIGHT - 17, WIDTH - 118, 16, GOLD, isOnStones(mouseX, mouseY));
+		g.centeredText(font, Component.translatable(hasOther() ? "screen.mcu.suit_parts_other" : "screen.mcu.suit_parts_hint"), width / 2, top() + tall() - 12, Sheet.SOFT);
 	}
 
 	private void toggle(int zone) {
@@ -139,6 +155,10 @@ public class SuitPartsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+		if (isOnStones(event.x(), event.y())) {
+			minecraft.setScreenAndShow(new SuitStonesScreen());
+			return true;
+		}
 		int zone = zoneAt(event.x(), event.y());
 		if (zone < 0) return super.mouseClicked(event, doubled);
 		toggle(zone);

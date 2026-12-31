@@ -40,6 +40,9 @@ public final class Phase3Abilities {
 		Mark45Weapons.register(McuCore.ABILITIES);
 		NanoSuit.register(McuCore.ABILITIES);
 		Mark85Weapons.register(McuCore.ABILITIES);
+		NanoGauntlet.register(McuCore.ABILITIES);
+		// Above the stones themselves: the hand is made and unmade with the same keys.
+		provide(HELD_PRIORITY, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6 && player.isShiftKeyDown() && !NanoGauntlet.chest(player).isEmpty() ? NanoGauntlet.ID : null);
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(player, slot) : wasp(player, slot) : null);

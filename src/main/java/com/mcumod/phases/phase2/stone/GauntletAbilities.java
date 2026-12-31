@@ -132,7 +132,7 @@ public final class GauntletAbilities {
 		@Override
 		protected final boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			if (!unleash(player, level)) return false;
-			StoneAbilities.overload(player, strain);
+			StoneAbilities.strain(player, strain);
 			return true;
 		}
 
@@ -219,7 +219,7 @@ public final class GauntletAbilities {
 					level.destroyBlock(pos.immutable(), player.getRandom().nextInt(4) == 0, player);
 				}
 			}
-			StoneAbilities.overload(player, 0.85f);
+			StoneAbilities.strain(player, 0.85f);
 			return player.isAlive();
 		}
 	}
@@ -291,8 +291,7 @@ public final class GauntletAbilities {
 			ItemStack worn = InfinityGauntletItem.worn(player);
 			GauntletStones stones = InfinityGauntletItem.stones(worn).next();
 			InfinityGauntletItem.put(worn, stones);
-			InfinityStone stone = InfinityStone.values()[stones.selected()];
-			player.sendOverlayMessage(new ItemStack(stone.bare()).getHoverName().copy().withStyle(style -> style.withColor(stone.color)));
+			player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
 			return true;
 		}
 	}
