@@ -175,7 +175,7 @@ public final class SpiderTactics {
 	/** The web is let go: fast enough, it becomes a kick. */
 	static void letGo(ServerPlayer player) {
 		THROWN.put(player, player.tickCount);
-		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || DOWN.getOrDefault(player, player.onGround()) || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
+		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || player.onGround() || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
 		McuCore.PIPELINE.cast(KICK, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.UTILITY, AbilitySource.INNATE, 1));
 	}
 
