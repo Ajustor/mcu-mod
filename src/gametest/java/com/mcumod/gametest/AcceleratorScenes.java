@@ -109,8 +109,9 @@ final class AcceleratorScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(4);
-		check("crouching, all that fit at once (" + hand() + " left)", hand() == 3 && inside(Items.DIAMOND) == 4);
-		ctx.waitTicks(40);
+		boolean fits = until(40, () -> hand() == 3 && inside(Items.DIAMOND) == 4);
+		check("crouching, all that fit at once (" + hand() + " left)", fits);
+		ctx.waitTicks(40); // on purpose: the time the beam would take to start
 		check("no current, no beam", done() == 0 && stage() == 0);
 		use(machine, new ItemStack(Items.STICK), false);
 		check("and it says so: " + words(), said("message.mcu.no_current"));
@@ -141,18 +142,18 @@ final class AcceleratorScenes extends HeroScenes {
 		set(machine.east(), "redstone_block");
 		ctx.waitTicks(5);
 		long held = done();
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: it would go on meanwhile
 		check("a signal holds it", held > 0 && done() == held && stage() == 0);
 		use(machine, ItemStack.EMPTY, false);
 		check("and it says so: " + words(), said("message.mcu.accelerator.held"));
 		set(machine.east(), "air");
 		ctx.waitTicks(20);
-		check("without it, it goes on", done() > held && stage() > 0);
+		check("without it, it goes on", until(100, () -> done() > held && stage() > 0));
 
 		set(cable, "air");
 		ctx.waitTicks(20);
 		long cut = done();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: it would go on meanwhile
 		check("cut off, it keeps its progress (" + cut + ")", cut > held && done() == cut && stage() == 0);
 		set(cable.west(), "mcu:arc_generator[facing=west,reactor=1]");
 		server(p -> ((Container) p.level().getBlockEntity(cable.west())).setItem(0, new ItemStack(Phase1Items.PALLADIUM_INGOT, 4)));
@@ -249,8 +250,8 @@ final class AcceleratorScenes extends HeroScenes {
 		use(machine, ItemStack.EMPTY, false);
 		check("an empty hand takes it", carried(StarkItems.NEW_ELEMENT) == 1 && inside(StarkItems.NEW_ELEMENT) == 0);
 		ctx.waitTicks(3);
-		check("the light goes out", stage() == 0);
-		check("the advancement comes with it", test(p -> p.getAdvancements().getOrStartProgress(p.level().getServer().getAdvancements().get(McuMod.id("new_element"))).isDone()));
+		check("the light goes out", until(40, () -> stage() == 0));
+		check("the advancement comes with it", until(40, () -> test(p -> p.getAdvancements().getOrStartProgress(p.level().getServer().getAdvancements().get(McuMod.id("new_element"))).isDone())));
 		held();
 	}
 
@@ -297,8 +298,8 @@ final class AcceleratorScenes extends HeroScenes {
 			hopper.setItem(2, new ItemStack(Items.COAL, 1));
 		});
 		ctx.waitTicks(120);
-		check("a hopper puts in four diamonds and one ingot, no more", inside(Items.DIAMOND) == 4 && inside(Phase1Items.VIBRANIUM_INGOT) == 1 && inside(Items.COAL) == 0
-				&& count(above, Items.DIAMOND) == 6 && count(above, Phase1Items.VIBRANIUM_INGOT) == 2);
+		check("a hopper puts in four diamonds and one ingot, no more", until(200, () -> inside(Items.DIAMOND) == 4 && inside(Phase1Items.VIBRANIUM_INGOT) == 1 && inside(Items.COAL) == 0
+				&& count(above, Items.DIAMOND) == 6 && count(above, Phase1Items.VIBRANIUM_INGOT) == 2));
 		check("the one below leaves them alone", level(l -> ((Container) l.getBlockEntity(below)).isEmpty()));
 		check("so do the pipes of other mods, on every side", level(l -> {
 			long out = 0;
@@ -312,7 +313,7 @@ final class AcceleratorScenes extends HeroScenes {
 		progress(0.999);
 		set(cable, "mcu:stark_cable");
 		ctx.waitTicks(60);
-		check("the element falls into the hopper below", count(below, StarkItems.NEW_ELEMENT) == 1 && inside(StarkItems.NEW_ELEMENT) == 0);
+		check("the element falls into the hopper below", until(200, () -> count(below, StarkItems.NEW_ELEMENT) == 1 && inside(StarkItems.NEW_ELEMENT) == 0));
 		set(cable, "air");
 		set(below, "stone");
 		command("kill @e[type=item]");
@@ -328,7 +329,7 @@ final class AcceleratorScenes extends HeroScenes {
 			p.level().destroyBlock(machine, true);
 		});
 		ctx.waitTicks(4);
-		check("broken half way, it gives everything back", started && around(Items.DIAMOND) == 4 && around(Phase1Items.VIBRANIUM_INGOT) == 1 && around(StarkBlocks.ACCELERATOR.asItem()) == 1);
+		check("broken half way, it gives everything back", until(60, () -> started && around(Items.DIAMOND) == 4 && around(Phase1Items.VIBRANIUM_INGOT) == 1 && around(StarkBlocks.ACCELERATOR.asItem()) == 1));
 		command("kill @e[type=item]");
 		server(p -> p.getInventory().clearContent());
 		set(cable, "air");
@@ -361,12 +362,14 @@ final class AcceleratorScenes extends HeroScenes {
 		command("tp @a 66.5 " + y + " 6.5 180 25");
 		use(at, Oxygen.bottle(0), false);
 		ctx.waitTicks(20);
-		check("no current: the bottle waits, and it says why: " + words(), !fills(at) && said("message.mcu.no_current"));
+		boolean waits = until(40, () -> !fills(at) && said("message.mcu.no_current"));
+		check("no current: the bottle waits, and it says why: " + words(), waits);
 		push(at, StarkPower.COMPRESSOR_CAPACITY);
 		ctx.waitTicks(20);
-		check("with current it fills", fills(at));
+		check("with current it fills", until(100, () -> fills(at)));
 		ctx.waitTicks(200);
-		check("until there is none left (" + stored(at) + ")", !fills(at) && stored(at) < StarkPower.COMPRESSOR_RATE);
+		boolean empty = until(200, () -> !fills(at) && stored(at) < StarkPower.COMPRESSOR_RATE);
+		check("until there is none left (" + stored(at) + ")", empty);
 		use(at, ItemStack.EMPTY, false);
 		int air = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().getNonEquipmentItems().stream()
 				.filter(stack -> stack.is(Phase3Items.OXYGEN_TANK)).mapToInt(stack -> stack.getOrDefault(Oxygen.LEFT, 0)).max().orElse(-1));

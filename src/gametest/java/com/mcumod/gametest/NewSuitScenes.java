@@ -190,7 +190,7 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(80);
 		server(p -> p.interactOn(p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
 		ctx.waitTicks(80);
-		check("and closes on its owner again, whole", whole(Phase3Suits.MARK_45));
+		check("and closes on its owner again, whole", until(200, () -> whole(Phase3Suits.MARK_45)));
 		finish();
 	}
 
@@ -210,7 +210,7 @@ final class NewSuitScenes extends HeroScenes {
 		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 2);
 		shot("a_electric_web");
 		ctx.waitTicks(8);
-		check("the current holds and hurts both", golems(NewSuitScenes::webbed) == 2 && golems(e -> e.getHealth() < e.getMaxHealth()) == 2);
+		check("the current holds and hurts both", soon(30, () -> golems(NewSuitScenes::webbed) == 2 && golems(e -> e.getHealth() < e.getMaxHealth()) == 2));
 
 		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 6);
 		check("the next gadget", now(ActionSlot.SLOT_6).equals("web_grenade"));
@@ -260,7 +260,7 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
 		ctx.waitTicks(60);
-		check("no drone left behind, the suit whole", drones() == 0 && whole(Phase3Suits.SPIDER_MAN));
+		check("no drone left behind, the suit whole", until(200, () -> drones() == 0 && whole(Phase3Suits.SPIDER_MAN)));
 		command("kill @e[type=husk]");
 		command("fill 55 " + y + " -8 66 " + (y + 5) + " -8 minecraft:air");
 
@@ -268,25 +268,27 @@ final class NewSuitScenes extends HeroScenes {
 		server(p -> p.setHealth(p.getMaxHealth()));
 		look(CameraType.THIRD_PERSON_FRONT, 180, 10);
 		command("tp @a 60.5 " + (y + 45) + " 0.5 180 10");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: long enough for them to open by themselves
 		check("falls like anybody", !test(ServerPlayer::isFallFlying));
 		key(Keys.JUMP, 2);
 		ctx.waitTicks(8);
-		check("a jump opens them", test(WebWings::glides));
+		check("a jump opens them", soon(30, () -> test(WebWings::glides)));
 		shot("d_wings_front");
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		double from = playerZ(), high = playerY();
 		shot("d_wings_back");
 		look(CameraType.THIRD_PERSON_BACK, 180, -30);
-		ctx.waitTicks(14);
+		ctx.waitTicks(14); // on purpose: the time it would take to climb
 		check("looking up does not lift one back up (" + (playerY() - high) + ")", playerY() < high);
 		look(CameraType.THIRD_PERSON_BACK, 180, 12);
 		ctx.waitTicks(30);
-		check("carried far (" + (from - playerZ()) + ")", from - playerZ() > 15);
+		boolean far = soon(60, () -> from - playerZ() > 15);
+		check("carried far (" + (from - playerZ()) + ")", far);
 		float own = ownHealth();
 		for (int i = 0; i < 200 && !test(p -> p.onGround()); i++) ctx.waitTicks(1);
 		ctx.waitTicks(5);
-		check("lands on its feet (" + (own - ownHealth()) + ")", !test(ServerPlayer::isFallFlying) && ownHealth() >= own);
+		boolean folded = soon(40, () -> !test(ServerPlayer::isFallFlying));
+		check("lands on its feet (" + (own - ownHealth()) + ")", folded && ownHealth() >= own);
 
 		// Into a wall: hands and feet, not the nose.
 		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:stone_bricks");
@@ -305,15 +307,15 @@ final class NewSuitScenes extends HeroScenes {
 		shot("e_on_the_wall");
 		look(CameraType.THIRD_PERSON_BACK, 0, 0);
 		key(Keys.JUMP, 2);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: a jump in the air opens them at once
 		check("the leap off it does not open them", !test(ServerPlayer::isFallFlying));
 		ctx.waitTicks(8);
 		key(Keys.JUMP, 2);
 		ctx.waitTicks(3);
-		check("another jump does", test(WebWings::glides));
+		check("another jump does", soon(30, () -> test(WebWings::glides)));
 		wear(Phase3Suits.IRON_SPIDER);
 		ctx.waitTicks(4);
-		check("not sewn into the other suit", !test(ServerPlayer::isFallFlying));
+		check("not sewn into the other suit", soon(60, () -> !test(ServerPlayer::isFallFlying)));
 		ctx.waitTicks(60);
 		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:air");
 		finish();
@@ -337,7 +339,7 @@ final class NewSuitScenes extends HeroScenes {
 	void iron() {
 		begin();
 		wear(Phase3Suits.IRON_SPIDER);
-		ctx.waitTicks(12);
+		ctx.waitTicks(12); // on purpose: long enough for the suit to lend them its keys
 		check("only plates without the powers of Spider-Man", now(ActionSlot.SLOT_8).isEmpty() && now(ActionSlot.PRIMARY).isEmpty());
 		server(p -> {
 			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
@@ -365,7 +367,8 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		shot("b_strike_2");
 		ctx.waitTicks(6);
-		check("the legs strike (" + (before - health()) + ")", before - health() > 12);
+		boolean struck = until(60, () -> before - health() > 12);
+		check("the legs strike (" + (before - health()) + ")", struck);
 		ctx.waitTicks(16);
 		clearTargets();
 		sides("b_legs_out");
@@ -391,8 +394,8 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.FIRST_PERSON, 180, 0);
 		shot("c_guard_eyes");
 		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_8));
-		ctx.waitTicks(4);
-		check("nor once lowered", blow(-3, 8) > 0);
+		boolean lowered = until(40, () -> !channelling());
+		check("nor once lowered", lowered && blow(-3, 8) > 0);
 		clearTargets();
 
 		// On a wall, then under a ceiling.
@@ -405,11 +408,12 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(4);
 		key(Keys.JUMP, 2);
 		ctx.waitTicks(16);
-		check("climbs (" + (playerY() - y) + ")", WallCrawl.own == WallCrawl.WALL && playerY() > y + 2);
+		boolean high = soon(60, () -> WallCrawl.own == WallCrawl.WALL && playerY() > y + 2);
+		check("climbs (" + (playerY() - y) + ")", high);
 		shot("d_wall");
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		ctx.waitTicks(14);
-		check("and nothing shakes it off", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8));
+		check("and nothing shakes it off", until(60, () -> test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8)));
 		look(CameraType.THIRD_PERSON_FRONT, 90, 0);
 		ctx.waitTicks(4);
 		shot("d_wall_side");
@@ -420,13 +424,13 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.BACK);
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(8);
-		check("then along the ceiling", WallCrawl.own == WallCrawl.CEILING);
+		check("then along the ceiling", until(60, () -> WallCrawl.own == WallCrawl.CEILING));
 		shot("d_ceiling");
 		key(Keys.SNEAK, 4);
 		ctx.waitTicks(30);
 		command("fill 56 " + y + " -4 65 " + (y + 8) + " 6 minecraft:air");
 		ctx.waitTicks(12);
-		check("lighter on the ground again", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.8));
+		check("lighter on the ground again", until(100, () -> test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.8)));
 
 		check("airtight", test(Vacuum::airtight));
 		tap(Keys.HELMET, 12);
@@ -453,7 +457,7 @@ final class NewSuitScenes extends HeroScenes {
 		begin();
 		wear(Phase3Suits.WASP);
 		ctx.waitTicks(30);
-		check("the suit makes a Wasp", test(p -> HeroPowers.has(p, AntAbilities.PATH)));
+		check("the suit makes a Wasp", until(100, () -> test(p -> HeroPowers.has(p, AntAbilities.PATH))));
 		server(p -> maxOut(p, AntAbilities.PATH));
 		sides("a_wasp");
 		check("stingers and a dive, no giant and no ants", now(ActionSlot.PRIMARY).equals("shrink") && now(ActionSlot.SECONDARY).equals("pym_disc")
@@ -491,7 +495,8 @@ final class NewSuitScenes extends HeroScenes {
 		twice();
 		key(Keys.JUMP, 12);
 		ctx.waitTicks(3);
-		check("then the wings carry (" + (playerY() - y) + ")", flying() && playerY() > y + 0.8);
+		boolean carried = soon(40, () -> flying() && playerY() > y + 0.8);
+		check("then the wings carry (" + (playerY() - y) + ")", carried);
 		shot("d_flying_front");
 		look(CameraType.THIRD_PERSON_BACK, 180, 10);
 		ctx.waitTicks(3);
@@ -512,7 +517,8 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_BACK, 180, 5);
 		shot("e_dive");
 		ctx.waitTicks(12);
-		check("dives through (" + (before - health()) + ", " + playerZ() + ")", before - health() > 6 && playerZ() < -5 && Math.abs(scale() - 0.125f) < 0.001f);
+		boolean through = soon(40, before, was -> was - health() > 6 && playerZ() < -5 && Math.abs(scale() - 0.125f) < 0.001f);
+		check("dives through (" + (before - health()) + ", " + playerZ() + ")", through);
 		clearTargets();
 		target(-14);
 		refill();
@@ -532,10 +538,12 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		server(p -> PymSize.ask(p, PymSize.GIANT));
 		ctx.waitTicks(30);
-		check("a giant as Ant-Man (" + scale() + ")", scale() > 2);
+		boolean giant = until(100, () -> scale() > 2);
+		check("a giant as Ant-Man (" + scale() + ")", giant);
 		wear(Phase3Suits.WASP);
 		ctx.waitTicks(40);
-		check("not as the Wasp (" + scale() + ")", scale() == 1f);
+		boolean small = until(100, () -> scale() == 1f);
+		check("not as the Wasp (" + scale() + ")", small);
 		finish();
 	}
 

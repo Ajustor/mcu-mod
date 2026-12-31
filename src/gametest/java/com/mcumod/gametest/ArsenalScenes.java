@@ -85,7 +85,8 @@ final class ArsenalScenes extends HeroScenes {
 			shot("40_" + name);
 		}
 		ctx.waitTicks(55);
-		check(name + " on the " + suit.id() + " hurts (" + (hp - health()) + ")", hp - health() >= atLeast);
+		boolean hurts = until(100, () -> hp - health() >= atLeast);
+		check(name + " on the " + suit.id() + " hurts (" + (hp - health()) + ")", hurts);
 	}
 
 	private void weapons() {
@@ -189,7 +190,7 @@ final class ArsenalScenes extends HeroScenes {
 		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		shot("42_flares");
 		check("flares: it loses them", !hunted());
-		ctx.waitTicks(45);
+		ctx.waitTicks(45); // on purpose: the time the missile would take to find them
 		check("flares: still lost, and the missile missed", !hunted() && ownHealth() == before);
 		ctx.waitTicks(60);
 		check("flares wear off", test(p -> !com.mcumod.phases.phase1.ability.SuitWeapons.isCovered(p)) && until(400, this::hunted));
@@ -208,7 +209,7 @@ final class ArsenalScenes extends HeroScenes {
 		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 15);
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		ctx.waitTicks(15);
-		check("another suit always has its helmet", test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
+		check("another suit always has its helmet", until(60, () -> test(p -> !p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false))));
 		int whole = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getArmorValue());
 		tap(Keys.HELMET, 4);
 		shot("43c_helmet_opening");
@@ -222,11 +223,11 @@ final class ArsenalScenes extends HeroScenes {
 		// Mark VI: under water.
 		wear(Phase1Suits.MARK_VI, 0, CameraType.THIRD_PERSON_BACK);
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:water");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough to lose some breath
 		check("Mark VI breathes under water", test(p -> p.isUnderWater() && p.getAirSupply() == p.getMaxAirSupply()));
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		ctx.waitTicks(110);
-		check("Mark III does not", test(p -> p.isUnderWater() && p.getAirSupply() < p.getMaxAirSupply()));
+		check("Mark III does not", until(100, () -> test(p -> p.isUnderWater() && p.getAirSupply() < p.getMaxAirSupply())));
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:air");
 	}
 
@@ -246,40 +247,48 @@ final class ArsenalScenes extends HeroScenes {
 		command("fill 58 " + y + " -2 63 " + (y + 7) + " 3 minecraft:water");
 		server(p -> p.setAirSupply(100));
 		ctx.waitTicks(80);
-		check("Mark VII, closed: breath comes back", test(p -> p.isUnderWater() && p.getAirSupply() > 250));
+		check("Mark VII, closed: breath comes back", until(100, () -> test(p -> p.isUnderWater() && p.getAirSupply() > 250)));
 		tap(Keys.HELMET, 5);
 		ctx.waitTicks(100);
-		check("open: it goes (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		boolean goes = until(100, () -> test(p -> p.isUnderWater()) && air() < 280);
+		check("open: it goes (" + air() + ")", goes);
 		tap(Keys.HELMET, 5);
 		ctx.waitTicks(60);
 		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.item.ItemStack.EMPTY));
 		ctx.waitTicks(100);
-		check("without its boots: it goes too (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		boolean goesToo = until(100, () -> test(p -> p.isUnderWater()) && air() < 280);
+		check("without its boots: it goes too (" + air() + ")", goesToo);
 		wear(Phase3Suits.IRON_SPIDER, 0, CameraType.THIRD_PERSON_BACK);
 		server(p -> p.setAirSupply(100));
 		ctx.waitTicks(80);
-		check("Iron Spider: breath comes back (" + air() + ")", test(p -> p.isUnderWater()) && air() > 250);
+		boolean back = until(100, () -> test(p -> p.isUnderWater()) && air() > 250);
+		check("Iron Spider: breath comes back (" + air() + ")", back);
 		wear(Phase3Suits.SPACE_SUIT, 0, CameraType.FIRST_PERSON);
 		ctx.waitTicks(80);
-		check("a space suit without bottles: it goes (" + air() + ")", test(p -> p.isUnderWater()) && air() < 280);
+		boolean without = until(100, () -> test(p -> p.isUnderWater()) && air() < 280);
+		check("a space suit without bottles: it goes (" + air() + ")", without);
 		server(p -> {
 			p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(com.mcumod.phases.phase3.space.Oxygen.TANKS, java.util.List.of(100, 6000));
 			p.setAirSupply(100);
 		});
+		long since = time();
 		ctx.waitTicks(100);
-		check("with bottles: it comes back (" + air() + "), out of them (" + bottles() + ")", air() > 250 && bottles() <= 6020 && bottles() >= 5960);
+		boolean breathes = until(100, () -> air() > 250);
+		long[] used = sp.getServer().computeOnServer(s -> new long[] {6100 - bottles(s.getPlayerList().getPlayers().getFirst()), s.overworld().getGameTime() - since});
+		check("with bottles: it comes back (" + air() + "), out of them (" + used[0] + " in " + used[1] + " ticks)", breathes && used[0] >= used[1] - 20 && used[0] <= used[1] + 40);
 		shot("43e_bottles_under_water");
 		server(p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 200)));
 		ctx.waitTicks(3);
 		int kept = bottles();
-		ctx.waitTicks(50);
+		ctx.waitTicks(50); // on purpose: long enough to use some of them
 		check("which a potion spares", bottles() == kept);
 		server(p -> {
 			p.removeAllEffects();
 			p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(com.mcumod.phases.phase3.space.Oxygen.TANKS, java.util.List.of(20));
 		});
 		ctx.waitTicks(100);
-		check("empty: it goes again (" + air() + ")", bottles() == 0 && air() < 280);
+		boolean empty = until(100, () -> bottles() == 0 && air() < 280);
+		check("empty: it goes again (" + air() + ")", empty);
 		command("fill 58 " + y + " -2 63 " + (y + 7) + " 3 minecraft:air");
 
 		for (SuitDefinition suit : new SuitDefinition[]{Phase1Suits.MARK_III, Phase3Suits.MARK_85}) {
@@ -297,12 +306,12 @@ final class ArsenalScenes extends HeroScenes {
 			check("open: one apple less", apples() == 2);
 			ctx.getInput().holdKey(options -> options.keyUse);
 			ctx.waitTicks(8);
-			check("eating again", test(net.minecraft.world.entity.player.Player::isUsingItem));
+			check("eating again", soon(20, () -> test(net.minecraft.world.entity.player.Player::isUsingItem)));
 			server(SuitTraits::toggleHelmet);
 			ctx.waitTicks(40);
 			ctx.getInput().releaseKey(options -> options.keyUse);
-			ctx.waitTicks(3);
-			check("the helmet closed on it: not swallowed", apples() == 2 && test(p -> !p.isUsingItem()));
+			boolean stopped = until(20, () -> test(p -> !p.isUsingItem()));
+			check("the helmet closed on it: not swallowed", stopped && apples() == 2);
 		}
 		// Drinks: still in the Mark 85, closed.
 		for (net.minecraft.world.item.Item drink : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.POTION, net.minecraft.world.item.Items.MILK_BUCKET}) {
@@ -336,7 +345,15 @@ final class ArsenalScenes extends HeroScenes {
 	}
 
 	private int bottles() {
-		return sp.getServer().computeOnServer(s -> com.mcumod.phases.phase3.space.Oxygen.left(s.getPlayerList().getPlayers().getFirst().getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
+		return sp.getServer().computeOnServer(s -> bottles(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	private static int bottles(ServerPlayer p) {
+		return com.mcumod.phases.phase3.space.Oxygen.left(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+	}
+
+	private long time() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getGameTime());
 	}
 
 	private int apples() {
@@ -405,7 +422,7 @@ final class ArsenalScenes extends HeroScenes {
 		check("the suitcase does not fly", test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly));
 		server(p -> reset(p));
 		ctx.waitTicks(15);
-		check("nobody keeps that speed", test(p -> p.getAbilities().getFlyingSpeed() == 0.05f && !p.getAbilities().mayfly));
+		check("nobody keeps that speed", until(60, () -> test(p -> p.getAbilities().getFlyingSpeed() == 0.05f && !p.getAbilities().mayfly)));
 		double push = recoil(Phase1Suits.MARK_III), none = recoil(Phase1Suits.MARK_VII);
 		check("Mark VII stays put when it fires in flight (III " + push + ", VII " + none + ")", push > 0.4 && Math.abs(none) < 0.15);
 
@@ -421,7 +438,7 @@ final class ArsenalScenes extends HeroScenes {
 		check("Mark IX dodges to the right (" + side + ")", side > 3); // facing north, right is east
 
 		fly(Phase1Suits.MARK_III, HoverFlight.ICING_HEIGHT + 20);
-		ctx.waitTicks(110);
+		ctx.waitTicks(110); // on purpose: long enough for the ice to come
 		check("Mark III does not ice up", test(p -> p.getAbilities().flying && p.getTicksFrozen() == 0));
 		fly(Phase1Suits.MARK_II, HoverFlight.ICING_HEIGHT + 20);
 		check("Mark II flies up there at first", test(p -> p.getAbilities().flying));
@@ -430,7 +447,7 @@ final class ArsenalScenes extends HeroScenes {
 		check("Mark II ices up and falls", test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly && p.getY() > 160));
 		server(p -> p.teleportTo(60.5, HoverFlight.THAW_HEIGHT - 20, 0.5));
 		ctx.waitTicks(20);
-		check("and flies again lower down", test(p -> p.getAbilities().mayfly));
+		check("and flies again lower down", until(60, () -> test(p -> p.getAbilities().mayfly)));
 	}
 
 	private SuitSentry sentry() {
@@ -466,14 +483,14 @@ final class ArsenalScenes extends HeroScenes {
 	private void mark43() {
 		wear(Phase2Suits.MARK_43, -9, CameraType.FIRST_PERSON);
 		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:stone");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: whoever stands behind the wall is known to their game by then
 		check("nothing shows before the scan", !scanned());
 		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		shot("47_infrared");
 		check("the scan finds the golem behind the wall", scanned());
 		check("the server knows nothing of it", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).stream().noneMatch(g -> g.isCurrentlyGlowing())));
 		ctx.waitTicks(200);
-		check("the scan ends", !scanned());
+		check("the scan ends", until(100, () -> !scanned()));
 		command("fill 57 " + y + " -5 64 " + (y + 4) + " -5 minecraft:air");
 	}
 

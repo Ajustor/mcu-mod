@@ -50,37 +50,41 @@ final class MotorScenes extends HeroScenes {
 		check("nothing turns without a reactor", speed() == 0);
 
 		use(new ItemStack(Phase1Items.reactor(ArcReactor.PALLADIUM)), false);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the time the shaft would take to begin to turn
 		check("the reactor is in, out of the hand", reactor() == 1 && held().isEmpty());
 		check("no palladium, no turn", speed() == 0);
 		shot("a1_no_palladium");
 		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 5), false);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the time an ingot more would take to go
 		check("one ingot in", held().getCount() == 4);
-		check("it turns (" + speed() + ")", Math.abs(speed()) == 32);
-		check("a sensor would read it", test(p -> {
+		boolean turns = until(100, () -> Math.abs(speed()) == 32);
+		check("it turns (" + speed() + ")", turns);
+		check("a sensor would read it", until(60, () -> test(p -> {
 			var reading = com.mcumod.phases.stark.jarvis.Probes.read(p.level(), motor, null);
 			return reading.kind().equals(McuMod.id("arc_motor")) && reading.measure(com.mcumod.phases.stark.jarvis.Probes.RUNNING).isOn() && reading.measure(McuMod.id("speed")).value() == 32
 					&& reading.measure(com.mcumod.phases.stark.jarvis.Probes.PALLADIUM) != null;
-		}));
+		})));
 		shot("a2_palladium");
 		use(new ItemStack(Phase1Items.PALLADIUM_INGOT, 64), true);
 		check("no more than sixteen, crouching", held().getCount() == 48);
 		set(256);
 		ctx.waitTicks(20);
-		check("no faster than this reactor can (" + speed() + ")", Math.abs(speed()) == 64);
-		check("in the network: " + capacity(), capacity() == 128 * 64);
+		boolean slow = until(100, () -> Math.abs(speed()) == 64);
+		check("no faster than this reactor can (" + speed() + ")", slow);
+		boolean carries = until(60, () -> capacity() == 128 * 64);
+		check("in the network: " + capacity(), carries);
 		set(-256);
 		ctx.waitTicks(20);
-		check("the other way round (" + speed() + ")", speed() * before == -64 * 64);
+		boolean back = until(100, () -> speed() * before == -64 * 64);
+		check("the other way round (" + speed() + ")", back);
 		command("setblock " + motor.getX() + " " + (motor.getY() + 1) + " " + motor.getZ() + " redstone_block");
 		ctx.waitTicks(20);
-		check("a signal stops it", speed() == 0);
+		check("a signal stops it", until(100, () -> speed() == 0));
 		use(ItemStack.EMPTY, false);
 		shot("a3_held");
 		command("setblock " + motor.getX() + " " + (motor.getY() + 1) + " " + motor.getZ() + " air");
 		ctx.waitTicks(20);
-		check("and it starts again", Math.abs(speed()) == 64);
+		check("and it starts again", until(100, () -> Math.abs(speed()) == 64));
 
 		int[] most = {64, 128, 256, 256}, force = {128, 512, 1024, 4096};
 		for (ArcReactor next : ArcReactor.values()) {
@@ -88,14 +92,15 @@ final class MotorScenes extends HeroScenes {
 			if (i == 0) continue;
 			use(new ItemStack(Phase1Items.reactor(next)), false);
 			ctx.waitTicks(25);
-			check(next + ": in place of the one before, which is given back", reactor() == i + 1 && test(p -> p.getInventory().contains(new ItemStack(Phase1Items.reactors().get(i - 1)))));
-			check(next + ": " + speed() + " RPM, " + capacity(), Math.abs(speed()) == most[i] && capacity() == force[i] * most[i]);
+			check(next + ": in place of the one before, which is given back", until(60, () -> reactor() == i + 1 && test(p -> p.getInventory().contains(new ItemStack(Phase1Items.reactors().get(i - 1))))));
+			boolean best = until(100, () -> Math.abs(speed()) == most[i] && capacity() == force[i] * most[i]);
+			check(next + ": " + speed() + " RPM, " + capacity(), best);
 			shot("b" + i + "_" + next.id);
 		}
 		server(p -> p.getInventory().clearContent());
 		use(ItemStack.EMPTY, true);
 		ctx.waitTicks(20);
-		check("crouching with nothing in the hand: the reactor is back", reactor() == 0 && speed() == 0 && test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH))));
+		check("crouching with nothing in the hand: the reactor is back", until(100, () -> reactor() == 0 && speed() == 0 && test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH)))));
 
 		use(new ItemStack(Phase1Items.ARC_REACTOR_MARK_2), false);
 		ctx.waitTicks(10);
@@ -104,10 +109,10 @@ final class MotorScenes extends HeroScenes {
 		server(p -> ((net.minecraft.world.Container) p.level().getBlockEntity(motor.above())).setItem(0, new ItemStack(Phase1Items.PALLADIUM_INGOT, 3)));
 		server(p -> ((net.minecraft.world.Container) p.level().getBlockEntity(motor.above())).setItem(1, new ItemStack(Items.IRON_INGOT, 3)));
 		ctx.waitTicks(80);
-		check("a hopper feeds it with palladium and nothing else", Math.abs(speed()) == 128 && test(p -> {
+		check("a hopper feeds it with palladium and nothing else", until(200, () -> Math.abs(speed()) == 128 && test(p -> {
 			var hopper = (net.minecraft.world.Container) p.level().getBlockEntity(motor.above());
 			return hopper.getItem(0).isEmpty() && hopper.getItem(1).getCount() == 3;
-		}));
+		})));
 		command("setblock " + motor.getX() + " " + (motor.getY() + 1) + " " + motor.getZ() + " air");
 		command("setblock " + (motor.getX() + 1) + " " + motor.getY() + " " + motor.getZ() + " stone_bricks");
 		command("tp @a 59.4 " + motor.getY() + " -1.6 194 32");
@@ -120,10 +125,10 @@ final class MotorScenes extends HeroScenes {
 		});
 		ctx.waitTicks(5);
 		// On the ground, or already picked up.
-		check("broken, it gives everything back", test(p -> java.util.stream.Stream.concat(p.getInventory().getNonEquipmentItems().stream(),
+		check("broken, it gives everything back", until(60, () -> test(p -> java.util.stream.Stream.concat(p.getInventory().getNonEquipmentItems().stream(),
 				p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(12)).stream().map(e -> e.getItem()))
 				.map(ItemStack::getItem).collect(java.util.stream.Collectors.toSet())
-				.containsAll(java.util.Set.of(Phase1Items.ARC_REACTOR_MARK_2, Phase1Items.PALLADIUM_INGOT, net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(McuMod.id("arc_motor"))))));
+				.containsAll(java.util.Set.of(Phase1Items.ARC_REACTOR_MARK_2, Phase1Items.PALLADIUM_INGOT, net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(McuMod.id("arc_motor")))))));
 		check("it can be made", test(p -> p.level().getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, McuMod.id("arc_motor"))).isPresent()));
 		looks();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);

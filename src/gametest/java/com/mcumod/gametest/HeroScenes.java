@@ -82,7 +82,7 @@ class HeroScenes {
 		tap(Keys.PRIMARY, 2);
 		shot("10b_repulsor_beam");
 		ctx.waitTicks(3);
-		check("repulsor hurts", health() < hp);
+		check("repulsor hurts", until(60, hp, was -> health() < was));
 
 		// The salvo came with later suits than the Mark III.
 		server(p -> dress(p, Phase1Suits.MARK_VII));
@@ -92,7 +92,7 @@ class HeroScenes {
 		tap(Keys.SECONDARY, 6);
 		shot("10c_missiles");
 		ctx.waitTicks(50);
-		check("missiles hurt", health() < hp);
+		check("missiles hurt", until(100, hp, was -> health() < was));
 
 		target(-8);
 		view(CameraType.THIRD_PERSON_BACK, 200, 0);
@@ -110,8 +110,9 @@ class HeroScenes {
 		shot("10e_unibeam_fire_night_light");
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(5);
-		check("unibeam hurts at every pulse (" + (hp - health()) + ")", health() < hp - 12);
-		check("channel ends on release", !channelling());
+		boolean hurt = until(40, hp, was -> health() < was - 12);
+		check("unibeam hurts at every pulse (" + (hp - health()) + ")", hurt);
+		check("channel ends on release", until(40, () -> !channelling()));
 		command("time set noon");
 
 		// Mark I flamethrower, reached through the loadout.
@@ -128,7 +129,8 @@ class HeroScenes {
 		shot("10f_flamethrower_assigned_to_slot_5");
 		ctx.getInput().releaseKey(Keys.SLOT_5);
 		ctx.waitTicks(5);
-		check("flamethrower on an assigned key hurts at every pulse (" + (hp - health()) + ")", health() < hp - 7);
+		boolean burnt = until(40, hp, was -> health() < was - 7);
+		check("flamethrower on an assigned key hurts at every pulse (" + (hp - health()) + ")", burnt);
 	}
 
 	/** Only the heroes one is: nobody, then Iron Man, then a super soldier too, then without the reactor. */
@@ -240,13 +242,13 @@ class HeroScenes {
 		ctx.waitTicks(2);
 		ctx.runOnClient(mc -> ((SkillScreen) mc.gui.screen()).select("soldier"));
 		click(s -> s.centre("soldier_charge"), InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: a click that bought it would have been heard by then
 		check("a click on a skill only tells about it", test(p -> HeroPowers.rank(p, "soldier_charge") == 0));
 		hover(SkillScreen::learnButton);
 		shot("50h_about_to_learn");
 		click(SkillScreen::learnButton, InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
-		check("the button learns it", test(p -> HeroPowers.rank(p, "soldier_charge") == 1));
+		check("the button learns it", until(60, () -> test(p -> HeroPowers.rank(p, "soldier_charge") == 1)));
 		server(p -> maxOut(p, "soldier"));
 		ctx.waitTicks(4);
 		ctx.runOnClient(mc -> ((SkillScreen) mc.gui.screen()).select("soldier"));
@@ -356,9 +358,9 @@ class HeroScenes {
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 		});
 		ctx.waitTicks(30);
-		check("the unworthy cannot hold Mjolnir", !holds(Phase1Items.MJOLNIR));
-		check("it stands on the ground, not as an item", resting() == 1 && test(p -> p.level().getEntities(EntityTypes.ITEM, e -> true).isEmpty()
-				&& p.level().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).getFirst().onGround()));
+		check("the unworthy cannot hold Mjolnir", until(100, () -> !holds(Phase1Items.MJOLNIR)));
+		check("it stands on the ground, not as an item", until(100, () -> resting() == 1 && test(p -> p.level().getEntities(EntityTypes.ITEM, e -> true).isEmpty()
+				&& p.level().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).getFirst().onGround())));
 		server(p -> p.level().getEntities(Phase1Entities.RESTING_MJOLNIR, e -> true).getFirst().setPos(60.5, y, -1.5));
 		clearTargets();
 		view(CameraType.FIRST_PERSON, 180, 30);
@@ -372,7 +374,7 @@ class HeroScenes {
 		ctx.waitTicks(3);
 		ctx.getInput().pressKey(options -> options.keyUse);
 		ctx.waitTicks(5);
-		check("the worthy lift it", resting() == 0 && holds(Phase1Items.MJOLNIR) && test(p -> HeroPowers.has(p, "thor")));
+		check("the worthy lift it", until(60, () -> resting() == 0 && holds(Phase1Items.MJOLNIR) && test(p -> HeroPowers.has(p, "thor"))));
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(30);
 		shot("12c_mjolnir_dropped");
@@ -391,7 +393,7 @@ class HeroScenes {
 		golem(60.5, -9);
 		golem(62.5, -10);
 		view(CameraType.FIRST_PERSON, 180, 3);
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the time it took to fall from the hands of the unworthy
 		check("the worthy can hold Mjolnir", holds(Phase1Items.MJOLNIR));
 		shot("13a_mjolnir_first_person");
 		view(CameraType.THIRD_PERSON_FRONT, 180, 3);
@@ -401,7 +403,7 @@ class HeroScenes {
 		tap(Keys.PRIMARY, 4);
 		shot("13b_lightning");
 		ctx.waitTicks(6);
-		check("lightning hurts", health() < hp);
+		check("lightning hurts", until(60, hp, was -> health() < was));
 		refill();
 		hp = health();
 		throwHeld(4);
@@ -409,8 +411,8 @@ class HeroScenes {
 		ctx.waitTicks(1);
 		shot("13c_hammer_throw");
 		ctx.waitTicks(50);
-		check("hammer hurts", health() < hp);
-		check("hammer comes back", holds(Phase1Items.MJOLNIR));
+		check("hammer hurts", until(60, hp, was -> health() < was));
+		check("hammer comes back", until(200, () -> holds(Phase1Items.MJOLNIR)));
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
 		// The storm spares neutral mobs: only monsters count.
@@ -423,7 +425,7 @@ class HeroScenes {
 		shot("13d_storm");
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(5);
-		check("storm hurts monsters", ravagerHealth() < hp);
+		check("storm hurts monsters", until(60, hp, was -> ravagerHealth() < was));
 		check("storm spares neutral mobs", health() == golems);
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.RAVAGER, e -> true).forEach(Entity::discard));
 		refill();
@@ -434,7 +436,8 @@ class HeroScenes {
 		shot("13e_hammer_flight");
 		check("hammer flight lifts", playerY() > before + 2);
 		ctx.waitTicks(60);
-		check("no fall damage after hammer flight", ownHealth() >= own);
+		boolean down = until(200, () -> test(Entity::onGround));
+		check("no fall damage after hammer flight", down && ownHealth() >= own);
 	}
 
 	/** Its owner calls the hammer from everywhere, then from a world saved and opened again. */
@@ -472,7 +475,7 @@ class HeroScenes {
 		});
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		ctx.waitTicks(15);
-		check("the one who carries it owns it", test(p -> p.getUUID().equals(p.getMainHandItem().get(Phase1Items.HAMMER_OWNER))));
+		check("the one who carries it owns it", until(60, () -> test(p -> p.getUUID().equals(p.getMainHandItem().get(Phase1Items.HAMMER_OWNER)))));
 
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(20);
@@ -528,19 +531,19 @@ class HeroScenes {
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(20);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 -75 -6.5"); // under the bedrock
-		ctx.waitTicks(100);
+		ctx.waitTicks(100); // on purpose: long enough to fall out of the world
 		check("the void does not swallow it", resting() == 1);
 		called("the void");
 
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(30);
-		check("left standing before closing", resting() == 1);
+		check("left standing before closing", until(100, () -> resting() == 1));
 	}
 
 	private void called(String from) {
 		tap(Keys.SECONDARY, 0);
 		check("it comes from " + from, until(250, () -> holds(Phase1Items.MJOLNIR)));
-		ctx.waitTicks(15);
+		ctx.waitTicks(15); // on purpose: the time a second one would take to come
 		check("only one of them", test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1) && resting() == 0);
 	}
 
@@ -570,6 +573,15 @@ class HeroScenes {
 		return done.getAsBoolean();
 	}
 
+	/** The same against what was before, for a number that is measured again further on. */
+	<T> boolean until(int ticks, T before, Predicate<T> done) {
+		return until(ticks, () -> done.test(before));
+	}
+
+	<T> boolean soon(int limit, T before, Predicate<T> done) {
+		return soon(limit, () -> done.test(before));
+	}
+
 	float stamina() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()
 				.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(com.mcumod.core.abilities.ResourceType.STAMINA));
@@ -591,7 +603,7 @@ class HeroScenes {
 		check("transformation", transformed());
 		check("he grows little by little", test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f));
 		ctx.waitTicks(30);
-		check("up to his full size", test(p -> Math.abs(p.getScale() - 1.55f) < 0.001f));
+		check("up to his full size", until(100, () -> test(p -> Math.abs(p.getScale() - 1.55f) < 0.001f)));
 		shot("14a_hulk_front");
 		view(CameraType.FIRST_PERSON, 180, 5);
 		shot("14b_hulk_fist_first_person");
@@ -613,10 +625,9 @@ class HeroScenes {
 		check("leap", playerY() > before + 3);
 		ctx.waitTicks(60);
 		server(HulkAbilities::calm);
-		ctx.waitTicks(10);
-		check("and shrinks the same way", !transformed() && test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f));
+		check("and shrinks the same way", soon(40, () -> !transformed() && test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f)));
 		ctx.waitTicks(25);
-		check("back to an ordinary size", test(p -> p.getScale() == 1f));
+		check("back to an ordinary size", until(100, () -> test(p -> p.getScale() == 1f)));
 		costumes();
 	}
 

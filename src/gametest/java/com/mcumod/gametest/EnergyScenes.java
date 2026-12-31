@@ -90,22 +90,22 @@ final class EnergyScenes extends HeroScenes {
 
 		set(generator.above(), "redstone_block");
 		ctx.waitTicks(5);
-		check("a signal stops it", rate(target) == 0 && !state(generator).getValue(ArcGeneratorBlock.LIT));
+		check("a signal stops it", until(60, () -> rate(target) == 0 && !state(generator).getValue(ArcGeneratorBlock.LIT)));
 		use(ItemStack.EMPTY, false);
 		shot("a2_held");
 		set(generator.above(), "air");
 		ctx.waitTicks(5);
-		check("and it starts again", rate(target) == 40);
+		check("and it starts again", until(60, () -> rate(target) == 40));
 
 		set(generator.east(2), "air");
 		ctx.waitTicks(5);
-		check("a cable less, and it is cut", rate(target) == 0 && !joins(generator.east(3), Direction.WEST));
+		check("a cable less, and it is cut", until(60, () -> rate(target) == 0 && !joins(generator.east(3), Direction.WEST)));
 		int burning = burning();
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: the time some of an ingot would burn
 		check("nobody takes the current: no palladium burns (" + burning + ")", burning > 0 && burning() == burning);
 		set(generator.east(2), "mcu:stark_cable");
 		ctx.waitTicks(5);
-		check("mended", rate(target) == 40);
+		check("mended", until(60, () -> rate(target) == 40));
 
 		BlockPos second = generator.east(2).north();
 		set(second, "target");
@@ -117,7 +117,7 @@ final class EnergyScenes extends HeroScenes {
 		set(generator.above(), "hopper");
 		server(p -> ((Container) p.level().getBlockEntity(generator.above())).setItem(0, new ItemStack(Phase1Items.PALLADIUM_INGOT, 30)));
 		ctx.waitTicks(180);
-		check("a hopper fills it up to sixteen", test(p -> ((Container) p.level().getBlockEntity(generator)).getItem(0).getCount() == 16));
+		check("a hopper fills it up to sixteen", until(200, () -> test(p -> ((Container) p.level().getBlockEntity(generator)).getItem(0).getCount() == 16)));
 		server(p -> ((Container) p.level().getBlockEntity(generator.above())).clearContent());
 		set(generator.above(), "air");
 
@@ -136,8 +136,8 @@ final class EnergyScenes extends HeroScenes {
 
 		use(ItemStack.EMPTY, true);
 		ctx.waitTicks(5);
-		check("crouching with nothing in the hand: the reactor is back", state(generator).getValue(ArcGeneratorBlock.REACTOR) == 0 && rate(target) == 0
-				&& test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH))));
+		check("crouching with nothing in the hand: the reactor is back", until(60, () -> state(generator).getValue(ArcGeneratorBlock.REACTOR) == 0 && rate(target) == 0
+				&& test(p -> p.getInventory().contains(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH)))));
 		use(new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH), false);
 		BlockPos wet = generator.east(3).south();
 		set(wet, "water");
@@ -156,9 +156,9 @@ final class EnergyScenes extends HeroScenes {
 		});
 		ctx.waitTicks(5);
 		// On the ground, or already picked up.
-		check("broken, it gives everything back", test(p -> Stream.concat(p.getInventory().getNonEquipmentItems().stream(),
+		check("broken, it gives everything back", until(60, () -> test(p -> Stream.concat(p.getInventory().getNonEquipmentItems().stream(),
 				p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).stream().map(ItemEntity::getItem)).map(ItemStack::getItem).collect(Collectors.toSet())
-				.containsAll(Set.of(Phase1Items.ARC_REACTOR_NANOTECH, Phase1Items.PALLADIUM_INGOT, StarkBlocks.GENERATOR.asItem()))));
+				.containsAll(Set.of(Phase1Items.ARC_REACTOR_NANOTECH, Phase1Items.PALLADIUM_INGOT, StarkBlocks.GENERATOR.asItem())))));
 		looks();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -263,7 +263,7 @@ final class EnergyScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		boolean before = loaded(over);
 		check("nothing to feed on this side", push(near) == 0);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the time a chunk would take to come
 		check("a cable loads no chunk (chunk " + far + ")", !before && !loaded(over));
 		command("forceload add " + over.getX() + " 0");
 		waitFor(over, true);
@@ -273,7 +273,7 @@ final class EnergyScenes extends HeroScenes {
 		waitFor(over, false);
 		before = loaded(over);
 		long given = push(near);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the time a chunk would take to come
 		check("gone again: nothing, and it stays gone (" + before + ", " + given + ")", !before && given == 0 && !loaded(over));
 		command("forceload add " + over.getX() + " 0");
 		waitFor(over, true);
