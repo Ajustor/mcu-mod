@@ -833,11 +833,9 @@ final class OutriderScenes extends HydraFights {
 		String gone = "";
 		for (int i = 0; i < 2400 && left > 0; i++) {
 			if (i % 10 == 0) steel(type);
-			// It is about what the two of them do, not about how long the generator holds, which is not as long on a slow line.
-			if (i % 10 == 0 && state() != null && state().generator() < OutriderRules.GENERATOR / 2) slay(100);
 			int now = action(type);
 			if (now < 0) {
-				gone = ", gone after " + i + (state() == null ? "" : ": " + state().stage() + ", generator at " + state().generator());
+				gone = ", gone after " + i;
 				break;
 			}
 			for (int k = 0; k < actions.length; k++) if (now == actions[k] && !seen[k]) {
@@ -855,7 +853,11 @@ final class OutriderScenes extends HydraFights {
 				double far = from[wanted];
 				act(l -> {
 					Lieutenant one = chief(l, type);
-					if (one != null) l.players().getFirst().teleportTo(one.getX() + far * 0.6, high, Math.min(one.getZ() + far * 0.8, 122));
+					if (one == null) return;
+					// Towards the open land in front of the gate: led out of their grounds step by step, they lose sight of everybody and go.
+					Vec3 way = new Vec3(0.5 - one.getX(), 0, 100 - one.getZ());
+					Vec3 at = one.position().add((way.length() < 1 ? new Vec3(0.6, 0, 0.8) : way.normalize()).scale(far));
+					l.players().getFirst().teleportTo(at.x, high, at.z);
 				});
 			}
 			ctx.waitTick();

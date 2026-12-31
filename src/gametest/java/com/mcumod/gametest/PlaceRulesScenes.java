@@ -541,7 +541,18 @@ final class PlaceRulesScenes extends HeroScenes {
 		return on(level -> level.getBlockState(pos).is(block));
 	}
 
+	/** The last that hurt somebody who plays, and where. */
+	private static volatile String hurt = "";
+
+	private static void noteHurt() {
+		if (hurt.isEmpty()) net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, source, before, taken, blocked) -> {
+			if (who instanceof net.minecraft.server.level.ServerPlayer) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} at {}, {}, fell {}, tick {}", source, taken, who.position(), who.level().getBlockState(who.blockPosition()), who.fallDistance, who.level().getGameTime());
+		});
+		hurt = "listens";
+	}
+
 	private void wall() {
+		noteHurt();
 		eye = part(WorldTreeBlock.EYE);
 		low = part(WorldTreeBlock.LOW);
 		upper = part(WorldTreeBlock.UPPER);
