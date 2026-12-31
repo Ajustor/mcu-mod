@@ -15,12 +15,18 @@ import java.util.Set;
  * @param pieces    pieces this suit has (the prototype rig only has CHEST + BOOTS)
  * @param abilities what each key does by default. UTILITY comes from the BOOTS (jets), the rest from the CHEST
  * @param flies     its BOOTS carry their wearer. On no key: one takes off by jumping twice
+ * @param crude     hammered out of scraps, without any electronics: nothing to read on its visor, and nobody to talk to in there
  */
-public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities, boolean flies) {
+public record SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities, boolean flies, boolean crude) {
 
 	public SuitDefinition {
 		pieces = Set.copyOf(pieces);
 		abilities = Map.copyOf(abilities);
+	}
+
+	/** One with all that a workshop puts in it. */
+	public SuitDefinition(String id, SuitEquipMode equipMode, Set<SuitPiece> pieces, Map<ActionSlot, AbilityId> abilities, boolean flies) {
+		this(id, equipMode, pieces, abilities, flies, false);
 	}
 
 	/** One that stays on the ground. */

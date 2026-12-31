@@ -35,13 +35,15 @@ final class PlatformPlates {
 	private static final float APART = 0.16f, TILT = 0.5f;
 
 	private final Map<SuitPiece, OpenSuitModel> suit = new EnumMap<>(SuitPiece.class);
-	private final OpenSuitModel lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false), true);
+	private final OpenSuitModel lining;
 
 	/** The boxes that turn with the mask. */
 	private final Set<ModelPart> visors = Collections.newSetFromMap(new IdentityHashMap<>());
 
-	PlatformPlates(String id) {
-		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load(id, slot).bakeRoot(), piece == SuitPiece.BOOTS, false), false)));
+	/** @param brow see {@link SuitCut} */
+	PlatformPlates(String id, boolean brow) {
+		lining = new OpenSuitModel(SuitCut.lining(SuitModelLoader.loadLining().bakeRoot(), false, brow), true);
+		SLOTS.forEach((piece, slot) -> suit.put(piece, new OpenSuitModel(SuitCut.open(SuitModelLoader.load(id, slot).bakeRoot(), piece == SuitPiece.BOOTS, false, brow), false)));
 		OpenSuitModel.eachGroup(suit.get(SuitPiece.HELMET).root().getChild("head"), new PoseStack(), (hung, visor) -> {
 			for (int i = 0; visor && i < 64; i++) if (hung.hasChild("box" + i)) visors.add(hung.getChild("box" + i));
 		});

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 
-/** Who has something before their eyes that shows things and listens: a closed powered helmet, or the glasses. In a base, its server listens too. Both sides. */
+/** Who has something before their eyes that shows things and listens: the closed helmet of a powered suit made in a workshop, or the glasses. In a base, its server listens too. Both sides. */
 public final class Assistants {
 
 	public static final TagKey<Item> SMART_GLASSES = TagKey.create(Registries.ITEM, McuMod.id("smart_glasses"));
@@ -20,9 +20,9 @@ public final class Assistants {
 	private Assistants() {
 	}
 
-	/** The helmet of a powered suit, closed, whatever the rest worn. */
+	/** The helmet of a powered suit, closed, whatever the rest worn. That of the Mark I is only iron. */
 	public static boolean helmetClosed(Player player) {
-		return player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && worn.suit().isPowered()
+		return player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn && worn.suit().isPowered() && !worn.suit().crude()
 				&& !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 	}
 

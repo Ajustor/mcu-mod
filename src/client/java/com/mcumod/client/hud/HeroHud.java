@@ -14,6 +14,7 @@ import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.ChanneledAbility;
 import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.assist.Assistants;
@@ -42,6 +43,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -69,8 +71,8 @@ public final class HeroHud {
 	}
 
 	public static void register() {
-		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> ironMan(p) && Assistants.shows(p) && !HelmetHud.on()));
-		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> ironMan(p) && Assistants.shows(p) && !HelmetHud.on()));
+		gauge(new Gauge(ResourceType.OVERHEAT, 0xFFFFB347, 0xFFFFB347, 0f, (p, pool) -> readsReactor(p)));
+		gauge(new Gauge(ResourceType.ARC_ENERGY, 0xFF5FE6FF, 0xFFFF6A3D, 0.15f, (p, pool) -> readsReactor(p)));
 		gauge(new Gauge(ResourceType.STAMINA, 0xFF7BE36A, 0xFFFF6A3D, 0.2f, (p, pool) -> pool.ratio(ResourceType.STAMINA) < 1f
 				|| p.isHolding(Phase1Items.VIBRANIUM_SHIELD) || p.isHolding(ThorWeaponItem::is)));
 		gauge(new Gauge(HulkAbilities.RAGE, 0xFFD4FF3A, 0xFF7A8A2A, 0.5f, (p, pool) -> true));
@@ -79,6 +81,12 @@ public final class HeroHud {
 
 	private static boolean ironMan(LocalPlayer player) {
 		return HeroPowers.has(player, HeroProfile.IRON_MAN) || Lent.wears(player);
+	}
+
+	/** Read by a helmet or glasses, unless they show it themselves; or felt, with a suit that has nothing to read it with. */
+	private static boolean readsReactor(LocalPlayer player) {
+		if (!ironMan(player) || HelmetHud.on()) return false;
+		return Assistants.shows(player) || player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof MarkSuitPieceItem worn && worn.suit().crude();
 	}
 
 	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {

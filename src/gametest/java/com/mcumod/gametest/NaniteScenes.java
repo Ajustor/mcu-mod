@@ -320,8 +320,8 @@ final class NaniteScenes extends HeroScenes {
 	private static final float MENDED = 0.8f;
 
 	/**
-	 * The whole suit, that runs out of power in flight. The thrusters go out and the nanites run to the legs; but the reactor gives a little
-	 * power back at once, with which the suit could fly, and the game counts no fall for whoever could.
+	 * The whole suit, that runs out of power in flight. The thrusters go out and the nanites run to the legs; the little power that the
+	 * reactor gives back at once is not enough for them to start again. The boots take the fall, and no nanite has to be spent on it.
 	 */
 	private void powerless() {
 		worn(0.65f, 100f);
@@ -335,16 +335,21 @@ final class NaniteScenes extends HeroScenes {
 		float store = nanites();
 		check(name() + ": the nanites go to the legs", soon(200, () -> told(Need.FALL)) && soon(20, this::still) && test(p -> !p.onGround())
 				&& covers()[SuitPart.LEGS.ordinal()] > 0.99f && covers()[SuitPart.BOOTS.ordinal()] > 0.99f);
-		check(name() + ": down", soon(200, () -> test(p -> p.onGround() && p.getY() < y + 1)));
+		boolean[] again = {false};
+		check(name() + ": down", soon(200, () -> test(p -> {
+			boolean lands = p.onGround() && p.getY() < y + 1;
+			again[0] |= !lands && p.getAbilities().mayfly;
+			return lands;
+		})));
 		String state = sp.getServer().computeOnServer(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-			return "energy " + energy(p) + ", may fly " + p.getAbilities().mayfly;
+			return "energy " + energy(p) + ", could fly on the way down " + again[0];
 		});
 		soon(5, () -> ownHealth() < before);
 		// The suit is worn and goes on mending itself: the store may have been full when it was read, and have just been drawn on now. A fall that is
 		// paid for costs more than three.
 		check(name() + ": landed without power, " + (before - ownHealth()) + " of damage, " + (store - nanites()) + " nanites, " + state,
-				ownHealth() == before && nanites() > store - MENDED - 0.01f && test(p -> p.getAbilities().mayfly));
+				ownHealth() == before && nanites() > store - MENDED - 0.01f && !again[0]);
 	}
 
 	private static float energy(ServerPlayer p) {

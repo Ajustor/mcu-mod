@@ -381,6 +381,7 @@ final class McuTranslations {
 		add("entity.mcu.shield_turret", "S.H.I.E.L.D. Turret", "Tourelle du S.H.I.E.L.D.");
 		add("entity.mcu.hulk_rock", "Rock", "Rocher");
 		add("entity.mcu.heavy_missile", "Missile", "Missile");
+		add("message.mcu.no_thrust", "Not enough energy to fly: the thrusters wait for %s%%", "Plus assez d'énergie pour voler : les propulseurs attendent %s %%");
 		add("message.mcu.iced", "Ice! The thrusters cut out", "Du givre ! Les propulseurs lâchent");
 		add("message.mcu.lasers_spent", "Cartridges spent: go back to the suit-up platform", "Cartouches vides : repassez par la plateforme d'enfilage");
 		skill("scrap_rocket", "Rocket", "Roquette", "One rocket built from scrap: slow, but it hits hard", "Une roquette faite de ferraille : lente, mais elle frappe fort");

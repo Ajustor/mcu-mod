@@ -93,7 +93,7 @@ class PlatformPlatesTest {
 		Path folder = Path.of("build", "platform");
 		Files.createDirectories(folder);
 		for (String id : new String[]{"mark1", "mark3"}) {
-			PlatformPlates plates = new PlatformPlates(id);
+			PlatformPlates plates = new PlatformPlates(id, id.equals("mark1"));
 			Map<ModelPart, Integer> boxes = new IdentityHashMap<>();
 			StringBuilder parts = new StringBuilder(), beats = new StringBuilder();
 			for (int i = 0; i <= 2 * PlatformRig.ASLEEP; i++) {
@@ -128,7 +128,7 @@ class PlatformPlatesTest {
 	@Test
 	void theLastFrameIsTheSuitAsItIsWorn() {
 		for (String id : SUITS) {
-			PlatformPlates plates = new PlatformPlates(id);
+			PlatformPlates plates = new PlatformPlates(id, id.equals("mark1"));
 			for (float t : new float[]{PlatformRig.DONE, PlatformRig.ASLEEP}) for (SuitPiece piece : SuitPiece.values()) {
 				ModelPart root = SuitModelLoader.load(id, PlatformPlates.slot(piece)).bakeRoot();
 				List<Face> closed = new ArrayList<>(), now = new ArrayList<>();
@@ -153,7 +153,7 @@ class PlatformPlatesTest {
 		TreeMap<String, String> worst = new TreeMap<>();
 		float p = PlatformRig.PIXEL;
 		for (String id : SUITS) {
-			PlatformPlates plates = new PlatformPlates(id);
+			PlatformPlates plates = new PlatformPlates(id, id.equals("mark1"));
 			float deepest = 0f;
 			for (float t = Load.TORSO.taken; t <= Load.TORSO.shut; t += 0.5f) for (Face face : drawn(plates, Load.TORSO, t, ALL, false)) for (int side = -1; side <= 1; side += 2) {
 				Matrix4f into = PlatformRig.arm(side, t).invert();

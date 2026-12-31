@@ -55,6 +55,16 @@ class PlateSequenceTest {
 			if (plate.piece() == piece) for (float t = -2; t < 40; t += STEP) near(PlateSequence.open(plate, PlateSequence.leaving(piece, t)), PlateSequence.open(plate, PlateSequence.leaving(piece, t + STEP)), piece + " let go of, " + plate + " at " + t);
 		}
 		for (boolean opens : new boolean[]{true, false}) for (float t = -1; t < 20; t += STEP) near(PlateSequence.visor(opens, t), PlateSequence.visor(opens, t + STEP), "visor at " + t);
+		for (boolean opens : new boolean[]{true, false}) for (float t = -1; t < 20; t += STEP) near(PlateSequence.heavyVisor(opens, t), PlateSequence.heavyVisor(opens, t + STEP), "heavy visor at " + t);
+	}
+
+	@Test
+	void aFrontOfPlainIronIsSlowerToLiftAndSettles() {
+		assertEquals(0f, PlateSequence.heavyVisor(true, 0));
+		assertTrue(PlateSequence.heavyVisor(true, PlateSequence.OPEN) < 0.8f, "still on its way when the others are open");
+		assertTrue(PlateSequence.heavyVisor(true, PlateSequence.HEAVES * 0.87f) < 0.96f, "settles back");
+		for (float t = PlateSequence.HEAVES; t < 100; t++) assertEquals(1f, PlateSequence.heavyVisor(true, t), 1e-5f, "at " + t);
+		for (float t = 0; t < 20; t += STEP) assertEquals(PlateSequence.visor(false, t), PlateSequence.heavyVisor(false, t), "it falls like the others, at " + t);
 	}
 
 	private static void near(float a, float b, String what) {

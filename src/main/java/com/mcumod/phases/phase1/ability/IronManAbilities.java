@@ -14,6 +14,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
@@ -79,6 +80,8 @@ public final class IronManAbilities {
 		registry.register(new RocketJump());
 		registry.register(new Missiles());
 		registry.register(new Unibeam());
+		// Boots that work take the fall, as they always did; the energy to take off again is another matter.
+		FallGuard.always(player -> HoverFlight.isAble(player, PlayerCaster.resources(player)));
 		SuitWeapons.register(registry);
 		Artillery.register(registry);
 		Legion.register(registry);

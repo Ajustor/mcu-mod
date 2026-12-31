@@ -36,6 +36,9 @@ public final class PlateSequence {
 
 	/** Ticks it begins to open before it is in its place; each plate takes that long to open, then that long to shut. */
 	public static final int COMES = 16, OPEN = 7, SHUT = 6;
+	/** Ticks the front of a helmet made of plain iron takes to go up: pushed by hand, slowly, and it settles back a little once it is there. */
+	public static final int HEAVES = 14;
+	private static final float SETTLES = 0.75f;
 	/** Ticks the lamps flicker, once the last plate has shut; that a piece takes to let go of a body, all of it open. */
 	public static final int LAMPS = 8, LEAVES = 14;
 	/** Share of the time to shut after which a plate hits, and how far it bounces. */
@@ -99,6 +102,12 @@ public final class PlateSequence {
 	/** The visor of a helmet that stays on, at the wish of whoever wears it. @param t ticks since it began to move */
 	public static float visor(boolean opens, float t) {
 		return opens ? ease(t / OPEN) : open(Plate.VISOR, Plate.VISOR.from + t);
+	}
+
+	/** The same for one without any motor: it takes longer to lift, and falls as fast as the others shut. */
+	public static float heavyVisor(boolean opens, float t) {
+		float x = clamp(t / HEAVES);
+		return !opens ? visor(false, t) : x < SETTLES ? ease(x / SETTLES) : 1f - BOUNCE * (float) Math.sin(Math.PI * (x - SETTLES) / (1f - SETTLES));
 	}
 
 	/** The eyes behind it. */

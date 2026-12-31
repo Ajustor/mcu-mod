@@ -48,7 +48,7 @@ carriers:save               300    8  finished  iron     -
 mark7:rules                 600   96  finished  iron     -
 mark7:mishaps               420   35  finished  iron     -
 mark7:save                  300    8  finished  iron     -
-suitup:checks               300   19  finished  iron     -
+suitup:checks               300   22  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
 nano:rest                   300   27  finished  iron     -
@@ -74,7 +74,7 @@ arsenal:defences            300   19  finished  iron     -
 arsenal:helmet              420   42  finished  iron     -
 arsenal:flight              300   10  finished  iron     -
 arsenal:late                300   10  finished  iron     -
-helmet                      300   21  finished  iron     -
+helmet                      300   26  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   64  finished  iron     -
 voices                      300   11  finished  iron     -
@@ -142,7 +142,7 @@ branches:boss_attack        360     9  finished  heroes   -
 skills:map                  300   28  finished  heroes,alone -  # adds skills of its own to the tree, which nothing takes away
 gear                        300   36  finished  heroes   -
 hammer                      300   19  finished  heroes   -
-controls:flight             420   22  finished  heroes   -
+controls:flight             420   29  finished  heroes   -
 controls:shield             420   17  finished  heroes   -
 controls:hammer             420    9  finished  heroes   -
 controls:keys               420    6  finished  heroes   -

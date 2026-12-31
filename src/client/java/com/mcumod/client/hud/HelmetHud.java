@@ -85,6 +85,11 @@ public final class HelmetHud {
 		return helmet;
 	}
 
+	/** 0 only when nothing is left: one still flies on less than a hundredth. */
+	static int percent(float charge) {
+		return charge > 0f ? Math.max(1, Math.round(charge * 100)) : 0;
+	}
+
 	/** For test scenes. */
 	public static int threats() {
 		return THREATS.size();
@@ -186,7 +191,7 @@ public final class HelmetHud {
 		if (reactor) {
 			float charge = PlayerCaster.resources(player).ratio(ResourceType.ARC_ENERGY);
 			int left = autonomy();
-			Component state = Component.literal(Math.round(charge * 100) + " %" + (left < 0 ? "" : String.format(Locale.ROOT, " · %d:%02d", Math.min(left, 5999) / 60, Math.min(left, 5999) % 60)));
+			Component state = Component.literal(percent(charge) + " %" + (left < 0 ? "" : String.format(Locale.ROOT, " · %d:%02d", Math.min(left, 5999) / 60, Math.min(left, 5999) % 60)));
 			row = line(g, font, x, row, Component.translatable("hud.mcu.reactor"), state, BLUE, charge < 0.15f ? RED : Sheet.WHITE);
 		}
 		Component threats = Component.translatable("hud.mcu.threats", THREATS.size());

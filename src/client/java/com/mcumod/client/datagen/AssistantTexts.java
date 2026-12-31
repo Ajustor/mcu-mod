@@ -153,7 +153,7 @@ final class AssistantTexts {
 		McuTranslations.add("dimension.mcu.mcu.space", "Space", "Espace");
 		McuTranslations.add("dimension.mcu.mcu.mirror_world", "Mirror Dimension", "Dimension Miroir");
 
-		McuTranslations.add("message.mcu.assistant_away", "Nobody hears you: it takes a closed suit helmet, smart glasses, or a JARVIS speaker", "Personne ne vous entend : il faut un casque fermé, des lunettes ou une enceinte JARVIS");
+		McuTranslations.add("message.mcu.assistant_away", "Nobody hears you: it takes a closed suit helmet (not that of the Mark I), smart glasses, or a JARVIS speaker", "Personne ne vous entend : il faut un casque fermé (pas celui de la Mark I), des lunettes ou une enceinte JARVIS");
 		McuTranslations.add("message.mcu.assistant_no_answer", "This server has no assistant", "Ce serveur n'a pas d'assistant");
 
 		McuTranslations.add("screen.mcu.settings", "Settings", "Réglages");

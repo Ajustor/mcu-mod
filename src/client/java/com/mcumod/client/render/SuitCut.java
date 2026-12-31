@@ -31,6 +31,9 @@ final class SuitCut {
 	private static final float MASK = 1f;
 	/** What the visor turns around, and the nape: that is cut there too. */
 	static final float EARS = -4.2f, CROWN = -8.4f, NAPE = 1.1f;
+	/** The hinge of a front that lifts from the brow, just under the dome; and what stays around the face then: the cheeks, from there out, and the chin, from there down. */
+	static final float BROW = -8.3f, BROW_FRONT = -4.6f;
+	private static final float CHEEKS = 3.5f, CHIN = -0.9f;
 
 	/** Where the front of the torso is cut, and its hinges are; the same for the arms, and the legs, which are cut through the middle. */
 	private record Size(float chest, float hinge, float arm, float leg) {
@@ -151,7 +154,12 @@ final class SuitCut {
 
 	/** What is inside, cut the same way. That of the Hulkbuster is far from its shells: only its back has any. */
 	static ModelPart lining(ModelPart closed, boolean wide) {
-		ModelPart lining = open(closed, false, wide);
+		return lining(closed, wide, false);
+	}
+
+	/** @param brow see {@link #open(ModelPart, boolean, boolean, boolean)} */
+	static ModelPart lining(ModelPart closed, boolean wide, boolean brow) {
+		ModelPart lining = open(closed, false, wide, brow);
 		if (wide) for (String limb : new String[]{"right_arm", "left_arm", "right_leg", "left_leg"}) for (String half : new String[]{OpenSuitModel.UPPER, OpenSuitModel.LOWER}) {
 			for (String shell : new String[]{OpenSuitModel.FRONT, OpenSuitModel.BACK}) lining.getChild(limb).getChild(half).getChild(shell).visible = false;
 		}
@@ -160,9 +168,14 @@ final class SuitCut {
 
 	/** @param closed the model of one slot */
 	static ModelPart open(ModelPart closed, boolean boots, boolean wide) {
+		return open(closed, boots, wide, false);
+	}
+
+	/** @param brow the front of its helmet is one plate of iron on a hinge at the brow; the others have a mask that comes out of its frame and goes over it */
+	static ModelPart open(ModelPart closed, boolean boots, boolean wide, boolean brow) {
 		Size size = wide ? WIDE : PLAIN;
 		Map<String, ModelPart> limbs = new HashMap<>();
-		limbs.put("head", limb(closed.getChild("head"), head(boxes(closed.getChild("head")))));
+		limbs.put("head", limb(closed.getChild("head"), head(boxes(closed.getChild("head")), brow)));
 		limbs.put("body", limb(closed.getChild("body"), body(boxes(closed.getChild("body")), size)));
 		for (int side = -1; side <= 1; side += 2) {
 			String name = side < 0 ? "right_" : "left_";
@@ -190,8 +203,8 @@ final class SuitCut {
 	}
 
 	/** The mask goes up, with what the shell has just behind it: the cheeks and the chin stay around the face. The nape swings back. */
-	private static Map<String, ModelPart> head(List<Piece> boxes) {
-		Group shell = new Group(OpenSuitModel.SHELL, 0f, 0f, 0f), visor = new Group(OpenSuitModel.VISOR, 0f, EARS, 0f), nape = new Group(OpenSuitModel.NAPE, 0f, CROWN, NAPE);
+	private static Map<String, ModelPart> head(List<Piece> boxes, boolean brow) {
+		Group shell = new Group(OpenSuitModel.SHELL, 0f, 0f, 0f), visor = brow ? new Group(OpenSuitModel.VISOR, 0f, BROW, BROW_FRONT) : new Group(OpenSuitModel.VISOR, 0f, EARS, 0f), nape = new Group(OpenSuitModel.NAPE, 0f, CROWN, NAPE);
 		Piece mask = boxes.stream().filter(SuitCut::isMask).findFirst().orElse(null);
 		for (Piece box : boxes) {
 			if (box == mask) {
@@ -206,8 +219,8 @@ final class SuitCut {
 				shell.add(back[0]);
 				continue;
 			}
-			float[] across = mask.reach(0);
-			Piece[] front = back[0].cut(2, z[0] + MASK), right = front[0].cut(0, across[0]), left = right[1].cut(0, across[1]), chin = left[0].cut(1, mask.reach(1)[1]);
+			float[] across = brow ? new float[]{-CHEEKS, CHEEKS} : mask.reach(0);
+			Piece[] front = back[0].cut(2, z[0] + MASK), right = front[0].cut(0, across[0]), left = right[1].cut(0, across[1]), chin = left[0].cut(1, brow ? CHIN : mask.reach(1)[1]);
 			for (Piece stays : new Piece[]{front[1], right[0], left[1], chin[1]}) shell.add(stays);
 			visor.add(chin[0]);
 		}

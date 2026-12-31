@@ -148,7 +148,7 @@ final class HelmetDisplay {
 		gauge(-1, radius + 6, 5, charge, colour);
 		if (heat > 0.01f) gauge(-1, radius + 13, 2, heat, heat > 0.8f ? RED : AMBER);
 		int x = x(-TOP, radius + 13), y = y(-TOP, radius + 13);
-		note(Math.round(charge * 100) + " %", x, y, -1, colour(charge < 0.15f ? RED : WHITE, 1));
+		note(HelmetHud.percent(charge) + " %", x, y, -1, colour(charge < 0.15f ? RED : WHITE, 1));
 		note(Component.translatable("hud.mcu.reactor").getString(), x, y - 10, -1, colour(PALE, 1));
 		if (autonomy >= 0) note(String.format(Locale.ROOT, "%d:%02d", Math.min(autonomy, 5999) / 60, Math.min(autonomy, 5999) % 60), x, y + 10, -1, colour(PALE, 1));
 	}
