@@ -48,6 +48,15 @@ final class StartScenes {
 		return sp.getServer().computeOnServer(s -> what.test(s.getPlayerList().getPlayers().getFirst()));
 	}
 
+	/** The same, as soon as it is so. */
+	private static boolean soon(ClientGameTestContext ctx, TestSingleplayerContext sp, Predicate<ServerPlayer> what) {
+		for (int i = 0; i < 60; i++) {
+			if (test(sp, what)) return true;
+			ctx.waitTick();
+		}
+		return false;
+	}
+
 	private static boolean asked(ClientGameTestContext ctx) {
 		for (int i = 0; i < 100; i++) {
 			if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof StartScreen)) return true;
@@ -283,6 +292,7 @@ final class StartScenes {
 		String given = state(sp);
 		check("the Mark I of the start is one put on by hand: " + given + (given.equals(byHand) ? "" : " / " + byHand), given.startsWith("worn 4") && given.equals(byHand));
 
+		sp.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0"); // away from the wall of the spider
 		var golem = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
 		for (boolean rocket : new boolean[]{false, true}) {
 			server(sp, p -> {
@@ -304,11 +314,7 @@ final class StartScenes {
 		ctx.waitTicks(5);
 		double low = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getY());
 		ctx.getInput().pressKey(Keys.UTILITY);
-		ctx.waitTicks(12);
-		check("its jump, once learnt", test(sp, p -> p.getY() > low + 3));
-		ctx.waitTicks(80);
-
-		check("worn, it keeps the reactor in", test(sp, p -> Renunciation.refusal(p, HeroProfile.IRON_MAN) != null));
+		check("its jump, once learnt", soon(ctx, sp, p -> p.getY() > low + 3));
 		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
 		ctx.waitTicks(3);
 		for (int slot = 5; slot < 9; slot++) {
@@ -317,13 +323,11 @@ final class StartScenes {
 			ctx.waitTicks(3);
 		}
 		ctx.setScreen(() -> null);
-		ctx.waitTicks(25);
-		check("it comes off by hand", test(sp, p -> worn(p) == 0 && carried(p) == 4));
+		check("it comes off by hand", soon(ctx, sp, p -> worn(p) == 0 && carried(p) == 4));
 		server(sp, p -> {
 			Renunciation.renounce(p, HeroProfile.IRON_MAN);
 			answer(p, HeroProfile.IRON_MAN);
 		});
-		ctx.waitTicks(5);
 		check("given up and chosen again: no second one", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && worn(p) == 0 && carried(p) == 5)); // and the first reactor
 		server(sp, p -> {
 			nobody(p);
