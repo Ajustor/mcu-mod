@@ -23,6 +23,8 @@ public abstract class CaseClock<P> {
 	private long lost = -1;
 	/** Ticks it is ahead of its entity, which has come back a little behind what was shown without it; less than 0 until that is known. */
 	private int ahead = -1;
+	/** All of it was shown to its end without its entity, which has come back for the last ticks of it: there is nothing left to show. */
+	private boolean shown;
 
 	/** Ticks since it began, as its entity has it: what it was at last once that one is gone. */
 	protected abstract float played(float partial);
@@ -83,7 +85,11 @@ public abstract class CaseClock<P> {
 			if (gone < 0) gone = now;
 			if (isTooLate(now)) return false;
 		}
-		return ticks(0f, now) - Math.max(0, ahead) < CaseSequence.LENGTH + CaseSequence.LINGER;
+		return !shown && !isAtItsEnd(now);
+	}
+
+	private boolean isAtItsEnd(long now) {
+		return ticks(0f, now) - Math.max(0, ahead) >= CaseSequence.LENGTH + CaseSequence.LINGER;
 	}
 
 	/** From what was shown of it while its entity was not there. */
@@ -92,7 +98,9 @@ public abstract class CaseClock<P> {
 		for (CaseClock<P> one : all) {
 			if (one == this || one.gone < 0 || !wearer.equals(one.wearer) || one.isStoring() != isStoring()) continue;
 			int behind = Math.round(one.ticks(0f, now) - ticks(0f, now));
-			if (behind > 0 && behind <= AHEAD) ahead = behind;
+			if (behind <= 0 || behind > AHEAD) continue;
+			shown = one.isAtItsEnd(now) && ticks(0f, now) >= CaseSequence.LENGTH;
+			ahead = behind;
 		}
 	}
 

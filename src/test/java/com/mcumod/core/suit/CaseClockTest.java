@@ -128,7 +128,26 @@ class CaseClockTest {
 		neverStepsBack();
 	}
 
-	/** It comes back before the last piece is in its place: it is better seen than a suit in pieces. */
+	/** Shown to its end while there was no ground, it is worn, or stored; two ticks later its entity is back for the last two of its 67 ticks. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void whatWasShownToItsEndIsNotShownAgain(boolean storing) {
+		Seen first = comes(0, storing);
+		ticks(31);
+		first.gone = true;
+		ground = false;
+		ticks(38);
+		assertEquals(-1f, shown.getLast(), "over by then");
+		ground = true;
+		ticks(2);
+		Seen second = comes(64, storing);
+		ticks(2);
+		second.gone = true;
+		ticks(10);
+		assertEquals(1, times(), shown.toString());
+	}
+
+	/** The same, but it comes back before the last piece is in its place: it is better seen than a suit in pieces. */
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	void itIsShownAgainAsLongAsSomethingIsStillToHappen(boolean storing) {
