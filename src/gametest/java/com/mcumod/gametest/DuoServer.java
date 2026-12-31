@@ -64,6 +64,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static int fistsFrom, fistsTo;
 	/** Who wants to hear of them, as soon as they are over. */
 	private static String askedForBlows;
+	/** Those whose word is waited for, see "arrived": for how many ticks the server has had it, and for how many it has been waited for. */
+	private record Arriving(String name, int[] ticks) {
+	}
+
+	private static final java.util.Map<String, Arriving> ARRIVING = new java.util.HashMap<>();
 	/** Who is sent no land for now, as when it is slow to come. */
 	private static String landless = "";
 
@@ -80,6 +85,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			ServerPlayer one = server.getPlayerList().getPlayerByName(landless);
 			if (one != null) ShipScenes.quota(one, -1000f);
 		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> ARRIVING.entrySet().removeIf(one -> {
+			Arriving who = one.getValue();
+			ServerPlayer player = server.getPlayerList().getPlayerByName(who.name);
+			who.ticks[0] = player != null && player.onGround() && isBelieved(player) ? who.ticks[0] + 1 : 0;
+			boolean there = who.ticks[0] == 5, late = ++who.ticks[1] > 200;
+			if (there || late) DuoScenes.signal(one.getKey(), there ? "yes" : "no");
+			return there || late;
+		}));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
 			if (tony != null && com.mcumod.phases.phase2.ability.Hulkbuster.JACKHAMMER.toString().equals(tony.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability())) {
@@ -142,6 +155,17 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			DuoScenes.signal(hangs, "");
 			hangs = null;
 		});
+	}
+
+	/** The server has their word for it that they are where it sent them. */
+	private static boolean isBelieved(ServerPlayer player) {
+		try {
+			var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
+			field.setAccessible(true);
+			return field.get(player.connection) == null;
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static boolean isTony(net.minecraft.world.entity.Entity one) {
@@ -931,16 +955,9 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(words[1], all.toString());
 			}
 			case "arrived" -> {
-				// arrived <signal> <player>: whether the server knows that they are where it sent them
+				// arrived <signal> <player>: once the server has known for five ticks that they are where it sent them, on the ground; "no" when it takes too long
 				String[] w = words[1].split(" ");
-				ServerPlayer who = server.getPlayerList().getPlayerByName(w[1]);
-				try {
-					var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
-					field.setAccessible(true);
-					DuoScenes.signal(w[0], field.get(who.connection) == null ? "yes" : "no");
-				} catch (ReflectiveOperationException e) {
-					throw new IllegalStateException(e);
-				}
+				ARRIVING.put(w[0], new Arriving(w[1], new int[]{0, 0}));
 			}
 			default -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), what);
 		}

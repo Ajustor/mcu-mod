@@ -425,6 +425,7 @@ final class DuoScenes {
 			check("and gives Steve away", until(40, () -> !hidden(STEVE)));
 		} else {
 			await("tony_waits");
+			arrived();
 			tap(Reserve.key(ctx, ActionSlot.SLOT_6));
 			await("tony_blind");
 			pause(5);
@@ -1520,6 +1521,7 @@ final class DuoScenes {
 		pause(20);
 		meet("before_him");
 		if (!host) {
+			arrived();
 			ctx.getInput().pressKey(options -> options.keyUse);
 			check("Heimdall listens", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen)));
 			shot("s_heimdall_asks");
@@ -1932,6 +1934,7 @@ final class DuoScenes {
 		}
 		meet("in_front");
 		if (!host) {
+			arrived();
 			check("the double stops at the glass, at " + standing(false), standing(false).z < -1 && standing(false).z > -3);
 			ctx.getInput().holdKey(options -> options.keyAttack);
 			pause(2);
@@ -2397,6 +2400,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "60.5 -60 0.8 0 0");
 		place(TONY, "minecraft:overworld", "60.5 -60 2.9 180 35"); // a whole number is the middle of its block: 3.5, out of reach
 		pause(20);
+		arrived();
 		if (host) {
 			signal("ant_ready", "");
 			await("small");
@@ -2630,6 +2634,7 @@ final class DuoScenes {
 		if (host) {
 			place(TONY, "minecraft:overworld", "60.5 -60 4.5 145 0");
 			pause(10);
+			arrived();
 			tell("aside");
 			heed("bit");
 			check("whoever is stunned shows it", until(20, () -> shows(Shown.TARGET)));
@@ -2842,6 +2847,7 @@ final class DuoScenes {
 		meet("placed_" + when);
 		pause(15);
 		if (!host) {
+			arrived();
 			if (!small()) tap(Keys.PRIMARY);
 			check("Steve is small (" + when + "), and holds nothing", until(60, () -> small() && ctx.computeOnClient(mc -> mc.player.getMainHandItem().isEmpty())));
 			pause(6);
@@ -3170,6 +3176,7 @@ final class DuoScenes {
 		meet("guarded");
 		pause(15);
 		if (!host) {
+			arrived();
 			check("Steve aims at the suit", aimsAtSuit());
 			ctx.getInput().pressKey(options -> options.keyUse);
 			pause(15); // on purpose: long enough for it to open
@@ -3184,6 +3191,7 @@ final class DuoScenes {
 			server("execute at @e[type=mcu:suit_sentry,limit=1] run tp Tony ~-2 ~ ~ -90 0");
 			server("sentry after Tony");
 			pause(15);
+			arrived();
 			check("Tony aims at his suit", until(60, () -> aimsAtSuit()));
 			ctx.getInput().pressKey(options -> options.keyUse);
 		}
@@ -3359,6 +3367,7 @@ final class DuoScenes {
 				if (at == null) break;
 				place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 2) + " 180 15");
 				pause(14);
+				arrived();
 				tap(Keys.ATTACK);
 			}
 			check("beaten, Steve drops it", until(60, () -> !carries(false)) && errandIs("retrieve.again"));
@@ -3483,6 +3492,7 @@ final class DuoScenes {
 		} else {
 			await("tony_weakened");
 			pause(15);
+			arrived();
 			server("item replace entity Steve weapon.mainhand with minecraft:netherite_sword");
 			pause(20);
 			tap(Keys.ATTACK);
@@ -3614,6 +3624,8 @@ final class DuoScenes {
 			place(STEVE, "minecraft:overworld", "1600.5 -60 0.5 0 0");
 		}
 		pause(30);
+		arrived();
+		if (host) until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == other(mc))); // the other one may be seen there later than the server knows it
 		pendingHealth = health();
 		meet(name + "_ready");
 		if (host) tap(Keys.ATTACK);
@@ -3635,6 +3647,7 @@ final class DuoScenes {
 		}
 		check("a soldier between them", until(100, () -> beyond(here(), type) == 1));
 		pause(30);
+		arrived();
 		pendingHealth = health();
 		float full = healthOf(type);
 		meet(name + "_ready");
@@ -3879,6 +3892,7 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 1.8) + " 180 25");
 			place(STEVE, "minecraft:overworld", at.x + 1.5 + " " + at.y + " " + (at.z + 2.5) + " 150 20");
 			pause(20);
+			arrived();
 			signal("tony_unties", "");
 			ctx.getInput().holdKey(options -> options.keyUse);
 			pause(80);
@@ -4116,6 +4130,7 @@ final class DuoScenes {
 			server("summon mcu:hydra_rifleman -199.5 -40 -1.7 {NoAI:1b,Health:1f}");
 			check("a soldier in front of Tony", until(60, () -> beyond(here(), com.mcumod.phases.story.entity.StoryEntities.HYDRA_RIFLEMAN) == 1));
 			pause(15);
+			arrived();
 			shot("0_" + name);
 			ctx.getInput().pressKey(options -> options.keyAttack);
 			until(60, () -> deed("defeat:#mcu:hydra") == tonyHas);
@@ -4800,6 +4815,7 @@ final class DuoScenes {
 		} else {
 			await("steve_near");
 			pause(20);
+			arrived();
 			useIt();
 			pause(30); // on purpose: long enough for it to open
 			check("a stranger cannot open it", !dialled());
@@ -4824,6 +4840,7 @@ final class DuoScenes {
 			place(STEVE, "minecraft:overworld", "0.5 -60 3.5 180 25");
 			place(TONY, "minecraft:overworld", "2.5 -60 0.5 90 35");
 			pause(30);
+			arrived();
 			useIt();
 			check("Tony opens it", until(60, this::dialled));
 			double[] box = ctx.computeOnClient(mc -> {
@@ -5922,6 +5939,7 @@ final class DuoScenes {
 		}
 		if (!until(100, () -> in(Level.OVERWORLD) && screenless() && ctx.computeOnClient(mc -> mc.player.isAlive()))) check("ready for round " + name, false);
 		pause(25);
+		arrived();
 		pendingHealth = health(); // before the signal: the other one strikes as soon as they get it
 		meet(name + "_ready");
 		McuMod.LOGGER.info("[duo] round {}", name);
@@ -6078,6 +6096,7 @@ final class DuoScenes {
 		java.util.function.BooleanSupplier aimed = () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(eye));
 		check("both stand before the wall, and it is shut", until(200, aimed) && wall() == 0 && !passes());
 
+		arrived();
 		meet("shut");
 		if (!host) tap(Keys.USE);
 		check("Steve touches the eye, both see it slide", until(60, () -> wall() > 0.05f && wall() < 0.95f));
@@ -6202,6 +6221,7 @@ final class DuoScenes {
 		check("the ramp and its pod are there for both", until(80, () -> ramped() == 4));
 		pause(20);
 		if (!host) {
+			arrived();
 			shot("ps_ramp_of_another");
 			ctx.getInput().pressKey(Keys.USE);
 			pause(20);
@@ -6318,6 +6338,7 @@ final class DuoScenes {
 		check("the station and its suit are there for both", until(80, () -> parked() == 4));
 		pause(20);
 		if (!host) {
+			arrived();
 			shot("s_station_of_another");
 			ctx.getInput().pressKey(Keys.USE);
 			pause(20);
@@ -6368,6 +6389,7 @@ final class DuoScenes {
 		}
 		check("the platform and its suit are there for both", until(80, () -> racked() == 4));
 		pause(20);
+		arrived();
 		meet("shown");
 		if (host) tap(Keys.USE);
 		clocks("on");
@@ -6378,6 +6400,7 @@ final class DuoScenes {
 		if (host) {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 90");
 			pause(10);
+			arrived();
 			tap(Keys.USE);
 			check("it begins to take it off", until(40, () -> beat() > 0));
 			check("a piece has come off", until(200, () -> racked() > 0 && racked() < 4));
@@ -6398,6 +6421,7 @@ final class DuoScenes {
 		if (host) {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 90");
 			pause(10);
+			arrived();
 			tap(Keys.USE);
 		}
 		check("the rest of it goes on again", until(400, () -> wears(com.mcumod.phases.phase1.item.Phase1Suits.MARK_III) == 4 && racked() == 0));
@@ -6646,6 +6670,7 @@ final class DuoScenes {
 		}
 		check("the line is there for both", until(80, () -> makes() != null));
 		pause(20);
+		arrived();
 		meet("shown");
 		if (!host) {
 			tap(Keys.USE);
@@ -6706,6 +6731,7 @@ final class DuoScenes {
 		if (host) {
 			place(TONY, "minecraft:overworld", "62.4 -60 4.0 180 25");
 			pause(15);
+			arrived();
 			tap(Keys.USE);
 		}
 		check("he takes it: the stand is empty for both", until(60, () -> standing() == 0));
@@ -7618,17 +7644,16 @@ final class DuoScenes {
 
 	/**
 	 * Once this player stands where the server sent them, and the server has their word for it: until then it does not listen to their hand. As long as
-	 * the land is not there they sink into it, and it puts them back again and again; so it is asked until it has nothing more to put right.
+	 * the land is not there they sink into it, and it puts them back again and again; so it only answers once it has nothing more to put right. It is asked
+	 * once: it throws out whoever asks too often.
 	 */
 	private boolean arrived() {
-		int[] times = {0};
-		return until(100, () -> {
-			String report = (host ? "tony" : "steve") + "_arrived_" + reports++;
-			server("arrived " + report + " " + (host ? "Tony" : "Steve"));
-			await(report);
-			times[0] = read(report).trim().equals("yes") && ctx.computeOnClient(mc -> mc.player.onGround()) ? times[0] + 1 : 0;
-			return times[0] == 5;
-		});
+		String report = (host ? "tony" : "steve") + "_arrived_" + reports++;
+		server("arrived " + report + " " + (host ? TONY : STEVE));
+		await(report);
+		boolean there = read(report).trim().equals("yes");
+		if (!there) McuMod.LOGGER.info("[check] note: the server still does not know that {} is there, or on the ground", host ? TONY : STEVE);
+		return there;
 	}
 
 	/** Tony is put there by the server, and his own game has heard of it. */
