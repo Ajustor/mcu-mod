@@ -26,13 +26,25 @@ import com.mcumod.phases.phase2.world.AetherLightBlockEntity;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.phase3.ability.NanoMatter;
 import com.mcumod.phases.phase3.ability.NanoSharing;
+import com.mcumod.phases.phase3.svartalfheim.Aether;
+import com.mcumod.phases.phase3.svartalfheim.AetherAltarBlock;
+import com.mcumod.phases.phase3.svartalfheim.DarkCruiser;
+import com.mcumod.phases.phase3.svartalfheim.DarkElf;
+import com.mcumod.phases.phase3.svartalfheim.DarkSphere;
+import com.mcumod.phases.phase3.svartalfheim.Malekith;
+import com.mcumod.phases.phase3.svartalfheim.MalekithRules;
+import com.mcumod.phases.phase3.svartalfheim.RedWave;
+import com.mcumod.phases.phase3.svartalfheim.SvartalfPlan;
+import com.mcumod.phases.phase3.svartalfheim.Svartalfheim;
 import com.mcumod.phases.stark.jarvis.Answer;
 import com.mcumod.phases.stark.jarvis.JarvisPayloads.Act;
 import com.mcumod.phases.stark.jarvis.Right;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -138,6 +150,7 @@ final class DuoScenes {
 		else if ("hela".equals(System.getenv("MCU_DUO_STORY"))) hela();
 		else if ("outriders".equals(System.getenv("MCU_DUO_STORY"))) outriders();
 		else if ("thanos".equals(System.getenv("MCU_DUO_STORY"))) thanos();
+		else if ("malekith".equals(System.getenv("MCU_DUO_STORY"))) malekith();
 		else if ("wakanda".equals(System.getenv("MCU_DUO_STORY"))) wakanda();
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
@@ -5386,6 +5399,367 @@ final class DuoScenes {
 		check("counted for both", until(100, () -> deed(beaten) == 1));
 		if (host) check("Tony still has his stone", carries(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE) == 1);
 		else check("Steve has none", carries(com.mcumod.phases.phase2.item.Phase2Items.SPACE_STONE) == 0);
+		meet("end");
+		if (!host) leave();
+	}
+
+	// ------------------------------------------------------------------------------------------------ Malekith
+
+	/** 0 whether it goes on, 1 his action, 2 and 3 his health, 4 whether the Aether is in him, 5 whether it is on the altar, 6 whose it is, 7 his soldiers; then of whoever asks: 8 it is written down, 9 orbs; 10 vessels and stones of both. */
+	private String[] aether(String what) {
+		String name = (host ? "aether_t" : "aether_s") + asked++;
+		server("aether " + name + " " + what + " " + (host ? TONY : STEVE));
+		await(name);
+		return read(name).trim().split(" ");
+	}
+
+	private <T> T his(java.util.function.Function<Malekith, T> what, T none) {
+		return ctx.computeOnClient(mc -> {
+			for (Entity one : mc.level.entitiesForRendering()) if (one instanceof Malekith he && he.isAlive()) return what.apply(he);
+			return none;
+		});
+	}
+
+	private boolean altar(boolean full) {
+		return ctx.computeOnClient(mc -> mc.level.getBlockState(Aether.ALTAR).is(Svartalfheim.ALTAR) && mc.level.getBlockState(Aether.ALTAR).getValue(AetherAltarBlock.FULL) == full);
+	}
+
+	/** Their place on the field: far enough from the other one for the dark sphere to be for one of them only. */
+	private Vec3 post() {
+		return new Vec3(host ? -7.5 : 7.5, SvartalfPlan.GROUND, SvartalfPlan.FIELD_Z + 8.5);
+	}
+
+	private void go(Vec3 to, float yaw) {
+		place(host ? TONY : STEVE, "mcu:svartalfheim", to.x + " " + to.y + " " + to.z + " " + yaw + " 0");
+	}
+
+	private boolean stands() {
+		go(post(), 180);
+		return until(100, () -> in(Svartalfheim.KEY) && me().distanceTo(post()) < 1.5);
+	}
+
+	private boolean exists(String name) {
+		return Files.exists(file(name));
+	}
+
+	/** Both wait on the field until he begins that: Tony's game says when, for both. What had begun already does not count. */
+	private boolean begins(String name, BooleanSupplier now) {
+		meet(name);
+		int[] ticks = {0};
+		boolean[] was = {true};
+		boolean came = until(1500, () -> {
+			if (ticks[0]++ % 40 == 0 && me().distanceTo(post()) > 1 && his(Trooper::action, 0) == Trooper.NONE) go(post(), 180);
+			if (!host) return exists(name + "_now");
+			boolean is = now.getAsBoolean(), fresh = is && !was[0];
+			was[0] = is;
+			return fresh;
+		});
+		if (host && came) signal(name + "_now", "");
+		return came;
+	}
+
+	/** Both have a word on it: nothing when all went well in both games. */
+	private String both(String name, String fault) {
+		signal((host ? "tony_" : "steve_") + name, fault);
+		String other = (host ? "steve_" : "tony_") + name;
+		await(other);
+		return (fault + " " + read(other)).trim();
+	}
+
+	/** The one that pulls, where it is. */
+	private Vec3 sphere() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity one : mc.level.entitiesForRendering()) if (one instanceof DarkSphere it && it.pulls()) return it.position();
+			return null;
+		});
+	}
+
+	/** Ticks since it opened. */
+	private float opened() {
+		return ctx.computeOnClient(mc -> {
+			for (Entity one : mc.level.entitiesForRendering()) if (one instanceof DarkSphere it && it.pulls()) return it.open(it.tickCount);
+			return -99f;
+		});
+	}
+
+	private Vec3 others() {
+		return ctx.computeOnClient(mc -> other(mc) == null ? null : other(mc).position());
+	}
+
+	private static double flat(Vec3 a, Vec3 b) {
+		return a == null || b == null ? 99 : a.subtract(b).horizontalDistance();
+	}
+
+	private void resist(boolean on) {
+		if (host) server(on ? "effect give @a minecraft:resistance infinite 4 true" : "heal"); // that takes every effect away too
+	}
+
+	/** One dark sphere, for one of them: they are put near its edge and do not move, or walk out of it from its middle as soon as it is open. The other one stays where he is. */
+	private String drawnIn(String name, boolean walks) {
+		if (!begins(name, () -> sphere() != null)) return both(name + "_said", "it never came");
+		resist(false);
+		until(20, () -> sphere() != null);
+		Vec3 at = sphere();
+		if (at == null) return both(name + "_said", "not seen here");
+		boolean mine = flat(me(), at) < flat(others(), at);
+		double away = host ? -1 : 1;
+		if (mine && walks) {
+			go(new Vec3(at.x, SvartalfPlan.GROUND, at.z), host ? 90 : -90);
+		} else if (mine) go(new Vec3(at.x + away * 3.5, SvartalfPlan.GROUND, at.z), 180);
+		until(40, () -> opened() >= 0);
+		Vec3 stood = me();
+		double from = flat(mine ? stood : others(), at), nearest = from, last = from, moved = 0;
+		float whole = health(), least = whole, before = whole;
+		if (mine && walks) ctx.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 90 && sphere() != null; i++) {
+			tick();
+			double now = flat(mine ? me() : others(), at);
+			if (opened() < 49) {
+				last = now;
+				before = Math.min(before, health());
+			}
+			nearest = Math.min(nearest, now);
+			moved = Math.max(moved, flat(me(), stood));
+			least = Math.min(least, health());
+		}
+		if (mine && walks) ctx.getInput().releaseKey(options -> options.keyUp);
+		pause(3);
+		least = Math.min(least, health());
+		resist(true);
+		McuMod.LOGGER.info("[check] note: {}, {} for {}: from {} to {} blocks at the nearest, {} at its end; health {} then {}, {} before it closed; moved {}", name, walks ? "walked out of" : "stood in", mine ? "me" : "the other",
+				from, nearest, last, whole, least, before, moved);
+		String fault = "";
+		if (whole < 20) fault += "wounded before; ";
+		if (walks && last < MalekithRules.COLLAPSES + 0.6) fault += "still at " + last + "; ";
+		if (!walks && (from < 2.5 || nearest > 1.6)) fault += "from " + from + " to " + nearest + "; ";
+		if (mine && !walks && least >= whole) fault += "not hurt; ";
+		if (mine && walks && least < before) fault += "caught when it closed; ";
+		if (!mine && (least < whole || moved > 0.2)) fault += "hurt or pulled from outside, " + (whole - least) + " and " + moved + "; ";
+		return both(name + "_said", fault);
+	}
+
+	/** Two red waves: whoever jumps does so by what his own game shows him, the other stands. Eight steps from him, each on their side. */
+	private String wave(String name, boolean jumps) {
+		if (!begins(name, () -> his(Trooper::action, 0) == MalekithRules.WAVES)) return both(name + "_said", "they never came");
+		resist(false);
+		Vec3 he = his(Entity::position, null);
+		if (he == null) return both(name + "_said", "not seen here");
+		Vec3 way = new Vec3(0.5, he.y, SvartalfPlan.FIELD_Z + 0.5).subtract(he).multiply(1, 0, 1);
+		way = (way.length() < 0.5 ? new Vec3(0, 0, 1) : way.normalize()).yRot((float) Math.toRadians(host ? 35 : -35)).scale(8);
+		go(new Vec3(he.x + way.x, SvartalfPlan.GROUND, he.z + way.z), 180);
+		// A tick here is seven tenths of a block of it: what is seen is late for Steve, and what he does is late for the server.
+		double lead = host ? 3.6 : 3.6 + 3 * MalekithRules.WAVE_SPEED;
+		until(24, () -> ctx.computeOnClient(mc -> waveLeft(mc) < 99));
+		float whole = health(), least = whole;
+		for (int i = 0; i < 90 && his(Trooper::action, 0) == MalekithRules.WAVES; i++) {
+			if (jumps) ctx.runOnClient(mc -> mc.options.keyJump.setDown(waveLeft(mc) < lead));
+			tick();
+			least = Math.min(least, health());
+		}
+		ctx.runOnClient(mc -> mc.options.keyJump.setDown(false));
+		pause(3);
+		least = Math.min(least, health());
+		resist(true);
+		McuMod.LOGGER.info("[check] note: {}, {}: health {} then {}", name, jumps ? "jumped" : "stood", whole, least);
+		return both(name + "_said", whole < 20 ? "wounded before; " : jumps ? least < whole ? "touched in a jump; " : "" : least < whole ? "" : "not hurt; ");
+	}
+
+	/** Blocks before the nearest wave that is still to come. */
+	private static double waveLeft(Minecraft mc) {
+		double least = 99;
+		for (Entity one : mc.level.entitiesForRendering()) if (one instanceof RedWave wave && wave.far(mc.level.getGameTime()) > 0) {
+			double left = mc.player.position().subtract(wave.position()).horizontalDistance() - wave.far(mc.level.getGameTime());
+			if (left > 0) least = Math.min(least, left);
+		}
+		return least;
+	}
+
+	/** Something else he does than walk, that many times. */
+	private boolean goesOn(int times) {
+		int[] seen = {0, his(Trooper::action, 0)};
+		return until(800, () -> {
+			int now = his(Trooper::action, 0);
+			if (now != seen[1] && now >= MalekithRules.CUTS) seen[0]++;
+			seen[1] = now;
+			return seen[0] >= times;
+		});
+	}
+
+	/** Where they are when all is quiet, for the server and in the other game: both have to agree. */
+	private boolean seenWhereHeIs() {
+		String name = host ? STEVE : TONY;
+		for (int i = 0; i < 6; i++) {
+			String report = (host ? "tony" : "steve") + "_other_" + reports++;
+			server("where " + report);
+			await(report);
+			Vec3 shown = others();
+			for (String line : read(report).split("\n")) {
+				String[] w = line.trim().split(" ");
+				if (shown != null && w[0].equals(name) && shown.distanceTo(new Vec3(Double.parseDouble(w[2]), Double.parseDouble(w[3]), Double.parseDouble(w[4]))) < 0.1) return true;
+			}
+			pause(20);
+		}
+		return false;
+	}
+
+	/** On the altar with an open hand, side by side. */
+	private void touches(String name) {
+		Vec3 feet = new Vec3(host ? 0 : 1, Aether.ALTAR.getY(), -1.6);
+		server("execute in mcu:svartalfheim run tp " + (host ? TONY : STEVE) + " " + feet.x + " " + feet.y + " " + feet.z + " " + PlaceRulesScenes.turned(feet, Vec3.atCenterOf(Aether.ALTAR)));
+		until(100, () -> me().distanceTo(feet) < 0.5);
+		pause(20);
+		meet(name);
+		ctx.getInput().holdKey(options -> options.keyUse);
+		pause(2);
+		ctx.getInput().releaseKey(options -> options.keyUse);
+	}
+
+	/** What his ship and those it brings do on this screen, a tick after the other. @return the longest step of the ship, of the others, how high they were first seen, and how many of them */
+	private double[] comeDown() {
+		java.util.Map<Integer, Vec3> was = new java.util.HashMap<>();
+		Set<Integer> seen = new java.util.HashSet<>();
+		double[] most = {0, 0, 0, 0};
+		until(700, () -> ctx.computeOnClient(mc -> {
+			int down = 0;
+			for (Entity one : mc.level.entitiesForRendering()) {
+				boolean ship = one instanceof DarkCruiser;
+				if (!ship && !(one instanceof Malekith) && !(one instanceof DarkElf)) continue;
+				boolean falls = !ship && ((net.minecraft.world.entity.Mob) one).isNoAi();
+				if (!ship && seen.contains(one.getId()) && !falls) down++;
+				if (!ship && !falls) continue;
+				Vec3 at = one.position();
+				if (one instanceof DarkCruiser it) {
+					double[] way = it.way(mc.level.getGameTime());
+					at = at.add(way[0], way[1], way[2]);
+				} else if (seen.add(one.getId())) most[2] = Math.max(most[2], at.y - SvartalfPlan.GROUND);
+				Vec3 before = was.put(one.getId(), at);
+				if (before != null) most[ship ? 0 : 1] = Math.max(most[ship ? 0 : 1], at.distanceTo(before));
+			}
+			most[3] = seen.size();
+			return down == 1 + MalekithRules.escort(2);
+		}));
+		return most;
+	}
+
+	/** Malekith against two: he comes the same way for both, what he throws is for whoever is in it, and whatever happens to one of them the other goes on. */
+	private void malekith() {
+		meet("joined");
+		if (host) for (String rule : new String[]{"gamerule spawn_mobs false", "gamerule natural_health_regeneration false", "difficulty normal", "clear @a", "gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true"}) server(rule);
+		pause(5);
+		go(new Vec3(host ? -1.5 : 2.5, SvartalfPlan.GROUND, 100.5), 180);
+		check("both are on his world, with the stone on its altar", until(600, () -> in(Svartalfheim.KEY) && altar(true)) && until(200, () -> others() != null));
+		meet("there");
+		if (host) {
+			pause(40);
+			server("execute in mcu:svartalfheim run mcu malekith start");
+		}
+		boolean ship = until(300, () -> sees(e -> e instanceof DarkCruiser));
+		stands();
+		check("both see his ship", ship);
+		double[] steps = comeDown();
+		check("it slides on this screen (" + steps[0] + " blocks in a tick)", steps[0] > 1 && steps[0] < 5);
+		check("he and five of his are seen from high up (" + steps[2] + ", " + steps[3] + ")", steps[2] > 14 && steps[3] == 1 + MalekithRules.escort(2));
+		check("they come down without a jump (" + steps[1] + " blocks in a tick)", steps[1] > 0.1 && steps[1] < 1);
+		shot("a_landed");
+		check("tougher against two (" + his(Malekith::getMaxHealth, 0f) + ")", until(100, () -> his(he -> Math.abs(he.getMaxHealth() - MalekithRules.health(2)) < 1 && he.getHealth() == he.getMaxHealth(), false)));
+		check("one bar: " + bossBar(), until(60, () -> bossBar().startsWith("Malekith")));
+		meet("landed");
+		if (host) server("kill @e[type=mcu:dark_elf]");
+
+		String fault = "never";
+		for (int i = 0; i < 3 && !fault.isEmpty(); i++) fault = drawnIn("stood" + i, false);
+		check("the dark sphere pulls and hurts whoever is in it, on both screens, and not the other one " + fault, fault.isEmpty());
+		check("the server has the other one where he is seen", seenWhereHeIs());
+		fault = "never";
+		for (int i = 0; i < 3 && !fault.isEmpty(); i++) fault = drawnIn("walked" + i, true);
+		check("whoever walks gets out of it, from its very middle " + fault, fault.isEmpty());
+		check("and the server agrees about both", agreeSoon(host ? TONY : STEVE) && seenWhereHeIs());
+
+		meet("half");
+		stands();
+		if (host) for (int i = 0; i < 40 && !aether("draw")[4].equals("true"); i++) pause(20);
+		check("the Aether is in him, for both", until(400, () -> his(Malekith::hasAether, false)));
+		check("the altar is dark, for both", until(100, () -> altar(false)));
+		pause(10);
+		shot("b_with_it");
+		meet("drawn");
+		if (host) server("give @a mcu:containment_orb");
+		check("both have an orb", until(100, () -> carries(Phase2Items.CONTAINMENT_ORB) == 1));
+		touches("hand_refusal");
+		String guarded = net.minecraft.network.chat.Component.translatable("message.mcu.aether_guarded").getString();
+		check("the altar gives nothing to this one", until(40, () -> told().equals(guarded)) && carries(Phase2Items.CONTAINMENT_ORB) == 1 && carries(Phase2Items.AETHER_VESSEL) == 0);
+		meet("refused");
+		if (host) server("clear @a");
+		stands();
+
+		for (boolean steve : new boolean[]{true, false}) {
+			fault = "never";
+			for (int i = 0; i < 3 && !fault.isEmpty(); i++) fault = wave((steve ? "steve" : "tony") + "_jumps" + i, steve != host);
+			check((steve ? STEVE : TONY) + " jumps over the red waves unhurt, the other one stands and is hurt " + fault, fault.isEmpty());
+		}
+
+		// One of them leaves the game, and comes back to the same fight.
+		meet("waves");
+		if (!host) {
+			leave();
+			signal("steve_out", "");
+			await("tony_alone");
+			connect();
+			stands();
+			check("back, he finds him with the Aether, as tough", until(200, () -> his(he -> he.hasAether() && Math.abs(he.getMaxHealth() - MalekithRules.health(2)) < 1, false)));
+			check("the altar dark, and one bar: " + bossBar(), until(100, () -> altar(false) && bossBar().startsWith("Malekith")));
+		} else {
+			await("steve_out");
+			check("Steve has left the game", until(100, () -> others() == null));
+			check("he goes on with Tony", goesOn(2) && his(Malekith::hasAether, false));
+			signal("tony_alone", "");
+			check("Steve is back in it", until(1200, () -> others() != null));
+		}
+		meet("back");
+		// The other one is dead when he falls.
+		if (host) {
+			server("effect clear Tony");
+			server("execute as Tony in mcu:svartalfheim run damage @s 10000 minecraft:generic_kill");
+			check("Tony lies there", until(100, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+		} else check("he goes on with Steve", until(100, () -> ctx.computeOnClient(mc -> other(mc) == null || other(mc).isDeadOrDying())) && goesOn(2) && his(Malekith::hasAether, false));
+		meet("one_is_dead");
+		if (!host) {
+			String[] now = aether("tell");
+			for (int i = 0; i < 40 && !now[1].equals("-1"); i++) {
+				if (i % 5 == 0) stands();
+				now = aether("end");
+				pause(20);
+			}
+			check("he falls, and the Aether is nobody's", now[1].equals("-1") && now[6].equals("false"));
+			shot("c_fallen");
+		}
+		meet("fallen");
+		if (host) {
+			ctx.runOnClient(mc -> mc.player.respawn());
+			until(200, () -> ctx.computeOnClient(mc -> mc.player.isAlive()));
+			ctx.setScreen(() -> null);
+		}
+		check("it is written down, even for whoever lay dead", until(100, () -> carries(Phase2Items.CONTAINMENT_ORB) == 1) && aether("tell")[8].equals("true"));
+		meet("rewarded");
+		stands();
+		check("the Aether is back on its altar, for both", until(300, () -> altar(true)));
+		check("no bar left", until(60, () -> bossBar().equals("0 bars")));
+		pause(60); // on purpose: they have both walked up to it again by now
+		String[] over = aether("tell");
+		check("he does not come back, and there is one orb for each: " + String.join(" ", over), over[0].equals("false") && over[1].equals("-1") && over[9].equals("1"));
+		meet("over");
+		touches("hand_reach");
+		until(60, () -> altar(false));
+		pause(10);
+		int mine = carries(Phase2Items.AETHER_VESSEL);
+		int theirs = Integer.parseInt(both("has", "" + mine).split(" ")[1]);
+		check("both reach for it at once, and one of them has it (" + mine + " here, " + theirs + " there)", mine + theirs == 1);
+		check("the altar is dark for both", altar(false));
+		touches("hand_again");
+		pause(20);
+		String[] end = aether("tell");
+		check("there is one in the world, and whoever has none still has his orb: " + String.join(" ", end), end[6].equals("true") && end[10].equals("1") && carries(Phase2Items.AETHER_VESSEL) == mine && carries(Phase2Items.CONTAINMENT_ORB) == 1 - mine);
+		shot("d_altar");
 		meet("end");
 		if (!host) leave();
 	}
