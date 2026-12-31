@@ -383,6 +383,11 @@ class ErrandScenes extends ContractScenes {
 	/** Those there first, then with it until the end: back to it when somebody pushes them away. */
 	boolean turnOff(BlockPos radio) {
 		clearOut();
+		return staysAtIt(radio);
+	}
+
+	/** With it until the end, whoever is there. */
+	private boolean staysAtIt(BlockPos radio) {
 		for (int i = 0; i < 120 && ask(p -> Contracts.of(p) != null); i++) {
 			if (ask(p -> p.position().distanceTo(Vec3.atBottomCenterOf(radio)) > 2.5)) go(radio.getX() + 0.5, radio.getY(), radio.getZ() + 1.5);
 			tell(p -> touch(p, radio));
@@ -446,7 +451,7 @@ class ErrandScenes extends ContractScenes {
 		ctx.waitTicks(80);
 		face(Vec3.atCenterOf(radio));
 		shot("s2_radio");
-		check("quiet after eight seconds: over, and paid", soon(200, p -> Contracts.of(p) == null) && ask(p -> Sides.of(p).trust()) == trust + 1);
+		check("quiet after eight seconds: over, and paid", staysAtIt(radio) && ask(p -> Sides.of(p).trust()) == trust + 1);
 		check("off", isSilent(BASE, Post.HYDRA_OUTPOST));
 		check("still no mission of theirs", ask(p -> deed(p) == 0));
 		check("those who came for it are gone, the others are not", soon(400, p -> troops(p).stream().noneMatch(t -> theirs.contains(t.getUUID()))) && ask(p -> !troops(p).isEmpty()));
