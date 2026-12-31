@@ -7,15 +7,19 @@ import com.mcumod.client.fx.ThrusterFx;
 import com.mcumod.client.render.station.SuitJets;
 import com.mcumod.client.render.station.SuitPose;
 import com.mcumod.client.render.station.SwarmPicture;
-import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitMotion.Frame;
-import com.mcumod.core.suit.SuitStance;
+import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitStance.Mode;
+import com.mcumod.core.suit.SuitStance;
 import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
@@ -32,6 +36,8 @@ import net.minecraft.world.phys.Vec3;
 public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
 
 	private static final Identifier FRAME = McuMod.id("textures/entity/suit_sentry.png");
+	/** The body of a zombie, but not its layer: a resource pack that gives zombies another shape would give it to the suits. */
+	public static final ModelLayerLocation BODY = new ModelLayerLocation(McuMod.id("suit_sentry"), "main");
 	private static final int REPULSOR = 0x5FE6FF;
 	/** Ticks a shot is seen, and its arm takes to come back down from it. */
 	private static final float BEAM = 6, RECOIL = 11;
@@ -39,13 +45,14 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 	private final SuitJets jets;
 
 	public SuitSentryRenderer(EntityRendererProvider.Context context) {
-		super(context, new Inside(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
+		super(context, new Inside(context.bakeLayer(BODY)), 0.5f);
 		jets = new SuitJets(context);
 		addLayer(new HumanoidArmorLayer<>(this,
 				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel<HumanoidRenderState>::new), context.getEquipmentRenderer()));
 	}
 
 	public static void register() {
+		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0f), 64, 64));
 		SuitSentry.show = new SuitSentry.Show() {
 			@Override
 			public void fires(SuitSentry suit, Vec3 at) {

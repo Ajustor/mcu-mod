@@ -113,6 +113,7 @@ final class StationScenes extends HeroScenes {
 			if (part.isEmpty() || part.equals("apart")) scenes.apart();
 			if (part.isEmpty() || part.equals("mishaps")) scenes.mishaps();
 			if (part.equals("look")) scenes.look();
+			if (part.equals("bodies")) scenes.bodies();
 			if (part.equals("films")) scenes.films();
 			if (part.isEmpty() || part.equals("save")) scenes.beforeStopping();
 			failures = scenes.failures;
@@ -1537,5 +1538,53 @@ final class StationScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		pictures("a7_dusk_empty");
 		down();
+	}
+
+	/**
+	 * Suits shut, then open, as other mods and resource packs let them be seen: with MODS=<folder with Sodium and Entity Model Features>, and
+	 * MCU_PACKS=<folder of resource packs> for a second look with those.
+	 */
+	private void bodies() {
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII, Phase1Suits.MARK_X, Phase3Suits.MARK_39, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase3Suits.MARK_47)) body(suit, "");
+		String packs = System.getenv("MCU_PACKS");
+		if (packs == null || packs.isEmpty()) return;
+		var loading = ctx.computeOnClient(mc -> {
+			var all = mc.getResourcePackRepository();
+			try (var files = java.nio.file.Files.list(java.nio.file.Path.of(packs))) {
+				for (var file : files.toList()) java.nio.file.Files.copy(file, mc.getResourcePackDirectory().resolve(file.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+			all.reload();
+			List<String> chosen = new ArrayList<>(all.getSelectedIds());
+			for (String id : all.getAvailableIds()) if (id.startsWith("file/")) chosen.add(id);
+			all.setSelected(chosen);
+			McuMod.LOGGER.info("[check] note: packs {}", all.getSelectedIds());
+			return mc.reloadResourcePacks();
+		});
+		ctx.waitFor(mc -> loading.isDone() && mc.gui.overlay() == null, 2400);
+		ctx.waitTicks(20);
+		body(Phase1Suits.MARK_VIII, "_pack");
+		body(Phase2Suits.MARK_43, "_pack");
+	}
+
+	private void body(SuitDefinition suit, String with) {
+		place(near);
+		fill(near, suit, StarkPower.SUIT_CAPACITY);
+		stand(60.5, -0.6, 180, 8);
+		shown(false);
+		ctx.waitTicks(20);
+		shot("body_" + suit.id() + with + "_0_shut");
+		if (!suit.travelsInPieces()) {
+			use(near, ItemStack.EMPTY, false);
+			check(suit.id() + with + " opens", until(40, this::stands));
+			ctx.waitTicks(10);
+			shot("body_" + suit.id() + with + "_1_open");
+			stand(60.5, 12.5, 180, 5);
+			check(suit.id() + with + " goes back", until(120, () -> !stands()));
+		}
+		shown(true);
+		remove(near);
+		command("kill @e[type=minecraft:item]");
 	}
 }
