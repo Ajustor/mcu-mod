@@ -1,6 +1,6 @@
 # 1.11.1 : Morag, le monde des Elfes noirs, et le dôme du Wakanda
 
-Écrit le 31 décembre 2026. **Rien n'est codé : à valider par l'auteur.**
+Écrit le 31 décembre 2026. Validé par l'auteur le même jour, avec les deux combats et la marée.
 
 But : les Pierres de la Puissance et de la Réalité se retrouvent en survie, donc le Gant peut de nouveau être complété. Et la cité du Wakanda ne se voit plus du dehors avec Voxy.
 
@@ -27,16 +27,16 @@ But : les Pierres de la Puissance et de la Réalité se retrouvent en survie, do
 - **Cause** : le dôme cache ce que le jeu et Sodium dessinent. Voxy garde sur le disque sa propre image du lointain et montre la cité.
 - **Correction** : donner à Voxy la savane du mirage à la place de la cité, et remplacer aussi ce qu'il a déjà enregistré, pour que les mondes commencés soient corrigés.
 - **Vérifier** : de près, de loin, de haut, dôme ouvert et fermé, avec et sans Voxy.
-- **Mods d'ambiance** (brume, particules, lumières, sons) : essayés un par un. Il faut leurs noms.
+- **Mods d'ambiance** : plus tard, Voxy seulement pour cette version (décision de l'auteur).
 
-## 5. Ordre
-1. Le dôme, en premier : c'est un défaut que les joueurs voient déjà.
-2. Les deux mondes et leurs lieux.
-3. Les modèles, montrés à l'auteur.
-4. Les combats, puis les Pierres.
-5. Scènes et captures à la fin, puis publication.
+## 5. Commencer en Iron Man
+- Choisir Iron Man au premier jour donne la **Mark I** complète, déjà portée, en plus du réacteur dans la poitrine.
+- Elle s'enlève et se remet à la main, comme aujourd'hui. Lance-flammes, roquette et bond marchent dès la première minute.
+- L'écran de départ montre les quatre pièces et dit la suite : construire la Mark II.
+- Rien ne change pour ceux qui ont déjà commencé, ni pour ceux qui deviennent Iron Man plus tard en jeu.
 
-## À décider
-1. Korath et Malekith à combattre, ou seulement les lieux.
-2. La marée de Morag, ou un temple toujours ouvert.
-3. Les noms des mods d'ambiance.
+## 6. Ordre
+1. En parallèle : le départ d'Iron Man, le dôme avec Voxy, Morag, les modèles de Korath, de Malekith et de leurs hommes.
+2. Le monde des Elfes noirs.
+3. Les combats, puis les Pierres.
+4. Scènes et captures à la fin, modèles montrés à l'auteur, puis publication.
