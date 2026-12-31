@@ -104,6 +104,7 @@ src/client/java/com/mcumod/client/render/dormammu/*         dormammu:* duo:dorma
 src/client/java/com/mcumod/client/render/hela/*             hela hela:* asgard duo:hela
 src/client/java/com/mcumod/client/render/invasion/*         invasion invasion:* duo:invasion
 src/client/java/com/mcumod/client/render/outriders/*        outriders outriders:* duo:outriders
+src/client/java/com/mcumod/client/render/outworld/*         start
 src/client/java/com/mcumod/client/render/thanos/*           thanos thanos:* duo:thanos
 src/client/java/com/mcumod/client/render/ultron/*           ultron ultron:* duo:ultron
 src/client/java/com/mcumod/client/render/Ship*              space duo:space duo:ship duo:void
@@ -192,10 +193,12 @@ src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers sui
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
 src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* storm bifrost worldgen duo:asgard duo:hela
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard
+src/main/java/com/mcumod/phases/phase3/morag/*              start
 src/main/java/com/mcumod/phases/phase3/nidavellir/*         nidavellir planets:nidavellir storm gauntlet asgard
 src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asgard duo:void duo:space
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck
+src/main/java/com/mcumod/phases/phase3/svartalf/*           start
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
 src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branches:panther_king branches:panther_hunter branches:boss_attack duo:branches

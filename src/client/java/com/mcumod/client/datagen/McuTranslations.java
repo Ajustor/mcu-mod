@@ -72,6 +72,7 @@ final class McuTranslations {
 		PlaceTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
+		OutworldTexts.write();
 		UltronTexts.write();
 		WakandaTexts.write();
 		DormammuTexts.write();
