@@ -655,7 +655,8 @@ class HydraFights extends HeroScenes {
 		command("gamemode survival @a");
 		check("the laboratory is guarded, and Zemo is there", within(100, p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).stream().filter(Entity::isAlive).count() == 7));
 		check("the laboratory is found", within(60, p -> Stories.progress(p).deed("reach:mcu:hydra_laboratory") == 1));
-		check("its guards fall", slay(StoryEntities.HYDRA_OFFICER, 60) && slay(StoryEntities.HYDRA_HEAVY, 90) && slay(StoryEntities.HYDRA_RIFLEMAN, 90));
+		// Zemo too: he fights on, and would come between whoever is left and the transmitter.
+		check("its guards fall", slay(StoryEntities.HYDRA_OFFICER, 60) && slay(StoryEntities.HYDRA_HEAVY, 90) && slay(StoryEntities.HYDRA_RIFLEMAN, 90) && slay(StoryEntities.ZEMO, 90));
 		BlockPos radio = new BlockPos(LABORATORY, high, 0).offset(Post.HYDRA_LABORATORY.at);
 		put(LABORATORY + 0.5, high - 12, 8.5);
 		face(Vec3.atCenterOf(radio));
