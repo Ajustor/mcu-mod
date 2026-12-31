@@ -43,6 +43,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -60,7 +61,7 @@ public final class KorathHunt {
 	private static final int MISSING = 45, STUCK = 10;
 	/** Those who go do it out of sight, and that far from everybody; after so many ticks, out of sight is enough. */
 	private static final int FAR = 16, GONE = 600;
-	private static final double SIGHT = 200, WALKS = 1.05, FOLLOWS = 1.25, RUNS = 1.3;
+	private static final double SIGHT = 200, CLOSE = 24, WALKS = 1.05, FOLLOWS = 1.25, RUNS = 1.3;
 	private static final AABB TEMPLE = new AABB(-22, 46, -88, 40, 86, 2);
 	private static final BlockPos FIELD = new BlockPos(0, Tide.HIGH + 1, -60), WAY_OUT = new BlockPos(23, Tide.HIGH + 1, -45);
 
@@ -180,6 +181,14 @@ public final class KorathHunt {
 
 	/** To there, or to the next place on the way. The light that shuts it is put out before them. */
 	static void walk(ServerLevel level, Trooper one, Vec3 to, double speed) {
+		// Near enough to find the way alone: from one of these places to the next one would turn one's back on somebody close by.
+		if (one.position().distanceTo(to) < CLOSE) {
+			Path way = one.getNavigation().createPath(to.x, to.y, to.z, 1);
+			if (way != null && way.canReach()) {
+				one.getNavigation().moveTo(way, speed);
+				return;
+			}
+		}
 		int surface = Tide.surface(level.getGameTime());
 		Place goal = TempleWays.near(to.x, to.y, to.z), here = TempleWays.near(one.getX(), one.getY(), one.getZ()), next = TempleWays.onTheWay(one.getX(), one.getY(), one.getZ(), goal, surface);
 		if (next == null) one.getNavigation().moveTo(to.x, to.y, to.z, speed);

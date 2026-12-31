@@ -404,7 +404,8 @@ public class Korath extends StoryBoss {
 		if (!fits(at)) return null;
 		for (double high : new double[]{2.6, 1.5, 0.7}) {
 			boolean free = true;
-			for (int i = 1; i < 6 && free; i++) free = fits(over(position(), at, i / 6.0, high));
+			// Each place he will be at, tick by tick: between two of them there may be the corner of a pillar.
+			for (int i = 1; i < KorathRules.AIR && free; i++) free = fits(over(position(), at, i / (double) KorathRules.AIR, high));
 			if (!free) continue;
 			arc = high;
 			return at;
@@ -454,9 +455,11 @@ public class Korath extends StoryBoss {
 		Vec3 at = over(from, to, t, arc);
 		setDeltaMovement(Vec3.ZERO);
 		fallDistance = 0;
-		if (helped || fits(at) || t >= 1) teleportTo(at.x, at.y, at.z);
+		// Something has come in between since he left: he comes down there.
+		boolean stopped = !helped && !fits(at);
+		if (!stopped) teleportTo(at.x, at.y, at.z);
 		if (!helped && clock % 3 == 0) ring(level);
-		if (clock < air) return;
+		if (clock < air && !stopped) return;
 		if (helped) {
 			helped = false;
 			then(10);

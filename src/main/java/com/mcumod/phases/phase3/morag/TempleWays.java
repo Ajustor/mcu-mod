@@ -39,7 +39,7 @@ public final class TempleWays {
 		}
 
 		public double away(double px, double py, double pz) {
-			return Math.sqrt((x + 0.5 - px) * (x + 0.5 - px) + 4 * (y - py) * (y - py) + (z + 0.5 - pz) * (z + 0.5 - pz));
+			return Math.sqrt((x + 0.5 - px) * (x + 0.5 - px) + 16 * (y - py) * (y - py) + (z + 0.5 - pz) * (z + 0.5 - pz));
 		}
 
 		public List<Place> next() {
@@ -76,9 +76,16 @@ public final class TempleWays {
 		return one == Place.INNER && other == Place.FIELD || one == Place.FIELD && other == Place.INNER || one == Place.INSIDE && other == Place.TUNNEL || one == Place.TUNNEL && other == Place.INSIDE;
 	}
 
-	/** The nearest of them; the two storeys are not taken for one another. */
+	/** The nearest of them; neither the two storeys, nor both sides of a wall are taken for one another. */
 	public static Place near(double x, double y, double z) {
-		return Arrays.stream(Place.values()).min(Comparator.comparingDouble(p -> p.away(x, y, z))).orElseThrow();
+		int room = room(x, y, z);
+		return Arrays.stream(Place.values()).filter(p -> room(p.x + 0.5, p.y, p.z + 0.5) == room).min(Comparator.comparingDouble(p -> p.away(x, y, z))).orElseThrow();
+	}
+
+	/** Outside, in the camp and its gallery to the west, or in the rest of the temple. */
+	private static int room(double x, double y, double z) {
+		if (z > -3.5 || x > 33) return 0;
+		return x < -9 && y > Tide.HIGH - 4 ? 1 : 2;
 	}
 
 	private static double length(Place one, Place other, int surface) {

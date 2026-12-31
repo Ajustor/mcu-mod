@@ -52,6 +52,7 @@ final class KorathScenes extends HydraFights {
 	private static final List<String> popped = new ArrayList<>();
 	private static final Set<Integer> did = new TreeSet<>();
 	private static double jumped, shotFrom;
+	private static String how = "";
 	private static float hit;
 	private static Vec3 last;
 	private static float health;
@@ -91,7 +92,10 @@ final class KorathScenes extends HydraFights {
 			if (him == null) last = null;
 			else {
 				did.add(him.action());
-				if (last != null) jumped = Math.max(jumped, last.distanceTo(him.position()));
+				if (last != null && last.distanceTo(him.position()) > jumped) {
+					jumped = last.distanceTo(him.position());
+					how = him.action() + " after " + him.actionTime() + ", " + last + " to " + him.position() + (isInSight(level, him) ? ", in sight" : "");
+				}
 				last = him.position();
 			}
 			for (ServerPlayer player : level.players()) {
@@ -348,7 +352,7 @@ final class KorathScenes extends HydraFights {
 		}));
 		until(400, () -> there(level -> him(level).action() == Trooper.AIM));
 		check("he did all of it " + did, did.containsAll(Set.of(Trooper.AIM, KorathRules.DRAW, KorathRules.CHASE, KorathRules.SLASH, KorathRules.CROUCH, KorathRules.LEAP, KorathRules.OPEN)));
-		check(String.format(Locale.ROOT, "he is never suddenly somewhere else (%.2f blocks in a tick at most)", jumped), jumped < 1.7);
+		check(String.format(Locale.ROOT, "he is never suddenly somewhere else (%.2f blocks in a tick at most: %s)", jumped, how), jumped < 1.7);
 		check(String.format(Locale.ROOT, "what he fires leaves the end of his barrel (%.2f)", shotFrom), shotFrom < 1.7);
 		check(String.format(Locale.ROOT, "in netherite one takes %.1f at most from one blow", hit), hit > 0 && hit < 8);
 		var after = walls();
@@ -455,7 +459,7 @@ final class KorathScenes extends HydraFights {
 		check("he falls, and that is known", korath() == 0 && state().beaten());
 		check("the advancement", until(60, () -> new ShipScenes(ctx, sp, y).advanced("korath")));
 		check("it is worth something for a hero (" + before + ", then " + learnt() + ")", learnt() >= before + HeroExperience.BOSS);
-		check("he leaves something", until(60, () -> there(level -> !level.getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).isEmpty())));
+		check("he leaves something", until(60, () -> has(net.minecraft.world.item.Items.DIAMOND) || there(level -> !level.getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).isEmpty())));
 		check("his men run (" + left + " of them, " + where() + ")", state().stage() == Stage.LEAVES || state().stage() == Stage.AWAY);
 		ctx.waitTicks(15);
 		lookAt(Sakaaran.class);

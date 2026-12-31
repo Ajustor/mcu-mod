@@ -27,6 +27,24 @@ class TempleWaysTest {
 		assertEquals("", wrong.toString());
 	}
 
+	/** In the temple the nearest one is never behind a wall: whoever goes there first would turn round half way, for ever. */
+	@Test
+	void theNearestPlaceIsOnThisSideOfTheWall() {
+		java.util.Map<Place, Map<Long, Integer>> far = new java.util.EnumMap<>(Place.class);
+		for (Place one : Place.values()) far.put(one, MoragLandTest.walk(new int[]{one.x, one.y, one.z}, false, true, false));
+		Map<Long, Integer> all = far.get(Place.HALL);
+		java.util.Map<String, Integer> wrong = new java.util.TreeMap<>();
+		for (int x = -20; x <= 33; x++) for (int z = -84; z <= -4; z++) for (int y = 50; y <= 67; y++) {
+			long key = MoragLandTest.key(x, y, z);
+			if (!all.containsKey(key)) continue;
+			Place near = TempleWays.near(x + 0.5, y, z + 0.5);
+			double straight = Math.abs(near.x - x) + Math.abs(near.z - z) + Math.abs(near.y - y);
+			Integer steps = far.get(near).get(key);
+			if (steps == null || steps > straight * 1.5 + 15) wrong.merge(near + " at " + x + " " + y + " " + z + " straight " + straight, steps == null ? -1 : steps, Integer::sum);
+		}
+		assertEquals("{}", wrong.toString());
+	}
+
 	@Test
 	void everyPlaceIsReachedFromEveryOther() {
 		for (Place one : Place.values()) for (Place other : Place.values()) {
