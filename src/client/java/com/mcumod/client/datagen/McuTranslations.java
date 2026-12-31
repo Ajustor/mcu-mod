@@ -526,6 +526,12 @@ final class McuTranslations {
 		item("mark50_right_glove", "Mark L Right gauntlet", "Gant droit Mark L");
 		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
+		add("screen.mcu.suit_wheel.none", "No suit answers", "Aucune armure ne répond");
+		add("screen.mcu.suit_wheel.favourite", "Let go: call it. Right click: favourite", "Relâcher : l'appeler. Clic droit : préférée");
+		add("screen.mcu.suit_wheel.pick", "Right click on a suit: the one a tap calls", "Clic droit sur une armure : celle qu'un appui bref appelle");
+		add("screen.mcu.suit_wheel.only", "A tap calls %s and no other. Right click: or the first one that can", "Un appui bref appelle %s et aucune autre. Clic droit : ou à défaut la première qui peut");
+		add("screen.mcu.suit_wheel.or_first", "A tap calls %s, or the first one that can. Right click: that one only", "Un appui bref appelle %s, ou à défaut la première qui peut. Clic droit : elle seule");
+		add("message.mcu.suit_choice.absent", "%s is neither on you, nor around, nor in a station here", "%s n'est ni sur vous, ni autour, ni dans une station ici");
 		add("screen.mcu.suit_parts", "Mark XLII", "Mark XLII");
 		add("screen.mcu.nano_parts.mark50", "Mark L", "Mark L");
 		add("screen.mcu.suit_parts_other", "Click or 1-8: a part. Tab: the other suit", "Clic ou 1 à 8 : une partie. Tab : l'autre armure");

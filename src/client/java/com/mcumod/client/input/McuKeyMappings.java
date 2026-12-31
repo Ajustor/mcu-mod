@@ -5,6 +5,7 @@ import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
+import com.mcumod.client.hud.SuitWheel;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
 import com.mcumod.core.abilities.PlayerCaster;
@@ -65,6 +66,7 @@ public final class McuKeyMappings {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) {
 				HELD.clear();
+				SuitWheel.close();
 				return;
 			}
 			KEYS.forEach((slot, key) -> {
@@ -77,9 +79,14 @@ public final class McuKeyMappings {
 						client.setScreenAndShow(new SuitStonesScreen());
 						continue;
 					}
+					if (opensWheel(client.player, slot)) {
+						SuitWheel.press(slot);
+						continue;
+					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
+				SuitWheel.tick(client, slot, key.isDown());
 				if (!key.isDown() && HELD.remove(slot)) {
 					ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
 					if (offers(client.player, slot, SpiderAbilities.SWING)) SpiderMotion.letGo(client.player);
@@ -96,6 +103,11 @@ public final class McuKeyMappings {
 	private static boolean opensParts(Player player, ActionSlot slot) {
 		if (!player.isShiftKeyDown() || Lent.wears(player) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
 		return offers(player, slot, SuitCall.ID) && SuitPartsScreen.of(player) != null;
+	}
+
+	/** The suit call, with nothing on: a tap calls one as ever, and one picks it when the key is held. */
+	private static boolean opensWheel(Player player, ActionSlot slot) {
+		return SuitWheel.isFor(player) && HeroPowers.rank(player, SuitCall.ID.path()) > 0 && offers(player, slot, SuitCall.ID);
 	}
 
 	/** There is nothing to make a gauntlet of yet: one is shown where the stones go. */

@@ -62,6 +62,7 @@ public final class Phase2Module implements PhaseModule {
 		AetherBlocks.bootstrap();
 		Gear.register();
 		UnderSuit.register();
+		com.mcumod.phases.phase2.ability.SuitChoice.register();
 		Phase2Entities.bootstrap();
 		com.mcumod.phases.phase2.morag.MoragBlocks.bootstrap();
 		Phase2Abilities.register();

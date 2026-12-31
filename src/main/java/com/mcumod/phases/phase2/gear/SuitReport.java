@@ -73,6 +73,12 @@ public record SuitReport(List<Entry> suits) {
 	}
 
 	private static SuitReport look(ServerPlayer player) {
+		List<Entry> found = all(player);
+		return new SuitReport(List.copyOf(found.subList(0, Math.min(MOST, found.size()))));
+	}
+
+	/** All that is known of the suits of a player, those on them first, then the nearest. */
+	public static List<Entry> all(ServerPlayer player) {
 		List<Entry> found = new ArrayList<>();
 		BlockPos here = player.blockPosition();
 		List<ItemStack> carried = new ArrayList<>(player.getInventory().getNonEquipmentItems());
@@ -105,7 +111,7 @@ public record SuitReport(List<Entry> suits) {
 			}
 		}
 		found.sort(Comparator.comparing(Entry::place).thenComparingDouble(e -> e.place() == Place.CARRIED ? 0 : e.at().distSqr(here)));
-		return new SuitReport(List.copyOf(found.subList(0, Math.min(MOST, found.size()))));
+		return found;
 	}
 
 	private static List<ItemStack> worn(net.minecraft.world.entity.LivingEntity who) {

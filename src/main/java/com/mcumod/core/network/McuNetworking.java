@@ -140,7 +140,8 @@ public final class McuNetworking {
 	}
 
 	/** Tells the player why nothing happened, above the hotbar. */
-	private static void explain(ServerPlayer player, CastResult result) {
+	/** Why nothing came of it, if nothing did. */
+	public static void explain(ServerPlayer player, CastResult result) {
 		switch (result) {
 			case LOCKED, NOT_ENOUGH_RESOURCE, OVERHEATED, RESOURCE_DISABLED -> player.sendOverlayMessage(
 					Component.translatable("message.mcu.cast." + result.name().toLowerCase(java.util.Locale.ROOT)));

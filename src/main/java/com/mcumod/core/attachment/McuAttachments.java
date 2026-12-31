@@ -181,6 +181,10 @@ public final class McuAttachments {
 	/** Where on Earth they were when they left it for space: they come down again above that place. Saved, server-only. */
 	public static final AttachmentType<Vec3> LEFT_EARTH = AttachmentRegistry.create(McuMod.id("left_earth"), b -> b.persistent(Vec3.CODEC));
 
+	/** Which suit they want when they tap the key. Theirs alone. Survives death. */
+	public static final AttachmentType<com.mcumod.phases.phase2.ability.SuitChoice> SUIT_CHOICE = AttachmentRegistry.create(McuMod.id("suit_choice"),
+			b -> b.persistent(com.mcumod.phases.phase2.ability.SuitChoice.CODEC).copyOnDeath());
+
 	/** Whose suit closed on them, and what they wore before. Saved, server-only: the pieces themselves say it to everybody, see {@code Lent}. */
 	public static final AttachmentType<Ward> WARD = AttachmentRegistry.create(McuMod.id("ward"), b -> b.persistent(Ward.CODEC));
 

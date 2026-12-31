@@ -86,6 +86,7 @@ public final class McuModClient implements ClientModInitializer {
 		HeroHud.register();
 		com.mcumod.client.hud.AstralHud.register();
 		com.mcumod.client.hud.MachineHud.register();
+		com.mcumod.client.hud.SuitWheel.register();
 		com.mcumod.client.hud.HelmetHud.register();
 		com.mcumod.client.assistant.AssistantClient.register();
 		Phase2Client.register();

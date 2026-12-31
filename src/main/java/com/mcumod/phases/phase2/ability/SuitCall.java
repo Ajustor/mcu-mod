@@ -11,6 +11,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.network.McuNetworking;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
@@ -67,6 +68,11 @@ public final class SuitCall extends PlayerAbility {
 		} finally {
 			wish = null;
 		}
+	}
+
+	/** One picked it there: the same as {@link #ask}, and one is told why if it does not come. */
+	static void fromWheel(ServerPlayer player, SuitDefinition suit) {
+		McuNetworking.explain(player, ask(player, suit, false));
 	}
 
 	public SuitCall() {
@@ -165,6 +171,14 @@ public final class SuitCall extends PlayerAbility {
 			return true;
 		}
 		if (off) return false;
+		if (wish == null && SuitChoice.of(player).definition() instanceof SuitDefinition chosen) {
+			Stations.Reply reply = answers(player, chosen);
+			if (reply.comes()) return named(player, level, chosen);
+			if (!SuitChoice.of(player).orFirst()) {
+				player.sendOverlayMessage(reply.answer() == Stations.Answer.NONE ? SuitChoice.absent(chosen) : reply.message());
+				return false;
+			}
+		}
 		ItemStack carrier = SuitCarrierItem.find(player, s -> SuitCarrierItem.isLoaded(s) && !s.is(Phase2Items.VERONICA_BEACON));
 		if (carrier == player.getMainHandItem() && !carrier.isEmpty()) return SuitCarrierItem.toggle(player, carrier);
 		SuitDefinition around = ModularSuit.around(player);

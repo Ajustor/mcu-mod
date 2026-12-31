@@ -20,6 +20,7 @@
 		"FeatureRenderDispatcherAccessor",
 		"PreparedFrameAccessor",
 		"MinecraftMixin",
+		"MouseHandlerMixin",
 		"HumanoidModelMixin",
 		"ItemInHandLayerMixin",
 		"KeyboardInputMixin",
