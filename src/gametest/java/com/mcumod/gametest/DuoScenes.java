@@ -5552,8 +5552,8 @@ final class DuoScenes {
 		Vec3 way = new Vec3(0.5, he.y, SvartalfPlan.FIELD_Z + 0.5).subtract(he).multiply(1, 0, 1);
 		way = (way.length() < 0.5 ? new Vec3(0, 0, 1) : way.normalize()).yRot((float) Math.toRadians(host ? 35 : -35)).scale(8);
 		go(new Vec3(he.x + way.x, SvartalfPlan.GROUND, he.z + way.z), 180);
-		// A tick here is seven tenths of a block of it: what is seen is late for Steve, and what he does is late for the server.
-		double lead = host ? 3.6 : 3.6 + 3 * MalekithRules.WAVE_SPEED;
+		// What is seen is late for Steve, and what he does is late for the server: three to six ticks between the two. Ten ticks before it is on him, he is high enough for all of that.
+		double lead = host ? 3.6 : 10 * MalekithRules.WAVE_SPEED;
 		until(24, () -> ctx.computeOnClient(mc -> waveLeft(mc) < 99));
 		float whole = health(), least = whole;
 		for (int i = 0; i < 90 && his(Trooper::action, 0) == MalekithRules.WAVES; i++) {
