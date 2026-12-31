@@ -631,6 +631,10 @@ class ContractScenes extends HydraFights {
 		ctx.waitTicks(3);
 		check("one down", until(100, () -> view().current().orElseThrow().count() == 1));
 		int points = points(), trust = ask(p -> Sides.of(p).trust());
+		// The three that are left walk about, and may all be too far to notice anybody by now.
+		Vec3 one = ask(p -> troops(p).stream().min(Comparator.comparingDouble(t -> t.distanceToSqr(p))).orElseThrow().position());
+		Vec3 aside = ask(Entity::position).subtract(one).normalize().scale(10);
+		move(ME, one.x + aside.x, one.z + aside.z);
 		boolean after = soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p));
 		if (!after) McuMod.LOGGER.info("[note] nobody is after them: {}", (Object) ask(p -> p.position() + " " + Sides.of(p) + " " + p.isCreative() + " " + troops(p).stream().map(t -> t.position() + " " + t.distanceTo(p) + " " + t.canAttack(p) + " " + t.hasLineOfSight(p) + " " + t.tickCount + " " + t.isNoAi()).toList().toString()));
 		check("they are after them", after);

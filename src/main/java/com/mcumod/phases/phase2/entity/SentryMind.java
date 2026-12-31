@@ -865,7 +865,6 @@ final class SentryMind {
 				}
 			}
 			case APART -> {
-				com.mcumod.McuMod.LOGGER.info("[apart] {} far {} at {} foe {} t {} of {} haven {} goal {} gathers {}", now, far, suit.position(), target.position(), now - since, swarm == null ? -1 : swarm.end(), haven, goal, swarm != null && swarm.plan().gathers());
 				if (far > FAR) go(level, over.add(beside(target, 9).subtract(target.position())), 2, false);
 				else wait(level);
 			}

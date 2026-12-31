@@ -610,6 +610,22 @@ final class AutonomousScenes extends HeroScenes {
 		check("then it fights: " + told(far), until(500, () -> !level(l -> enemy.isAlive())));
 		whole("gathered to fight", Phase2Suits.MARK_42);
 
+		// Somebody who makes off each time it is near enough to gather.
+		clean();
+		SuitSentry after = post(Phase2Suits.MARK_42, 150_000, at(60.5, 0, -42.5), 180);
+		level(l -> after.goTo(at(60.5, 0, -2.5)));
+		until(60, () -> is(after, Mode.APART));
+		ctx.waitTicks(20);
+		Mob runs = husk(60.5, -14.5, 20);
+		level(l -> {
+			runs.setNoAi(true);
+			return after.attack(runs);
+		});
+		check("after somebody who makes off, it gathers all the same", soon(200, () -> level(l -> {
+			if (after.mode() == Mode.APART && after.distanceTo(runs) < 20.6) runs.setPos(runs.getX(), runs.getY(), runs.getZ() + 0.3);
+			return after.mode() != Mode.APART;
+		})));
+
 		// It comes to its end in the middle of it all.
 		clean();
 		SuitSentry lost = post(Phase2Suits.MARK_42, 150_000, at(60.5, 0, -10.5), 180);

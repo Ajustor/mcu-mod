@@ -267,6 +267,17 @@ final class SuitUpScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		seen("by hand", 0);
 		shut("by hand");
+		bare();
+		wear(Phase1Suits.MARK_III);
+		ctx.waitTicks(2);
+		watch();
+		for (int leap : new int[]{0, -8, 12, -4}) { // the server sets the clock of the world right, every second
+			ctx.runOnClient(mc -> mc.level.setTimeFromServer(mc.level.getGameTime() + leap));
+			ctx.waitTicks(5);
+		}
+		ctx.waitTicks(40);
+		seen("by hand, while the clock leaps", 0);
+		shut("by hand, while the clock leaps");
 		mask(true);
 		ctx.waitTicks(15);
 		watch();
