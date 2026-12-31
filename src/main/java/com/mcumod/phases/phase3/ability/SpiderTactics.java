@@ -166,6 +166,7 @@ public final class SpiderTactics {
 
 	/** The web is let go: fast enough, it becomes a kick. */
 	static void letGo(ServerPlayer player) {
+		com.mcumod.McuMod.LOGGER.info("[kick] let go {} at {} known {} down {} ground {}", player.tickCount, player.position(), player.getKnownMovement(), DOWN.get(player), player.onGround());
 		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || DOWN.getOrDefault(player, player.onGround()) || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
 		McuCore.PIPELINE.cast(KICK, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.UTILITY, AbilitySource.INNATE, 1));
 	}
@@ -213,6 +214,7 @@ public final class SpiderTactics {
 	private static void kick(ServerPlayer player, boolean told) {
 		Kick kick = KICKING.get(player);
 		int age = player.tickCount - kick.since();
+		com.mcumod.McuMod.LOGGER.info("[kick] {} at {} known {} age {} ground {} told {} grip {} line {}", player.getPlainTextName(), player.position(), player.getKnownMovement(), age, player.onGround(), told, WallCrawl.grip(player), player.hasAttached(McuAttachments.WEB_LINE));
 		if (!player.isAlive() || player.isRemoved() || age < 0 || age > KICK_TICKS || player.hasAttached(McuAttachments.WEB_LINE) || !SpiderAbilities.spider(player)
 				|| WallCrawl.grip(player) != WallCrawl.NONE || player.getAbilities().flying) {
 			KICKING.remove(player);
@@ -226,6 +228,7 @@ public final class SpiderTactics {
 		}
 		KICKING.remove(player);
 		LivingEntity target = touched.getFirst();
+		com.mcumod.McuMod.LOGGER.info("[kick] touches {}", touched);
 		ServerLevel level = player.level();
 		float damage = HeroPowers.damage(player, SpiderAbilities.PATH, 4f + 4f * (float) Math.min(1.5, kick.speed()));
 		target.hurtServer(level, player.damageSources().playerAttack(player), target instanceof Player ? damage * 0.5f : damage);
