@@ -175,6 +175,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			OldWorldScenes.play(ctx);
 			return;
 		}
+		if ("fastmoves".equals(Played.scene())) {
+			FastMovesScenes.play(ctx);
+			return;
+		}
 		if ("leaving".equals(Played.scene())) {
 			LeavingScenes.play(ctx);
 			return;
