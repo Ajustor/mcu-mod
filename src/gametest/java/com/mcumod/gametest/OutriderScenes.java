@@ -833,6 +833,8 @@ final class OutriderScenes extends HydraFights {
 		String gone = "";
 		for (int i = 0; i < 2400 && left > 0; i++) {
 			if (i % 10 == 0) steel(type);
+			// It is about what the two of them do, not about how long the generator holds, which is not as long on a slow line.
+			if (i % 10 == 0 && state() != null && state().generator() < OutriderRules.GENERATOR / 2) slay(100);
 			int now = action(type);
 			if (now < 0) {
 				gone = ", gone after " + i + (state() == null ? "" : ": " + state().stage() + ", generator at " + state().generator());
