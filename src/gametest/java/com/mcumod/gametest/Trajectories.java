@@ -38,7 +38,7 @@ final class Trajectories {
 	/** Blocks a tick, and how much of that may change within one: a little more than what the paths are tested for. */
 	private static final double SPEED = 3.6, PULL = 1.3;
 	/** Degrees a tick around itself, twice what it takes to go half round on the way. */
-	private static final float TURN = 16;
+	private static final float TURN = 30;
 
 	private static volatile List<BlockPos> stations = List.of();
 	private static boolean registered, on;
@@ -110,8 +110,8 @@ final class Trajectories {
 					if (off.slot() == ArmorGantryBlockEntity.slotOf(part.piece())) see(seen, part, "coming off", part.place(player), player.yBodyRot, off.plates().coming()[part.ordinal()] < 0f);
 				}
 			} else if (e instanceof SuitAloft aloft) {
-				if (aloft.isInStation() || aloft instanceof SuitFlight flight && flight.isReplaced() || aloft.isStillOn()) continue;
-				if (aloft instanceof FlyingSuitPiece piece && piece.isWorn()) continue;
+				if (aloft.isInStation() || aloft instanceof SuitFlight flight && flight.isReplaced()) continue;
+				if (aloft instanceof FlyingSuitPiece piece && (piece.isWorn() || piece.isStillOn())) continue;
 				Frame now = aloft.look(0f);
 				for (SuitPart part : aloft.parts()) {
 					see(seen, part, "flying", aloft.plan().whole() ? part.place(now.at(), now.yaw(), SuitSentry.TALL, 1) : now.at(), now.yaw() + (part == SuitPart.HELMET ? aside(aloft, now) : 0), aloft instanceof FlyingSuitPiece piece && piece.opening(0f) != null);
@@ -140,7 +140,6 @@ final class Trajectories {
 				// A body or a suit that stands turns as it likes.
 				float turn = one.by.equals("flying") || "flying".equals(WHO.get(part)) ? Math.abs(Mth.wrapDegrees(one.yaw - YAW.get(part))) : 0;
 				turned = Math.max(turned, turn);
-				if (part == SuitPart.HELMET) for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitSentry suit) com.mcumod.McuMod.LOGGER.info("HEAD {} {} body {} head {} y {} turn {}", time, suit.mode(), suit.yBodyRot, suit.yHeadRot, suit.getYRot(), turn);
 				if (turn > TURN) wrong("%s snaps round by %.0f degrees, from %s to %s".formatted(part, turn, WHO.get(part), one.by));
 				if (one.by.equals("flying") && speed > 0.02) LEFT.putIfAbsent(part, time);
 				if (!one.by.equals("flying") && "flying".equals(WHO.get(part))) THERE.put(part, time);

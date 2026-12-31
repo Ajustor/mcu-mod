@@ -7,8 +7,6 @@ import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mcumod.core.suit.SuitMotion.Kind;
 import com.mcumod.core.suit.SuitMotion.Plan;
 import com.mcumod.core.suit.SuitPart;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.Collections;
 import java.util.Optional;
@@ -33,7 +31,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -200,20 +197,6 @@ public abstract class SuitAloft extends Entity {
 	public Player body(float partial) {
 		return holder(going(partial));
 	}
-
-	/** Whoever it comes off still has it on, as their slot may be told of a moment later: that is the one to be drawn. */
-	public boolean isStillOn() {
-		Player from = followed.whole() || going(0) >= 4 ? null : body(0f);
-		if (from == null) return false;
-		for (SuitPart part : parts()) {
-			ItemStack worn = from.getItemBySlot(ArmorGantryBlockEntity.slotOf(part.piece()));
-			if (!worn.is(piece(part).getItem()) || !SuitParts.of(worn).contains(part)) return false;
-		}
-		return true;
-	}
-
-	/** The piece of the suit that part of it belongs to. */
-	protected abstract ItemStack piece(SuitPart part);
 
 	private Player holder(float t) {
 		if (followed.rest() <= 0 || t >= followed.rest() + LETS_GO || undressed() == null) return null;

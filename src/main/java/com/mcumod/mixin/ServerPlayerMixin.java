@@ -1,7 +1,6 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.phase2.synth.Disguise;
-import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.ability.SpiderTactics;
 import com.mcumod.phases.stark.ward.Wards;
 import net.minecraft.network.chat.Component;
@@ -27,7 +26,6 @@ public class ServerPlayerMixin {
 	@Inject(method = "setKnownMovement", at = @At("TAIL"))
 	private void mcu$steps(Vec3 way, CallbackInfo ci) {
 		SpiderTactics.steps((ServerPlayer) (Object) this, way);
-		PantherAbilities.steps((ServerPlayer) (Object) this);
 	}
 
 	@Inject(method = "getTabListDisplayName", at = @At("HEAD"), cancellable = true)

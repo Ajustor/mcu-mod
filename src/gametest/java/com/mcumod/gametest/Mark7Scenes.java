@@ -426,7 +426,7 @@ final class Mark7Scenes extends HeroScenes {
 
 	private void falls() {
 		ready();
-		drop(150);
+		drop(180); // on a slow line they fall some thirty blocks more before the pod is there
 		float hp = life();
 		watch(SUIT);
 		call();

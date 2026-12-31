@@ -53,7 +53,7 @@ public class SuitFlightRenderer extends EntityRenderer<SuitFlight, SuitFlightRen
 	public void extractRenderState(SuitFlight flight, State state, float partialTick) {
 		super.extractRenderState(flight, state, partialTick);
 		state.suit = null;
-		if (flight.isReplaced() || flight.isInStation() || flight.isStillOn()) return;
+		if (flight.isReplaced() || flight.isInStation()) return;
 		Frame frame = state.frame = flight.draw(partialTick);
 		state.x = frame.at().x;
 		state.y = frame.at().y;
