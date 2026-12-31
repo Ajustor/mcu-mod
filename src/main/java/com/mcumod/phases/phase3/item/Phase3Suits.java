@@ -90,7 +90,7 @@ public final class Phase3Suits {
 			ActionSlot.SLOT_7, NanoSuit.REPAIR,
 			ActionSlot.SLOT_8, Mark85Weapons.COLLECTOR));
 
-	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI, MARK_45, IRON_SPIDER, WASP, MARK_85, HELA, THANOS);
+	public static final List<SuitDefinition> ALL = List.of(BLACK_PANTHER, SPIDER_MAN, ANT_MAN, MARK_39, MARK_46, MARK_47, MARK_50, SPACE_SUIT, SPACE_MASK, SMART_GLASSES, LOKI, MARK_45, IRON_SPIDER, WASP, MARK_85, HELA, THANOS, com.mcumod.phases.warmachine.WarMachine.SUIT);
 
 	private Phase3Suits() {
 	}

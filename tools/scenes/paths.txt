@@ -191,6 +191,7 @@ src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:stati
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/falcon/*                    falcon:* flightboost combos:powers contracts:target duo:winter
 src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers contracts:target contracts:extraction
+src/main/java/com/mcumod/phases/warmachine/*               warmachine mark45
 src/main/java/com/mcumod/phases/rival/*                     rival rival:* winter
 src/main/java/com/mcumod/phases/winter/*                    winter winter:powers soldier:skull duo:winter
 src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers contracts:target hydra:givers

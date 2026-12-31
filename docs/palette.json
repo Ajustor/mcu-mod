@@ -78,6 +78,7 @@
   "captain_suit": {"blue": "#2B4C86", "red": "#A8322D", "white": "#DEDEDA", "leather": "#6B4128"},
   "asgardian": {"leather": "#23262C", "silver": "#A9B0B8", "mail": "#7D858E", "cape": "#9A1C22", "gold": "#B9964F"},
   "mystic_robes": {"cloth": "#27406B", "inner": "#1A2A47", "leather": "#5A3B26", "wrap": "#A98C5C"},
+  "war_machine": {"dark": "#30343B", "grey": "#6C727B", "silver": "#A6ACB4"},
   "mark45": {"red": "#AC1722", "gold": "#C9A04C", "silver": "#A9B0BA"},
   "iron_spider": {"red": "#A5161F", "blue": "#1C2740", "gold": "#D2A23C", "eye": "#F2F5F7"},
   "wasp": {"navy": "#1B2236", "gold": "#CC9A34", "red": "#8E1F28", "silver": "#9AA3B0", "lens": "#FFB52E", "wing": "#E8C878"},

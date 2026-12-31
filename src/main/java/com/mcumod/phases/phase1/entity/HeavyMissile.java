@@ -27,7 +27,11 @@ public class HeavyMissile extends ThrowableItemProjectile {
 		ROCKET(Items.FIREWORK_ROCKET, 14f, 0.5f, 3.0, 0),
 		WRIST(Items.FIREWORK_ROCKET, 22f, 0.3f, 2.5, 0),
 		GRENADE(Items.FIRE_CHARGE, 10f, 0.25f, 3.0, 0),
-		BUSTER(Items.FIREWORK_ROCKET, 26f, 0.25f, 3.0, 5);
+		BUSTER(Items.FIREWORK_ROCKET, 26f, 0.25f, 3.0, 5),
+		/** Of the War Machine. */
+		EX_WIFE(Items.FIREWORK_ROCKET, 34f, 0.2f, 3.5, 6),
+		/** The same, the day it does not work. */
+		DUD(Items.IRON_NUGGET, 1f, 1f, 0, 0);
 
 		private final Item look;
 		public final float damage;
@@ -69,7 +73,7 @@ public class HeavyMissile extends ThrowableItemProjectile {
 	/** The item is what both sides know of it. */
 	@Override
 	protected double getDefaultGravity() {
-		return getItem().is(Items.FIRE_CHARGE) ? 0.05 : 0.0;
+		return getItem().is(Items.FIRE_CHARGE) || getItem().is(Items.IRON_NUGGET) ? 0.05 : 0.0;
 	}
 
 	@Override
@@ -122,6 +126,12 @@ public class HeavyMissile extends ThrowableItemProjectile {
 	}
 
 	private void explode(ServerLevel server) {
+		if (kind == Kind.DUD) {
+			server.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), 6, 0.1, 0.1, 0.1, 0.01);
+			playSound(SoundEvents.ANVIL_LAND, 0.4f, 1.9f);
+			discard();
+			return;
+		}
 		if (getOwner() instanceof LivingEntity owner) {
 			for (LivingEntity e : Combat.inRadius(owner, position(), kind.blast)) {
 				Combat.burn(e, server, damageSources().thrown(this, owner), e instanceof Player ? damage * kind.players : damage);

@@ -39,6 +39,7 @@ public final class Phase3Abilities {
 		AntAbilities.register(McuCore.ABILITIES);
 		Phase3SuitWeapons.register(McuCore.ABILITIES);
 		Mark45Weapons.register(McuCore.ABILITIES);
+		com.mcumod.phases.warmachine.WarMachine.register(McuCore.ABILITIES);
 		NanoSuit.register(McuCore.ABILITIES);
 		Mark85Weapons.register(McuCore.ABILITIES);
 		NanoGauntlet.register(McuCore.ABILITIES);

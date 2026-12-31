@@ -2139,6 +2139,65 @@ def mark45():
     return suit
 
 
+def war_machine():
+    """Rhodes: the frame of the Mark 2 under twice as much steel. Square everywhere, dark plates on grey, a pod of missiles on the left
+    shoulder; the gun of the right one is a limb of its own."""
+    dark, grey, silver = colours("war_machine", "dark", "grey", "silver")
+    d, dg, ds = seam(dark), seam(grey), seam(silver)
+    red = hexc("#C22A2A")
+    bolts = lambda *at: [("disc", dg, x, y, 0.22) for x, y in at]
+    slab = panel(dark, around=[("line", d, 0, 0.5, 6, 0.5, 0.1)])
+
+    suit = classic(Colours(dark, grey), head=helmet(Colours(dark, grey), notch=dark, ridge=False),
+        belly=panel(grey, front_m=[rect(dg, 0, 5.8, 4, 6.3), ("line", dg, 0, 7.6, 4, 7.6), ("line", dg, 0, 8.9, 4, 8.9), ("line", dg, 0, 10.2, 4, 10.2), rect(dark, 0, 6.3, 1.1, 12), ("line", d, 1.1, 6.3, 1.1, 12, 0.12)],
+            sides=[rect(dark, 0, 0, 4, 6.4), ("line", dg, 0, 7.6, 4, 7.6), ("line", dg, 0, 8.9, 4, 8.9), ("line", dg, 0, 10.2, 4, 10.2)],
+            back_m=[rect(dark, 0, 0, 4, 7), ("line", dg, 0, 8.4, 4, 8.4), ("line", dg, 0, 9.8, 4, 9.8)]),
+        middle=ringed(dark, silver, front=[("line", dg, 0.2, 0, 0.2, 5.5, 0.14), ("line", dg, 4.8, 0, 4.8, 5.5, 0.14)]),
+        under=panel(grey, front_m=[("line", dg, 0.8, 0, 0.8, 1.5), ("line", dg, 2, 0, 2, 1.5)]),
+        breast=panel(dark, front=[("line", grey, 0.2, 0.9, 2.5, 0.9, 0.16), ("line", d, 0.3, 3.4, 2.3, 3.4), ("line", d, 0.3, 4.4, 2.3, 4.4), *bolts((0.6, 2.2), (0.6, 5))]),
+        neck=panel(grey, top=[("line", dg, 0, 1.1, 2.5, 1.1, 0.12)]), clip=None, flank=panel(dark, around=[("line", dg, 0, 1.7, 3, 1.7, 0.14)]),
+        blade=panel(dark, back=[("line", dg, 0.4, 0.8, 3.1, 0.8, 0.14), ("line", d, 0.4, 2.6, 3.1, 2.6), *bolts((0.7, 4.2), (2.8, 4.2))]),
+        shoulder=None, cap=None, pivot=None,
+        sleeve=palm(grey, rect(dark, 0, 0, 4, 3), ("line", dg, 0, 3.8, 4, 3.8), ("line", dg, 0, 4.6, 4, 4.6), ("line", dg, 0, 10.6, 4, 10.6)), elbow=None,
+        forearm=panel(dark, around=[("line", grey, 0, 0.5, 5, 0.5, 0.2), ("line", d, 0, 2.6, 5, 2.6)], right=[rect(grey, 1, 1.2, 4, 3.4), ("line", dg, 1, 2.3, 4, 2.3, 0.1)]),
+        flare=None, hand=slab, belt=panel(silver, front=[("line", ds, 0, 1.2, 3, 1.2)]), hip=panel(dark, front=[("line", dg, 0, 0.3, 2, 0.3, 0.12)]),
+        thigh=panel(grey, around=[rect(dark, 0, 0, 4, 1.8), ("line", dg, 0, 3.2, 4, 3.2), ("line", dg, 0, 4.4, 4, 4.4), rect(d, 0, 5.6, 4, 6.2)]),
+        thigh_plate=panel(dark, front=[("line", grey, 0, 0.4, 3, 0.4, 0.18), ("line", d, 1.5, 0.8, 1.5, 3.5), *bolts((0.5, 2.9), (2.5, 2.9))]),
+        thigh_side=panel(dark, right=[("line", dg, 0, 1.6, 3, 1.6), ("line", dg, 0, 3.6, 3, 3.6)]), knee=panel(silver, front=[("line", ds, 0, 0.8, 3, 0.8, 0.12)]),
+        shin=panel(dark, front=[("line", grey, 0.4, 0, 0.4, 3, 0.16), ("line", grey, 2.6, 0, 2.6, 3, 0.16), ("line", d, 0.6, 1.5, 2.4, 1.5)]),
+        calf=panel(grey, back=[("line", dg, 0.4, 0.8, 2.6, 0.8), ("line", dg, 0.4, 1.8, 2.6, 1.8)]), ankle=panel(silver, right=[("disc", ds, 1, 1, 0.7), ("disc", dark, 1, 1, 0.4)]),
+        toe=panel(dark, top=[("line", grey, 0, 1.7, 4, 1.7, 0.25)], front_m=[("line", d, 0, 0.9, 2, 0.9)]))
+    # Square shoulders, one slab over the other, a stripe of red paint and the number on the left one.
+    stripe = panel(dark, right=[("line", grey, 0, 2.4, 6, 2.4, 0.2), rect(silver, 1, 0.8, 1.5, 1.9), rect(silver, 2, 0.8, 2.5, 1.9), rect(silver, 3, 0.8, 3.5, 1.9)],
+                   front=[("line", grey, 0, 2.4, 5, 2.4, 0.2)], back=[("line", grey, 0, 2.4, 5, 2.4, 0.2)])
+    # On each forearm the housing of a cannon and its two barrels, over the back of the hand.
+    housing = panel(dark, right=[("line", dg, 0, 0.6, 3, 0.6), ("line", red, 0.4, 4.1, 2.6, 4.1, 0.12)], front=[("line", dg, 0, 2, 2, 2)], back=[("line", dg, 0, 2, 2, 2)])
+    barrel = panel(shade(silver, 0.7), around=[("line", d, 0, 0.6, 1, 0.6, 0.14)], bottom=[("disc", BLACK, 0.5, 0.5, 0.3)])
+    suit["chest"] += [Box("arm", -4.3, -3.1, -3, 5, 3, 6, stripe, rot=(0, 0, -4)), Box("arm", -3.8, -3.7, -2.5, 4, 1, 5, panel(grey, top=[("line", dg, 0, 2.5, 4, 2.5)]), rot=(0, 0, -4)),
+                      Box("arm", -3.9, 0.2, -2.6, 1, 2, 5, slab, rot=(0, 0, -4)),
+                      Box("arm", -5.2, 4.2, -1.5, 2, 4.5, 3, housing), *(Box("arm", -4.9, 8.4, z, 1, 2.5, 1, barrel) for z in (-1.2, 0.2))]
+    # A collar, a back like a safe, and the pod.
+    suit["chest"] += [*pair("body", -4.2, -0.6, 2.2, 3.5, 1.5, 1.5, slab), Box("body", -2, 1.5, 2.8, 4, 6, 1, panel(grey, back=[("line", dg, 0, y, 4, y, 0.12) for y in (1, 2.2, 3.4, 4.6)]))]
+    tubes = [("disc", d, x, y, 0.56) for x in (0.8, 2.2) for y in (0.8, 2.2)] + [("disc", red, x, y, 0.34) for x in (0.8, 2.2) for y in (0.8, 2.2)]
+    suit["chest"] += [Box("body", 4.6, -6.6, -2.2, 3, 3, 5, panel(dark, front=tubes, back=tubes, sides=[("line", grey, 0, 1.5, 5, 1.5, 0.18), ("line", d, 1.6, 0, 1.6, 3)], top=[("line", d, 0, 2.5, 3, 2.5)])),
+                      Box("body", 5.1, -3.8, 0, 2, 2, 2, panel(silver, around=[("line", ds, 0, 1, 2, 1)]))]
+    suit["feet"] += [*(Box("leg", x, 7, -1.5, 0.5, 3, 3, slab) for x in (-2.8,)), Box("leg", -2, 10.6, 1.9, 4, 1.5, 1, slab)]
+    return suit
+
+
+def war_machine_gun():
+    """The gun, its barrels to the front (-z) and the pin it turns on at the origin."""
+    dark, grey, silver = colours("war_machine", "dark", "grey", "silver")
+    d, dg = seam(dark), seam(grey)
+    body = panel(dark, sides=[("line", grey, 0, 1.5, 5, 1.5, 0.2), ("line", d, 2.5, 0, 2.5, 3)], back=[("disc", dg, 1.5, 1.5, 1), ("disc", grey, 1.5, 1.5, 0.6)], top=[("line", d, 0, 2, 3, 2)])
+    drum = panel(grey, sides=[("disc", dg, 1.5, 1.5, 1.3), ("disc", grey, 1.5, 1.5, 0.95), ("disc", dg, 1.5, 1.5, 0.3)], around=[("line", dg, 0, 1.5, 3, 1.5, 0.12)])
+    steel = panel(shade(silver, 0.75), around=[("line", shade(silver, 0.5), 0, 0.3, 8, 0.3, 0.08)], front=[("disc", BLACK, 0.5, 0.5, 0.26)])
+    ring = panel(dark, front=[("disc", d, 1.5, 1.5, 1.2)], back=[("disc", d, 1.5, 1.5, 1.2)])
+    barrels = [Box("barrels", math.cos(math.radians(60 * i)) * 1.05 - 0.5, math.sin(math.radians(60 * i)) * 1.05 - 0.5, -9.5, 1, 1, 8, steel) for i in range(6)]
+    return {"chest": [Box("breech", -1.5, -1.5, -2, 3, 3, 5, body), Box("breech", 1.3, -1.2, -0.6, 1.5, 3, 3, drum), Box("breech", -0.5, 1.4, -0.5, 1, 2, 1.5, panel(silver)),
+                      *barrels, Box("barrels", -1.5, -1.5, -5.5, 3, 3, 0.5, ring), Box("barrels", -1.5, -1.5, -9, 3, 3, 0.5, ring)]}
+
+
 def pentagon(k):
     """Housing of the last reactor, in units of a middle plate: wide above, round corners, narrow below."""
     return [(2.5 + (x - 2.5) * k, 2.8 + (y - 2.8) * k) for x, y in ((1.3, 0.9), (3.7, 0.9), (4.3, 1.4), (4.25, 2.2), (3.2, 4.5), (2.8, 4.75), (2.2, 4.75), (1.8, 4.5), (0.75, 2.2), (0.7, 1.4))]
@@ -2442,7 +2501,7 @@ def scout_drone():
                       *(Box("body", x, -0.95, z, 3, 0.5, 3, rotor) for x in (-6.2, 3.2) for z in (-4.8, 1.8))]}
 
 
-LIMBS = {"web_wings": web_wings, "iron_spider_legs": iron_spider_legs, "wasp_wings": wasp_wings, "scout_drone": scout_drone, "mark85_fins": mark85_fins, "mark85_blade": mark85_blade}
+LIMBS = {"web_wings": web_wings, "iron_spider_legs": iron_spider_legs, "wasp_wings": wasp_wings, "scout_drone": scout_drone, "mark85_fins": mark85_fins, "mark85_blade": mark85_blade, "war_machine_gun": war_machine_gun}
 
 
 SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3": mark3,
@@ -2456,11 +2515,11 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
 TOOLS = {**nano_tools(), **nano_thrusters("mark50"), **nano_thrusters("mark85")}
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
 BODIES = {"hulk", "hela", *TOOLS, *LIMBS}   # no item for these; gen_hela.py draws the icon of the headdress
-SUITS.update(LIMBS, hela=hela, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp)
+SUITS.update(LIMBS, hela=hela, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp, war_machine=war_machine)
 PIECES = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 PIVOTS = {"head": [(0, 0, 1)], "body": [(0, 0, 1)], "arm": [(-5, 2, 1), (5, 2, -1)], "leg": [(-1.9, 12, 1), (1.9, 12, -1)]}
 # Limbs that move by themselves; only the previews place them.
-PIVOTS.update(wing=[(-5, 2, 1), (5, 2, -1)], thigh=[(-6, 0, 1)], blade=[(0, 0, 1)], fore=[(1, 2, 1), (-1, 2, -1)], hind=[(1, 6, 1), (-1, 6, -1)], fin=[(-2, 1.5, 1), (2, 1.5, -1)], emitter=[(-5, 2, 1)], halo=[(-5, 2, 1)], core=[(-5, 2, 1)])
+PIVOTS.update(wing=[(-5, 2, 1), (5, 2, -1)], thigh=[(-6, 0, 1)], blade=[(0, 0, 1)], fore=[(1, 2, 1), (-1, 2, -1)], hind=[(1, 6, 1), (-1, 6, -1)], fin=[(-2, 1.5, 1), (2, 1.5, -1)], emitter=[(-5, 2, 1)], halo=[(-5, 2, 1)], breech=[(-5.6, -5.2, 1)], barrels=[(-5.6, -5.2, 1)], core=[(-5, 2, 1)])
 
 
 def item_icon(boxes, size=32, keep=lambda side, y: True):

@@ -194,6 +194,97 @@ final class NewSuitScenes extends HeroScenes {
 		finish();
 	}
 
+	/** The suit of Rhodes and its four weapons. */
+	void warMachine() {
+		SuitDefinition suit = com.mcumod.phases.warmachine.WarMachine.SUIT;
+		begin();
+		server(p -> {
+			HeroPowers.grantPath(p, IronManAbilities.PATH);
+			maxOut(p, IronManAbilities.PATH);
+			dress(p, suit);
+		});
+		ctx.waitTicks(30);
+		sides("a_war_machine");
+		check("lends more health than any of Stark's", test(p -> p.getMaxHealth() == 48));
+		check("four weapons of its own", now(ActionSlot.PRIMARY).equals("forearm_cannons") && now(ActionSlot.SECONDARY).equals("shoulder_minigun")
+				&& now(ActionSlot.SLOT_6).equals("micro_missiles") && now(ActionSlot.SLOT_7).equals("ex_wife"));
+
+		target(-9);
+		view(CameraType.FIRST_PERSON, 180, 2);
+		refill();
+		float whole = health();
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.PRIMARY));
+		ctx.waitTicks(14);
+		shot("b_cannons_eyes");
+		look(CameraType.THIRD_PERSON_BACK, 180, 8);
+		shot("b_cannons");
+		ctx.waitTicks(12);
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.PRIMARY));
+		check("the cannons hurt (" + (whole - health()) + ")", health() < whole);
+
+		view(CameraType.FIRST_PERSON, 180, 2);
+		ctx.waitTicks(20);
+		refill();
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, e -> true).forEach(e -> e.setHealth(e.getMaxHealth())));
+		whole = health();
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SECONDARY));
+		ctx.waitTicks(24);
+		float slow = whole - health();
+		shot("c_minigun_eyes");
+		look(CameraType.THIRD_PERSON_BACK, 180, 8);
+		ctx.waitTicks(16);
+		float middle = health();
+		ctx.waitTicks(14);
+		float fast = middle - health();
+		shot("c_minigun");
+		look(CameraType.THIRD_PERSON_FRONT, 180, 8);
+		shot("c_minigun_front");
+		check("the minigun speeds up (" + slow + " then " + fast + ")", slow > 0 && fast > slow);
+		clearTargets();
+		check("and heats until it stops", until(160, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability().isEmpty())));
+		check("too hot", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) > 60));
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SECONDARY));
+		look(CameraType.THIRD_PERSON_BACK, 180, 8);
+		ctx.waitTicks(40);
+		shot("c_minigun_folded");
+
+		// Through a wall: one that works, and one that does not.
+		target(-9);
+		command("fill 58 " + y + " -4 63 " + (y + 4) + " -4 minecraft:stone_bricks");
+		view(CameraType.FIRST_PERSON, 180, 0);
+		whole = health();
+		server(p -> com.mcumod.phases.warmachine.WarMachine.launch(p, p.level(), false));
+		ctx.waitTicks(4);
+		shot("d_ex_wife");
+		check("the big one goes through the wall", hurtSince(whole));
+		ctx.waitTicks(60);
+		whole = health();
+		server(p -> com.mcumod.phases.warmachine.WarMachine.launch(p, p.level(), true));
+		ctx.waitTicks(50);
+		check("the dud does nothing at all", health() == whole && sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase1.entity.Phase1Entities.HEAVY_MISSILE, e -> true).isEmpty()));
+		refill();
+		key(Reserve.key(ctx, ActionSlot.SLOT_7), 5);
+		check("its key costs energy, dud or not", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY) < 900));
+		command("fill 58 " + y + " -4 63 " + (y + 4) + " -4 minecraft:air");
+		clearTargets();
+
+		view(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(40);
+		tap(Keys.SLOT_5, 45);
+		check("stands on its own", test(p -> p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved()).size() == 1) && !whole(suit));
+		look(CameraType.FIRST_PERSON, 0, 5);
+		shot("e_sentry");
+		ctx.waitTicks(80);
+		server(p -> p.interactOn(p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
+		ctx.waitTicks(80);
+		check("and closes on its owner again, whole", whole(suit));
+		finish();
+	}
+
+	private boolean hurtSince(float before) {
+		return until(60, () -> health() < before);
+	}
+
 	void gadgets() {
 		begin();
 		server(p -> HeroPowers.grantPath(p, SpiderAbilities.PATH));

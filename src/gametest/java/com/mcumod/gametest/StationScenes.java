@@ -427,7 +427,7 @@ final class StationScenes extends HeroScenes {
 	// ------------------------------------------------------------------------------------------------ the block
 
 	private void block() {
-		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase3Suits.MARK_39, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase3Suits.MARK_45, Phase3Suits.MARK_46, Phase3Suits.MARK_47)) check(suit.id() + " goes on its own", suit.isAutonomous());
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VII, Phase1Suits.MARK_VIII, Phase1Suits.MARK_IX, Phase1Suits.MARK_X, Phase3Suits.MARK_39, com.mcumod.phases.warmachine.WarMachine.SUIT, Phase2Suits.MARK_42, Phase2Suits.MARK_43, Phase3Suits.MARK_45, Phase3Suits.MARK_46, Phase3Suits.MARK_47)) check(suit.id() + " goes on its own", suit.isAutonomous());
 		for (SuitDefinition suit : List.of(Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_50, Phase3Suits.MARK_85)) check(suit.id() + " does not", !suit.isAutonomous());
 		place(near);
 		check("two blocks, looking at the player", level(l -> l.getBlockState(near).is(StarkBlocks.STATION) && l.getBlockState(near).getValue(SuitStationBlock.FACING) == Direction.SOUTH

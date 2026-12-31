@@ -60,7 +60,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           "hammer_flight": "thor", "mjolnir_throw": "thor", "mjolnir_call": "thor",
           "spider_agility": "spider", "spider_sense": "spider", "web_pull": "spider", "web_swing": "spider",
           "astral_form": "mystic", "illusion": "loki", "disguise": "vision",
-          "swarm_darts": "iron", "converging_beam": "iron", "wasp_sting": "ant", "wasp_dive": "ant",
+          "swarm_darts": "iron", "forearm_cannons": "iron", "shoulder_minigun": "iron", "ex_wife": "iron", "converging_beam": "iron", "wasp_sting": "ant", "wasp_dive": "ant",
           "gadget_switch": "spider", "electric_web": "spider", "web_grenade": "spider", "scout_drone": "spider", "spider_legs": "spider",
           **{name: "iron" for name in ("nano_clamps", "nano_sentries", "nano_boost", "iron_grip", "veronica_cage",
                                     "nano_gauntlet", "energy_bolts", "energy_blade", "forearm_shield", "lightning_collector")}}

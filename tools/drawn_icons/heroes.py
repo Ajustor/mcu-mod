@@ -518,6 +518,23 @@ def draw():
         d.path([(16 + m * 11, 26), (16, 9)], 1.8, "#FFFFFF", flat=True, outline=0)
         d.oval(16 + m * 11, 26, 4.4, 4.4, RED).oval(16 + m * 11, 26, 2, 2, "#DFF8FF", flat=True, outline=0)
     d.rays(16, 9, 3.4, 8.6, 12, 2, "#9FEBFF", 90).oval(16, 9, 3.6, 3.6, "#FFFFFF", flat=True, outline=0)
+    # ---- War Machine: two barrels on a forearm, six of them seen from the front, a fat missile
+    d = new("forearm_cannons")
+    d.path([(4, 28), (14, 18)], 10, "#3A3F48", round_=1.6).path([(5, 22.6), (9.4, 27)], 2, "#6C727B", flat=True, outline=.3)
+    for m in (0, 6):
+        d.path([(13 + m, 13 + m), (20 + m * .9, 6 + m * .9)], 3.6, "#A6ACB4", round_=1.2)
+    d.rays(25, 5, 2, 6, 8, 1.6, "#FFB03A", 20).oval(25, 5, 2.4, 2.4, "#FFF1B8", flat=True, outline=0)
+    d = new("shoulder_minigun")
+    d.oval(16, 16, 13, 13, "#3A3F48", round_=1.6).oval(16, 16, 10.6, 10.6, "#1B1E23", flat=True, outline=0)
+    for i in range(6):
+        x, y = 16 + 6.6 * math.cos(math.radians(60 * i)), 16 + 6.6 * math.sin(math.radians(60 * i))
+        d.oval(x, y, 3, 3, "#A6ACB4").oval(x, y, 1.5, 1.5, "#FF9A3D" if i == 5 else "#0C0D10", flat=True, outline=0)
+    d.oval(16, 16, 2.2, 2.2, "#6C727B")
+    d = new("ex_wife")
+    d.poly([(5, 21), (11, 27), (7, 30), (2, 25)], "#C22A2A", round_=.9)
+    d.path([(9, 23), (21, 11)], 9, "#6C727B", round_=1.6)
+    d.poly([(17.4, 8.4), (23.6, 14.6), (29, 3)], "#3A3F48", round_=1.2)
+    d.path([(13, 13), (19, 19)], 1.8, "#FFCB4D", flat=True, outline=.3)
     # ---- Mark 85: a pane before the forearm, a blade of light, two bolts, four segments and what they gather
     d = new("forearm_shield")
     d.path([(4, 29), (13, 18)], 7, RED, round_=1.6).path([(5.4, 23), (9.4, 27)], 2, "#E8B040", flat=True, outline=.3)

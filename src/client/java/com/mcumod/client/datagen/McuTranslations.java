@@ -100,6 +100,14 @@ final class McuTranslations {
 		advancement("mark45", "Not a Straight Line on It", "Tout en rondeurs", "Build the Mark XLV chestplate", "Fabriquez le plastron de la Mark XLV");
 		add("entity.mcu.swarm_dart", "Homing Dart", "Fléchette guidée");
 
+		suit("war_machine", "War Machine", "War Machine");
+		add("suit.mcu.war_machine", "War Machine", "War Machine");
+		skill("forearm_cannons", "Forearm Cannons", "Canons des avant-bras", "Hold: one forearm after the other, straight ahead", "Maintenir : un avant-bras après l'autre, droit devant");
+		skill("shoulder_minigun", "Shoulder Minigun", "Mitrailleuse d'épaule", "Hold: it rises over the shoulder and turns faster and faster. It heats the suit just as fast", "Maintenir : elle se dresse sur l'épaule et tourne de plus en plus vite. L'armure chauffe tout aussi vite");
+		skill("ex_wife", "The Ex-Wife", "L'Ex-Femme", "A bunker buster: it goes through the wall and bursts behind it. When it works", "Un missile anti-bunker : il traverse le mur et éclate derrière. Quand il marche");
+		add("message.mcu.ex_wife_dud", "The missile is a dud", "Le missile n'a pas fonctionné");
+		advancement("war_machine", "Boom, You Looking for This?", "Rien que des armes", "Build the War Machine chestplate", "Fabriquez le plastron de War Machine");
+
 		suit("mark85", "Mark LXXXV", "Mark LXXXV");
 		item("mark85_torso", "Mark LXXXV Torso", "Torse Mark LXXXV");
 		item("mark85_right_arm", "Mark LXXXV Right arm", "Bras droit Mark LXXXV");

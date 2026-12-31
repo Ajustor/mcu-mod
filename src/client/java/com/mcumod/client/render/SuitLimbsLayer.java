@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 /** Draws the {@link SuitLimbs}: what those suits have that no humanoid model has a bone for. */
 public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
-	private static final String LEGS = "iron_spider_legs", SAILS = "web_wings", WINGS = "wasp_wings", FINS = "mark85_fins", SABER = "mark85_blade";
+	private static final String LEGS = "iron_spider_legs", SAILS = "web_wings", WINGS = "wasp_wings", FINS = "mark85_fins", SABER = "mark85_blade", GUN = "war_machine_gun";
 	/** Length of the two halves of a leg, and where the four come out of the back, in pixels. */
 	private static final float THIGH = 12f, BLADE = 15f, ROOT_X = 1.5f, ROOT_Z = 2.4f;
 	private static final float[] ROOT_Y = {2f, 5f};
@@ -46,6 +46,8 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 	/** The same model for one's own arm on the screen, which no layer draws. */
 	private static SuitLimbsLayer latest;
 
+	private final ModelPart breech, barrels;
+	private final Look gun = new Look(GUN);
 	private final ModelPart fin, emitter, core, halo;
 	private final Look fins = new Look(FINS), saber = new Look(SABER);
 	private final RenderType light = RenderTypes.entityTranslucentEmissive(texture(SABER, ""));
@@ -76,6 +78,8 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		emitter = context.bakeLayer(layer(SABER, "emitter", false));
 		core = context.bakeLayer(layer(SABER, "core", false));
 		halo = context.bakeLayer(layer(SABER, "halo", false));
+		breech = context.bakeLayer(layer(GUN, "breech", false));
+		barrels = context.bakeLayer(layer(GUN, "barrels", false));
 		latest = this;
 	}
 
@@ -87,6 +91,8 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		register(LEGS, "thigh", false);
 		register(LEGS, "blade", false);
 		register(FINS, "fin", false);
+		register(GUN, "breech", false);
+		register(GUN, "barrels", false);
 		for (String part : new String[]{"emitter", "core", "halo"}) register(SABER, part, false);
 		for (boolean mirror : new boolean[]{false, true}) {
 			register(WINGS, "fore", mirror);
@@ -110,9 +116,10 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		}
 		if (limbs.blade() > 0f) saber(getParentModel().rightArm, limbs.blade(), pose, collector, light);
 		if (limbs.gems() > 0f) gems(getParentModel().rightArm, limbs, pose, collector, light);
-		if (limbs.out() <= 0f && limbs.wings() <= 0f && limbs.fins() <= 0f) return;
+		if (limbs.out() <= 0f && limbs.wings() <= 0f && limbs.fins() <= 0f && limbs.gun() < 0f) return;
 		pose.pushPose();
 		getParentModel().body.translateAndRotate(pose);
+		if (limbs.gun() >= 0f) minigun(limbs, xRot, pose, collector, light);
 		if (limbs.fins() > 0f) for (int i = 0; i < 4; i++) fin(FIN[i / 2], i % 2 == 0 ? 1 : -1, limbs, pose, collector, light);
 		if (limbs.out() > 0f) for (int leg = 0; leg < 4; leg++) leg(limbs, leg, pose, collector, light);
 		if (limbs.wings() > 0f) for (int side = -1; side <= 1; side += 2) {
@@ -138,6 +145,18 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		pose.scale(size * (1f + 0.2f * open), size * (1f + 0.45f * open), size);
 		collector.submitModelPart(fin, pose, fins.solid, light, OverlayTexture.NO_OVERLAY, null);
 		collector.order(1).submitModelPart(fin, pose, fins.glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, (int) (110 + 145 * open) << 24 | 0xFFFFFF);
+		pose.popPose();
+	}
+
+	/** Barrels down along the back; to fire it swings up and over the shoulder, and then follows the eyes. */
+	private void minigun(SuitLimbs.Frame limbs, float pitch, PoseStack pose, SubmitNodeCollector collector, int light) {
+		float up = limbs.gun() * limbs.gun() * (3f - 2f * limbs.gun());
+		pose.pushPose();
+		pose.translate(Mth.lerp(up, -2.6f, -5.6f) / 16f, (Mth.lerp(up, 1.5f, -5.2f) - 2f * Mth.sin(up * Mth.PI)) / 16f, (Mth.lerp(up, 5f, 0.5f) + 2f * Mth.sin(up * Mth.PI)) / 16f);
+		pose.rotate(new Quaternionf().rotationX(Mth.DEG_TO_RAD * (Mth.lerp(up, 90f, 360f) + pitch * up)));
+		collector.submitModelPart(breech, pose, gun.solid, light, OverlayTexture.NO_OVERLAY, null);
+		pose.rotate(new Quaternionf().rotationZ(limbs.spin()));
+		collector.submitModelPart(barrels, pose, gun.solid, light, OverlayTexture.NO_OVERLAY, null);
 		pose.popPose();
 	}
 

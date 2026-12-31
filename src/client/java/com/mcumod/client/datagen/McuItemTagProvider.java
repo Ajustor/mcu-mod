@@ -39,6 +39,7 @@ public class McuItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(Phase1Items.repairTag("mystic_robes")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("shield_suit")).add(key(Items.LEATHER));
 		builder(Phase1Items.repairTag("black_panther")).add(key(Phase1Items.VIBRANIUM_INGOT));
+		builder(Phase1Items.repairTag("war_machine")).add(key(Phase1Items.TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("mark45")).add(key(Phase1Items.GOLD_TITANIUM_INGOT));
 		builder(Phase1Items.repairTag("iron_spider")).add(key(Phase1Items.VIBRANIUM_INGOT));
 		builder(Phase1Items.repairTag("wasp")).add(key(Items.LEATHER));

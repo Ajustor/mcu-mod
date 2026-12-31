@@ -12,6 +12,7 @@ import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
 import com.mcumod.phases.phase3.entity.ScoutDrone;
+import com.mcumod.phases.warmachine.WarMachine;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -38,6 +39,7 @@ final class NewSuitsFx {
 
 	static void register() {
 		mark45();
+		warMachine();
 		gadgets();
 		CastFxHandler.add(IronSpider.LEGS, (level, p) -> {
 			CastFxHandler.sound(level, p, SoundEvents.TRIDENT_THROW.value(), 0.7f, 1.5f);
@@ -128,6 +130,43 @@ final class NewSuitsFx {
 				CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.5f, 1.3f + 0.6f * grown);
 			}
 		});
+	}
+
+	private static void warMachine() {
+		ChannelFx.add(WarMachine.CANNONS, (level, p, tick) -> {
+			if (tick % 3 != 1) return;
+			boolean left = tick / 3 % 2 == 1;
+			Vec3 hand = ChannelFx.hand(p, 0.75);
+			if (left != SuitParts.isLeftHanded(p)) hand = hand.add(side(p).scale(left ? -0.7 : 0.7));
+			round(level, p, OwnWeapons.from(p, Mount.hand(left ? -1 : 1), hand), WarMachine.CANNON_RANGE, 0.045f);
+			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.6f, 1.5f);
+		});
+		ChannelFx.add(WarMachine.MINIGUN, (level, p, tick) -> {
+			if (tick <= 0) {
+				if (tick % 4 == 0) CastFxHandler.sound(level, p, SoundEvents.PISTON_EXTEND, 0.4f, 1.9f);
+				return;
+			}
+			if (!WarMachine.fires(tick)) return;
+			Vec3 muzzle = p.getEyePosition().add(side(p).scale(0.4)).add(p.getLookAngle().scale(0.75)).add(0, 0.12, 0);
+			muzzle = OwnWeapons.from(p, Mount.shoulder(1), muzzle);
+			round(level, p, muzzle, WarMachine.GUN_RANGE, 0.035f);
+			if (tick % 3 == 0) level.addParticle(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 0, 0.04, 0);
+			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, tick >= WarMachine.SPIN_UP ? 2f : 1.7f);
+		});
+		CastFxHandler.add(WarMachine.EX_WIFE, (level, p) -> {
+			Vec3 at = OwnWeapons.from(p, Mount.shoulder(-1), p.getEyePosition().add(side(p).scale(-0.45)));
+			for (int i = 0; i < 8; i++) level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, level.getRandom().nextGaussian() * 0.05, 0.05, level.getRandom().nextGaussian() * 0.05);
+			CastFxHandler.sound(level, p, SoundEvents.DISPENSER_LAUNCH, 1f, 0.7f);
+		});
+	}
+
+	/** One tracer, a flash where it leaves and a few sparks where it lands. */
+	private static void round(ClientLevel level, Player p, Vec3 from, double range, float wide) {
+		Vec3 end = end(p, range, 0.5);
+		BeamRenderer.add(from, end, 0xFFD070, wide, 2);
+		BeamRenderer.glow(from, 0xFFC46A, 0.45f, 2);
+		CastFxHandler.impact(level, end, 0xFFD070, 2);
+		DynamicLights.flash(from, 10, 2);
 	}
 
 	private static void gadgets() {

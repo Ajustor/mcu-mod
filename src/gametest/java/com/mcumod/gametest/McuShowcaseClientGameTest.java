@@ -491,6 +491,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new Phase3Scenes(ctx, sp, ground).villagers();
 				return;
 			}
+			if ("warmachine".equals(Played.scene())) {
+				new NewSuitScenes(ctx, sp, ground).warMachine();
+				return;
+			}
 			if ("mark45".equals(Played.scene())) {
 				new NewSuitScenes(ctx, sp, ground).mark45();
 				return;

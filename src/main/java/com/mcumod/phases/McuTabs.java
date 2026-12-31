@@ -32,6 +32,8 @@ public final class McuTabs {
 			List.of("mark5_case", "mark7_bracelets", "veronica_beacon", "nano_housing", "mark85_housing"),
 			List.of("arc_reactor", "arc_reactor_mark2", "arc_reactor_new_element", "arc_reactor_nanotech", "reactor_store", "reactor_coil", "reactor_trickle"),
 			List.of("repulsor_emitter", "energy_condenser", "smart_glasses_helmet"),
+			// The suit of Rhodes
+			suits("war_machine"),
 			// Captain America, and the serums
 			suits("captain_america"), List.of("vibranium_shield", "super_soldier_serum", "flawed_serum", "red_skull_pistol", "winter_serum"),
 			// Thor

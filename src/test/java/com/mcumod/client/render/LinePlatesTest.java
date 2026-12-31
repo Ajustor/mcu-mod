@@ -26,7 +26,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 /** What the production line really draws of the suits it makes, face by face. */
 class LinePlatesTest {
 
-	private static final List<String> SUITS = List.of("mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark42", "mark43", "mark44", "mark45", "mark46", "mark47");
+	private static final List<String> SUITS = List.of("mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark42", "mark43", "mark44", "war_machine", "mark45", "mark46", "mark47");
 
 	/** Corners in blocks, x, y, z, u, v each. */
 	private record Face(float[][] at, Vector3f normal) {

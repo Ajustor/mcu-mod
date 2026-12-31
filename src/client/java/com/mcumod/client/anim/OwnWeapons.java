@@ -19,6 +19,7 @@ import com.mcumod.phases.phase2.ability.Hulkbuster;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
+import com.mcumod.phases.warmachine.WarMachine;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
@@ -85,7 +86,7 @@ public final class OwnWeapons {
 		put(Arms.LEFT, Move.STILL, Mark85Weapons.SHIELD);
 		put(Arms.BOTH, Move.KICK, Mark85Weapons.BOLTS, Mark85Weapons.BURST, WaspAbilities.STING, Phase2SuitWeapons.SLEEPING_GAS, com.mcumod.phases.falcon.Falcon.GUNS);
 		// Fists that strike in turn move by themselves, and the palms of the salvo are told one at a time.
-		put(Arms.BOTH, Move.STILL, Mark45Weapons.BEAM, Mark85Weapons.COLLECTOR, Artillery.SALVO, Hulkbuster.JACKHAMMER);
+		put(Arms.BOTH, Move.STILL, Mark45Weapons.BEAM, WarMachine.CANNONS, Mark85Weapons.COLLECTOR, Artillery.SALVO, Hulkbuster.JACKHAMMER);
 		put(Arms.BOTH, Move.IN_TURN, PantherAbilities.CLAWS);
 		put(Arms.BOTH, Move.STILL, PantherTactics.ROYAL_GUARD);
 		put(Arms.ONE, Move.STILL, PantherTactics.HUNT);
@@ -94,7 +95,7 @@ public final class OwnWeapons {
 		// From the shoulders, the back, the chest or the helmet: the arms have nothing to do with it.
 		put(Arms.NONE, Move.STILL, IronManAbilities.UNIBEAM, IronManAbilities.MISSILES, IronManAbilities.ROCKET_JUMP, SuitWeapons.SHOULDER_GUNS, SuitWeapons.FLARES, SuitWeapons.SIDE_THRUSTERS,
 				SuitWeapons.FLANK_REPULSORS, SuitWeapons.OPEN_HELMET, Artillery.BARRAGE, Artillery.VOLLEY, Artillery.VENT, Phase2SuitWeapons.SHOULDER_MUNITIONS, Phase2SuitWeapons.INFRARED,
-				Phase2SuitWeapons.REMOTE, Phase2SuitWeapons.SPARE_MODULE, Hulkbuster.CAGE, Phase3SuitWeapons.ANALYSIS, Mark45Weapons.DARTS, NanoSuit.SWITCH, NanoSuit.REPAIR, NanoSuit.BOOST,
+				Phase2SuitWeapons.REMOTE, Phase2SuitWeapons.SPARE_MODULE, Hulkbuster.CAGE, Phase3SuitWeapons.ANALYSIS, Mark45Weapons.DARTS, WarMachine.MINIGUN, WarMachine.EX_WIFE, NanoSuit.SWITCH, NanoSuit.REPAIR, NanoSuit.BOOST,
 				IronSpider.LEGS);
 	}
 

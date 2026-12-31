@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "B": "minecraft:iron_block",
+    "G": "minecraft:gunpowder",
+    "P": "minecraft:diamond_leggings",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TGT",
+    "BPB",
+    "T#T"
+  ],
+  "result": {
+    "id": "mcu:war_machine_leggings"
+  }
+}

@@ -124,7 +124,7 @@ final class ControlScenes extends HeroScenes {
 		empty();
 
 		// Each of the others, by its boots alone: some come in parts.
-		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_II, Phase2Suits.MARK_42, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_39, Phase3Suits.MARK_45,
+		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_II, Phase2Suits.MARK_42, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_39, Phase3Suits.MARK_45, com.mcumod.phases.warmachine.WarMachine.SUIT,
 				Phase3Suits.MARK_46, Phase3Suits.MARK_47, Phase3Suits.MARK_50, Phase3Suits.MARK_85)) check("the boots of " + suit.id() + " fly", boots(suit));
 		for (SuitDefinition suit : List.of(Phase1Suits.MARK_I, Phase1Suits.MARK_V, Phase3Suits.IRON_SPIDER)) check("those of " + suit.id() + " do not", !boots(suit));
 

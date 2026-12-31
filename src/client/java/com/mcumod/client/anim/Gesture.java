@@ -7,6 +7,7 @@ import com.mcumod.phases.winter.WinterPath;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
+import com.mcumod.phases.warmachine.WarMachine;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.SpiderGadgets;
@@ -316,7 +317,8 @@ public enum Gesture {
 		put(TEMPLE, SpiderAbilities.SENSE);
 		put(SHOULDER, SoldierAbilities.CHARGE);
 		put(BRACE, Mark45Weapons.DARTS);
-		put(CONVERGE, Mark45Weapons.BEAM);
+		put(CONVERGE, Mark45Weapons.BEAM, WarMachine.CANNONS);
+		put(BRACE, WarMachine.MINIGUN, WarMachine.EX_WIFE);
 		put(CONVERGE, Mark85Weapons.BOLTS);
 		put(BOTH, Mark85Weapons.BURST);
 		put(SLASH, Mark85Weapons.BLADE);
