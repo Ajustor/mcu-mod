@@ -62,6 +62,7 @@ src/client/java/com/mcumod/client/datagen/*                 compile
 src/client/java/com/mcumod/client/anim/Own*                 firstperson:*
 src/client/java/com/mcumod/client/anim/Spider*              spider spider:* branches:spider_acrobat duo:branches duo:phase3
 src/client/java/com/mcumod/client/anim/Case*                carriers carriers:* duo:suits
+src/client/java/com/mcumod/client/anim/Ring*                ring:* duo:ring
 src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platform
 src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/client/java/com/mcumod/client/anim/*                    wide suits
@@ -92,6 +93,8 @@ src/client/java/com/mcumod/client/render/portal/*           pack mystic space du
 src/client/java/com/mcumod/client/render/energy/*           energy basedome:use wakanda:* duo:basedome duo:wakanda
 src/client/java/com/mcumod/client/render/stark/*            stark duo:reactor
 src/client/java/com/mcumod/client/render/station/*          station:* stations suitup:checks duo:station duo:suitup
+src/client/java/com/mcumod/client/render/MachineModels*     ring:look platform:look duo:platform
+src/client/java/com/mcumod/client/render/SuitRing*          ring:* duo:ring
 src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platform
 src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath
 src/client/java/com/mcumod/client/render/skull/*            soldier:skull duo:skull
@@ -153,6 +156,7 @@ src/main/java/com/mcumod/core/portal/*                      mystic space duo:por
 src/main/java/com/mcumod/core/combo/*                       combos combos:powers duo:combos
 src/main/java/com/mcumod/core/alert/*                       story duo:story duo:loki duo:invasion
 src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:* rocks:rules hydrabase:rules duo:rocks
+src/main/java/com/mcumod/core/suit/Ring*                    ring:* duo:ring
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
@@ -170,7 +174,8 @@ src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal
 src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker mirror
 src/main/java/com/mcumod/phases/combo/*                     combos combos:powers duo:combos
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
-src/main/java/com/mcumod/phases/stark/platform/*            platform:* jarvisbase duo:platform
+src/main/java/com/mcumod/phases/stark/platform/SuitRing*    ring:* duo:ring
+src/main/java/com/mcumod/phases/stark/platform/*            platform:* ring:* jarvisbase duo:platform duo:ring
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice

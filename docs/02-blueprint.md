@@ -89,7 +89,9 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | `SuitDefinition` | Description **déclarative** d'une armure : id, `SuitEquipMode`, pièces, abilities `primary` (gantelets) / `utility` (bottes). Ajouter une armure = ajouter une définition. |
 | `SuitEquipMode` | `MANUAL` (prototype), `PLATE_BY_PLATE` (Mark I : à la main ou par la plateforme), `STATION_ONLY` (Mark II–IV et VI), `SUITCASE` (Mark V), `POD` (Mark VII), `ORBITAL` (Hulkbuster), `WALK_IN` (Mark VIII à X, 39, 43, 45, 46 et 47), `MODULAR_ASSEMBLY` (Mark 42), `NANOTECH` (Mark 50, Mark 85). `SuitDefinition.isAutonomous()` : `WALK_IN`, `POD` et `MODULAR_ASSEMBLY`, donc toutes à partir de la Mark VII sauf la Hulkbuster et les nanites. |
 | `PlatformSequence` | Horloge pure de la plateforme d'enfilage (repos, pose, retrait, abandon), testée unitairement. `PlatformRig` en tire la pose de chaque bras, `PlatformCells` les 25 blocs. |
-| `SuitPlatformBlockEntity` | Au milieu des 25 blocs : le sol remplacé, les 4 pièces, l'horloge, le courant et le porteur. Serveur autoritaire, client interpolé. |
+| `DresserBlockEntity` | Ce que la plateforme et l'anneau ont en commun, vu par JARVIS à travers `SuitDresser` : le sol remplacé (`FloorPlan`), les 4 pièces, le courant, le nom, qui l'a demandée, et le passage d'une pièce de la machine au porteur. |
+| `SuitPlatformBlockEntity` | Au milieu des 25 blocs : l'horloge et le porteur. Serveur autoritaire, client interpolé. |
+| `SuitRingBlockEntity` | Au milieu des 27 blocs de l'anneau. Son horloge est la marche elle-même (`RingWalk`, testée) : elle s'arrête avec le porteur et ne recule jamais. `RingRig` en tire la pose des bras et des plaques. |
 | `LineSequence` | Horloge pure de la chaîne de production : 4 pièces de 400 tics, attente, abandon. `LineRig` en tire tout ce qui bouge, `LineCells` les 30 blocs, `LineMatch` quel objet va dans quelle case d'une recette. |
 | `ProductionLineBlockEntity` | Au milieu de la rangée du fond : le support, ce qui a été pris pour la pièce en cours, l'horloge, le courant, le propriétaire. Une pièce remplace ses ingrédients en un seul tic, au moment où elle est posée ; avant, tout ce qui l'arrête les rend. |
 | `LineRecipes`, `LineStock` | Les recettes d'établi chargées dont le résultat est une pièce des Mark II à 47 (un pack de données les change), et ce que contiennent les coffres qui touchent la chaîne. |
@@ -193,6 +195,8 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 
 **Plateforme d'enfilage** (`SuitPlatformRenderer`, `PlatformParts`, `PlatformPlates`) : encastrée dans le sol, l'armure visible sous la vitre. Les trappes s'ouvrent, les râteliers montent, les bras (`WorkshopArm`) posent chaque plaque et les outils la vissent ; le casque descend en dernier. 160 tics pour les Mark II à VI, 240 pour la Mark I, à la manière rude ; le retrait est le même film à l'envers. L'image ne dépend que de l'horloge (`PlatformSequence`), que le serveur tient ; il ne change une pièce de place qu'une fois sa dernière plaque fermée. Interrompue, les bras se retirent et chaque pièce reste d'un côté ou de l'autre. Côté porteur, `PlatformStep` tient le corps et tourne le regard vers l'entrée.
 
+**Anneau d'enfilage** (`SuitRingRenderer`, `RingParts`, `PlatformPlates`) : l'anneau glisse sur ses rails et reste autour du porteur ; six bras tiennent les plaques et les referment sur lui. L'image ne dépend que des blocs parcourus. Pendant que ses jambes sont prises, `RingStep` leur donne un pas calculé (`RingRig.stride`), que les plaques suivent aussi. `SuitFilm` décrit la façon dont les plaques arrivent, `MachineModels` dessine les modèles et l'armure pour les deux machines.
+
 **Chaîne de production** (`ProductionLineRenderer`, `LineParts`, `LinePlates`) : la presse tire la pièce du métal rouge, le tapis l'emmène aux deux bras, qui en ferment les plaques, le portique la peint en passant, le palan la pose sur le support. Tout dépend du tic de l'horloge. L'acier nu et le métal chaud (`LineFinish`) sont tirés au chargement de la texture de l'armure ; pendant les 26 tics de la peinture, chaque face est coupée au plan du portique (`LineCut`).
 
 **Valise et bracelets** (`SuitCarrierItem`, paquet `phase2` car ils partagent les pièces volantes) : ils contiennent les vraies pièces, avec leur usure et leurs enchantements.
@@ -240,6 +244,7 @@ Seuls les Réacteurs Arc se fabriquent l'un à partir de l'autre ; le premier d�
 | Attachment `mcu:suit_lock` | — | masque de slots scellés | Serveur seulement. |
 | BE `pod_station` | S2C | pièces + phase + tics + porteur + réservation | Paquet BE vanilla à chaque changement de phase ; le client fait tourner la même horloge entre les deux. |
 | BE `suit_platform` | S2C | pièces + phase + tics + porteur | Paquet BE vanilla à chaque transfert et tous les 20 tics pendant une séquence ; le client fait tourner la même horloge entre les deux. |
+| BE `suit_ring` | S2C | pièces + sens + blocs parcourus + porteur | Comme la plateforme ; entre deux paquets, le client mesure lui-même la marche du porteur. |
 | BE `production_line` | S2C | support + phase + pièce + tics + attente | Comme la plateforme. |
 | `mcu:production_line` / `mcu:production_line_wish` | S2C / C2S | ce qu'il faut et ce qu'il y a / regarder, fabriquer, arrêter | L'écran ne sait que ce que le serveur lui dit ; chaque demande est vérifiée de nouveau (distance, droits, recettes, coffres). |
 

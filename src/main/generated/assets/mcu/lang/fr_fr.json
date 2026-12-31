@@ -3424,7 +3424,7 @@
   "tooltip.mcu.suit_reactor": "Réacteur : %s",
   "tooltip.mcu.suit_reactor_regain": "Réacteur : %s, +%s FE/tic pour sa batterie",
   "tooltip.mcu.suit_ring": "Se pose sur le bloc du milieu d'un sol : il prend la place de 3 blocs sur 9 et les rend. Traversez-le : il retire votre armure, Mark I à VI, ou enfile celle qui y attend, avec du courant. Accroupi, on passe sans rien déclencher",
-  "tooltip.mcu.suit_station": "Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi",
+  "tooltip.mcu.suit_station": "Garde une armure et la recharge. Une armure autonome vient quand on l'appelle ; une Mark I à VI y attend que JARVIS la prépare. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi",
   "tooltip.mcu.suit_stones": "Pierres de l'Infini : %s/%s",
   "tooltip.mcu.super_soldier_serum": "Fait de vous un Super-soldat. Si vous êtes Crâne Rouge : niveau gardé, points de compétence rendus",
   "tooltip.mcu.tesseract": "Posé, cassez-le accroupi : il se brise pour de bon et laisse sa pierre",

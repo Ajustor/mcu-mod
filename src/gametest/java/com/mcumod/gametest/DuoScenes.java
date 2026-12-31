@@ -159,6 +159,7 @@ final class DuoScenes {
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
+		else if ("ring".equals(System.getenv("MCU_DUO_STORY"))) ring();
 		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
@@ -6738,6 +6739,104 @@ final class DuoScenes {
 		if (!host) leave();
 	}
 
+	/** Tony walks through the ring, seen by Steve who is in his way: it stops with him, for both. Then he leaves the game in the middle of it, and comes back. */
+	private void ring() {
+		quiet();
+		round("ring", null, null);
+		if (host) {
+			server("ring put");
+			place(TONY, "minecraft:overworld", "60.5 -60 6.5 180 10");
+			place(STEVE, "minecraft:overworld", "64.5 -60 -2.5 52 10");
+		}
+		check("the ring and its suit are there for both", until(80, () -> racked() == 4));
+		pause(20);
+		meet("shown");
+		int[] seen = {0, 0, 0, 0};
+		double[] apart = {0};
+		if (host) ctx.getInput().holdKey(options -> options.keyUp);
+		check("it goes with him, for both", until(100, () -> ringed(seen, apart) > 0));
+		check("two pieces are on, for both", watched(seen, apart, () -> wears(com.mcumod.phases.phase1.item.Phase1Suits.MARK_III) == 2));
+		if (host) ctx.getInput().releaseKey(options -> options.keyUp);
+		pause(15);
+		float so = ctx.computeOnClient(mc -> beatOf(mc));
+		shot("r_stopped");
+		pause(20);
+		check("he stops, it stops, for both (" + so + ")", so > 2.5f && so < 4.5f && Math.abs(ctx.computeOnClient(mc -> beatOf(mc)) - so) < 0.02f && racked() == 2);
+		signal((host ? "tony" : "steve") + "_ring_at", "" + so);
+		await((host ? "steve" : "tony") + "_ring_at");
+		float theirs = Float.parseFloat(read((host ? "steve" : "tony") + "_ring_at"));
+		check("both see it at the same place (" + theirs + ")", Math.abs(theirs - so) < 0.15f);
+		meet("stopped");
+		if (host) ctx.getInput().holdKey(options -> options.keyUp);
+		check("all of it is on, for both", watched(seen, apart, () -> wears(com.mcumod.phases.phase1.item.Phase1Suits.MARK_III) == 4 && racked() == 0));
+		shot("r_on");
+		if (host) {
+			until(100, () -> ctx.computeOnClient(mc -> mc.player.getZ()) < -5);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+		}
+		check("no piece vanishes nor is seen twice (" + seen[0] + ", " + seen[1] + " in " + seen[2] + " ticks)", seen[2] > 30 && seen[0] == 0 && seen[1] == 0);
+		check("the ring was around him all along, " + apart[0] + " blocks away at most", apart[0] < 0.6);
+		meet("dressed");
+
+		if (host) {
+			place(TONY, "minecraft:overworld", "60.5 -60 -5.5 0 10");
+			pause(10);
+			ctx.getInput().holdKey(options -> options.keyUp);
+			check("a piece has come off", until(200, () -> racked() > 0));
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			leave();
+			signal("gone", "");
+			await("seen_without_him");
+			connect();
+			until(200, () -> racked() >= 0);
+			pause(20);
+			server("ring back");
+			await("back");
+			int[] now = java.util.Arrays.stream(read("back").split(" ")).mapToInt(Integer::parseInt).toArray();
+			check("back with what he still wore: " + java.util.Arrays.toString(now), now[0] > 0 && now[1] > 0 && now[0] + now[1] == 4);
+			check("never two of a piece, never none, at any tick", now[2] == 4 && now[3] == 4);
+			check("he walks as fast as ever", ctx.computeOnClient(mc -> mc.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)) >= 0.099);
+		} else {
+			await("gone");
+			check("without him, it stops", until(200, () -> ctx.computeOnClient(mc -> !((com.mcumod.phases.stark.platform.SuitRingBlockEntity) mc.level.getBlockEntity(PLATFORM)).isBusy()) && racked() > 0));
+			shot("r_without_him");
+			signal("seen_without_him", "");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	private static float beatOf(net.minecraft.client.Minecraft mc) {
+		return ((com.mcumod.phases.stark.platform.SuitRingBlockEntity) mc.level.getBlockEntity(PLATFORM)).beat(1f);
+	}
+
+	/** Looks at the ring once. @param seen pieces nobody had, pieces seen twice, ticks @return 1 while it is at work */
+	private int ringed(int[] seen, double[] apart) {
+		return ctx.computeOnClient(mc -> {
+			var ring = (com.mcumod.phases.stark.platform.SuitRingBlockEntity) mc.level.getBlockEntity(PLATFORM);
+			Player tony = host ? mc.player : other(mc);
+			if (ring == null || tony == null || !ring.isBusy()) return 0;
+			seen[2]++;
+			for (SuitPiece piece : SuitPiece.values()) {
+				boolean drawn = !ring.shown(piece).isEmpty(), worn = !tony.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).isEmpty();
+				if (!drawn && !worn) seen[0]++;
+				if (drawn && worn) seen[1]++;
+			}
+			double z = tony.getZ() - PLATFORM.getZ() - 0.5;
+			if (ring.walk().walked() > 2 && Math.abs(z) < 4) apart[0] = Math.max(apart[0], Math.abs(z + ring.at(1f)));
+			return 1;
+		});
+	}
+
+	private boolean watched(int[] seen, double[] apart, java.util.function.BooleanSupplier until) {
+		for (int i = 0; i < 300; i++) {
+			if (until.getAsBoolean()) return true;
+			ringed(seen, apart);
+			pause(1);
+		}
+		return until.getAsBoolean();
+	}
+
 	/** Tony on the suit-up platform, seen by Steve: the same thing at the same time. Then he leaves the game in the middle of it, and comes back. */
 	private void platform() {
 		quiet();
@@ -6826,7 +6925,7 @@ final class DuoScenes {
 	/** Pieces that are in the platform, as far as this game knows; -1 without any platform. */
 	private int racked() {
 		return ctx.computeOnClient(mc -> {
-			if (mc.level == null || !(mc.level.getBlockEntity(PLATFORM) instanceof com.mcumod.phases.stark.platform.SuitPlatformBlockEntity platform)) return -1;
+			if (mc.level == null || !(mc.level.getBlockEntity(PLATFORM) instanceof com.mcumod.phases.stark.platform.DresserBlockEntity platform)) return -1;
 			int n = 0;
 			for (SuitPiece piece : SuitPiece.values()) if (!platform.piece(piece).isEmpty()) n++;
 			return n;

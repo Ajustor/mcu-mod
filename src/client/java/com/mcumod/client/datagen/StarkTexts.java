@@ -112,8 +112,8 @@ final class StarkTexts {
 		onLine("lack", "%s ingredients missing", "Il manque %s ingrédients");
 		onLine("lack_one", "1 ingredient missing", "Il manque 1 ingrédient");
 		McuTranslations.block("suit_station", "Suit Charging Station", "Station de charge");
-		add("tooltip.mcu.suit_station", "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
-				"Garde une armure autonome, la recharge et la laisse venir quand on l'appelle. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
+		add("tooltip.mcu.suit_station", "Holds a suit and charges it. One that goes on its own comes when called; a Mark I to VI waits there for JARVIS to prepare it. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
+				"Garde une armure et la recharge. Une armure autonome vient quand on l'appelle ; une Mark I à VI y attend que JARVIS la prépare. Accrochez-y les pièces, ou montez dessus avec l'armure. Avec un coffre de lingots contre elle, elle la répare aussi");
 		add("tooltip.mcu.suit_charge", "Charge: %s %%", "Charge : %s %%");
 		add("tooltip.mcu.suit_reactor", "Reactor: %s", "Réacteur : %s");
 		add("tooltip.mcu.suit_reactor_regain", "Reactor: %s, +%s FE/t for its battery", "Réacteur : %s, +%s FE/tic pour sa batterie");

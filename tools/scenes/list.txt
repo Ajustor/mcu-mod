@@ -353,6 +353,7 @@ duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
 duo:station                 480   18  -         duo      -
 duo:platform                480   23  -         duo      -
+duo:ring                    480   25  -         duo      -
 duo:podstation              480   28  -         duo      -
 duo:places                  480   30  -         duo      -
 duo:line                    480   30  -         duo      -

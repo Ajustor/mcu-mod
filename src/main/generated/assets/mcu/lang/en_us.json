@@ -3424,7 +3424,7 @@
   "tooltip.mcu.suit_reactor": "Reactor: %s",
   "tooltip.mcu.suit_reactor_regain": "Reactor: %s, +%s FE/t for its battery",
   "tooltip.mcu.suit_ring": "Set into a floor by its middle block: it takes the place of 3 by 9 of them and gives them back. Walk through: it takes your suit off, Mark I to VI, or puts on the one that waits there, with current. Crouch to pass",
-  "tooltip.mcu.suit_station": "Holds a suit that goes on its own, charges it and lets it come when called. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
+  "tooltip.mcu.suit_station": "Holds a suit and charges it. One that goes on its own comes when called; a Mark I to VI waits there for JARVIS to prepare it. Hang the pieces, or step onto it wearing the suit. With a chest of ingots against it, it repairs the suit too",
   "tooltip.mcu.suit_stones": "Infinity Stones: %s/%s",
   "tooltip.mcu.super_soldier_serum": "Makes you a Super Soldier. If you are a Red Skull: level kept, skill points given back",
   "tooltip.mcu.tesseract": "Once placed, break it crouching: it shatters for good and leaves its stone",
