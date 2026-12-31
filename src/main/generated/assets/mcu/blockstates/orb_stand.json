@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "holds=false": {
+      "model": "mcu:block/orb_stand_empty"
+    },
+    "holds=true": {
+      "model": "mcu:block/orb_stand"
+    }
+  }
+}

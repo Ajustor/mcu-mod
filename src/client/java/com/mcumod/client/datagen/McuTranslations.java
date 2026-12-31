@@ -924,6 +924,9 @@ final class McuTranslations {
 		add("planet.mcu.titan", "Titan", "Titan");
 		add("biome.mcu.titan", "Titan", "Titan");
 		add("dimension.mcu.mcu.titan", "Titan", "Titan");
+		add("planet.mcu.morag", "Morag", "Morag");
+		add("biome.mcu.morag", "Morag", "Morag");
+		add("dimension.mcu.mcu.morag", "Morag", "Morag");
 		add("planet.mcu.nidavellir", "Nidavellir", "Nidavellir");
 		add("hud.mcu.planet", "%s, %s blocks", "%s, %s blocs");
 		add("hud.mcu.jump", "Hold %s: jump", "Maintenir %s : saut");
@@ -1037,6 +1040,7 @@ final class McuTranslations {
 		advancement("oxygen_tank", "Take a Deep Breath", "Respirez un grand coup", "Make an oxygen bottle", "Fabriquez une bouteille d'oxygène");
 		advancement("space_suit", "One Colour for the Whole Team", "Tous assortis", "Make the top of a space suit", "Fabriquez le haut d'une combinaison spatiale");
 		advancement("titan", "Light on Your Feet", "Le pied léger", "Set foot on Titan, where everything weighs less", "Posez le pied sur Titan, où tout pèse moins lourd");
+		advancement("morag", "Come and Get Your Love", "Come and Get Your Love", "Set foot on Morag, whose sea hides a temple", "Posez le pied sur Morag, dont la mer cache un temple");
 		advancement("space", "Guardians, Now and Then", "Gardiens à mi-temps", "Leave the Earth aboard a ship", "Quittez la Terre à bord d'un vaisseau");
 		advancement("mark46", "Team Iron Man", "Team Iron Man", "Build the Mark XLVI chestplate", "Fabriquez le plastron de la Mark XLVI");
 		advancement("mark50", "Bleeding Edge", "À la pointe", "Build the housing of the Mark L", "Fabriquez le boîtier de la Mark L");

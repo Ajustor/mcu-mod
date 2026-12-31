@@ -1,0 +1,28 @@
+{
+ "attributes": {
+  "minecraft:audio/ambient_sounds": {
+   "loop": "minecraft:ambient.soul_sand_valley.loop",
+   "additions": {
+    "sound": "minecraft:entity.lightning_bolt.thunder",
+    "tick_chance": 0.0011
+   }
+  },
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {}
+   },
+   "modifier": "overlay"
+  }
+ },
+ "carvers": [],
+ "downfall": 1.0,
+ "effects": {
+  "water_color": "#2c6472",
+  "grass_color": "#4a6a58",
+  "foliage_color": "#4a6a58"
+ },
+ "features": [],
+ "has_precipitation": true,
+ "temperature": 0.5
+}

@@ -47,6 +47,8 @@ import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
+import com.mcumod.phases.phase3.morag.Morag;
+import com.mcumod.phases.phase3.morag.OrbStandBlock;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
 import com.mcumod.phases.dormammu.DormammuItems;
 import com.mcumod.phases.phase3.nidavellir.StarCrucibleBlock;
@@ -119,6 +121,9 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(MoragBlocks.FIELD).with(PropertyDispatch.initial(LightFieldBlock.OPEN)
 				.generate(open -> BlockModelGenerators.plainVariant(McuMod.id("block/morag_field" + (open ? "_open" : "")))))
 				.with(PropertyDispatch.modify(LightFieldBlock.AXIS).select(Direction.Axis.X, BlockModelGenerators.NOP).select(Direction.Axis.Z, BlockModelGenerators.Y_ROT_90)));
+		// tools/gen_morag_world.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Morag.STAND).with(PropertyDispatch.initial(OrbStandBlock.HOLDS)
+				.generate(holds -> BlockModelGenerators.plainVariant(McuMod.id("block/orb_stand" + (holds ? "" : "_empty"))))));
 		existing(blocks, Phase3Blocks.HEART_SHAPED_HERB); // tools/gen_phase3_assets.py
 		for (Block block : List.of(AsgardBlocks.GOLD, AsgardBlocks.TRIM, AsgardBlocks.PILLAR, AsgardBlocks.LEAVES, AsgardBlocks.SEA_FALL)) existing(blocks, block); // tools/gen_asgard_world.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(AsgardBlocks.BRIDGE).with(PropertyDispatch.initial(RainbowBridgeBlock.HUE)

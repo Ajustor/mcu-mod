@@ -56,25 +56,26 @@ vec3 stars(vec3 d) {
     return light;
 }
 
-const int EARTH = 0, VORMIR = 1, TITAN = 2;
+const int EARTH = 0, VORMIR = 1, TITAN = 2, MORAG = 3, PLANETS = 4;
 
 vec3 middle(int planet) {
     if (planet == EARTH) return ModelOffset;
     if (planet == VORMIR) return ModelOffset + vec3(VORMIR_X, VORMIR_Y, VORMIR_Z);
+    if (planet == MORAG) return ModelOffset + vec3(MORAG_X, MORAG_Y, MORAG_Z);
     return ModelOffset + vec3(TITAN_X, TITAN_Y, TITAN_Z);
 }
 
 // Near the ground, high up, and the thin line seen from space.
 vec3 airLow(int planet) {
-    return planet == EARTH ? vec3(0.74, 0.85, 1.0) : planet == VORMIR ? vec3(0.62, 0.38, 0.42) : vec3(0.93, 0.62, 0.36);
+    return planet == EARTH ? vec3(0.74, 0.85, 1.0) : planet == VORMIR ? vec3(0.62, 0.38, 0.42) : planet == MORAG ? vec3(0.34, 0.47, 0.52) : vec3(0.93, 0.62, 0.36);
 }
 
 vec3 airHigh(int planet) {
-    return planet == EARTH ? vec3(0.36, 0.58, 0.98) : planet == VORMIR ? vec3(0.27, 0.18, 0.36) : vec3(0.70, 0.36, 0.20);
+    return planet == EARTH ? vec3(0.36, 0.58, 0.98) : planet == VORMIR ? vec3(0.27, 0.18, 0.36) : planet == MORAG ? vec3(0.15, 0.20, 0.31) : vec3(0.70, 0.36, 0.20);
 }
 
 vec3 airLine(int planet) {
-    return planet == EARTH ? vec3(0.28, 0.55, 1.0) : planet == VORMIR ? vec3(0.62, 0.34, 0.66) : vec3(1.0, 0.52, 0.22);
+    return planet == EARTH ? vec3(0.28, 0.55, 1.0) : planet == VORMIR ? vec3(0.62, 0.34, 0.66) : planet == MORAG ? vec3(0.24, 0.66, 0.70) : vec3(1.0, 0.52, 0.22);
 }
 
 vec3 earthly(vec3 n, float sharp, float time) {
@@ -117,8 +118,28 @@ vec3 titan(vec3 n, float sharp, float time) {
     return mix(colour, vec3(0.95, 0.70, 0.45), smoothstep(0.46, 0.72, cloud) * 0.75);
 }
 
+// Nothing but sea, a few rocks, and storms that turn; there is always lightning in one of them.
+vec3 morag(vec3 n, float sharp, float time) {
+    float deep = clouded(n * 2.2 + 47.0, 6), rough = clouded(n * 13.0, sharp > 0.5 ? 6 : 4);
+    vec3 colour = mix(vec3(0.010, 0.045, 0.085), vec3(0.03, 0.20, 0.22), smoothstep(0.38, 0.62, deep));
+    colour = mix(colour, vec3(0.13, 0.17, 0.17) * (0.6 + rough), smoothstep(0.615, 0.63, deep + (rough - 0.5) * 0.14));
+    vec3 turned = n;
+    for (int i = 0; i < 4; i++) {
+        vec3 at = normalize(vec3(hash(vec3(i, 3, 2)), hash(vec3(i, 5, 1)) * 1.3, hash(vec3(i, 8, 4))) - 0.5);
+        float far = length(n - at), turn = 2.6 * exp(-far * 5.0);
+        turned = turned * cos(turn) + cross(at, turned) * sin(turn) + at * dot(at, turned) * (1.0 - cos(turn));
+    }
+    float cloud = clouded(turned * vec3(3.2, 5.2, 3.2) + clouded(turned * 6.0, 3) + vec3(time * 0.002, 0.0, time * 0.001), sharp > 0.5 ? 7 : 5);
+    vec3 storm = mix(vec3(0.22, 0.24, 0.36), vec3(0.62, 0.74, 0.76), smoothstep(0.50, 0.80, cloud));
+    colour = mix(colour, storm, smoothstep(0.44, 0.66, cloud) * 0.9);
+    float beat = floor(time * 1.6), flash = hash(vec3(beat, 4.0, 9.0));
+    vec3 where = normalize(vec3(hash(vec3(beat, 1, 1)), hash(vec3(beat, 2, 1)), hash(vec3(beat, 3, 1))) - 0.5);
+    float lights = step(0.55, flash) * exp(-fract(time * 1.6) * 5.0) * exp(-length(n - where) * 11.0);
+    return colour + vec3(0.62, 0.66, 1.0) * lights * smoothstep(0.42, 0.62, cloud) * 1.6;
+}
+
 vec3 ground(int planet, vec3 n, float sharp, float time) {
-    return planet == EARTH ? earthly(n, sharp, time) : planet == VORMIR ? vormir(n, sharp) : titan(n, sharp, time);
+    return planet == EARTH ? earthly(n, sharp, time) : planet == VORMIR ? vormir(n, sharp) : planet == MORAG ? morag(n, sharp, time) : titan(n, sharp, time);
 }
 
 // The rings of Nidavellir, as NidavellirPlan builds them but a little thinner, so that the blocks cover the picture.
@@ -247,7 +268,7 @@ void main() {
     colour = mix(colour + rings.rgb * (1.0 - rings.a), rings.rgb, rings.a);
 
     int here = EARTH;
-    for (int i = 1; i < 3; i++) if (length(middle(i)) < length(middle(here))) here = i;
+    for (int i = 1; i < PLANETS; i++) if (length(middle(i)) < length(middle(here))) here = i;
     float height = max(length(middle(here)) - radius, 0.0), air = exp(-height / 7.0);
     if (air > 0.001) {
         // The air one is still in: from its colour to black.
@@ -256,7 +277,7 @@ void main() {
         colour = mix(colour, day + colour * 0.3 * (1.0 - air) * (1.0 - air), clamp(air * 1.15, 0.0, 1.0));
     }
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < PLANETS; i++) {
         vec3 planet = middle(i);
         float away = length(planet), along = dot(d, planet);
         if (i != here && along < away * 0.97) continue;

@@ -178,6 +178,16 @@ public final class MoragLand {
 			return free(x, z, 14) ? new Ruin(x, z, hash(cx, cz, 43) < 0.55 ? Tide.HIGH + 1 : Tide.HIGH - 5 - (int) (7 * hash(cx, cz, 44)), cx * 57 + cz) : null;
 		}
 
+		/** Those that may be there. */
+		static List<Ruin> around(int x, int z) {
+			List<Ruin> all = new ArrayList<>(1);
+			for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+				Ruin one = in(Math.floorDiv(x, RUINS) + i, Math.floorDiv(z, RUINS) + j);
+				if (one != null) all.add(one);
+			}
+			return all;
+		}
+
 		boolean near(int bx, int bz) {
 			return Math.abs(bx - x) <= WIDE + 1 && Math.abs(bz - z) <= WIDE + 1;
 		}
@@ -252,9 +262,8 @@ public final class MoragLand {
 			for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
 				Stack one = Stack.in(Math.floorDiv(x, STACKS) + i, Math.floorDiv(z, STACKS) + j);
 				if (one != null && one.near(x, z)) stacks.add(one);
-				Ruin old = Ruin.in(Math.floorDiv(x, RUINS) + i, Math.floorDiv(z, RUINS) + j);
-				if (old != null && old.near(x, z)) ruin = old;
 			}
+			for (Ruin old : Ruin.around(x, z)) if (old.near(x, z)) ruin = old;
 			for (Stack one : stacks) high = Math.max(high, one.top + 3);
 			if (ruin != null) high = Math.max(high, ruin.floor + 18);
 			if (DrownedTemple.covers(x, z)) high = Math.max(high, DrownedTemple.TOP);

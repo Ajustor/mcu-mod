@@ -14,6 +14,7 @@ final class PlaceTexts {
 		rocks();
 		hydra();
 		morag();
+		moragWorld();
 	}
 
 	/** The meteorite and the monolith. */
@@ -81,6 +82,24 @@ final class PlaceTexts {
 				"JOUR 4\n\nLes signes forment une ligne, et la ligne mène à une pierre dans la salle à l'est. Elle s'enfonce un peu sous le pied.\n\nHuit secondes. J'ai compté.");
 		add("book.mcu.morag_log.4", "DAY 5\n\nThe water is back up to the third step. What we could not carry stays in our hole, behind the waterfall, to the left of the gate.\n\nWhoever took the Orb: we know your ship.",
 				"JOUR 5\n\nL'eau est remontée jusqu'à la troisième marche. Ce que nous n'avons pas pu porter reste dans notre trou, derrière la cascade, à gauche de la porte.\n\nÀ qui a pris l'Orbe : nous connaissons votre vaisseau.");
+	}
+
+	private static void moragWorld() {
+		add("block.mcu.orb_stand", "Stand of the Orb", "Socle de l'Orbe");
+		add("message.mcu.morag_high", "The sea covers the way to the temple. It draws back in about %s min", "La mer recouvre le chemin du temple. Elle se retire dans environ %s min");
+		add("message.mcu.morag_low", "The way to the temple is open. The sea comes back in about %s min", "Le chemin du temple est ouvert. La mer revient dans environ %s min");
+		add("message.mcu.morag_ebb", "The sea is drawing back: the way to the temple opens", "La mer se retire : le chemin du temple se découvre");
+		add("message.mcu.morag_flood_soon", "The ground trembles: the sea is about to come back", "Le sol tremble : la mer va revenir");
+		add("message.mcu.morag_flood", "The sea is coming back! Climb to the upper rooms, they stay dry", "La mer remonte ! Gagnez les salles du haut, elles restent au sec");
+		add("book.mcu.morag_tide", "Notes on the Tide", "Notes sur la marée");
+		add("book.mcu.morag_tide.0", "The books say three hundred years. The books were written before the moon came so near.\n\nTen minutes under water, five in the open air. One hears it leave, and one hears it come back.",
+				"Les livres disent trois cents ans. Les livres ont été écrits avant que la lune ne s'approche autant.\n\nDix minutes sous l'eau, cinq à l'air libre. On l'entend partir, et on l'entend revenir.");
+		add("book.mcu.morag_tide.1", "It rises slower than a man walks. Those who drowned had stopped to fill their pockets.\n\nThe great stair, or the one of the cistern, to the west: from the top step on, the walls are dry.",
+				"Elle monte moins vite qu'un homme ne marche. Ceux qui se sont noyés s'étaient arrêtés pour remplir leurs poches.\n\nLe grand escalier, ou celui de la citerne, à l'ouest : à partir de la dernière marche, les murs sont secs.");
+		add("book.mcu.morag_tide.2", "Nobody has to wait for it to leave again. East of the hall, a tunnel goes to the shore.\n\nIts light only opens from this side. We tried the other one for a whole tide.",
+				"Inutile d'attendre qu'elle reparte. À l'est de la grande salle, un tunnel mène au rivage.\n\nSa lumière ne s'ouvre que de ce côté-ci. Nous avons essayé l'autre pendant toute une marée.");
+		add("book.mcu.morag_tide.3", "There is still the big light, at the end of the hall. The signs on the floor lead somewhere, and Kraglin counted eight seconds.\n\nI will run tomorrow.",
+				"Reste la grande lumière, au fond de la salle. Les signes au sol mènent quelque part, et Kraglin a compté huit secondes.\n\nJe courrai demain.");
 	}
 
 	private static void kamarTaj() {

@@ -2,7 +2,8 @@ package com.mcumod.phases.phase3.space;
 
 /**
  * What one finds in space and where, in blocks: plain numbers, no game class. All are as big as the Earth, so that landing
- * is the same everywhere ({@link Orbit}). They stand at the corners of a square, a minute of flight away at most.
+ * is the same everywhere ({@link Orbit}). The first four stand at the corners of a square, a minute of flight away at most; the next one
+ * is on the other side of the Earth.
  */
 public enum Planet {
 
@@ -11,6 +12,8 @@ public enum Planet {
 	VORMIR("mcu:vormir", -300, Orbit.MIDDLE_Y, -2700, -5, 133),
 	/** South of the sundial. */
 	TITAN("mcu:titan", -2700, Orbit.MIDDLE_Y, 300, 0, 64),
+	/** On the island in front of the temple, never under water. */
+	MORAG("mcu:morag", 2300, Orbit.MIDDLE_Y, 700, 0, 96),
 	/** No planet: a star within its rings. Its blocks are where the picture shows them, {@link #OPEN_DOWN} lower. */
 	NIDAVELLIR("mcu:nidavellir", -2900, 40, -2500, 0, 0);
 
