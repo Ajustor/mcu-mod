@@ -112,7 +112,7 @@ class HeroScenes {
 		ctx.waitTicks(5);
 		boolean hurt = until(40, hp, was -> health() < was - 12);
 		check("unibeam hurts at every pulse (" + (hp - health()) + ")", hurt);
-		check("channel ends on release", until(40, () -> !channelling()));
+		check("channel ends on release", soon(10, () -> !channelling()));
 		command("time set noon");
 
 		// Mark I flamethrower, reached through the loadout.

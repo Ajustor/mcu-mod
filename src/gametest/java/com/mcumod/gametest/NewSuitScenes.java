@@ -315,7 +315,7 @@ final class NewSuitScenes extends HeroScenes {
 		check("another jump does", soon(30, () -> test(WebWings::glides)));
 		wear(Phase3Suits.IRON_SPIDER);
 		ctx.waitTicks(4);
-		check("not sewn into the other suit", soon(60, () -> !test(ServerPlayer::isFallFlying)));
+		check("not sewn into the other suit", soon(10, () -> !test(ServerPlayer::isFallFlying)));
 		ctx.waitTicks(60);
 		command("fill 55 " + y + " -22 66 " + (y + 40) + " -22 minecraft:air");
 		finish();

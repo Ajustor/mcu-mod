@@ -1287,8 +1287,8 @@ final class ReactorSuitScenes extends HeroScenes {
 		check("and its beam under way", soon(40, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) != null && p.getAttached(McuAttachments.CHANNEL).isActive())));
 		server(p -> p.getInventory().setItem(22, SuitReactor.takeOut(p.getItemBySlot(EquipmentSlot.CHEST))));
 		ctx.waitTicks(3);
-		check("its reactor out in the air: the path is closed", until(60, () -> opened(false)));
-		check("no more beam", until(60, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) == null || !p.getAttached(McuAttachments.CHANNEL).isActive())));
+		check("its reactor out in the air: the path is closed", soon(10, () -> opened(false)));
+		check("no more beam", soon(5, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) == null || !p.getAttached(McuAttachments.CHANNEL).isActive())));
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		check("no more flight, for either side", until(40, () -> test(p -> !p.getAbilities().mayfly && !p.getAbilities().flying) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying)));
 		check("down on the ground, alive", until(100, () -> test(p -> p.onGround() && p.isAlive())));

@@ -555,7 +555,7 @@ class BranchScenes extends HeroScenes {
 		shot("77_whirl");
 		check("the whirl hits all around", test(p -> husks(p).size() == 3 && husks(p).stream().allMatch(e -> e.getHealth() < 500)));
 		ctx.waitTicks(100);
-		check("and does not last", until(60, () -> !channelling()));
+		check("and does not last", soon(20, () -> !channelling()));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 
 		// Thrown past somebody who then steps in its way back.
@@ -577,7 +577,7 @@ class BranchScenes extends HeroScenes {
 		boolean held = channelling();
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("thor")));
 		ctx.waitTicks(8);
-		check("a reset ends the whirl", soon(40, () -> held && !channelling()));
+		check("a reset ends the whirl", soon(10, () -> held && !channelling()));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(12);
 		check("and its strength", until(60, () -> test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.01)));
@@ -1376,8 +1376,8 @@ class BranchScenes extends HeroScenes {
 		start();
 		int now = zombiesAfter(0);
 		server(p -> p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY));
-		// It cools at once: looked at from the first tick on.
-		check("it ends as the chest comes off", soon(24, () -> !channelling() && of(ResourceType.OVERHEAT) > 95 && cooldown(Artillery.SALVO) > 1500));
+		// It cools at once: looked at from the first tick on. And not for long: it comes to its end by itself.
+		check("it ends as the chest comes off", soon(8, () -> !channelling() && of(ResourceType.OVERHEAT) > 95 && cooldown(Artillery.SALVO) > 1500));
 		ctx.waitTicks(30);
 		now = zombiesAfter(0);
 		check("and nothing fires any more", zombiesAfter(20) == now);

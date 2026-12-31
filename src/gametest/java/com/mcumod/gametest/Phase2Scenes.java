@@ -2138,7 +2138,7 @@ final class Phase2Scenes extends HeroScenes {
 		shot("32b_stealth_seen_by_oneself");
 		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1f));
 		ctx.waitTicks(3);
-		check("a hit breaks stealth", until(40, () -> test(p -> !AgentAbilities.isHidden(p))));
+		check("a hit breaks stealth", soon(10, () -> test(p -> !AgentAbilities.isHidden(p))));
 
 		clearTargets();
 		command("fill 55 " + y + " -20 66 " + (y + 14) + " -20 minecraft:stone_bricks");

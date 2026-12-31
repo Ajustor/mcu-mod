@@ -577,7 +577,7 @@ final class Mark85Scenes extends HydraFights {
 		camera(CameraType.THIRD_PERSON_BACK, 180, 3);
 		shot("08_" + name + "_back");
 		ctx.waitTicks(16);
-		check("it ends by itself, " + name, until(60, () -> !channelling()));
+		check("it ends by itself, " + name, soon(20, () -> !channelling()));
 		release(COLLECTOR);
 		return whole - health();
 	}
