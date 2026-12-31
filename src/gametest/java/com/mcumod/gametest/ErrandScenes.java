@@ -128,20 +128,40 @@ class ErrandScenes extends ContractScenes {
 		return Math.hypot(one.getX() - other.getX(), one.getZ() - other.getZ());
 	}
 
-	/** Goes there and waits. @return how many things appeared before somebody's eyes, or -1 when what is waited for did not come */
+	/**
+	 * Goes there and waits; and follows the marker, as whoever plays does: what stands there already is only known from near, and where everybody looks nothing comes. The contract goes
+	 * elsewhere then.
+	 *
+	 * @return how many things appeared before somebody's eyes, or -1 when what is waited for did not come
+	 */
 	int unveil(Vec3 from, int ticks, Predicate<ServerPlayer> all) {
 		Set<UUID> known = new HashSet<>(ask(p -> crew(p).stream().map(Entity::getUUID).toList()));
-		if (from != null) go(from);
 		int[] seen = {0};
-		boolean came = soon(ticks, p -> {
-			for (Entity one : crew(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
-				seen[0]++;
-				McuMod.LOGGER.info("[note] seen as it came: {} from {}", one, p.position());
-			}
-			return Contracts.of(p) != null && all.test(p);
-		});
+		boolean came = false;
+		Vec3 at = from;
+		for (int i = 0; i < 6 && !came; i++) {
+			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
+			if (at != null) go(at);
+			came = soon(ticks, p -> {
+				for (Entity one : crew(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+					seen[0]++;
+					McuMod.LOGGER.info("[note] seen as it came: {} from {}", one, p.position());
+				}
+				return Contracts.of(p) != null && (all.test(p) || from != null && to != null && flat(Contracts.of(p).place(), to) > 30);
+			});
+			BlockPos now = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
+			if (!came || from == null || to == null || now == null || flat(now, to) <= 30) break;
+			McuMod.LOGGER.info("[note] no longer at {}, but at {}", to, now);
+			came = false;
+			at = ground(at.add(now.getX() - to.getX(), 0, now.getZ() - to.getZ()));
+		}
 		if (!came) McuMod.LOGGER.info("[note] still waiting: {}, its land {}, at {}, crew {}", view().current(), ask(p -> Contracts.of(p) != null && p.level().isPositionEntityTicking(Contracts.of(p).place()) ? "is there" : "is not there"), (Object) ask(p -> p.position().toString()), ask(p -> crew(p).stream().map(Entity::toString).toList().toString()));
 		return came ? seen[0] : -1;
+	}
+
+	/** The same place, at the height of the land there. */
+	Vec3 ground(Vec3 at) {
+		return at;
 	}
 
 	Vec3 place(double x, double z) {

@@ -611,7 +611,10 @@ final class PlatformScenes extends HeroScenes {
 			there(l, near).power().amount = 0;
 			return 0;
 		});
+		ctx.runOnClient(mc -> AssistantHud.last());
 		command("setblock 58 " + y + " -1 minecraft:stone"); // the server lives on its reserve
+		// It says so by itself, whenever it notices: heard now, or it would talk over one of its answers.
+		check("the base says that the current has gone", soon(600, () -> ctx.computeOnClient(mc -> AssistantHud.last()) instanceof String said && said.contains("on my own")));
 		ctx.waitTicks(5);
 		level(l -> {
 			there(l, near).power().amount = 0;
