@@ -67,7 +67,7 @@ public final class CastPipeline {
 		if (!caster.cooldowns().isReady(id.toString(), now)) return CastResult.ON_COOLDOWN;
 
 		// 3. execution
-		if (!ability.execute(ctx)) return CastResult.EXECUTION_FAILED;
+		if (!caster.perform(ability, !(ability instanceof ChanneledAbility), () -> ability.execute(ctx))) return CastResult.EXECUTION_FAILED;
 
 		// 4. commit + client event. Re-read the pool: execute() may legitimately have changed it.
 		ResourcePool before = caster.resources(), after = before;

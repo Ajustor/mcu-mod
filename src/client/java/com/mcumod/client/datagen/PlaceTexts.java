@@ -45,9 +45,11 @@ final class PlaceTexts {
 		add("subtitles.mcu.siren", "Siren wails", "Sirène qui hurle");
 		add("entity.mcu.hydra_prisoner", "Prisoner", "Prisonnier");
 		add("message.mcu.alarm", "You have been seen. Pull a red box, or stay hidden for thirty seconds.", "Vous avez été vu. Abaissez un boîtier rouge, ou restez caché trente secondes.");
+		add("message.mcu.alarm_home", "Somebody has been seen here: the alarm is ringing.", "Quelqu'un a été vu ici : l'alarme sonne.");
 		add("message.mcu.alarm_off", "The siren stops.", "La sirène se tait.");
 		add("message.mcu.alarm_quiet", "The alarm is not ringing.", "L'alarme ne sonne pas.");
 		add("message.mcu.prisoner.thanks", "Thank you, %s. Take this, they never found it. I know the way out.", "Merci, %s. Prenez ceci, ils ne l'ont jamais trouvé. Je connais la sortie.");
+		add("message.mcu.prisoner.distrusts", "He says nothing. He does not trust you.", "Il se tait. Il ne vous fait pas confiance.");
 		add("message.mcu.prisoner.leaving", "Do not wait for me. Go.", "Ne m'attendez pas. Partez.");
 		add("book.mcu.hydra_orders", "Standing Orders", "Consignes de garde");
 		add("book.mcu.hydra_orders.0", "To all posts.\n\nWhoever sees somebody raises the alarm before he shoots. It takes two seconds. The man of last Tuesday shot first, and nobody heard him.",

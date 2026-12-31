@@ -15,6 +15,9 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.loki.BorrowedFace;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.WalkingDouble;
 import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
@@ -28,8 +31,10 @@ import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.entity.StoryEntities;
+import com.mcumod.phases.story.item.StoryItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Map;
@@ -45,12 +50,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -59,7 +66,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor, mystic or iron alone; iron_left closes the game in the middle of a power. */
+/** The two ways each tree parts in: the choice on the skill screen, then what each of them does. {@code MCU_PART}: hulk, soldier, agent, thor, mystic, loki, iron or octopus alone; iron_left closes the game in the middle of a power. */
 class BranchScenes extends HeroScenes {
 
 	BranchScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
@@ -77,7 +84,12 @@ class BranchScenes extends HeroScenes {
 		if (part.isEmpty() || part.equals("agent")) agent();
 		if (part.isEmpty() || part.equals("thor")) thor();
 		if (part.isEmpty() || part.equals("mystic")) mystic();
+		if (part.isEmpty() || part.equals("loki")) loki();
 		if (part.isEmpty() || part.equals("iron")) iron();
+		if (part.isEmpty() || part.equals("octopus")) {
+			page("octopus", "90_octopus");
+			failures += new OctopusPathScenes(ctx, sp, y).branches();
+		}
 		clear();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -183,7 +195,7 @@ class BranchScenes extends HeroScenes {
 
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		zombie(-3);
-		tap(Keys.SLOT_6, 5);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 5);
 		shot("71_roar");
 		check("the roar weakens", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, e -> e.hasEffect(MobEffects.WEAKNESS)).size() == 1));
 
@@ -191,11 +203,11 @@ class BranchScenes extends HeroScenes {
 		rage(100);
 		hp = zombies();
 		double z = playerZ();
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(8);
 		shot("71_rampage");
 		ctx.waitTicks(24);
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		check("the rampage hurts (" + (hp - zombies()) + ")", hp - zombies() > 20);
 		check("and goes forward (" + (z - playerZ()) + ")", z - playerZ() > 1);
 
@@ -234,7 +246,7 @@ class BranchScenes extends HeroScenes {
 		zombie(-4);
 		server(p -> p.setHealth(10));
 		hp = zombies();
-		tap(Keys.SLOT_7, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 4);
 		shot("72_gamma_wave");
 		check("the gamma wave mends him", ownHealth() > 16);
 		check("and burns the others", zombies() < hp);
@@ -313,7 +325,7 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 200, 12);
 		command("tp @a 60.5 " + y + " 0.5 180 5");
 		ctx.waitTicks(3);
-		tap(Keys.SLOT_6, 8);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
 		shot("73_hold_the_line");
 		own = ownHealth();
 		server(p -> husks(p).forEach(e -> p.hurtServer(p.level(), p.damageSources().mobAttack(e), 8)));
@@ -353,7 +365,7 @@ class BranchScenes extends HeroScenes {
 		throwHeld(6);
 		check("the shield is on its way", !holds(Phase1Items.VIBRANIUM_SHIELD) && zombies() == hp);
 		server(p -> husks(p).forEach(e -> e.snapTo(60.5, y, -3)));
-		tap(Keys.SLOT_6, 2);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 2);
 		shot("74_recall");
 		ctx.waitTicks(15);
 		check("called back, it strikes on its way (" + (hp - zombies()) + ")", zombies() < hp);
@@ -390,7 +402,7 @@ class BranchScenes extends HeroScenes {
 		// Smoke
 		server(p -> husks(p).forEach(e -> ((Mob) e).setTarget(p)));
 		view(CameraType.THIRD_PERSON_BACK, 180, 15);
-		tap(Keys.SLOT_6, 12);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 12);
 		shot("75_smoke");
 		check("smoke makes them forget", test(p -> husks(p).stream().allMatch(e -> ((Mob) e).getTarget() == null)));
 		check("the black widow calls nobody", agents() == 0);
@@ -412,11 +424,11 @@ class BranchScenes extends HeroScenes {
 		refill();
 		husk(-8, 100);
 		double z = playerZ();
-		tap(Keys.SLOT_8, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 4);
 		check("not on somebody in good health", zombies() == 100 && Math.abs(playerZ() - z) < 0.5);
 		server(p -> husks(p).forEach(e -> e.setHealth(25)));
 		ctx.waitTicks(2);
-		tap(Keys.SLOT_8, 3);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 3);
 		shot("75_execution");
 		check("the execution leaps (" + playerZ() + ")", playerZ() < -6);
 		check("and finishes", zombies() == 0);
@@ -427,7 +439,7 @@ class BranchScenes extends HeroScenes {
 		server(p -> husks(p).forEach(e -> e.setHealth(100)));
 		ctx.waitTicks(170);
 		refill();
-		tap(Keys.SLOT_8, 3);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 3);
 		check("a boss lives through it (" + zombies() + ")", zombies() > 50 && zombies() < 100);
 
 		// Her points given back, with a full bar
@@ -452,7 +464,7 @@ class BranchScenes extends HeroScenes {
 		check("a tenth more on the marked (" + marked + " after " + (100 - hp) + ")", Math.abs(marked / (100 - hp) - 1.1) < 0.02);
 
 		husk(-8, 100);
-		tap(Keys.SLOT_8, 16);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 16);
 		view(CameraType.FIRST_PERSON, 63, 145, 12);
 		shot("76_turret");
 		ctx.waitTicks(40);
@@ -461,7 +473,7 @@ class BranchScenes extends HeroScenes {
 		clear();
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 12);
-		tap(Keys.SLOT_6, 25);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 25);
 		shot("76_support");
 		check("the smoke calls an agent", agents() == 1);
 		ctx.waitTicks(320);
@@ -490,7 +502,7 @@ class BranchScenes extends HeroScenes {
 		husk(-12, 500);
 		wolfAt(62.5, -12);
 		view(CameraType.THIRD_PERSON_BACK, 180, 8);
-		tap(Keys.SLOT_7, 12);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 12);
 		shot("77_storm_call");
 		float first = 500 - zombies();
 		ctx.waitTicks(35);
@@ -498,7 +510,7 @@ class BranchScenes extends HeroScenes {
 		check("three bolts (" + first + ", then " + all + ")", first > 0 && Math.abs(all / first - 3) < 0.1);
 		check("the wolf is spared", test(p -> p.level().getEntities(EntityTypes.WOLF, e -> true).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
 		command("kill @e[type=minecraft:wolf]");
-		tap(Keys.SLOT_7, 3);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 3);
 		check("not again at once", zombies() == 500 - all);
 		refill();
 		husk(-9, 500);
@@ -510,7 +522,7 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(230);
 		refill();
 		husk(-12, 500);
-		tap(Keys.SLOT_7, 1);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7), 1);
 		wielder(null);
 		ctx.waitTicks(30);
 
@@ -533,13 +545,13 @@ class BranchScenes extends HeroScenes {
 		summonHusk(58.5, 2, 500);
 		refill();
 		view(CameraType.THIRD_PERSON_BACK, 180, 20);
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(14);
 		shot("77_whirl");
 		check("the whirl hits all around", test(p -> husks(p).size() == 3 && husks(p).stream().allMatch(e -> e.getHealth() < 500)));
 		ctx.waitTicks(100);
 		check("and does not last", !channelling());
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 
 		// Thrown past somebody who then steps in its way back.
 		refill();
@@ -554,13 +566,13 @@ class BranchScenes extends HeroScenes {
 		// Dying in the middle of it.
 		refill();
 		ctx.waitTicks(120);
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(6);
 		boolean held = channelling();
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("thor")));
 		ctx.waitTicks(8);
 		check("a reset ends the whirl", held && !channelling());
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(12);
 		check("and its strength", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.01));
 	}
@@ -596,7 +608,7 @@ class BranchScenes extends HeroScenes {
 	/** Trunk and either way fit in the points of the last level, and ask for most of them. */
 	void fits(String path, String... ways) {
 		for (String way : ways) {
-			int points = SkillTree.ofPath(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
+			int points = HeroProgress.NEW.tree(path).stream().filter(n -> n.branch() == null || n.branch().isEmpty() || n.branch().equals(way)).mapToInt(n -> n.cost() * n.maxRank()).sum();
 			check(way + " can be finished (" + points + ")", points > 20 && points <= 30);
 		}
 	}
@@ -615,7 +627,7 @@ class BranchScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 5);
 		float alone = 500 - zombies();
 		ctx.waitTicks(40);
-		tap(Keys.SLOT_8, 12);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 12);
 		check("three images", images() == 3);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 10);
 		shot("78_images");
@@ -669,7 +681,7 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		tap(Keys.PRIMARY, 5);
 		check("softer spells (" + (500 - zombies()) + ")", Math.abs((500 - zombies()) / alone - 0.85) < 0.02);
-		tap(Keys.SLOT_8, 10);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 10);
 		view(CameraType.THIRD_PERSON_BACK, 150, 10);
 		shot("79_return_portal");
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
@@ -736,6 +748,217 @@ class BranchScenes extends HeroScenes {
 		});
 	}
 
+	// ------------------------------------------------------------------------------------------------ Loki
+
+	private void loki() {
+		command("gamemode survival @a");
+		command("time set 12500");
+		page("loki", "80_loki_tree");
+		fits("loki", LokiPath.TRICKSTER, LokiPath.CONQUEROR);
+		become("loki", LokiPath.TRICKSTER);
+		give(StoryItems.LOKI_DAGGER);
+		float soft = boltOf(true);
+		trickster();
+		become("loki", LokiPath.CONQUEROR);
+		give(StoryItems.LOKI_DAGGER);
+		float hard = boltOf(false);
+		check("a conqueror's bolt for a trickster's (" + hard + " for " + soft + ")", Math.abs(hard / soft - 1.25 / 0.85) < 0.03);
+		conqueror();
+		clear();
+	}
+
+	private float boltOf(boolean seen) {
+		readyAgain();
+		husk(-8, 500);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		if (seen) FixedCamera.place(ctx, new Vec3(65.5, y + 2.4, 1.2), new Vec3(60.5, y + 1.1, -4.5), 70);
+		tap(Keys.PRIMARY, 2);
+		if (seen) shot("80_bolt");
+		ctx.waitTicks(6);
+		if (seen) FixedCamera.leave(ctx);
+		return 500 - zombies();
+	}
+
+	private void readyAgain() {
+		refill();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
+		ctx.waitTicks(2);
+	}
+
+	private List<WalkingDouble> walkers(ServerPlayer p) {
+		return WalkingDouble.of(p);
+	}
+
+	private Vec3 walker() {
+		return sp.getServer().computeOnServer(s -> walkers(s.getPlayerList().getPlayers().getFirst()).getFirst().position());
+	}
+
+	private Vec3 self() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
+	}
+
+	private void trickster() {
+		// The light in a double
+		clear();
+		readyAgain();
+		summonHusk(58.5, -3.5, 100); // no more: what is as strong as a boss is neither blinded nor imitated
+		summonHusk(62.5, -4.5, 100);
+		view(CameraType.FIRST_PERSON, 180, 5);
+		tap(Keys.SECONDARY, 24);
+		FixedCamera.place(ctx, new Vec3(66.8, y + 2.6, 1.6), new Vec3(60.5, y + 1, -3.4), 62);
+		server(p -> walkers(p).getFirst().hurtServer(p.level(), p.damageSources().mobAttack(husks(p).getFirst()), 3));
+		ctx.waitTicks(3);
+		shot("81_burst");
+		FixedCamera.leave(ctx);
+		check("a double struck blinds and slows", hasEffect(MobEffects.BLINDNESS) && hasEffect(MobEffects.SLOWNESS));
+		check("and hurts nobody", zombies() == 200);
+
+		// Two that change places
+		clear();
+		readyAgain();
+		float full = mana();
+		view(CameraType.FIRST_PERSON, 180, 0);
+		tap(Keys.ULTIMATE, 4);
+		check("nobody to change places with: nothing spent", mana() == full);
+		readyAgain();
+		view(CameraType.FIRST_PERSON, 200, 0);
+		FixedCamera.place(ctx, new Vec3(67.5, y + 2.8, 0.5), new Vec3(61.8, y + 0.9, -2.8), 66);
+		Film film = Film.start(ctx, "exchange").roll(8);
+		ctx.getInput().holdKey(Keys.SECONDARY);
+		film.roll(2);
+		ctx.getInput().releaseKey(Keys.SECONDARY);
+		int still = 0;
+		Vec3 last = null;
+		for (int i = 0; i < 38; i++) {
+			film.roll(1);
+			Vec3 now = ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(Mannequin.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().map(Entity::position).orElse(null));
+			if (i > 8 && now != null && last != null && now.distanceTo(last) < 0.02) still++;
+			McuMod.LOGGER.info("[walk] {} seen {} is {}", i, now, walker());
+			last = now;
+		}
+		check("it walks evenly for who watches (" + still + " still)", still < 4);
+		Vec3 mine = self(), its = walker();
+		ctx.getInput().holdKey(Keys.ULTIMATE);
+		film.roll(1);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
+		boolean slid = false;
+		for (int i = 0; i < 5; i++) {
+			film.roll(1);
+			slid |= ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(Mannequin.class, mc.player.getBoundingBox().inflate(20)).stream().anyMatch(e -> e.position().distanceTo(mine) > 1 && e.position().distanceTo(mine) < 5.5));
+		}
+		check("neither slides there", !slid);
+		shot("81_exchange");
+		film.roll(30).stop();
+		FixedCamera.leave(ctx);
+		check("each where the other was (" + self().distanceTo(its) + ", " + walker().distanceTo(mine) + ")", self().distanceTo(its) < 1.2 && walker().distanceTo(mine) < 0.6);
+
+		// Through a wall, and out of a fall
+		readyAgain();
+		server(p -> walkers(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().magic(), 1)));
+		view(CameraType.FIRST_PERSON, 180, 0);
+		tap(Keys.SECONDARY, 40);
+		command("fill 56 " + y + " -2 65 " + (y + 4) + " -2 minecraft:stone");
+		command("gamerule fall_damage true");
+		command("tp @a 60.5 " + (y + 22) + " 0.5 180 -20");
+		ctx.waitTicks(16);
+		float own = ownHealth();
+		its = walker();
+		tap(Keys.ULTIMATE, 12);
+		check("out of sight, in the middle of a fall (" + self().distanceTo(its) + ")", self().distanceTo(its) < 1.5 && self().z < -3);
+		check("and lands unharmed", ownHealth() >= own);
+		ctx.waitTicks(30);
+		check("the double lands too", soon(40, () -> walkers1() == 1 && walker().y < y + 1));
+		command("gamerule fall_damage false");
+		command("fill 56 " + y + " -2 65 " + (y + 4) + " -2 minecraft:air");
+
+		// Somebody else's face
+		clear();
+		server(p -> walkers(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().magic(), 1)));
+		readyAgain();
+		summonHusk(60.5, -5.5, 100);
+		command("summon minecraft:husk 65.5 " + y + " -9.5 {Tags:[\"hunter\"]}");
+		command("summon minecraft:zombie 55.5 " + y + " -9.5 {Tags:[\"other\"],ArmorItems:[{},{},{},{}]}");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		check("one hunts", until(60, () -> test(p -> tagged(p, "hunter").getTarget() == p)));
+		crouch(Keys.UTILITY);
+		stand(Keys.UTILITY);
+		check("the face of a husk", test(p -> BorrowedFace.of(p) != null && BorrowedFace.of(p).type().getPath().equals("husk")));
+		ctx.waitTicks(10);
+		check("its kind takes one for one of theirs", soon(40, () -> test(p -> tagged(p, "hunter").getTarget() == null)));
+		FixedCamera.place(ctx, new Vec3(63.9, y + 1.9, -3.4), new Vec3(60.5, y + 1, 0.2), 60);
+		shot("81_borrowed_face");
+		FixedCamera.leave(ctx);
+		check("nobody else does", until(60, () -> test(p -> tagged(p, "other").getTarget() == p)));
+		check("not even after a while", test(p -> tagged(p, "hunter").getTarget() == null));
+		view(CameraType.FIRST_PERSON, 180, 5);
+		tap(Keys.PRIMARY, 6);
+		check("until one strikes", test(p -> BorrowedFace.of(p) == null));
+		check("then they know", until(60, () -> test(p -> tagged(p, "hunter").getTarget() == p)));
+		command("kill @e[type=minecraft:zombie]");
+	}
+
+	private Mob tagged(ServerPlayer p, String tag) {
+		return p.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Mob.class), e -> e.entityTags().contains(tag)).getFirst();
+	}
+
+	private int walkers1() {
+		return sp.getServer().computeOnServer(s -> walkers(s.getPlayerList().getPlayers().getFirst()).size());
+	}
+
+	private void conqueror() {
+		clear();
+		readyAgain();
+		view(CameraType.FIRST_PERSON, 180, 0);
+		tap(Keys.SECONDARY, 140);
+		check("a double all the same", walkers1() == 1);
+		ctx.waitTicks(35);
+		check("half as long", soon(40, () -> walkers1() == 0));
+
+		// The blades
+		readyAgain();
+		husk(-8, 1000);
+		summonHusk(62.3, -7.2, 1000);
+		view(CameraType.FIRST_PERSON, 180, 10);
+		FixedCamera.place(ctx, new Vec3(67.4, y + 3.6, -1.4), new Vec3(60.6, y + 0.9, -7.4), 66);
+		Film film = Film.start(ctx, "blades").roll(4);
+		ctx.getInput().holdKey(Keys.ULTIMATE);
+		film.roll(2);
+		ctx.getInput().releaseKey(Keys.ULTIMATE);
+		film.roll(11);
+		shot("82_sign");
+		check("nothing falls before a second", zombies() == 2000);
+		film.roll(12);
+		shot("82_blades");
+		film.roll(24).stop();
+		FixedCamera.leave(ctx);
+		float each = (2000 - zombies()) / 2;
+		check("then four times on whoever stayed (" + each + ")", Math.abs(each - 4 * 5 * 1.36 * 1.45) < 1.5);
+
+		// Three blows
+		clear();
+		readyAgain();
+		summonHusk(60.5, -6.5, 100);
+		summonHusk(64.5, -8.5, 100);
+		view(CameraType.FIRST_PERSON, 180, 3);
+		for (int i = 0; i < 3; i++) {
+			check(i + " blows: its own master", bent() == 0);
+			tap(Keys.PRIMARY, 12);
+		}
+		check("three: it fights for one", bent() == 1);
+		FixedCamera.place(ctx, new Vec3(63.4, y + 2.2, -2.8), new Vec3(60.6, y + 1.2, -6.5), 60);
+		shot("82_bent");
+		FixedCamera.leave(ctx);
+		ctx.waitTicks(125);
+		check("for six seconds", soon(40, () -> bent() == 0));
+	}
+
+	private int bent() {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return (int) husks(p).stream().filter(e -> p.getUUID().equals(MindControl.masterOf(e))).count();
+		});
+	}
+
 	private float mana() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.MYSTIC_MANA));
 	}
@@ -779,7 +1002,6 @@ class BranchScenes extends HeroScenes {
 
 	/** The Mark 42 away keeps its key, whatever its owner has learnt: meanwhile the barrage asks to crouch. */
 	private void remote() {
-		net.minecraft.client.KeyMapping eighth = key(com.mcumod.core.abilities.ActionSlot.SLOT_8);
 		clear();
 		become("iron_man", Artillery.GUNNER);
 		wear(com.mcumod.phases.phase2.item.Phase2Suits.MARK_42);
@@ -790,9 +1012,9 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
 		rest();
-		crouch(eighth);
+		crouch(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		check("crouching, it is the barrage", until(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
-		stand(eighth);
+		stand(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		check("which leaves", until(20, () -> cooldown(Artillery.BARRAGE) > 0));
 		clear();
 		comesBack();
@@ -800,9 +1022,9 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
 		rest();
-		ctx.getInput().holdKey(eighth);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		check("then the key alone is the barrage again", until(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
-		ctx.getInput().releaseKey(eighth);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		until(40, () -> !channelling());
 		clear();
 	}
@@ -949,12 +1171,12 @@ class BranchScenes extends HeroScenes {
 		husk(-10, 500);
 		rest();
 		float energy = of(ResourceType.ARC_ENERGY);
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(15);
 		check("one target is locked once", channels(Artillery.BARRAGE) && locks() == 1);
 		check("nothing leaves meanwhile", missiles() == 0 && zombies() == 500);
 		shot("81_locked");
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
 		check("twelve missiles leave (" + missiles() + ")", missiles() == 12);
 		check("for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy, " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.BARRAGE) + " ticks", energy > of(ResourceType.ARC_ENERGY) && of(ResourceType.OVERHEAT) > 10 && cooldown(Artillery.BARRAGE) > 180);
@@ -966,14 +1188,14 @@ class BranchScenes extends HeroScenes {
 		command("summon minecraft:wolf 60.5 " + y + " -5.5 {NoAI:1b}");
 		server(p -> wolves(p).forEach(w -> w.tame(p)));
 		rest();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(36);
 		check("six at most (" + locks() + ")", locks() == 6);
 		check("not one's own wolf", test(p -> p.getAttachedOrElse(McuAttachments.LOCKED_ON, List.<Integer>of()).stream().noneMatch(id -> p.level().getEntity(id) instanceof Wolf)));
 		shot("81_six_locked");
 		view3();
 		shot("81_six_locked_behind");
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(6);
 		shot("81_volley");
 		ctx.waitTicks(50);
@@ -983,50 +1205,50 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
 		rest();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(75);
 		check("it leaves by itself after three seconds", !channelling());
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(30);
 		check("and hits", zombies() < 500);
 
 		clear();
 		rest();
 		energy = of(ResourceType.ARC_ENERGY);
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
 		check("without a target it aims", channels(Artillery.BARRAGE) && of(ResourceType.ARC_ENERGY) < energy);
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
 		check("and gives all of it back", missiles() == 0 && of(ResourceType.ARC_ENERGY) >= energy - 0.5f && of(ResourceType.OVERHEAT) == 0 && cooldown(Artillery.BARRAGE) == 0);
 
 		husk(-10, 500);
 		rest();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
 		check("locked", locks() == 1);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0)));
 		ctx.waitTicks(3);
 		check("out of energy, nothing leaves", !channelling() && missiles() == 0 && locks() == 0);
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 
 		// Elsewhere the key has something else to do
 		wear(Phase1Suits.MARK_X);
-		combo(Keys.SLOT_8);
+		combo(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(8);
 		check("crouching on a suit that has its own slot 8", channels(Artillery.BARRAGE) && locks() == 1);
-		combined(Keys.SLOT_8);
+		combined(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(40);
 		wear(Phase1Suits.MARK_VII);
 
 		husk(-10, 500);
 		rest();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
 		check("locked again", locks() == 1);
 		die();
 		check("dead with the key down, nothing leaves", missiles() == 0 && !channelling());
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		live();
 		check("nor after", missiles() == 0 && zombies() == 500);
 	}
@@ -1229,9 +1451,9 @@ class BranchScenes extends HeroScenes {
 			rest();
 			FixedCamera.place(ctx, new Vec3(56.6, y + 3.1, 3.0), new Vec3(61.0, y + 1.0, -4.5), 70);
 			Film film = Film.start(ctx, "barrage").roll(6);
-			ctx.getInput().holdKey(Keys.SLOT_8);
+			ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 			film.roll(38);
-			ctx.getInput().releaseKey(Keys.SLOT_8);
+			ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 			film.roll(46).stop();
 			FixedCamera.leave(ctx);
 			ctx.waitTicks(20);

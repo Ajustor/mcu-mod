@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.entity.HoldTheLine;
 import com.mcumod.phases.phase1.entity.ThrownShield;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -70,6 +71,10 @@ public final class SoldierTactics {
 		registry.register(new Recall());
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
 				!HoldTheLine.stops(victim, source) && !(victim instanceof ServerPlayer player && parries(player, source, amount)));
+		Renunciation.ends(SoldierAbilities.PATH, player -> {
+			RAISED.remove(player.getUUID());
+			HoldTheLine.lower(player);
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RAISED.clear());
 	}
 

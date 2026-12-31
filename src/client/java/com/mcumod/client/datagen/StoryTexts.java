@@ -101,6 +101,7 @@ final class StoryTexts {
 		add("entity.mcu.hydra_officer", "HYDRA Officer", "Officier d'HYDRA");
 		add("entity.mcu.red_skull", "Red Skull", "Crâne Rouge");
 		add("entity.mcu.shield_agent", "S.H.I.E.L.D. Agent", "Agent du S.H.I.E.L.D.");
+		add("entity.mcu.shield_senior_agent", "Senior Agent", "Agent chevronné");
 		add("entity.mcu.nick_fury", "Nick Fury", "Nick Fury");
 		add("entity.mcu.energy_bolt", "Energy Bolt", "Décharge d'énergie");
 		add("alert.mcu.red_skull", "The Red Skull", "Crâne Rouge");
@@ -110,7 +111,7 @@ final class StoryTexts {
 		add("alert.mcu.red_skull_3", "The fortress has fallen", "La forteresse est tombée");
 		add("alert.mcu.red_skull_3.text", "HYDRA has lost its head", "HYDRA a perdu sa tête");
 		McuTranslations.advancement("fury_pager", "Bigger Universe", "Un plus vaste univers", "Carry Nick Fury's pager", "Portez le bipeur de Nick Fury");
-		McuTranslations.advancement("red_skull", "Cut Off One Head", "Une tête de moins", "Take the Red Skull's pistol from him", "Prenez son pistolet à Crâne Rouge");
+		McuTranslations.advancement("red_skull", "Cut Off One Head", "Une tête de moins", "Defeat the Red Skull", "Triomphez de Crâne Rouge");
 	}
 
 	/** @param goals English then French, one pair after the other */

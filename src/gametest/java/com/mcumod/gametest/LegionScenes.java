@@ -351,7 +351,7 @@ final class LegionScenes extends HeroScenes {
 	}
 
 	private void help(boolean crouching) {
-		press(Keys.SLOT_8, crouching);
+		press(Reserve.key(ctx, ActionSlot.SLOT_8), crouching);
 	}
 
 	private void legion() {
@@ -599,19 +599,18 @@ final class LegionScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		shot("h_four");
 		check("the key can be another one", player(p -> {
-			HeroProgress progress = HeroPowers.progress(p).assign(ActionSlot.SLOT_6, Legion.REINFORCEMENTS.toString());
+			HeroProgress progress = HeroPowers.progress(p).assign(ActionSlot.ULTIMATE, Legion.REINFORCEMENTS.toString());
 			p.setAttached(McuAttachments.HERO_PROGRESS, progress);
-			return progress.assigned(ActionSlot.SLOT_6).equals(Legion.REINFORCEMENTS.toString());
+			return progress.assigned(ActionSlot.ULTIMATE).equals(Legion.REINFORCEMENTS.toString());
 		}));
 		check("home", until(1000, () -> homes() == 8));
 		ready();
-		tap(Keys.SLOT_6, 4);
+		tap(Keys.ULTIMATE, 4);
 		check("there it works: " + cooldown(Legion.REINFORCEMENTS), cooldown(Legion.REINFORCEMENTS) > 0 && until(300, () -> called() == 4));
 		check("home again", until(1000, () -> homes() == 8));
 		whole("four", 9);
 
 		// The Mark 42 away keeps its key: meanwhile the reinforcements ask to crouch.
-		net.minecraft.client.KeyMapping eighth = key(ActionSlot.SLOT_8);
 		clean(FULL);
 		stations(2);
 		server(p -> dress(p, Phase2Suits.MARK_42));
@@ -621,15 +620,15 @@ final class LegionScenes extends HeroScenes {
 		sendAway("the reinforcements");
 		check("and nobody is called", called() == 0 && cooldown(Legion.REINFORCEMENTS) == 0);
 		ready();
-		crouch(eighth);
-		stand(eighth);
+		crouch(Reserve.key(ctx, ActionSlot.SLOT_8));
+		stand(Reserve.last(ActionSlot.SLOT_8));
 		check("crouching, it is the reinforcements", cooldown(Legion.REINFORCEMENTS) > 0 && until(300, () -> called() == 2));
 		check("who go home", until(1000, () -> homes() == 2));
 		comesBack();
 		undress();
 		start(2);
 		ready();
-		press(eighth, 2);
+		press(Reserve.key(ctx, ActionSlot.SLOT_8), 2);
 		check("then the key alone is the reinforcements again", cooldown(Legion.REINFORCEMENTS) > 0 && until(300, () -> called() == 2));
 	}
 

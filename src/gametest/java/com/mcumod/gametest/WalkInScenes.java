@@ -166,7 +166,7 @@ final class WalkInScenes extends HeroScenes {
 		float plain = hit(6);
 		float hurt = struck(6);
 		refill();
-		tap(Keys.SLOT_6, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 6);
 		shot("mark46_analysis");
 		check("studied enemy shines", test(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, e -> e.isCurrentlyGlowing()).size() == 1));
 		float strong = hit(6), soft = struck(6);
@@ -182,14 +182,14 @@ final class WalkInScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.player.setXRot(3));
 		ctx.waitTicks(5);
 		double ground = golemAt().y;
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.setXRot(-30));
 		ctx.waitTicks(16);
 		shot("mark47_rescue");
 		check("carried off the ground (" + (golemAt().y - ground) + ")", golemAt().y - ground > 1.5);
 		double before = golemAt().z;
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(20);
 		check("thrown away (" + (before - golemAt().z) + ")", before - golemAt().z > 5);
 		clearTargets();

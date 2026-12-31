@@ -1,5 +1,5 @@
-"""What only the base of HYDRA has: its lamps, its siren, the box that stops them, the searchlight, the thing in the jar, the flag, the man in the
-cell, and what lies in the armoury.
+"""What only the base of HYDRA has: its lamps, its siren, the box that stops them, the searchlight, the thing in the jar, the flag, and what lies in
+the armoury. The man in the cell has the body of the captives: shield_bodies.py.
 
 Usage: python tools/gen_hydra_base.py
 """
@@ -10,9 +10,8 @@ import numpy as np
 from PIL import Image
 
 from gen_hero_assets import ASSETS, dump
-from gen_hydra import chest, item, soldier
+from gen_hydra import chest, item
 from gen_phase2_assets import DATA
-from gen_placeholder_textures import write_png
 
 TEX, MODELS = ASSETS / "textures" / "block", ASSETS / "models" / "block"
 EMBLEM = [".#####.", ".#.#.#.", "..###..", "#.###.#", ".#.#.#."]
@@ -157,34 +156,11 @@ def flag():
     dump(DATA / "banner_pattern" / "hydra.json", {"asset_id": "mcu:hydra", "translation_key": "block.mcu.banner.hydra"})
 
 
-def rags(face_, i, j):
-    """A shirt that was white, torn at the shoulder, and the vest of S.H.I.E.L.D. they did not bother to take."""
-    if face_ == "front" and (i, j) in ((1, 1), (2, 1), (1, 2), (6, 6), (5, 7)):
-        return "#C39274"
-    if face_ in ("front", "back") and 2 <= j <= 8 and i in (0, 7) or face_ in ("left", "right") and j <= 8:
-        return "#2B3647"
-    return "#9C978B" if (i + j) % 5 else "#837E72"
-
-
-def beard(face_, i, j):
-    if face_ == "front" and j >= 5 and (i, j) not in ((3, 6), (4, 6), (3, 5), (4, 5)):
-        return "#5A4632"
-    if face_ == "front" and (i, j) == (2, 2):
-        return "#8E3B34"
-    return None
-
-
-def prisoner():
-    write_png(ASSETS / "textures" / "entity" / "trooper" / "hydra_prisoner.png", 128, 64, soldier(dict(skin="#C99A7C", eyes="#50606B", hair="#5A4632", face=beard, suit="#8F8A7E", sleeve="#9C978B",
-              boots="#2B2521", gloves="#C39274", chest=rags, trousers="#39424F", belt="#3A3028", buckle="#3A3028")))
-
-
 if __name__ == "__main__":
     blocks()
     charge()
     searchlight()
     flag()
-    prisoner()
     # What was left there; the good guns are on their backs.
     chest("hydra_bunker", [], [item("mcu:tesseract_cell", 4, 1, 2), item("minecraft:iron_ingot", 5, 2, 5), item("minecraft:gunpowder", 5, 2, 6), item("minecraft:bread", 5, 1, 4), item("minecraft:arrow", 5, 4, 12),
                                 item("minecraft:redstone", 3, 2, 6)], (3, 5))

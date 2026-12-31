@@ -163,11 +163,11 @@ class CastPipelineTest {
 		AbilityId id = AbilityId.mcu("test_wasted");
 		CastPipeline p = with(new Held(id, true, true));
 		caster.pool = caster.pool.with(ResourceType.ARC_ENERGY, 500f).with(ResourceType.OVERHEAT, 80f);
-		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.SLOT_8));
+		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.SLOT_5));
 		assertEquals(400f, caster.pool.get(ResourceType.ARC_ENERGY));
 		assertEquals(100f, caster.pool.get(ResourceType.OVERHEAT));
 		p.channels().tick(caster);
-		p.channels().release(caster, ActionSlot.SLOT_8);
+		p.channels().release(caster, ActionSlot.SLOT_5);
 		assertEquals(500f, caster.pool.get(ResourceType.ARC_ENERGY));
 		assertEquals(80f, caster.pool.get(ResourceType.OVERHEAT), "only the heat it added");
 		assertTrue(caster.cooldowns.isReady(id.toString(), caster.time));
@@ -186,6 +186,41 @@ class CastPipelineTest {
 		caster.time += 300;
 		assertEquals(CastResult.OVERHEATED, castHot(p), "or the next press would be lost");
 		assertEquals(CastResult.SUCCESS, p.castSlot(caster, ActionSlot.ULTIMATE));
+	}
+
+	/** What the team combos listen to: a held ability counts once its charge is over, and only then. */
+	@Test
+	void aHeldAbilityCountsOnceItsChargeIsOver() {
+		List<String> done = new ArrayList<>();
+		FakeCaster heard = new FakeCaster() {
+			@Override public boolean perform(Ability ability, boolean counts, java.util.function.BooleanSupplier act) {
+				if (counts) done.add(ability.id().path());
+				return act.getAsBoolean();
+			}
+		};
+		pipeline.castSlot(heard, ActionSlot.PRIMARY);
+		assertEquals(List.of("test_shot"), done);
+		done.clear();
+		int[] ticks = {0};
+		CastPipeline p = with(new ChanneledAbility() {
+			@Override public AbilityId id() { return AbilityId.mcu("test_held"); }
+			@Override public AbilityCost cost() { return AbilityCost.free(0); }
+			@Override public AbilityCost upkeep() { return AbilityCost.free(0); }
+			@Override public int chargeTicks() { return 20; }
+			@Override public int maxTicks() { return 50; }
+			@Override public boolean channelTick(AbilityContext ctx, int elapsed) {
+				ticks[0] = elapsed;
+				return true;
+			}
+		});
+		p.castSlot(heard, ActionSlot.SLOT_5);
+		for (int i = 0; i < 20; i++) p.channels().tick(heard);
+		assertTrue(done.isEmpty(), "still gathering");
+		p.channels().tick(heard);
+		assertEquals(21, ticks[0]);
+		for (int i = 0; i < 9; i++) p.channels().tick(heard);
+		p.channels().release(heard, ActionSlot.SLOT_5);
+		assertEquals(List.of("test_held"), done);
 	}
 
 	private CastResult castHot(CastPipeline p) {

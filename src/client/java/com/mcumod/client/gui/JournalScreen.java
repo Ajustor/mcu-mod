@@ -10,22 +10,29 @@ import com.mcumod.phases.story.Story;
 import com.mcumod.phases.story.StoryProgress;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-/** The missions: on the left those behind and the one at hand, on the right what it asks for, how far one is, and which way to go. */
+/** The missions, and the contracts once somebody gives any: see {@link ContractsPage}. The missions: on the left those behind and the one at hand, on the right what it asks for, how far one is, and which way to go. */
 public class JournalScreen extends Screen {
 
-	private static final int WIDTH = 330, HEIGHT = 214, LIST = 112, ROW = 17, ROWS = 9;
-	private static final int DONE = 0xFF7FB58A, NOW = 0xFFE3C06A;
+	static final int WIDTH = 330, HEIGHT = 214, LIST = 112, ROW = 17;
+	private static final int ROWS = 9;
+	static final int DONE = 0xFF7FB58A, NOW = 0xFFE3C06A;
 
 	/** Of an act when there is no mission. */
 	private record Row(String act, Story.Entry entry) {
@@ -34,16 +41,20 @@ public class JournalScreen extends Screen {
 	private String chosen;
 	private int scroll;
 	private Sheet.Press quiet;
+	/** Null until it opens: the page is chosen then, never again. */
+	private Boolean contracts;
+	private final ContractsPage page = new ContractsPage(this);
+	private final Tab[] tabs = new Tab[2];
 
 	public JournalScreen() {
 		super(Component.translatable("screen.mcu.journal"));
 	}
 
-	private int left() {
+	int left() {
 		return (width - WIDTH) / 2;
 	}
 
-	private int top() {
+	int top() {
 		return Math.max(2, (height - HEIGHT) / 2);
 	}
 
@@ -68,7 +79,10 @@ public class JournalScreen extends Screen {
 		Story.Entry one = chosen == null ? null : story().get(chosen);
 		if (one != null) return one;
 		List<Story.Entry> open = story().open(progress);
-		return !open.isEmpty() ? open.getFirst() : story().entries().isEmpty() ? null : story().entries().getLast();
+		if (!open.isEmpty()) return open.getFirst();
+		// Nothing to do: the last thing they did, for their side if they did any.
+		List<Story.Entry> done = story().entries().stream().filter(entry -> progress.isDone(entry.id())).toList();
+		return done.stream().filter(entry -> story().isTold(progress, entry)).reduce((first, last) -> last).orElse(done.isEmpty() ? null : done.getLast());
 	}
 
 	private int rowY(int row) {
@@ -83,11 +97,88 @@ public class JournalScreen extends Screen {
 	/** Opens on the mission at hand, however many there are behind. */
 	@Override
 	protected void init() {
+		page.read(minecraft.player);
+		if (contracts == null) contracts = ContractSums.isPressing(page.view());
+		contracts &= page.exists();
 		StoryProgress progress = Stories.progress(minecraft.player);
 		Story.Entry now = shown(progress);
 		if (now != null) scroll = Math.max(0, rows(progress).indexOf(new Row(now.act(), now)) - ROWS + 2);
-		addRenderableWidget(quiet = new Sheet.Press(left() + LIST + 10, top() + HEIGHT - 26, WIDTH - LIST - 32, 16, Component.empty(), 0, b ->
+		if (contracts) page.init();
+		else addRenderableWidget(quiet = new Sheet.Press(left() + LIST + 10, top() + HEIGHT - 26, WIDTH - LIST - 32, 16, Component.empty(), 0, b ->
 				ClientPlayNetworking.send(new QuietPayload(!Stories.progress(minecraft.player).quiet()))));
+		if (!page.exists()) return;
+		int right = left() + WIDTH - 18; // short of the corner that is cut off
+		for (boolean to : new boolean[]{true, false}) {
+			Tab tab = new Tab(right, to);
+			right -= tab.getWidth() + 12;
+			tabs[to ? 1 : 0] = tab;
+		}
+		for (Tab tab : tabs) addRenderableWidget(tab);
+	}
+
+	<T extends AbstractWidget> T take(T widget) {
+		return addRenderableWidget(widget);
+	}
+
+	/** With the keyboard, one starts from the contract that is shown: nothing happens for having pressed Enter once too often. */
+	@Override
+	protected void setInitialFocus() {
+		if (contracts && minecraft.getLastInputType().isKeyboard()) setFocused(page.row());
+		else super.setInitialFocus();
+	}
+
+	/** Its widgets again, for there are others now. Whoever goes by the keyboard stays where they were, if that is still there. */
+	void again() {
+		GuiEventListener had = getFocused();
+		int from = scroll;
+		rebuildWidgets();
+		scroll = from;
+		for (GuiEventListener one : children()) {
+			if (had instanceof Tab tab && one instanceof Tab other && tab.to == other.to || ContractsPage.isSame(had, one)) setFocused(one);
+		}
+	}
+
+	private void show(boolean page) {
+		if (contracts == page) return;
+		contracts = page;
+		again();
+	}
+
+	@Override
+	public void tick() {
+		if (minecraft.player != null && page.tick(minecraft.player)) again();
+	}
+
+	/** What the server answers would be behind the sheet. */
+	public static void register() {
+		ClientReceiveMessageEvents.GAME.register((said, overlay) -> {
+			if (overlay && Minecraft.getInstance().gui.screen() instanceof JournalScreen journal) journal.page.hear(said);
+		});
+	}
+
+	/** One of the two names in the title bar. */
+	private final class Tab extends Button {
+
+		private final boolean to;
+
+		private Tab(int right, boolean to) {
+			super(0, top() + 5, 0, 15, Component.translatable("screen.mcu.contracts." + (to ? "contracts" : "missions")), b -> show(to), name -> {
+				MutableComponent all = Component.translatable("gui.narrate.tab", Component.translatable("screen.mcu.contracts." + (to ? "contracts" : "missions")));
+				return to && page.view().invitation().isPresent() ? all.append(", ").append(Component.translatable("screen.mcu.contracts.waiting")) : all;
+			});
+			this.to = to;
+			setWidth(font.width(getMessage()));
+			setX(right - getWidth());
+		}
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			boolean here = contracts == to;
+			g.text(font, getMessage(), getX(), top() + 9, here ? Sheet.WHITE : isHoveredOrFocused() ? Sheet.INK : Sheet.SOFT, false);
+			if (here) g.fill(getX(), top() + 19, getRight(), top() + 20, to ? page.accent() : NOW);
+			else if (isFocused()) g.fill(getX(), top() + 19, getRight(), top() + 20, Sheet.EDGE);
+			if (to) page.view().invitation().ifPresent(one -> g.fill(getRight() + 2, top() + 8, getRight() + 5, top() + 11, ContractsPage.accent(minecraft.player, one.contract(), one.rival())));
+		}
 	}
 
 	@Override
@@ -95,10 +186,14 @@ public class JournalScreen extends Screen {
 		super.extractBackground(g, mouseX, mouseY, delta);
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
-		StoryProgress progress = Stories.progress(player);
-		quiet.setMessage(Component.translatable(progress.quiet() ? "screen.mcu.journal_remind" : "screen.mcu.journal_quiet"));
 		Sheet.sheet(g, left(), top(), WIDTH, HEIGHT);
 		g.text(font, title, left() + 10, top() + 9, Sheet.INK);
+		if (contracts) {
+			page.draw(g, player, mouseX, mouseY);
+			return;
+		}
+		StoryProgress progress = Stories.progress(player);
+		quiet.setMessage(Component.translatable(progress.quiet() ? "screen.mcu.journal_remind" : "screen.mcu.journal_quiet"));
 		g.fill(left() + LIST + 3, top() + 24, left() + LIST + 4, top() + HEIGHT - 14, Sheet.EDGE);
 		Story.Entry now = shown(progress);
 		list(g, progress, now, rowAt(mouseX, mouseY));
@@ -144,17 +239,14 @@ public class JournalScreen extends Screen {
 		int foot = top() + HEIGHT - 48;
 		if (current >= 0) {
 			StoryHud.Next next = new StoryHud.Next(now, current, progress.places().get(now.place(current)));
-			boolean near = next.place() != null && StoryHud.here(player, next.place());
-			if (near) StoryHud.arrow(g, x + 6, foot + 7, StoryHud.bearing(player, next.place()), Sheet.WHITE);
-			g.text(font, StoryHud.distance(player, next), x + (near ? 18 : 0), foot, Sheet.INK, false);
-			if (near) g.text(font, Component.translatable("hud.mcu.story_at", next.place().x(), next.place().z()), x + 18, foot + 10, Sheet.SOFT, false);
+			StoryHud.way(g, font, player, next.place(), StoryHud.distance(player, next), x, foot);
 		}
-		rewards(g, now.mission(), done, x + wide, foot, mouseX, mouseY);
+		rewards(g, now.mission().rewards(), done, x + wide, foot, mouseX, mouseY);
 	}
 
-	private void rewards(GuiGraphicsExtractor g, Mission mission, boolean done, int right, int y, int mouseX, int mouseY) {
+	void rewards(GuiGraphicsExtractor g, List<Mission.Reward> rewards, boolean done, int right, int y, int mouseX, int mouseY) {
 		int x = right;
-		for (Mission.Reward reward : mission.rewards().reversed()) {
+		for (Mission.Reward reward : rewards.reversed()) {
 			var item = BuiltInRegistries.ITEM.getOptional(Identifier.parse(reward.item()));
 			if (item.isEmpty()) continue;
 			ItemStack stack = new ItemStack(item.get(), reward.count());
@@ -173,6 +265,7 @@ public class JournalScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+		if (contracts) return super.mouseClicked(event, doubled);
 		int row = rowAt(event.x(), event.y());
 		List<Row> rows = rows(Stories.progress(minecraft.player));
 		if (row < 0 || row >= rows.size() || rows.get(row).entry() == null) return super.mouseClicked(event, doubled);
@@ -182,13 +275,33 @@ public class JournalScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double sideways, double up) {
-		scroll -= (int) Math.signum(up);
+		if (!contracts) scroll -= (int) Math.signum(up);
 		return true;
 	}
 
-	/** The key that opened it closes it. */
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		page.release();
+		return super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean keyReleased(KeyEvent event) {
+		page.release();
+		return super.keyReleased(event);
+	}
+
+	/** The key that opened it closes it. Left and right turn the page, but between two buttons side by side. */
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (page.exists() && event.isCycleFocus() && event.hasControlDown()) {
+			show(!contracts);
+			return true;
+		}
+		if (page.exists() && (event.isLeft() || event.isRight()) && !(contracts && page.isBeside(getFocused()))) {
+			show(event.isRight());
+			return true;
+		}
 		if (!McuKeyMappings.journalKey().matches(event)) return super.keyPressed(event);
 		onClose();
 		return true;

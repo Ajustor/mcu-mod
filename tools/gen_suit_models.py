@@ -1374,6 +1374,21 @@ def mystic_robes():
     return {"chest": chest + arms, "legs": legs, "feet": boots}
 
 
+def eagle(face, ink, back=BLACK):
+    """The badge of S.H.I.E.L.D. on that face of a box: a ring, the eagle with its wings spread."""
+    @fine
+    def paint(at, x, y, w, h):
+        if at != face:
+            return back
+        u, v = abs((x + 0.5) / w - 0.5) * 2, ((y + 0.5) / h - 0.5) * 2
+        r = math.hypot(u, v)
+        if r > 1:
+            return None
+        wing = within([(0, -0.1), (0.3, -0.35), (0.78, -0.42), (0.7, -0.05), (0.5, 0.05), (0.48, 0.25), (0.25, 0.25), (0.16, 0.62), (0, 0.72)], u, v)
+        return ink if r > 0.82 or wing or u < 0.14 and -0.62 < v < 0.1 else back
+    return paint
+
+
 def shield_suit():
     """Field agent: a dark fitted suit in panels, zip, shoulder rig with holsters, the eagle on the shoulders and the back,
     charged bracelets."""
@@ -1381,20 +1396,6 @@ def shield_suit():
     f, n = cloth(fabric, 101, 0.04), cloth(lighter, 102, 0.04)
     web, edge, steel = shade(lighter, 0.62), shade(line, 0.85), shade(line, 1.3)
     k = sewn(cloth(web, 103, 0.03), around=[("line", edge, 0, 0.12, 12, 0.12, 0.06)])
-
-    def eagle(size, face):
-        """Patch `size` units wide: a ring, the eagle with its wings spread."""
-        @fine
-        def paint(at, x, y, w, h):
-            if at != face:
-                return BLACK
-            u, v = abs((x + 0.5) / w - 0.5) * 2, ((y + 0.5) / h - 0.5) * 2
-            r = math.hypot(u, v)
-            if r > 1:
-                return None
-            wing = within([(0, -0.1), (0.3, -0.35), (0.78, -0.42), (0.7, -0.05), (0.5, 0.05), (0.48, 0.25), (0.25, 0.25), (0.16, 0.62), (0, 0.72)], u, v)
-            return emblem if r > 0.82 or wing or u < 0.14 and -0.62 < v < 0.1 else BLACK
-        return paint
 
     @fine
     def torso(face, x, y, w, h):
@@ -1412,13 +1413,13 @@ def shield_suit():
              *pair("body", -5, 3.8, -1.2, 1, 3.5, 2, sewn(cloth(web, 105, 0.03), sides=[("line", edge, 0, 0.9, 2, 0.9, 0.1)])),
              *pair("body", -4.95, 2.8, -0.3, 0.5, 1.5, 1, panel(shade(line, 0.7))),                          # grips in their holsters
              *pair("body", -3.8, 0.2, 2.25, 1, 7, 0.5, k, rot=(0, 0, -20)), Box("body", -4, 6.4, 2.25, 8, 1, 0.5, k),
-             Box("body", -2.5, 1.2, 2.55, 5, 5, 0.5, eagle(5, "back"))]
+             Box("body", -2.5, 1.2, 2.55, 5, 5, 0.5, eagle("back", emblem))]
 
     glove = [rect(web, 0, 8.6, 4, 12), ("line", edge, 0, 8.6, 4, 8.6, 0.1), ("line", edge, 0, 10.4, 4, 10.4, 0.1)]
     cartridge = panel(TI_DARK, right=[("line", CYAN, 0.5, 0.5, 0.5, 2, 0.24), ("line", steel, 0, 0.1, 1, 0.1, 0.12), ("line", steel, 0, 2.4, 1, 2.4, 0.12)])
     arms = [Box("arm", -3, -2, -2, 4, 12, 4, sewn(f, around=[*glove, ("line", edge, 0, 3.4, 4, 3.4, 0.1)], front=[("line", edge, 1, -1, 1.4, 6, 0.1)], back=[("line", edge, 2, 0, 2, 8, 0.1)], bottom=[rect(web, 0, 0, 4, 4)]), grow=0.36),
             Box("arm", -3.7, -2.6, -2.5, 4.5, 1.5, 5, sewn(n, around=[("line", edge, 0, 1.2, 5, 1.2, 0.1)]), rot=(0, 0, -5)),
-            Box("arm", -3.8, -1.2, -2, 0.5, 3.5, 4, sewn(n, right=[("line", edge, 0, 0.12, 4, 0.12, 0.08)])), Box("arm", -4, -1.1, -1.5, 0.5, 3, 3, eagle(3, "right")),
+            Box("arm", -3.8, -1.2, -2, 0.5, 3.5, 4, sewn(n, right=[("line", edge, 0, 0.12, 4, 0.12, 0.08)])), Box("arm", -4, -1.1, -1.5, 0.5, 3, 3, eagle("right", emblem)),
             Box("arm", -2.5, 2.3, 2, 3, 1.5, 0.5, n),                                                       # elbow
             Box("arm", -3.5, 4.3, -2.5, 5, 3, 5, sewn(cloth(web, 106, 0.03), around=[("line", edge, 0, 0.3, 5, 0.3, 0.1), ("line", edge, 0, 2.7, 5, 2.7, 0.1), ("line", edge, 2.5, 0.3, 2.5, 2.7, 0.08)])),
             Box("arm", -3.6, 4, -2.6, 5, 0.5, 5, panel(shade(line, 0.7)), grow=0.06), Box("arm", -3.6, 7.2, -2.6, 5, 0.5, 5, panel(shade(line, 0.7)), grow=0.06),

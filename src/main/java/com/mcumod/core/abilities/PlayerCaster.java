@@ -1,5 +1,6 @@
 package com.mcumod.core.abilities;
 
+import com.mcumod.core.McuCore;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.attachment.McuAttachments;
@@ -141,12 +142,19 @@ public class PlayerCaster implements AbilityCaster {
 		return path != null && HeroPowers.has(player, path) ? HeroPowers.progress(player).level(path) : 0;
 	}
 
+	@Override
+	public boolean isCrouching() {
+		return player.isShiftKeyDown();
+	}
+
 	/** Kept but ignored while the player no longer has the hero path: the key follows the equipment again meanwhile. */
 	@Override
 	public Optional<AbilityId> assigned(ActionSlot slot) {
-		if (lent.is(player)) return Optional.empty(); // the keys of that suit, not their own
 		String id = HeroPowers.progress(player).assigned(slot);
-		return id.isEmpty() ? Optional.empty() : Optional.of(AbilityId.parse(id)).filter(this::owned);
+		if (id.isEmpty()) return Optional.empty();
+		// The keys of that suit, not their own; but what it has besides, somebody has to choose.
+		if (lent.is(player)) return Optional.of(AbilityId.parse(id)).filter(McuCore.INPUT_ROUTER.offers(this, ActionSlot.reserve())::contains);
+		return Optional.of(AbilityId.parse(id)).filter(this::owned);
 	}
 
 	/** Stricter than {@link #isUnlocked}, which lets anyone use the innate skills of what they wear or hold. */

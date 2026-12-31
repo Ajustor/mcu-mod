@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class PathConflictsTest {
 
-	private static final List<String> ALL = List.of("iron_man", "soldier", "thor", "hulk", "mystic", "agent", "panther", "spider", "ant_man");
+	private static final List<String> ALL = List.of("iron_man", "soldier", "thor", "hulk", "mystic", "agent", "panther", "spider", "ant_man", "loki", "octopus");
 
 	@Test
 	void sameBothWays() {
@@ -20,7 +20,7 @@ class PathConflictsTest {
 
 	@Test
 	void gammaLeavesRoomForNothingInTheBody() {
-		assertEquals(List.of("iron_man", "panther", "soldier", "spider", "thor"), PathConflicts.between(ALL, "hulk"));
+		assertEquals(List.of("iron_man", "loki", "octopus", "panther", "soldier", "spider", "thor"), PathConflicts.between(ALL, "hulk"));
 	}
 
 	@Test
@@ -33,6 +33,18 @@ class PathConflictsTest {
 	@Test
 	void spiderOrPanther() {
 		assertEquals(List.of("panther"), PathConflicts.between(Set.of("panther", "soldier", "iron_man"), "spider"));
+	}
+
+	/** On any side and with any other power: only the beast has no patience for tricks. */
+	@Test
+	void greenMagicGoesWithAllButTheHulk() {
+		assertEquals(List.of("hulk"), PathConflicts.between(ALL, "loki"));
+	}
+
+	/** A back with four arms has no room for the legs of the spider, nor for the beast. */
+	@Test
+	void theMechanicalArmsGoWithAllButTheHulkAndTheSpider() {
+		assertEquals(List.of("hulk", "spider"), PathConflicts.between(ALL, "octopus"));
 	}
 
 	@Test

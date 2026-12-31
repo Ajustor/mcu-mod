@@ -83,7 +83,7 @@ public final class AstralHud {
 
 	private static Component key(LocalPlayer player) {
 		PlayerCaster caster = new PlayerCaster(player);
-		for (ActionSlot slot : ActionSlot.values()) {
+		for (ActionSlot slot : ActionSlot.keys()) {
 			if (McuCore.INPUT_ROUTER.resolve(caster, slot).filter(grant -> grant.ability().equals(Astral.ID)).isPresent()) return McuKeyMappings.key(slot).getTranslatedKeyMessage();
 		}
 		return Component.literal("?");

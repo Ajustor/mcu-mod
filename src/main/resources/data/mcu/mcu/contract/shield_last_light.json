@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "defence",
+  "rank": 2,
+  "where": "wild",
+  "met": [{"who": "mcu:hydra_rifleman", "count": 4, "each": 2, "wave": 1}, {"who": "mcu:hydra_rifleman", "count": 4, "each": 2, "wave": 2}, {"who": "mcu:hydra_heavy", "wave": 2}, {"who": "mcu:hydra_officer", "wave": 3}, {"who": "mcu:hydra_heavy", "each": 1, "wave": 3}, {"who": "mcu:hydra_rifleman", "count": 3, "each": 2, "wave": 3}],
+  "experience": 400,
+  "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:repulsor_emitter"}]
+}

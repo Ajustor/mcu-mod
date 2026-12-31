@@ -40,6 +40,7 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -846,9 +847,10 @@ final class NaniteScenes extends HeroScenes {
 			case RIGHT_SHIELD, LEFT_SHIELD -> {
 				ActionSlot slot = need == Need.RIGHT_SHIELD ? ActionSlot.SECONDARY : ActionSlot.SLOT_6;
 				chosen(NanoSuit.Weapon.SHIELD);
-				ctx.getInput().holdKey(McuKeyMappings.key(slot));
+				KeyMapping key = keyOf(slot);
+				ctx.getInput().holdKey(key);
 				after = () -> {
-					ctx.getInput().releaseKey(McuKeyMappings.key(slot));
+					ctx.getInput().releaseKey(key);
 					soon(NanoMatter.STAYS + 60, () -> !told(need) && !told(Need.RIGHT_ARM));
 				};
 			}
@@ -922,16 +924,22 @@ final class NaniteScenes extends HeroScenes {
 		return suit.id();
 	}
 
+	private KeyMapping keyOf(ActionSlot slot) {
+		return slot.isKey() ? McuKeyMappings.key(slot) : Reserve.key(ctx, slot);
+	}
+
 	private void press(ActionSlot slot) {
-		ctx.getInput().holdKey(McuKeyMappings.key(slot));
+		KeyMapping key = keyOf(slot);
+		ctx.getInput().holdKey(key);
 		ctx.waitTicks(1);
-		ctx.getInput().releaseKey(McuKeyMappings.key(slot));
+		ctx.getInput().releaseKey(key);
 	}
 
 	private void press(ActionSlot slot, Film film) {
-		ctx.getInput().holdKey(McuKeyMappings.key(slot));
+		KeyMapping key = keyOf(slot);
+		ctx.getInput().holdKey(key);
 		film.roll(1);
-		ctx.getInput().releaseKey(McuKeyMappings.key(slot));
+		ctx.getInput().releaseKey(key);
 	}
 
 	/** Whatever was used before no longer has to be waited for, the housing included: it has a delay of its own. */

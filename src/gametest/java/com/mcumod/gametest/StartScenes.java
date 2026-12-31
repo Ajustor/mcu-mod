@@ -6,6 +6,7 @@ import com.mcumod.core.McuConfig;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.network.ChooseStartPayload;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.StartingPower;
@@ -15,9 +16,12 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -43,16 +47,70 @@ final class StartScenes {
 		return false;
 	}
 
-	/** In the units of the interface, from the middle of the screen. */
-	private static void click(ClientGameTestContext ctx, int dx, int dy) {
+	private static void click(ClientGameTestContext ctx, Function<StartScreen, int[]> where) {
 		double[] at = ctx.computeOnClient(mc -> {
+			int[] middle = where.apply((StartScreen) mc.gui.screen());
 			double scale = mc.getWindow().getGuiScale();
-			return new double[]{(mc.getWindow().getGuiScaledWidth() / 2 + dx) * scale, (mc.getWindow().getGuiScaledHeight() / 2 + dy) * scale};
+			return new double[]{middle[0] * scale, middle[1] * scale};
 		});
 		ctx.getInput().setCursorPos(at[0], at[1]);
 		ctx.waitTicks(2);
 		ctx.getInput().pressMouse(1); // the left one
 		ctx.waitTicks(4);
+	}
+
+	/** As whoever may give powers. */
+	private static void choose(TestSingleplayerContext sp) {
+		sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withEntity(s.getPlayerList().getPlayers().getFirst()), "mcu choose"));
+	}
+
+	private static String chosen(ClientGameTestContext ctx) {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof StartScreen start ? start.chosen() : null);
+	}
+
+	private static void language(ClientGameTestContext ctx, String code) {
+		var loading = ctx.computeOnClient(mc -> {
+			mc.getLanguageManager().setSelected(code);
+			return mc.reloadResourcePacks();
+		});
+		ctx.waitFor(mc -> loading.isDone() && mc.gui.overlay() == null, 1200);
+	}
+
+	/** What the world holds is told, not given: by the mouse, by a game that asks for it all the same, in both languages and at the smallest size. */
+	private static void locked(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		List<String> open = List.of("iron_man", "soldier", "hulk", "mystic", "panther");
+		List<String> found = HeroPath.all().stream().map(HeroPath::id).filter(path -> !open.contains(path)).toList();
+		check("five powers may be chosen, six are to be found: " + found, test(sp, p -> StartingPower.open(p).containsAll(open) && StartingPower.open(p).size() == 5) && found.size() == 6);
+		click(ctx, s -> s.centre("panther"));
+		boolean kept = true;
+		for (String path : found) {
+			click(ctx, s -> s.centre(path));
+			kept &= "panther".equals(chosen(ctx));
+			ctx.takeScreenshot("80_found_" + path);
+			click(ctx, StartScreen::centreOfGo);
+			kept &= chosen(ctx) != null && test(sp, StartingPower::isChoosing);
+		}
+		check("a click on them only tells where they are", kept);
+		for (String path : found) ctx.runOnClient(mc -> ClientPlayNetworking.send(new ChooseStartPayload(path)));
+		ctx.waitTicks(10); // on purpose: nothing must happen
+		check("asked for all the same, they are refused", test(sp, p -> StartingPower.isChoosing(p) && HeroPowers.profile(p).paths().isEmpty()));
+		for (String code : new String[]{"fr_fr", "en_us"}) {
+			language(ctx, code);
+			for (int width : new int[]{640, 1920}) {
+				ctx.getInput().resizeWindow(width, width == 640 ? 480 : 1080); // 320 by 240 for the smallest
+				ctx.waitTicks(4);
+				String name = "80_" + code + (width == 640 ? "_small" : "");
+				click(ctx, s -> s.centre("panther"));
+				ctx.takeScreenshot(name + "_open");
+				boolean fits = true;
+				for (String path : found) {
+					click(ctx, s -> s.centre(path));
+					ctx.takeScreenshot(name + "_" + path);
+					fits &= ctx.computeOnClient(mc -> ((StartScreen) mc.gui.screen()).fits());
+				}
+				check(name + ": all of it is on the screen", fits);
+			}
+		}
 	}
 
 	static void play(ClientGameTestContext ctx) {
@@ -64,18 +122,33 @@ final class StartScenes {
 			check("a newcomer is asked", asked(ctx));
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("80_human");
+			locked(ctx, sp);
 			ctx.setScreen(() -> null);
 			ctx.waitTicks(5);
 			check("closed without a word: still waiting", test(sp, p -> StartingPower.isChoosing(p) && HeroPowers.profile(p).paths().isEmpty()));
 			sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "mcu choose"));
 			check("asked again on demand", asked(ctx));
-			// Rows are 17 high, from 24 under the top of a 330 x 214 panel; the button is at its bottom right.
-			for (int row = 1; row <= 9; row++) {
-				click(ctx, -100, -107 + 24 + row * 17 + 8);
-				ctx.takeScreenshot("81_row_" + row);
+			check("among those that are open, for whoever is no operator", test(sp, p -> StartingPower.open(p).size() == 5));
+			ctx.setScreen(() -> null);
+			choose(sp);
+			check("and for an operator too", asked(ctx));
+			check("who is a newcomer all the same: only those that are open", test(sp, p -> StartingPower.open(p).size() == 5));
+			click(ctx, s -> s.centre(""));
+			click(ctx, StartScreen::centreOfGo);
+			for (int i = 0; i < 100 && test(sp, StartingPower::isChoosing); i++) ctx.waitTick();
+			choose(sp);
+			check("asked later, once they have answered", asked(ctx));
+			check("an operator may choose any", test(sp, p -> StartingPower.open(p).size() == HeroPath.all().size()));
+			ctx.setScreen(() -> null);
+			choose(sp);
+			check("and still may when the screen was closed meanwhile", asked(ctx) && test(sp, p -> StartingPower.open(p).size() == HeroPath.all().size()));
+			for (HeroPath path : HeroPath.all()) {
+				click(ctx, s -> s.centre(path.id()));
+				check(path.id() + " can be chosen then", path.id().equals(chosen(ctx)));
+				ctx.takeScreenshot("81_" + path.id());
 			}
-			click(ctx, -100, -107 + 24 + 17 + 8);
-			click(ctx, 60, 107 - 30);
+			click(ctx, s -> s.centre(HeroProfile.IRON_MAN));
+			click(ctx, StartScreen::centreOfGo);
 			ctx.waitTicks(10);
 			check("Iron Man, reactor in the chest", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p)));
 			check("and nothing else", test(sp, p -> p.getInventory().isEmpty() && !Gear.wears(p, Phase2Items.MARK_5_CASE)));
@@ -108,7 +181,18 @@ final class StartScenes {
 			}));
 		}
 		begin(ctx, "spider", "a power set for everyone", p -> HeroPowers.has(p, "spider") && !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
-		begin(ctx, McuConfig.RANDOM, "a power drawn at random", p -> HeroPowers.profile(p).paths().size() == 1);
+		begin(ctx, McuConfig.RANDOM, "a power drawn at random, of those that are open", p -> HeroPowers.profile(p).paths().size() == 1 && StartingPower.open(p).containsAll(HeroPowers.profile(p).paths()));
+		McuConfig.setAllStartingPowers(true);
+		McuConfig.setStartingPower(McuConfig.CHOICE);
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			check("a server that opens them all: asked", asked(ctx));
+			click(ctx, s -> s.centre("loki"));
+			click(ctx, StartScreen::centreOfGo);
+			for (int i = 0; i < 100 && !test(sp, p -> HeroPowers.has(p, "loki")); i++) ctx.waitTick();
+			check("and Loki it is", test(sp, p -> HeroPowers.has(p, "loki")));
+		} finally {
+			McuConfig.setAllStartingPowers(false);
+		}
 		begin(ctx, McuConfig.NONE, "nothing asked, nothing given", p -> HeroPowers.profile(p).paths().isEmpty() && !StartingPower.isChoosing(p));
 	}
 

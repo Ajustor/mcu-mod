@@ -7,8 +7,11 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.OpenStartPayload;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.octopus.Octopus;
+import com.mcumod.phases.octopus.OctopusItems;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -60,33 +63,54 @@ public final class StartingPower {
 		String how = McuConfig.startingPower();
 		if (how.equals(McuConfig.NONE) || !player.level().getGameRules().get(RULE)) return;
 		if (isChoosing(player)) { // left before saying
-			ServerPlayNetworking.send(player, OpenStartPayload.INSTANCE);
+			ask(player);
 			return;
 		}
 		boolean isNew = player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0 && HeroPowers.profile(player).paths().isEmpty();
 		if (!isNew) return;
 		if (how.equals(McuConfig.CHOICE)) {
-			offer(player);
+			offer(player, false);
 			return;
 		}
-		List<HeroPath> paths = List.copyOf(HeroPath.all());
-		give(player, how.equals(McuConfig.RANDOM) ? paths.get(player.getRandom().nextInt(paths.size())).id() : how);
+		List<String> open = StartChoices.open(paths(), McuConfig.allStartingPowers());
+		give(player, how.equals(McuConfig.RANDOM) ? open.get(player.getRandom().nextInt(open.size())) : how); // named: the will of whoever runs the server
+	}
+
+	private static List<String> paths() {
+		return HeroPath.all().stream().map(HeroPath::id).toList();
+	}
+
+	/** What this player may answer now. */
+	public static List<String> open(ServerPlayer player) {
+		return StartChoices.open(paths(), McuConfig.allStartingPowers() || isFree(player));
+	}
+
+	/** An operator asked for all of them, and has not answered yet. */
+	public static boolean isFree(ServerPlayer player) {
+		return player.getAttachedOrElse(McuAttachments.CHOOSING_ANY, false);
+	}
+
+	private static void ask(ServerPlayer player) {
+		ServerPlayNetworking.send(player, new OpenStartPayload(open(player)));
 	}
 
 	public static boolean isChoosing(ServerPlayer player) {
 		return player.getAttachedOrElse(McuAttachments.CHOOSING_POWER, false);
 	}
 
-	/** Lets them choose, now or later. */
-	public static void offer(ServerPlayer player) {
+	/** Lets them choose, now or later. @param any also what is to be found in the world: an operator asked */
+	public static void offer(ServerPlayer player, boolean any) {
 		player.setAttached(McuAttachments.CHOOSING_POWER, true);
-		ServerPlayNetworking.send(player, OpenStartPayload.INSTANCE);
+		if (any) player.setAttached(McuAttachments.CHOOSING_ANY, true);
+		else player.removeAttached(McuAttachments.CHOOSING_ANY);
+		ask(player);
 	}
 
-	/** Their answer, once: empty to stay human. */
+	/** Their answer, once: empty to stay human. What their screen would not let them click is not heard. */
 	public static void choose(ServerPlayer player, String path) {
-		if (!isChoosing(player) || !player.isAlive() || !path.isEmpty() && HeroPath.byId(path) == null) return;
+		if (!isChoosing(player) || !player.isAlive() || !StartChoices.allows(open(player), path)) return;
 		player.setAttached(McuAttachments.CHOOSING_POWER, false);
+		player.removeAttached(McuAttachments.CHOOSING_ANY);
 		if (!path.isEmpty()) give(player, path);
 	}
 
@@ -98,7 +122,8 @@ public final class StartingPower {
 			player.setAttached(McuAttachments.HERO_PROFILE, profile.withValor(Math.max(profile.valor(), Worthiness.REQUIRED)));
 		}
 		for (ItemStack stack : kit(path)) equip(player, stack);
-		HeroPowers.grantPath(player, path);
+		if (path.equals(Serum.PATH)) HeroPowers.inject(player, Serum.ERSKINE); // the kit is that of Captain America
+		else HeroPowers.grantPath(player, path);
 	}
 
 	/** Also read by the client, to show what comes with each power. */
@@ -114,6 +139,8 @@ public final class StartingPower {
 			case PantherAbilities.PATH -> with(Phase3Suits.BLACK_PANTHER);
 			case SpiderAbilities.PATH -> with(Phase3Suits.SPIDER_MAN, new ItemStack(Phase3Items.WEB_SHOOTERS));
 			case AntAbilities.PATH -> with(Phase3Suits.ANT_MAN);
+			case Octopus.PATH -> List.of(new ItemStack(OctopusItems.ARMS));
+			case com.mcumod.phases.loki.LokiPath.PATH -> with(Phase3Suits.LOKI, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER), new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			default -> List.of();
 		};
 	}

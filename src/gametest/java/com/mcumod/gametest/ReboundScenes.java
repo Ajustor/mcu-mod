@@ -54,9 +54,6 @@ final class ReboundScenes extends HeroScenes {
 		put(Keys.UTILITY, InputConstants.KEY_M);
 		put(Keys.ULTIMATE, InputConstants.KEY_F7);
 		put(Keys.SLOT_5, InputConstants.KEY_F9);
-		put(Keys.SLOT_6, InputConstants.KEY_F10);
-		put(Keys.SLOT_7, InputConstants.KEY_NUMPAD1);
-		put(Keys.SLOT_8, InputConstants.KEY_NUMPAD2);
 		put(Keys.SKILLS, InputConstants.KEY_F8);
 		put(Keys.GEAR, InputConstants.KEY_PAGEUP);
 		put(Keys.HELMET, InputConstants.KEY_PAGEDOWN);
@@ -199,8 +196,8 @@ final class ReboundScenes extends HeroScenes {
 		ctx.waitTicks(30);
 		again();
 
-		List<ActionSlot> used = Stream.of(ActionSlot.values()).filter(slot -> on(slot) != null).toList();
-		check("its powers are on " + used, used.contains(ActionSlot.PRIMARY) && used.contains(ActionSlot.ULTIMATE) && used.contains(ActionSlot.SLOT_8));
+		List<ActionSlot> used = ActionSlot.keys().stream().filter(slot -> on(slot) != null).toList();
+		check("its powers are on " + used, used.contains(ActionSlot.PRIMARY) && used.contains(ActionSlot.ULTIMATE) && used.contains(ActionSlot.UTILITY));
 		List<String> words = written();
 		shot("rb_hud");
 		McuMod.LOGGER.info("[check] note: on the screen, {}", words);
@@ -221,9 +218,9 @@ final class ReboundScenes extends HeroScenes {
 
 		again();
 		target(-10);
-		crouch(Keys.SLOT_8);
+		crouch(Reserve.key(ctx, ActionSlot.SLOT_8));
 		check("crouching, the eighth is the barrage", until(40, () -> channels(Artillery.BARRAGE)));
-		stand(Keys.SLOT_8);
+		stand(Reserve.last(ActionSlot.SLOT_8));
 		check("let go, it leaves", until(100, () -> !channelling()));
 
 		press(Keys.HELMET, 0);
@@ -275,7 +272,7 @@ final class ReboundScenes extends HeroScenes {
 		if (slots) {
 			List<String> words = written();
 			shot("rb_skills");
-			List<String> missing = Stream.of(ActionSlot.values()).filter(slot -> words.contains(old(slot)) || !names(words, named(slot)))
+			List<String> missing = ActionSlot.keys().stream().filter(slot -> words.contains(old(slot)) || !names(words, named(slot)))
 					.map(ActionSlot::name).toList();
 			check("each slot is under its new key, but " + missing, missing.isEmpty());
 		}

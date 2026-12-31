@@ -1,6 +1,8 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.skull.SkullPath;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
@@ -226,6 +228,15 @@ public enum Gesture {
 		put(BOTH, MysticAbilities.MANDALA, MysticAbilities.BANDS, Phase2SuitWeapons.SLEEPING_GAS);
 		put(CHEST, IronManAbilities.UNIBEAM);
 		put(BRACE, SuitWeapons.SHOULDER_GUNS, Phase2SuitWeapons.SHOULDER_MUNITIONS, IronManAbilities.MISSILES);
+		put(POINT, LokiPath.BOLT);
+		put(CALL, LokiPath.DOUBLE);
+		put(CROSS, LokiPath.VANISH);
+		put(RELEASE, LokiPath.EXCHANGE);
+		put(RAISE, LokiPath.BLADES);
+		put(POINT, SkullPath.VOLLEY, SkullPath.BEAM);
+		put(RAISE, SkullPath.MARKS);
+		put(CALL, SkullPath.ORDER);
+		put(RELEASE, SkullPath.OVERFLOW);
 		put(TARGETING, Artillery.BARRAGE);
 		put(VOLLEY, Artillery.VOLLEY);
 		put(WEAPONS_FREE, Artillery.SALVO);

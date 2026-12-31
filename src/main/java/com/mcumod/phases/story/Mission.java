@@ -15,7 +15,7 @@ public record Mission(String id, String giver, List<Goal> goals, List<String> ne
 
 	/** @param item its id: one that does not exist, from a mod that left, is skipped */
 	public record Reward(String item, int count) {
-		static final Codec<Reward> CODEC = RecordCodecBuilder.create(i -> i.group(
+		public static final Codec<Reward> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.STRING.fieldOf("item").forGetter(Reward::item),
 				Codec.INT.optionalFieldOf("count", 1).forGetter(Reward::count)
 		).apply(i, Reward::new));

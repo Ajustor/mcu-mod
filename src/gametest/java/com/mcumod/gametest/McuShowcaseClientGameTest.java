@@ -151,6 +151,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			BaseCreateScenes.play(ctx);
 			return;
 		}
+		if ("octopus".equals(Played.scene())) {
+			OctopusScenes.play(ctx);
+			return;
+		}
 		if ("platform".equals(Played.scene())) {
 			PlatformScenes.play(ctx);
 			return;
@@ -219,16 +223,48 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			ThanosScenes.play(ctx);
 			return;
 		}
+		if ("skills".equals(Played.scene()) && "keys".equals(Played.part(""))) {
+			KeysScenes.play(ctx);
+			return;
+		}
+		if ("renounce".equals(Played.scene())) {
+			RenounceScenes.play(ctx);
+			return;
+		}
 		if ("mark85".equals(Played.scene())) {
 			Mark85Scenes.play(ctx);
+			return;
+		}
+		if ("mirror".equals(Played.scene())) {
+			MirrorScenes.play(ctx);
 			return;
 		}
 		if ("loki".equals(Played.scene())) {
 			LokiFights.loki(ctx);
 			return;
 		}
+		if ("soldier".equals(Played.scene())) {
+			SkullPathScenes.play(ctx);
+			return;
+		}
 		if ("hydra".equals(Played.scene())) {
 			HydraFights.hydra(ctx);
+			return;
+		}
+		if ("combos".equals(Played.scene())) {
+			ComboScenes.play(ctx);
+			return;
+		}
+		if ("sides".equals(Played.scene())) {
+			SideScenes.play(ctx);
+			return;
+		}
+		if ("contracts".equals(Played.scene())) {
+			ContractScenes.play(ctx);
+			return;
+		}
+		if ("journal".equals(Played.scene())) {
+			JournalScenes.play(ctx);
 			return;
 		}
 		if ("worldgen".equals(Played.scene())) {
@@ -253,6 +289,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(seed(null))).create()) {
 				new LandscapeScenes(ctx, sp).play();
 			}
+			return;
+		}
+		if ("creativetabs".equals(Played.scene())) { // also with Create
+			CreativeTabScenes.play(ctx);
 			return;
 		}
 		if ("gear".equals(Played.scene())) {

@@ -52,7 +52,12 @@ public final class BaseAlarm {
 
 	/** Whether it is of any use to call. */
 	public boolean canRing() {
-		return exists() && !isOn() && !radio.silent() && radio.getLevel().getGameTime() >= quiet;
+		return exists() && !isOn() && !radio.isOff() && radio.getLevel().getGameTime() >= quiet;
+	}
+
+	/** Because of that one, unless they are at home here. */
+	public void raise(ServerLevel level, Player one) {
+		if (radio.hunts(one)) raise(level, one.blockPosition());
 	}
 
 	public void raise(ServerLevel level, BlockPos where) {
@@ -66,7 +71,7 @@ public final class BaseAlarm {
 		show(level, true);
 		ring(level);
 		call(level);
-		tell(level, "message.mcu.alarm");
+		tell(level, true);
 	}
 
 	/** Pulled by hand. */
@@ -76,14 +81,14 @@ public final class BaseAlarm {
 		quiet = level.getGameTime() + QUIET;
 		show(level, false);
 		radio.setChanged();
-		tell(level, "message.mcu.alarm_off");
+		tell(level, false);
 	}
 
 	/** Every second, for as long as the place is loaded. */
 	void tick(ServerLevel level, List<Trooper> people) {
 		if (!exists()) return;
 		if (isOn()) {
-			for (Trooper one : people) if (one.getTarget() instanceof Player player && one.getSensing().hasLineOfSight(player)) raise(level, player.blockPosition());
+			for (Trooper one : people) if (one.getTarget() instanceof Player player && one.getSensing().hasLineOfSight(player)) raise(level, player);
 			call(level, people);
 			if (++beats % 3 == 0) ring(level);
 		}
@@ -125,8 +130,11 @@ public final class BaseAlarm {
 		for (Trooper one : people) if (one instanceof HydraAgent agent) agent.comes(seen);
 	}
 
-	private void tell(ServerLevel level, String what) {
-		for (ServerPlayer player : level.players()) if (player.position().distanceTo(Vec3.atCenterOf(radio.getBlockPos())) < NEAR) player.sendOverlayMessage(Component.translatable(what));
+	/** Those at home hear it as well, but nobody is after them. */
+	private void tell(ServerLevel level, boolean on) {
+		for (ServerPlayer player : level.players()) {
+			if (player.position().distanceTo(Vec3.atCenterOf(radio.getBlockPos())) < NEAR) player.sendOverlayMessage(Component.translatable(!on ? "message.mcu.alarm_off" : radio.hunts(player) ? "message.mcu.alarm" : "message.mcu.alarm_home"));
+		}
 		level.playSound(null, radio.getBlockPos(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6f, 0.7f);
 	}
 

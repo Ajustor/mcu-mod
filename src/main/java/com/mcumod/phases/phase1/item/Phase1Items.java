@@ -28,7 +28,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
-import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.phases.phase1.ability.Worthiness;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -51,7 +51,7 @@ public final class Phase1Items {
 	private Phase1Items() {
 	}
 
-	/** Every suit piece, by suit id then piece. Insertion order = film order (creative tab, datagen). */
+	/** Every suit piece, by suit id then piece. Insertion order = film order (datagen). */
 	public static final Map<String, Map<SuitPiece, MarkSuitPieceItem>> SUITS = new LinkedHashMap<>();
 
 	public static final Item ARC_REACTOR = reactor(ArcReactor.PALLADIUM, Rarity.UNCOMMON);
@@ -100,7 +100,7 @@ public final class Phase1Items {
 	public static final Item REPULSOR_EMITTER = material("repulsor_emitter", Rarity.UNCOMMON);
 
 	public static final Item SUPER_SOLDIER_SERUM = register("super_soldier_serum",
-			p -> new SerumItem(p, SoldierAbilities.PATH), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+			p -> new SerumItem(p, Serum.ERSKINE), ItemHints.hint(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), "super_soldier_serum")
 					.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
 	public static final Item GAMMA_SERUM = register("gamma_serum",
 			p -> new SerumItem(p, HulkAbilities.PATH), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)

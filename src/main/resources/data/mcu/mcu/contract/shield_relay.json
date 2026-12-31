@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "defence",
+  "rank": 1,
+  "where": "wild",
+  "met": [{"who": "mcu:hydra_rifleman", "count": 3, "each": 2, "wave": 1}, {"who": "mcu:hydra_rifleman", "count": 4, "each": 2, "wave": 2}, {"who": "mcu:hydra_officer", "wave": 3}, {"who": "mcu:hydra_rifleman", "count": 3, "each": 2, "wave": 3}],
+  "experience": 240,
+  "rewards": [{"item": "mcu:circuit", "count": 3}, {"item": "mcu:raw_vibranium", "count": 2}]
+}

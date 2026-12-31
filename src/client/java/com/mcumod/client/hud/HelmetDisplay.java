@@ -13,6 +13,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.stark.ward.Lent;
+import com.mcumod.phases.story.StoryProgress;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Camera;
@@ -71,7 +72,7 @@ final class HelmetDisplay {
 	}
 
 	/** Returns what its corner takes. */
-	HudSpace.Area draw(List<LivingEntity> threats, List<LivingEntity> seen, LivingEntity target, float locked, StoryHud.Next next, double speed, int autonomy) {
+	HudSpace.Area draw(List<LivingEntity> threats, List<LivingEntity> seen, LivingEntity target, float locked, StoryProgress.Place next, double speed, int autonomy) {
 		int side = height * 2 / 5;
 		blit(LEFT, 0, 0, side, height, 0.5f);
 		blit(RIGHT, width - side, 0, side, height, 0.5f);
@@ -89,7 +90,7 @@ final class HelmetDisplay {
 
 	// ------------------------------------------------------------------------------------------------ the ring
 
-	private void compass(StoryHud.Next next) {
+	private void compass(StoryProgress.Place next) {
 		float yaw = player.getViewYRot(partial) + 180;
 		for (int a = 0; a < 360; a += 5) {
 			float at = Mth.wrapDegrees(a - yaw);
@@ -105,8 +106,8 @@ final class HelmetDisplay {
 		int heading = Math.floorMod(Math.round(yaw), 360);
 		label(Component.translatable("hud.mcu.heading." + WINDS[(heading + 22) / 45 % 8], String.format(Locale.ROOT, "%03d", heading)).getString(), cx, cy - radius - 21, 0, colour(WHITE, 1));
 		pointer(0, radius - 7, colour(WHITE, 1));
-		if (next != null && next.place() != null && StoryHud.here(player, next.place())) {
-			float at = StoryHud.bearing(player, next.place()) * Mth.RAD_TO_DEG;
+		if (next != null && StoryHud.here(player, next)) {
+			float at = StoryHud.bearing(player, next) * Mth.RAD_TO_DEG;
 			diamond(x(at, radius + 5), Math.min(y(at, radius + 5), cy + low()), colour(WHITE, 1));
 		}
 	}

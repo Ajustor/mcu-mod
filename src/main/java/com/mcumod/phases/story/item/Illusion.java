@@ -12,12 +12,15 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.loki.LokiPath;
+import com.mcumod.phases.loki.Vanish;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.phase2.synth.SynthMind;
 import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.entity.Loki;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,7 +72,7 @@ public final class Illusion extends PlayerAbility {
 
 	public static void register() {
 		McuCore.ABILITIES.register(new Illusion());
-		// Behind everything else on that key, a suit, a spell or the Bifrost: the skill screen then puts it wherever one likes.
+		// Behind everything else on that place, a suit, a spell or the Bifrost: the skill screen then puts it wherever one likes.
 		McuCore.INPUT_ROUTER.register(PRIORITY, (caster, slot) -> caster.handle(Player.class).filter(player -> slot == ActionSlot.SLOT_6 && wearsHelmet(player))
 				.map(player -> new AbilityProvider.Grant(ID, AbilitySource.RELIC, 1)));
 		ServerTickEvents.END_SERVER_TICK.register(server -> CASTS.entrySet().removeIf(one -> {
@@ -107,7 +110,7 @@ public final class Illusion extends PlayerAbility {
 
 	@Override
 	protected boolean canUse(Player player) {
-		return wearsHelmet(player) && !HeroPowers.profile(player).transformed();
+		return wearsHelmet(player) && !HeroPowers.profile(player).transformed() && !Vanish.is(player); // one way of not being seen at a time
 	}
 
 	@Override
@@ -123,7 +126,7 @@ public final class Illusion extends PlayerAbility {
 		for (EquipmentSlot slot : SHOWN) body.setItemSlot(slot, player.getItemBySlot(slot).copy());
 		if (body.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) body.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet()));
 		int now = level.getServer().getTickCount();
-		Cast old = CASTS.put(player.getUUID(), new Cast(body, now + STANDS, now + HIDDEN));
+		Cast old = CASTS.put(player.getUUID(), new Cast(body, now + (HeroPowers.has(player, LokiPath.PATH) ? STANDS * 3 / 2 : STANDS), now + HIDDEN));
 		if (old != null) dissolve(old.body());
 		player.setAttached(McuAttachments.STEALTH, true);
 		fool(player, body);
@@ -138,7 +141,7 @@ public final class Illusion extends PlayerAbility {
 	 */
 	private static void fool(ServerPlayer player, Mannequin body) {
 		for (Mob mob : player.level().getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(32), m -> !m.is(MindControl.STRONG_MINDS))) {
-			boolean lost = mob.getTarget() == null && mob instanceof Enemy && mob.distanceTo(body) < LURES && mob.canAttack(body) && mob.hasLineOfSight(body);
+			boolean lost = mob.getTarget() == null && mob instanceof Enemy && mob.distanceTo(body) < LURES && mob.canAttack(body) && mob.hasLineOfSight(body) && !Sides.areComrades(mob, player);
 			if (mob.getTarget() == player || lost) mob.setTarget(body);
 		}
 	}

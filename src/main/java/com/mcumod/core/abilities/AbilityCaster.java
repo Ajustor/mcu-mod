@@ -1,6 +1,7 @@
 package com.mcumod.core.abilities;
 
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * Whoever casts: a player today, a boss/NPC tomorrow. Server-side only. The pipeline talks to this
@@ -40,6 +41,11 @@ public interface AbilityCaster {
 		return cost;
 	}
 
+	/** Crouching gives some keys a second ability. */
+	default boolean isCrouching() {
+		return false;
+	}
+
 	/** Ability the player put on this key, if any. */
 	default Optional<AbilityId> assigned(ActionSlot slot) {
 		return Optional.empty();
@@ -52,6 +58,14 @@ public interface AbilityCaster {
 
 	/** A channel started ({@code ability}), {@code ahead} ticks into its preparation, or ended (null). */
 	default void channelChanged(AbilityId ability, int ahead) {
+	}
+
+	/**
+	 * Runs what an ability does, every time it does something. @param counts whether that is when it takes effect: at once, or for a held one
+	 * on the first tick after its charge
+	 */
+	default boolean perform(Ability ability, boolean counts, BooleanSupplier act) {
+		return act.getAsBoolean();
 	}
 
 	/** After every successful cast. */

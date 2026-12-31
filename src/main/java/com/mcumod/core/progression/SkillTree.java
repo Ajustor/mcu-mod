@@ -34,16 +34,21 @@ public final class SkillTree {
 	 * a passive, and what crowns it all (20, 4). The branch has the name of its first skill.
 	 */
 	public static void branch(String path, String first, int row, AbilityId ability, SkillNode training, String last) {
-		register(new SkillNode(first, path, 0, row, 2, 8, 1, List.of(), null, SkillNode.Passive.SPECIAL, 1f).in(first));
-		register(SkillNode.ability(ability, path, 1, row, 3, 12, first).in(first));
-		register(training.in(first));
-		register(new SkillNode(last, path, 3, row, 4, 20, 1, List.of(training.id()), null, SkillNode.Passive.SPECIAL, 1f).in(first));
+		branch(null, path, first, row, ability, training, last);
+	}
+
+	/** The same, that only exists for whoever has that serum. */
+	public static void branch(Serum serum, String path, String first, int row, AbilityId ability, SkillNode training, String last) {
+		register(new SkillNode(first, path, 0, row, 2, 8, 1, List.of(), null, SkillNode.Passive.SPECIAL, 1f).in(first).of(serum));
+		register(SkillNode.ability(ability, path, 1, row, 3, 12, first).in(first).of(serum));
+		register(training.in(first).of(serum));
+		register(new SkillNode(last, path, 3, row, 4, 20, 1, List.of(training.id()), null, SkillNode.Passive.SPECIAL, 1f).in(first).of(serum));
 	}
 
 	/** What crowns a branch for whoever goes beyond level 30: one more ability, right of its last skill (level 30, 5 points). */
 	public static void summit(AbilityId ability, String last) {
 		SkillNode below = get(last);
-		register(SkillNode.ability(ability, below.path(), below.column() + 1, below.row(), 5, 30, last).in(below.branch()));
+		register(SkillNode.ability(ability, below.path(), below.column() + 1, below.row(), 5, 30, last).in(below.branch()).of(below.serum()));
 	}
 
 	/**
@@ -76,6 +81,7 @@ public final class SkillTree {
 		return Collections.unmodifiableCollection(NODES.values());
 	}
 
+	/** Whatever the serum: what is shown to a player, or counts for them, is {@link HeroProgress#tree}. */
 	public static List<SkillNode> ofPath(String path) {
 		return NODES.values().stream().filter(n -> n.path().equals(path)).toList();
 	}

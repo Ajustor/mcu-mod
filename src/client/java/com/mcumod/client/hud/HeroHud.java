@@ -22,14 +22,17 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.hud.HudSpace;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.progression.Serum;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
+import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.function.BiPredicate;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -39,6 +42,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Hero HUD: gauges left of the hotbar (only the relevant ones), and the ability bar on the right edge showing what
@@ -96,18 +100,23 @@ public final class HeroHud {
 		abilityBar(g, mc.font, player);
 	}
 
+	/** What each key does now, or would. */
+	public static Map<ActionSlot, AbilityId> shown(Player player) {
+		PlayerCaster caster = new PlayerCaster(player);
+		Map<ActionSlot, AbilityId> all = new EnumMap<>(ActionSlot.class);
+		for (ActionSlot slot : ActionSlot.keys()) {
+			McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).or(() -> McuCore.INPUT_ROUTER.chosen(caster, slot))
+					.filter(ability -> McuCore.ABILITIES.get(ability).isPresent()).ifPresent(ability -> all.put(slot, ability));
+		}
+		return all;
+	}
+
 	private static void abilityBar(GuiGraphicsExtractor g, Font font, LocalPlayer player) {
 		PlayerCaster caster = new PlayerCaster(player);
-		List<ActionSlot> slots = new ArrayList<>();
-		List<AbilityId> abilities = new ArrayList<>();
-		for (ActionSlot slot : ActionSlot.values()) {
-			Optional<AbilityId> shown = McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability)
-					.or(() -> caster.assigned(slot));
-			if (shown.isEmpty() || McuCore.ABILITIES.get(shown.get()).isEmpty()) continue;
-			slots.add(slot);
-			abilities.add(shown.get());
-		}
-		if (slots.isEmpty()) return;
+		Map<ActionSlot, AbilityId> shown = shown(player);
+		if (shown.isEmpty()) return;
+		List<ActionSlot> slots = List.copyOf(shown.keySet());
+		List<AbilityId> abilities = List.copyOf(shown.values());
 		HudSpace.Spot spot = HudSpace.column(g.guiWidth(), g.guiHeight(), CELL + 4 + KEYS, slots.size() * (CELL + 2), MinimapBridge.covered());
 		int x = spot.x() + KEYS;
 		int y = spot.y();
@@ -126,7 +135,8 @@ public final class HeroHud {
 		boolean usable = caster.isUnlocked(ability.id()) && ability.checkPrerequisites(ctx)
 				&& (cost.resource() == null || caster.resources().canAfford(cost.resource(), cost.amount()));
 		boolean active = channel.ability().equals(ability.id().toString())
-				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player);
+				|| ability.id().equals(AgentAbilities.STEALTH) && AgentAbilities.isHidden(Minecraft.getInstance().player)
+				|| ability.id().equals(com.mcumod.phases.loki.LokiPath.VANISH) && com.mcumod.phases.loki.Vanish.is(Minecraft.getInstance().player);
 		boolean visor = HelmetHud.on(); // of light, like the rest of what is in there
 		Sheet.plate(g, x, y, CELL, CELL, visor ? 0x50081824 : 0xD0111B26, 3, 0);
 		Sheet.frame(g, x, y, CELL, CELL, active ? Sheet.WHITE : usable ? visor ? 0xC05FE6FF : Sheet.EDGE : visor ? 0x405FE6FF : Sheet.FAINT, 3, 0);
@@ -152,6 +162,9 @@ public final class HeroHud {
 	}
 
 	public static void icon(GuiGraphicsExtractor g, String name, int x, int y, int tint) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		// One skill of both serums: nobody of the flawed one runs behind the shield of Captain America.
+		if (name.equals(SoldierAbilities.CHARGE.path()) && player != null && HeroPowers.has(player, Serum.FLAWED)) name = "skull_charge";
 		Identifier texture = McuMod.id("textures/gui/ability/" + name + ".png");
 		g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, 16, 16, 32, 32, 32, 32, tint);
 	}

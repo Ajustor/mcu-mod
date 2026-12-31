@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "mcu:circuit",
+    "P": "minecraft:piston",
+    "R": "minecraft:redstone",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TRT",
+    " P ",
+    "T#T"
+  ],
+  "result": {
+    "id": "mcu:mechanical_arm"
+  }
+}

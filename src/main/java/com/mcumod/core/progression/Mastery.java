@@ -8,7 +8,7 @@ import java.util.Set;
  */
 public final class Mastery {
 
-	private static final Set<String> PATHS = Set.of("mystic", "soldier", "thor", "hulk", "spider", "panther", "agent");
+	private static final Set<String> PATHS = Set.of("mystic", "soldier", "thor", "hulk", "spider", "panther", "agent", "loki");
 	/** The levels it grows between. It was once the last level: those above change nothing to it. */
 	private static final int FROM = 10, FULL = 20;
 	private static final float COOLDOWN = 0.4f, CHARGE = 0.5f;

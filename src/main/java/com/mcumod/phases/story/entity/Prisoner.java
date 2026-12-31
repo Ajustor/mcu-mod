@@ -1,5 +1,7 @@
 package com.mcumod.phases.story.entity;
 
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.EnumSet;
 import java.util.List;
@@ -108,11 +110,16 @@ public class Prisoner extends Trooper {
 			by.sendOverlayMessage(Component.translatable("message.mcu.prisoner.leaving"));
 			return InteractionResult.SUCCESS;
 		}
+		// Whatever they did since, they are of those who put him there.
+		if (Sides.side(by) == Side.HYDRA) {
+			by.sendOverlayMessage(Component.translatable("message.mcu.prisoner.distrusts"));
+			return InteractionResult.SUCCESS;
+		}
 		free = true;
 		act(NONE);
 		clearHome();
 		playSound(SoundEvents.LEAD_BREAK, 1f, 0.9f);
-		unlock(level);
+		unlock(level, this);
 		for (ServerPlayer one : level.players()) if (one.distanceTo(this) < 14) one.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(), Component.translatable("message.mcu.prisoner.thanks", by.getDisplayName())));
 		// What he had hidden from them.
 		spawnAtLocation(level, new ItemStack(StoryItems.TESSERACT_CELL, 2));
@@ -120,11 +127,11 @@ public class Prisoner extends Trooper {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Spoken to through the bars: he has long known how to open it. */
-	private void unlock(ServerLevel level) {
-		for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-3, 0, -3), blockPosition().offset(3, 0, 3))) {
+	/** Spoken to through the bars: whoever was held there has long known how to open it. */
+	public static void unlock(ServerLevel level, Trooper one) {
+		for (BlockPos pos : BlockPos.betweenClosed(one.blockPosition().offset(-3, 0, -3), one.blockPosition().offset(3, 0, 3))) {
 			BlockState state = level.getBlockState(pos);
-			if (state.getBlock() instanceof DoorBlock door && !door.isOpen(state)) door.setOpen(this, level, state, pos.immutable(), true);
+			if (state.getBlock() instanceof DoorBlock door && !door.isOpen(state)) door.setOpen(one, level, state, pos.immutable(), true);
 		}
 	}
 

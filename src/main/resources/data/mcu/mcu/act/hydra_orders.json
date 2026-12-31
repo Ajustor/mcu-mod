@@ -1,0 +1,50 @@
+{
+  "order": 0,
+  "side": "hydra",
+  "missions": [
+    {
+      "id": "insignia",
+      "giver": "strucker",
+      "goals": [
+        {"kind": "talk", "target": "strucker", "place": "mcu:hydra_base"},
+        {"kind": "deliver", "target": "mcu:tesseract_cell", "count": 4}
+      ],
+      "rewards": [{"item": "minecraft:golden_carrot", "count": 8}],
+      "experience": 160
+    },
+    {
+      "id": "heads",
+      "giver": "strucker",
+      "needs": ["insignia"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:shield_outpost"},
+        {"kind": "defeat", "target": "mcu:shield_agent", "count": 6}
+      ],
+      "rewards": [],
+      "experience": 240
+    },
+    {
+      "id": "pegasus",
+      "giver": "zemo",
+      "needs": ["heads"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:pegasus"},
+        {"kind": "use", "target": "mcu:pegasus_copy"},
+        {"kind": "talk", "target": "zemo", "place": "mcu:hydra_laboratory"}
+      ],
+      "rewards": [],
+      "experience": 280
+    },
+    {
+      "id": "skull",
+      "giver": "red_skull",
+      "needs": ["pegasus"],
+      "goals": [
+        {"kind": "reach", "target": "mcu:hydra_fortress"},
+        {"kind": "talk", "target": "red_skull"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}],
+      "experience": 360
+    }
+  ]
+}

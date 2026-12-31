@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 30 décembre 2026, version **1.10.5** terminée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 31 décembre 2026, version **1.11.0** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -52,6 +52,8 @@
 | Station qui répare l'armure rangée, avec des lingots et du courant ([plan](plans/2026-12-29-jarvis-dans-la-base.md) ; scène `repair`, `MCU_PART` : `rules`, `look`, `films`) | codé, **scène pas encore jouée** (1.10.5) |
 | Nanites : deux coups sur le réacteur, trous d'une armure abîmée, partage selon ce que l'on fait (scène `nanites`, `MCU_PART` : `rules`, `look`, `films` ; duo `nanites`) | codé (1.10.5), scène jouée ; duo joué |
 | Premières structures refaites ([plan](plans/2026-12-30-premieres-structures.md)) | 1.10.8, en chantier |
+| Camps : S.H.I.E.L.D., HYDRA ou personne ; Strucker, Zemo et Crâne Rouge reçoivent les leurs, équipe envoyée après un traître ([plan](plans/2026-12-30-combos-contrats-vilains.md) ; scènes `sides`, `sides:betrayal`, `hydra:givers`, `hydra:story`, duo `sides`) | codé (1.11.0) |
+| Contrats, cinq espèces, seul, à plusieurs ou disputés par l'autre camp, onglet du journal (scènes `contracts:*`, `journal:contracts`, duos `contracts`, `rivals`, `restart`) | codé (1.11.0) |
 | War Machine et Faucon ([notes](plans/2026-12-28-war-machine-faucon.md)) | après la 1.10, rien de codé |
 
 ## 2. Prochaines étapes
@@ -63,11 +65,11 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 
 | Version | Branche | Où elle en est |
 |---|---|---|
-| 1.10.6, l'atelier Stark | `master` | Publiée le 30 décembre 2026 |
-| 1.10.7, dernières branches ([plan](plans/2026-12-28-devenir-un-heros.md)) | `wip/branches` | Six branches jouables et finies, 1.10.6 fusionnée dedans. **Restent** : derniers essais, notes, publication |
-| 1.10.8, premières structures ([plan](plans/2026-12-30-premieres-structures.md)) | `wip/structures`, `wip/structures-2` | Cratère et chapelle faits, allure validée par l'auteur ; météorite et monolithe en cours (seconde branche, pas encore poussée) ; sanctuaire, Morag et HYDRA ensuite. Les lieux doivent rester aussi fréquents qu'avant |
+| 1.10.6, 1.10.7 et 1.10.8 | `master` | Publiées |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
-| 1.11 et la suite ([feuille de route](plans/2026-12-26-feuille-de-route.md)) | aucune | Plans à écrire, rien de codé |
+| 1.11.0, une seule grosse version : camps et contrats, combos d'équipe, trois nouveaux pouvoirs ([plan](plans/2026-12-30-combos-contrats-vilains.md)) | `master` | Publiée. Notes : [`notes/1.11.0.md`](notes/1.11.0.md). Un échec en CI seulement ne bloque pas, si la scène passe en local (décision de l’auteur) |
+
+`feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 
 ### À deux ordinateurs
 - **Un chantier, un ordinateur.** Celui qui a commencé la 1.10.6, la 1.10.7 et la 1.10.8 les termine et les publie. L'autre prend la suite, en commençant par la 1.11, dans une branche à lui : `feat/combos-et-contrats`, partie de `docs/reprise`, qui contient la 1.10.6 publiée.
@@ -100,7 +102,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Commandes** : vol par double espace, jamais par une touche ; lancer du marteau, de la hache ou du bouclier avec accroupi + clic gauche, jamais par une touche ; G ne fait que rappeler l'arme de Thor ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42 ou 50).
 - **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
 - **Pouvoir de départ** : Iron Man commence avec le seul réacteur, les autres avec pouvoirs et équipement.
-- **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, le sérum, Thor, Spider-Man et Black Panther ; Thor exclut le réacteur ; Spider-Man et Black Panther s'excluent. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
+- **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, les deux sérums, Thor, Spider-Man, Black Panther, Loki et Docteur Octopus ; Thor exclut le réacteur ; Spider-Man exclut Black Panther et Docteur Octopus. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
 - **Heimdall et le Bifrost** : tout porteur des pouvoirs de Thor peut appeler Heimdall ; seule Stormbreaker commande le Bifrost, Mjolnir ne l'appelle pas.
 - **Pierres** : le Tesseract ne se brise qu'accroupi ; l'Âme ne coûte qu'un animal apprivoisé ; le claquement de doigts touche aussi joueurs et animaux, dans toutes les zones chargées. Seuls Hulk et Thor encaissent deux fois mieux ; les corps synthétiques ne craignent pas les pierres. La Mark 85, elle seule, les porte.
 - **Écrans** (`Sheet`) : une fiche d'atelier, unie, deux coins coupés, une seule couleur, celle du héros, pour ce que l'on possède ; ni lueur ni ornement. En filigrane, l'objet du héros en plan technique (`tools/gen_blueprints.py`). Cliquer une compétence l'explique, un bouton l'apprend.
@@ -112,7 +114,8 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Modèles** écrits dans le code, textures produites par `tools/gen_*.py`.
 - **Armures** : `tools/gen_suit_models.py` peint à 2 pixels par unité, `tools/suit_finish.py` double la résolution et ajoute biseaux et reflets. Un peintre marqué `@fine` dessine directement à 4 pixels par unité (masques, toiles, étoile). Les icônes d'armures en découlent.
 - **Icônes de capacités et objets** : planches dessinées dans `tools/drawn_icons/` (descriptions dans `sheets.py` et `items.py`), découpées par `tools/gen_drawn_icons.py`. Hulk, Spider-Man, le bouclier et Mjolnir sont refusés par le service d'images : `heroes.py` les dessine en code.
-- **HYDRA** : fusilier, lourd, officier et Crâne Rouge ont un corps modelé comme les armures (`tools/hydra_bodies.py`, `suit_models/`, scène `portraits` avec `MCU_PART=hydra`). L'agent du S.H.I.E.L.D., Nick Fury, l'agent envoûté et le Loki de l'acte 2 gardent l'ancien corps en basse définition (`gen_hydra.py`, `gen_loki.py`).
+- **HYDRA** : fusilier, lourd, officier, Crâne Rouge, Strucker et Zemo ont un corps modelé comme les armures (`tools/hydra_bodies.py`, `suit_models/`, scène `portraits` avec `MCU_PART=hydra`).
+- **S.H.I.E.L.D. et Loki** : même technique. `tools/shield_bodies.py` : l'agent, l'envoûté et le prisonnier (un corps, quatre visages sur une même texture ; lequel vient de l'UUID, `Trooper.face`, rien n'est enregistré ni envoyé, et l'agent libéré garde le sien), l'agent chevronné (`mcu:shield_senior_agent`, à la tête de la dernière vague des défenses d'HYDRA ; il compte comme un agent dans les missions) et Nick Fury. `tools/loki_body.py` : le Loki de l'acte 2 et ses doubles, la cape à part. Scènes `portraits` avec `MCU_PART=agents` ou `story`.
 - **Textes** en français (vouvoiement) et en anglais, dans `McuTranslations`.
 - **Dépôt** public, un seul auteur : Ajustor. Commits au seul nom de l'auteur, sans ligne d'attribution ; rien de personnel dans le dépôt.
 - **Publier** : l'auteur autorise d'avance (29 décembre 2026) la publication de chaque version **jusqu'à la 1.14 comprise**, chacune une fois toutes ses scènes vertes ; un échec sans remède : ne pas publier, et l'expliquer. Redemander ensuite. Toujours une vraie release (titre « 1.10.x : … », notes en français, `.jar`, captures et GIF), jamais une étiquette seule. Ne rien installer dans son modpack.
@@ -172,6 +175,7 @@ MODS=<dossier de .jar> LIMIT=420 tools/scenes/run.sh pack     # avec d'autres mo
 - Une seule série à la fois par copie de travail (dossier d'exécution partagé), et ne rien compiler pendant ce temps.
 - `mystic`, `ravine`, `pack` et `voyage` avec d'autres mods demandent `LIMIT=420`.
 - `ruins` cherche douze structures très éloignées : sur un disque dur, la sauvegarde du monde peut dépasser la limite de temps après la fin des vérifications. Juger sur les lignes `[check]`. L’épave du Benatar a sa propre scène, `wrecks`.
+- **Longues** (dix minutes ou plus chacune) : `contracts:world` (vrai monde, toujours le même : temps de recherche d'une base, huit lieux, puis une caisse, un émetteur et une radio jusqu'au bout), `contracts:rival`, `contracts:target`, `contracts:defence`. À deux, avec `DUO_LIMIT=700 LIMIT=900` : `rivals` (contrat disputé, un joueur qui quitte le jeu avec la caisse), `sides` (une base de chaque camp, combat permis puis interdit, équipe du jeu, tirs à travers les camarades, trahison ; créatif, spectateur et Paisible), `contracts` (invitation, caisse, prisonnier, barre de l'émetteur, chacun payé une fois) et `restart` (le serveur s'arrête et repart en plein contrat : `tools/duo/run.sh` le relance quand la scène le demande).
 - `MCU_PART=views` avec `asgard` : seulement les vues larges.
 - Un test d'interface qui passe ne contredit pas un défaut signalé en jeu : vérifier que le test envoie les vrais numéros de touche et de bouton (gauche 1, droit 3).
 
@@ -205,7 +209,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 - `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
 - Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
 - Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.
-- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_8)`, `options.keyShift`), pas sur une lettre.
+- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_5)`, `options.keyShift`), pas sur une lettre. Ce qui est en réserve (places 6 à 8) se met d'abord sur une touche : `Reserve.key(ctx, ActionSlot.SLOT_8)`.
 - Avant de l'inscrire : `REPEAT=5`, cinq sur cinq.
 
 ### Avant une version
@@ -215,7 +219,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 4. Commit, poussée, puis **un seul tag à la fois** : `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub construit le `.jar` ; publier ensuite la release avec ce fichier et des captures (`gh release create`) : elle est annoncée sur Discord.
 
 ### Jamais essayé
-Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux. La difficulté de Thanos est réglée au calcul.
+Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les voix en armure avec Simple Voice Chat (à deux, avec de vrais micros, et l'assistant qui écoute en même temps), un atterrissage sur Titan à deux dans le vaisseau, Voxy avec les dômes, l'usine de drones à deux, un contrat dans une base d'un vrai serveur dont le terrain n'est pas encore créé. La difficulté de Thanos est réglée au calcul.
 
 Portails vers un autre monde, lu dans le code et jamais vu en jeu : avec un mur juste derrière l'anneau, on peut ressortir sans son élan (le jeu copie la vitesse d'après l'attente) ; et sur une monture, on peut se voir à pied le temps d'une image, comme autrefois dans le vaisseau (`ShipCrossing`).
 

@@ -168,6 +168,7 @@ public final class CastFxHandler {
 		Vec3 end = Combat.lookEnd(caster, IronManAbilities.REPULSOR_RANGE);
 		var hit = Combat.alongBeam(caster, end, 0.3);
 		if (!hit.isEmpty()) end = hit.getFirst().getBoundingBox().getCenter();
+		end = ComboFx.stops(caster, end);
 		BeamRenderer.add(palm, end, 0x5FE6FF, 0.14f, 5);
 		BeamRenderer.glow(palm, 0x5FE6FF, 0.35f, 5);
 		DynamicLights.flash(palm, 12, 4);

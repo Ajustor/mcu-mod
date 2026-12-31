@@ -6,7 +6,6 @@ import com.mcumod.core.energy.EnergyShot;
 import com.mcumod.core.energy.EnergyShotItem;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.phase1.item.Phase1Items;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -15,10 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
@@ -46,6 +42,5 @@ public final class WakandaItems {
 
 	public static void bootstrap() {
 		VibraniumWeave.bootstrap();
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> out.accept(new ItemStack(SPEAR), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}
 }

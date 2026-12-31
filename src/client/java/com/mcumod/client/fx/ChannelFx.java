@@ -1,6 +1,7 @@
 package com.mcumod.client.fx;
 
 import com.mcumod.client.OldWorld;
+import com.mcumod.client.render.skull.SkullClient;
 import com.mcumod.client.anim.OwnSight.Mount;
 import com.mcumod.client.anim.OwnWeapons;
 import com.mcumod.core.McuSounds;
@@ -58,8 +59,10 @@ public final class ChannelFx {
 		add(IronManAbilities.UNIBEAM, ChannelFx::unibeam);
 		add(ThorAbilities.STORM, ChannelFx::storm);
 		add(ThorTactics.WHIRL, ChannelFx::whirl);
-		add(SoldierAbilities.CHARGE, (level, p, tick) ->
-				level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0));
+		add(SoldierAbilities.CHARGE, (level, p, tick) -> {
+			if (SkullClient.surges(p)) SkullClient.trail(level, p);
+			else level.addParticle(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 0, 0.02, 0);
+		});
 		OldWorld.forget(BEAMS::clear);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;

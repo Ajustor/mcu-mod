@@ -16,6 +16,7 @@ import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitTargets;
 import com.mcumod.core.suit.SuitTask;
 import com.mcumod.core.suit.TripSequence;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SuitSentry;
@@ -105,6 +106,13 @@ public final class Legion {
 		ServerTickEvents.END_SERVER_TICK.register(Legion::tick);
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
 			if (victim instanceof ServerPlayer player) dismiss(player, player.level());
+		});
+		Renunciation.ends(IronManAbilities.PATH, player -> {
+			for (ServerLevel level : player.level().getServer().getAllLevels()) {
+				dismiss(player, level);
+				SuitOrders.stopAll(level, player.getUUID());
+			}
+			player.setAttached(McuAttachments.REMOTE_SUIT, false);
 		});
 		ServerPlayerEvents.LEAVE.register(player -> dismiss(player, player.level()));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Legion::left);

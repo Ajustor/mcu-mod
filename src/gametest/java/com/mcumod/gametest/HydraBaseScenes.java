@@ -6,6 +6,7 @@ import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.world.Place;
 import com.mcumod.core.world.Sketch;
 import com.mcumod.phases.phase2.world.HydraBaseFeature;
+import com.mcumod.phases.story.entity.Baron;
 import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.Prisoner;
@@ -53,6 +54,10 @@ final class HydraBaseScenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
+		if ("sides".equals(Played.part(""))) {
+			BunkerScenes.sides(ctx);
+			return;
+		}
 		if ("rules".equals(Played.part(""))) {
 			try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 				sp.getConnection().waitForChunksRender();
@@ -85,8 +90,9 @@ final class HydraBaseScenes extends HydraFights {
 		return on(level -> radio(level).alarm().isOn());
 	}
 
+	/** But for Strucker, who keeps to his room. */
 	private List<HydraAgent> agents(ServerLevel level) {
-		return level.getEntitiesOfClass(HydraAgent.class, new AABB(base.radio()).inflate(70), Entity::isAlive);
+		return level.getEntitiesOfClass(HydraAgent.class, new AABB(base.radio()).inflate(70), one -> one.isAlive() && !(one instanceof Baron));
 	}
 
 	/** Lamps of the alarm that are lit, of those there are. */
@@ -102,16 +108,17 @@ final class HydraBaseScenes extends HydraFights {
 		put(at.x, at.y, at.z);
 	}
 
-	/** The one of the yard, alone awake, turned to the south of the drawing. The others sleep. */
+	/** The one of the yard, alone awake, turned to the south of the drawing. The others sleep, and Strucker for good: he would call more of them. */
 	private void sentinel(double x, double z) {
 		here(level -> {
+			level.getEntitiesOfClass(Baron.class, new AABB(base.radio()).inflate(70)).forEach(one -> one.setNoAi(true));
 			HydraAgent one = null;
 			for (HydraAgent agent : agents(level)) {
 				agent.setNoAi(true);
 				agent.setTarget(null);
 				// Or he would go on where he was going, on waking.
 				agent.getNavigation().stop();
-				if (!agent.rounds().isEmpty() && agent.getY() > base.radio().getY() + 5) one = agent;
+				if (isOfYard(agent)) one = agent;
 			}
 			if (one == null) throw new AssertionError("nobody in the yard");
 			Vec3 at = base.at(x, 0, z), to = base.at(x, 0, z + 10);
@@ -129,7 +136,12 @@ final class HydraBaseScenes extends HydraFights {
 	}
 
 	private HydraAgent sentinel(ServerLevel level) {
-		return agents(level).stream().filter(agent -> !agent.rounds().isEmpty() && agent.getY() > base.radio().getY() + 5).findFirst().orElseThrow();
+		return agents(level).stream().filter(this::isOfYard).findFirst().orElseThrow();
+	}
+
+	/** By his round, wherever he is: the other one walks his in the cellars. */
+	private boolean isOfYard(HydraAgent agent) {
+		return !agent.rounds().isEmpty() && agent.rounds().getFirst().getY() >= base.at(0, 0, 0).y - 0.5;
 	}
 
 	private boolean notices() {
@@ -278,6 +290,18 @@ final class HydraBaseScenes extends HydraFights {
 		here(level -> radio(level).alarm().raise(level, base.block(0, 0, 18)));
 		check("not to ring again at once", !rings());
 		shot("b3_box");
+	}
+
+	/** Where the lamp of the tower will shine then at the earliest, on the ground and with nothing in between. */
+	static Vec3 lit(ServerLevel level, Bunker base, int ticks) {
+		SearchlightBlockEntity lamp = (SearchlightBlockEntity) level.getBlockEntity(base.light());
+		for (int t = ticks; t < ticks + SearchlightBlockEntity.PERIOD; t += 5) {
+			Vec3 at = lamp.aim(level.getGameTime() + t, 0);
+			int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
+			Vec3 body = new Vec3(at.x, ground + 0.9, at.z);
+			if (Math.abs(ground - at.y) < 1.5 && SearchlightBlockEntity.end(level, lamp.head(), body).distanceTo(lamp.head()) >= body.distanceTo(lamp.head())) return new Vec3(at.x, ground, at.z);
+		}
+		throw new AssertionError("it shines nowhere");
 	}
 
 	private void searchlight() {

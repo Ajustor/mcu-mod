@@ -9,13 +9,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * C2S: a request from the skill screen. The server checks everything again.
  *
- * @param action {@link #BUY} (id = skill), {@link #ASSIGN} (id = ability or "", slot = key), {@link #RESPEC} (id = path)
+ * @param action {@link #BUY} (id = skill), {@link #ASSIGN} (id = ability or "", slot = key), {@link #RESPEC} (id = path), {@link #RENOUNCE} (id = path)
  */
 public record SkillActionPayload(int action, String id, int slot) implements CustomPacketPayload {
 
 	public static final int BUY = 0;
 	public static final int ASSIGN = 1;
 	public static final int RESPEC = 2;
+	public static final int RENOUNCE = 3;
 
 	public static final Type<SkillActionPayload> TYPE = new Type<>(McuMod.id("skill_action"));
 	public static final StreamCodec<ByteBuf, SkillActionPayload> CODEC = StreamCodec.composite(

@@ -218,6 +218,16 @@ final class PlaceRulesScenes extends HeroScenes {
 		ctx.waitTicks(60); // on purpose: the grudge must not come back
 		check("not even once one could be hit again", targets().equals("nobody"));
 
+		// He may have been pushed into the hole.
+		stand(near.position().add(place.at(-1.5, 0, 0).subtract(place.at(0, 0, 0))), near.getEyePosition());
+		command("effect give @a minecraft:resistance infinite 4 true");
+		command("execute as @a run mcu side hydra");
+		check("one of HYDRA is shot on sight, as at an outpost", until(300, () -> !targets().equals("nobody")));
+		command("execute as @a run mcu side free");
+		check("and nobody else is", until(900, () -> targets().equals("nobody")));
+		command("effect clear @a minecraft:resistance");
+		server(p -> p.setHealth(p.getMaxHealth()));
+
 		loot("shield_camp", "shield_camp");
 		book("camp_log", 5);
 		storm();

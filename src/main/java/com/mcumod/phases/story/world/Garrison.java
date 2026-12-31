@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.world;
 
 import com.mcumod.core.world.Sketch;
+import com.mcumod.phases.story.entity.Baron;
 import com.mcumod.phases.story.entity.HydraAgent;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
@@ -27,7 +28,7 @@ public final class Garrison {
 	private Garrison() {
 	}
 
-	static EntityType<? extends Trooper> type(Post.Guard guard) {
+	public static EntityType<? extends Trooper> type(Post.Guard guard) {
 		return switch (guard) {
 			case FURY -> StoryEntities.NICK_FURY;
 			case AGENT -> StoryEntities.SHIELD_AGENT;
@@ -63,8 +64,7 @@ public final class Garrison {
 		one.setYHeadRot(one.getYRot());
 		one.setYBodyRot(one.getYRot());
 		if (base != null) one.station(base, post, radius);
-		level.addFreshEntity(one);
-		return one;
+		return level.addFreshEntity(one) ? one : null;
 	}
 
 	/** Riflemen come running, unless the radio of the base is off. */
@@ -73,12 +73,13 @@ public final class Garrison {
 			caller.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1f, 0.6f);
 			return;
 		}
-		int crowd = level.getEntitiesOfClass(HydraAgent.class, new AABB(caller.blockPosition()).inflate(32)).size();
+		int crowd = level.getEntitiesOfClass(HydraAgent.class, new AABB(caller.blockPosition()).inflate(32), one -> !(one instanceof Baron)).size();
 		for (int i = 0; i < count && crowd + i < CROWD; i++) {
 			Vec3 at = spot(level, caller.position(), 2, 7, 40);
 			if (at == null) return;
 			Trooper one = enlist(level, Post.Guard.RIFLEMAN, at, caller.base(), caller.blockPosition(), 12);
 			if (one == null) return;
+			com.mcumod.phases.contract.Contracts.follow(level, caller, one);
 			one.setTarget(target);
 			level.sendParticles(new DustParticleOptions(0x57B8FF, 1.4f), at.x, at.y + 1, at.z, 30, 0.3, 0.7, 0.3, 0);
 			one.playSound(SoundEvents.RAID_HORN.value(), 0.4f, 1.6f);

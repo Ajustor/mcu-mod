@@ -11,6 +11,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -228,7 +229,7 @@ public final class StoneAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			LivingEntity target = aimed(player, BOLT_RANGE);
 			if (target != null) {
-				target.hurtServer(level, player.damageSources().indirectMagic(player, player), 8f);
+				target.hurtServer(level, player.damageSources().indirectMagic(player, player), HeroPowers.damage(player, LokiPath.PATH, 8f));
 				Combat.knock(target, player.getLookAngle(), 0.9, 0.25);
 			}
 			return true;

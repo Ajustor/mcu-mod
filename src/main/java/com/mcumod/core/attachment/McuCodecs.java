@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import com.mcumod.core.progression.HeroProgress;
+import com.mcumod.core.progression.Serum;
 import java.util.Set;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -39,15 +40,17 @@ public final class McuCodecs {
 			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("xp", Map.of()).forGetter(HeroProgress::xp),
 			Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(HeroProgress::ranks),
 			Codec.STRING.listOf().optionalFieldOf("loadout", List.of()).forGetter(HeroProgress::loadout),
-			Codec.STRING.listOf().optionalFieldOf("known", List.of()).forGetter(p -> List.copyOf(p.known()))
-	).apply(i, (xp, ranks, loadout, known) -> new HeroProgress(xp, ranks,
-			loadout.stream().map(id -> OFF_THE_KEYS.getOrDefault(id, id)).toList(), new LinkedHashSet<>(known))));
+			Codec.STRING.listOf().optionalFieldOf("known", List.of()).forGetter(p -> List.copyOf(p.known())),
+			Serum.CODEC.optionalFieldOf("serum", Serum.ERSKINE).forGetter(HeroProgress::serum)
+	).apply(i, (xp, ranks, loadout, known, serum) -> new HeroProgress(xp, ranks,
+			loadout.stream().map(id -> OFF_THE_KEYS.getOrDefault(id, id)).toList(), new LinkedHashSet<>(known), serum)));
 
 	public static final StreamCodec<ByteBuf, HeroProgress> HERO_PROGRESS_STREAM = StreamCodec.composite(
 			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), p -> new HashMap<>(p.xp()),
 			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), p -> new HashMap<>(p.ranks()),
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), HeroProgress::loadout,
 			ByteBufCodecs.collection(HashSet::new, ByteBufCodecs.STRING_UTF8), p -> new HashSet<>(p.known()),
+			ByteBufCodecs.STRING_UTF8.map(Serum::byId, Serum::id), HeroProgress::serum,
 			HeroProgress::new);
 
 	public static final Codec<CooldownTracker> COOLDOWNS =

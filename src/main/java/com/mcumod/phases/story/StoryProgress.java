@@ -1,5 +1,6 @@
 package com.mcumod.phases.story;
 
+import com.mcumod.phases.side.Side;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashMap;
@@ -13,8 +14,9 @@ import java.util.Set;
  *
  * @param places where the places they look for are, once found: by structure
  * @param quiet  no reminder on the screen
+ * @param side   of the player as this is read: never saved nor sent, see {@link Stories#progress}
  */
-public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet) {
+public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet, Side side) {
 
 	public record Place(String world, int x, int z) {
 		static final Codec<Place> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -32,6 +34,10 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 			Codec.unboundedMap(Codec.STRING, Place.CODEC).optionalFieldOf("places", Map.of()).forGetter(StoryProgress::places),
 			Codec.BOOL.optionalFieldOf("quiet", false).forGetter(StoryProgress::quiet)
 	).apply(i, StoryProgress::new));
+
+	public StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<String, Place> places, boolean quiet) {
+		this(deeds, done, places, quiet, Side.FREE);
+	}
 
 	public StoryProgress {
 		deeds = Map.copyOf(deeds);
@@ -56,25 +62,44 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 		if (count <= deed(deed)) return this;
 		Map<String, Integer> all = new HashMap<>(deeds);
 		all.put(deed, count);
-		return new StoryProgress(all, done, places, quiet);
+		return new StoryProgress(all, done, places, quiet, side);
+	}
+
+	/** Whether what is only given once still is: never yet, or not since they gave up what it led to. */
+	public boolean mayBeGiven(String what) {
+		return deed("given:" + what) <= deed("again:" + what);
+	}
+
+	public StoryProgress given(String what) {
+		return add("given:" + what, 1);
+	}
+
+	/** They gave up what it led to: it may be given to them once more. */
+	public StoryProgress again(String what) {
+		return atLeast("again:" + what, deed("given:" + what));
 	}
 
 	public StoryProgress finish(String mission) {
 		Set<String> all = new HashSet<>(done);
-		return all.add(mission) ? new StoryProgress(deeds, all, places, quiet) : this;
+		return all.add(mission) ? new StoryProgress(deeds, all, places, quiet, side) : this;
 	}
 
 	public StoryProgress found(String structure, Place place) {
 		Map<String, Place> all = new HashMap<>(places);
-		return place.equals(all.put(structure, place)) ? this : new StoryProgress(deeds, done, all, quiet);
+		return place.equals(all.put(structure, place)) ? this : new StoryProgress(deeds, done, all, quiet, side);
 	}
 
 	public StoryProgress lost(String structure) {
 		Map<String, Place> all = new HashMap<>(places);
-		return all.remove(structure) == null ? this : new StoryProgress(deeds, done, all, quiet);
+		return all.remove(structure) == null ? this : new StoryProgress(deeds, done, all, quiet, side);
 	}
 
 	public StoryProgress quiet(boolean quiet) {
-		return new StoryProgress(deeds, done, places, quiet);
+		return new StoryProgress(deeds, done, places, quiet, side);
+	}
+
+	/** The same, seen by somebody of that side. */
+	public StoryProgress as(Side side) {
+		return side == this.side ? this : new StoryProgress(deeds, done, places, quiet, side);
 	}
 }

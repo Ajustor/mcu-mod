@@ -823,9 +823,8 @@ final class ReactorSuitScenes extends HeroScenes {
 		iron(null);
 		wear(Phase2Suits.MARK_42, ArcReactor.NEW_ELEMENT, 150_000);
 		count(ArcReactor.NEW_ELEMENT);
-		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(com.mcumod.core.abilities.ActionSlot.SLOT_8, com.mcumod.phases.phase2.ability.Phase2SuitWeapons.REMOTE.toString())));
 		silence();
-		press(Keys.SLOT_8);
+		press(Reserve.key(ctx, com.mcumod.phases.phase2.ability.Phase2SuitWeapons.REMOTE));
 		check("steered from outside without one in the chest: " + overlay(), overlay().contains("from outside") && wears(Phase2Suits.MARK_42) && !stands() && opened(true));
 		whole("not steered from outside");
 		clean();

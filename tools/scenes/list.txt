@@ -102,6 +102,8 @@ platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
+octopus:look                420   39  finished  heroes   -
+octopus:path                600   84  finished  heroes   -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
@@ -117,14 +119,19 @@ basecreate:without          420   10  finished  stark    -
 
 heroes                      360   85  finished  heroes   -
 conflicts                   300   25  finished  heroes   -
+combos                     1080  125  finished  heroes   -
+combos:powers               480   60  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 leaving                     300   26  finished  heroes   -
 fastmoves                   300   17  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
+soldier:skull               480   60  finished  heroes   -
 branches:agent              360   19  finished  heroes   -
 branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
+branches:loki               480   26  finished  heroes   -
+branches:octopus            360   18  finished  heroes   -
 branches:panther_king       360   23  finished  heroes   -
 branches:panther_hunter     360   19  finished  heroes   -
 branches:spider_acrobat     400   25  finished  heroes   -
@@ -139,7 +146,7 @@ controls:flight             420   22  finished  heroes   -
 controls:shield             420   17  finished  heroes   -
 controls:hammer             420    9  finished  heroes   -
 controls:keys               420    6  finished  heroes   -
-rebound                     420   55  finished  heroes   -
+rebound                     420   50  finished  heroes   -
 hammerspin:rules            720   42  finished  heroes   -
 hammerspin:throws           900   36  finished  heroes   -
 hammerspin:look             900    5  finished  heroes   -
@@ -147,6 +154,8 @@ thorflight:rules           1200   46  finished  heroes   -
 thorflight:look             900   17  finished  heroes   -
 thorflight:both            1200   34  finished  heroes   -
 gear2                       300   22  finished  heroes   -
+creativetabs                300   60  finished  heroes   -
+creativetabs:create         360   60  finished  stark    create-fly
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
 spider:iron                 300   13  finished  heroes   -
@@ -154,15 +163,18 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   26  finished  heroes   -
-start                       300   34  -         heroes,alone -  # what a game says that nobody has set up yet
+start                       300   64  -         heroes,alone -  # what a game says that nobody has set up yet
+renounce                    600   92  finished  heroes   -
 skills                      300    6  -         heroes   -
+skills:keys                 300   24  finished  heroes,alone -  # writes in the options file
 assign                      300   15  finished  heroes   -
 storm                       300   12  -         heroes   -
 villagers                   300   10  -         heroes   -
 
 mystic                      300   41  finished  mystic   -
+mirror                      480   38  finished  mystic   -
 astral                      300   18  finished  mystic   -
-stones                      300   26  finished  mystic   -
+stones                      300   27  finished  mystic   -
 synth                       480   75  finished  mystic   -
 gauntlet                    300   34  finished  mystic   -
 flat                        300   18  finished  mystic   -
@@ -188,11 +200,27 @@ story:world                 300   10  finished  story    -
 hydra:helmet                300    4  finished  story    -
 hydra:kinds                 300   18  finished  story    -
 hydra:boss                  360   24  finished  story    -
+hydra:givers                600   35  finished  story    -
+hydra:story                 600   28  finished  story    -
+sides                       480   85  finished  story    -
+sides:betrayal              420   20  finished  story    -
+contracts:target            720  138  finished  story    -
+contracts:land              420   23  finished  story    -
+contracts:retrieve          720   40  finished  story    -
+contracts:sabotage          720   32  finished  story    -
+contracts:extraction        720   30  finished  story    -
+contracts:bunker           1200   42  finished  story    -
+contracts:old_base          720    9  finished  story    -
+contracts:defence           900   29  finished  story    -
+contracts:rival             900  105  finished  story    -
+contracts:world             900   68  finished  story    -
+journal:contracts           600   79  finished  story    -
 loki                        660   64  finished  story    -
 loki:boss                   660   34  finished  story    -
 loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
+loki:path                   480   36  finished  heroes   -
 invasion                    900   44  finished  story    -
 invasion:save               600   18  finished  story    -
 invasion:break              300    1  finished  story    -
@@ -259,7 +287,8 @@ worldgen                    300   19  -         world    -
 ruins                       900   12  enough    world    -
 rocks:rules                 420   30  finished  world    -
 hydrabase:rules             900   56  finished  world    -
-firstplaces:rules_crater    600   24  finished  world    -
+hydrabase:sides             900   33  finished  world    -
+firstplaces:rules_crater    600   26  finished  world    -
 firstplaces:rules_church    600   41  finished  world    -
 firstplaces:rules_land      600    6  finished  world    -
 firstplaces:rules_mystics   600   22  finished  world    -
@@ -269,6 +298,7 @@ pack                        300    9  -         world    -
 duo:portals                 420   30  -         duo      -
 duo:fight                   540   47  -         duo      -
 duo:heroes                  960   77  -         duo      -
+duo:combos                 1080  130  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  118  -         duo      -
 duo:suitup                  480   28  -         duo      -
@@ -280,12 +310,16 @@ duo:nanites                 540   28  -         duo      -
 duo:suits                   480   42  -         duo      -
 duo:mark85                  420   25  -         duo      -
 duo:bifrost                 480   18  -         duo      -
-duo:asgard                  360   17  -         duo      -
+duo:asgard                  360   19  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
 duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -
+duo:rivals                  700   66  -         duo      -
+duo:sides                   700   41  -         duo      -
+duo:contracts               700   80  -         duo      -
+duo:restart                 700   60  -         duo      -
 duo:astral                  300   15  -         duo      -
 duo:wakanda                 540   24  -         duo      -
 duo:basedome                420   28  -         duo      -
@@ -301,12 +335,15 @@ duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
+duo:lokipath                480   37  -         duo      -
+duo:skull                   480   24  -         duo      -
 duo:ultron                  660   43  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
 duo:reactor                 480   25  -         duo      -
+duo:octopus                 480   34  -         duo      -
 duo:jarvisbase              600   32  -         duo      -
 duo:basevoice               540   64  -         duo      -
 
@@ -325,6 +362,7 @@ hydrabase:films               -    -  -         local    -  # makes films
 portraits                     -    -  -         local    -  # pictures only, to be looked at
 portraits:costumes            -    -  -         local    -  # pictures only, to be looked at
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
+portraits:agents              -    -  -         local    -  # pictures only, to be looked at
 portraits:story               -    -  -         local    -  # pictures only, to be looked at
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
@@ -361,6 +399,7 @@ autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films
 platform:film                 -    -  -         local    -  # makes films
+octopus:film                  -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films
 repair:films                  -    -  -         local    -  # makes films
 firstperson:films             -    -  -         local    -  # makes films

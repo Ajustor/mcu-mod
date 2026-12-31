@@ -107,20 +107,20 @@ public class SearchlightBlockEntity extends BlockEntity {
 		BlockPos at = worldPosition.offset(radio);
 		if (!lit || !level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TransmitterBlockEntity base)) return;
 		Vec3 end = end(level, head, aim(level.getGameTime(), 0));
-		ServerPlayer found = near.stream().filter(player -> !player.isCreative() && Stories.takesPart(player) && !player.isInvisible() && isIn(level, head, end, player)).findFirst().orElse(null);
+		ServerPlayer found = near.stream().filter(player -> !player.isCreative() && Stories.takesPart(player) && base.hunts(player) && !player.isInvisible() && isIn(level, head, end, player)).findFirst().orElse(null);
 		if (found == null) {
 			caught = 0;
 			return;
 		}
 		if (follows != null) {
-			base.alarm().raise(level, found.blockPosition());
+			base.alarm().raise(level, found);
 			return;
 		}
 		// A moment to jump back in the dark.
 		if (++caught == 1) level.playSound(null, worldPosition, SoundEvents.SPYGLASS_USE, SoundSource.BLOCKS, 2f, 0.7f);
 		if (caught < CAUGHT) return;
 		caught = 0;
-		base.alarm().raise(level, found.blockPosition());
+		base.alarm().raise(level, found);
 	}
 
 	private static boolean isIn(ServerLevel level, Vec3 head, Vec3 end, ServerPlayer player) {

@@ -1,13 +1,16 @@
 package com.mcumod.phases.phase1.item;
 
 import com.mcumod.core.abilities.AbilityId;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.item.ThrowableWeapon;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.ability.HammerSpin;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.ability.Worthiness;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -81,6 +84,8 @@ public class ThorWeaponItem extends Item implements ThrowableWeapon {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		// Given up, the power comes back to whoever takes the weapon up again.
+		if (player instanceof ServerPlayer server && server.getAttachedOrElse(McuAttachments.HAMMER_LAID_DOWN, false) && obeys(server)) Worthiness.inherit(server);
 		if (!HammerSpin.canSpin(player, hand)) return super.use(level, player, hand);
 		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
