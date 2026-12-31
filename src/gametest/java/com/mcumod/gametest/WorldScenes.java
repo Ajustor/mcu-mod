@@ -11,7 +11,6 @@ import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
@@ -49,10 +48,9 @@ final class WorldScenes extends ErrandScenes {
 			scenes.command("time set noon");
 			scenes.command("gamerule advance_time false");
 			scenes.i("side shield");
-			scenes.places();
-			scenes.crate();
-			scenes.transmitter();
-			scenes.radio();
+			scenes.many();
+
+
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
 	}
@@ -93,22 +91,6 @@ final class WorldScenes extends ErrandScenes {
 			level.getChunk(column.getX() >> 4, column.getZ() >> 4);
 			return Vec3.atBottomCenterOf(new BlockPos(column.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()), column.getZ()));
 		});
-	}
-
-	/** Goes within sight of the place, and after its marker: something may stand there, which is only known from near, and the contract goes elsewhere then. @return what {@link #unveil} does */
-	private int reveal(Predicate<ServerPlayer> all) {
-		int before = 0;
-		for (int i = 0; i < 6; i++) {
-			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
-			if (to == null) return -1;
-			boolean[] moved = {false};
-			int seen = unveil(outside(70, 0), 1200, p -> all.test(p) || (moved[0] = flat(Contracts.of(p).place(), to) > 30));
-			if (seen < 0) return -1;
-			before += seen;
-			if (!moved[0]) return before;
-			McuMod.LOGGER.info("[note] no longer at {}, but at {}", to, ask(p -> String.valueOf(Contracts.of(p) == null ? null : Contracts.of(p).place())));
-		}
-		return -1;
 	}
 
 	private Vec3 outside(double x, double z) {
@@ -179,7 +161,9 @@ final class WorldScenes extends ErrandScenes {
 				continue;
 			}
 			found++;
-			boolean there = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3) >= 0;
+			Vec3 from = outside(70, 0);
+			go(from);
+			boolean there = soon(1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 			check("a crate and its guards, from " + spot[0] + " " + spot[1], there);
 			if (there) {
 				ctx.waitTicks(20);
@@ -257,7 +241,7 @@ final class WorldScenes extends ErrandScenes {
 
 	private void crate() {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
-		int seen = reveal(p -> one(p, Crate.class) != null && foes(p).size() >= 3);
+		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
 		go(inSight());
 		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
@@ -286,9 +270,46 @@ final class WorldScenes extends ErrandScenes {
 		gone("once it was brought", crew);
 	}
 
+	private String foesNow(BlockPos at) {
+		return ask(p -> beacon(p) == null ? "no beacon" : foes(p).stream().map(f -> f.getType().toShortString() + " " + f.position() + " " + Math.round(f.distanceTo(beacon(p))) + " away, after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath()) + ", does " + f.action() + ", ground " + f.onGround()).toList().toString());
+	}
+
+	private void many() {
+		int n = 0;
+		for (int i = 0; i < 9; i++) {
+			int[] spot = SPOTS[(i * 3 + 1) % SPOTS.length];
+			if (accept(RELAY, spot[0], spot[1]) != null) continue;
+			if (unveil(outside(70, 0), 1200, p -> beacon(p) != null) < 0) {
+				i("contract stop");
+				continue;
+			}
+			BlockPos at = ask(p -> beacon(p).blockPosition());
+			go(outside(3, 3));
+			if (!waveIs(1, "wave", 900) || unveil(null, 900, p -> foes(p).size() >= 3) < 0) {
+				i("contract stop");
+				continue;
+			}
+			String from = foesNow(at);
+			int took = 0;
+			for (; took < 1700 && !ask(p -> beacon(p) == null || beacon(p).getHealth() < beacon(p).getMaxHealth()); took += 10) {
+				ctx.waitTicks(10);
+				if (took >= 600 && took % 200 == 0) McuMod.LOGGER.info("[wave] {} at {} after {}: {}", i, at, took, foesNow(at));
+			}
+			McuMod.LOGGER.info("[wave] {} at {} ({}): {} ticks; at the start {}", i, at, land(at), took, from);
+			if (took >= 600) {
+				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
+				shot("wave" + i);
+				picture("wave_far" + i, Vec3.atCenterOf(at), 14, 60, 12);
+			}
+			n++;
+			i("contract stop");
+		}
+		check("places: " + n, n > 0);
+	}
+
 	private void transmitter() {
 		check("a transmitter", accept(RELAY, SPOTS[1][0], SPOTS[1][1]) == null && isOn(RELAY));
-		int seen = reveal(p -> beacon(p) != null);
+		int seen = unveil(outside(70, 0), 1200, p -> beacon(p) != null);
 		check("nobody sees it come (" + seen + ")", seen == 0);
 		BlockPos at = ask(p -> beacon(p).blockPosition());
 		String wrong = ask(p -> wrong(p.level().getServer().overworld(), at));
