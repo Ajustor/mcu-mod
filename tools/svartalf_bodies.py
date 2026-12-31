@@ -217,8 +217,8 @@ def malekith(aether=False):
         Box("leg", -1.5, 5.9, -3.0, 3, 5, 0.5, burn(p(1.2, ((1.5, 0), (1.5, 4.4)), ((0.3, 0.4), (1.2, 3.8)), ((2.7, 0.4), (1.8, 3.8))), 62, 1)), *horn_line("leg", [(0, 6.8, -2.9), (0, 5.2, -3.4), (0, 3.4, -3.6)], (1.8, 0.4), (0.8, 0.4), blade, steps=1),
         *pair("leg", -2.75, 7.6, -1.75, 0.5, 3, 3.5, q(1.05)), Box("leg", -1.5, 10.4, -4.2, 3, 1.5, 2, p(1.05, top=line(d, (1.5, 0), (1.5, 2)))), Box("leg", -0.5, 10.9, -5.2, 1, 1, 1.5, silver(0.9)),
     ]
-    # Behind: his hair to the middle of the back, three braids over it.
-    mane = [Box("mane", -3.5, 0, -0.7, 7, 5.5, 1, h(11, 0.92)), Box("mane", -3, 5, -0.6, 6, 4.5, 1, h(12, 0.86)), *[Box("mane", x, 9, -0.6, 2, 2 + n, 1, h(16 + x, 0.8), rot=(0, 0, r)) for x, n, r in ((-3, 0, 3), (-1, 1, 0), (1, 0.5, -3))],
+    # Behind: his hair to the middle of the back, three braids over it. It hangs from the body, not from a head that would turn it into the cloak.
+    mane = [Box("mane", -3.5, -1.5, -0.7, 7, 7, 1, h(11, 0.92)), Box("mane", -3, 5, -0.6, 6, 4.5, 1, h(12, 0.86)), *[Box("mane", x, 9, -0.6, 2, 2 + n, 1, h(16 + x, 0.8), rot=(0, 0, r)) for x, n, r in ((-3, 0, 3), (-1, 1, 0), (1, 0.5, -3))],
             *braided("mane", 0, 0.2, 0.6, 1.5, 11, WHITE, 50), *braided("mane", -2.3, 0.2, 0.55, 1, 8, shade(WHITE, 0.96), 70), *braided("mane", 2.3, 0.2, 0.55, 1, 8, shade(WHITE, 0.96), 90)]
     # The cloak: strips that turn one way and the other, as heavy cloth falls.
     cloth_, lining, trim = hexc("#17171D"), hexc("#3A1219"), shade(SILVER, 0.62)
@@ -232,7 +232,7 @@ def malekith(aether=False):
         cape.append(Box("cape", -6.25 + 2.5 * i, 0, 0.35 * (i % 2), 2.5, 20.5, 0.5, sewn(cloth(cloth_, 420 + i, 0.10), back=folds + hem + edges, front=[rect(lining, 0, 0, 2.5, 20.5), *line(shade(lining, 0.55), (1.2, 0), (1.3, 19), w=0.16), *hem, *mirrored], sides=line(trim, (0.25, 0), (0.25, 20.5), w=0.3)),
                         grow=(0.2, 0, 0), rot=(0, 9 if i % 2 else -9, -2.2 * (i - 2))))
     cape += [Box("cape", -5.5, -0.5, -0.4, 11, 2.5, 1, sewn(cloth(shade(cloth_, 1.25), 426, 0.1), back=line(trim, (0, 2.3), (11, 2.3), w=0.12) + [t for x in (1.6, 3.4, 5.5, 7.6, 9.4) for t in line(shade(cloth_, 0.5), (x, 0), (x, 2.1), w=0.11)]))]
-    moving = [Moving("cape", "body", (0, 0.2, 3.1), cape), Moving("mane", "head", (0, -2.4, 4.3), mane),
+    moving = [Moving("cape", "body", (0, 0.2, 3.1), cape), Moving("mane", "body", (0, -2.4, 4.5), mane),
               *both("aether", "arm", (0, 0, 0), [*coil("aether", 2.3, -1.6, 9.8, (1.5, 0.9)), *coil("aether", 1.2, 3.4, 11.2, (1.0, 0.4), begin=2.6)]), *both("wisps", "body", (-4.6, 0.6, 2.2), wisps("wisps"))]
     return head + torso + arms + legs, moving
 
@@ -355,7 +355,7 @@ def dark_elf():
 # ---------------------------------------------------------------------------------------------------------------- what this tool shows
 def main():
     g.GLOWING.update(GLOWS)
-    publish(FOLDER, "malekith", {"": malekith(), "_aether": malekith(True)}, GLOWS)
+    publish(FOLDER, "malekith", {"": malekith(), "_aether": malekith(True)}, GLOWS, dull=("",))
     publish(FOLDER, "dark_elf", {"": dark_elf()}, GLOWS)
     turns, rows = (0, 40, -40, 90, 180), []
     calm, burning, elf, (loki, cape) = malekith(), malekith(True), dark_elf(), himself()

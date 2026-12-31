@@ -16,6 +16,12 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.Phase2Suits;
+import com.mcumod.phases.phase3.entity.Outworlder;
+import com.mcumod.phases.phase3.morag.MoragEntities;
+import com.mcumod.phases.phase3.morag.Sakaaran;
+import com.mcumod.phases.phase3.svartalf.DarkElf;
+import com.mcumod.phases.phase3.svartalf.Malekith;
+import com.mcumod.phases.phase3.svartalf.SvartalfEntities;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -61,6 +67,10 @@ class PortraitScenes extends HeroScenes {
 		}
 		if ("story".equals(Played.part())) {
 			leaders();
+			return;
+		}
+		if ("outworld".equals(Played.part())) {
+			outworld();
 			return;
 		}
 		boolean heroes = "heroes".equals(Played.part()); // without the suits of Stark
@@ -272,10 +282,112 @@ class PortraitScenes extends HeroScenes {
 		ctx.runOnClient(mc -> mc.options.fov().set(40));
 	}
 
+	/** One of those of Morag or of the Dark Elves, and what is particular to it. */
+	private record Outsider(String name, EntityType<? extends Outworlder> type, int look, java.util.function.Consumer<Outworlder> with) {
+	}
+
+	private static final Outsider KORATH = new Outsider("korath", MoragEntities.KORATH, 0, one -> { }), MALEKITH = new Outsider("malekith", SvartalfEntities.MALEKITH, 0, one -> { }),
+			AETHER = new Outsider("malekith_aether", SvartalfEntities.MALEKITH, 0, one -> ((Malekith) one).setAether(true)), ELF = new Outsider("dark_elf", SvartalfEntities.DARK_ELF, 0, one -> { }),
+			RIFLE_ELF = new Outsider("dark_elf_rifle", SvartalfEntities.DARK_ELF, 0, one -> ((DarkElf) one).arm(true));
+	private static final List<Outsider> SAKAARANS = java.util.stream.IntStream.range(0, Sakaaran.LOOKS).mapToObj(i -> new Outsider("sakaaran_" + i, MoragEntities.SAKAARAN, i, one -> { })).toList();
+	private static final float[] AROUND = {0, 40, -90, 180};
+
+	private Outworlder stand(net.minecraft.server.level.ServerPlayer p, Outsider who, double x, double back, float yaw) {
+		Outworlder one = (Outworlder) stand(p, who.type, x, back, yaw, new java.util.UUID(java.util.UUID.randomUUID().getMostSignificantBits(), who.look));
+		who.with.accept(one);
+		return one;
+	}
+
+	/** Korath, the Sakaarans, Malekith and his soldiers: turned around, their faces, walking, aiming, striking, then what may happen to them, and beside those one knows. */
+	private void outworld() {
+		List<Outsider> all = List.of(KORATH, SAKAARANS.get(0), MALEKITH, AETHER, ELF, RIFLE_ELF);
+		for (Outsider who : all) {
+			crowd(p -> {
+				for (int i = 0; i < 4; i++) stand(p, who, (i - 1.5) * 1.6, 0, AROUND[i]);
+			}, who.name, 5, 2);
+			server(p -> {
+				reset(p);
+				stand(p, who, 0, 0, 0);
+				stand(p, who, 1.2, 0.2, 35);
+			});
+			command("tp @a 61 " + y + " -1.2 180 -2");
+			ctx.waitTicks(12);
+			picture(who.name + "_face");
+			clear();
+			walk(p -> {
+				for (int i = 0; i < 4; i++) walkers.add(stand(p, who, WALK_X[i], WALK_BACK[i], WALK_YAW[i]));
+			}, who.name + "_walking");
+			crowd(p -> {
+				for (int i = 0; i < 4; i++) {
+					Outworlder one = stand(p, who, (i - 1.5) * 1.7, 0, AROUND[i]);
+					one.setXRot(new float[]{0, -30, 25, 0}[i]);
+					if (i == 1) one.setYHeadRot(75);
+					one.act(Trooper.AIM);
+				}
+			}, who.name + "_aiming", 12, 2);
+			for (int time : new int[]{Outworlder.STRIKE_SIGN - 5, Outworlder.STRIKE_SIGN + 1}) crowd(p -> {
+				for (int i = 0; i < 4; i++) stand(p, who, (i - 1.5) * 1.7, 0, AROUND[i]).act(Outworlder.STRIKE);
+			}, who.name + (time < Outworlder.STRIKE_SIGN ? "_raising" : "_striking"), time, 2);
+		}
+		for (float yaw : new float[]{0, 180, 40}) crowd(p -> {
+			for (int i = 0; i < Sakaaran.LOOKS; i++) stand(p, SAKAARANS.get(i), (i - 1) * 1.5, 0, yaw);
+		}, "sakaarans_" + (int) yaw, 5, 2);
+		List<Outsider> four = List.of(KORATH, SAKAARANS.get(2), AETHER, ELF);
+		crowd(p -> {
+			for (int i = 0; i < 4; i++) {
+				Outworlder one = stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30);
+				one.hurtTime = one.hurtDuration = 10;
+				p.level().broadcastDamageEvent(one, p.level().damageSources().generic());
+			}
+		}, "outworld_hurt", 3, 2);
+		for (int time : new int[]{9, 16}) crowd(p -> {
+			for (int i = 0; i < 4; i++) stand(p, four.get(i), (i - 1.5) * 2, 0, 30).setHealth(0);
+		}, "outworld_dead_" + time, time, 14);
+		crowd(p -> {
+			for (int i = 0; i < 4; i++) stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30).setInvisible(i % 2 == 0);
+		}, "outworld_two_invisible", 5, 2);
+		crowd(p -> {
+			for (int i = 0; i < 4; i++) stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30).act(Trooper.STAGGER);
+		}, "outworld_staggered", 12, 2);
+		// Beside those one knows.
+		crowd(p -> {
+			stand(p, StoryEntities.NICK_FURY, -3, 0, 0, 0);
+			for (int i = 0; i < 3; i++) stand(p, List.of(KORATH, SAKAARANS.get(0), MALEKITH).get(i), (i - 1) * 1.5, 0, 0);
+			stand(p, StoryEntities.LOKI, 3, 0, 0, 0);
+		}, "outworld_lineup", 5, 2);
+		crowd(p -> {
+			stand(p, StoryEntities.RED_SKULL, -3, 0, 0, 0);
+			for (int i = 0; i < 3; i++) stand(p, List.of(ELF, AETHER, RIFLE_ELF).get(i), (i - 1) * 1.5, 0, 0);
+			stand(p, StoryEntities.LOKI, 3, 0, 0, 0);
+		}, "outworld_lineup_elves", 5, 2);
+		for (String time : new String[]{"noon", "midnight"}) {
+			command("time set " + time);
+			ctx.runOnClient(mc -> mc.options.fov().set(70));
+			server(p -> {
+				reset(p);
+				for (int i = 0; i < all.size(); i++) stand(p, all.get(i), (i - 2.5) * 1.8, -4, i % 2 == 0 ? 0 : 25);
+			});
+			command("tp @a 60.5 " + y + " 12.3 180 0");
+			ctx.waitTicks(20);
+			picture("outworld_twenty_blocks_" + time);
+			clear();
+			ctx.runOnClient(mc -> mc.options.fov().set(40));
+			if (time.equals("midnight")) crowd(p -> {
+				for (int i = 0; i < 4; i++) stand(p, four.get(i), (i - 1.5) * 1.7, 0, 20);
+			}, "outworld_midnight", 5, 2);
+		}
+		command("time set noon");
+	}
+
 	/** @param x and back: from the middle of the picture, in blocks */
 	private Trooper stand(net.minecraft.server.level.ServerPlayer p, EntityType<? extends Trooper> type, double x, double back, float yaw, int face) {
+		java.util.UUID id = java.util.UUID.randomUUID();
+		return stand(p, type, x, back, yaw, new java.util.UUID(id.getMostSignificantBits(), id.getLeastSignificantBits() & -Trooper.FACES | face));
+	}
+
+	private Trooper stand(net.minecraft.server.level.ServerPlayer p, EntityType<? extends Trooper> type, double x, double back, float yaw, java.util.UUID id) {
 		Trooper one = type.create(p.level(), EntitySpawnReason.EVENT);
-		one.setUUID(new java.util.UUID(one.getUUID().getMostSignificantBits(), one.getUUID().getLeastSignificantBits() & -Trooper.FACES | face));
+		one.setUUID(id);
 		one.setNoAi(true);
 		one.setPos(60.5 + x, y, 0.5 - 4.2 + back);
 		one.setYRot(yaw);
@@ -287,17 +399,27 @@ class PortraitScenes extends HeroScenes {
 
 	/** Four of them on their way: from the side, from behind and towards us. */
 	private void walk(EntityType<? extends Trooper> type, String name) {
+		walk(p -> {
+			for (int i = 0; i < 4; i++) walkers.add(stand(p, type, WALK_X[i], WALK_BACK[i], WALK_YAW[i], i));
+		}, name);
+	}
+
+	private static final double[] WALK_X = {-3.4, 2.6, 0.7, 2.2}, WALK_BACK = {0, -1.8, 0.6, -2.6};
+	private static final float[] WALK_YAW = {-90, 90, 180, 0};
+	private final List<Trooper> walkers = new java.util.ArrayList<>();
+
+	private void walk(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> who, String name) {
 		view(CameraType.FIRST_PERSON, 180, 2);
-		List<Trooper> all = new java.util.ArrayList<>();
 		server(p -> {
 			reset(p);
-			for (int i = 0; i < 4; i++) all.add(stand(p, type, new double[]{-3.4, 2.6, 0.7, 2.2}[i], new double[]{0, -1.8, 0.6, -2.6}[i], new float[]{-90, 90, 180, 0}[i], i));
+			walkers.clear();
+			who.accept(p);
 		});
 		command("tp @a 60.5 " + y + " 2.8 180 7");
 		ctx.waitTicks(5);
 		for (int i = 0; i < 12; i++) {
-			server(p -> all.forEach(one -> {
-				double yaw = Math.toRadians(new float[]{-90, 90, 180, 0}[all.indexOf(one)]);
+			server(p -> walkers.forEach(one -> {
+				double yaw = Math.toRadians(WALK_YAW[walkers.indexOf(one)]);
 				one.setNoAi(false);
 				one.getMoveControl().setWantedPosition(one.getX() - 3 * Math.sin(yaw), one.getY(), one.getZ() + 3 * Math.cos(yaw), 1);
 			}));

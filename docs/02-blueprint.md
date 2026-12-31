@@ -806,6 +806,14 @@ Paquet `phases/thanos`, rendu `render/thanos`, textes `ThanosTexts` (missions de
 - `HurledBlade`, `FallingMoon` et `SoulDouble` ne sont pas enregistrés ; `ThrownBlade` (la lame d'un joueur) l'est, comme toute `ReturningWeapon`.
 - `ThanosRewards` : à tous ceux qui l'ont combattu et sont connectés, par `KeptWeapons`, seulement ce qui leur manque.
 
+### Ceux de Morag et les Elfes noirs
+
+Paquets `phases/phase3/morag` (`Korath`, `Sakaaran`, `MoragEntities`) et `phases/phase3/svartalf` (`Malekith`, `DarkElf`, `SvartalfEntities`), rendu `render/outworld`, textes `OutworldTexts`, dessins `tools/morag_bodies.py` et `tools/svartalf_bodies.py` (aperçus `build/morag.png`, `build/svartalf.png`). Scène `portraits:outworld` : des images à regarder.
+
+- `Outworlder` : un `Trooper` qui n'est ni d'HYDRA ni du S.H.I.E.L.D. et ne connaît que les siens (`isKin`). Il marche, vise (`AIM`) et frappe (`STRIKE`, le coup porte à `STRIKE_SIGN`) quand on le lui dit ; il n'a ni cible ni butin, et n'apparaît nulle part de lui-même.
+- Ce qui change à l'image est synchronisé : `Korath.draw` (lames en main, fusil dans le dos), `Malekith.setAether`, `DarkElf.arm` (fusil ou lame ; ces deux derniers sont enregistrés). Le casque d'un Sakaarien vient de son identifiant.
+- **Pièces mobiles** : le fichier d'un corps a une liste `moving`, faite par `tools/moving_bodies.py` et lue par `SuitModelLoader.loadMoving` : un nom, la partie qui la porte, un point d'attache. Les armes en sont, il n'y a donc pas d'objet à donner. Un fusil pend de la racine : il tourne seul, et `Stance` (pur et testé) amène la main gauche sous le canon.
+
 ## 8 quinquies. L'énergie et le Wakanda
 
 Scène `wakanda` (`MCU_PART=veil|threats|city|people|patience|ritual|world`), à deux : `tools/duo/run.sh wakanda`. Textes : `WakandaTexts`. Dessins et butins : `tools/gen_wakanda.py`.

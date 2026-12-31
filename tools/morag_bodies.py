@@ -23,6 +23,7 @@ GLOWS = (COLD, IRIS)
 FOLDER = "morag"
 # Where the rifle is held, in the hand; and where the other hand goes, from there.
 GRIP, FORE = (-1, 9, -0.4), (0, -1.6, -7.5)
+SLUNG, ACROSS = (-3.4, 9.4, 4.3), (0, -math.pi / 2, -0.72)             # across his back, the barrel over the left shoulder
 
 
 # ---------------------------------------------------------------------------------------------------------------- Korath
@@ -219,7 +220,9 @@ def korath():
     coat = both("coat", "body", (-2.3, 10.2, 2.6), [Box("coat", -2.4, 0, 0, 4.5, 11, 0.5, long_, rot=(0, 0, 3)),
                                                     Box("coat", -2.3, -0.4, 0.35, 4.5, 3, 0.5, p(0.95, ((0.4, 0.5), (2.25, 1.9), (4.1, 0.5))), rot=(0, 0, 3)), Box("coat", -2.1, 2.3, 0.3, 4, 2.5, 0.5, q(0.85, ((0.4, 0.5), (2, 1.6), (3.6, 0.5))), rot=(0, 0, 3))])
     body = korath_head() + torso + arms + legs
-    return body, [Moving("rifle", "root", hand((0, 0, 0), GRIP), korath_rifle()), *hilts, *both("blade", "arm", GRIP, short_blade("blade")), *coat]
+    gun = korath_rifle()
+    slung = Moving("slung", "body", SLUNG, gun)                          # the same one, when his hands are full
+    return body, [slung, Moving("rifle", "root", hand((0, 0, 0), GRIP), gun), *hilts, *both("blade", "arm", GRIP, short_blade("blade")), *coat]
 
 
 # ---------------------------------------------------------------------------------------------------------------- the Sakaarans
@@ -369,10 +372,10 @@ def main():
     hunter_, soldier, (other, head) = korath(), sakaaran(), fury()
     for name, boxes in (("korath", hunter_[0] + flatten(hunter_[1])), ("sakaaran", soldier[0] + flatten(soldier[1])), ("fury", other + head)):
         g.paint_boxes(name, boxes)
-    strikes = {"right_arm": (-2.4, 0.2, 0.3), "left_arm": (-1.2, -0.3, 0), "body": (0.15, 0.2, 0), "rifle": ((0, 0, 0.9), (4, 7.5, 5.2))}
+    strikes = {"right_arm": (-2.5, 0.2, 0.5), "left_arm": (-0.8, 0.7, 0), "slung": ACROSS}
     only = lambda i, *more: [f"{part}_{j}" for j in range(LOOKS) for part in ("face", "gear") if j != i] + list(more)  # noqa: E731
     if "sakaaran" not in sys.argv:
-        for pose, gone in ((READY, ("right_blade", "left_blade")), (AIMS, ("right_blade", "left_blade")), (strikes, ("right_hilt", "left_hilt"))):
+        for pose, gone in ((READY, ("right_blade", "left_blade", "slung")), (AIMS, ("right_blade", "left_blade", "slung")), (strikes, ("right_hilt", "left_hilt", "rifle"))):
             rows.append(shown(stood(*hunter_, {**pose, **RESTS}, gone), turns))
     if "korath" not in sys.argv:
         rows += [shown(stood(*soldier, pose, only(i)), turns) for i, pose in enumerate((READY, AIMS, READY))]

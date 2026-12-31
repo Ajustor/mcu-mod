@@ -364,6 +364,7 @@ portraits:costumes            -    -  -         local    -  # pictures only, to 
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
 portraits:agents              -    -  -         local    -  # pictures only, to be looked at
 portraits:story               -    -  -         local    -  # pictures only, to be looked at
+portraits:outworld            -    -  -         local    -  # pictures only, to be looked at
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
 station:look                  -    -  -         local    -  # pictures only, to be looked at

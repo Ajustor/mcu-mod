@@ -129,8 +129,9 @@ def painted(name, boxes, height):
     return art
 
 
-def publish(folder, name, states, glows):
-    """states: what each picture is called after the name of the body -> (boxes, moving), the same boxes in the same order, only painted otherwise."""
+def publish(folder, name, states, glows, dull=()):
+    """states: what each picture is called after the name of the body -> (boxes, moving), the same boxes in the same order, only painted otherwise. Nothing one sees
+    shines in those of `dull`."""
     out = g.ASSETS / "textures" / "entity" / folder
     out.mkdir(parents=True, exist_ok=True)
     first, height = None, 0
@@ -146,7 +147,7 @@ def publish(folder, name, states, glows):
         art = painted(name, boxes, height)
         save(art, out / f"{name}{suffix}.png")
         glow = np.where(np.any([(art == c).all(-1) for c in glows], 0)[..., None], art, 0).astype(np.uint8)
-        if glow.any():
+        if glow.any() and suffix not in dull:
             save(glow, out / f"{name}{suffix}_glow.png")
     print(name, len(first), "boxes, atlas", g.ATLAS_W, "x", height)
 

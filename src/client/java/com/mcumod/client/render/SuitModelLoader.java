@@ -13,6 +13,8 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.Direction;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -185,6 +187,23 @@ public final class SuitModelLoader {
 		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json"), slots = json.getAsJsonObject("slots");
 		MeshDefinition mesh = mesh(slots.getAsJsonObject("all"));
 		part(mesh.getRoot().getChild("body"), slots.getAsJsonObject("cape"), "cape", "cape", at, false);
+		JsonArray size = json.getAsJsonArray("texture_size");
+		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
+	}
+
+	/** A body, and what its file lists as "moving": parts with a name of their own under a limb, the "root" or another of them, to be turned or hidden (tools/moving_bodies.py). */
+	public static LayerDefinition loadMoving(String id) {
+		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json");
+		MeshDefinition mesh = mesh(json.getAsJsonObject("slots").getAsJsonObject("all"));
+		Map<String, PartDefinition> parts = new HashMap<>();
+		parts.put("root", mesh.getRoot());
+		for (String limb : new String[]{"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"}) parts.put(limb, mesh.getRoot().getChild(limb));
+		for (JsonElement element : json.getAsJsonArray("moving")) {
+			JsonObject one = element.getAsJsonObject();
+			float[] at = vec(one, "at");
+			String name = one.get("name").getAsString();
+			parts.put(name, part(parts.get(one.get("on").getAsString()), one, "boxes", name, PartPose.offset(at[0], at[1], at[2]), one.has("mirror")));
+		}
 		JsonArray size = json.getAsJsonArray("texture_size");
 		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
 	}
