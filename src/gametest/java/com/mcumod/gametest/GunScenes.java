@@ -114,9 +114,8 @@ class GunScenes extends HeroScenes {
 		ServerTickEvents.END_SERVER_TICK.register(s -> {
 			for (List<ServerPlayer> crew : List.of(wide, slim)) for (ServerPlayer one : crew) one.doTick();
 		});
-		ctx.waitTicks(20);
-		check("five slim players and five who are not", ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p != mc.player && p.getSkin().model() == PlayerModelType.SLIM
-				&& p.getMainArm() == HumanoidArm.LEFT).count() == 5 && mc.level.players().stream().filter(p -> p != mc.player && p.getSkin().model() == PlayerModelType.WIDE).count() == 5));
+		check("five slim players and five who are not", soon(100, () -> ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p != mc.player && p.getSkin().model() == PlayerModelType.SLIM
+				&& p.getMainArm() == HumanoidArm.LEFT).count() == 5 && mc.level.players().stream().filter(p -> p != mc.player && p.getSkin().model() == PlayerModelType.WIDE).count() == 5)));
 	}
 
 	private void place(List<ServerPlayer> crew, float yaw, float pitch) {

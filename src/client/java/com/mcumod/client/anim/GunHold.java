@@ -62,7 +62,7 @@ public final class GunHold {
 	/**
 	 * What the model needs for one frame.
 	 *
-	 * @param both   the other hand is free, and helps
+	 * @param both   it takes two hands, and the other one is free
 	 * @param raised from 0, carried, to 1, aimed
 	 * @param weight how much of all this there is: something else may want the arms
 	 * @param shakes added to where it points, up and down
@@ -70,9 +70,9 @@ public final class GunHold {
 	public record Frame(HumanoidArm arm, Kind kind, boolean both, float raised, float weight, float shakes) {
 	}
 
-	/** Across the belly, the barrel low; then at the shoulder. A lance is carried level instead, its tip a little up, in a hand that swings. */
-	static final Turn CARRIED = new Turn(-0.7f, -0.7f, 0), LOW = new Turn(0.4f, -0.8f, 0.1f), LEVEL = new Turn(-0.22f, -0.05f, 0), AIMED = new Turn(-Mth.HALF_PI, -0.6f, 0), AHEAD = new Turn(0, 0, 0);
-	/** Where the other hand goes, from the fist: under the barrel, or on the shaft. In pixels of the model, as all that follows. */
+	/** Across the belly, the barrel low; then at the shoulder. A lance is carried level instead, its tip a little up, in a hand that swings; then under the arm, past the body. */
+	static final Turn CARRIED = new Turn(-0.7f, -0.7f, 0), LOW = new Turn(0.4f, -0.8f, 0.1f), LEVEL = new Turn(-0.22f, -0.05f, 0), AIMED = new Turn(-Mth.HALF_PI, -0.6f, 0), COUCHED = new Turn(-1.25f, 0, 0), AHEAD = new Turn(0, 0, 0);
+	/** Where the other hand goes, from the fist: under the barrel. In pixels of the model, as all that follows. */
 	static final Vector3f FORE = new Vector3f(0, 0.8f, -3);
 	/** The middle of the closed hand in the right arm; and where the game holds things in it. */
 	static final Vector3f FIST = new Vector3f(-1, 8.5f, -0.7f), HELD = new Vector3f(-1, 10, -2);
@@ -114,7 +114,7 @@ public final class GunHold {
 		boolean first = kind(main) != null;
 		Kind kind = kind(first ? main : off);
 		if (kind == null || weight <= 0f) return null;
-		return new Frame(first ? who.getMainArm() : who.getMainArm().getOpposite(), kind, (first ? off : main).isEmpty(), raised, weight, shakes);
+		return new Frame(first ? who.getMainArm() : who.getMainArm().getOpposite(), kind, kind == Kind.RIFLE && (first ? off : main).isEmpty(), raised, weight, shakes);
 	}
 
 	/** The same for a soldier, by what he is doing; null while that takes his arms. */
@@ -164,7 +164,7 @@ public final class GunHold {
 		float weight = frame.weight * (frame.kind == Kind.LANCE ? frame.raised : 1f);
 		if (weight <= 0f) return;
 		float sway = sway(state.walkAnimationPos, state.walkAnimationSpeed) * 0.6f;
-		Turn aimed = AIMED.mirrored(left).plus(state.xRot * Mth.DEG_TO_RAD + frame.shakes, state.yRot * Mth.DEG_TO_RAD);
+		Turn aimed = (frame.kind == Kind.LANCE ? COUCHED : AIMED).mirrored(left).plus(state.xRot * Mth.DEG_TO_RAD + frame.shakes, state.yRot * Mth.DEG_TO_RAD);
 		Turn wanted = frame.kind == Kind.LANCE ? aimed : CARRIED.plus(breath(state.ageInTicks), sway).mirrored(left).to(aimed, frame.raised);
 		turn(hand, wanted, weight);
 		if (!frame.both) return;
