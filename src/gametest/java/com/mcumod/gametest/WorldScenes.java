@@ -48,9 +48,10 @@ final class WorldScenes extends ErrandScenes {
 			scenes.command("time set noon");
 			scenes.command("gamerule advance_time false");
 			scenes.i("side shield");
-			scenes.many();
-
-
+			scenes.places();
+			scenes.crate();
+			scenes.transmitter();
+			scenes.radio();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
 	}
@@ -268,43 +269,6 @@ final class WorldScenes extends ErrandScenes {
 		check("brought: over, and paid", soon(400, p -> Contracts.of(p) == null) && ask(p -> Sides.of(p).trust()) == trust + 1);
 		shot("w3_brought");
 		gone("once it was brought", crew);
-	}
-
-	private String foesNow(BlockPos at) {
-		return ask(p -> beacon(p) == null ? "no beacon" : foes(p).stream().map(f -> f.getType().toShortString() + " " + f.position() + " " + Math.round(f.distanceTo(beacon(p))) + " away, after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath()) + ", does " + f.action() + ", ground " + f.onGround()).toList().toString());
-	}
-
-	private void many() {
-		int n = 0;
-		for (int i = 0; i < 9; i++) {
-			int[] spot = SPOTS[(i * 3 + 1) % SPOTS.length];
-			if (accept(RELAY, spot[0], spot[1]) != null) continue;
-			if (unveil(outside(70, 0), 1200, p -> beacon(p) != null) < 0) {
-				i("contract stop");
-				continue;
-			}
-			BlockPos at = ask(p -> beacon(p).blockPosition());
-			go(outside(3, 3));
-			if (!waveIs(1, "wave", 900) || unveil(null, 900, p -> foes(p).size() >= 3) < 0) {
-				i("contract stop");
-				continue;
-			}
-			String from = foesNow(at);
-			int took = 0;
-			for (; took < 1700 && !ask(p -> beacon(p) == null || beacon(p).getHealth() < beacon(p).getMaxHealth()); took += 10) {
-				ctx.waitTicks(10);
-				if (took >= 600 && took % 200 == 0) McuMod.LOGGER.info("[wave] {} at {} after {}: {}", i, at, took, foesNow(at));
-			}
-			McuMod.LOGGER.info("[wave] {} at {} ({}): {} ticks; at the start {}", i, at, land(at), took, from);
-			if (took >= 600) {
-				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
-				shot("wave" + i);
-				picture("wave_far" + i, Vec3.atCenterOf(at), 14, 60, 12);
-			}
-			n++;
-			i("contract stop");
-		}
-		check("places: " + n, n > 0);
 	}
 
 	private void transmitter() {

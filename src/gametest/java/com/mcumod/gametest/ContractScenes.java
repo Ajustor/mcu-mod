@@ -631,7 +631,8 @@ class ContractScenes extends HydraFights {
 		ctx.waitTicks(3);
 		check("one down", until(100, () -> view().current().orElseThrow().count() == 1));
 		int points = points(), trust = ask(p -> Sides.of(p).trust());
-		// The three that are left walk about, and may all be too far to notice anybody by now.
+		// The three that are left walk about, and may all be too far to notice anybody by now. What the first one left may lie on the way to them.
+		command("kill @e[type=minecraft:experience_orb]");
 		Vec3 one = ask(p -> troops(p).stream().min(Comparator.comparingDouble(t -> t.distanceToSqr(p))).orElseThrow().position());
 		Vec3 aside = ask(Entity::position).subtract(one).normalize().scale(10);
 		move(ME, one.x + aside.x, one.z + aside.z);
@@ -672,7 +673,9 @@ class ContractScenes extends HydraFights {
 		command("kill " + ME);
 		ctx.waitTicks(5);
 		fell(ContractScenes::me, 9);
-		check("not over while nobody is there to see it", never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust));
+		boolean waits = never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust);
+		if (!waits) McuMod.LOGGER.info("[check] note: {}, alive {}, trust {} for {}, the screen {}", (Object) ask(p -> String.valueOf(Contracts.of(p))), ask(ServerPlayer::isAlive), ask(p -> Sides.of(p).trust()), trust, ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
+		check("not over while nobody is there to see it", waits);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		check("over as they come back", soon(60, p -> p.isAlive() && Contracts.of(p) == null && Sides.of(p).trust() == trust + 1));
 		check("and paid", count(Phase1Items.TITANIUM_INGOT) == 4);
