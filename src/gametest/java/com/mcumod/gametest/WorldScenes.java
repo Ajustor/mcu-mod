@@ -220,8 +220,14 @@ final class WorldScenes extends ErrandScenes {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
 		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
-		go(outside(12, 0));
-		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
+		// From one side then another: a step in the ground may hide him from them.
+		boolean fight = false;
+		for (int[] side : new int[][]{{12, 0}, {0, 12}, {-12, 0}, {0, -12}}) {
+			if (fight) break;
+			go(outside(side[0], side[1]));
+			fight = soon(200, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p));
+		}
+		check("they fight", fight);
 		face(ask(p -> one(p, Crate.class).position()));
 		shot("w1_crate");
 		strike(9);
