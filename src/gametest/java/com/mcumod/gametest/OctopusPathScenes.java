@@ -575,6 +575,8 @@ class OctopusPathScenes extends HeroScenes {
 		check("nor any help to dig (" + speed(ItemStack.EMPTY, true) + ", " + speed(ItemStack.EMPTY, false) + ")", speed(ItemStack.EMPTY, true) == 1 && speed(ItemStack.EMPTY, false) == 1);
 		check("and nothing is spent", left() == had);
 		heal();
+		McuMod.LOGGER.info("[note] the arrow pushed him to {}", (Object) sp.getServer().computeOnServer(g -> g.getPlayerList().getPlayers().getFirst().position().toString()));
+		view(CameraType.THIRD_PERSON_BACK, 180, 0); // back where the next ones are within reach
 
 		husk(X, -3, "NoAI:1b");
 		tap(Keys.PRIMARY, 0);
