@@ -1,5 +1,6 @@
 package com.mcumod.phases.combo;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.combat.Combat;
@@ -36,7 +37,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -132,9 +132,9 @@ public final class TeamCombos {
 			frame.gesture.thrown.add(entity);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(TeamCombos::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			TRACKER.forget(handler.player.getUUID());
-			HELD.keySet().removeIf(press -> press.who.equals(handler.player.getUUID()));
+		Leaving.listen(gone -> {
+			TRACKER.forget(gone.getUUID());
+			HELD.keySet().removeIf(press -> press.who.equals(gone.getUUID()));
 		});
 		ServerLifecycleEvents.SERVER_STARTED.register(started -> server = started);
 		ServerLifecycleEvents.SERVER_STOPPED.register(stopped -> {

@@ -7,7 +7,7 @@
 
 # One or two scenes of every part of the mod, for what everything stands on. The night plays the rest.
 @wide       arsenal:weapons arsenal:flight arsenal:late guard:attack guard:wear guard:save autonomous:flight station:calls branches:iron branches:legion_help suitreactor:standing suitreactor:lent
-@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign
+@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld leaving fastmoves branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign
 @wide       mystic: stones synth gauntlet vormir portal nether story: story:rest hydra:kinds loki:boss invasion ultron:boss hela:boss dormammu:loop outriders:lieutenants thanos:fight wakanda:ritual
 @wide       asgard ship space: planets:titan vacuum bifrost worldgen duo:portals duo:heroes duo:fight duo:arsenal duo:suits duo:guard duo:space duo:story duo:phase3 duo:reactor
 # Two players in suits.
@@ -42,15 +42,17 @@ src/gametest/java/com/mcumod/gametest/Reserve.java         all
 src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
-src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos
+src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos leaving fastmoves branches:spider_acrobat branches:spider_weaver
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
 src/gametest/java/com/mcumod/gametest/Bunker.java           hydrabase:rules story:rest story:walk stones duo:hydrabase hydrabase:sides contracts:bunker
 src/gametest/java/com/mcumod/gametest/BunkerScenes.java     hydrabase:sides contracts:bunker contracts:old_base contracts:land
 src/gametest/java/com/mcumod/gametest/OldBase.java          contracts:old_base
+src/gametest/java/com/mcumod/gametest/Draws.java            ultron:boss thanos:fight hela:boss
 src/gametest/java/com/mcumod/gametest/Film.java             compile
 src/gametest/java/com/mcumod/gametest/FixedCamera.java      compile
+src/gametest/java/com/mcumod/gametest/Drawn.java            crowd crowd:near crowd:far crowd:behind
 src/gametest/java/*                                         compile
 src/gametest/resources/*                                    all
 

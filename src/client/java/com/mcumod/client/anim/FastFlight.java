@@ -14,8 +14,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class FastFlight {
 
-	/** What air leaves of the speed each tick (vanilla). */
-	private static final double DRAG = 0.91;
+	private static final double DRAG = HoverFlight.DRAG;
 	/** Looking a little down at the ground is not asking to go there. */
 	private static final double LEVEL = 0.1;
 	/** Share of a turn made each tick. */
@@ -45,7 +44,7 @@ public final class FastFlight {
 		if (HoverFlight.isPulled(player) && Math.abs(player.getDeltaMovement().y) > Math.abs(climb)) climb = player.getDeltaMovement().y;
 		double up = player.getLookAngle().y;
 		up = Math.signum(up) * Math.max(0, Math.abs(up) - LEVEL) / (1 - LEVEL);
-		double full = player.getAbilities().getFlyingSpeed() * 2 * 0.98 / (1 - DRAG);
+		double full = HoverFlight.full(player.getAbilities().getFlyingSpeed());
 		climb = Mth.lerp(0.18, climb, up * full);
 		// The push stays level, so the drag alone brings the horizontal part down to its share.
 		double share = Math.sqrt(1 - up * up);

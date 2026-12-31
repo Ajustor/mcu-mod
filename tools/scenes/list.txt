@@ -81,7 +81,7 @@ firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -
 firstperson:nano            420   97  finished  iron     -
 firstperson:others          420   71  finished  iron     -
-firstperson:settings        420  192  finished  iron     -
+firstperson:settings        420  196  finished  iron     -
 firstperson:early           900  205  finished  iron     -
 firstperson:middle          900  243  finished  iron     -
 firstperson:late            900  224  finished  iron     -
@@ -121,6 +121,8 @@ conflicts                   300   25  finished  heroes   -
 combos                     1080  125  finished  heroes   -
 combos:powers               480   60  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
+leaving                     300   26  finished  heroes   -
+fastmoves                   300   17  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 soldier:skull               480   60  finished  heroes   -
@@ -131,8 +133,8 @@ branches:loki               480   26  finished  heroes   -
 branches:octopus            360   18  finished  heroes   -
 branches:panther_king       360   23  finished  heroes   -
 branches:panther_hunter     360   19  finished  heroes   -
-branches:spider_acrobat     360   17  finished  heroes   -
-branches:spider_weaver      360   18  finished  heroes   -
+branches:spider_acrobat     400   25  finished  heroes   -
+branches:spider_weaver      360   19  finished  heroes   -
 branches:ant_colossus       360   29  finished  heroes   -
 branches:ant_tiny           360   20  finished  heroes   -
 branches:boss_attack        360     9  finished  heroes   -
@@ -179,6 +181,11 @@ vormir                      360   14  finished  mystic   -
 spells                      300    7  -         mystic   -
 distant                     300    8  -         mystic   -
 nether                      300   16  -         mystic   -
+nether:gone                 420   24  finished  mystic   -
+crowd                       420   28  finished  mystic   -
+crowd:near                  300   28  finished  mystic   -
+crowd:far                   300   18  finished  mystic   -
+crowd:behind                300    6  finished  mystic   entityculling
 places                      300   12  -         mystic   -
 portal                      300   20  -         mystic   -
 ravine                      420   29  -         mystic   -
@@ -245,6 +252,7 @@ outriders:lieutenants       780   25  finished  story    -
 outriders:above             780   30  finished  story    -
 outriders:rewards           300   15  finished  story    -
 outriders:amplifier         300   14  finished  story    -
+outriders:guards            420   17  finished  story    -
 outriders:crowd             420    2  finished  story    -
 thanos                      300    8  finished  story    -
 thanos:call                 300   14  finished  story    -
@@ -269,6 +277,7 @@ titan                       540   27  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
+space:late                  420   24  finished  space    -
 voyage                      300   19  -         space    -
 wrecks                      300    8  -         space    -
 
@@ -284,9 +293,9 @@ firstplaces:rules_mystics   600   22  finished  world    -
 firstplaces:rules_vault     600   24  finished  world    -
 pack                        300    9  -         world    -
 
-duo:portals                 420   29  -         duo      -
+duo:portals                 420   30  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  960   75  -         duo      -
+duo:heroes                  960   77  -         duo      -
 duo:combos                 1080  130  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  100  -         duo      -
@@ -303,7 +312,7 @@ duo:asgard                  360   19  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:space                   480   38  -         duo      -
-duo:void                    420   20  -         duo      -
+duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -
 duo:rivals                  700   66  -         duo      -
 duo:sides                   700   41  -         duo      -
@@ -344,6 +353,7 @@ landscapes                    -    -  -         local    -  # pictures only, to 
 firstplaces                   -    -  -         local    -  # pictures only, to be looked at
 rocks                         -    -  -         local    -  # pictures only, to be looked at
 rocks:films                   -    -  -         local    -  # makes films
+crowd:films                   -    -  -         local    -  # makes films
 rocks:costs                   -    -  -         local    -  # figures only, to be read
 hydrabase                     -    -  -         local    -  # pictures only, to be looked at
 hydrabase:films               -    -  -         local    -  # makes films
@@ -382,6 +392,7 @@ basedome:slope                -    -  -         local    -  # pictures only, to 
 basedome:badlands             -    -  -         local    -  # pictures only, to be looked at
 basedome:jungle               -    -  -         local    -  # pictures only, to be looked at
 suitreactor:films             -    -  -         local    -  # makes films
+outriders:films               -    -  -         local    -  # makes films
 autonomous:films              -    -  -         local    -  # makes films
 guard:films                   -    -  -         local    -  # makes films
 station:films                 -    -  -         local    -  # makes films

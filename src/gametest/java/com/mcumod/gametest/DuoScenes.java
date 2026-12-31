@@ -286,7 +286,7 @@ final class DuoScenes {
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		check("teleported home", until(100, () -> in(Level.OVERWORLD) && screenless()));
 		pause(10);
-		check("the server agrees again", until(60, () -> agrees(STEVE)));
+		check("the server agrees again", agreeSoon(STEVE));
 		signal("steve_teleported", "");
 		await("tony_back");
 		check("Tony came back, once", until(40, () -> players(here()) == 2) && beyond(Level.NETHER, EntityTypes.PLAYER) == 0);
@@ -301,6 +301,9 @@ final class DuoScenes {
 		shot("f_tony_far");
 		signal("steve_saw_far", "");
 		check("the Nether is shown again", until(140, () -> live() && known(Level.NETHER)));
+		// Right after another change of world: the server has not told them yet who is there.
+		place(STEVE, "minecraft:the_nether", "203.5 80 44.5 90 0");
+		check("there once more", until(60, () -> in(Level.NETHER)));
 		leave();
 		signal("steve_gone", "");
 	}
@@ -1505,6 +1508,8 @@ final class DuoScenes {
 			shot("s_heimdall_asks");
 			realm("midgard");
 			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
+			// Theirs is up for as long as the land is slow to come; any other one is in the way.
+			check("the loading screen is gone", until(200, () -> ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen))));
 			pause(20);
 			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 		} else {
@@ -1579,10 +1584,7 @@ final class DuoScenes {
 		meet("flown");
 		// The pilot leaves: the other one takes over.
 		if (host) {
-			ctx.getInput().holdKey(options -> options.keyShift);
-			pause(4);
-			ctx.getInput().releaseKey(options -> options.keyShift);
-			check("the pilot is out", until(40, () -> !seated()));
+			check("the pilot is out", getsOut());
 			check("and alive on the ground", until(400, () -> ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.isAlive())));
 			meet("handed");
 		} else {
@@ -1593,7 +1595,7 @@ final class DuoScenes {
 			ctx.getInput().releaseKey(options -> options.keyUp);
 			pause(40);
 			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", seated() && mine.distanceTo(me()) > 25);
-			check("the server agrees again", until(60, () -> agrees(STEVE)));
+			check("the server agrees again", agreeSoon(STEVE));
 			meet("handed");
 			// Gone with it, back with it.
 			Vec3 parked = me();
@@ -1603,6 +1605,14 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The key is held until one is out, as anybody would: a server that hangs sees nothing of a key pressed and let go in between two of its ticks. */
+	private boolean getsOut() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		boolean out = until(40, () -> !seated());
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		return out;
 	}
 
 	private boolean out() {
@@ -1619,8 +1629,9 @@ final class DuoScenes {
 		check(way + ": " + ShipScenes.Watch.alone + " frames out of the seat, " + ShipScenes.Watch.loose + " beside it", ShipScenes.Watch.alone + ShipScenes.Watch.loose == 0);
 		check(way + ": nothing jumps (" + ShipScenes.Watch.worst + "), " + com.mcumod.client.render.ShipCrossing.waited() + " ticks in the stand-in, " + ShipScenes.Watch.atCrossing / 1000000 + " ms", ShipScenes.Watch.jump <= 0);
 		check(way + ": the ship goes on, without a stop or a step back (" + ShipScenes.Watch.still + " slow in a row, " + ShipScenes.Watch.back + " backwards;" + ShipScenes.Watch.moves + ")", ShipScenes.Watch.wentOn());
+		check(way + ": the view goes on through it (" + ShipScenes.Watch.carrying() + ")", ShipScenes.Watch.carried());
 		check(way + ": together, once each", until(60, () -> players(here()) == 2));
-		check(way + ": the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
+		check(way + ": the server agrees", agreeSoon(host ? TONY : STEVE));
 	}
 
 	/** Tony takes Steve to space and back. */
@@ -1681,9 +1692,7 @@ final class DuoScenes {
 		meet("whole");
 		if (!host) {
 			// Nothing of the crossing may hold anyone in their seat.
-			ctx.getInput().holdKeyFor(options -> options.keyShift, 5);
-			pause(20);
-			check("gets out like before", ctx.computeOnClient(mc -> mc.player.getVehicle() == null));
+			check("gets out like before", getsOut());
 		}
 		meet("end");
 		if (!host) leave();
@@ -1723,7 +1732,7 @@ final class DuoScenes {
 		if (host) check("seen in the suit from the ship", ctx.computeOnClient(mc -> com.mcumod.phases.phase3.space.Oxygen.suited(other(mc))));
 		shot("x_suit");
 		if (!host) {
-			check("the server agrees outside", until(60, () -> agrees(STEVE)));
+			check("the server agrees outside", agreeSoon(STEVE));
 			climbAboard();
 			check("Steve aboard", until(60, this::seated));
 		}
@@ -1733,6 +1742,8 @@ final class DuoScenes {
 			mc.player.setXRot(0);
 		});
 		pause(30);
+		if (!host) server("landless Steve");
+		meet("landless");
 		ShipScenes.Watch.start();
 		Vec3 from = me();
 		if (host) ctx.getInput().holdKey(options -> options.keySprint);
@@ -1742,10 +1753,59 @@ final class DuoScenes {
 		ShipScenes.Watch.on = false;
 		check("they jump together (" + from.distanceTo(me()) + ")", from.distanceTo(me()) > 1200 && seated() && players(here()) == 2);
 		check("frames out of the seat: " + ShipScenes.Watch.alone + ", beside it: " + ShipScenes.Watch.loose, ShipScenes.Watch.alone + ShipScenes.Watch.loose <= 4);
-		check("the server agrees after it", until(60, () -> agrees(host ? TONY : STEVE)));
+		check("the server agrees after it", agreeSoon(host ? TONY : STEVE));
 		shot("x_jumped");
+		meet("jumped");
+		passenger();
 		meet("end");
 		if (!host) leave();
+	}
+
+	/**
+	 * Out of the jump, the land is there for Tony, who flies on, and not for Steve yet: he goes along all the same, looking around, and nothing leaps once
+	 * it is there for him too.
+	 */
+	private void passenger() {
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			await("steve_landed");
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			return;
+		}
+		ShipScenes.trace();
+		Vec3 out = me();
+		check("no land for Steve yet", !landed());
+		ctx.runOnClient(mc -> ShipScenes.TRACE.clear());
+		for (int i = 0; i < 300 && out.distanceTo(me()) < 40; i++) {
+			float turned = i / 40 % 2 == 0 ? ShipScenes.TURNS : -ShipScenes.TURNS;
+			ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + turned));
+			tick();
+		}
+		check("without it he goes along with Tony (" + out.distanceTo(me()) + ")", out.distanceTo(me()) >= 40 && !landed());
+		server("landless");
+		check("the land comes", until(200, this::landed));
+		pause(20);
+		var steps = ctx.computeOnClient(mc -> java.util.List.copyOf(ShipScenes.TRACE));
+		signal("steve_landed", "");
+		int stuck = 0;
+		double behind = 0, back = 0, most = 0;
+		Vec3 way = me().subtract(out).normalize();
+		for (int i = 0; i < steps.size(); i++) {
+			if (!steps.get(i).ticked()) stuck++;
+			behind = Math.max(behind, steps.get(i).behind());
+			if (i == 0) continue;
+			Vec3 moved = steps.get(i).at().subtract(steps.get(i - 1).at());
+			back = Math.max(back, -moved.dot(way));
+			most = Math.max(most, moved.length());
+		}
+		check(String.format(java.util.Locale.ROOT, "he is not stuck in his seat (%d ticks of %d), nor in the look he had (%.1f behind)", stuck, steps.size(), behind), stuck == 0 && behind < ShipScenes.TURNS * 1.5);
+		// Word of the ship may come late, and is made up for over three ticks: a third of that way at once, never all of it.
+		check(String.format(java.util.Locale.ROOT, "no step back and no leap for the passenger (%.2f back, %.2f at once)", back, most), back < 0.3 && most < com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 3);
+		check("the server agrees with the passenger", agreeSoon(STEVE));
+	}
+
+	private boolean landed() {
+		return ctx.computeOnClient(mc -> mc.player.getVehicle() != null && ShipScenes.hasLand(mc.player.getVehicle().getBoundingBox()));
 	}
 
 	/** One of them in the body of Vision, seen by the other; then a snap, again and again until the other one is gone. */
@@ -2615,7 +2675,7 @@ final class DuoScenes {
 			shot("combo_given_back");
 		}
 		says("Energy given back");
-		passenger();
+		shoulder();
 		meet("combos_done");
 		if (!host) leave();
 	}
@@ -2646,7 +2706,7 @@ final class DuoScenes {
 	private static final int ROW = 12;
 
 	/** Steve, small, on the shoulder of Tony, who really flies: what both games make of it, then all that puts an end to it. */
-	private void passenger() {
+	private void shoulder() {
 		String[] row = new String[ROW];
 		for (int i = 0; i < ROW; i++) row[i] = "r" + i + " " + (i % 2 == 0 ? 63.5 : 57.5) + " " + (-9.5 - 6 * i);
 		ready("passenger", "iron_man", "ant_man", null, row);
@@ -2665,7 +2725,7 @@ final class DuoScenes {
 			ctx.getInput().releaseKey(Keys.JUMP);
 		}
 		meet("passenger_up");
-		check("still seated up there", onShoulder() && (host || me().y > -47));
+		check("still seated up there", until(40, () -> onShoulder() && (host || me().y > -47)));
 		if (host) {
 			ctx.getInput().holdKey(Keys.SPRINT);
 			ctx.getInput().holdKey(Keys.FORWARD);
@@ -2967,8 +3027,8 @@ final class DuoScenes {
 			tap(Keys.PRIMARY);
 		} else {
 			check("Steve sees the Hulk", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && HulkAbilities.isHulk(other(mc)))));
-			pause(20);
-			check("much bigger than a man", ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * 1.2f));
+			// He grows in surges, at the pace of the server.
+			check("much bigger than a man", until(2 * HulkAbilities.GROW, () -> ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * (0.95f + HulkAbilities.SIZE))));
 			shot("b_hulk");
 			Vec3 before = me();
 			signal("steve_saw_hulk", "");
@@ -3041,8 +3101,10 @@ final class DuoScenes {
 					server("fill 58 -60 -4 62 -57 -4 minecraft:stone");
 					place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
 				}
+				if (host) server("blows");
 				pause(15);
 				pendingHealth = health();
+				float unhurt = pendingHealth;
 				meet("fists");
 				if (host) {
 					ctx.getInput().holdKey(Keys.SECONDARY);
@@ -3054,11 +3116,21 @@ final class DuoScenes {
 					hurt("the Hulkbuster's fists hurt another player", true);
 					pause(12);
 					shot("d_jackhammer");
-					pause(50);
-					// Thirteen blows of 1.09 each: the key is let go just after the sixtieth tick.
-					check("held to the end, they leave them standing (" + health() + ")", health() > 5 && health() < 13);
 				}
 				meet("fists_done");
+				if (!host) {
+					// Sixty ticks of Tony's game: the server counts its own, and may have seen a few more or less of the key.
+					server("blows steve_asks_blows");
+					await("steve_asks_blows");
+					String[] told = read("steve_asks_blows").trim().split(" ");
+					int blows = Integer.parseInt(told[0]), over = Integer.parseInt(told[1]), rhythm = com.mcumod.phases.phase2.ability.Hulkbuster.RHYTHM;
+					float all = Float.parseFloat(told[2]), left = unhurt - all / blows * (60 / rhythm + 1);
+					int held = Integer.parseInt(told[3]), late = Integer.parseInt(told[4]);
+					check("one blow after another for as long as he holds it, and none after (" + blows + " over " + over + " ticks, held for " + held + ", the last " + late + " after)",
+							blows > 6 && over == (blows - 1) * rhythm && Math.abs(held - over) <= rhythm + 1 && late <= 1);
+					check("he feels each of them (" + all + ")", until(40, () -> Math.abs(unhurt - all - health()) < 0.1f));
+					check("held for three seconds, they leave them standing (" + left + ")", left > 5 && left < 13);
+				}
 				if (host) server("fill 58 -60 -4 62 -57 -4 minecraft:air");
 			}
 		}
@@ -3096,6 +3168,7 @@ final class DuoScenes {
 			check("Tony aims at his suit", aimsAtSuit());
 			ctx.getInput().pressKey(options -> options.keyUse);
 		}
+		meet("boarded"); // Steve would count from the last meeting, long before Tony has turned to his suit
 		check("its owner gets back in, for both", until(80, () -> wears(Phase2Suits.MARK_43) == SuitPiece.values().length
 				&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 0));
 		meet("end");
@@ -3379,7 +3452,10 @@ final class DuoScenes {
 		meet("relay");
 		place = contracts().current().orElseThrow().goal();
 		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : -75.5) + " -60 " + place.getZ() + ".5 " + (host ? 90 : -90) + " 0");
-		check("it is there, for both", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
+		boolean there = appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600);
+		if (!there) server("data get entity @e[type=mcu:field_beacon,limit=1] Pos"); // told in the log of the server
+		var spot = place;
+		check("it is there, for both" + (there ? "" : ctx.computeOnClient(mc -> " (at " + mc.player.position() + ", looked for at " + spot + ", loaded " + mc.level.isLoaded(spot) + ", now " + contracts().current().map(now -> now.goal()) + ")")), there);
 		meet("beacon");
 		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
 		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 8 : 0) + " " + stands.y + " " + (stands.z + (host ? 0 : 2)) + (host ? " 90 0" : " 180 15"));
@@ -5663,16 +5739,24 @@ final class DuoScenes {
 			pause(2);
 			ctx.getInput().releaseKey(Keys.USE);
 		} else {
-			float[] spun = new float[1]; // as the server counted it: it may have missed a tick of the button
+			float[] seen = new float[1]; // nothing, when it comes to him only along with the blow
 			until(120, () -> {
 				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
-					if (e instanceof ThrownMjolnir hammer) spun[0] = Math.max(spun[0], hammer.spun());
+					if (e instanceof ThrownMjolnir hammer) seen[0] = Math.max(seen[0], hammer.spun());
 				}));
 				return health() < pendingHealth;
 			});
 			float half = lost("Mjolnir, spun for a second");
-			check("about half of its strength (" + spun[0] + ")", Math.abs(spun[0] - 0.5f) < 0.15f);
-			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun[0]) < 0.02f);
+			// Twenty ticks of Tony's game. The server counts its own: it may be ahead of him or behind (DuoPace), and is told late of the button when a
+			// computer hangs, at the start as at the end. What it has seen of the button is what the throw is worth, and that is not all of it.
+			server("turned steve_asks_turned");
+			await("steve_asks_turned");
+			String[] told = read("steve_asks_turned").trim().split(" ");
+			int held = Integer.parseInt(told[0]);
+			float spun = Float.parseFloat(told[1]), worth = spun * com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER;
+			check("half of its strength, or as much as the server saw it turn (" + worth + " ticks for " + held + ", he saw " + seen[0] + ")",
+					Math.abs(worth - held) <= 1 && held > 0 && held < com.mcumod.phases.phase1.ability.SpinMotion.FULL_AFTER && (seen[0] == 0 || Math.abs(seen[0] - spun) < 1e-3f));
+			check("worth as much against a player (" + half / plain + ")", Math.abs(half / plain - 1 - 0.3f * spun) < 0.02f);
 		}
 
 		round("spun_hammer", "thor", "none");
@@ -7286,7 +7370,10 @@ final class DuoScenes {
 		pendingHealth = health();
 		meet("web_and_kick");
 		if (host) {
-			hurt("the kick finds another player", true);
+			// He is lifted up there, falls, swings and lets go first, each of them in his own time.
+			boolean[] kicked = {false};
+			until(6000, () -> (kicked[0] |= health() < pendingHealth) || Files.exists(file("steve_let_go")));
+			check("the kick finds another player (" + pendingHealth + " -> " + health() + ")", kicked[0] || until(60, () -> health() < pendingHealth));
 			shot("b_kicked");
 			signal("kicked", "");
 		} else {
@@ -7295,11 +7382,14 @@ final class DuoScenes {
 			ctx.getInput().holdKey(Keys.FORWARD);
 			ctx.getInput().holdKey(Keys.UTILITY);
 			for (int i = 0; i < 60 && z() > -11.5; i++) tick();
+			double pace = ctx.computeOnClient(mc -> mc.player.getDeltaMovement().length());
 			release(Keys.UTILITY);
 			release(Keys.FORWARD);
+			McuMod.LOGGER.info("[check] note: lets go at {}, {} blocks a tick", me(), pace);
+			signal("steve_let_go", "");
 			await("kicked");
 			pause(40);
-			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && until(100, () -> agrees(STEVE)));
+			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && agreeSoon(STEVE));
 		}
 		meet("kick_done");
 		if (host) server("fill 58 -36 -20 63 -34 -20 minecraft:air");
@@ -7504,6 +7594,15 @@ final class DuoScenes {
 			return w[1].equals(mine) && off < 0.05;
 		}
 		return false;
+	}
+
+	/** Asked again until they do. An order counts for twenty ticks, and the server throws out whoever has ten of them on their account: no faster than that. */
+	private boolean agreeSoon(String name) {
+		for (int i = 0; i < 9; i++) {
+			if (agrees(name)) return true;
+			pause(20);
+		}
+		return agrees(name);
 	}
 
 	// ------------------------------------------------------------------ time and steps

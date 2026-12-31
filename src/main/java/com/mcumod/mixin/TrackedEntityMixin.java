@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +34,15 @@ public class TrackedEntityMixin implements PortalWorlds.Tracker {
 	@Unique
 	private final List<PortalWorlds.Sight> mcu$away = new ArrayList<>(0);
 
+	/** The player last asked about is to see it, and only the land under it is missing, which is on its way. */
+	@Unique
+	private boolean mcu$waits;
+
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void mcu$comes(CallbackInfo ci) {
+		PortalWorlds.comes(entity);
+	}
+
 	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/server/level/ServerPlayer;position()Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 mcu$fromThePortal(ServerPlayer player, Operation<Vec3> original) {
@@ -42,7 +52,30 @@ public class TrackedEntityMixin implements PortalWorlds.Tracker {
 	/** Flying faster than the land comes: the ship one is in stays, or its pilot would fall out of it, and so do the others aboard. */
 	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z"))
 	private boolean mcu$ownShip(ChunkMap map, ServerPlayer player, int x, int z, Operation<Boolean> original) {
-		return original.call(map, player, x, z) || player.getVehicle() instanceof Benatar ship && (entity == ship || entity.getVehicle() == ship);
+		if (original.call(map, player, x, z) || player.getVehicle() instanceof Benatar ship && (entity == ship || entity.getVehicle() == ship)) return true;
+		mcu$waits = player.getChunkTrackingView().contains(x, z);
+		return false;
+	}
+
+	@Inject(method = "updatePlayer", at = @At("HEAD"))
+	private void mcu$asked(ServerPlayer player, CallbackInfo ci) {
+		mcu$waits = false;
+	}
+
+	@Inject(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerEntity;addPairing(Lnet/minecraft/server/level/ServerPlayer;)V"))
+	private void mcu$shown(ServerPlayer player, CallbackInfo ci) {
+		if (!mcu$away.isEmpty()) mcu$away.removeIf(sight -> sight.handsOver(this, player));
+	}
+
+	/** Whoever saw it from another world is in this one now, and it is not for them to see here. */
+	@Inject(method = "updatePlayer", at = @At("TAIL"))
+	private void mcu$notShown(ServerPlayer player, CallbackInfo ci) {
+		if (mcu$waits || mcu$away.isEmpty()) return;
+		mcu$away.removeIf(sight -> {
+			if (!sight.handsOver(this, player)) return false;
+			sight.send(new ClientboundRemoveEntitiesPacket(entity.getId()));
+			return true;
+		});
 	}
 
 	@Override

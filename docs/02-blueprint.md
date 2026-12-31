@@ -181,6 +181,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 - **Valise de la Mark V** (`core/suit/CaseSequence`, `CaseRig`) : elle ne lâche aucune pièce, elle *devient* l'armure, comme à Monaco. Une seule horloge, en ticks : posée (6), le pied dedans (10), levée à deux mains (14,5), plaquée sur le torse où le réacteur s'allume (20), dépliée d'un coup depuis ce pied (jambe, bassin, autre jambe jusqu'à sa botte) et depuis le torse (épaules, dos, bras, gants) à partir de 21, casque depuis le col (42), visière (50 à 54), yeux (55), fin à 62. Ranger = la même horloge à rebours. `CaseRig` découpe le vrai modèle de l'armure et celui de la valise en plaques rigides, chacune pliée sur sa voisine par des charnières et des glissières : une plaque tourne et glisse, elle ne change jamais de taille. `CasePlates` prépare leurs images, `CaseLayer` les dessine sur le joueur, `OwnCase` dans ses propres yeux, `CasePose` tient le corps, `CaseStep` suit l'horloge entre deux ticks, joue les déclics et bloque les pas (`KeyboardInputMixin`), pas la vue.
 - `FastFlight` : en sprint, on va où l'on regarde, montée et descente comprises. Le corps s'allonge dans l'axe du mouvement et s'incline dans les virages, les flammèches deviennent deux traînées de lumière. Saut et accroupi gardent la priorité.
 - `ThrusterFx` : jets des bottes, et des paumes avant la Mark VII. L'attachement `hero_flight` dit aux autres joueurs qui vole, et comment (`HoverFlight`).
+- Mouvements rapides (`FastMoves`) : quand le serveur a plus de cinq pas de retard, le jeu n'accorde que 10 blocs en tout à un invité et le ramène en arrière. Toile, vol, bonds et projections ont droit à leur vitesse maximale fois le nombre de pas reçus (20 au plus, 15 % de marge) ; les murs restent vérifiés. Un pouvoir qui passe par `syncVelocity` n'a rien à déclarer, un déplacement calculé par le jeu du joueur s'inscrit avec `FastMoves.register`.
 - `DynamicLights.flash` éclaire le décor quelques ticks : tirs, impacts, explosions.
 - Essais filmés à deux joueurs : `tools/duo/run.sh 0.075 motion` et `suitup`.
 
@@ -785,7 +786,7 @@ Paquet `phases/outriders`, rendu `render/outriders`, textes `OutriderTexts`, des
 - `DomeGap` et `DomeGaps` : une section ouverte dans un dôme. Le shader la découpe, `EnergyDomes` y laisse passer, `DomeVeil` ne cache plus la cité tant qu'elle est ouverte.
 - `Besieger` : une créature dont les coups sont comptés ailleurs ne vide pas la réserve en touchant le dôme.
 - Les Outriders courent droit, sans recherche de chemin, hors du dôme. Celui qui n'avance plus saute de côté, puis meurt ; une vague ne dure jamais plus de deux minutes. Au plus 40, moins si le serveur peine.
-- `RallyGoal` : les gardes viennent à la porte, puis retournent à leur poste.
+- `RallyGoal` : les gardes se rassemblent derrière la porte, sortent se battre à découvert et reviennent. Le dôme ne les arrête pas, ni leurs tirs (`DomeGuard`) ; `Sortie` (pur et testé) les retient à 28 blocs du dôme, événement ou non. Sans personne à combattre, chacun marche droit vers son poste (`HomeGoal`) ; qui n'y est pas après 600 ticks y est ramené.
 
 **Récompenses** : dues par `KeptWeapons`, une seule fois (`Stories.giveOnce`), à tous ceux qui ont tenu la cité, même morts au moment où elle est sauvée. L'amplificateur est gardé par `BaseDomeBlockEntity` et sort comme le réacteur.
 

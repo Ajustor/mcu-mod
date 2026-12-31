@@ -625,7 +625,26 @@ final class FirstPersonScenes extends HeroScenes {
 			shot("fp_sword_and_shield" + name + "_after");
 		}
 		holding(null, null);
+		clock();
 		options(70, HumanoidArm.RIGHT, true);
+	}
+
+	/** After a moment without a word from the server, the clock of the world leaps to where it should be: what leaves the hands still does. */
+	private void clock() {
+		rest();
+		KeyMapping key = key(Mark45Weapons.BEAM);
+		ctx.getInput().holdKey(key);
+		check("both arms are up", soon(LONG, () -> (drawn() & BOTH) == BOTH && ctx.computeOnClient(mc -> OwnWeapons.screen(Mount.RIGHT_HAND) != null)));
+		check("the clock is set right: the hands are still where they were", ctx.computeOnClient(mc -> {
+			Vector2f before = OwnWeapons.screen(Mount.RIGHT_HAND);
+			long time = mc.level.getGameTime();
+			mc.level.setTimeFromServer(time + 6);
+			Vector2f after = OwnWeapons.screen(Mount.RIGHT_HAND);
+			mc.level.setTimeFromServer(time);
+			return before != null && after != null && before.distance(after) < 0.001f;
+		}));
+		ctx.getInput().releaseKey(key);
+		check("and they go", soon(LONG * 2, () -> raised() == NOBODY));
 	}
 
 	// ------------------------------------------------------------------------------------------------ films

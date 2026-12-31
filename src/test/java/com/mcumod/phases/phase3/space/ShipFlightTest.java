@@ -57,6 +57,23 @@ class ShipFlightTest {
 	}
 
 	@Test
+	void stopsShortOfLandThatIsMissingWithoutAJolt() {
+		Motion m = STILL;
+		for (int i = 0; i < 400; i++) m = ShipFlight.fly(m, 30, 10, 1, 0, false, false, true);
+		double fast = m.length(), clear = 90;
+		assertEquals(m, ShipFlight.wary(m, ShipFlight.brakesFrom(fast) + 0.01)); // far away it changes nothing
+		for (int i = 0; i < 300; i++) {
+			double before = m.length();
+			m = ShipFlight.wary(ShipFlight.fly(m, 30, 10, 1, 0, false, false, true), clear);
+			clear -= m.length();
+			assertTrue(clear > 0, "over it after " + i);
+			assertTrue(before - m.length() < fast * 0.2, before + " then " + m.length());
+		}
+		assertTrue(m.length() < 0.01 && clear < 0.5, m + ", " + clear + " left");
+		assertEquals(0, ShipFlight.wary(m, 0).length());
+	}
+
+	@Test
 	void settlesGentlyAndWrecksFall() {
 		Motion ship = STILL, wreck = STILL;
 		for (int i = 0; i < 100; i++) {

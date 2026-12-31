@@ -1,5 +1,6 @@
 package com.mcumod.phases.combo;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.suit.SuitPiece;
@@ -18,7 +19,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.MinecraftServer;
@@ -83,8 +83,7 @@ public final class ShoulderRide {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !isAboard(victim) || reaches(source));
 		ServerTickEvents.END_SERVER_TICK.register(ShoulderRide::tick);
 		// Before the game takes them out of the world: it would take whoever they ride along with them.
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			ServerPlayer gone = handler.player;
+		Leaving.listen(gone -> {
 			if (isAboard(gone)) gone.stopRiding();
 			for (ServerPlayer rider : List.copyOf(SEATS.keySet())) {
 				Seat seat = SEATS.get(rider);

@@ -1,6 +1,7 @@
 package com.mcumod.phases.loki;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.Leaving;
 import com.mcumod.core.item.ItemHints;
 import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.Loki;
@@ -53,8 +54,8 @@ public final class LokiModule {
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> undo(player));
 		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> GrimoireItem.owed(connection.player));
-		ServerPlayConnectionEvents.DISCONNECT.register((connection, server) -> {
-			UUID left = connection.player.getUUID();
+		Leaving.listen(gone -> {
+			UUID left = gone.getUUID();
 			WalkingDouble.dismiss(left);
 			BentWill.free(left);
 			ThroneBlades.forget(left);

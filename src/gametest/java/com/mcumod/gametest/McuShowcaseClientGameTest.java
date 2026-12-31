@@ -179,6 +179,14 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			OldWorldScenes.play(ctx);
 			return;
 		}
+		if ("fastmoves".equals(Played.scene())) {
+			FastMovesScenes.play(ctx);
+			return;
+		}
+		if ("leaving".equals(Played.scene())) {
+			LeavingScenes.play(ctx);
+			return;
+		}
 		if ("firstperson".equals(Played.scene())) {
 			FirstPersonScenes.play(ctx);
 			return;
@@ -389,6 +397,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			if ("nether".equals(Played.scene())) {
 				new Phase2Scenes(ctx, sp, ground).netherView();
+				return;
+			}
+			if ("crowd".equals(Played.scene())) {
+				new PortalCrowdScenes(ctx, sp, ground).play();
 				return;
 			}
 			if ("places".equals(Played.scene())) {

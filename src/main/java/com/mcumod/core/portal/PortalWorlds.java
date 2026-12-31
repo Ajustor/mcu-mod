@@ -3,6 +3,7 @@ package com.mcumod.core.portal;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.network.PortalWorldClosePayload;
+import com.mcumod.core.network.PortalWorldLeftPayload;
 import com.mcumod.core.network.PortalWorldOpenPayload;
 import com.mcumod.core.network.PortalWorldPayload;
 import com.mcumod.core.network.WorldPackets;
@@ -28,6 +29,7 @@ import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTrackingView;
@@ -35,6 +37,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,10 +50,14 @@ public final class PortalWorlds {
 	private static final int REFRESH = 10;
 	private static final int ENTITY_SCAN = 4;
 	private static final int CHUNKS_PER_TICK = 6;
+	/** Ticks after which a world that was left is let go of, should their game never say that it has: it does not keep it longer itself. */
+	private static final int LINGERS = 60;
 	/** Bytes in one payload: the game refuses more than a mebibyte. */
 	private static final int BATCH = 1 << 18;
 
 	private static final Map<UUID, Map<ServerLevel, Sight>> SIGHTS = new HashMap<>();
+	/** The world a player has just gone to, for those who already saw it: it takes the game a while to tell them itself who is there. */
+	private static final Map<UUID, Sight> ARRIVED = new HashMap<>();
 
 	/** What else but portals shows other dimensions to players. */
 	private static final List<BiConsumer<ServerPlayer, Map<ServerLevel, List<Vec3>>>> OTHERS = new ArrayList<>();
@@ -66,6 +73,39 @@ public final class PortalWorlds {
 	public static boolean isReady(ServerPlayer player, ServerLevel level) {
 		Sight sight = SIGHTS.getOrDefault(player.getUUID(), Map.of()).get(level);
 		return sight != null && !sight.wanted.isEmpty() && sight.sent.size() == sight.wanted.size();
+	}
+
+	/**
+	 * Right before a player's game is told to go to another world. If it was seen from this one, that game keeps both, with everyone in them, and
+	 * whatever disappears before it is told about them anew would stay there for good: they are followed all along. The game itself tells about
+	 * those around the player once it has sent the land again, a view of the world left behind starts over in the same way.
+	 */
+	public static void crosses(ServerPlayer player, ResourceKey<Level> to) {
+		ServerLevel from = player.level();
+		if (from.dimension().equals(to)) return;
+		Sight before = ARRIVED.remove(player.getUUID());
+		Map<ServerLevel, Sight> mine = SIGHTS.get(player.getUUID());
+		Sight seen = mine == null ? null : mine.remove(from.getServer().getLevel(to));
+		if (seen != null) {
+			Sight left = new Sight(player, from);
+			left.leftAt = from.getServer().getTickCount();
+			left.justLeft = left.inUse = true;
+			for (ChunkMap.TrackedEntity tracked : from.getChunkSource().chunkMap.entityMap.values()) {
+				if (tracked.seenBy.contains(player.connection)) left.keep((Tracker) tracked, tracked.entity.getId());
+			}
+			if (before != null) before.entities.forEach(left::keep);
+			mine.put(from, left);
+			seen.arrive();
+			ARRIVED.put(player.getUUID(), seen);
+		}
+		if (before != null) before.forget();
+	}
+
+	/** Somebody has just come into that world: whoever looks into it is told at the end of this very tick. They may have gone through the ring in front of them. */
+	public static void comes(Entity one) {
+		for (Map<ServerLevel, Sight> all : SIGHTS.values()) {
+			if (one.level() instanceof ServerLevel level && all.get(level) instanceof Sight sight) sight.somebodyNew = true;
+		}
 	}
 
 	/** Implemented by the entity tracker: what it sends to nearby players also goes to these. */
@@ -85,6 +125,16 @@ public final class PortalWorlds {
 		private final LongOpenHashSet wanted = new LongOpenHashSet();
 		private final LongOpenHashSet sent = new LongOpenHashSet();
 		private final Map<Tracker, Integer> entities = new HashMap<>();
+		/** Those the player's game still has of the world it has just left, until they are sent again as part of this view. */
+		private final Map<Tracker, Integer> kept = new HashMap<>();
+		/** Whether the player's game was told about this view, and whether they are in that very world by now. */
+		private boolean opened, arrived;
+		/** Somebody has come into that world since it was last looked at who is there. */
+		private boolean somebodyNew;
+		/** For a world the player has left: when, whether it was only just now, whether their game still goes on in it, and who has disappeared meanwhile. */
+		private int leftAt;
+		private boolean justLeft, inUse;
+		private final List<Integer> gone = new ArrayList<>();
 		private final List<byte[]> outbox = new ArrayList<>();
 		private int size;
 
@@ -98,6 +148,10 @@ public final class PortalWorlds {
 		}
 
 		public void send(Packet<?> packet) {
+			if (arrived) {
+				player.connection.send(packet);
+				return;
+			}
 			if (packet instanceof BundlePacket<?> bundle) {
 				bundle.subPackets().forEach(this::send);
 				return;
@@ -118,6 +172,7 @@ public final class PortalWorlds {
 		}
 
 		private void open() {
+			opened = true;
 			ServerPlayNetworking.send(player, new PortalWorldOpenPayload(player.createCommonSpawnInfo(level), BlockPos.containing(exits.getFirst())));
 			if (level.isRaining()) {
 				send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0));
@@ -126,12 +181,52 @@ public final class PortalWorlds {
 			}
 		}
 
+		private void tellGone() {
+			gone.forEach(id -> send(new ClientboundRemoveEntitiesPacket(id)));
+			gone.clear();
+		}
+
+		/**
+		 * The ship they were in goes on in the world they have left, in their game, until they are seated in the other one. That world is neither closed
+		 * before that, nor told of what has disappeared, for that ship has.
+		 */
+		private void letGo() {
+			inUse = false;
+			tellGone();
+		}
+
 		/** The player's game forgets the whole dimension at once: no need to take things back one by one. */
 		private void close() {
-			entities.keySet().forEach(tracker -> tracker.mcu$unwatch(this));
-			entities.clear();
+			forget();
 			outbox.clear();
 			ServerPlayNetworking.send(player, new PortalWorldClosePayload(level.dimension().identifier()));
+		}
+
+		private void forget() {
+			entities.keySet().forEach(tracker -> tracker.mcu$unwatch(this));
+			kept.keySet().forEach(tracker -> tracker.mcu$unwatch(this));
+			entities.clear();
+			kept.clear();
+		}
+
+		private void keep(Tracker tracker, int id) {
+			if (kept.put(tracker, id) == null) tracker.mcu$watch(this);
+		}
+
+		/** From here on what is sent is no longer wrapped, and arrives after what still was. */
+		private void arrive() {
+			tellGone();
+			flush();
+			entities.putAll(kept);
+			kept.clear();
+			arrived = true;
+		}
+
+		/** The game now tells that player about this one itself: from both sides, each move would count twice. */
+		public boolean handsOver(Tracker tracker, ServerPlayer to) {
+			if (!arrived || !player.getUUID().equals(to.getUUID())) return false;
+			entities.remove(tracker);
+			return true;
 		}
 
 		private void lookAt(List<Vec3> places) {
@@ -179,6 +274,7 @@ public final class PortalWorlds {
 		}
 
 		private void followEntities() {
+			somebodyNew = false;
 			Set<Tracker> seen = new HashSet<>();
 			for (ChunkMap.TrackedEntity tracked : level.getChunkSource().chunkMap.entityMap.values()) {
 				Entity entity = tracked.entity;
@@ -192,10 +288,17 @@ public final class PortalWorlds {
 				if (entities.containsKey(tracker)) continue;
 				entities.put(tracker, entity.getId());
 				tracked.serverEntity.sendPairingData(player, this::send);
-				tracker.mcu$watch(this);
+				if (kept.remove(tracker) == null) tracker.mcu$watch(this);
 			}
 			entities.entrySet().removeIf(entry -> {
 				if (seen.contains(entry.getKey())) return false;
+				entry.getKey().mcu$unwatch(this);
+				send(new ClientboundRemoveEntitiesPacket(entry.getValue()));
+				return true;
+			});
+			kept.entrySet().removeIf(entry -> {
+				long at = ((ChunkMap.TrackedEntity) entry.getKey()).entity.chunkPosition().pack();
+				if (wanted.contains(at) && !sent.contains(at)) return false; // the land they are on is still to come
 				entry.getKey().mcu$unwatch(this);
 				send(new ClientboundRemoveEntitiesPacket(entry.getValue()));
 				return true;
@@ -205,7 +308,10 @@ public final class PortalWorlds {
 		/** The entity itself is gone; its tracker forgets everyone. */
 		public void removed(Tracker tracker) {
 			Integer id = entities.remove(tracker);
-			if (id != null) send(new ClientboundRemoveEntitiesPacket(id));
+			if (id == null) id = kept.remove(tracker);
+			if (id == null) return;
+			if (inUse && !arrived) gone.add(id);
+			else send(new ClientboundRemoveEntitiesPacket(id));
 		}
 	}
 
@@ -242,25 +348,47 @@ public final class PortalWorlds {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(PortalWorlds::tick);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SIGHTS.clear());
+		ServerPlayNetworking.registerGlobalReceiver(PortalWorldLeftPayload.TYPE, (payload, context) -> {
+			for (Sight sight : SIGHTS.getOrDefault(context.player().getUUID(), Map.of()).values()) {
+				if (sight.inUse && sight.level.dimension().identifier().equals(payload.dimension())) sight.letGo();
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SIGHTS.clear();
+			ARRIVED.clear();
+		});
 	}
 
 	private static void tick(MinecraftServer server) {
 		List<ServerPlayer> players = server.getPlayerList().getPlayers();
 		SIGHTS.entrySet().removeIf(entry -> {
 			if (players.stream().anyMatch(p -> p.getUUID().equals(entry.getKey()))) return false;
-			entry.getValue().values().forEach(sight -> sight.entities.keySet().forEach(t -> t.mcu$unwatch(sight)));
+			entry.getValue().values().forEach(Sight::forget);
+			return true;
+		});
+		ARRIVED.entrySet().removeIf(entry -> {
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			Sight sight = entry.getValue();
+			if (player != null && player.level() == sight.level && !sight.entities.isEmpty()) {
+				sight.player = player;
+				return false;
+			}
+			sight.forget();
 			return true;
 		});
 		for (ServerPlayer player : players) {
 			Map<ServerLevel, Sight> mine = SIGHTS.get(player.getUUID());
-			if (server.getTickCount() % REFRESH == 0 || mine != null && mine.containsKey(player.level())) refresh(player);
+			int now = server.getTickCount();
+			if (now % REFRESH == 0 || mine != null && mine.values().stream().anyMatch(sight -> sight.justLeft)) refresh(player);
 			mine = SIGHTS.get(player.getUUID());
 			if (mine == null) continue;
 			for (Sight sight : mine.values()) {
 				try {
-					sight.sendChunks();
-					if (server.getTickCount() % ENTITY_SCAN == 0) sight.followEntities();
+					if (sight.inUse && now - sight.leftAt >= LINGERS) sight.letGo();
+					if (sight.opened) {
+						sight.sendChunks();
+						if (now % ENTITY_SCAN == 0 || sight.somebodyNew) sight.followEntities();
+					}
 					sight.flush();
 				} catch (RuntimeException e) {
 					// Encoding someone else's packet went wrong: they see a hole in a view, not a server crash.
@@ -276,7 +404,8 @@ public final class PortalWorlds {
 		Map<ServerLevel, Sight> mine = SIGHTS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
 		mine.values().removeIf(sight -> {
 			sight.player = player;
-			if (places.containsKey(sight.level)) return false;
+			sight.justLeft = false;
+			if (places.containsKey(sight.level) || sight.inUse) return false;
 			sight.close();
 			return true;
 		});
@@ -289,6 +418,7 @@ public final class PortalWorlds {
 				mine.put(level, sight);
 			} else {
 				sight.lookAt(exits);
+				if (!sight.opened) sight.open();
 			}
 		});
 		if (mine.isEmpty()) SIGHTS.remove(player.getUUID());
@@ -299,7 +429,7 @@ public final class PortalWorlds {
 		int[] n = new int[2];
 		for (Sight sight : SIGHTS.getOrDefault(player.getUUID(), Map.of()).values()) {
 			n[0] += sight.sent.size();
-			n[1] += sight.entities.size();
+			n[1] += sight.entities.size() + sight.kept.size();
 		}
 		return n;
 	}

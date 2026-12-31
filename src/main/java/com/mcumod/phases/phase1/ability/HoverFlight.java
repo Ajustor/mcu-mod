@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.combat.FastMoves;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode.Passive;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
@@ -83,12 +85,37 @@ public final class HoverFlight {
 	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
 	private static final Set<UUID> SPENT = new HashSet<>();
 
+	/** What air leaves of the speed each tick (vanilla). */
+	public static final double DRAG = 0.91;
+	/** Ticks it takes the air to stop whoever no longer flies, or flies slower. */
+	private static final int FADES = 10;
+
+	private record Flown(double pace, int at) {
+	}
+
+	private static final Map<ServerPlayer, Flown> FLOWN = new WeakHashMap<>();
+
 	static {
+		FastMoves.register(HoverFlight::pace);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			ICED.clear();
 			CARRIED.clear();
 			SPENT.clear();
 		});
+	}
+
+	/** Blocks a tick, sprinting, once at full speed. */
+	public static double full(float flyingSpeed) {
+		return flyingSpeed * 2 * 0.98 / (1 - DRAG);
+	}
+
+	private static double pace(ServerPlayer player) {
+		boolean flies = player.getAbilities().flying && !player.isCreative() && !player.isSpectator();
+		double now = flies ? full(player.getAbilities().getFlyingSpeed()) : 0;
+		Flown last = FLOWN.get(player);
+		double before = last == null || player.tickCount < last.at || player.tickCount > last.at + FADES ? 0 : last.pace;
+		if (flies && now >= before) FLOWN.put(player, new Flown(now, player.tickCount));
+		return Math.max(now, before);
 	}
 
 	public static void addSource(Source source) {

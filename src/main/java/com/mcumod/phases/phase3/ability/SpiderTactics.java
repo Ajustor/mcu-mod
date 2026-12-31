@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.ability;
 
+import com.mcumod.core.Leaving;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityId;
@@ -11,6 +12,7 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.combat.FastMoves;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.entity.WebTrap;
@@ -20,7 +22,6 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +49,9 @@ public final class SpiderTactics {
 	private static final float FASTER_BLOWS = 0.5f, SHORTER_WEBS = 0.7f, CAUGHT = 1.2f, DEARER_DODGE = 1.3f, CHEAPER_DODGE = 0.1f;
 	/** Slower than that, letting go is only letting go. */
 	public static final double KICK_SPEED = 0.55;
+	/** What letting go adds, where one looks and upwards. */
+	public static final double THROWS = 0.22, LIFTS = 0.28;
+	private static final double LEAPS = WebSwing.FASTEST + Math.hypot(THROWS, LIFTS);
 	/** The server sees him a little slower than his own game does, and must not refuse a kick that game has begun. */
 	private static final double LAG = 0.8;
 	/** What the air leaves him of his speed each tick once he let go: see SpiderMotion. */
@@ -68,6 +72,10 @@ public final class SpiderTactics {
 	}
 
 	private static final Map<ServerPlayer, Kick> KICKING = new WeakHashMap<>();
+	/** Whether they touched the ground at their last step on a web. */
+	private static final Map<ServerPlayer, Boolean> DOWN = new WeakHashMap<>();
+	/** When they let go of a web, for as long as it carries them. */
+	private static final Map<ServerPlayer, Integer> THROWN = new WeakHashMap<>();
 	private static final Map<Projectile, Slowed> SLOWED = new WeakHashMap<>();
 	private static final Map<LivingEntity, Web> WOVEN = new WeakHashMap<>();
 
@@ -78,14 +86,17 @@ public final class SpiderTactics {
 		registry.register(new SwingKick());
 		registry.register(new Trap());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			for (ServerPlayer player : List.copyOf(KICKING.keySet())) kick(player);
+			for (ServerPlayer player : List.copyOf(KICKING.keySet())) kick(player, false);
 			for (Projectile shot : List.copyOf(SLOWED.keySet())) hold(shot);
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (slows(player)) watch(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> WebTrap.forsaken(player, from));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> WebTrap.forsaken(handler.player, handler.player.level()));
+		FastMoves.register(SpiderTactics::pace);
+		Leaving.listen(player -> WebTrap.forsaken(player, player.level()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			KICKING.clear();
+			DOWN.clear();
+			THROWN.clear();
 			SLOWED.clear();
 			WOVEN.clear();
 		});
@@ -165,8 +176,17 @@ public final class SpiderTactics {
 
 	/** The web is let go: fast enough, it becomes a kick. */
 	static void letGo(ServerPlayer player) {
-		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || player.onGround() || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
+		THROWN.put(player, player.tickCount);
+		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || DOWN.getOrDefault(player, player.onGround()) || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
 		McuCore.PIPELINE.cast(KICK, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.UTILITY, AbilitySource.INNATE, 1));
+	}
+
+	/** Blocks a tick at the most: on a web, as a kick, or thrown by the one just let go. */
+	static double pace(ServerPlayer player) {
+		if (player.hasAttached(McuAttachments.WEB_LINE)) return WebSwing.FASTEST;
+		if (KICKING.containsKey(player)) return LEAPS;
+		int since = player.tickCount - THROWN.getOrDefault(player, Integer.MIN_VALUE / 2);
+		return since >= 0 && since <= KICK_TICKS ? LEAPS : 0;
 	}
 
 	public static boolean isKicking(ServerPlayer player) {
@@ -201,7 +221,16 @@ public final class SpiderTactics {
 		return new Vec3(way.x / across, (way.y - fallen) / up, way.z / across);
 	}
 
-	private static void kick(ServerPlayer player) {
+	/** One step of a player, or none, as his own game tells it. He may have gone on, or back, by the end of the tick: whom he kicks on the way, and what he walks into. */
+	public static void steps(ServerPlayer player, Vec3 way) {
+		if (player.hasAttached(McuAttachments.WEB_LINE)) DOWN.put(player, player.onGround());
+		else if (player.onGround()) THROWN.remove(player);
+		if (KICKING.containsKey(player)) kick(player, true);
+		if (way.lengthSqr() > 0) WebTrap.crossed(player, way);
+	}
+
+	/** @param told by his own game, just now. Without word from it the server lets him fall by itself, and soon believes him on the ground. */
+	private static void kick(ServerPlayer player, boolean told) {
 		Kick kick = KICKING.get(player);
 		int age = player.tickCount - kick.since();
 		if (!player.isAlive() || player.isRemoved() || age < 0 || age > KICK_TICKS || player.hasAttached(McuAttachments.WEB_LINE) || !SpiderAbilities.spider(player)
@@ -212,7 +241,7 @@ public final class SpiderTactics {
 		// He goes through a block or two in a tick.
 		List<LivingEntity> touched = Combat.around(player, player.getBoundingBox().expandTowards(player.getKnownMovement().scale(-1)).inflate(0.8));
 		if (touched.isEmpty()) {
-			if (age > 4 && (player.onGround() || player.getKnownMovement().length() < 0.2)) KICKING.remove(player); // down, or against a wall
+			if (told && age > 4 && (player.onGround() || player.getKnownMovement().length() < 0.2)) KICKING.remove(player); // down, or against a wall
 			return;
 		}
 		KICKING.remove(player);

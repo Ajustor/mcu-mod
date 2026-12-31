@@ -10,10 +10,13 @@ import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.entity.player.Player;
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.SpiderMotion;
 import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.network.ActivateSlotPayload;
 import com.mcumod.core.network.ReleaseSlotPayload;
@@ -69,7 +72,10 @@ public final class McuKeyMappings {
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
-				if (!key.isDown() && HELD.remove(slot)) ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
+				if (!key.isDown() && HELD.remove(slot)) {
+					ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
+					if (offers(client.player, slot, SpiderAbilities.SWING)) SpiderMotion.letGo(client.player);
+				}
 			});
 			while (skills.consumeClick()) client.setScreenAndShow(new SkillScreen());
 			while (helmet.consumeClick()) ClientPlayNetworking.send(ToggleHelmetPayload.INSTANCE);
@@ -81,9 +87,11 @@ public final class McuKeyMappings {
 	/** The suit call, crouching, with a Mark 42 or 50 around: one picks the parts instead. */
 	private static boolean opensParts(Player player, ActionSlot slot) {
 		if (!player.isShiftKeyDown() || Lent.wears(player) || HeroPowers.rank(player, SuitCall.ID.path()) == 0) return false;
-		PlayerCaster caster = new PlayerCaster(player);
-		return McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).filter(SuitCall.ID::equals).isPresent()
-				&& SuitPartsScreen.of(player) != null;
+		return offers(player, slot, SuitCall.ID) && SuitPartsScreen.of(player) != null;
+	}
+
+	private static boolean offers(Player player, ActionSlot slot, AbilityId ability) {
+		return McuCore.INPUT_ROUTER.resolve(new PlayerCaster(player), slot).map(AbilityProvider.Grant::ability).filter(ability::equals).isPresent();
 	}
 
 	public static KeyMapping key(ActionSlot slot) {

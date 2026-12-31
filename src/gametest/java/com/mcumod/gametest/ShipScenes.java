@@ -12,9 +12,12 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** The Benatar: found broken, repaired, flown, left, shot down, repaired again. */
@@ -66,6 +69,19 @@ final class ShipScenes extends HeroScenes {
 		static net.minecraft.world.level.Level level;
 		static CameraType view;
 		static double jump, turn;
+		/**
+		 * How fast the view went on while the world changed, against the pace the ship had: from the last image of the one to the first of the other that is a
+		 * tick or more later. A hitch there is over in one image, and the ship itself shows nothing of it.
+		 */
+		static double onward;
+		/** The ticks between those two images, and in how many of them the ship they were in no longer flew: that one carries the view until the other is shown. */
+		static int between, moored;
+		private static Benatar flown;
+		private static int flownAt;
+		private static final java.util.ArrayDeque<Vec3> STEPS = new java.util.ArrayDeque<>();
+		private static Vec3 heading;
+		private static double covered, during;
+		private static boolean upright;
 		/** In ticks of the game: when the last frame was, and how long it lasted. */
 		private static double then, lastLasted;
 		/** What a tick covered lately, up to the frame before the last. */
@@ -127,6 +143,12 @@ final class ShipScenes extends HeroScenes {
 			watching = true;
 			net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 				ticks++;
+				if (on && flown != null && level == flown.level() && mc.level != level) {
+					between++;
+					if (flown.tickCount == flownAt) moored++;
+				}
+				if (on && mc.level == level && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) flown = ship;
+				if (flown != null) flownAt = flown.tickCount;
 				if (on && mc.player != null && mc.player.getVehicle() instanceof Benatar ship) follow(ship);
 			});
 			net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> {
@@ -156,6 +178,26 @@ final class ShipScenes extends HeroScenes {
 						worst = String.format(java.util.Locale.ROOT, "%s in %.2f ticks after %s in %.2f, at %.1f a tick%s", step, lasted, lastStep, lastLasted, pace, crossed ? " at the crossing" : "");
 					}
 					turn = Math.max(turn, Math.max(Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.yRot - yaw)), Math.abs(camera.xRot - pitch)));
+					if (crossed) {
+						heading = STEPS.stream().reduce(Vec3.ZERO, Vec3::add).normalize();
+						// Above a planet with air, the view from space only follows the height of the ship: where it goes over the ground is not to be seen from there.
+						upright = com.mcumod.phases.phase3.space.Space.hasAir(level) || com.mcumod.phases.phase3.space.Space.hasAir(mc.level);
+						if (upright) heading = new Vec3(0, Math.signum(heading.y), 0);
+						covered = during = 0;
+					}
+					if (heading != null) {
+						covered += step.dot(heading);
+						during += lasted;
+						if (during >= 1) {
+							double before = MOVES.stream().mapToDouble(one -> upright ? Math.abs(one.y) : one.length()).max().orElse(1);
+							// A ship that arrives all but level goes down by less than the camera sways: its height says nothing of a hitch.
+							onward = upright && before < 1 ? Double.NaN : covered / during / before;
+							McuMod.LOGGER.info("[crossing] the view goes on by {} in {} ticks, {} of the pace", covered, during, onward);
+							heading = null;
+						}
+					}
+					STEPS.addLast(step);
+					if (STEPS.size() > 6) STEPS.removeFirst();
 					if (crossed) {
 						crossings++;
 						atCrossing = Math.max(atCrossing, clock - time);
@@ -226,8 +268,21 @@ final class ShipScenes extends HeroScenes {
 			return fast > 1 && still < 2 && back == 0;
 		}
 
+		/** Whether the view did too. There may be no pace to compare with: a passenger's ship may have stopped before that, on a bad line, or its height hardly changes. */
+		static boolean carried() {
+			return moored == 0 && !(onward <= 0);
+		}
+
+		static String carrying() {
+			return String.format(java.util.Locale.ROOT, "%.2f of its pace, the ship stood still in %d ticks of %d", onward, moored, between);
+		}
+
 		static void start() {
 			MOVES.clear();
+			STEPS.clear();
+			heading = null;
+			onward = between = moored = 0;
+			flown = null;
 			shipAt = null;
 			shipIn = null;
 			way = null;
@@ -261,13 +316,236 @@ final class ShipScenes extends HeroScenes {
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
 		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn());
+		check(which + ": the view goes on through it (" + Watch.carrying() + ")", Watch.carried());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
 		Watch.on = false;
 	}
 
+	/** While true, the server keeps the land that it has yet to send, as one that is far away or slow does. */
+	private static volatile boolean withheld;
+	private static boolean holding, tracing;
+	/**
+	 * What each tick of the player's game has shown of the ship since {@link #TRACE} was last emptied: where it was, whether the land under it was there,
+	 * whether it was alive, and by how much the look of those aboard was behind the one they have turned to.
+	 */
+	record Step(Vec3 at, boolean land, boolean ticked, float behind) {
+	}
+
+	static final java.util.List<Step> TRACE = new java.util.ArrayList<>();
+	private static int aliveAt;
+	/** Degrees a tick by which whoever looks around does so. */
+	static final float TURNS = 0.8f;
+
+	private static void holdLand() {
+		trace();
+		if (holding) return;
+		holding = true;
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
+			if (withheld) for (ServerPlayer p : server.getPlayerList().getPlayers()) quota(p, -1000f);
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> withheld = false);
+	}
+
+	static void trace() {
+		if (tracing) return;
+		tracing = true;
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.player == null || !(mc.player.getVehicle() instanceof Benatar ship)) return;
+			TRACE.add(new Step(ship.position(), hasLand(ship.getBoundingBox()), ship.tickCount != aliveAt, Math.abs(mc.player.getXRot() - mc.player.xRotO)));
+			aliveAt = ship.tickCount;
+		});
+	}
+
+	/** @param left how many pieces of land it may send them now; far below 0, none for a while */
+	static void quota(ServerPlayer p, float left) {
+		try {
+			var field = p.connection.chunkSender.getClass().getDeclaredField("batchQuota");
+			field.setAccessible(true);
+			field.setFloat(p.connection.chunkSender, left);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	static boolean hasLand(net.minecraft.world.phys.AABB box) {
+		var chunks = net.minecraft.client.Minecraft.getInstance().level.getChunkSource();
+		for (int x = net.minecraft.util.Mth.floor(box.minX) >> 4; x <= net.minecraft.util.Mth.floor(box.maxX) >> 4; x++) {
+			for (int z = net.minecraft.util.Mth.floor(box.minZ) >> 4; z <= net.minecraft.util.Mth.floor(box.maxZ) >> 4; z++) if (!chunks.hasChunk(x, z)) return false;
+		}
+		return true;
+	}
+
+	private java.util.List<Step> traced() {
+		return ctx.computeOnClient(mc -> java.util.List.copyOf(TRACE));
+	}
+
+	private boolean agreed() {
+		return test(p -> p.getVehicle() != null) && sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getVehicle().position()).distanceTo(mine()) < 0.1;
+	}
+
+	/** Every tick of it alive, and never a step back nor one that is longer than it can fly. */
+	private void steady(String what, java.util.List<Step> steps, Vec3 way) {
+		int dead = 0;
+		double back = 0, most = 0, behind = 0;
+		for (int i = 0; i < steps.size(); i++) {
+			if (!steps.get(i).ticked()) dead++;
+			behind = Math.max(behind, steps.get(i).behind());
+			if (i == 0) continue;
+			Vec3 moved = steps.get(i).at().subtract(steps.get(i - 1).at());
+			back = Math.min(back, moved.dot(way));
+			most = Math.max(most, moved.length());
+		}
+		check(String.format(java.util.Locale.ROOT, "%s: nobody is stuck in it (%d ticks of %d), nor in the look they had (%.1f behind)", what, dead, steps.size(), behind), dead == 0 && behind < TURNS * 1.5);
+		check(String.format(java.util.Locale.ROOT, "%s: never thrown back, nor ahead (%.2f back, %.2f at once)", what, -back, most),
+				back > -0.05 && most < com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 1.3);
+	}
+
+	/**
+	 * The land comes late: after a jump there is none at all under the ship, and further on it flies faster than it is sent. It waits for it, for there
+	 * may be a rock on it, but the pilot goes on looking around, and nothing throws them back once it is there.
+	 */
+	private void lateLand() {
+		holdLand();
+		command("gamerule spawn_mobs false");
+		command("gamerule send_command_feedback false");
+		server(this::reset);
+		command("gamemode survival @a");
+		camera(CameraType.THIRD_PERSON_BACK);
+		var goal = com.mcumod.phases.phase3.space.Planet.VORMIR;
+		aloft(new Vec3(-150, 90, -480), yawTo(goal.x + 150, goal.z + 480), 0);
+		Vec3 before = mine();
+		ctx.getInput().holdKey(options -> options.keyUp);
+		ctx.getInput().holdKey(options -> options.keySprint);
+		check("the jump begins", until(60, () -> test(p -> p.getVehicle() instanceof Benatar ship && ship.jumping() > 0)));
+		withheld = true;
+		check("out of the jump, before the land", soon(200, () -> mine().distanceTo(before) > 1500 && ctx.computeOnClient(mc -> !hasLand(mc.player.getVehicle().getBoundingBox()))));
+		ctx.getInput().releaseKey(options -> options.keySprint);
+		check("where the server has put it", soon(60, this::agreed));
+		Vec3 out = mine();
+		ctx.runOnClient(mc -> TRACE.clear());
+		for (int t = 0; t < 30; t++) {
+			ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() - TURNS));
+			ctx.waitTicks(1);
+		}
+		steady("without land", traced(), Vec3.ZERO);
+		ctx.runOnClient(mc -> mc.player.setXRot(mc.player.xRotO = 0));
+		check("the ship waits where it came out (" + out.distanceTo(mine()) + ")", out.distanceTo(mine()) < 0.01 && traced().stream().noneMatch(Step::land));
+		shot("c0_no_land");
+		ctx.runOnClient(mc -> TRACE.clear());
+		withheld = false;
+		check("and goes on once the land is there", soon(200, () -> out.distanceTo(mine()) > 60));
+		Vec3 way = mine().subtract(out).normalize();
+		steady("out of the jump", traced(), way);
+
+		// On, faster than the land: with a rock on the first of it that is missing.
+		check("at full speed", soon(200, () -> speed() > com.mcumod.phases.phase3.space.ShipFlight.SPACE_CRUISE * 0.9));
+		withheld = true;
+		ctx.runOnClient(mc -> TRACE.clear());
+		check("it stops", soon(300, () -> speed() < 0.02));
+		var steps = traced();
+		double jolt = 0;
+		for (int i = 2; i < steps.size(); i++) {
+			jolt = Math.max(jolt, steps.get(i - 1).at().distanceTo(steps.get(i - 2).at()) - steps.get(i).at().distanceTo(steps.get(i - 1).at()));
+		}
+		check("short of the land that is missing (" + steps.size() + " ticks)", steps.stream().allMatch(Step::land) && ctx.computeOnClient(mc -> !hasLand(mc.player.getVehicle().getBoundingBox().move(way.scale(4)))));
+		check(String.format(java.util.Locale.ROOT, "without a jolt (%.2f slower in a tick)", jolt), jolt < 0.7);
+		ctx.runOnClient(mc -> TRACE.clear());
+		for (int t = 0; t < 20; t++) {
+			ctx.runOnClient(mc -> mc.player.setXRot(mc.player.getXRot() + TURNS));
+			ctx.waitTicks(1);
+		}
+		steady("before the land that is missing", traced(), Vec3.ZERO);
+		ctx.runOnClient(mc -> mc.player.setXRot(mc.player.xRotO = 0));
+		shot("c1_waits");
+		Vec3 stopped = mine();
+		BlockPos rock = BlockPos.containing(stopped.add(way.scale(14)));
+		server(p -> {
+			for (BlockPos at : BlockPos.betweenClosed(rock.offset(-9, -9, -2), rock.offset(9, 12, 2))) p.level().setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+		});
+		ctx.runOnClient(mc -> TRACE.clear());
+		withheld = false;
+		check("it comes up to the rock", soon(200, () -> mine().distanceTo(stopped) > 5) && soon(200, () -> speed() < 0.05));
+		check("and is not in it", test(p -> p.getVehicle() != null && p.level().noCollision(p.getVehicle())) && ctx.computeOnClient(mc -> mc.level.noCollision(mc.player.getVehicle())));
+		check("both sides agree on where", soon(60, this::agreed));
+		steady("up to the rock", traced(), way);
+		shot("c2_rock");
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		camera(CameraType.FIRST_PERSON);
+		aPassengersShip(way);
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/**
+	 * Somebody else flies, and word of it stops coming: the ship goes on for a moment, but neither into a rock nor for good, and whatever stands in between
+	 * by then does not keep it from coming back.
+	 */
+	private void aPassengersShip(Vec3 way) {
+		Vec3 here = mine();
+		var free = ctx.computeOnClient(mc -> silence(mc, here, way.scale(-2), false));
+		double most = furthest(free), off = free.getLast().distanceTo(free.getFirst());
+		check(String.format(java.util.Locale.ROOT, "without a word, a passenger's ship goes on for a moment (%.1f), then comes back (%.2f off)", most, off), most > 8 && most < 30 && off < 0.2);
+		var rock = ctx.computeOnClient(mc -> silence(mc, here.subtract(way.scale(45)), way.scale(2), false));
+		double near = furthest(rock), left = rock.getLast().distanceTo(rock.getFirst());
+		boolean clear = ctx.computeOnClient(mc -> rock.stream().allMatch(at -> mc.level.noCollision(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(at))));
+		check(String.format(java.util.Locale.ROOT, "not into the rock before it (%.1f further, %.2f off at the end)", near, left), near > 4 && near < most - 2 && left < 0.2 && clear);
+		// Towards the end of the land that this game has, wherever that is behind it: the last word comes nine blocks before.
+		double land = ctx.computeOnClient(mc -> {
+			double far = 0;
+			while (far < 1000 && hasLand(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(here.subtract(way.scale(far + 1))))) far++;
+			return far;
+		});
+		var edge = ctx.computeOnClient(mc -> silence(mc, here.subtract(way.scale(land - 9 - 38)), way.scale(-2), false));
+		double before = furthest(edge), away = edge.getLast().distanceTo(edge.getFirst());
+		boolean over = ctx.computeOnClient(mc -> edge.stream().allMatch(at -> hasLand(Phase3Entities.BENATAR.getDimensions().makeBoundingBox(at))));
+		check(String.format(java.util.Locale.ROOT, "nor onto land that is missing, %.0f blocks away (%.1f further, %.2f off at the end)", land, before, away), land < 1000 && before > 4 && before < most - 2 && away < 0.2 && over);
+		var back = ctx.computeOnClient(mc -> silence(mc, here, way.scale(-2), true));
+		double apart = back.getLast().distanceTo(back.getFirst());
+		check(String.format(java.util.Locale.ROOT, "what has come in between does not keep it from its place (%.2f off)", apart), apart < 0.2);
+	}
+
+	private static double furthest(java.util.List<Vec3> seen) {
+		return seen.stream().mapToDouble(at -> at.distanceTo(seen.getFirst())).max().orElse(0);
+	}
+
+	/** Twenty words of a ship that flies at that pace, then none for a hundred ticks. First where the last word had it, then where it is shown after each of those. */
+	private static java.util.List<Vec3> silence(net.minecraft.client.Minecraft mc, Vec3 from, Vec3 pace, boolean wall) {
+		Benatar ship = new Benatar(Phase3Entities.BENATAR, mc.level);
+		ship.setId(-7001);
+		ship.setPos(from);
+		var pilot = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "pilot"));
+		pilot.setId(-7002);
+		pilot.setPos(from);
+		pilot.startRiding(ship, true, false);
+		var before = mc.player.getVehicle();
+		mc.player.startRiding(ship, true, false);
+		java.util.List<Vec3> seen = new java.util.ArrayList<>();
+		Vec3 word = from;
+		BlockPos between = null;
+		for (int t = 0; t < 120; t++) {
+			if (t < 20) word = from.add(pace.scale(t));
+			if (t == 20) seen.add(word);
+			ship.getPositionCodec().setBase(word);
+			ship.setOldPosAndRot();
+			ship.tick();
+			if (t >= 20) seen.add(ship.position());
+			if (wall && t == 32) {
+				between = BlockPos.containing(word.add(ship.position()).scale(0.5));
+				mc.level.setBlock(between, Blocks.STONE.defaultBlockState(), 0);
+			}
+		}
+		if (between != null) mc.level.setBlock(between, Blocks.AIR.defaultBlockState(), 0);
+		pilot.stopRiding();
+		if (before != null) mc.player.startRiding(before, true, false);
+		return seen;
+	}
+
 	/** From the ground to space and back, without letting go of the key. */
 	void space() {
+		if ("late".equals(Played.part(""))) {
+			lateLand();
+			return;
+		}
 		Watch.register();
 		if (System.getenv("MCU_EXTRA_MODS") != null) ctx.waitTicks(500); // some mods play a film on arrival, and hold the player still
 		command("gamerule spawn_mobs false");
@@ -331,8 +609,7 @@ final class ShipScenes extends HeroScenes {
 		look(0, 20);
 		ctx.waitTicks(30);
 		shot("b3_back");
-		leave();
-		check("nobody steps out up there", aboard());
+		check("nobody steps out up there", triesToLeave() && aboard());
 		camera(CameraType.FIRST_PERSON);
 		ctx.waitTicks(3);
 		shot("b4_cabin");
@@ -771,13 +1048,11 @@ final class ShipScenes extends HeroScenes {
 		check("alongside, " + nearest + " from it, slow (" + speed() + ")", nearest < 25);
 		check("no scratch", me(p -> ((Benatar) p.getVehicle()).hull()) >= hull);
 		// Nothing to breathe with: one stays aboard.
-		leave();
-		check("nobody steps out without air", aboard());
+		check("nobody steps out without air", triesToLeave() && aboard());
 		shot("b0_no_air");
 		// A suit without bottles is no better, then one is plugged in with the real key.
 		wear(com.mcumod.phases.phase3.item.Phase3Suits.SPACE_SUIT);
-		leave();
-		check("nor in a suit without bottles", aboard());
+		check("nor in a suit without bottles", triesToLeave() && aboard());
 		server(p -> {
 			p.getInventory().setItem(0, com.mcumod.phases.phase3.space.Oxygen.bottle(3000));
 			p.getInventory().setItem(1, com.mcumod.phases.phase3.space.Oxygen.bottle(6000));
@@ -998,22 +1273,41 @@ final class ShipScenes extends HeroScenes {
 		return test(Benatar::carries);
 	}
 
-	/** Stands beside it, looks at it and uses it, with the real key. */
+	/**
+	 * Stands beside it, looks at it and uses it, with the real key. Not before it is there to be seen: on a slow line, it comes to whoever is back from far
+	 * away some time after them. A server that hangs hears of the click later: it is given its eight ticks too.
+	 */
 	private void use() {
 		Vec3 at = at();
 		command("tp @a " + (at.x + 4) + " " + at.y + " " + at.z + " 90 5");
 		ctx.waitTicks(6);
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Benatar));
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyUse);
+		int[] then = new int[1];
+		server(p -> then[0] = p.level().getServer().getTickCount());
 		ctx.waitTicks(8);
+		until(200, () -> test(p -> p.level().getServer().getTickCount() >= then[0] + 8));
 	}
 
 	private void leave() {
 		ctx.getInput().holdKey(options -> options.keyShift);
-		ctx.waitTicks(3);
+		until(40, () -> !aboard()); // pressed and let go between two ticks of a server that hangs, it would not be seen
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(5);
+	}
+
+	/** Where nobody is to get out: the key is held until the server has seen it for three of its ticks. Whether it has. */
+	private boolean triesToLeave() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		boolean seen = until(60, () -> test(p -> p.isShiftKeyDown()));
+		int[] then = new int[1];
+		server(p -> then[0] = p.level().getServer().getTickCount());
+		seen &= until(60, () -> test(p -> p.level().getServer().getTickCount() >= then[0] + 3));
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(5);
+		return seen;
 	}
 
 	private void look(float yaw, float pitch) {

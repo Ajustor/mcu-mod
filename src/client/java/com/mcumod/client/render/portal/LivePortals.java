@@ -171,7 +171,10 @@ public final class LivePortals {
 	private static void drawViews(GraphicsResourceAllocator pool, CameraRenderState eye, Matrix4f lens) {
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
-		if (failures >= MAX_FAILURES || resting() || level == null || minecraft.player == null) return;
+		if (failures >= MAX_FAILURES || resting() || level == null || minecraft.player == null) {
+			CullingBridge.lookAt(List.of());
+			return;
+		}
 		GameRenderState main = minecraft.gameRenderer.gameRenderState();
 		if (startOver) clear();
 		VIEWS.removeIf(view -> {
@@ -185,6 +188,7 @@ public final class LivePortals {
 			view.hear(view.level() == level ? main.levelRenderState.chunkLoadingRenderState : ForeignWorlds.of(view.level()).news());
 		}
 		List<SlingPortal> seen = inSight(level, eye);
+		CullingBridge.lookAt(seen.stream().filter(portal -> beyond(portal) == level).map(portal -> portal.exitFrame().orElseThrow().center()).toList());
 		for (WorldView view : VIEWS) view.idleFrames++;
 		try {
 			for (SlingPortal portal : seen) {
