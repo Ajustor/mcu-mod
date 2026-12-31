@@ -32,7 +32,7 @@ public abstract class Trooper extends PathfinderMob {
 
 	/** What the body shows. The numbers only travel, they are not saved. */
 	public static final int NONE = 0, AIM = 1, CHARGE = 2, RADIO = 3, VOLLEY = 4, WIND_UP = 5, LUNGE = 6, BURST = 7, BEAM = 8, AWAKEN = 9,
-			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14, SIT = 15, RISE = 16;
+			DAZED = 10, THROW = 11, SPLIT = 12, SWAY = 13, STAGGER = 14, SIT = 15, RISE = 16, KNEEL = 17;
 
 	/** How many faces the agents of S.H.I.E.L.D. have between them. */
 	public static final int FACES = 4;

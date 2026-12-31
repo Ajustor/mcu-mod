@@ -3,6 +3,7 @@ package com.mcumod.client.anim;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.skull.SkullPath;
+import com.mcumod.phases.winter.WinterPath;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark45Weapons;
@@ -134,6 +135,10 @@ public enum Gesture {
 	THUNDER(1, (a, p) -> a < Mark85Weapons.GATHERS ? p.right(-0.55f, 0f, 0.75f).left(-0.55f, 0f, -0.75f).legs(0.2f).lean(12f)
 			: p.right(-1.57f, -0.22f, 0f).left(-1.57f, 0.22f, 0f).legs(0.24f).lean(8f).aim()),
 	SLASH(9, (a, p) -> p.right(a < 2 ? -2.3f : -1.0f, a < 2 ? 0.7f : -1.0f, 0f).lean(8f)),
+	/** The left fist, that comes from behind the hip. */
+	LEFT_HOOK(11, (a, p) -> p.left(a < 3 ? 0.7f : -1.65f, a < 3 ? 0f : 0.25f, a < 3 ? -0.35f : 0f).right(-0.5f, -0.3f, 0f).legs(0.18f).lean(a < 3 ? -6f : 15f)),
+	/** The left hand open, in the way of what comes. */
+	PARRY_OPEN(com.mcumod.phases.winter.WinterRules.CATCH, (a, p) -> p.left(-1.6f, 0.15f, 0f).right(-0.2f, 0f, 0.25f).legs(0.16f).lean(4f).aim()),
 	SHOULDER(1, (a, p) -> p.left(-1.2f, 0.5f, 0f).lean(22f)),
 	/** The legs of the Iron Spider do the work: braced under them, arms out of their way. */
 	FOUR_LEGS(11, (a, p) -> p.right(-0.45f, 0f, 0.55f).left(-0.45f, 0f, -0.55f).legs(0.16f).lean(9f)),
@@ -237,6 +242,11 @@ public enum Gesture {
 		put(RAISE, SkullPath.MARKS);
 		put(CALL, SkullPath.ORDER);
 		put(RELEASE, SkullPath.OVERFLOW);
+		put(LEFT_HOOK, WinterPath.FIST);
+		put(PARRY_OPEN, WinterPath.CATCH);
+		put(HURL, WinterPath.HURL);
+		put(RELEASE, WinterPath.VEIL);
+		put(SMASH, WinterPath.QUAKE);
 		put(TARGETING, Artillery.BARRAGE);
 		put(VOLLEY, Artillery.VOLLEY);
 		put(WEAPONS_FREE, Artillery.SALVO);

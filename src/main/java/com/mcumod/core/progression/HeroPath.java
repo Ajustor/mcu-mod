@@ -16,6 +16,8 @@ public record HeroPath(String id, int color, int maxLevel) {
 
 	/** What the path of the super-soldiers looks like to those of the flawed serum. Not a path: never registered. */
 	public static final HeroPath RED_SKULL = new HeroPath("red_skull", 0xFFB9363C);
+	/** The same, for those of the winter serum. */
+	public static final HeroPath WINTER_SOLDIER = new HeroPath("winter_soldier", 0xFF93A4B5);
 
 	private static final Map<String, HeroPath> ALL = new LinkedHashMap<>();
 
@@ -25,7 +27,8 @@ public record HeroPath(String id, int color, int maxLevel) {
 
 	/** Its name, its colour and its plan for whoever has that serum. */
 	public HeroPath as(Serum serum) {
-		return serum == Serum.FLAWED && id.equals(Serum.PATH) ? RED_SKULL : this;
+		if (!id.equals(Serum.PATH)) return this;
+		return serum == Serum.FLAWED ? RED_SKULL : serum == Serum.WINTER ? WINTER_SOLDIER : this;
 	}
 
 	public static synchronized HeroPath register(HeroPath path) {

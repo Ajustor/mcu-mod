@@ -175,6 +175,27 @@ def loki(p):  # helmet, from the front, and its horns
     p.mirrored((47, 22), (42, 30), (42, 38)), p.mirrored((38, 52), (40, 68))
 
 
+def falcon(p):  # the wings, spread, and their pack
+    p.mirrored((47, 26), (41, 26), (41, 56), (47, 60)), p.mirrored((47, 32), (43, 34), (43, 50), (47, 52))
+    p.mirrored((41, 30), (28, 22), (14, 20), (2, 26)), p.mirrored((41, 36), (28, 29), (14, 27), (2, 26))
+    for x0, y0, x1, y1 in ((38, 35, 35, 58), (32, 32, 28, 55), (26, 29, 21, 50), (20, 28, 14, 44), (14, 27, 8, 38), (8, 27, 4, 33)):
+        p.mirrored((x0, y0), (x1, y1), (x1 + 4, y1 - 2))
+    p.arc(48, 42, 3), p.mirrored((44, 60), (43, 70), (46, 70), (46, 61))
+
+
+def winter_soldier(p):  # the arm, from the side, and its star
+    p.line((6, 20), (14, 12), (28, 12), (34, 20), (32, 34), (10, 34), (6, 20)), p.polygon(20, 23, 8, 5, inner=3.4)
+    p.line((32, 16), (52, 22), (52, 38), (32, 34))
+    for x in (37, 42, 47):
+        p.line((x, 18 + (x - 37) * .3), (x, 35 + (x - 37) * .2))
+    p.arc(56, 31, 7), p.arc(56, 31, 3)
+    p.line((59, 25), (82, 34), (78, 52), (56, 38)), p.line((66, 28), (62, 42)), p.line((74, 31), (70, 47))
+    p.line((82, 36), (90, 42), (90, 54), (82, 60), (74, 56), (78, 50)), p.line((84, 44), (88, 47)), p.line((81, 49), (86, 53))
+    p.line((8, 70), (60, 70)), p.line((8, 67), (8, 73)), p.line((60, 67), (60, 73))
+    for x in range(14, 60, 6):
+        p.line((x, 69), (x, 71))
+
+
 def human(p):  # nothing yet: a figure and its measures
     p.arc(48, 12, 7, ry=8)
     p.line((44, 20), (44, 23), (34, 26), (30, 50), (34, 50), (38, 34), (39, 50), (38, 78), (45, 78), (48, 54), (51, 78), (58, 78), (57, 50), (58, 34), (62, 50), (66, 50), (62, 26), (52, 23), (52, 20))
@@ -185,7 +206,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, winter_soldier, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

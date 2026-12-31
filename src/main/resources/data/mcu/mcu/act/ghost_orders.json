@@ -1,0 +1,73 @@
+{
+  "order": 7,
+  "side": "hydra",
+  "missions": [
+    {
+      "id": "shadow",
+      "giver": "zemo",
+      "needs": [
+        "mcu:wings_orders/flight"
+      ],
+      "goals": [
+        {
+          "kind": "talk",
+          "target": "zemo",
+          "place": "mcu:hydra_laboratory"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_seen",
+          "count": 3
+        },
+        {
+          "kind": "talk",
+          "target": "zemo",
+          "place": "mcu:hydra_laboratory"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:advanced_circuit",
+          "count": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        }
+      ],
+      "experience": 240
+    },
+    {
+      "id": "friend",
+      "giver": "zemo",
+      "needs": [
+        "shadow"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_beaten"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_kept"
+        },
+        {
+          "kind": "talk",
+          "target": "zemo",
+          "place": "mcu:hydra_laboratory"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:vibranium_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:enchanted_golden_apple"
+        }
+      ],
+      "experience": 420
+    }
+  ]
+}

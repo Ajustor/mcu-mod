@@ -105,6 +105,7 @@ src/client/java/com/mcumod/client/render/Platform*          platform:* duo:platf
 src/client/java/com/mcumod/client/render/falcon/*           falcon:* octopus:look
 src/client/java/com/mcumod/client/render/octopus/*          octopus:* duo:octopus duo:lokipath ring:look platform:look
 src/client/java/com/mcumod/client/render/skull/*            soldier:skull duo:skull
+src/client/java/com/mcumod/client/render/winter/*           winter:powers
 src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
@@ -190,6 +191,7 @@ src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:stati
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
 src/main/java/com/mcumod/phases/falcon/*                    falcon:* flightboost combos:powers contracts:target
 src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers contracts:target contracts:extraction
+src/main/java/com/mcumod/phases/winter/*                    winter winter:powers soldier:skull
 src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers contracts:target hydra:givers
 src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers contracts:target contracts:extraction mirror
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places

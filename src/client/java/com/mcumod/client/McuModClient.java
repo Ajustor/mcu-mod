@@ -49,6 +49,7 @@ public final class McuModClient implements ClientModInitializer {
 				helper.register(new ArcReactorLayer(avatar));
 				helper.register(new HulkLayer(avatar, context));
 				helper.register(new com.mcumod.client.render.skull.RedFaceLayer(avatar, context));
+				helper.register(new com.mcumod.client.render.winter.MetalArmLayer(avatar, context));
 				helper.register(new CloakLayer(avatar));
 				helper.register(new com.mcumod.client.render.SuitLimbsLayer(avatar, context));
 				helper.register(new com.mcumod.client.render.CaseLayer(avatar));
@@ -106,6 +107,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.stark.NewElementGlow.register();
 		com.mcumod.client.render.octopus.OctopusClient.register();
 		com.mcumod.client.render.falcon.FalconClient.register();
+		com.mcumod.client.render.winter.WinterClient.register();
 		com.mcumod.client.render.loki.LokiPathClient.register();
 		com.mcumod.client.render.skull.SkullClient.register();
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();

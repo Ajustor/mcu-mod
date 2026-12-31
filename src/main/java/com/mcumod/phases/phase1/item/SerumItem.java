@@ -61,6 +61,7 @@ public class SerumItem extends Item {
 			} else {
 				McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 				SkullModule.undo(player);
+				com.mcumod.phases.winter.WinterModule.undo(player);
 				HeroPowers.inject(player, serum);
 			}
 			HeroStats.update(player);

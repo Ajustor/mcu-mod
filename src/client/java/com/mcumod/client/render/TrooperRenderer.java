@@ -47,7 +47,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	/** Whose body, and in which folder its texture is: "trooper" for those who still have the body of a player, and a coat (tools/gen_hydra.py). */
 	private enum Look {
 		HYDRA_RIFLEMAN("hydra", false), HYDRA_HEAVY("hydra", false), HYDRA_OFFICER("hydra", true), RED_SKULL("hydra", true), STRUCKER("hydra", true), ZEMO("hydra", true),
-		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true), CAPTAIN_ROGERS("shield", false),
+		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true), CAPTAIN_ROGERS("shield", false), BUCKY_BARNES("hydra", false), WINTER_SOLDIER("hydra", false),
 		ENTHRALLED_AGENT("shield", false), CAPTIVE_AGENT("shield", false), LOKI_HIMSELF("loki", true), TONSBERG_KEEPER("trooper", true), APPRENTICE("trooper", true);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
@@ -74,7 +74,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 
 		boolean glows() {
-			return isSculpted() && this != NICK_FURY && this != CAPTAIN_ROGERS && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
+			return isSculpted() && this != NICK_FURY && this != CAPTAIN_ROGERS && this != BUCKY_BARNES && this != WINTER_SOLDIER && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
 		}
 
 		/** The officers of HYDRA fire with one hand. */
@@ -170,6 +170,22 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 					main.zRot = Mth.sin(t * 0.9f) * 0.05f;
 					other.xRot = Mth.lerp(up, other.xRot, -1.2f);
 					other.yRot = 0.4f * side * up;
+				}
+				case Trooper.KNEEL -> {
+					// On both knees, the arm of metal on the ground.
+					float down = in * in * (3 - 2 * in);
+					rightLeg.xRot = Mth.lerp(down, rightLeg.xRot, 1.42f);
+					leftLeg.xRot = Mth.lerp(down, leftLeg.xRot, 1.3f);
+					body.xRot += 0.35f * down;
+					head.xRot = Mth.lerp(down, head.xRot, 0.6f + breath);
+					main.xRot = Mth.lerp(down, main.xRot, -0.2f);
+					other.xRot = Mth.lerp(down, other.xRot, -0.75f);
+					for (ModelPart part : new ModelPart[]{body, head, rightArm, leftArm}) {
+						part.y += 9.5f * down;
+						part.z -= 3f * down;
+					}
+					rightLeg.y += 9.5f * down;
+					leftLeg.y += 9.5f * down;
 				}
 				case Trooper.STAGGER -> {
 					main.xRot = Mth.lerp(in, main.xRot, 0.2f);
@@ -291,6 +307,8 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.SHIELD_SENIOR_AGENT, Look.SHIELD_SENIOR_AGENT);
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
 		register(StoryEntities.CAPTAIN_ROGERS, Look.CAPTAIN_ROGERS);
+		register(StoryEntities.BARNES, Look.BUCKY_BARNES);
+		register(StoryEntities.WINTER_SOLDIER, Look.WINTER_SOLDIER);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
 		register(StoryEntities.LOKI, Look.LOKI_HIMSELF);
 		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);

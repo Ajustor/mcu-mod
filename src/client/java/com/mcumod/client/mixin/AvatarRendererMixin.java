@@ -114,6 +114,7 @@ public abstract class AvatarRendererMixin {
 		if (entity instanceof Player player) NanoHoles.bare(player, state);
 		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
 		com.mcumod.client.render.skull.RedFaceLayer.extract(entity, state, seen || !(entity instanceof Player));
+		com.mcumod.client.render.winter.MetalArmLayer.extract(entity, state, seen || !(entity instanceof Player));
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
 		state.setData(McuRenderData.FRAME, entity instanceof Player player ? Hulkbuster.missing(player) : 1f);
 		state.setData(McuRenderData.LEAVING, seen ? BodyAnim.leaving((Player) entity, partialTick) : List.of()); // never null: a default only stands in for what was not set
@@ -208,6 +209,7 @@ public abstract class AvatarRendererMixin {
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
 		if (mcu$hasHisArms(player)) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
+		com.mcumod.client.render.winter.MetalArmLayer.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 		OwnWeapons.drawn(pose, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}

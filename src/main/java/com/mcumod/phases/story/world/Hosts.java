@@ -6,7 +6,9 @@ import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Baron;
+import com.mcumod.phases.story.entity.Barnes;
 import com.mcumod.phases.story.entity.CaptainRogers;
+import com.mcumod.phases.story.entity.OutpostHero;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -46,7 +48,7 @@ public final class Hosts {
 	/** Of the bases that have no rooms of their own: see {@link HydraBaseRooms}. */
 	private static final BlockPos STRUCKER = new BlockPos(-3, -10, 6), ZEMO = new BlockPos(-3, -12, 5);
 	/** Beside Fury. */
-	private static final BlockPos ROGERS = new BlockPos(2, 0, 0);
+	private static final BlockPos ROGERS = new BlockPos(2, 0, 0), BARNES = new BlockPos(3, 0, 1);
 	/** Towards whoever comes in. */
 	private static final float NORTH = 180;
 
@@ -61,6 +63,8 @@ public final class Hosts {
 	private static final Host NOBODY = new Host(net.minecraft.util.Util.NIL_UUID, NEVER);
 	/** On the machine of the base. */
 	private static final AttachmentType<Host> HOST = AttachmentRegistry.create(McuMod.id("host"), b -> b.persistent(Host.CODEC));
+	/** The same, of the second one an outpost may have. */
+	private static final AttachmentType<Host> FRIEND = AttachmentRegistry.create(McuMod.id("host_friend"), b -> b.persistent(Host.CODEC));
 	/** How many times in a row he could not come because somebody was looking. */
 	private static final Map<BlockPos, Integer> LOOKED_AT = new HashMap<>();
 
@@ -91,7 +95,16 @@ public final class Hosts {
 	/** Whether that is the one his base knows. Those of no base are nobody's concern. */
 	public static boolean knows(ServerLevel level, Trooper one) {
 		if (one.base() == null || !level.isLoaded(one.base()) || !(level.getBlockEntity(one.base()) instanceof TransmitterBlockEntity radio)) return true;
-		return radio.getAttachedOrElse(HOST, NOBODY).who().equals(one.getUUID());
+		return radio.getAttachedOrElse(kind(one), NOBODY).who().equals(one.getUUID());
+	}
+
+	private static AttachmentType<Host> kind(Trooper one) {
+		return one instanceof Barnes ? FRIEND : HOST;
+	}
+
+	/** One of those of an outpost fell back. */
+	public static void beaten(ServerLevel level, Trooper one) {
+		if (one.base() != null && level.getBlockEntity(one.base()) instanceof TransmitterBlockEntity radio) radio.setAttached(kind(one), new Host(one.getUUID(), level.getGameTime()));
 	}
 
 	/** He fell back, or fell: not before a few days for whoever did that. */
@@ -104,7 +117,8 @@ public final class Hosts {
 	static void tend(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, long manned) {
 		Post post = radio.post();
 		if (post == Post.SHIELD_OUTPOST) {
-			visit(level, radio, origin, near);
+			visit(level, radio, origin, near, StoryEntities.CAPTAIN_ROGERS, HOST, CaptainRogers.AFTER, ROGERS);
+			visit(level, radio, origin, near, StoryEntities.BARNES, FRIEND, Barnes.AFTER, BARNES);
 			return;
 		}
 		if (post != Post.HYDRA_FORTRESS && spot(post) == null) return;
@@ -137,20 +151,20 @@ public final class Hosts {
 		else if (isSeen(near, feet)) one.smoke(level, 24);
 	}
 
-	/** Steve Rogers, in the outpost of whoever has beaten the Red Skull. */
-	private static void visit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {
-		Host host = radio.getAttachedOrElse(HOST, NOBODY);
-		if (level.getEntity(host.who()) instanceof CaptainRogers one && one.isAlive()) return;
+	/** Those who come to an outpost once somebody there has done what brings them, and stay as long as nobody gets the better of them. */
+	private static void visit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, EntityType<? extends OutpostHero> type, AttachmentType<Host> kind, String after, BlockPos beside) {
+		Host host = radio.getAttachedOrElse(kind, NOBODY);
+		if (level.getEntity(host.who()) instanceof OutpostHero one && one.isAlive()) return;
 		if (host.beaten() != NEVER && level.getGameTime() - host.beaten() < DAYS) return;
-		if (near.stream().noneMatch(p -> Sides.side(p) != Side.HYDRA && Stories.progress(p).isDone(CaptainRogers.AFTER))) return;
-		BlockPos at = origin.offset(ROGERS);
-		Vec3 feet = free(level, at);
+		if (near.stream().noneMatch(p -> Sides.side(p) != Side.HYDRA && Stories.progress(p).isDone(after))) return;
+		Vec3 feet = free(level, origin.offset(beside));
 		if (feet == null || waits(level, radio, near, feet)) return;
-		CaptainRogers one = new CaptainRogers(StoryEntities.CAPTAIN_ROGERS, level);
+		OutpostHero one = type.create(level, EntitySpawnReason.STRUCTURE);
+		if (one == null) return;
 		put(one, feet, 0);
 		one.station(radio.getBlockPos(), BlockPos.containing(feet), 4);
-		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
-		if (!level.addFreshEntity(one)) beaten(level, radio.getBlockPos());
+		radio.setAttached(kind, new Host(one.getUUID(), host.beaten()));
+		if (!level.addFreshEntity(one)) beaten(level, one);
 	}
 
 	private static void sit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {

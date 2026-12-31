@@ -78,7 +78,7 @@ public final class AgentAbilities {
 
 	/** Batched upkeep. */
 	public static void update(ServerPlayer player, int period) {
-		if (!isHidden(player) || Illusion.hides(player) || Vanish.is(player)) return;
+		if (!isHidden(player) || Illusion.hides(player) || Vanish.is(player) || com.mcumod.phases.winter.Smoke.is(player)) return;
 		float saving = 1f - Math.min(0.6f, HeroPowers.bonus(player, PATH, Passive.COST));
 		if (HeroPowers.rank(player, AgentTactics.BLACK_WIDOW) > 0) saving /= 2;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES)

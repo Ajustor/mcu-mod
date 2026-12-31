@@ -117,6 +117,8 @@ octopus:path                600  102  finished  heroes   -
 falcon:flight               480   30  finished  heroes   -
 falcon:powers               480   20  finished  heroes   -
 rogers                      600   30  finished  story    -
+winter                      700   30  finished  story    -
+winter:powers               400   20  finished  story    -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -

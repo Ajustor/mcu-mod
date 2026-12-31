@@ -96,7 +96,7 @@ public final class HeroPowers {
 		SkillNode node = SkillTree.get(skillId);
 		if (node == null) return 0;
 		// Anybody may throw a shield; the Tesseract only answers to those of the flawed serum.
-		if (!has(player, node.path())) return node.isInnate() && node.serum() != Serum.FLAWED ? node.maxRank() : 0;
+		if (!has(player, node.path())) return node.isInnate() && (node.serum() == null || node.serum() == Serum.ERSKINE) ? node.maxRank() : 0;
 		return progress(player).rank(skillId);
 	}
 

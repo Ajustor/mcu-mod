@@ -15,6 +15,7 @@ import com.mcumod.core.progression.Serum;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.skull.SkullPath;
+import com.mcumod.phases.winter.WinterPath;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -35,6 +36,7 @@ class SerumTest {
 	static void grow() {
 		if (SkillTree.ofPath(PATH).isEmpty()) Phase1Abilities.skillTrees();
 		if (SkillTree.get(SkullPath.COMMANDER) == null) SkullPath.skillTree();
+		if (SkillTree.get(WinterPath.GHOST) == null) WinterPath.skillTree();
 		captain = HeroProgress.NEW.addXp(PATH, 1_000_000);
 		skull = captain.inject(Serum.FLAWED);
 	}
@@ -57,6 +59,24 @@ class SerumTest {
 		assertTrue(captain.tree(PATH).stream().noneMatch(n -> n.id().startsWith("skull_")));
 		assertEquals(3 + 5 + 8, skull.tree(PATH).size());
 		assertTrue(skull.tree(PATH).stream().allMatch(n -> BODY.contains(n.id()) || n.id().startsWith("skull_")));
+	}
+
+	@Test
+	void theWinterSoldierIsOneMoreOfThem() {
+		HeroProgress winter = captain.inject(Serum.WINTER);
+		assertEquals(points(Serum.ERSKINE, null), points(Serum.WINTER, null));
+		assertEquals(3 + 5 + 8, winter.tree(PATH).size());
+		assertTrue(winter.tree(PATH).stream().allMatch(n -> BODY.contains(n.id()) || n.id().startsWith("winter_")));
+		for (String way : new String[]{WinterPath.GHOST, WinterPath.FURY}) {
+			assertEquals(points(Serum.ERSKINE, SoldierTactics.RAMPART), points(Serum.WINTER, way));
+			HeroProgress done = all(winter, way);
+			for (SkillNode node : SkillTree.ofPath(PATH)) assertEquals(node.isFor(Serum.WINTER) && (node.branch() == null || node.branch().equals(way)) ? node.maxRank() : 0, done.rank(node.id()), node.id());
+		}
+		assertEquals(1, winter.rank("winter_fist"));
+		assertEquals(0, winter.rank("shield_throw_basic") + winter.rank("skull_volley") + skull.rank("winter_fist") + captain.rank("winter_fist"));
+		assertEquals(Serum.WINTER, Serum.byId("winter"));
+		assertEquals("winter_soldier", new HeroPath(PATH, 0).as(Serum.WINTER).id());
+		assertEquals("agent", new HeroPath("agent", 0).as(Serum.WINTER).id());
 	}
 
 	@Test

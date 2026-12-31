@@ -207,16 +207,16 @@ public class SkillScreen extends Screen {
 		return last != null && last.isFor(serum()) ? last : first(path);
 	}
 
-	/** The sign of a hero: for whoever has the flawed serum, not what he shares with the other. */
+	/** The sign of a hero: for whoever has another serum than the first, not what they share. */
 	private SkillNode first(String of) {
 		List<SkillNode> tree = tree(of);
-		return tree.stream().filter(node -> node.serum() == Serum.FLAWED).findFirst().orElse(tree.getFirst());
+		return tree.stream().filter(node -> node.serum() != null && node.serum() != Serum.ERSKINE).findFirst().orElse(tree.getFirst());
 	}
 
-	/** What a skill does, for this hero: the same one is not always the same thing for both serums. */
+	/** What a skill does, for this hero: the same one is not always the same thing for all serums. */
 	private Component about(String skill) {
-		String own = "skill.mcu." + skill + "." + HeroPath.RED_SKULL.id();
-		return Component.translatable(serum() == Serum.FLAWED && Language.getInstance().has(own) ? own : "skill.mcu." + skill + ".desc");
+		String own = "skill.mcu." + skill + "." + HeroPath.byId(Serum.PATH).as(serum()).id();
+		return Component.translatable(serum() != Serum.ERSKINE && Language.getInstance().has(own) ? own : "skill.mcu." + skill + ".desc");
 	}
 
 	private void show(SkillNode node) {

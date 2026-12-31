@@ -56,6 +56,9 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	private float harder;
 	/** Of somebody who has another where that one comes from: never left lying about. */
 	private boolean lent;
+	/** Who sent it back to its owner, and how hard; null most of the time. */
+	private LivingEntity sender;
+	private float blow;
 
 	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, Level level) {
 		super(type, level);
@@ -266,6 +269,14 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		}
 	}
 
+	/** Caught by somebody it was thrown at, and thrown back: whoever threw it feels it in their hand. */
+	public void sentBack(LivingEntity by, float blow) {
+		if (isReturning()) return;
+		sender = by;
+		this.blow = blow;
+		startReturn();
+	}
+
 	private void startReturn() {
 		if (isReturning()) return;
 		if (cutsOnReturn()) cutting = true;
@@ -275,6 +286,9 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	}
 
 	private void catchBy(Entity owner) {
+		if (sender != null && level() instanceof ServerLevel server && owner instanceof LivingEntity thrower && Combat.canHit(sender, thrower)) {
+			if (thrower.hurtServer(server, damageSources().thrown(this, sender), blow)) Combat.knock(thrower, getDeltaMovement(), 0.8, 0.25);
+		}
 		ItemStack stack = getItem();
 		if (owner instanceof Player player) {
 			if (player.getMainHandItem().isEmpty()) {

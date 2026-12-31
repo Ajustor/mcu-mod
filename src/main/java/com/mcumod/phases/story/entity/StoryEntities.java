@@ -32,6 +32,11 @@ public final class StoryEntities {
 			EntityType.Builder.<NickFury>of(NickFury::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<CaptainRogers> CAPTAIN_ROGERS = register("captain_rogers",
 			EntityType.Builder.<CaptainRogers>of(CaptainRogers::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	public static final EntityType<Barnes> BARNES = register("bucky_barnes",
+			EntityType.Builder.<Barnes>of(Barnes::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable());
+	/** Never saved: he comes when it pleases him, and is gone as well. */
+	public static final EntityType<WinterSoldier> WINTER_SOLDIER = register("winter_soldier",
+			EntityType.Builder.<WinterSoldier>of(WinterSoldier::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).noLootTable().notInPeaceful().noSave());
 	public static final EntityType<Keeper> KEEPER = register("tonsberg_keeper",
 			EntityType.Builder.<Keeper>of(Keeper::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.7f).clientTrackingRange(10).noLootTable());
 	public static final EntityType<Prisoner> PRISONER = register("hydra_prisoner",
@@ -75,6 +80,8 @@ public final class StoryEntities {
 		FabricDefaultAttributeRegistry.register(SHIELD_SENIOR_AGENT, ShieldAgent.attributes());
 		FabricDefaultAttributeRegistry.register(NICK_FURY, NickFury.attributes());
 		FabricDefaultAttributeRegistry.register(CAPTAIN_ROGERS, CaptainRogers.attributes());
+		FabricDefaultAttributeRegistry.register(BARNES, Barnes.attributes());
+		FabricDefaultAttributeRegistry.register(WINTER_SOLDIER, WinterSoldier.attributes());
 		FabricDefaultAttributeRegistry.register(KEEPER, Keeper.attributes());
 		FabricDefaultAttributeRegistry.register(PRISONER, Prisoner.attributes());
 	}

@@ -107,12 +107,18 @@ public final class SoldierAbilities {
 			player.setDeltaMovement(dir.x * 0.95, player.getDeltaMovement().y, dir.z * 0.95);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
 			boolean flawed = HeroPowers.has(player, Serum.FLAWED);
+			boolean winter = HeroPowers.has(player, Serum.WINTER);
 			boolean shield = handHolding(player, Phase1Items.VIBRANIUM_SHIELD) != null;
 			for (LivingEntity e : Combat.around(player, player.getBoundingBox().inflate(0.8).move(dir))) {
 				if (e.hurtTime > 0) continue;
 				if (flawed) {
 					TesseractArms.surge(player, level, e);
 					Combat.knock(e, dir, 1.0, 0.35);
+					continue;
+				}
+				if (winter) {
+					com.mcumod.phases.winter.MetalArm.slash(player, level, e);
+					Combat.knock(e, dir, 0.8, 0.3);
 					continue;
 				}
 				e.hurtServer(level, player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, shield ? 7f : 4f));

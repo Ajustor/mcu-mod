@@ -173,6 +173,7 @@ public final class HeroHud {
 		LocalPlayer player = Minecraft.getInstance().player;
 		// One skill of both serums: nobody of the flawed one runs behind the shield of Captain America.
 		if (name.equals(SoldierAbilities.CHARGE.path()) && player != null && HeroPowers.has(player, Serum.FLAWED)) name = "skull_charge";
+		else if (name.equals(SoldierAbilities.CHARGE.path()) && player != null && HeroPowers.has(player, Serum.WINTER)) name = "winter_charge";
 		Identifier texture = McuMod.id("textures/gui/ability/" + name + ".png");
 		g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, 16, 16, 32, 32, 32, 32, tint);
 	}

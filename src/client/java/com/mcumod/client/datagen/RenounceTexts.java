@@ -22,6 +22,8 @@ final class RenounceTexts {
 		power("soldier", "drink another Super Soldier Serum.", "buvez un autre sérum du super-soldat.");
 		power("red_skull", "drink another Flawed Serum. Beat Red Skull again, or go and see him once HYDRA trusts you with everything.",
 				"buvez un autre sérum imparfait. Battez de nouveau Crâne Rouge, ou allez le voir quand HYDRA vous fait toute confiance.");
+		power("winter_soldier", "drink another Winter Serum. Ask Bucky Barnes at a S.H.I.E.L.D. outpost, or Zemo if you serve HYDRA.",
+				"buvez un autre sérum de l'hiver. Demandez à Bucky Barnes dans un avant-poste du S.H.I.E.L.D., ou à Zemo si vous servez HYDRA.");
 		power("thor", "right-click with one of his weapons in hand, or lift it off the ground.", "faites un clic droit avec une de ses armes en main, ou soulevez-la du sol.",
 				"Your items stay yours: his weapons are only weapons until you take them up again.", "Vos objets restent à vous : ses armes ne sont que des armes tant que vous ne les reprenez pas.");
 		power("hulk", "drink another Gamma Serum.", "buvez un autre sérum gamma.");

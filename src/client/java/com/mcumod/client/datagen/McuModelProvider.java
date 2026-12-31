@@ -341,6 +341,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(McuVillagers.MYSTIC_TOME, ModelTemplates.FLAT_ITEM);
 		items.generateFlatItem(com.mcumod.phases.loki.LokiModule.GRIMOIRE, ModelTemplates.FLAT_ITEM);
 		items.generateFlatItem(com.mcumod.phases.skull.SkullModule.FLAWED_SERUM, ModelTemplates.FLAT_ITEM);
+		items.generateFlatItem(com.mcumod.phases.winter.WinterModule.SERUM, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));

@@ -1,0 +1,72 @@
+{
+  "order": 7,
+  "missions": [
+    {
+      "id": "shadow",
+      "giver": "captain_rogers",
+      "needs": [
+        "mcu:wings/flight"
+      ],
+      "goals": [
+        {
+          "kind": "talk",
+          "target": "captain_rogers",
+          "place": "mcu:shield_outpost"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_seen",
+          "count": 3
+        },
+        {
+          "kind": "talk",
+          "target": "captain_rogers",
+          "place": "mcu:shield_outpost"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:advanced_circuit",
+          "count": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        }
+      ],
+      "experience": 240
+    },
+    {
+      "id": "friend",
+      "giver": "captain_rogers",
+      "needs": [
+        "shadow"
+      ],
+      "goals": [
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_beaten"
+        },
+        {
+          "kind": "use",
+          "target": "mcu:winter_soldier_saved"
+        },
+        {
+          "kind": "talk",
+          "target": "captain_rogers",
+          "place": "mcu:shield_outpost"
+        }
+      ],
+      "rewards": [
+        {
+          "item": "mcu:vibranium_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:enchanted_golden_apple"
+        }
+      ],
+      "experience": 420
+    }
+  ]
+}

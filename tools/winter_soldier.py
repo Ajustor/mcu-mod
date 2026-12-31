@@ -66,7 +66,8 @@ def metal_arm(part, grow):
     return out
 
 
-def soldier():
+def soldier(masked=True):
+    """Without his mask and the black around his eyes: Bucky Barnes, who has his name back."""
     k = Kit("#24262C", "#15161A", "#2D2A2A", "#8A929C", 311)
     st, steel, ds = k.k, k.steel, seam(k.suit)
     glint = shade(k.suit, 1.9)
@@ -104,12 +105,16 @@ def soldier():
     grille = [t for y in (0.9, 1.5, 2.1) for t in line(shade(k.hide, 0.35), (2.1, y), (4.9, y), w=0.16)]
     muzzle = panel(shade(k.hide, 1.35), front=grille + line(k.edge, (0, 0.2), (3.5, 0), (7, 0.2), w=0.1) + line(k.edge, (1.4, 0.4), (1.9, 3), w=0.08) + line(k.edge, (5.6, 0.4), (5.1, 3), w=0.08))
     h = s.locks(HIM.hair, 5)
-    head = [
-        *s.head_of(HIM, wired=False),
+    gone = [
         Box("head", -3.5, -3.3, -4.15, 7, 3.5, 1, muzzle), Box("head", -1.5, -2.6, -4.65, 3, 2.5, 1, panel(shade(k.hide, 1.6), front=[t for y in (0.6, 1.2, 1.8) for t in line(BLACK, (0.4, y), (2.6, y), w=0.18)])),
         *pair("head", -3.85, -3.1, -3.5, 0.5, 2.5, 4, panel(shade(k.hide, 1.3))), Box("head", -2.5, -0.2, -3.9, 5, 0.5, 3, panel(shade(k.hide, 1.2))),
+    ]
+    head = [
+        *s.head_of(HIM, wired=False), *gone,
         *pair("head", -4.35, -6.8, -4.55, 1, 5.5, 0.5, h, rot=(0, 0, 5)), *pair("head", -4.5, -1.6, -3.4, 1, 3, 6, h, rot=(0, 0, 5)), Box("head", -4, -1, 2.9, 8, 3, 1, h, rot=(9, 0, 0)),
     ]
+    if not masked:
+        return torso + arms + legs + k.boots(6.2, 0.08), [b for b in head if b not in gone]
     paint = head[0].paint
 
     @fine
@@ -140,10 +145,12 @@ def write(name, boxes, slots, texture):
 def main():
     body, head = soldier()
     write("winter_soldier", body + head, lambda boxes: {"all": s.parts_of(boxes)}, "hydra")
+    face, bare = soldier(False)
+    write("bucky_barnes", face + bare, lambda boxes: {"all": s.parts_of(boxes)}, "hydra")
     arm = metal_arm("arm", 0.3)
     write("winter_arm", arm, lambda boxes: {"chest": {"arm": [b.to_json() for b in boxes]}}, "suit")
     (g.ROOT / "build").mkdir(exist_ok=True)
-    Image.fromarray(s.turned(body + head)).save(g.ROOT / "build" / "winter.png")
+    Image.fromarray(np.concatenate([s.turned(body + head), s.turned(face + bare)])).save(g.ROOT / "build" / "winter.png")
 
 
 if __name__ == "__main__":

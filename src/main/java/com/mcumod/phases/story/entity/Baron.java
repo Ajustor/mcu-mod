@@ -89,6 +89,7 @@ public class Baron extends HydraAgent {
 
 	private void receive(ServerPlayer visitor) {
 		Contracts.met(visitor, who());
+		if (getType() == StoryEntities.ZEMO && com.mcumod.phases.winter.WinterSerum.owed(visitor) && com.mcumod.phases.winter.WinterSerum.give(visitor)) Stories.hear(visitor, getDisplayName(), "story.mcu.zemo.serum");
 		Stories.talk(visitor, who(), getDisplayName(), LINES);
 	}
 

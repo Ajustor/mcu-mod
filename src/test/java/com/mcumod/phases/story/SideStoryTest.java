@@ -26,7 +26,7 @@ class SideStoryTest {
 
 	private static Story everything() {
 		Map<String, Act> acts = new HashMap<>();
-		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders", "wings", "wings_orders")) {
+		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders", "wings", "wings_orders", "ghost", "ghost_orders")) {
 			try {
 				acts.put("mcu:" + name, Act.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(ACTS.resolve(name + ".json")))).getOrThrow());
 			} catch (IOException e) {

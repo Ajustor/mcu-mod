@@ -8,10 +8,8 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
-import com.mcumod.phases.story.world.Hosts;
 import com.mcumod.phases.story.world.Post;
 import java.util.EnumSet;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -26,10 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -41,20 +36,18 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Steve Rogers. He comes to the outposts of whoever has beaten the Red Skull, asks for two things, and defends the place with his shield while he is there.
- * Nobody he fights for can hurt him; whoever does get the better of him sees him fall back, for a few days.
  */
-public class CaptainRogers extends Trooper implements Thrower {
+public class CaptainRogers extends OutpostHero implements Thrower {
 
 	/** What the missions call him. */
 	public static final String ID = "captain_rogers";
 	/** What brings him. */
 	public static final String AFTER = "mcu:hydra/fortress";
-	private static final int LINES = 4, DEFENDS = 18, CALM = 100, THROWS = 70, LOST = 80;
+	private static final int LINES = 4, THROWS = 70, LOST = 80;
 	private static final float BLOW = 7, THROW = 8;
 
 	/** Ticks since his shield left his hand, or -1. */
 	private int away = -1;
-	private int calm;
 
 	public CaptainRogers(EntityType<? extends CaptainRogers> type, Level level) {
 		super(type, level);
@@ -68,33 +61,8 @@ public class CaptainRogers extends Trooper implements Thrower {
 
 	@Override
 	protected void registerGoals() {
-		goalSelector.addGoal(0, new FloatGoal(this));
+		super.registerGoals();
 		goalSelector.addGoal(2, new Fight());
-		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 14f, 1f));
-		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, HydraAgent.class, true));
-		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (one, level) -> one instanceof Enemy && defends(one)));
-		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (one, level) -> one instanceof Player player && Sides.areFoes(this, player) && defends(one)));
-	}
-
-	/** Only what comes to the place he is in: he does not go looking for a fight. */
-	private boolean defends(LivingEntity one) {
-		return !hasHome() || one.blockPosition().closerThan(getHomePosition(), DEFENDS);
-	}
-
-	@Override
-	public boolean isHydra() {
-		return false;
-	}
-
-	@Override
-	public Side side() {
-		return Side.SHIELD;
-	}
-
-	/** Whom he may hurt: players of the other side alone. */
-	@Override
-	public boolean canAttack(LivingEntity target) {
-		return super.canAttack(target) && (!(target instanceof Player player) || Sides.areFoes(this, player));
 	}
 
 	// ------------------------------------------------------------------------------------------------ a word with him
@@ -143,9 +111,15 @@ public class CaptainRogers extends Trooper implements Thrower {
 	}
 
 	/** Behind it, no shot reaches him. */
-	private boolean stops(DamageSource source) {
+	@Override
+	protected boolean stops(DamageSource source) {
 		if (!isArmed() || action() == WIND_UP || !source.is(DamageTypeTags.IS_PROJECTILE) || source.getSourcePosition() == null) return false;
 		return source.getSourcePosition().subtract(position()).multiply(1, 0, 1).normalize().dot(getViewVector(1f).multiply(1, 0, 1).normalize()) > 0.3;
+	}
+
+	@Override
+	protected void stopped() {
+		playSound(McuSounds.SHIELD_BOUNCE, 0.9f, 1.1f);
 	}
 
 	/** At arm's length with the edge of it, further by throwing it. */
@@ -212,64 +186,7 @@ public class CaptainRogers extends Trooper implements Thrower {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
-		if (tickCount % 20 == 0 && !Hosts.knows(level, this)) {
-			leave(level);
-			return;
-		}
 		if (away >= 0 && ++away > LOST) caught(); // stuck somewhere: he has another
-		calm = getTarget() == null ? calm + 1 : 0;
-		if (getTarget() != null && !defends(getTarget())) setTarget(null);
-		if (calm < 20) return;
-		if (calm > CALM && tickCount % 20 == 0) heal(4);
-		if (!hasHome()) return;
-		Vec3 post = Vec3.atBottomCenterOf(getHomePosition());
-		if (position().distanceTo(post) > 1.4 && tickCount % 10 == 0) getNavigation().moveTo(post.x, post.y, post.z, 0.9);
-	}
-
-	private void leave(ServerLevel level) {
-		level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 20, 0.3, 0.7, 0.3, 0.02);
-		discard();
-	}
-
-	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
-		Entity by = source.getEntity();
-		if (by == null || by instanceof Player player && !Sides.areFoes(this, player)) return false;
-		if (stops(source)) {
-			playSound(McuSounds.SHIELD_BOUNCE, 0.9f, 1.1f);
-			return false;
-		}
-		return super.hurtServer(level, source, amount);
-	}
-
-	/** He never does: he falls back, and somebody will see him again in a few days. */
-	@Override
-	public void die(DamageSource source) {
-		if (!(level() instanceof ServerLevel level) || isRemoved()) return;
-		if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) Hosts.beaten(level, base());
-		leave(level);
-	}
-
-	@Override
-	public boolean canBeSeenAsEnemy() {
-		return super.canBeSeenAsEnemy() && calm < CALM;
-	}
-
-	@Override
-	public boolean isPushable() {
-		return false;
-	}
-
-	@Override
-	public boolean canBeLeashed() {
-		return false;
-	}
-
-	/** Another would come to his outpost. */
-	@Override
-	public boolean canUsePortal(boolean passenger) {
-		return false;
 	}
 
 	@Override

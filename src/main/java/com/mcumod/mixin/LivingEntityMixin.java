@@ -97,6 +97,7 @@ public abstract class LivingEntityMixin {
 		damage = AgentTactics.marked((LivingEntity) (Object) this, source, damage);
 		damage = SoldierTactics.shared((LivingEntity) (Object) this, level, source, damage);
 		damage = SkullPath.blow((LivingEntity) (Object) this, level, source, damage);
+		damage = com.mcumod.phases.winter.WinterPath.blow((LivingEntity) (Object) this, source, damage);
 		damage = NanoMatter.landing((LivingEntity) (Object) this, source, damage);
 		return (Object) this instanceof Player player ? SuitTraits.exposed(player, source, damage) : damage;
 	}

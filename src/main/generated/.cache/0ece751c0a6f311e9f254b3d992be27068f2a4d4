@@ -364,6 +364,7 @@ e548c1da8473dc24b5b8ae1c245d9165f9d8761a assets/mcu/items/wasp_chestplate.json
 ad0df922aab56d67fc0e550787e7ccc04d8d3124 assets/mcu/items/wasp_leggings.json
 2a94c772120423ec98122d74d0a86494d6ba5814 assets/mcu/items/web_shooters.json
 5ee3ed685e786627a309ea123853465fae825d13 assets/mcu/items/widow_bite.json
+3fc59ed54ae728f003d822a254ecf922366333b3 assets/mcu/items/winter_serum.json
 c2608382c20e2b98f74073226d738ce42c2d8247 assets/mcu/models/block/armor_gantry.json
 04d3ee451fb89ab50defc3164beb6a889c0fce13 assets/mcu/models/block/wakandan_stairs.json
 1f93d31bdfdf678ccd13f3fcc81f731940400dc7 assets/mcu/models/block/wakandan_stairs_inner.json
@@ -565,3 +566,4 @@ f4f3a9147943accd5aa9466942f1c1c6a000f024 assets/mcu/models/item/wasp_helmet.json
 123a45051e0bdda10eded5eea463cca2c9183d8f assets/mcu/models/item/wasp_leggings.json
 826ecf0cf9d9ca04616476e5c56316dc82d838e4 assets/mcu/models/item/web_shooters.json
 4dc1cbd840d96ebcbd4a6188252a48773114df21 assets/mcu/models/item/widow_bite.json
+045b042fd699b2e995cf3a3179406eb0c8b8cb8f assets/mcu/models/item/winter_serum.json
