@@ -294,6 +294,7 @@ final class StartScenes {
 
 		sp.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0"); // away from the wall of the spider
 		var golem = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
+		float least = ResourceType.ARC_ENERGY.max();
 		for (boolean rocket : new boolean[]{false, true}) {
 			server(sp, p -> {
 				var target = golem.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
@@ -303,12 +304,16 @@ final class StartScenes {
 			});
 			ctx.waitTicks(10);
 			ctx.getInput().holdKeyFor(rocket ? Keys.SECONDARY : Keys.PRIMARY, rocket ? 1 : 25);
-			ctx.waitTicks(rocket ? 50 : 5);
+			// The reactor makes up for it within a second.
+			for (int i = 0; i < (rocket ? 50 : 5); i++) {
+				least = Math.min(least, sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY)));
+				ctx.waitTicks(1);
+			}
 			ctx.takeScreenshot("84_" + (rocket ? "rocket" : "flamethrower"));
 			check((rocket ? "its rocket" : "its flamethrower") + " works at once", sp.getServer().computeOnServer(s -> s.overworld().getEntities(golem, e -> true).stream().anyMatch(e -> e.getHealth() < e.getMaxHealth())));
 			sp.getServer().runOnServer(s -> s.overworld().getEntities(golem, e -> true).forEach(net.minecraft.world.entity.Entity::discard));
 		}
-		check("and so does what it takes from the reactor", test(sp, p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY) < ResourceType.ARC_ENERGY.max()));
+		check("and so does what it takes from the reactor (" + least + ")", least < ResourceType.ARC_ENERGY.max());
 		// The jump is a skill of level 2, on this one as on any other.
 		server(sp, p -> p.setAttached(McuAttachments.HERO_PROGRESS, new HeroProgress(Map.of(HeroProfile.IRON_MAN, 9000), Map.of("rocket_jump", 1), List.of())));
 		ctx.waitTicks(5);

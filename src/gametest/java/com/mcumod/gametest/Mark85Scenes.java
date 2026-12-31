@@ -16,7 +16,6 @@ import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
-import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -471,7 +470,7 @@ final class Mark85Scenes extends HydraFights {
 		ready();
 		float whole = health(), full = energy();
 		// Right after the reactor gave its share: the next one makes up for two bolts.
-		for (int i = 0; i < Phase1SuitRules.PERIOD && !test(p -> p.level().getServer().getTickCount() % Phase1SuitRules.PERIOD == 1); i++) ctx.waitTicks(1);
+		afterTheReactor();
 		tap(FIRE, 1);
 		float after = energy();
 		shot("04_bolts_eyes");

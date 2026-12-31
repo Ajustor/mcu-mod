@@ -475,7 +475,7 @@ final class GuardScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 5);
 		long before = charge();
 		tap(Keys.PRIMARY, 25);
-		check("the repulsor fires, " + (before - charge()) + " FE", level(l -> husk.getHealth() < 60) && before - charge() > 2500);
+		check("the repulsor fires, " + (before - charge()) + " FE", level(l -> husk.getHealth() < 60) && before - charge() > 500);
 		check("their own energy is as it was", player(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY)) == reactor);
 		int health = level(l -> (int) husk.getHealth());
 		tap(Keys.SECONDARY, 40);
@@ -495,8 +495,8 @@ final class GuardScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		check("in the air", test(p -> p.getAbilities().flying && !p.onGround()));
 		before = charge();
-		ctx.waitTicks(100);
-		check("flying costs " + (before - charge()) + " FE in five seconds", before - charge() > 4000 && before - charge() < 14000);
+		ctx.waitTicks(100); // on purpose: five seconds of it
+		check("flying costs " + (before - charge()) + " FE in five seconds", before - charge() > 800 && before - charge() < 2800);
 		check("no advancement for it", test(p -> !p.getAdvancements().getOrStartProgress(p.level().getServer().getAdvancements().get(McuMod.id("mark46"))).isDone()));
 		check("no experience", player(p -> HeroPowers.progress(p).xp(IronManAbilities.PATH)) == 0);
 

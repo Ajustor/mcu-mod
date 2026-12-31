@@ -82,7 +82,7 @@ final class GearScenes extends HeroScenes {
 			ctx.waitTicks(4);
 			check(reactor.id + " takes the place of the one before", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == reactor
 					&& p.getInventory().countItem(item) == 0 && p.getInventory().countItem(before) == 1));
-			check(reactor.id + " gives more energy and hits harder", test(p -> Math.abs(new com.mcumod.core.abilities.PlayerCaster(p).adjustCost(repulsor, repulsor.cost()).amount() - cost / reactor.output) < 0.01f
+			check(reactor.id + " gives more energy and hits harder", test(p -> Math.abs(new com.mcumod.core.abilities.PlayerCaster(p).adjustCost(repulsor, repulsor.cost()).amount() - cost * values[0].output / reactor.output) < 0.01f
 					&& Math.abs(HeroPowers.damage(p, HeroProfile.IRON_MAN, 10f) - 10f * (1f + reactor.power)) < 0.01f));
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 			ctx.waitTicks(6);
