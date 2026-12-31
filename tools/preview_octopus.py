@@ -31,10 +31,10 @@ STILLS = [("rest_front", "rest", 60, 0, 8, 4.5, 1.35, None), ("rest_three_quarte
           ("limp", "limp", 48, 145, 20, 5.4, 0.8, None), ("rest_side", "rest", 60, 90, 8, 5.2, 1.35, None)]
 # The higher they are carried, the further away; looked at under the feet, half way down.
 STILLS += [("carry_4", "carry_4", 75, 38, 6, 8.2, -0.9, None), ("carry_8", "carry_8", 88, 38, 5, 13, -3.2, None), ("carry_12", "carry_12", 102, 38, 4, 16.5, -5.0, None), ("carry_16", "carry_16", 116, 38, 4, 22.5, -7.6, None)]
-GROUNDED = ("rest", "walk", "run", "crouch", "limp", "strike", "reach")
+GROUNDED = ("rest", "walk", "run", "crouch", "limp", "strike", "reach", "stow")
 FILMS = {"rest": (range(0, 200), 32, 12, 4.4, 1.4), "walk": (range(10, 140), 60, 12, 5.0, 1.25), "wall": (range(4, 156), 214, 12, 5.2, 1.25), "crouch": (range(6, 118), 150, 14, 5.0, 1.1), "strike": (range(8, 86), 50, 12, 5.8, 1.2),
          "carry": (range(4, 138), 40, 12, 6.2, 1.0), "reach": (range(8, 88), 40, 14, 5.8, 1.1), "limp": (range(4, 138), 140, 18, 5.8, 1.0), "fall": (range(2, 58), 40, 6, 7, 1.8), "run": (range(4, 78), 75, 10, 6.6, 1.25),
-         "carry_16": (range(118, 262), 62, 4, 22, -7.1), "carry_4": (range(4, 222), 50, 8, 10, -1.0)}
+         "stow": (range(4, 146), 206, 14, 4.8, 1.35), "carry_16": (range(118, 262), 62, 4, 22, -7.1), "carry_4": (range(4, 222), 50, 8, 10, -1.0)}
 
 
 # ------------------------------------------------------------------------------------------------ models
@@ -111,12 +111,15 @@ class Drawn:
     def __init__(self):
         self.all = []
 
-    def add(self, part, skin, m=np.eye(3), at=(0, 0, 0), light=None, cut=0):
-        """@param cut: nothing of it shows under that, along itself"""
+    def add(self, part, skin, m=np.eye(3), at=(0, 0, 0), light=None, cut=0, hole=None):
+        """@param cut: nothing of it shows under that, along itself @param hole: where it goes through, and which way is out: what is behind that is drawn to it"""
         for p, n, uv in part:
             if cut:
                 p = np.stack([p[..., 0], np.maximum(p[..., 1], cut), p[..., 2]], -1)
-            self.all.append((p @ m.T + np.array(at, float), n @ np.linalg.inv(m), uv, skin, light))
+            p = p @ m.T + np.array(at, float)
+            if hole is not None:
+                p = np.where(((p - hole[0]) @ hole[1] < 0)[..., None], hole[0], p)
+            self.all.append((p, n @ np.linalg.inv(m), uv, skin, light))
 
     def box(self, lo, hi, colour, m=np.eye(3), at=(0, 0, 0)):
         lo, hi = np.array(lo, float), np.array(hi, float)
@@ -129,7 +132,11 @@ def arm(out, model, skin, one, m=np.eye(3), at=np.zeros(3)):
     """@param m, at: how the body itself is turned, and where its neck is"""
     joints = np.array(one["joints"]).reshape(-1, 3)
     links = len(joints) - 1
-    for i in range(links):                                          # numbered from the claw: more of them come out of the harness
+    drawn = one.get("exit")
+    hole = None if not drawn or not drawn[7] else (m @ np.array(drawn[:3]) + at, m @ np.array(drawn[3:6]))
+    if drawn and drawn[6] >= 1:                                     # all in the harness
+        return
+    for i in range(links if links > 1 or one["hidden"][0] < 4.4 else 0):                                          # numbered from the claw: more of them come out of the harness
         k = links - 1 - i
         thin = 1 - TAPER * max(0, LINKS - 1 - k) / (LINKS - 1)
         cut = one["hidden"] if i == 0 else 0
@@ -138,15 +145,15 @@ def arm(out, model, skin, one, m=np.eye(3), at=np.zeros(3)):
         if k % 3 == 0:
             out.add(model.parts["ring"], skin, t, m @ joints[i] + at, cut=cut)
     hand, end = m @ turned(one["hand"]), m @ joints[-1] + at
-    out.add(model.parts["wrist"], skin, hand, end)
+    out.add(model.parts["wrist"], skin, hand, end, hole=hole)
     glow, anger = one["light"]
-    out.add(model.parts["light"], skin, hand, end, (AMBER + (RED - AMBER) * anger) * glow)
+    out.add(model.parts["light"], skin, hand, end, (AMBER + (RED - AMBER) * anger) * glow, hole=hole)
     for k in range(3):
         turn = hand @ spin("y", k * 2 * math.pi / 3)
         first = turn @ spin("x", one["fingers"][0])
         knuckle = end + turn @ np.array([0, KNUCKLE, SPREAD])
-        out.add(model.parts["finger"], skin, first, knuckle)
-        out.add(model.parts["nail"], skin, first @ spin("x", one["fingers"][1]), knuckle + first @ np.array([0, FIRST, 0]))
+        out.add(model.parts["finger"], skin, first, knuckle, hole=hole)
+        out.add(model.parts["nail"], skin, first @ spin("x", one["fingers"][1]), knuckle + first @ np.array([0, FIRST, 0]), hole=hole)
 
 
 def harness(out, model, skin, m=np.eye(3), at=np.zeros(3)):

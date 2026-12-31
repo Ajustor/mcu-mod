@@ -105,4 +105,38 @@ class KeyLayoutTest {
 		broken.add(B);
 		assertEquals("- c - -", keys());
 	}
+
+	/** An ability that is on no key any more: what is there instead takes its place. */
+	private void replace(AbilityId old, AbilityId now) {
+		progress = KeyAssignment.replace(router, caster, progress, old, now);
+	}
+
+	@Test
+	void aKeyIsKeptForWhatReplacesItsAbility() {
+		AbilityId old = AbilityId.mcu("old");
+		progress = progress.assign(ActionSlot.SLOT_5, old.toString());
+		replace(old, SKILL);
+		assertEquals(SKILL.toString(), progress.assigned(ActionSlot.SLOT_5));
+		HeroProgress once = progress;
+		replace(old, SKILL);
+		assertEquals(once, progress, "nothing more the second time");
+	}
+
+	@Test
+	void theKeyThatAlreadyHasItFollowsTheEquipmentAgain() {
+		AbilityId old = AbilityId.mcu("old");
+		progress = progress.assign(ActionSlot.UTILITY, old.toString());
+		replace(old, C);
+		assertEquals("", progress.assigned(ActionSlot.UTILITY));
+		assertEquals("a b c -", keys());
+	}
+
+	@Test
+	void nothingIsOnTwoKeysBecauseOfThat() {
+		AbilityId old = AbilityId.mcu("old");
+		progress = progress.assign(ActionSlot.ULTIMATE, SKILL.toString()).assign(ActionSlot.PRIMARY, old.toString());
+		replace(old, SKILL);
+		assertEquals("", progress.assigned(ActionSlot.PRIMARY));
+		assertEquals(SKILL.toString(), progress.assigned(ActionSlot.ULTIMATE));
+	}
 }

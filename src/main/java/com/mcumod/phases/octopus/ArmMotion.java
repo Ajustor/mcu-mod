@@ -58,6 +58,8 @@ public final class ArmMotion {
 	private boolean known;
 	/** How long the arms may be, and where they begin. */
 	private float length = ArmChain.LENGTH, lengthBefore = length, depth = ArmChain.SOCKET_BARE;
+	/** How much of them is out of the harness. */
+	private float out = 1f, outBefore = out;
 
 	/** @param seed any number of their wearer, the same for everybody who looks */
 	public ArmMotion(int seed) {
@@ -80,6 +82,8 @@ public final class ArmMotion {
 			pace.lerp(move, 0.3f);
 		}
 		body.tick(fresh);
+		outBefore = fresh ? body.out : out;
+		out = body.out;
 		floorBefore = floor;
 		floor = body.floor();
 		lengthBefore = length;
@@ -308,7 +312,20 @@ public final class ArmMotion {
 			where(arm, partial, body, to.tip, to.aim);
 			to.length = length(to.tip.distance(ArmChain.socket(i, depth, socket)), lengthBefore + (length - lengthBefore) * partial);
 		}
+		float out = out(partial);
+		if (out < 1f) {
+			float open = 1f - ArmsStow.shut(out);
+			to.in = ArmsStow.drawn(i, out);
+			to.open *= open;
+			to.roll *= open;
+			to.glow *= 1f - ArmChain.smooth((to.in - 0.55f) / 0.25f);
+		}
 		return to;
+	}
+
+	/** How much of them is out of the harness: with nothing, there is nothing to draw. */
+	public float out(float partial) {
+		return outBefore + (out - outBefore) * partial;
 	}
 
 	public float floor(float partial) {

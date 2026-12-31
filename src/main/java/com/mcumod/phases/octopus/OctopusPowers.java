@@ -1,5 +1,8 @@
 package com.mcumod.phases.octopus;
 
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilityCost;
+import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
@@ -17,9 +20,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -88,10 +94,24 @@ final class OctopusPowers {
 		// Says so itself when it may not be: once. Then without a word, as soon as nothing is in its way. What everybody sees of the arms is a tick
 		// behind when they come off: only those that are still there give it.
 		if (!HeroPowers.has(player, Octopus.PATH) && Gear.wears(player, OctopusItems.ARMS) && (fresh || PathConflicts.between(HeroPowers.paths(player), Octopus.PATH).isEmpty())) HeroPowers.grantPath(player, Octopus.PATH);
-		boolean ready = Octopus.isReady(player) && !Hulkbuster.isGripped(player);
+		ArmsStow stow = OctopusArms.stow(player);
+		boolean before = rig.out > 0;
+		rig.out = fresh ? stow.end() : stow.step(rig.out);
+		if (before && rig.out <= 0) sound(player, SoundEvents.CHEST_LOCKED, 0.5f, 1.6f);
+		rig.tasks.stow(!stow.isOut() || rig.out < 1);
+		boolean ready = stow.isOut() && Octopus.isReady(player) && !Hulkbuster.isGripped(player);
 		if (!ready) {
 			if (rig.active) end(rig);
-		} else run(rig);
+			rig.asked = null;
+		} else {
+			if (rig.out >= 1 && rig.asked != null) {
+				Runnable asked = rig.asked;
+				rig.asked = null;
+				asked.run();
+			}
+			run(rig);
+		}
+		if (rig.stows && !ArmsLift.isLifted(player)) putAway(rig);
 		ClawDig.tell(rig, ready);
 		if (player.tickCount % BILLS == 0) gauge(player, HeroPowers.has(player, Octopus.PATH));
 	}
@@ -127,6 +147,52 @@ final class OctopusPowers {
 		OctopusArms.release(rig.player);
 	}
 
+	// ------------------------------------------------------------------------------------------------ in and out of the harness
+
+	/** The way they go from now on, half way through or not. */
+	static void stow(Rig rig, ArmsStow how) {
+		boolean out = OctopusArms.stow(rig.player).isOut();
+		OctopusArms.stow(rig.player, how);
+		if (out != how.isOut()) sound(rig.player, out ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, 0.6f, how == ArmsStow.RUSH ? 1.5f : 1.1f);
+	}
+
+	/** At once, whatever they were doing. */
+	private static void putAway(Rig rig) {
+		end(rig);
+		rig.stows = false;
+		rig.asked = null;
+		rig.tasks.stow(true);
+		stow(rig, ArmsStow.IN);
+	}
+
+	/** Into the harness, or out of it again: with some energy left or without any. Whoever they carry is put down first. */
+	static final class Stow extends PlayerAbility {
+		Stow() {
+			super(Octopus.STOW, Octopus.PATH, AbilityCost.free(8));
+		}
+
+		@Override
+		protected boolean canUse(Player player) {
+			return OctopusArms.wears(player) && HeroPowers.has(player, Octopus.PATH) && player.isAlive() && !player.isSpectator();
+		}
+
+		@Override
+		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			Rig rig = of(player);
+			if (rig == null || Hulkbuster.isGripped(player)) return false;
+			if (rig.stows) { // not down yet, and not wanted any more
+				rig.stows = false;
+				ArmsLift.land(player, false);
+			} else if (!OctopusArms.stow(player).isOut()) stow(rig, ArmsStow.OUT);
+			else if (ArmsLift.isLifted(player)) {
+				ClawGrab.letGo(rig);
+				rig.stows = true;
+				ArmsLift.land(player, true);
+			} else putAway(rig);
+			return true;
+		}
+	}
+
 	// ------------------------------------------------------------------------------------------------ energy
 
 	/** What that costs this player. */
@@ -159,7 +225,7 @@ final class OctopusPowers {
 		OctopusCharge.set(arms, 0);
 		Gear.set(rig.player, GearSlot.BACK, arms);
 		Octopus.say(rig.player, "empty");
-		sound(rig.player, net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.4f);
+		sound(rig.player, SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.4f);
 	}
 
 	/** What the battery has, where heroes look for what they have left. */

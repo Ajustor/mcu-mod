@@ -13,7 +13,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** The battery of the arms, in FE like those of the suits. It is in the harness and goes wherever that goes. */
+/** What the harness keeps, wherever it goes: the battery of the arms, in FE like those of the suits, and whether they are drawn into it. */
 public final class OctopusCharge {
 
 	/** Half of what is in a suit. */
@@ -24,6 +24,10 @@ public final class OctopusCharge {
 	/** Absent when it is full, as it is when it has just been made. */
 	private static final DataComponentType<Long> CHARGE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, McuMod.id("octopus_charge"),
 			DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
+
+	/** Absent when they are out. */
+	private static final DataComponentType<Boolean> STOWED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, McuMod.id("octopus_stowed"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
 	private OctopusCharge() {
 	}
@@ -45,6 +49,19 @@ public final class OctopusCharge {
 		if (!arms.is(OctopusItems.ARMS)) return;
 		if (charge >= CAPACITY) arms.remove(CHARGE);
 		else arms.set(CHARGE, Math.max(0, charge));
+	}
+
+	static boolean isStowed(ItemStack arms) {
+		return arms.getOrDefault(STOWED, false);
+	}
+
+	/** Those they have on. */
+	static void stow(ServerPlayer wearer, boolean on) {
+		ItemStack arms = Gear.get(wearer, GearSlot.BACK);
+		if (!arms.is(OctopusItems.ARMS) || isStowed(arms) == on) return;
+		if (on) arms.set(STOWED, true);
+		else arms.remove(STOWED);
+		Gear.set(wearer, GearSlot.BACK, arms);
 	}
 
 	/** All of it, or nothing at all, from those they have on. */

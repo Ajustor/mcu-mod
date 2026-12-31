@@ -33,8 +33,9 @@ public final class ArmClaw {
 	/** How the hand is turned from straight along +y: the last link, bent to where it looks. */
 	public static Quaternionf turned(ArmChain chain, ArmPose pose, Quaternionf to) {
 		int last = 3 * chain.links;
-		Vector3f along = new Vector3f(chain.joints[last] - chain.joints[last - 3], chain.joints[last + 1] - chain.joints[last - 2], chain.joints[last + 2] - chain.joints[last - 1]).normalize();
-		return chain.turned(chain.links - 1, to).premul(new Quaternionf().rotationTo(along, pose.aim)).rotateY(pose.roll);
+		Vector3f along = new Vector3f(chain.joints[last] - chain.joints[last - 3], chain.joints[last + 1] - chain.joints[last - 2], chain.joints[last + 2] - chain.joints[last - 1]).normalize(), aim = new Vector3f(pose.aim);
+		if (pose.in > 0f) aim.lerp(along, ArmChain.smooth(pose.in * 5f)); // it follows its arm in
+		return chain.turned(chain.links - 1, to).premul(new Quaternionf().rotationTo(along, aim)).rotateY(pose.roll);
 	}
 
 	private static float rad(float degrees) {

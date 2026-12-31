@@ -56,6 +56,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitStonePayload.TYPE, SuitStonePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ArmsLiftPayload.TYPE, ArmsLiftPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
@@ -114,6 +115,10 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(SuitStonePayload.TYPE, (payload, context) -> NanoGauntlet.toggle(context.player(), payload.stone()));
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(ArmsLiftPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (player.isAlive() && !player.isSpectator() && !Astral.is(player) && !Benatar.carries(player)) Octopus.lift(player);
+		});
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;

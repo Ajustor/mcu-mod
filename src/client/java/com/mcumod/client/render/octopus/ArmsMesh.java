@@ -49,8 +49,10 @@ final class ArmsMesh {
 	private final Quads spine, beltBack, beltFront, beltRight, beltLeft, strapFront, strapFrontRight, strapTop, strapTopRight, strapBack, strapBackRight;
 	private final Matrix4f at = new Matrix4f();
 	private final Quaternionf turn = new Quaternionf();
-	private final Vector3f point = new Vector3f(), scratch = new Vector3f(), along = new Vector3f();
+	private final Vector3f point = new Vector3f(), scratch = new Vector3f(), along = new Vector3f(), past = new Vector3f();
 	private final Quaternionf bent = new Quaternionf();
+	/** The arm being drawn, if its claw is going through the harness, or null. */
+	private ArmChain drawnIn;
 
 	static ArmsMesh get() {
 		return loaded == null ? loaded = new ArmsMesh() : loaded;
@@ -149,9 +151,11 @@ final class ArmsMesh {
 		collector.order(1).submitCustomGeometry(pose, LIGHT, (p, vc) -> {
 			for (int arm = 0; arm < ArmChain.ARMS; arm++) {
 				if (!frame.shown[arm] || frame.glow[arm] <= 0.02f) continue;
+				drawnIn = frame.goesIn[arm] ? frame.chains[arm] : null;
 				hand(frame, arm);
 				write(light, p, vc, LightCoordsUtil.FULL_BRIGHT, overlay, tint(frame.glow[arm], frame.anger[arm]));
 			}
+			drawnIn = null;
 		});
 		if (frame.halo && !flat) halo(frame, pose, pixel, collector);
 	}
@@ -203,10 +207,10 @@ final class ArmsMesh {
 	private void arm(ArmsFrame frame, int arm, boolean flat, PoseStack.Pose p, VertexConsumer vc, int light, int overlay) {
 		ArmChain chain = frame.chains[arm];
 		int whole = chain.hidden > 0f ? chain.links - 1 : chain.links;
-		for (int k = 0, many; k < chain.links; k += many) {
+		for (int k = 0, many; k < chain.links && !(chain.links == 1 && chain.hidden >= ArmChain.PITCH); k += many) {
 			int i = chain.links - 1 - k;
 			float far = flat ? 0f : p.pose().transformPosition(chain.joint(i, point)).length();
-			many = chain.links == ArmChain.LINKS || far <= DETAILS ? 1 : far <= 2 * DETAILS || k % 4 != 0 ? 2 : 4;
+			many = chain.links <= ArmChain.LINKS || far <= DETAILS ? 1 : far <= 2 * DETAILS || k % 4 != 0 ? 2 : 4;
 			while (many > 1 && (k % many != 0 || k + many > whole)) many /= 2;
 			float thin = 1f - TAPER * Math.max(0, ArmChain.LINKS - 1 - k) / (ArmChain.LINKS - 1), longer = 1f;
 			int from = i + 1 - many;
@@ -221,6 +225,7 @@ final class ArmsMesh {
 			write(far > DETAILS && many == 1 ? shell : link, p, vc, light, overlay, -1, cut);
 			if (k % 3 == 0 && far <= DETAILS) write(ring, p, vc, light, overlay, -1, cut);
 		}
+		drawnIn = frame.goesIn[arm] ? chain : null;
 		hand(frame, arm);
 		write(wrist, p, vc, light, overlay, -1);
 		for (int i = 0; i < ArmClaw.FINGERS; i++) {
@@ -230,6 +235,7 @@ final class ArmsMesh {
 			at.translate(0f, ArmClaw.FIRST, 0f).rotateX(frame.second[arm]);
 			write(nail, p, vc, light, overlay, -1);
 		}
+		drawnIn = null;
 	}
 
 	private void hand(ArmsFrame frame, int arm) {
@@ -250,6 +256,7 @@ final class ArmsMesh {
 			for (int i = 0; i < 4; i++) {
 				int k = (4 * q + i) * Quads.CORNER;
 				at.transformPosition(point.set(c[k], Math.max(cut, c[k + 1]), c[k + 2]));
+				if (drawnIn != null && past.set(point).sub(drawnIn.socket).dot(drawnIn.exit) < 0f) point.set(drawnIn.socket); // the hand narrows into the hole it goes through
 				vc.addVertex(p, point.x, point.y, point.z).setColor(colour).setUv(c[k + 3], c[k + 4]).setOverlay(overlay).setLight(light).setNormal(p, scratch.x, scratch.y, scratch.z);
 			}
 		}

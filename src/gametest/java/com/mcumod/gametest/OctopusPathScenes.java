@@ -71,6 +71,7 @@ class OctopusPathScenes extends HeroScenes {
 		dig();
 		lift();
 		climb();
+		stow();
 		ends();
 		screens();
 	}
@@ -94,7 +95,7 @@ class OctopusPathScenes extends HeroScenes {
 		check("no path to begin with", test(p -> HeroPowers.paths(p).isEmpty()));
 		wear();
 		check("wearing the arms opens the path", test(p -> HeroPowers.has(p, PATH)));
-		check("which begins with a claw that strikes and with standing up", does(ActionSlot.PRIMARY, "claw_strike") && does(ActionSlot.UTILITY, "arms_lift") && does(ActionSlot.SECONDARY, "") && does(ActionSlot.SLOT_6, ""));
+		check("which begins with a claw that strikes, and with a key to fold them away", does(ActionSlot.PRIMARY, "claw_strike") && does(ActionSlot.UTILITY, "arms_stow") && does(ActionSlot.SECONDARY, "") && does(ActionSlot.SLOT_6, ""));
 		check("the hud has their energy", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(com.mcumod.phases.octopus.Octopus.CHARGE))));
 		husk(X, -3, "NoAI:1b");
 		server(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY));
@@ -107,7 +108,7 @@ class OctopusPathScenes extends HeroScenes {
 		wear();
 		charge(0);
 		ctx.waitTicks(4);
-		tap(Keys.UTILITY, 3);
+		jumps(3);
 		check("without energy, they say so: " + said(), said("empty") && !lifted());
 		shot("ab_no_energy");
 		charge(OctopusCharge.CAPACITY);
@@ -348,7 +349,7 @@ class OctopusPathScenes extends HeroScenes {
 		for (int rank = 0; rank < heights.length; rank++) {
 			if (rank > 0) learn(node -> node.id().equals("long_arms"), 1);
 			if (rank == 0) {
-				tap(Keys.UTILITY, 40);
+				jumps(40);
 				check("they stand up, " + up() + " blocks high", lifted() && Math.abs(up() - 2) < 0.15);
 			}
 			Ride ride = ride(75, Keys.JUMP);
@@ -370,7 +371,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		shot("h_sixteen_first_person");
 		heal();
-		tap(Keys.UTILITY, 100);
+		jumps(100);
 		check("they put one down unhurt (" + ownHealth() + ")", !lifted() && ownHealth() == 20 && up() < 0.1);
 		lone();
 	}
@@ -425,7 +426,7 @@ class OctopusPathScenes extends HeroScenes {
 		learn(node -> node.branch() == null && !node.id().equals("long_arms"));
 		husk(X, -2.5, "NoAI:1b");
 		view(CameraType.THIRD_PERSON_BACK, 180, 25);
-		tap(Keys.UTILITY, 40);
+		jumps(40);
 		int fewest = 4;
 		for (int t = 0; t < 40; t++) {
 			if (t % 6 == 0) tap(Keys.PRIMARY, 0);
@@ -447,7 +448,7 @@ class OctopusPathScenes extends HeroScenes {
 		command("fill 55 " + (y + 39) + " -3 66 " + (y + 39) + " 5 minecraft:stone_bricks");
 		command("tp @a " + X + " " + (y + 40) + " 0.5 180 10");
 		ctx.waitTicks(20);
-		if (!lifted()) tap(Keys.UTILITY, 30);
+		if (!lifted()) jumps(30);
 		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(60);
 		ctx.getInput().releaseKey(Keys.FORWARD);
@@ -490,7 +491,7 @@ class OctopusPathScenes extends HeroScenes {
 		command("fill 52 " + y + " -12 69 " + (y + 24) + " -4 minecraft:stone_bricks");
 		command("tp @a " + X + " " + y + " -1 180 0");
 		ctx.waitTicks(20);
-		tap(Keys.UTILITY, 30);
+		jumps(30);
 		Ride ride = ride(60, Keys.JUMP);
 		check("along a wall they climb, to " + up() + " (" + ride.jolt + ")", up() > 10 && ride.jolt < 0.09);
 		check("holding it", until(50, () -> planted() == 4 && arms(ArmMode.HOLD).size() == 4)); // two at most step at once
@@ -513,18 +514,125 @@ class OctopusPathScenes extends HeroScenes {
 		shot("jb_on_top");
 		check("and over its top, " + up() + " high on " + planted() + " claws", over && lifted() && up() > 26 && planted() == 4);
 		heal();
-		tap(Keys.UTILITY, 60);
+		jumps(60);
 		check("put down up there, unhurt", !lifted() && Math.abs(up() - 25) < 0.1 && ownHealth() == 20);
 		command("tp @a " + X + " " + y + " " + Z + " 180 0");
 		command("fill 52 " + y + " -12 69 " + (y + 24) + " -4 minecraft:air");
 		FixedCamera.leave(ctx);
 	}
 
+	// ------------------------------------------------------------------------------------------------ in the harness
+
+	private void stow() {
+		learn(node -> node.branch() == null && !node.id().equals("long_arms"));
+		charge(OctopusCharge.CAPACITY);
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		ctx.getInput().holdKey(Keys.JUMP);
+		ctx.waitTicks(45);
+		ctx.getInput().releaseKey(Keys.JUMP);
+		ctx.waitTicks(15);
+		for (int i = 0; i < 3; i++) tap(Keys.JUMP, 13); // each time back on the ground
+		check("hopping on the spot is nothing of the kind", !lifted() && up() < 1.3);
+		command("gamemode creative @a");
+		ctx.waitTicks(5);
+		jumpTwice();
+		check("whoever may fly flies, without the arms", until(20, () -> test(p -> p.getAbilities().flying)) && !lifted());
+		command("gamemode survival @a");
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		ctx.waitTicks(20);
+
+		look(206, 14, 4.8, 1.35, 0);
+		ctx.waitTicks(3);
+		tap(Keys.UTILITY, 7);
+		shot("m_going_in");
+		ctx.waitTicks(5);
+		shot("ma_going_in");
+		check("a second later nothing of them shows", until(40, () -> out() == 0f) && test(OctopusArms::isStowed) && test(OctopusArms::wears));
+		ctx.waitTicks(3);
+		shot("mb_stowed");
+		look(20, 8, 4.8, 1.35, 0);
+		ctx.waitTicks(3);
+		shot("mc_stowed_front");
+		FixedCamera.leave(ctx);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(3);
+		shot("md_stowed_first_person");
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		ctx.waitTicks(5);
+		shot("me_stowed_inventory");
+		ctx.setScreen(() -> null);
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+
+		long had = left();
+		husk(X, -1.5, "NoAI:1b");
+		float blow = blow(9, p -> p.damageSources().mobAttack(first(p)));
+		check("nothing off a blow (" + blow + ")", Math.abs(blow - 9) < 0.05);
+		clearHusks();
+		heal();
+		arrow();
+		check("nor in the way of an arrow", until(40, () -> ownHealth() < 20) && arms(ArmMode.REACH).isEmpty());
+		command("kill @e[type=minecraft:arrow]");
+		check("nor any help to dig (" + speed(ItemStack.EMPTY, true) + ", " + speed(ItemStack.EMPTY, false) + ")", speed(ItemStack.EMPTY, true) == 1 && speed(ItemStack.EMPTY, false) == 1);
+		check("and nothing is spent", left() == had);
+		heal();
+
+		husk(X, -3, "NoAI:1b");
+		tap(Keys.PRIMARY, 0);
+		check("a blow brings them out, and is given (" + hurt() + ")", until(30, () -> hurt() > 5) && out() == 1f);
+		ctx.waitTicks(20); // on purpose: they must not go in by themselves
+		check("and they stay out", out() == 1f && test(p -> !OctopusArms.isStowed(p)));
+		tap(Keys.UTILITY, 0);
+		until(60, () -> out() == 0f);
+		husk(X, -5, "");
+		aimAtHusk();
+		tap(Keys.SECONDARY, 32);
+		check("so does seizing somebody, at " + husk(), until(40, () -> husk().y > y + 0.4 && husk().z > -4));
+		tap(Keys.UTILITY, 0);
+		check("who is let go of when they go in", until(60, () -> out() == 0f && husk().y < y + 0.1));
+		clearHusks();
+		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SLOT_6));
+		check("the guard is held until they are there, and crossed", until(30, () -> arms(ArmMode.CROSS).size() == 2) && channelling());
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_6));
+		until(40, () -> !channelling());
+		ctx.waitTicks(10);
+		tap(Keys.UTILITY, 0);
+		until(60, () -> out() == 0f);
+		heal();
+		jumps(50);
+		check("jumping twice brings them out and lifts, to " + up(), until(40, () -> lifted() && Math.abs(up() - 2) < 0.3));
+		tap(Keys.UTILITY, 3);
+		check("from up there they put one down first", lifted() && up() > 1 && out() == 1f);
+		check("unhurt, then go in", until(100, () -> !lifted() && out() == 0f) && ownHealth() == 20 && up() < 0.1);
+		charge(0);
+		ctx.waitTicks(12);
+		tap(Keys.UTILITY, 0);
+		check("without energy they still come out, to hang", until(60, () -> out() == 1f) && test(p -> !OctopusArms.isPowered(p)));
+		tap(Keys.UTILITY, 0);
+		check("and go in", until(60, () -> out() == 0f));
+		charge(OctopusCharge.CAPACITY);
+		tap(Keys.UTILITY, 0);
+		until(60, () -> out() == 1f);
+
+		server(p -> {
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, "mcu:arms_lift"));
+			com.mcumod.phases.FiveKeys.joined(p);
+		});
+		check("the key somebody had put lifting on folds them away", does(ActionSlot.SLOT_5, "arms_stow"));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, "")));
+		ctx.waitTicks(5);
+	}
+
+	/** How much of them is out of the harness, as it is drawn. */
+	private float out() {
+		return ctx.computeOnClient(mc -> ArmsView.out(mc.player));
+	}
+
 	// ------------------------------------------------------------------------------------------------ how it ends
 
 	private void ends() {
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
-		tap(Keys.UTILITY, 30);
+		jumps(30);
 		server(p -> Gear.set(p, GearSlot.BACK, ItemStack.EMPTY));
 		ctx.waitTicks(3);
 		check("off in the air: nothing carries them", soon(40, () -> !lifted()));
@@ -534,7 +642,7 @@ class OctopusPathScenes extends HeroScenes {
 		wear();
 		husk(X, -4, "");
 		aimAtHusk();
-		tap(Keys.UTILITY, 20);
+		jumps(20);
 		aimAtHusk();
 		tap(Keys.SECONDARY, 24);
 		check("carried, somebody in a claw", lifted() && husk().y > y + 1);
@@ -550,7 +658,7 @@ class OctopusPathScenes extends HeroScenes {
 		aimAtHusk();
 		tap(Keys.SECONDARY, 24);
 		boolean held = husk().y > y + 0.4;
-		tap(Keys.UTILITY, 20);
+		jumps(20);
 		server(p -> p.kill(p.level()));
 		ctx.waitTicks(5);
 		check("dead, they let go", held && until(30, () -> husk().y < y + 0.1));
@@ -564,7 +672,7 @@ class OctopusPathScenes extends HeroScenes {
 		// Another world, on the way up.
 		wear();
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
-		tap(Keys.UTILITY, 30);
+		jumps(30);
 		command("execute in minecraft:the_end run forceload add 100 0");
 		ctx.waitTicks(40);
 		command("execute in minecraft:the_end run fill 97 48 -3 103 48 3 minecraft:obsidian");
@@ -573,7 +681,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		ctx.waitFor(mc -> mc.gui.screen() == null, 400);
 		check("in another world they are folded again", !lifted() && test(OctopusArms::isPowered) && idle());
-		tap(Keys.UTILITY, 40);
+		jumps(40);
 		double stands = ctx.computeOnClient(mc -> mc.player.getY());
 		check("and stand up there too, at " + stands + (lifted() ? "" : ", not carried"), lifted() && stands > 50.5);
 		command("execute in minecraft:overworld run tp @a " + X + " " + y + " " + Z + " 180 0");
@@ -600,7 +708,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		wear();
 		check("not for a Hulk", test(p -> !HeroPowers.has(p, PATH) && HeroPowers.has(p, "hulk")));
-		tap(Keys.UTILITY, 20);
+		jumps(20);
 		check("on whom they hang", !lifted());
 		shot("k_not_for_a_hulk");
 		server(p -> {
@@ -896,6 +1004,12 @@ class OctopusPathScenes extends HeroScenes {
 		void stop() {
 			sp.getServer().runOnServer(s -> now = null);
 		}
+	}
+
+	/** To be carried by them, or put down. */
+	private void jumps(int waitAfter) {
+		jumpTwice();
+		ctx.waitTicks(waitAfter);
 	}
 
 	private double y() {

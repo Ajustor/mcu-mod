@@ -43,7 +43,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
                                          "sanctum_guardian", "return_portal", "steady_runes", "mirror_prison")},
           **{name: "iron" for name in ("artillery", "barrage", "fast_cooling", "piercing_unibeam", "full_salvo",
                                        "legion_protocol", "suit_reinforcements", "guard_plating", "twin_suits", "iron_legion")},
-          **{name: "octopus" for name in ("claw_strike", "claw_grab", "arms_lift", "long_arms", "claw_ward", "arms_guard", "claw_dig",
+          **{name: "octopus" for name in ("claw_strike", "claw_grab", "arms_lift", "arms_stow", "long_arms", "claw_ward", "arms_guard", "claw_dig",
                                           "octopus_might", "octopus_battery", "octopus_engineer", "free_arms", "arms_overtime", "mending_arms",
                                           "steel_grip", "steel_embrace", "steel_vice", "living_mace")},
           **{name: "loki" for name in ("green_bolt", "twin_daggers", "emerald_power", "walking_double", "lasting_lies", "second_self", "vanish", "easy_tricks",

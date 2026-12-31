@@ -11,6 +11,7 @@ import com.mcumod.core.progression.HeroProgress;
 import com.mcumod.core.progression.KeyAssignment;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase3.ability.AntAbilities;
 import com.mcumod.phases.phase3.ability.AntTactics;
@@ -23,7 +24,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.level.ServerPlayer;
 
-/** There were eight keys for abilities, there are five: whoever had put something on the last three finds it on another, or is told once. */
+/**
+ * There were eight keys for abilities, there are five: whoever had put something on the last three finds it on another, or is told once. And
+ * the arms of Doctor Octopus once lifted their wearer with a key: where that was, they are now drawn in.
+ */
 public final class FiveKeys {
 
 	private FiveKeys() {
@@ -35,7 +39,9 @@ public final class FiveKeys {
 
 	public static void joined(ServerPlayer player) {
 		HeroProgress before = HeroPowers.progress(player);
-		KeyAssignment.Moved moved = KeyAssignment.moveFromReserve(McuCore.INPUT_ROUTER, new ServerPlayerCaster(player), before, slot -> isUsedSometimes(player, slot));
+		ServerPlayerCaster caster = new ServerPlayerCaster(player);
+		HeroProgress renamed = KeyAssignment.replace(McuCore.INPUT_ROUTER, caster, before, Octopus.LIFT, Octopus.STOW);
+		KeyAssignment.Moved moved = KeyAssignment.moveFromReserve(McuCore.INPUT_ROUTER, caster, renamed, slot -> isUsedSometimes(player, slot));
 		if (moved.progress().equals(before)) return;
 		player.setAttached(McuAttachments.HERO_PROGRESS, moved.progress());
 		List<Component> lost = moved.left().stream().filter(ability -> isTheirs(player, ability))

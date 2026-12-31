@@ -72,7 +72,7 @@ final class Engineer {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Rig rig = OctopusPowers.of(player);
-			if (rig == null || !OctopusPowers.buy(rig, ArmsCost.FREE)) return false;
+			if (rig == null || !rig.isOut(id(), ctx) || !OctopusPowers.buy(rig, ArmsCost.FREE)) return false;
 			rig.free = rig.now() + FREE + (long) LONGER * HeroPowers.rank(player, Octopus.OVERTIME);
 			OctopusPowers.sound(player, SoundEvents.BEACON_ACTIVATE, 0.7f, 1.7f);
 			OctopusPowers.sound(player, SoundEvents.CHAIN_PLACE, 1f, 0.6f);

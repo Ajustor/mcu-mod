@@ -1,2 +1,6 @@
 // 26.3	-999999999-01-01T00:00:00	MCU/Language (en_us)
+<<<<<<< HEAD
 0e42f3229e09f4a84d6ffe36fc52049a608d24b7 assets/mcu/lang/en_us.json
+=======
+9e2b16bb58206d61d520528d7cdf6222880b0882 assets/mcu/lang/en_us.json
+>>>>>>> feat/bras-octopus

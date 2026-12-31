@@ -117,6 +117,7 @@ public final class ArmsView {
 		body.stride = player.walkAnimation.position();
 		body.powered = state.powered();
 		body.length = state.length();
+		body.stow = state.stow();
 		seen.fit = HarnessFit.of(player.getItemBySlot(EquipmentSlot.CHEST));
 		body.depth = seen.fit.depth();
 		if ((level.getGameTime() + player.getId()) % LOOKS == 0) seen.space = room(level, player);
@@ -182,6 +183,12 @@ public final class ArmsView {
 			frame.hand(arm, pose);
 		}
 		return frame;
+	}
+
+	/** How much of them is out of the harness, for tests. */
+	public static float out(Player player) {
+		Seen seen = ALL.get(player);
+		return seen == null ? Float.NaN : seen.motion.out(1f);
 	}
 
 	/** Whether that claw is on what it holds, for tests. */

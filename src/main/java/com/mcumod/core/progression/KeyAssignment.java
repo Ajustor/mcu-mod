@@ -67,6 +67,19 @@ public final class KeyAssignment {
 		return new Moved(after, left);
 	}
 
+	/** For a save from when {@code old} was on a key: {@code now} is on that one, or on the one it has already. */
+	public static HeroProgress replace(InputRouter router, AbilityCaster caster, HeroProgress before, AbilityId old, AbilityId now) {
+		HeroProgress after = before;
+		for (ActionSlot slot : ActionSlot.values()) {
+			if (!after.assigned(slot).equals(old.toString())) continue;
+			after = after.assign(slot, "");
+			HeroProgress others = after;
+			if (java.util.Arrays.stream(ActionSlot.values()).anyMatch(other -> isOn(router, others, other, now))) continue;
+			after = settle(router, caster, after.assign(slot, router.canonical(now).toString()), slot);
+		}
+		return after;
+	}
+
 	/** Back on the key where the equipment puts it anyway: not a choice any more, the key follows the equipment again. */
 	private static HeroProgress settle(InputRouter router, AbilityCaster caster, HeroProgress progress, ActionSlot slot) {
 		Optional<AbilityId> own = router.equipment(caster, slot).map(AbilityProvider.Grant::ability);

@@ -44,7 +44,7 @@ public final class ArmTasks {
 
 	private final Job[] jobs = new Job[ArmChain.ARMS];
 	private final long[] until = new long[ArmChain.ARMS], rests = new long[ArmChain.ARMS];
-	private boolean carries;
+	private boolean carries, stowed;
 	private int last = ArmChain.ARMS - 1;
 
 	/** What that arm is busy with, or null. */
@@ -79,6 +79,11 @@ public final class ArmTasks {
 		carries = on;
 	}
 
+	/** In the harness, or not all out of it yet: none of them does anything, by instinct or by order. */
+	public void stow(boolean on) {
+		stowed = on;
+	}
+
 	/** An arm to call back for two of them to hold their wearer, the least useful first, or {@link #NONE}. */
 	public int tooMany() {
 		if (!carries || busy() <= ArmChain.ARMS - STAY) return NONE;
@@ -89,6 +94,7 @@ public final class ArmTasks {
 
 	/** How many could be given that now, those that already do it included. */
 	public int available(Job job, long now) {
+		if (stowed) return 0;
 		int n = count(job), spare = room();
 		for (int i = 0; i < jobs.length; i++) {
 			if (jobs[i] == null) {
@@ -109,6 +115,7 @@ public final class ArmTasks {
 	 * @return the arm, or {@link #NONE} when all of them have better to do
 	 */
 	public int take(Job job, long now, long until, int... order) {
+		if (stowed) return NONE;
 		int arm = NONE;
 		if (room() > 0) for (int i : order) {
 			if (jobs[i] != null || rests(i, job, now)) continue;
@@ -152,7 +159,7 @@ public final class ArmTasks {
 		rests[arm] = until;
 	}
 
-	/** Nothing goes on, and all of them are rested. */
+	/** Nothing goes on, and all of them are rested. Where they are does not change. */
 	public void clear() {
 		Arrays.fill(jobs, null);
 		Arrays.fill(rests, 0);
