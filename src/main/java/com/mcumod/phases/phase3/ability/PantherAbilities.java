@@ -62,7 +62,7 @@ public final class PantherAbilities {
 	/** How long a pounce can still land on somebody. */
 	private static final int POUNCE_TICKS = 20;
 
-	/** @param up his own game has left the ground: only then may he be back on it */
+	/** @param up his own game has left the ground, whatever the server makes of it: only then may he be back on it */
 	private record Leap(int since, boolean up) {
 	}
 
@@ -151,7 +151,7 @@ public final class PantherAbilities {
 	public static void steps(ServerPlayer player) {
 		Leap pounce = POUNCING.get(player);
 		if (pounce == null) return;
-		if (!pounce.up && !player.onGround()) POUNCING.put(player, new Leap(player.tickCount, true));
+		if (!pounce.up && player.getKnownMovement().y > 0) POUNCING.put(player, new Leap(player.tickCount, true));
 		land(player, true);
 	}
 
@@ -163,7 +163,6 @@ public final class PantherAbilities {
 			POUNCING.remove(player);
 			return;
 		}
-		com.mcumod.McuMod.LOGGER.info("POUNCE told {} age {} up {} ground {} at {} known {} motion {} near {}", told, age, pounce.up, player.onGround(), player.position(), player.getKnownMovement(), player.getDeltaMovement(), Combat.around(player, player.getBoundingBox().inflate(8)).stream().map(e -> e.getType().toShortString() + e.position()).toList());
 		List<LivingEntity> touched = Combat.around(player, player.getBoundingBox().expandTowards(player.getKnownMovement().scale(-1)).inflate(0.7));
 		if (touched.isEmpty()) {
 			if (told && pounce.up && player.onGround()) POUNCING.remove(player);
