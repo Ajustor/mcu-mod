@@ -201,6 +201,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 **Écrire une scène stable** : elle passe à chaque fois ou elle signale un vrai défaut ; on ne relance pas pour obtenir du vert.
 - Attendre l'état que l'on vérifie (`until`, avec une limite large en ticks), jamais un nombre de ticks supposé suffisant ; le temps réel ne décide de rien. `changed.py check` refuse une nouvelle ligne qui attend des ticks puis regarde une seule fois, sauf si elle dit pourquoi : `// on purpose: ...`
 - La jouer aussi avec `ROUGH=any` (`Rough.java`) : les messages du serveur arrivent en retard et des images traînent, comme chez un joueur mal relié. Le tableau donne le numéro qui l'a fait échouer ; `ROUGH=<numéro>` refait les mêmes retards. Un échec y est un vrai défaut, du mod ou de la scène.
+- Rien ne dépend de l'extérieur : les comptes de Mojang sont remplacés par `Strangers.java` (un seul inconnu, `jeb_`, et sa peau). La vraie recherche d'un pseudo est donc à essayer à la main avant une version.
 - Ce que l'ennemi tire au sort n'arrive jamais à coup sûr : compter combien de tirages tiennent dans la limite avant de la fixer.
 - Une armure qui s'ouvre, une arme qui recharge ou un joueur projeté n'entend pas la touche : attendre qu'il soit prêt et bien placé avant d'appuyer.
 - Monde plat ou graine fixe (`McuShowcaseClientGameTest.seed`), météo, heure et apparitions fixées ; ce qui traîne d'une partie est enlevé avant la suivante.

@@ -152,7 +152,7 @@ final class StoneScenes extends HeroScenes {
 		hold(Phase1Blocks.TESSERACT_ITEM);
 		view(CameraType.FIRST_PERSON, 180, 3);
 		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 8);
-		check("the list of places opens", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
+		check("the list of places opens", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen)));
 		shot("s5_places");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);

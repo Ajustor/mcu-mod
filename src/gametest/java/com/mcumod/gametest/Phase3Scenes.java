@@ -22,12 +22,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /** Phase 3 through its keys. */
 final class Phase3Scenes extends HeroScenes {
@@ -185,8 +187,10 @@ final class Phase3Scenes extends HeroScenes {
 		hp = health();
 		tap(Keys.UTILITY, 5);
 		shot("20i_pounce");
-		ctx.waitTicks(20);
-		check("the pounce lands on its prey (" + (hp - health()) + ")", health() < hp && playerZ() < -2);
+		float whole = hp;
+		boolean landed = until(60, () -> health() < whole && playerZ() < -2);
+		check("the pounce lands on its prey (" + (hp - health()) + ", at " + playerZ() + ")", landed);
+		latePounce();
 		clearTargets();
 
 		// Off a wall, in the air.
@@ -1083,5 +1087,41 @@ final class Phase3Scenes extends HeroScenes {
 
 	private float test1(java.util.function.Function<net.minecraft.server.level.ServerPlayer, Float> value) {
 		return sp.getServer().computeOnServer(s -> value.apply(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	/** Somebody whose line is slow: his game hears of the leap half a second after the server, and tells of all of it at once. */
+	private void latePounce() {
+		clearTargets();
+		golem(65.5, -6); // not where the first one leapt: he would be the prey
+		float hp = health();
+		String cast = sp.getServer().computeOnServer(s -> {
+			ServerPlayer other = Doll.connect(s, "Late"); // the server moves him as it does any player, and puts him back where his game says he is
+			HeroPowers.grantPath(other, PantherAbilities.PATH);
+			maxOut(other, PantherAbilities.PATH);
+			dress(other, Phase3Suits.BLACK_PANTHER);
+			fill(other);
+			other.teleportTo(other.level(), 65.5, y, 0.5, java.util.Set.of(), 180, 0, false);
+			Doll.walk(other, java.util.List.of());
+			other.setOnGround(true);
+			return com.mcumod.core.McuCore.PIPELINE.cast(PantherAbilities.POUNCE, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1)).toString();
+		});
+		// Until then he still stands there, and says so.
+		for (int i = 0; i < 2; i++) {
+			boolean feels = i > 0; // not before it has settled after having been sent there
+			ctx.waitTicks(i == 0 ? 2 : 10);
+			sp.getServer().runOnServer(s -> Doll.stands(s.getPlayerList().getPlayerByName("Late"), feels));
+		}
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
+			java.util.List<Vec3> way = new java.util.ArrayList<>();
+			Vec3 at = other.position(), speed = new Vec3(0, 0.45, -1.35);
+			for (int i = 0; i < 6; i++) {
+				way.add(at = at.add(speed));
+				speed = new Vec3(0, (speed.y - 0.08) * 0.98, speed.z * 0.91);
+			}
+			Doll.walk(other, way);
+		});
+		check("so does that of somebody whose line is slow (" + cast + ", " + (hp - health()) + ")", until(10, () -> health() < hp));
+		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName("Late").connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
 	}
 }

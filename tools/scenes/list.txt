@@ -16,7 +16,7 @@ suitreactor:lent            300   22  finished  iron     -
 suitreactor:save            300    9  finished  iron     -
 autonomous:steps            300   31  finished  iron     -
 autonomous:guard            300    9  finished  iron     -
-autonomous:flight           300   28  finished  iron     -
+autonomous:flight           300   30  finished  iron     -
 autonomous:narrow           300   28  finished  iron     -
 autonomous:fight            300   14  finished  iron     -
 autonomous:empty            300   18  finished  iron     -
@@ -161,7 +161,7 @@ spider:iron                 300   13  finished  heroes   -
 spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
-panther                     300   25  finished  heroes   -
+panther                     300   26  finished  heroes   -
 start                       300   64  -         heroes,alone -  # what a game says that nobody has set up yet
 renounce                    600   92  finished  heroes   -
 skills                      300    6  -         heroes   -
@@ -178,7 +178,7 @@ synth                       480   75  finished  mystic   -
 gauntlet                    300   34  finished  mystic   -
 flat                        300   18  finished  mystic   -
 unique                      300   13  finished  mystic   -
-vormir                      360   14  finished  mystic   -
+vormir                      360   15  finished  mystic   -
 spells                      300    7  -         mystic   -
 distant                     300    8  -         mystic   -
 nether                      300   16  -         mystic   -
@@ -299,7 +299,7 @@ duo:fight                   540   47  -         duo      -
 duo:heroes                  960   77  -         duo      -
 duo:combos                 1080  130  -         duo      -
 duo:arsenal                 660   28  -         duo      -
-duo:motion                  720  100  -         duo      -
+duo:motion                  720  118  -         duo      -
 duo:suitup                  480   28  -         duo      -
 duo:mark7                   480   63  -         duo      -
 duo:health                  420   18  -         duo      -

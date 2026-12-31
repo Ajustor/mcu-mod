@@ -118,12 +118,19 @@ final class AutonomousScenes extends HeroScenes {
 		}
 	}
 
+	/** One that looks behind it for as long as it stands, as they do now and then. */
+	private static volatile SuitSentry behind;
+
 	private static void look(ServerLevel level) {
 		int n = StationScenes.carried(level);
 		least = Math.min(least, n);
 		most = Math.max(most, n);
 		for (SuitSentry suit : level.getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved())) {
 			DID.add(suit.mode());
+			if (suit == behind) {
+				if (suit.mode() == Mode.GROUND) suit.setYHeadRot(suit.getYRot() + 170);
+				else behind = null;
+			}
 			fastest = Math.max(fastest, suit.position().distanceTo(new Vec3(suit.xo, suit.yo, suit.zo)));
 			if (level.noCollision(suit, suit.getBoundingBox().deflate(0.06))) continue;
 			buried++;
@@ -459,11 +466,15 @@ final class AutonomousScenes extends HeroScenes {
 		fill(55, 0, -52, 69, 6, -40, "stone_bricks");
 		fill(56, 0, -51, 68, 5, -41, "air");
 		fill(69, 1, -47, 69, 3, -46, "air");
+		behind = suit;
+		check("it looks behind it", until(60, () -> ctx.computeOnClient(mc -> mc.level.getEntity(suit.getId()) instanceof SuitSentry seen && Math.abs(Mth.wrapDegrees(seen.yHeadRot - seen.yBodyRot)) > 70)));
 		watch();
 		level(l -> suit.goTo(at(58.5, 0, -48.5)));
 		until(600, () -> settled(suit));
 		check("into a house by its only window: " + told(suit), settled(suit) && away(suit, at(58.5, 0, -48.5)) < 1.8);
 		smooth("into a house");
+		float round = ctx.computeOnClient(mc -> Trajectories.turned());
+		check("its head came round in its own time (" + round + ")", round < 26);
 		whole("into a house", Phase2Suits.MARK_43);
 
 		fill(69, 1, -47, 69, 3, -46, "stone_bricks");

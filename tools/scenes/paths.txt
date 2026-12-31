@@ -35,14 +35,15 @@ src/gametest/java/com/mcumod/gametest/HeroScenes.java       all
 src/gametest/java/com/mcumod/gametest/McuShowcase*          all
 src/gametest/java/com/mcumod/gametest/SteadyServer.java     story duo
 src/gametest/java/com/mcumod/gametest/Rough.java            start duo:health
-src/gametest/java/com/mcumod/gametest/mixin/*               start duo:health
+src/gametest/java/com/mcumod/gametest/mixin/*               start duo:health synth duo:snap
+src/gametest/java/com/mcumod/gametest/Strangers.java        synth duo:snap
 src/gametest/java/com/mcumod/gametest/Silence.java          wide
 src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Reserve.java         all
 src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
-src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos leaving fastmoves branches:spider_acrobat branches:spider_weaver
+src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos leaving fastmoves branches:spider_acrobat branches:spider_weaver panther
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
