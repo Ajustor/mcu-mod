@@ -103,7 +103,7 @@ public final class SpiderMotion {
 			if (kick != null) {
 				player.setDeltaMovement(kick);
 				kicked = SpiderTactics.ahead(player);
-			} else if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * 0.22, 0.28, look.z * 0.22));
+			} else if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(look.x * SpiderTactics.THROWS, SpiderTactics.LIFTS, look.z * SpiderTactics.THROWS));
 		}
 		line = now;
 		land(player);
