@@ -49,6 +49,7 @@ src/gametest/java/com/mcumod/gametest/Bunker.java           hydrabase:rules stor
 src/gametest/java/com/mcumod/gametest/Draws.java            ultron:boss thanos:fight hela:boss
 src/gametest/java/com/mcumod/gametest/Film.java             compile
 src/gametest/java/com/mcumod/gametest/FixedCamera.java      compile
+src/gametest/java/com/mcumod/gametest/Drawn.java            crowd crowd:near crowd:far crowd:behind
 src/gametest/java/*                                         compile
 src/gametest/resources/*                                    all
 

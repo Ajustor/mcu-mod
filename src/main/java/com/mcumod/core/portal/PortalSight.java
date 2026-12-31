@@ -12,6 +12,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,6 +68,19 @@ public final class PortalSight {
 			if (exit.distanceToSqr(entity.position()) < best.distanceToSqr(entity.position())) best = exit;
 		}
 		return best;
+	}
+
+	/** How far this one is from the far end of a portal that somebody may be looking through, squared: to the game nobody would be near. */
+	public static double nearestEyeSqr(Entity entity) {
+		return SlingPortal.nearestEyeSqr(entity.level(), entity.position(), WATCH);
+	}
+
+	/** Far from every player, this one would be gone if nobody could look at it through a portal: the game must not have it stand in for one of those it makes appear. */
+	public static boolean isOnlyKeptByPortal(Mob mob) {
+		if (!SlingPortal.isAnyOpen()) return false;
+		double far = mob.getType().getCategory().getDespawnDistance();
+		Player nearest = mob.level().getNearestPlayer(mob, -1);
+		return nearest != null && nearest.distanceToSqr(mob) > far * far && mob.removeWhenFarAway(nearest.distanceToSqr(mob)) && nearestEyeSqr(mob) <= far * far;
 	}
 
 	/** The ordinary area around the player, plus these places. */

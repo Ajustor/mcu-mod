@@ -326,7 +326,7 @@ final class WorldView implements AutoCloseable {
 		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
 		RenderSystem.backupProjectionMatrix();
 		LivePortals.begin(target);
-		try (VoxyBridge.Pause quiet = VoxyBridge.pause(); SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
+		try (VoxyBridge.Pause quiet = VoxyBridge.pause(); CullingBridge.Pause everybody = CullingBridge.pause(); SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
 			LivePortals.lookWith(camera);
 			try {
 				tellOtherMods();

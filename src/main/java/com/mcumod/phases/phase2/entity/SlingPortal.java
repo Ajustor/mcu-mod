@@ -191,6 +191,23 @@ public class SlingPortal extends Entity {
 		return exits;
 	}
 
+	public static boolean isAnyOpen() {
+		return !OPEN.isEmpty();
+	}
+
+	/** How far the nearest end is that a player may be looking out of, being within {@code distance} of the other one; squared. */
+	public static double nearestEyeSqr(Level level, Vec3 from, double distance) {
+		double best = Double.MAX_VALUE;
+		for (SlingPortal open : OPEN.values()) {
+			for (SlingPortal end : new SlingPortal[]{open, open.partner}) {
+				if (end == null || end.isRemoved() || end.partner == null || end.level() != level) continue;
+				double away = end.distanceToSqr(from);
+				if (away < best && end.partner.level().hasNearbyAlivePlayer(end.partner.getX(), end.partner.getY(), end.partner.getZ(), distance)) best = away;
+			}
+		}
+		return best;
+	}
+
 	/** Forgets portals of a stopped server (single player: another world may be opened next). */
 	public static void clear(MinecraftServer server) {
 		OPEN.clear();
