@@ -1,4 +1,4 @@
-package com.mcumod.phases.phase3.svartalf;
+package com.mcumod.phases.phase3.svartalfheim;
 
 import com.mcumod.phases.phase3.entity.Outworlder;
 import net.minecraft.network.syncher.EntityDataAccessor;
