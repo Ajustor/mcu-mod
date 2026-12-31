@@ -37,5 +37,10 @@ Demandé par l'auteur le 31 décembre 2026. À faire après la 1.11.1, avant la 
 - **Mark I sans JARVIS** : ni voix, ni ordres, ni affichage sur la visière. Elle a été faite dans une grotte.
 - **Casque de la Mark I** : il s'ouvre, comme ceux des premières armures ; il ne disparaît plus en entier.
 
-## 5. Ordre
+## 5. Les bras du Docteur Octopus
+- **Se soulever : double espace**, comme pour voler avec les autres héros ; encore double espace pour redescendre. Plus de touche pour cela.
+- **V**, ainsi libérée, **range les bras** dans le harnais, ou les ressort, avec une vraie animation. Pas de nouvelle touche.
+- Rangés, on ne les voit plus, seul reste le harnais sur le dos ; ils ne protègent ni ne creusent plus. Frapper, saisir ou se soulever les ressort.
+
+## 6. Ordre
 Les corrections d'abord, puis les stations et JARVIS (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
