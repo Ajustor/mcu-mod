@@ -1094,17 +1094,19 @@ final class Phase3Scenes extends HeroScenes {
 		golem(65.5, -6); // not where the first one leapt: he would be the prey
 		float hp = health();
 		String cast = sp.getServer().computeOnServer(s -> {
-			ServerPlayer other = Doll.join(s);
+			ServerPlayer other = Doll.connect(s, "Late"); // the server moves him as it does any player, and puts him back where his game says he is
 			HeroPowers.grantPath(other, PantherAbilities.PATH);
 			maxOut(other, PantherAbilities.PATH);
 			dress(other, Phase3Suits.BLACK_PANTHER);
 			fill(other);
 			other.teleportTo(other.level(), 65.5, y, 0.5, java.util.Set.of(), 180, 0, false);
+			Doll.walk(other, java.util.List.of());
 			other.setOnGround(true);
 			return com.mcumod.core.McuCore.PIPELINE.cast(PantherAbilities.POUNCE, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1)).toString();
 		});
-		ctx.waitTicks(10); // on purpose: as long as his line is silent
-		sp.getServer().runOnServer(s -> Doll.with(s, other -> {
+		ctx.waitTicks(12); // on purpose: as long as his line is silent
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
 			java.util.List<Vec3> way = new java.util.ArrayList<>();
 			Vec3 at = other.position(), speed = new Vec3(0, 0.45, -1.35);
 			for (int i = 0; i < 6; i++) {
@@ -1112,8 +1114,8 @@ final class Phase3Scenes extends HeroScenes {
 				speed = new Vec3(0, (speed.y - 0.08) * 0.98, speed.z * 0.91);
 			}
 			Doll.walk(other, way);
-		}));
+		});
 		check("so does that of somebody whose line is slow (" + cast + ", " + (hp - health()) + ")", until(10, () -> health() < hp));
-		sp.getServer().runOnServer(s -> Doll.with(s, other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
+		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName("Late").connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
 	}
 }

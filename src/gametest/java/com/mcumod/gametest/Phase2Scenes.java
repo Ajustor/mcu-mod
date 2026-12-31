@@ -963,7 +963,7 @@ final class Phase2Scenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ctx.waitTicks(20);
 		tap(Keys.SLOT_6, 8);
-		check("slot 6 opens the destinations", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen));
+		check("slot 6 opens the destinations", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DestinationScreen)));
 		check("the place of the old version is there", places(p -> p.places().size() == 1 && p.places().getFirst().at().place().pos().getX() == 12));
 		type(0, "Sanctum");
 		ctx.clickScreenButton("screen.mcu.save_place");
