@@ -3,7 +3,9 @@ package com.mcumod.phases.contract;
 import com.mcumod.phases.contract.entity.FieldBeacon;
 import com.mcumod.phases.side.Side;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -61,6 +63,7 @@ final class DefenceErrand extends Errand {
 	private Waves waves = new Waves();
 	private UUID beacon;
 	private double first;
+	private final Map<UUID, Approach> ways = new HashMap<>();
 	private boolean lost;
 	private int waited, stuck;
 
@@ -143,6 +146,7 @@ final class DefenceErrand extends Errand {
 	/** Heard from where they come. */
 	private void horn() {
 		stuck = 0;
+		ways.clear();
 		job.level().playSound(null, job.place().getX() + Math.cos(way()) * 30, job.place().getY(), job.place().getZ() + Math.sin(way()) * 30, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4f, 1.1f);
 		Contracts.save(job.level());
 		job.refresh();
@@ -170,7 +174,17 @@ final class DefenceErrand extends Errand {
 			boolean minds = by != null && by.isAlive() && foe.tickCount - foe.getLastHurtByMobTimestamp() < MINDS && foe.canAttack(by) && by.level() == foe.level() && foe.distanceTo(by) < SIGHT / 2;
 			LivingEntity to = minds ? by : one;
 			if (foe.getTarget() != to) foe.setTarget(to);
+			if (ways.computeIfAbsent(foe.getUUID(), id -> new Approach()).isStuck(foe.distanceTo(one), minds || foe.getSensing().hasLineOfSight(one), job.level().getGameTime())) comeAgain(foe);
 		}
+	}
+
+	/** Those who find no way to it, down in a cave or at the foot of a cliff, start again from anywhere around: they neither go nor come before anybody's eyes. */
+	private void comeAgain(Mob foe) {
+		if (Sites.isSeen(job.level(), foe.position())) return;
+		Vec3 at = Sites.unseen(job.level(), job.place(), way(), Math.PI, FROM, UNTIL);
+		if (at == null) return;
+		foe.getNavigation().stop();
+		foe.teleportTo(at.x, at.y, at.z);
 	}
 
 	@Override
