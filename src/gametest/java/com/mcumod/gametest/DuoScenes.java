@@ -3327,9 +3327,7 @@ final class DuoScenes {
 		if (host) check("Tony has the other thing to do", errand().equals("retrieve.go"));
 
 		// The crate: Steve is there first.
-		var place = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : -75.5) + " -60 " + place.getZ() + ".5 " + (host ? 90 : -90) + " 0");
-		check("the crate is there, for both", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		check("the crate is there, for both", comes(com.mcumod.phases.contract.ContractEntities.CRATE, host ? 76.5 : -75.5));
 		meet("crate");
 		if (!host) {
 			pause(40); // its guards too
@@ -3468,12 +3466,7 @@ final class DuoScenes {
 			check("against it again", until(100, () -> errand().equals("defence.rival.go")));
 		}
 		meet("relay");
-		place = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : -75.5) + " -60 " + place.getZ() + ".5 " + (host ? 90 : -90) + " 0");
-		boolean there = appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600);
-		if (!there) server("data get entity @e[type=mcu:field_beacon,limit=1] Pos"); // told in the log of the server
-		var spot = place;
-		check("it is there, for both" + (there ? "" : ctx.computeOnClient(mc -> " (at " + mc.player.position() + ", looked for at " + spot + ", loaded " + mc.level.isLoaded(spot) + ", now " + contracts().current().map(now -> now.goal()) + ")")), there);
+		check("it is there, for both", comes(com.mcumod.phases.contract.ContractEntities.BEACON, host ? 76.5 : -75.5));
 		meet("beacon");
 		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
 		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 8 : 0) + " " + stands.y + " " + (stands.z + (host ? 0 : 2)) + (host ? " 90 0" : " 180 15"));
@@ -3799,9 +3792,7 @@ final class DuoScenes {
 		}
 		check("both are on it", until(200, () -> contracts().current().filter(now -> !now.rival() && java.util.Set.copyOf(now.members()).equals(java.util.Set.of(TONY, STEVE))).isPresent()));
 		meet("on_it");
-		var site = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
-		check("the crate is there, for both", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		check("the crate is there, for both", comes(com.mcumod.phases.contract.ContractEntities.CRATE, host ? 76.5 : 78.5));
 		meet("crate");
 		if (host) check("four who hold it, three for one player", foesAre(400, 4) && foes(false) == 4);
 		meet("guards");
@@ -3951,9 +3942,7 @@ final class DuoScenes {
 
 		// A look at the bar both have of the transmitter; then those who do not play.
 		taken(RELAY);
-		var place = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : 78.5) + " -60 " + place.getZ() + ".5 90 0");
-		check("it is there, for both", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
+		check("it is there, for both", comes(com.mcumod.phases.contract.ContractEntities.BEACON, host ? 76.5 : 78.5));
 		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
 		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 5 : 4) + " " + stands.y + " " + (stands.z + (host ? 0 : 4)) + " 90 5");
 		check("both see how it is: " + bossBar(), until(100, () -> bossBar().equals("Field Transmitter 100")));
@@ -3974,9 +3963,7 @@ final class DuoScenes {
 
 		// Peace in the middle of it.
 		taken(SAMPLES);
-		site = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
-		check("another crate", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		check("another crate", comes(com.mcumod.phases.contract.ContractEntities.CRATE, host ? 76.5 : 78.5));
 		int[] peace = counted("peace");
 		if (host) server("difficulty peaceful");
 		check("over in a peaceful world, and nobody is paid: " + gained(peace), until(200, () -> contracts().current().isEmpty()) && gains(peace, 0, 0));
@@ -4024,9 +4011,7 @@ final class DuoScenes {
 	private void restart() {
 		allies();
 		taken(RELAY);
-		var place = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", place.getX() + (host ? 76.5 : 78.5) + " -60 " + place.getZ() + ".5 90 0");
-		check("the transmitter is there", appears(com.mcumod.phases.contract.ContractEntities.BEACON, 600));
+		check("the transmitter is there", comes(com.mcumod.phases.contract.ContractEntities.BEACON, host ? 76.5 : 78.5));
 		Vec3 stands = first(com.mcumod.phases.contract.ContractEntities.BEACON);
 		place(host ? TONY : STEVE, "minecraft:overworld", stands.x + (host ? 5 : 4) + " " + stands.y + " " + (stands.z + (host ? 0 : 4)) + " 90 5");
 		check("the first wave", errandIsSoon("defence.wave"));
@@ -4063,9 +4048,7 @@ final class DuoScenes {
 
 		// And with a crate on somebody's back.
 		taken(SAMPLES);
-		var site = contracts().current().orElseThrow().goal();
-		place(host ? TONY : STEVE, "minecraft:overworld", site.getX() + (host ? 76.5 : 78.5) + " -60 " + site.getZ() + ".5 90 0");
-		check("a crate", appears(com.mcumod.phases.contract.ContractEntities.CRATE, 600));
+		check("a crate", comes(com.mcumod.phases.contract.ContractEntities.CRATE, host ? 76.5 : 78.5));
 		meet("crate");
 		if (host) {
 			foesAre(400, 4);
@@ -5997,6 +5980,20 @@ final class DuoScenes {
 	}
 
 	/** What does not move is only shown to somebody who does, when it was there before their land was sent: a step now and then. */
+	/** What a contract is about, from that far to the east of where it is: the marker is followed, for it may be put down somewhere else once somebody is near enough to see the first place. */
+	private boolean comes(EntityType<?> type, double east) {
+		net.minecraft.core.BlockPos last = null;
+		for (int i = 0; i < 16; i++) {
+			var goal = contracts().current().map(now -> now.goal()).orElse(last);
+			if (goal != null && !goal.equals(last)) {
+				last = goal;
+				place(host ? TONY : STEVE, "minecraft:overworld", goal.getX() + east + " -60 " + goal.getZ() + ".5 " + (east > 0 ? 90 : -90) + " 0");
+			}
+			if (appears(type, 50)) return true;
+		}
+		return false;
+	}
+
 	private boolean appears(EntityType<?> type, int ticks) {
 		for (int left = ticks; left > 0; left -= 50) {
 			if (until(Math.min(left, 40), () -> first(type) != null)) return true;
