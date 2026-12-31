@@ -201,17 +201,22 @@ public final class SuitWheel {
 			if (entry.charge() >= 0) {
 				g.centeredText(font, entry.charge() + " %", cx, cy - 4, entry.comes() ? GOLD : Sheet.REFUSED);
 			}
-			if (!entry.comes()) lines(g, font, entry.why(), cx, cy + OUTER + 8, 240, Sheet.REFUSED);
-			else g.centeredText(font, Component.translatable("screen.mcu.suit_wheel.favourite"), cx, cy + OUTER + 8, Sheet.INK);
+			if (!entry.comes()) above(g, font, entry.why(), cx, cy, Sheet.REFUSED);
+			else above(g, font, Component.translatable("screen.mcu.suit_wheel.favourite"), cx, cy, Sheet.INK);
 		} else {
 			boolean chosen = !view.favourite().isEmpty();
-			lines(g, font, Component.translatable("screen.mcu.suit_wheel." + (!chosen ? "pick" : view.orFirst() ? "or_first" : "only"), Suits.name(view.favourite())), cx, cy + OUTER + 8, 260, Sheet.INK);
+			above(g, font, Component.translatable("screen.mcu.suit_wheel." + (!chosen ? "pick" : view.orFirst() ? "or_first" : "only"), Suits.name(view.favourite())), cx, cy, Sheet.INK);
 		}
 		g.fill(cx + (int) x - 1, cy + (int) y - 1, cx + (int) x + 2, cy + (int) y + 2, GOLD);
 	}
 
 	private static String name(Entry entry) {
 		return Suits.name(entry.suit()).getString().replace("Mark ", "");
+	}
+
+	/** Over the ring: what one carries is below it. */
+	private static void above(GuiGraphicsExtractor g, Font font, Component text, int x, int middle, int color) {
+		lines(g, font, text, x, middle - OUTER - 5 - 10 * font.split(text, 200).size(), 200, color);
 	}
 
 	/** Centred, one under the other. */

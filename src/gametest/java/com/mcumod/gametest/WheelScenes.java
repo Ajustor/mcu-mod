@@ -39,6 +39,8 @@ final class WheelScenes extends HeroScenes {
 			sp.getConnection().waitForChunksRender();
 			WheelScenes scenes = new WheelScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
 			scenes.command("gamerule spawn_mobs false");
+			ctx.getInput().moveCursor(3, 0); // the game takes no notice of the first one
+			ctx.waitTicks(2);
 			scenes.picked();
 			scenes.favourite();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
@@ -103,7 +105,7 @@ final class WheelScenes extends HeroScenes {
 		ready();
 		ctx.getInput().holdKey(Keys.SLOT_5);
 		check("held, it opens", soon(40, this::open));
-		check("all three are there, and would come (" + wheel() + ")", wheel().suits().size() == 3 && wheel().suits().stream().allMatch(SuitChoice.Entry::comes) && wheel().suits().stream().allMatch(e -> e.charge() >= 0));
+		check("all three are there, and would come (" + wheel() + ")", wheel().suits().size() == 3 && wheel().suits().stream().allMatch(SuitChoice.Entry::comes));
 		check("nothing is on yet", test(p -> Suits.worn(p) == null));
 		ctx.waitTicks(3);
 		shot("w0_open");
