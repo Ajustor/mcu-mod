@@ -3392,16 +3392,17 @@ final class DuoScenes {
 		return false;
 	}
 
-	/** In front of the core, and twice, as it asks. */
-	private void wakeTheCore(String who, int x, int high) {
+	/** In front of the core, touched as many times as it has answers: the first touch only asks whether they mean it. */
+	private void touchTheCore(String who, int x, int high, String... answers) {
 		place(who, "minecraft:overworld", x + ".5 " + high + " -4.9 180 0");
 		pause(20);
 		// They come from far: before the land is there, their hand would only meet the air.
 		check("the core is within reach of " + who, until(400, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
 				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))));
-		for (int i = 0; i < 2; i++) {
+		for (String answer : answers) {
 			ctx.getInput().pressKey(options -> options.keyUse);
-			pause(12);
+			boolean heard = until(100, () -> told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.core_" + answer).getString()));
+			check(who + " hears of it, " + answer + ": " + told(), heard);
 		}
 	}
 
@@ -3804,7 +3805,7 @@ final class DuoScenes {
 			server("place feature mcu:sokovia " + x + " " + high + " 0");
 			pause(40);
 			server("gamemode survival Tony");
-			wakeTheCore(TONY, x, high);
+			touchTheCore(TONY, x, high, "sure", "starts");
 			check("Tony wakes the core", !rise("tell")[0].equals("none"));
 			check("and holds it", rises("MASTER") && until(40, () -> deed(held) == 1));
 			place(TONY, "minecraft:overworld", x + ".5 " + high + " 13.5 180 0");
@@ -3816,7 +3817,7 @@ final class DuoScenes {
 			server("damage " + boss + " 10 minecraft:player_attack by Tony");
 			check("and falls to him alone", until(100, () -> deed(fall) == 1));
 			check("the town comes down", rises("none"));
-			wakeTheCore(TONY, x, high);
+			touchTheCore(TONY, x, high, "over");
 			check("it has nothing more for Tony", rise("tell")[0].equals("none"));
 			place(TONY, "minecraft:overworld", (x - 3) + ".5 " + high + " 13.5 180 0"); // not between Steve and the core
 			signal("tony_won", "");
@@ -3827,7 +3828,7 @@ final class DuoScenes {
 		meet("tony_done");
 		if (!host) {
 			server("gamemode survival Steve");
-			wakeTheCore(STEVE, x, high);
+			touchTheCore(STEVE, x, high, "sure", "starts");
 			check("the core answers Steve, though a friend has won", !rise("tell")[0].equals("none"));
 		}
 		meet("again");
