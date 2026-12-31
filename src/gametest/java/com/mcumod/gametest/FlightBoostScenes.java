@@ -15,8 +15,10 @@ import com.mcumod.core.suit.SuitDefinition;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** The sprint key held in the air: faster and faster, dearer and dearer, by the real keys. */
@@ -31,6 +33,7 @@ final class FlightBoostScenes extends HeroScenes {
 			sp.getConnection().waitForChunksRender();
 			FlightBoostScenes scenes = new FlightBoostScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
 			scenes.boosts();
+			scenes.film();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
 	}
@@ -114,6 +117,29 @@ final class FlightBoostScenes extends HeroScenes {
 		ctx.getInput().holdKey(o -> o.keySprint);
 		ctx.waitTicks(30); // on purpose: nothing may happen
 		check("on foot it does nothing", push() == 0 && pace() < 0.5);
+		stop();
+	}
+
+	/** Low, between two rows of posts that tell how fast it goes: a sprint, then the key held, then let go. */
+	private void film() {
+		suit(Phase1Suits.MARK_III);
+		server(p -> {
+			for (int z = -10; z > -420; z -= 12) for (int side : new int[]{-7, 7}) for (int up = 0; up < 9; up++)
+				p.level().setBlock(new BlockPos(side, y + up, z), (up == 8 ? Blocks.SEA_LANTERN : Blocks.QUARTZ_BLOCK).defaultBlockState(), 2);
+		});
+		ctx.waitTicks(20);
+		jumpTwice();
+		ctx.getInput().holdKey(o -> o.keyJump);
+		until(40, () -> playerY() > y + 3);
+		ctx.getInput().releaseKey(o -> o.keyJump);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		Film film = Film.start(ctx, "boost").roll(25);
+		ctx.getInput().holdKey(o -> o.keySprint);
+		film.roll(95);
+		check("filmed at full speed", push() == 1 && flying());
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		film.roll(25);
+		film.stop();
 		stop();
 	}
 
