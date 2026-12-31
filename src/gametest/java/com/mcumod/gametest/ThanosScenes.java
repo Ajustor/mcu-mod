@@ -366,11 +366,12 @@ final class ThanosScenes extends HydraFights {
 					// Near him, it is back in his hand within a second.
 					if (now == ThanosRules.HURL && k == 1) check("his blade is in the air", soon(30, () -> things(ThanosEntities.HURLED_BLADE) == 1 && !his(Thanos::isArmed, true)));
 					else ctx.waitTicks(at[k]);
+					// Before the first picture: they are called at the sixth tick, and the first of them is down at the forty-sixth.
+					if (now == ThanosRules.MOON && k == 0) check("the moon comes down in pieces", things(ThanosEntities.FALLING_MOON) >= 3);
 					look();
 					shot(name + "_" + now + (k == 0 ? "_sign" : "_blow"));
 				}
 				if (now == ThanosRules.SOUL) check("three doubles", things(ThanosEntities.DOUBLE) == 3);
-				if (now == ThanosRules.MOON) check("the moon comes down in pieces", things(ThanosEntities.FALLING_MOON) >= 3);
 			}
 			// Now near, now far, so that all of them have a reason.
 			if (i % 60 == 0) {
