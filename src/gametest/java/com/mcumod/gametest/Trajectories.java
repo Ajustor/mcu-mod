@@ -78,6 +78,11 @@ final class Trajectories {
 		return "%d ticks, at most %.2f blocks a tick, changing by %.2f, turning by %.0f degrees".formatted(time, fastest, pulled, turned);
 	}
 
+	/** The most a part turned in a tick, in degrees. */
+	static float turned() {
+		return turned;
+	}
+
 	/** At how many different ticks the parts left, and got where they went. */
 	static int departures() {
 		return new TreeSet<>(LEFT.values()).size();

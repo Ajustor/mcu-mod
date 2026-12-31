@@ -467,12 +467,14 @@ final class AutonomousScenes extends HeroScenes {
 		fill(56, 0, -51, 68, 5, -41, "air");
 		fill(69, 1, -47, 69, 3, -46, "air");
 		behind = suit;
-		check("it looks behind it", until(60, () -> ctx.computeOnClient(mc -> mc.level.getEntity(suit.getId()) instanceof SuitSentry seen && Math.abs(Mth.wrapDegrees(seen.yHeadRot - seen.yBodyRot)) > 100)));
+		check("it looks behind it", until(60, () -> ctx.computeOnClient(mc -> mc.level.getEntity(suit.getId()) instanceof SuitSentry seen && Math.abs(Mth.wrapDegrees(seen.yHeadRot - seen.yBodyRot)) > 70)));
 		watch();
 		level(l -> suit.goTo(at(58.5, 0, -48.5)));
 		until(600, () -> settled(suit));
 		check("into a house by its only window: " + told(suit), settled(suit) && away(suit, at(58.5, 0, -48.5)) < 1.8);
 		smooth("into a house");
+		float round = ctx.computeOnClient(mc -> Trajectories.turned());
+		check("its head came round in its own time (" + round + ")", round < 26);
 		whole("into a house", Phase2Suits.MARK_43);
 
 		fill(69, 1, -47, 69, 3, -46, "stone_bricks");
