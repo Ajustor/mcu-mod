@@ -255,8 +255,9 @@ final class CaseScenes extends HeroScenes {
 		ctx.getInput().pressKey(options -> options.keyUse);
 	}
 
+	/** How full the bar is, 0 to 1. In points it would say nothing: each piece that goes on makes the bar longer, and what is in it too. */
 	private float life() {
-		return ctx.computeOnClient(mc -> mc.player.getHealth());
+		return ctx.computeOnClient(mc -> mc.player.getHealth() / mc.player.getMaxHealth());
 	}
 
 	private boolean worn() {
@@ -345,7 +346,8 @@ final class CaseScenes extends HeroScenes {
 		server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
 		use();
 		tap(Keys.SLOT_5, 2);
-		check("one can be hurt meanwhile", life() < hp);
+		float left = life();
+		check("one can be hurt meanwhile (" + hp + " to " + left + " of the bar)", left < hp);
 		check("neither the case nor the key does anything meanwhile", busy() && test(p -> !SuitCarrierItem.isLoaded(p.getMainHandItem())));
 		check("worn all the same", until(60, this::worn));
 		ctx.waitTicks(15);
