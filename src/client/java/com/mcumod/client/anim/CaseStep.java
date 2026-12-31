@@ -5,6 +5,7 @@ import com.mcumod.client.fx.CastFxHandler;
 import com.mcumod.client.fx.SuitUpFx;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.McuSounds;
+import com.mcumod.core.suit.CaseClock;
 import com.mcumod.core.suit.CaseRig;
 import com.mcumod.core.suit.CaseSequence;
 import com.mcumod.core.suit.SuitPart;
@@ -31,12 +32,8 @@ import net.minecraft.world.item.ItemStack;
  * The Mark V suitcase of whoever puts it on or stores it, on the clock of its {@link SuitCarrier}: how they are drawn, what is heard, and one's
  * own feet staying where they are meanwhile.
  */
-public final class CaseStep {
+public final class CaseStep extends CaseClock<Player> {
 
-	/** Ticks it goes on without the entity, which may come back: one's own game loses sight of it when one is sent elsewhere, until the ground there has come. */
-	private static final int GRACE = 5;
-	/** Ticks it may be ahead of the server, rather than go back. */
-	private static final int AHEAD = 10;
 	/** How far the head turns before the body follows, and how fast that does, in degrees. */
 	private static final float NECK = 50f, TURNS = 14f;
 
@@ -45,13 +42,6 @@ public final class CaseStep {
 	private static long now;
 
 	private final SuitCarrier carrier;
-	private UUID wearer;
-	/** When it was lost sight of, or less than 0. */
-	private long gone = -1;
-	/** The last time there was no ground yet under them, since then. */
-	private long lost = -1;
-	/** Ticks it is ahead of its entity, which has come back a little behind what was shown without it; less than 0 until that is known. */
-	private int ahead = -1;
 	/** Its clock on the last tick, and which way the body is held. */
 	private float was = -1f, yaw = Float.NaN;
 
@@ -68,7 +58,7 @@ public final class CaseStep {
 		});
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
-			for (CaseStep step : ALL) if (step.gone >= 0 && step.wearer != null && level.getPlayerByUUID(step.wearer) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.lost = now;
+			for (CaseStep step : ALL) if (step.left() != null && level.getPlayerByUUID(step.left()) instanceof Player player && !level.getChunkSource().hasChunk(player.chunkPosition().x(), player.chunkPosition().z())) step.isLost(now);
 			ALL.removeIf(step -> step.isOver(now));
 			for (Player player : level.players()) {
 				CaseStep step = of(player);
@@ -78,53 +68,43 @@ public final class CaseStep {
 		OldWorld.forget(ALL::clear);
 	}
 
-	private boolean isOver(long time) {
-		if (!carrier.isRemoved()) return false;
-		if (gone < 0) gone = time;
-		return isTooLate(time);
-	}
-
-	private boolean isTooLate(long time) {
-		return Math.abs(time - Math.max(gone, lost)) > GRACE;
-	}
-
-	/** The one that began last. */
 	private static CaseStep of(Player player) {
-		CaseStep last = null;
-		for (CaseStep step : ALL) if (step.isOn(player) && (last == null || (last.gone < 0 == step.gone < 0 ? step.ticks(player, 0f) < last.ticks(player, 0f) : step.gone < 0))) last = step;
-		return last;
+		CaseStep last = of(ALL, player, now);
+		return player.isAlive() ? last : null;
 	}
 
-	private boolean isOn(Player player) {
-		if (!carrier.isRemoved() && carrier.level() == player.level()) {
-			if (carrier.wearerId() != player.getId()) return false;
-			wearer = player.getUUID();
-			gone = lost = -1;
-			if (ahead < 0) goesOn(player);
-		} else {
-			if (!player.getUUID().equals(wearer)) return false;
-			if (gone < 0) gone = now;
-			if (isTooLate(now)) return false;
-		}
-		return player.isAlive() && ticks(player, 0f) - Math.max(0, ahead) < CaseSequence.LENGTH + CaseSequence.LINGER;
+	@Override
+	protected float played(float partial) {
+		return carrier.played(partial);
 	}
 
-	/** From what was shown of it while its entity was not there. */
-	private void goesOn(Player player) {
-		ahead = 0;
-		for (CaseStep step : ALL) {
-			if (step == this || step.gone < 0 || !player.getUUID().equals(step.wearer) || step.carrier.isStoring() != carrier.isStoring()) continue;
-			int behind = Math.round(step.ticks(player, 0f) - ticks(player, 0f));
-			if (behind > 0 && behind <= AHEAD) ahead = behind;
-		}
+	@Override
+	protected boolean isStoring() {
+		return carrier.isStoring();
 	}
 
-	private float ticks(Player player, float partial) {
-		return carrier.played(partial) + Math.max(0, ahead) + (gone < 0 ? 0f : now - gone);
+	@Override
+	protected boolean isGone() {
+		return carrier.isRemoved();
 	}
 
-	private float at(Player player, float partial) {
-		return CaseSequence.at(ticks(player, partial), carrier.isStoring());
+	@Override
+	protected boolean isNear(Player player) {
+		return carrier.level() == player.level();
+	}
+
+	@Override
+	protected boolean isWornBy(Player player) {
+		return carrier.wearerId() == player.getId();
+	}
+
+	@Override
+	protected UUID id(Player player) {
+		return player.getUUID();
+	}
+
+	private float at(float partial) {
+		return CaseSequence.at(ticks(partial, now), carrier.isStoring());
 	}
 
 	/** The case is unfolding on that player, or folding back; or the pod of the Mark VII has them. */
@@ -135,13 +115,13 @@ public final class CaseStep {
 	/** One's feet stay where they are. */
 	public static boolean holds(LocalPlayer player) {
 		CaseStep step = of(player);
-		return step != null && step.ticks(player, 0f) < CaseSequence.LENGTH;
+		return step != null && step.ticks(0f, now) < CaseSequence.LENGTH;
 	}
 
 	/** Null when there is nothing of the kind on them. */
 	public static CasePose.Frame frame(Player player, float partial) {
 		CaseStep step = of(player);
-		return step == null ? null : new CasePose.Frame(step.at(player, partial), step.carrier.isStoring(), step.carrier.arm(), step.carrier.pieces(), step.carrier.enchanted());
+		return step == null ? null : new CasePose.Frame(step.at(partial), step.carrier.isStoring(), step.carrier.arm(), step.carrier.pieces(), step.carrier.enchanted());
 	}
 
 	/** The case somebody holds while the suit it has become is on them: there is nothing in that hand. */
@@ -163,8 +143,8 @@ public final class CaseStep {
 	// ------------------------------------------------------------------------------------------------ every tick
 
 	private void tick(ClientLevel level, Player player) {
-		float t = at(player, 0f);
-		if (was < 0f) was = ticks(player, 0f) > 3f ? t : CaseSequence.at(0f, carrier.isStoring());
+		float t = at(0f);
+		if (was < 0f) was = ticks(0f, now) > 3f ? t : CaseSequence.at(0f, carrier.isStoring());
 		hear(level, player, Math.min(was, t), Math.max(was, t));
 		was = t;
 		// It is set down where one looks. Then, on the ground in front of the body, a foot in it: only the head turns.
