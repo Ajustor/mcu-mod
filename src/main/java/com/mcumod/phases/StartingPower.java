@@ -82,7 +82,12 @@ public final class StartingPower {
 
 	/** What this player may answer now. */
 	public static List<String> open(ServerPlayer player) {
-		return StartChoices.open(paths(), McuConfig.allStartingPowers() || player.getAttachedOrElse(McuAttachments.CHOOSING_ANY, false));
+		return StartChoices.open(paths(), McuConfig.allStartingPowers() || isFree(player));
+	}
+
+	/** An operator asked for all of them, and has not answered yet. */
+	public static boolean isFree(ServerPlayer player) {
+		return player.getAttachedOrElse(McuAttachments.CHOOSING_ANY, false);
 	}
 
 	private static void ask(ServerPlayer player) {

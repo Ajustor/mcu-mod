@@ -85,8 +85,9 @@ final class OctopusPowers {
 		}
 		boolean fresh = rig == null;
 		if (fresh) RIGS.put(player.getUUID(), rig = new Rig(player));
-		// Says so itself when it may not be: once. Then without a word, as soon as nothing is in its way.
-		if (!HeroPowers.has(player, Octopus.PATH) && (fresh || PathConflicts.between(HeroPowers.paths(player), Octopus.PATH).isEmpty())) HeroPowers.grantPath(player, Octopus.PATH);
+		// Says so itself when it may not be: once. Then without a word, as soon as nothing is in its way. What everybody sees of the arms is a tick
+		// behind when they come off: only those that are still there give it.
+		if (!HeroPowers.has(player, Octopus.PATH) && Gear.wears(player, OctopusItems.ARMS) && (fresh || PathConflicts.between(HeroPowers.paths(player), Octopus.PATH).isEmpty())) HeroPowers.grantPath(player, Octopus.PATH);
 		boolean ready = Octopus.isReady(player) && !Hulkbuster.isGripped(player);
 		if (!ready) {
 			if (rig.active) end(rig);

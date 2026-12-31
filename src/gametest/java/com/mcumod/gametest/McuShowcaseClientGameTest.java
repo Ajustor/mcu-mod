@@ -227,6 +227,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			KeysScenes.play(ctx);
 			return;
 		}
+		if ("renounce".equals(Played.scene())) {
+			RenounceScenes.play(ctx);
+			return;
+		}
 		if ("mark85".equals(Played.scene())) {
 			Mark85Scenes.play(ctx);
 			return;

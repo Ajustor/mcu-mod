@@ -18,9 +18,9 @@ public record HydraBaseRooms(BlockPos radio, BlockPos east, BlockPos south) {
 	private static final int RADIO_X = 3, RADIO_Z = -14;
 	/** Under the many heads, between the scepter and the table; and the way in, which is what he looks at. */
 	static final BlockPos HOST = new BlockPos(0, HydraBasePlan.CELLARS, -12), ENTRY = new BlockPos(4, HydraBasePlan.CELLARS, -7);
-	/** Rooms one may come out of, from the lowest to the hall behind the door. */
-	static final List<BlockPos> INSIDE = List.of(at(4, HydraBasePlan.CELLARS, 4), at(-2, HydraBasePlan.CELLARS, 4), at(-5, HydraBasePlan.CELLARS, 4), at(9, HydraBasePlan.CELLARS, 0),
-			at(6, HydraBasePlan.CELLARS, -9), at(-7, HydraBasePlan.ROOMS, 5), at(6, HydraBasePlan.ROOMS, 5), at(0, HydraBasePlan.ROOMS, 6));
+	/** Rooms one may come out of, from the lowest to the hall behind the door. Written once, like the doors: nothing is ever added to it. */
+	static final BlockPos[] INSIDE = {at(4, HydraBasePlan.CELLARS, 4), at(-2, HydraBasePlan.CELLARS, 4), at(-5, HydraBasePlan.CELLARS, 4), at(9, HydraBasePlan.CELLARS, 0),
+			at(6, HydraBasePlan.CELLARS, -9), at(-7, HydraBasePlan.ROOMS, 5), at(6, HydraBasePlan.ROOMS, 5), at(0, HydraBasePlan.ROOMS, 6)};
 
 	private static BlockPos at(int x, int y, int z) {
 		return new BlockPos(x, y, z);
@@ -60,6 +60,6 @@ public record HydraBaseRooms(BlockPos radio, BlockPos east, BlockPos south) {
 	}
 
 	public List<BlockPos> inside() {
-		return INSIDE.stream().map(this::at).toList();
+		return Arrays.stream(INSIDE).map(this::at).toList();
 	}
 }

@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import java.util.ArrayList;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.entity.HulkRock;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.abilities.AbilityContext;
@@ -136,6 +137,10 @@ public final class HulkAbilities {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			grow();
 			aftershocks();
+		});
+		Renunciation.ends(PATH, player -> {
+			SHOCKS.removeIf(shock -> shock.player() == player);
+			player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).setEnabled(RAGE, false));
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SHOCKS.clear());
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {

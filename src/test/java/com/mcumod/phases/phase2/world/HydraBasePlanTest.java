@@ -178,7 +178,7 @@ class HydraBasePlanTest {
 			HydraBaseRooms rooms = HydraBaseRooms.of(base.faced().turned(base.transmitter()), base.told());
 			String name = turn + " " + mirror + " " + slope + " " + kind;
 			assertEquals(there.apply(HydraBaseRooms.HOST), rooms.host(), name);
-			assertEquals(HydraBaseRooms.INSIDE.stream().map(there).toList(), rooms.inside(), name);
+			assertEquals(java.util.Arrays.stream(HydraBaseRooms.INSIDE).map(there).toList(), rooms.inside(), name);
 			assertEquals(1, rooms.cells().stream().filter(base.faced().turned(base.cell())::equals).count(), name);
 			double look = Math.toRadians(rooms.facing());
 			BlockPos in = there.apply(HydraBaseRooms.ENTRY).subtract(rooms.host());

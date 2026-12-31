@@ -5,6 +5,7 @@ import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -43,6 +44,11 @@ public class HoldTheLine extends Entity {
 		Vec3 ahead = Vec3.directionFromRotation(0, owner.getYRot());
 		Vec3 at = owner.position().add(ahead.scale(2));
 		snapTo(at.x, at.y, at.z, owner.getYRot(), 0);
+	}
+
+	/** The one that player holds, if any. */
+	public static void lower(ServerPlayer player) {
+		for (HoldTheLine wall : player.level().getEntities(Phase1Entities.HOLD_THE_LINE, w -> player.getUUID().equals(w.owner))) wall.discard();
 	}
 
 	/** Whether that harm would have to come through a wall held for its victim. */

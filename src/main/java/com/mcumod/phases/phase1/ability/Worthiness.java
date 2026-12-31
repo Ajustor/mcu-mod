@@ -52,6 +52,11 @@ public final class Worthiness {
 		}
 	}
 
+	/** The powers of Thor, for whoever a weapon of his obeys. Vision lifts it, he is not its heir. */
+	public static void inherit(ServerPlayer player) {
+		if (!SyntheticBody.is(player)) HeroPowers.grantPath(player, ThorAbilities.PATH);
+	}
+
 	/** Thor's weapons do not stay with those they do not obey: they fall at their feet. The worthy become Thor's heirs. */
 	public static void enforce(ServerPlayer player) {
 		HammerCall.update(player);
@@ -60,7 +65,7 @@ public final class Worthiness {
 			if (!(stack.getItem() instanceof ThorWeaponItem weapon)) continue;
 			if (weapon.obeys(player)) {
 				HammerCall.claim(stack, player);
-				if (!SyntheticBody.is(player)) HeroPowers.grantPath(player, ThorAbilities.PATH); // Vision lifts it, he is not its heir
+				if (!player.getAttachedOrElse(McuAttachments.HAMMER_LAID_DOWN, false)) inherit(player);
 				continue;
 			}
 			player.getInventory().setItem(i, ItemStack.EMPTY);

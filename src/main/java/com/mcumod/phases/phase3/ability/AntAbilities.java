@@ -9,7 +9,11 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.combo.ShoulderRide;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.entity.PymAnt;
 import com.mcumod.phases.phase3.entity.PymDisc;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -25,6 +29,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,6 +53,10 @@ public final class AntAbilities {
 	}
 
 	public static void register(AbilityRegistry registry) {
+		Renunciation.ends(PATH, player -> {
+			PymSize.update(player);
+			for (PymAnt ant : player.level().getEntities(Phase3Entities.PYM_ANT, a -> a.getOwner() == player)) ant.leave();
+		});
 		registry.register(new Shrink());
 		registry.register(new Disc());
 		registry.register(new Giant());
@@ -86,6 +95,11 @@ public final class AntAbilities {
 	/** Ant-Man's suit or the Wasp's: a regulator, and Pym particles in it. Only the first makes giants and talks to ants. */
 	public static boolean pym(Player player) {
 		return suited(player) || WaspAbilities.suited(player);
+	}
+
+	/** That chestplate, worn, is what gives the power. */
+	public static boolean isPym(ItemStack stack) {
+		return stack.getItem() instanceof MarkSuitPieceItem piece && piece.piece() == SuitPiece.CHEST && (piece.suit() == Phase3Suits.ANT_MAN || piece.suit() == Phase3Suits.WASP);
 	}
 
 	public static boolean able(Player player) {

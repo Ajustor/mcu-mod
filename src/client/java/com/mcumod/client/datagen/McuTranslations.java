@@ -81,6 +81,7 @@ final class McuTranslations {
 		StarkTexts.write();
 		OctopusTexts.write();
 		LokiPathTexts.write();
+		RenounceTexts.write();
 		SkullPathTexts.write();
 		JarvisScreenTexts.write();
 	}
@@ -788,7 +789,7 @@ final class McuTranslations {
 		add("screen.mcu.start_hint", "Later: close this and type /mcu choose", "Plus tard : fermez, puis tapez /mcu choose");
 		add("start.mcu.human", "Ordinary human", "Simple humain");
 		add("message.mcu.already_chosen", "You have already chosen what you begin as", "Vous avez déjà choisi votre départ");
-		add("screen.mcu.start_found", "Found in the world", "À trouver en jeu");
+		add("screen.mcu.start_found", "Earned in the world", "À obtenir en jeu");
 		add("start.mcu.thor.where", "His hammer has fallen from the sky: look for its crater in plains, deserts and badlands. It obeys whoever has fought many monsters and spared the innocent.",
 				"Son marteau est tombé du ciel : cherchez son cratère dans les plaines, les déserts et les badlands. Il obéit à qui a combattu bien des monstres et épargné les innocents.");
 		add("start.mcu.agent.where", "Make a S.H.I.E.L.D. badge at a crafting table, then put it on with the hero equipment.",
