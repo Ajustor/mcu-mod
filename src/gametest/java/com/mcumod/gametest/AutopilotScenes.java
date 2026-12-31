@@ -99,10 +99,10 @@ final class AutopilotScenes extends HeroScenes {
 			dress(p, suit);
 			fill(p);
 		});
+		view(CameraType.THIRD_PERSON_BACK, 0, 5); // moves them
 		command("gamemode survival @a");
 		command("tp @a " + (x + 0.5) + " " + up + " " + (z + 0.5) + " 0 0");
-		view(CameraType.THIRD_PERSON_BACK, 0, 5);
-		until(60, () -> away(x, z) < 1);
+		check("it begins where it has to", until(60, () -> away(x, z) < 1));
 		ctx.waitTicks(20);
 		full();
 	}

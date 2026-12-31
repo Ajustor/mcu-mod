@@ -152,6 +152,11 @@ public class MindScreen extends Screen {
 				new Message("user", french ? "Es-tu là ?" : "Are you there?"))).words()));
 	}
 
+	/** What came of the last try. */
+	public Component verdict() {
+		return verdict;
+	}
+
 	private void refresh() {
 		boolean whole = MindAddress.base(mind.address) != null;
 		on.setMessage(Component.translatable(mind.on ? "settings.mcu.mind_on" : "settings.mcu.mind_off"));

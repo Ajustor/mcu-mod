@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
@@ -116,6 +117,12 @@ final class MindScenes extends HeroScenes {
 		});
 	}
 
+	/** By the clock: the game of a test runs faster than it, the threads of the talk do not. */
+	private boolean waits(int seconds, BooleanSupplier done) {
+		for (long until = System.nanoTime() + seconds * 1_000_000_000L; System.nanoTime() < until; ctx.waitTicks(1)) if (done.getAsBoolean()) return true;
+		return done.getAsBoolean();
+	}
+
 	private void suit() {
 		server(p -> {
 			reset(p);
@@ -137,16 +144,16 @@ final class MindScenes extends HeroScenes {
 		});
 	}
 
-	private String said(int limit) {
+	private String said(int seconds) {
 		String[] said = {null};
-		until(limit, () -> (said[0] = ctx.computeOnClient(mc -> AssistantHud.last())) != null);
+		waits(seconds, () -> (said[0] = ctx.computeOnClient(mc -> AssistantHud.last())) != null);
 		McuMod.LOGGER.info("[jarvis] {}", said[0]);
 		return said[0];
 	}
 
 	private void says(String sentence, String part) {
 		say(sentence);
-		String said = said(300);
+		String said = said(12);
 		check("\"" + sentence + "\": " + said, said != null && said.contains(part));
 	}
 
@@ -187,12 +194,12 @@ final class MindScenes extends HeroScenes {
 		});
 		ctx.waitTicks(3);
 		press("settings.mcu.mind_models");
-		check("it finds what models there are", until(100, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("petit-modele")));
+		check("it finds what models there are", waits(5, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("petit-modele")));
 		press("settings.mcu.mind_models");
 		check("and goes to the next one", ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("grand-modele"));
 		press("settings.mcu.mind_test");
-		check("a try asks it", until(100, () -> asked.size() == 1) && asked.getFirst().contains("grand-modele"));
-		ctx.waitTicks(10);
+		check("a try asks it", waits(5, () -> asked.size() == 1) && asked.getFirst().contains("grand-modele"));
+		check("and says what came of it", waits(5, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof MindScreen one && one.verdict().getString().contains("Bonsoir"))));
 		press("settings.mcu.mind_off");
 		check("on", ctx.computeOnClient(mc -> Mind.isOn()));
 		shot("c_works");
@@ -241,7 +248,7 @@ final class MindScenes extends HeroScenes {
 		after = 5000;
 		answers = "Quarante-deux, monsieur.";
 		say("quel est le sens de la vie");
-		check("it thinks", until(20, () -> thinks(false) ? false : asked.getLast().contains("sens de la vie")));
+		check("it thinks", waits(5, () -> thinks(true) && asked.getLast().contains("sens de la vie")));
 		ctx.waitTicks(4);
 		shot("e_thinking");
 		says("énergie", "Énergie à");
@@ -250,7 +257,7 @@ final class MindScenes extends HeroScenes {
 		says("emmène moi à 0 200", "Cap sur");
 		says("arrête", "commandes");
 		check("and it still thinks", thinks(true));
-		String said = said(300);
+		String said = said(12);
 		check("then it answers: " + said, said != null && said.contains("Quarante-deux"));
 		check("and has done thinking", thinks(false));
 		says("atterris", "");
@@ -259,20 +266,27 @@ final class MindScenes extends HeroScenes {
 		say("deuxième question à propos de rien");
 		say("troisième question à propos de rien");
 		says("quatrième question à propos de rien", "Une pensée à la fois");
-		check("they are answered one after the other", until(200, () -> thinks(false)));
+		check("they are answered one after the other", waits(15, () -> thinks(false)));
 		after = 0;
+	}
+
+	/** What it says comes first, then what was done of it. */
+	private void acts(String sentence) {
+		int before = asked.size();
+		say(sentence);
+		check("\"" + sentence + "\" is for it", waits(5, () -> asked.size() > before && thinks(false)));
 	}
 
 	private void acts() {
 		until(60, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
 		answers = "Prenons un peu de hauteur, monsieur. <do>vole</do>";
-		says("j'aimerais bien voir le paysage d'en haut", "Prenons un peu de hauteur, monsieur.");
+		acts("j'aimerais bien voir le paysage d'en haut");
 		check("what it wants done is done", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
 		answers = "Allons-y. <do>emmène moi à 0 150</do>";
-		says("je m'ennuie un peu ici", "Allons-y.");
+		acts("je m'ennuie un peu ici");
 		check("it may set a course too", until(40, () -> ctx.computeOnClient(mc -> Autopilot.isOn())));
 		answers = "Restons-en là. <do>arrête le pilote automatique</do>";
-		says("finalement je préfère admirer la vue", "Restons-en là.");
+		acts("finalement je préfère admirer la vue");
 		check("and give it up", until(40, () -> !ctx.computeOnClient(mc -> Autopilot.isOn())));
 		answers = "À l'attaque ! <do>attaque ça</do> <do>op tout le monde</do> <do>renvoie l'armure</do>";
 		says("je suis de mauvaise humeur aujourd'hui", "À l'attaque !");

@@ -222,7 +222,7 @@ public final class AssistantClient {
 			settled();
 			return;
 		}
-		if (wanted != null) {
+		if (wanted != null && !(Mind.isOn() && !wanted.isAbout(players) && Understanding.isTalk(open, heard ? sentence : null, wanted.request(), french))) {
 			ask(player, wanted, meant);
 			return;
 		}

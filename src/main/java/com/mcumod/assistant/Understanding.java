@@ -447,6 +447,29 @@ public final class Understanding {
 		return Sound.key(said).equals(Sound.key(wanted)) ? ALIKE : 0;
 	}
 
+	/** Said along with an order, and nothing by themselves. */
+	private static final Set<String> POLITE = Set.of("vite", "vas", "svp", "stp", "merci", "maintenant", "tout", "toute", "suite", "immediatement", "vous", "nous", "ton", "ta", "tes", "votre", "vos", "mes", "une", "des", "avec", "sans", "encore", "bien", "aussi", "donc",
+			"alors", "peut", "peux", "pourrais", "pourriez", "veux", "voudrais", "please", "now", "quickly", "right", "away", "your", "our", "can", "could", "would", "want", "with", "and", "again", "just", "thanks", "thank", "pret", "prete", "monsieur", "sir",
+			"combien", "comment", "quel", "quelle", "quoi", "est", "reste", "how", "much", "many", "what", "where", "who", "have", "left", "are");
+
+	/**
+	 * Whether a sentence is rather meant for a talk than for the order that was made out of it: "quel est le sens de la vie" asks for nobody to be scanned. Only
+	 * of use to whoever has somebody to talk to.
+	 *
+	 * @param heard what the microphone wrote with the words of orders alone, or null when it was typed: without a word it does not know, it is an order
+	 */
+	public static boolean isTalk(String sentence, String heard, Request request, boolean french) {
+		if (request == null) return true;
+		if (heard != null && !words(heard).contains(NOISE)) return false;
+		int others = 0, told = 0;
+		for (String word : words(sentence)) {
+			if (word.length() < 3 || word.equals(NOISE) || POLITE.contains(word)) continue;
+			if (explains(request, word, french)) told++;
+			else if (!BaseUnderstanding.isFiller(word) && !SEEN.contains(word) && !MYSELF.contains(word)) others++;
+		}
+		return others >= 2 && others >= told;
+	}
+
 	/** Whether that word has anything to do with that request, however it was said. */
 	static boolean explains(Request request, String word, boolean french) {
 		if (!request.suit.isEmpty() && isOfSuit(word, french)) return true;
