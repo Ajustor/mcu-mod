@@ -671,6 +671,28 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(w[0], he == null ? "none 0 0 0" : he.action() + " " + he.phase() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth())
 						+ (who == null ? "" : " felt=" + felt + " he=" + he.position() + " who=" + who.position() + "@" + who.level().dimension().identifier() + " health=" + who.getHealth() + " tick=" + titan.getGameTime()));
 			}
+			case "aether" -> {
+				// aether <signal> tell|draw|end <who>: Malekith as the server has him; that one strikes him, down to where he takes the Aether, or to his end
+				String[] w = words[1].split(" ");
+				ServerLevel dark = server.getLevel(com.mcumod.phases.phase3.svartalfheim.Svartalfheim.KEY);
+				ServerPlayer who = server.getPlayerList().getPlayerByName(w[2]);
+				var he = dark.getEntities(com.mcumod.phases.phase3.svartalfheim.SvartalfEntities.MALEKITH, net.minecraft.world.entity.Entity::isAlive).stream().findFirst().orElse(null);
+				if (he != null && !w[1].equals("tell")) {
+					float left = w[1].equals("end") ? 3 : he.getMaxHealth() * (float) com.mcumod.phases.phase3.svartalfheim.MalekithRules.DRAWS + 2;
+					if (he.getHealth() > left) he.setHealth(left);
+					he.damageCooldownTime = 0;
+					he.hurtServer(dark, dark.damageSources().playerAttack(who), 12);
+				}
+				var challenge = server.getAdvancements().get(com.mcumod.McuMod.id("malekith"));
+				var altar = dark.getBlockState(com.mcumod.phases.phase3.svartalfheim.Aether.ALTAR);
+				int orbs = who.getInventory().countItem(Phase2Items.CONTAINMENT_ORB), taken = 0;
+				for (ItemStack kept : com.mcumod.phases.hela.KeptWeapons.of(who)) if (kept.is(Phase2Items.CONTAINMENT_ORB)) orbs++;
+				for (ServerPlayer p : server.getPlayerList().getPlayers()) taken += p.getInventory().countItem(Phase2Items.AETHER_VESSEL) + p.getInventory().countItem(Phase2Items.REALITY_STONE);
+				boolean there = he != null && he.isAlive();
+				DuoScenes.signal(w[0], com.mcumod.phases.phase3.svartalfheim.AetherWatch.isActive(dark) + " " + (there ? he.action() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth()) + " " + he.hasAether() : "-1 0 0 false")
+						+ " " + altar.getValue(com.mcumod.phases.phase3.svartalfheim.AetherAltarBlock.FULL) + " " + com.mcumod.phases.phase2.stone.UniqueStones.isFound(server, com.mcumod.phases.phase2.stone.InfinityStone.REALITY)
+						+ " " + dark.getEntities(com.mcumod.phases.phase3.svartalfheim.SvartalfEntities.DARK_ELF, net.minecraft.world.entity.Entity::isAlive).size() + " " + who.getAdvancements().getOrStartProgress(challenge).isDone() + " " + orbs + " " + taken);
+			}
 			case "dome" -> {
 				// dome <signal> put|tell: the generator of Tony at 0 -60 0, with a reactor; what the server knows of it
 				String[] w = words[1].split(" ");
