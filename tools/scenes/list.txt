@@ -277,9 +277,9 @@ planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
 planets:morag               300   13  finished  space    -
 titan                       540   27  finished  space    -
-morag:land                  480   11  finished  space    -
+morag:land                  480    9  finished  space    -
 morag:temple                420   22  finished  space    -
-morag:tide                  600   24  finished  space    -
+morag:tide                  600   23  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -

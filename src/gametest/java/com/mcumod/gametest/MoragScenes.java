@@ -289,7 +289,7 @@ final class MoragScenes extends HeroScenes {
 		picture(0.5, 68, -62, 180, 4, "t13_room_of_the_orb");
 		picture(-6, 71, -68, 225, 18, "t14_room_of_the_orb");
 		picture(1.6, 66.4, -71.2, 142, 6, "t15_the_orb");
-		picture(14, 66.6, -45, 270, 2, "t16_way_out");
+		picture(14, 65, -44.5, 270, 2, "t16_way_out");
 		far(8);
 	}
 
@@ -406,7 +406,7 @@ final class MoragScenes extends HeroScenes {
 		clock(Tide.LOW_AT + 500);
 		check("dry when time has gone by at once", until(300, () -> right(built) && there(level -> level.getFluidState(beyond).isEmpty())));
 		clock(1000);
-		check("and full of sea the same way", until(300, () -> right(built) && there(level -> !level.getFluidState(beyond).isEmpty())));
+		check("and full of sea the same way", until(300, () -> right(Set.of(wall, stairs, torch, chest, glass, dug)) && there(level -> !level.getFluidState(dug).isEmpty() && !level.getFluidState(beyond).isEmpty())));
 		clock(Tide.LOW_AT + 500);
 		check("and leaves it when it goes (" + wrong(built) + ")", until(300, () -> right(built) && there(level -> level.getFluidState(beyond).isEmpty())));
 		command("gamemode spectator @a");
