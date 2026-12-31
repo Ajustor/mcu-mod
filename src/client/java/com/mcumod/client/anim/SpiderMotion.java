@@ -34,6 +34,7 @@ public final class SpiderMotion {
 	private static boolean touches;
 	private static int free;
 	private static boolean jumped;
+	private static int trace;
 	private static int told;
 
 	private SpiderMotion() {
@@ -56,7 +57,11 @@ public final class SpiderMotion {
 				told = WallCrawl.own = WallCrawl.NONE;
 			}
 			boolean jump = mc.options.keyJump.isDown();
+			if (kicked != null) trace = 12;
+			boolean says = trace-- > 0;
+			if (says) com.mcumod.McuMod.LOGGER.info("[kick] before {} at {} going {} ground {} below {} kicked {} touches {}", player.tickCount, player.position(), player.getDeltaMovement(), player.onGround(), player.verticalCollisionBelow, kicked == null ? null : kicked.position(), touches);
 			swing(mc, player, jump);
+			if (says) com.mcumod.McuMod.LOGGER.info("[kick] after {} going {}", player.tickCount, player.getDeltaMovement());
 			glide(player);
 			crawl(mc, player, jump);
 			WebWings.busy = free > 0 || line != null;
