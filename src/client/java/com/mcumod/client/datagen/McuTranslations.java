@@ -100,6 +100,16 @@ final class McuTranslations {
 		skill("energy_blade", "Energy Blade", "Lame d'énergie", "A blade of light on the right forearm. It cuts everything in front of you, and armour stops half as much of it", "Une lame de lumière sur l'avant-bras droit. Elle tranche tout devant vous, et les armures l'arrêtent deux fois moins");
 		skill("forearm_shield", "Energy Shield", "Bouclier d'énergie", "Hold: a wide pane of light in front of your left forearm stops shots and blows. Lowered, it recharges by itself", "Maintenir : un large pan de lumière devant votre avant-bras gauche arrête les tirs et les coups. Baissé, il se recharge seul");
 		skill("lightning_collector", "Lightning Collector", "Collecteur de foudre", "Hold: four segments open on your back, gather energy, then one broad beam leaves your palms and chest. Struck by lightning first, that of Thor included, it is far stronger", "Maintenir : quatre segments s'ouvrent dans votre dos, captent l'énergie, puis un large rayon part de vos paumes et de votre torse. Si la foudre vous a frappé avant, celle de Thor comprise, il est bien plus puissant");
+		skill("nano_gauntlet", "Nanite Gauntlet", "Gant de nanites", "Crouch and use: the stones set in the suit run down to your right hand, whose keys become their powers. The suit takes half of the strain and wears out", "Accroupi : les pierres serties dans l'armure descendent sur votre main droite, et vos touches deviennent leurs pouvoirs. L'armure encaisse la moitié de la surcharge et s'use");
+		add("message.mcu.nano_gauntlet_empty", "No stone is set in the suit", "Aucune pierre n'est sertie dans l'armure");
+		add("message.mcu.nano_gauntlet_arm", "The right arm and gauntlet of the suit are missing", "Il manque le bras et le gant droits de l'armure");
+		add("tooltip.mcu.suit_stones", "Infinity Stones: %s/%s", "Pierres de l'Infini : %s/%s");
+		add("screen.mcu.suit_stones", "Infinity Stones", "Pierres de l'Infini");
+		add("screen.mcu.suit_stones_hint", "Click or 1-6: set a stone, or take it out", "Clic ou 1 à 6 : sertir ou retirer une pierre");
+		add("screen.mcu.suit_stones_key", "Sneak + %s: the gauntlet", "Accroupi + %s : former le gant");
+		add("screen.mcu.stone_set", "Set", "Sertie");
+		add("screen.mcu.stone_carried", "On you", "Sur vous");
+		add("screen.mcu.stone_missing", "Missing", "Absente");
 		add("message.mcu.overcharged", "The suit is full of lightning: the next collector beam will use it", "L'armure est chargée de foudre : le prochain rayon du collecteur s'en servira");
 		advancement("mark85", "Maximum Power", "Puissance maximale", "Turn the chestplate of the Mark L into that of the Mark LXXXV", "Changez le plastron de la Mark L en celui de la Mark LXXXV");
 

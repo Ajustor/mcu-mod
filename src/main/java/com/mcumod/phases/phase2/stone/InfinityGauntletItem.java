@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.stone;
 
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +36,7 @@ public class InfinityGauntletItem extends Item {
 
 	public static ItemStack put(ItemStack stack, GauntletStones stones) {
 		stack.set(Phase2Items.GAUNTLET_STONES, stones);
+		if (!stack.is(Phase2Items.INFINITY_GAUNTLET)) return stack;
 		// What the model shows, one flag per stone.
 		List<Boolean> shown = new ArrayList<>();
 		for (int i = 0; i < GauntletStones.STONES; i++) shown.add(stones.has(i));
@@ -46,10 +48,10 @@ public class InfinityGauntletItem extends Item {
 		return put(new ItemStack(Phase2Items.INFINITY_GAUNTLET), new GauntletStones(GauntletStones.ALL, 0));
 	}
 
-	/** The gauntlet somebody wears on either hand, or nothing. Both sides. */
+	/** What holds the stones somebody uses: the gauntlet in either hand, else the Mark 85 with its own on, or nothing. Both sides. */
 	public static ItemStack worn(Player player) {
 		if (player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getMainHandItem();
-		return player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET) ? player.getOffhandItem() : ItemStack.EMPTY;
+		return player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET) ? player.getOffhandItem() : NanoGauntlet.worn(player);
 	}
 
 	public static boolean wears(Player player, InfinityStone stone) {

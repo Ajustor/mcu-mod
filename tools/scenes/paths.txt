@@ -160,7 +160,7 @@ src/main/java/com/mcumod/phases/phase1/block/MjolnirRock*   firstplaces:rules_cr
 src/main/java/com/mcumod/phases/phase1/block/ArmorGantry*   platform:gantry stations
 src/main/java/com/mcumod/phases/phase1/*                    suits heroes platform:hand duo:health duo:phase3
 src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:astral
-src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
+src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet mark85:stones unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
 src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places
 src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places

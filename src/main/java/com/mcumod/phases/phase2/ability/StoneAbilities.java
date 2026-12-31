@@ -17,6 +17,7 @@ import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -66,20 +67,26 @@ public final class StoneAbilities {
 	}
 
 	public static void update(ServerPlayer player, int period) {
-		if (player.isCreative() || player.isSpectator()) return;
+		if (player.isCreative() || player.isSpectator() || SyntheticBody.is(player)) return;
 		if (InfinityStone.carriesBare(player)) {
 			overload(player, BARE_PER_TICK * period);
 			player.sendOverlayMessage(Component.translatable("message.mcu.stone_burns"));
 		}
 	}
 
-	/** Gods, monsters of gamma and bodies of metal bear twice as much. */
+	/** Gods and monsters of gamma bear twice as much. */
 	private static boolean isMighty(Player player) {
-		return HeroPowers.has(player, HulkAbilities.PATH) || HeroPowers.has(player, ThorAbilities.PATH) || SyntheticBody.is(player);
+		return HeroPowers.has(player, HulkAbilities.PATH) || HeroPowers.has(player, ThorAbilities.PATH);
 	}
 
+	/** What a power costs: the Mark 85 takes part of it. */
+	public static void strain(ServerPlayer player, float amount) {
+		if (!SyntheticBody.is(player)) overload(player, NanoGauntlet.absorb(player, amount));
+	}
+
+	/** Bodies of metal do not feel the stones at all. */
 	public static void overload(ServerPlayer player, float amount) {
-		if (player.isCreative()) return;
+		if (player.isCreative() || SyntheticBody.is(player)) return;
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES).add(OVERLOAD, isMighty(player) ? amount / 2 : amount);
 		if (pool.isSaturated(OVERLOAD)) {
 			pool = pool.add(OVERLOAD, -OVERLOAD.max());
@@ -120,7 +127,7 @@ public final class StoneAbilities {
 		@Override
 		protected final boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			if (!unleash(player, level)) return false;
-			overload(player, strain);
+			strain(player, strain);
 			return true;
 		}
 

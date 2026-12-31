@@ -1,6 +1,8 @@
 package com.mcumod.phases.phase2.stone;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,8 +96,9 @@ public final class Snap {
 		Component news = Component.translatable("message.mcu.snapped", bearer.getDisplayName(), half.size());
 		server.getPlayerList().getPlayers().forEach(player -> player.sendSystemMessage(news));
 
-		// The gauntlet spares its bearer, barely.
-		bearer.setHealth(Math.min(bearer.getHealth(), 2f));
+		if (SyntheticBody.is(bearer)) return half.size(); // nothing to burn in there
+		// The gauntlet spares its bearer, barely; the Mark 85 a little better.
+		bearer.setHealth(Math.min(bearer.getHealth(), NanoGauntlet.snapped(bearer, 2f)));
 		bearer.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200, 2, false, false));
 		bearer.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 400, 2, false, false));
 		bearer.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0, false, false));

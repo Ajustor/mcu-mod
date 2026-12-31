@@ -2,7 +2,9 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.SuitLimbs;
+import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.HumanoidModel;
@@ -36,6 +38,11 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 	private static final float FIN_Z = 3.15f;
 	/** Where the blade of light leaves the forearm, in pixels from the shoulder. */
 	private static final float EMITTER = 7f;
+	/** The six stones on the right hand, in pixels from the shoulder: height, then depth, half its size; the Mind in the middle of the back of the hand, the others on the knuckles, the Time on the side of the thumb. */
+	private static final float[][] GEMS = {{8.6f, 0.55f, 0.42f}, {6.4f, 0f, 0.8f}, {8.6f, -0.55f, 0.42f}, {8.6f, -1.65f, 0.42f}, {7.4f, 0f, 0.5f}, {8.6f, 1.65f, 0.42f}};
+	/** How far out the metal of that gauntlet is, from the middle of the shoulder to the outside and to the front. */
+	private static final float OUTSIDE = 4.05f, AHEAD = 3.05f;
+	private static final RenderType GEM = RenderTypes.entityTranslucentEmissive(texture("mark85_gem", "")), SOCKET = RenderTypes.entityCutout(texture("mark85_socket", ""));
 	/** The same model for one's own arm on the screen, which no layer draws. */
 	private static SuitLimbsLayer latest;
 
@@ -102,6 +109,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 			sail(getParentModel().leftArm, sailLeft, -1f, limbs.sail(), pose, collector, light);
 		}
 		if (limbs.blade() > 0f) saber(getParentModel().rightArm, limbs.blade(), pose, collector, light);
+		if (limbs.gems() > 0f) gems(getParentModel().rightArm, limbs, pose, collector, light);
 		if (limbs.out() <= 0f && limbs.wings() <= 0f && limbs.fins() <= 0f) return;
 		pose.pushPose();
 		getParentModel().body.translateAndRotate(pose);
@@ -146,9 +154,35 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		pose.popPose();
 	}
 
+	/** They come down from the shoulder in their sockets, one after the other; the one in use is the brightest. */
+	private void gems(ModelPart arm, SuitLimbs.Frame limbs, PoseStack pose, SubmitNodeCollector collector, int light) {
+		pose.pushPose();
+		arm.translateAndRotate(pose);
+		for (InfinityStone stone : InfinityStone.values()) {
+			int i = stone.ordinal();
+			if (!limbs.stones().has(i)) continue;
+			float come = Mth.clamp(limbs.gems() * 1.8f - i * 0.16f, 0f, 1f), y = Mth.lerp(come, -1f, GEMS[i][0]), half = GEMS[i][2];
+			if (come <= 0f) continue;
+			boolean thumb = stone == InfinityStone.TIME;
+			float across = thumb ? -1f : -OUTSIDE, along = thumb ? -AHEAD : GEMS[i][1];
+			int colour = (stone.ordinal() == limbs.stones().selected() ? 0xFF : 0xC8) << 24 | stone.color;
+			collector.submitCustomGeometry(pose, SOCKET, (p, vc) -> plate(p, vc, thumb, across, y, along, half + 0.28f, 0.22f, 0xFFFFFFFF, light));
+			collector.order(1).submitCustomGeometry(pose, GEM, (p, vc) -> plate(p, vc, thumb, across, y, along, half, 0.5f, colour, LightCoordsUtil.FULL_BRIGHT));
+		}
+		pose.popPose();
+	}
+
+	/** A small square block on the outside of the arm, or on its front. */
+	private static void plate(PoseStack.Pose pose, VertexConsumer vc, boolean front, float x, float y, float z, float half, float thick, int argb, int light) {
+		float dx = front ? half : thick, dz = front ? thick : half;
+		GeometryUtil.box(pose, vc, (x - dx) / 16f, (y - half) / 16f, (z - dz) / 16f, (x + dx) / 16f, (y + half) / 16f, (z + dz) / 16f, argb, light);
+	}
+
 	/** On one's own right arm, already posed. */
 	static void renderHand(SuitLimbs.Frame limbs, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm) {
-		if (latest != null && limbs != null && limbs.blade() > 0f) latest.saber(arm, limbs.blade(), pose, collector, light);
+		if (latest == null || limbs == null) return;
+		if (limbs.blade() > 0f) latest.saber(arm, limbs.blade(), pose, collector, light);
+		if (limbs.gems() > 0f) latest.gems(arm, limbs, pose, collector, light);
 	}
 
 	/** The four legs through one's own eyes: what of them comes in front. @param pose that of the body, in front of the camera */

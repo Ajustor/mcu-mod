@@ -151,8 +151,8 @@ public final class UniqueStones {
 	private static void collect(ItemStack stack, Set<InfinityStone> all, int deep) {
 		if (stack.isEmpty() || deep > 4) return;
 		for (InfinityStone stone : InfinityStone.values()) if (stone.isIn(stack)) all.add(stone);
-		if (stack.is(Phase2Items.INFINITY_GAUNTLET)) {
-			GauntletStones set = InfinityGauntletItem.stones(stack);
+		GauntletStones set = stack.get(Phase2Items.GAUNTLET_STONES); // the gauntlet, or a breastplate of the Mark 85
+		if (set != null) {
 			for (InfinityStone stone : InfinityStone.values()) if (set.has(stone.ordinal())) all.add(stone);
 		}
 		ItemContainerContents box = stack.get(DataComponents.CONTAINER);

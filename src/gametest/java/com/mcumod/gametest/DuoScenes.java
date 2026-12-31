@@ -4636,7 +4636,7 @@ final class DuoScenes {
 	private void clocks(String name) {
 		check("it starts, for both", until(60, () -> beat() > 0));
 		int missing = 0, twice = 0, i = 0;
-		double least = Double.MAX_VALUE, most = -Double.MAX_VALUE;
+		Began clock = new Began();
 		while (beat() > 0 && i < 400) {
 			int[] seen = ctx.computeOnClient(mc -> {
 				var platform = (com.mcumod.phases.stark.platform.SuitPlatformBlockEntity) mc.level.getBlockEntity(PLATFORM);
@@ -4651,20 +4651,16 @@ final class DuoScenes {
 			});
 			missing += seen[0];
 			twice += seen[1];
-			double began = ctx.computeOnClient(mc -> mc.level.getGameTime() - (double) ((com.mcumod.phases.stark.platform.SuitPlatformBlockEntity) mc.level.getBlockEntity(PLATFORM)).sequence().ticks());
-			if (beat() > 0) {
-				least = Math.min(least, began);
-				most = Math.max(most, began);
-			}
+			if (beat() > 0) ctx.runOnClient(mc -> clock.look(mc.level.getGameTime(), ((com.mcumod.phases.stark.platform.SuitPlatformBlockEntity) mc.level.getBlockEntity(PLATFORM)).sequence().ticks()));
 			if (i++ % 20 == 0) shot("t_" + name + "_" + (100 + i));
 			pause(1);
 		}
 		check("no piece vanishes nor is seen twice (" + missing + ", " + twice + " in " + i + " ticks)", i > 100 && missing == 0 && twice == 0);
-		signal((host ? "tony" : "steve") + "_clock_" + name, least + " " + most);
+		signal((host ? "tony" : "steve") + "_clock_" + name, clock.least + " " + clock.most);
 		await((host ? "steve" : "tony") + "_clock_" + name);
 		String[] theirs = read((host ? "steve" : "tony") + "_clock_" + name).split(" ");
-		double apart = Math.max(Math.abs(most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - least));
-		check("both see it at the same moment, " + apart + " ticks apart at most", apart <= 8 + Rough.leap()); // no clock is better than its line
+		double apart = Math.max(Math.abs(clock.most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - clock.least));
+		check("both see it at the same moment, " + apart + " ticks apart at most, " + clock.count + " times out of " + i, clock.count >= i / 5 && apart <= 8 + Rough.leap()); // no clock is better than its line
 	}
 
 	private static final net.minecraft.core.BlockPos PLATFORM = new net.minecraft.core.BlockPos(60, -61, 0);
@@ -4959,24 +4955,45 @@ final class DuoScenes {
 		});
 	}
 
+	/**
+	 * When something began, told by the clock of the world and by its own. After the server has stood still, a game hears of the one and of the other a
+	 * second apart at most: until both have been set right, what they tell together is about the server and not about what is looked at.
+	 */
+	private static final class Began {
+		private double least = Double.MAX_VALUE, most = -Double.MAX_VALUE, world = Double.NaN, own = Double.NaN;
+		private int count, leapt;
+
+		void look(double worldNow, double ownNow) {
+			if (Math.abs(worldNow - world - 1) > 1 + Rough.leap() || Math.abs(ownNow - own - 1) > 1 + Rough.leap()) { leapt = 40; McuMod.LOGGER.info("[leap] world {} own {}", worldNow - world, ownNow - own); }
+			world = worldNow;
+			own = ownNow;
+			McuMod.LOGGER.info("[began] {} {}", worldNow - ownNow, leapt);
+			if (leapt > 0) {
+				leapt--;
+				return;
+			}
+			count++;
+			least = Math.min(least, worldNow - ownNow);
+			most = Math.max(most, worldNow - ownNow);
+		}
+	}
+
 	/** Both games are at the same moment of the same piece, all along. */
 	private void together(String name, int ticks) {
-		double least = Double.MAX_VALUE, most = -Double.MAX_VALUE;
+		Began began = new Began();
 		for (int i = 0; i < ticks; i++) {
-			double began = ctx.computeOnClient(mc -> {
+			ctx.runOnClient(mc -> {
 				var line = (com.mcumod.phases.stark.line.ProductionLineBlockEntity) mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0));
-				return mc.level.getGameTime() - (double) line.sequence().ticks() - (double) line.sequence().piece().ordinal() * com.mcumod.core.suit.LineSequence.TICKS;
+				began.look(mc.level.getGameTime(), line.sequence().ticks() + (double) line.sequence().piece().ordinal() * com.mcumod.core.suit.LineSequence.TICKS);
 			});
-			least = Math.min(least, began);
-			most = Math.max(most, began);
 			if (i % 60 == 30) shot("l_" + name + "_" + (100 + i));
 			pause(1);
 		}
-		signal((host ? "tony" : "steve") + "_line_" + name, least + " " + most);
+		signal((host ? "tony" : "steve") + "_line_" + name, began.least + " " + began.most);
 		await((host ? "steve" : "tony") + "_line_" + name);
 		String[] theirs = read((host ? "steve" : "tony") + "_line_" + name).split(" ");
-		double apart = Math.max(Math.abs(most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - least));
-		check("the " + name + ": both see it at the same moment, " + apart + " ticks apart at most", apart <= 8 + Rough.leap());
+		double apart = Math.max(Math.abs(began.most - Double.parseDouble(theirs[0])), Math.abs(Double.parseDouble(theirs[1]) - began.least));
+		check("the " + name + ": both see it at the same moment, " + apart + " ticks apart at most, " + began.count + " times out of " + ticks, began.count >= ticks / 5 && apart <= 8 + Rough.leap());
 	}
 
 	/** A button of the screen that is open, with the real cursor. */

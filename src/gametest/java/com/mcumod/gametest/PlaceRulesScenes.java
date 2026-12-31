@@ -458,7 +458,6 @@ final class PlaceRulesScenes extends HeroScenes {
 	private BlockPos eye, low, upper;
 
 	private void church() {
-		noteHurt();
 		go("tesseract_shrine", found -> found.kind().equals("kept"));
 		stand(place.at(0, 1, 3), place.at(0, 3, -8));
 		check("somebody keeps it", until(2400, () -> all(StoryEntities.KEEPER).size() == 1));
@@ -466,7 +465,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("in the church: " + keeper.blockPosition().subtract(place.middle()).toShortString(), on(level -> level.noCollision(keeper)));
 		// Still, for a talk.
 		act(level -> keeper.setNoAi(true));
-		stand(keeper.position().add(place.at(-1.2, 0, 0.3).subtract(place.at(0, 0, 0))), keeper.getEyePosition());
+		stand(beside(keeper), keeper.getEyePosition());
 		check("one stands before him", until(200, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper)));
 		HEARD.clear();
 		for (int i = 0; i < Keeper.LINES; i++) {
@@ -542,18 +541,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		return on(level -> level.getBlockState(pos).is(block));
 	}
 
-	/** The last that hurt somebody who plays, and where. */
-	private static volatile String hurt = "";
-
-	private static void noteHurt() {
-		if (hurt.isEmpty()) net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, source, before, taken, blocked) -> {
-			if (who instanceof net.minecraft.server.level.ServerPlayer) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} at {}, {}, fell {}, tick {}", source, taken, who.position(), who.level().getBlockState(who.blockPosition()), who.fallDistance, who.level().getGameTime());
-		});
-		hurt = "listens";
-	}
-
 	private void wall() {
-		noteHurt();
 		eye = part(WorldTreeBlock.EYE);
 		low = part(WorldTreeBlock.LOW);
 		upper = part(WorldTreeBlock.UPPER);
