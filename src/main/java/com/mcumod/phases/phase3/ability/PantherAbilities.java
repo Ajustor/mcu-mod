@@ -62,7 +62,7 @@ public final class PantherAbilities {
 	/** How long a pounce can still land on somebody. */
 	private static final int POUNCE_TICKS = 20;
 
-	/** @param up his own game has left the ground, whatever the server makes of it: only then may he be back on it */
+	/** @param up his own game has leapt, which is always upwards at first: only then may he be back on the ground */
 	private record Leap(int since, boolean up) {
 	}
 
@@ -251,7 +251,7 @@ public final class PantherAbilities {
 			player.setDeltaMovement(look.x * 1.35, Math.max(0.42, 0.45 + look.y * 0.8), look.z * 1.35);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
 			FallGuard.protect(player, 60);
-			POUNCING.put(player, new Leap(player.tickCount, !player.onGround()));
+			POUNCING.put(player, new Leap(player.tickCount, false));
 			return true;
 		}
 	}

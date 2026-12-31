@@ -70,6 +70,13 @@ final class Doll {
 		return true;
 	}
 
+	/** It says that it is where it was, as a game does every second. */
+	static void stands(ServerPlayer doll, boolean onGround) {
+		takes(doll, List.of());
+		doll.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(doll.position(), onGround, false));
+		doll.connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
+	}
+
 	/** As when their computer goes out: said by the thread this is called from. */
 	static void cut(ServerPlayer doll) {
 		LINES.get(doll).close();
