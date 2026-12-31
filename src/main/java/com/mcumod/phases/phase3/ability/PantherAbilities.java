@@ -151,7 +151,7 @@ public final class PantherAbilities {
 	public static void steps(ServerPlayer player) {
 		Leap pounce = POUNCING.get(player);
 		if (pounce == null) return;
-		if (!pounce.up && !player.onGround()) POUNCING.put(player, new Leap(player.tickCount, true));
+		if (!pounce.up && player.getKnownMovement().y > 0) POUNCING.put(player, new Leap(player.tickCount, true));
 		land(player, true);
 	}
 
@@ -251,7 +251,7 @@ public final class PantherAbilities {
 			player.setDeltaMovement(look.x * 1.35, Math.max(0.42, 0.45 + look.y * 0.8), look.z * 1.35);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
 			FallGuard.protect(player, 60);
-			POUNCING.put(player, new Leap(player.tickCount, !player.onGround()));
+			POUNCING.put(player, new Leap(player.tickCount, false));
 			return true;
 		}
 	}

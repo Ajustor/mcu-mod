@@ -835,7 +835,7 @@ final class OutriderScenes extends HydraFights {
 			if (i % 10 == 0) steel(type);
 			int now = action(type);
 			if (now < 0) {
-				gone = ", gone after " + i;
+				gone = ", gone after " + i + (state() == null ? "" : ": " + state().stage() + ", generator at " + state().generator());
 				break;
 			}
 			for (int k = 0; k < actions.length; k++) if (now == actions[k] && !seen[k]) {

@@ -558,7 +558,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		Vec3 within = Vec3.atBottomCenterOf(low);
 		touch();
 		command("tp @a " + within.x + " " + within.y + " " + within.z);
-		check("it shuts on nobody", soon(200, this::still) && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
+		boolean stopped = soon(200, this::still);
+		check("it shuts on nobody " + List.of(stopped, open(low), open(upper), sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()).getHealth()), stopped && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
 		check("and opens again for the eyes too", soon(100, () -> out() == 1));
 		touch();
 		check("touched again, it shuts", soon(300, () -> !open(low) && !open(upper)));
