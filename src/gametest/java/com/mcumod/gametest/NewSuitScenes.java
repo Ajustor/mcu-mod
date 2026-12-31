@@ -263,8 +263,10 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(50);
 		check("the dud does nothing at all", health() == whole && sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase1.entity.Phase1Entities.HEAVY_MISSILE, e -> true).isEmpty()));
 		refill();
+		check("cool again", until(400, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) < 60)));
+		float energy = energy();
 		key(Reserve.key(ctx, ActionSlot.SLOT_7), 5);
-		check("its key costs energy, dud or not", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY) < 900));
+		check("its key costs energy, dud or not", until(20, () -> energy() < energy - 60));
 		command("fill 58 " + y + " -4 63 " + (y + 4) + " -4 minecraft:air");
 		clearTargets();
 
@@ -279,6 +281,10 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(80);
 		check("and closes on its owner again, whole", whole(suit));
 		finish();
+	}
+
+	private float energy() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY));
 	}
 
 	private boolean hurtSince(float before) {

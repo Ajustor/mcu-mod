@@ -5,6 +5,9 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.PlayerAbility;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
@@ -16,9 +19,12 @@ import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.entity.HeavyMissile;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import java.util.Map;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +45,8 @@ public final class WarMachine {
 	public static final double CANNON_RANGE = 26, GUN_RANGE = 34;
 	/** Ticks between the first turn of the barrels and their full speed. */
 	public static final int SPIN_UP = 30;
+	/** And before it is too hot to go on, however well the suit cools. */
+	public static final int TOO_HOT = 120;
 	/** One missile out of so many is a dud. */
 	public static final int DUD = 5;
 	private static final float CANNON = 2.2f, CANNON_PLAYERS = 0.35f, GUN = 2f, GUN_PLAYERS = 0.2f;
@@ -106,7 +114,12 @@ public final class WarMachine {
 				LivingEntity target = ahead(player, GUN_RANGE, 0.5);
 				if (target != null) Combat.burn(target, level, player.damageSources().playerAttack(player), SuitWeapons.damage(player, target, GUN, GUN_PLAYERS));
 			}
-			return canUse(player);
+			ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+			if (tick < TOO_HOT && !pool.isSaturated(ResourceType.OVERHEAT)) return canUse(player);
+			player.setAttached(McuAttachments.RESOURCES, pool.with(ResourceType.OVERHEAT, ResourceType.OVERHEAT.max()));
+			player.sendOverlayMessage(Component.translatable("message.mcu.cast.overheated").withStyle(ChatFormatting.RED));
+			level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.7f, 1.4f);
+			return false;
 		}
 	}
 
