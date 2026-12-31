@@ -261,6 +261,23 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			heal(p);
 			return;
 		}
+		if (path.equals("winter")) {
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+			HeroPowers.inject(p, com.mcumod.core.progression.Serum.WINTER);
+			HeroPowers.addXp(p, com.mcumod.core.progression.Serum.PATH, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.winter.WinterPath.GHOST)));
+			HeroScenes.maxOut(p, com.mcumod.core.progression.Serum.PATH);
+			heal(p);
+			return;
+		}
+		if (path.equals("falcon")) {
+			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.falcon.FalconItems.WINGS));
+			HeroPowers.addXp(p, "falcon", 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.falcon.Falcon.WINGER)));
+			HeroScenes.maxOut(p, "falcon");
+			heal(p);
+			return;
+		}
 		if (path.equals("thor")) p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
 		HeroPowers.grantPath(p, path);
 		HeroScenes.maxOut(p, path);

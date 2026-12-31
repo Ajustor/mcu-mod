@@ -27,6 +27,9 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.11 | En une seule version ([plan](2026-12-30-combos-contrats-vilains.md)) : camps et contrats, de Fury ou d'HYDRA ; combos d'équipe ; Loki, Crâne Rouge en variante du super-soldat, Docteur Octopus |
 | 1.11.1 | Morag et le monde des Elfes noirs, leurs deux Pierres, le dôme avec Voxy, la Mark I au départ ([plan](2026-12-31-morag-elfes-noirs.md)) |
 | 1.11.2 | L’anneau de la tour Stark, les stations de charge comme supports, JARVIS qui prépare l’armure où on le lui dit, des réacteurs qui tiennent plus longtemps, l’affichage avec Immersive VFX ([plan](2026-12-31-anneau-armures.md)) |
+| 1.11.3 | La poussée en vol, les propulseurs des Mark 50 et 85, les armures prêtées à la voix (faite) |
+| 1.11.4 | L'espace en armure, la roue des armures, l'anneau rangé au repos (faite) |
+| 1.11.5 | Le pilote automatique, la conversation avec un modèle de langage ([plan](2026-12-31-jarvis-conversation-pilote.md)) (faite) |
 | 1.12.0 | Captain America, le Faucon et le Soldat de l'hiver ([plan](2026-12-30-missions-rivaux-faucon.md)) |
 | 1.12.1 | Rivaux et missions personnelles (même plan) |
 | 1.13 | War Machine ([notes](2026-12-28-war-machine-faucon.md)), Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |

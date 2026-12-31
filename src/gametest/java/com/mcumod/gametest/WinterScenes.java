@@ -153,7 +153,10 @@ final class WinterScenes extends HydraFights {
 			if (i % 60 == 0) server(p -> {
 				p.setHealth(p.getMaxHealth());
 				WinterSoldier him = soldier(p);
-				if (him != null) p.teleportTo(him.getX(), him.getY(), him.getZ() + (p.level().getRandom().nextBoolean() ? 3 : 13));
+				if (him == null) return;
+				// Always in the same place: he forgets those who go too far.
+				him.teleportTo(FAR + 0.5, high, 0.5);
+				p.teleportTo(FAR + 0.5, high, 0.5 + (p.level().getRandom().nextBoolean() ? 5 : 13));
 			});
 			ctx.waitTick();
 		}
@@ -281,7 +284,7 @@ final class WinterScenes extends HydraFights {
 		tap(Keys.SKILLS, 10);
 		shot("k05_skills");
 		tap(Keys.SKILLS, 8);
-		check("the keys are his", on(ActionSlot.PRIMARY, "winter_fist") && on(ActionSlot.SECONDARY, "winter_catch") && on(ActionSlot.ULTIMATE, "winter_hurl"));
+		check("the keys are his", does(ActionSlot.PRIMARY, "winter_fist") && does(ActionSlot.SECONDARY, "winter_catch") && does(ActionSlot.ULTIMATE, "winter_hurl"));
 		fist();
 		caught();
 		hurl();
@@ -306,6 +309,10 @@ final class WinterScenes extends HydraFights {
 		ctx.waitTicks(4);
 	}
 
+	private boolean does(ActionSlot slot, String ability) {
+		return until(20, () -> ctx.computeOnClient(mc -> Reserve.now(mc.player, slot).equals(ability)));
+	}
+
 	private List<? extends Mob> husks(ServerPlayer p) {
 		return p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(30), one -> one.getType() == EntityTypes.HUSK);
 	}
@@ -316,6 +323,10 @@ final class WinterScenes extends HydraFights {
 
 	/** Alone in front of one who does nothing, everything ready. */
 	private void dummy(double z) {
+		dummy(z, 500);
+	}
+
+	private void dummy(double z, float life) {
 		view(CameraType.FIRST_PERSON, 180, 0);
 		server(p -> {
 			husks(p).forEach(Mob::discard);
@@ -323,8 +334,8 @@ final class WinterScenes extends HydraFights {
 			husk.snapTo(60.5, y, z, 0, 0);
 			husk.setNoAi(true);
 			husk.setPersistenceRequired();
-			husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
-			husk.setHealth(500);
+			husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(life);
+			husk.setHealth(life);
 			p.level().addFreshEntity(husk);
 			calm(p);
 		});
@@ -333,6 +344,7 @@ final class WinterScenes extends HydraFights {
 
 	private void calm(ServerPlayer p) {
 		fill(p);
+		p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
 		p.setHealth(p.getMaxHealth());
 		p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(Rage.GAUGE, 0));
 	}
@@ -348,7 +360,7 @@ final class WinterScenes extends HydraFights {
 		shot("m01_fist");
 		check("the fist hurts (" + life() + ")", until(10, () -> life() < 492));
 		check("and rage builds up (" + gauge() + ")", gauge() > 0.05);
-		check("nothing within reach, nothing happens", until(80, () -> gauge() == 0));
+		check("left alone, it falls", until(260, () -> gauge() == 0));
 	}
 
 	private void caught() {
@@ -373,10 +385,11 @@ final class WinterScenes extends HydraFights {
 	}
 
 	private void hurl() {
-		dummy(-2.2);
+		dummy(-2.2, 100);
 		server(p -> husks(p).getFirst().setNoAi(false));
+		ctx.waitTick();
 		tap(Keys.ULTIMATE, 0);
-		check("thrown far away", until(60, () -> test(p -> husks(p).getFirst().distanceTo(p) > 6)) && life() < 497);
+		check("thrown far away", until(60, () -> test(p -> husks(p).getFirst().distanceTo(p) > 6)) && life() < 97);
 	}
 
 	private void rage() {

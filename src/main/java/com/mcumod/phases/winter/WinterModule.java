@@ -43,7 +43,10 @@ public final class WinterModule {
 				Smoke.tick(player);
 			}
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> WinterNights.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			WinterNights.clear();
+			Rage.clear();
+		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer player) || !MetalArm.stops(player, source, amount));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (taken <= 0 || source.getEntity() == victim) return;

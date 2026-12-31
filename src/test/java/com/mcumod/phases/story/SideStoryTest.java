@@ -112,6 +112,32 @@ class SideStoryTest {
 
 	/** From the first to the last, by somebody who did everything for Fury before: none of it is done in advance but what may be, and nothing stands in the way. */
 	@Test
+	void theWingsThenTheGhostOnBothSides() {
+		for (Side side : List.of(Side.FREE, Side.HYDRA)) {
+			String orders = side == Side.HYDRA ? "_orders" : "", who = side == Side.HYDRA ? "zemo" : "captain_rogers";
+			StoryProgress progress = StoryProgress.NEW.as(side);
+			for (Story.Entry entry : STORY.entries()) if (entry.act().startsWith("mcu:hydra")) progress = progress.finish(entry.id());
+			for (String id : List.of("wings" + orders + "/plans", "wings" + orders + "/flight", "ghost" + orders + "/shadow", "ghost" + orders + "/friend")) {
+				Story.Entry entry = STORY.get("mcu:" + id);
+				assertTrue(open(progress).contains("mcu:" + id), id);
+				assertEquals(who, entry.mission().giver(), id);
+				for (int i = 0; i < entry.mission().goals().size(); i++) {
+					Goal goal = entry.mission().goals().get(i);
+					assertEquals(i, STORY.current(progress, entry), id);
+					progress = goal.kind() == Goal.Kind.TALK ? STORY.talk(progress, who) : progress.atLeast(goal.deed(), goal.count());
+				}
+				assertTrue(STORY.finished(progress).contains(entry), id);
+				progress = progress.finish(entry.id());
+			}
+			assertTrue(entriesOf(progress, "ghost").isEmpty() && entriesOf(progress, "wings").isEmpty());
+		}
+	}
+
+	private static List<String> entriesOf(StoryProgress progress, String act) {
+		return open(progress).stream().filter(id -> id.startsWith("mcu:" + act)).toList();
+	}
+
+	@Test
 	void hydraOrdersHoldTogether() {
 		StoryProgress progress = StoryProgress.NEW.add("use:mcu:pegasus", 1).atLeast("defeat:mcu:red_skull", 1).as(Side.HYDRA);
 		int experience = 0;
@@ -133,7 +159,7 @@ class SideStoryTest {
 			progress = progress.finish(entry.id());
 			experience += entry.mission().experience();
 		}
-		assertTrue(STORY.open(progress).isEmpty());
+		assertEquals(List.of("mcu:wings_orders/plans"), open(progress));
 		assertEquals(160 + 240 + 280 + 360, experience);
 	}
 }

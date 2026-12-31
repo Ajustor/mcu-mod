@@ -1,6 +1,6 @@
 # Missions personnelles, rivaux, le Faucon et le Soldat de l'hiver (1.12)
 
-Écrit le 30 décembre 2026. **Rien n'est codé.** Commence après la 1.11.1 (Morag et les Elfes noirs).
+Écrit le 30 décembre 2026. La 1.12.0 (parties 1 à 3) est codée, la 1.12.1 reste à faire.
 
 ## Décidé par l'auteur, le 30 décembre 2026
 1. **Le Faucon** est un équipement, comme les bras de Docteur Octopus : le porter ouvre sa voie.

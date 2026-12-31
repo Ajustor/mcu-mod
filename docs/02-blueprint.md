@@ -508,6 +508,19 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Visage** (`RedFace`, attachement `red_face` vu de tous ; `RedFaceLayer`) : la tête du boss par-dessus celle du joueur, sur ses doubles aussi. Cachée sous un casque d'armure fermé, un masque spatial, un déguisement, un corps de Hulk. La touche du casque (U), sans casque, met ou ôte le masque ; ce choix survit à la mort.
 - **Effets** : `SkullFx` (S2C, une seule charge pour tous), `SkullLight`, `SkullClient`. Rien de statique côté serveur : tout est en attachements du joueur, défaits par `SkullModule.undo`. Scène `soldier` (`MCU_PART=skull`), à deux `duo:skull`. Dessins : `tools/gen_red_skull.py`, avec `skull_charge` que `HeroHud.icon` met à la place de `soldier_charge` pour ce sérum. Le défi `red_skull` se gagne en battant le boss (`Stories.honour`), pas avec le pistolet. Textes : `SkullPathTexts`.
 
+**Soldat de l'hiver** (troisième sérum de la voie `soldier`, `phases/winter`)
+- **Le sérum** : `Serum.WINTER`, mêmes règles que `FLAWED` ; `HeroPath.as(serum)` donne le nom et la couleur de la variante. `WinterSerum.give` : une fois par joueur, à la fin de l'une ou l'autre mission, et de nouveau après un renoncement (`owed`), de la main de `Barnes` ou de Zemo.
+- **Compétences** (`WinterPath`, nombres purs et testés dans `WinterRules`) : poing R (`breakGuard` : bouclier inutilisable 5 s), interception G (18 tics, de face, renvoi ×1,2 et 20 au plus), projection Z, charge commune V, fumée ou coup au sol en réserve (B).
+- **Rage** (`Rage`, ressource `winter_rage`) : +11 par coup donné, +8 par coup reçu, retombe après 4 s de calme. Tout passe par `WinterPath.blow`, appelé par `LivingEntityMixin`. Moitié moins entre joueurs.
+- **Bras** (`MetalArm`, attachement synchronisé ; `MetalArmLayer`, à la première personne aussi) : caché sous le torse d'une armure ou un corps de Hulk.
+- **Le personnage** (`WinterSoldier extends StoryBoss`, jamais sauvegardé) : `WinterNights` le fait venir, la nuit, à ciel ouvert, loin des maisons et du point de départ (`Sites.isClear`). Trois apparitions (`mcu:winter_soldier_seen`), puis le combat ; à mi-vie il ne se retient plus. Mourir le met à genoux (`Trooper.KNEEL`, 35 s) ; le clic droit décide (`_saved` ou `_kept` selon le camp).
+- Scènes `winter`, `winter:powers`. Dessins : `tools/winter_soldier.py` (corps, Bucky, bras), `tools/gen_winter_soldier.py` (icônes, fiole, plans).
+
+**Faucon** (voie `falcon`, `phases/falcon`)
+- **Voie d'un équipement**, comme Octopus : portée au dos, elle s'ouvre. `FalconPlans.KNOWN` (attachement) garde l'atelier fermé sans les plans ; les plans sont ajoutés aux coffres des bases d'HYDRA, même déjà ouverts.
+- **Vol** (`GlideRules`, pur et testé ; `FalconFlight`) : 2,1 blocs par tic au sprint, un demi de plus en piqué ; au-dessus du sprint de la Mark 85, sous sa poussée. Pas de vol stationnaire.
+- **Redwing** (`Redwing`, `RedwingPowers`), ailes en bouclier (`WingShield`), piqué (`WingRam`), ami rattrapé (`WingCatch`). Flammes et traînées par `BeamRenderer.jet`, jamais devant la caméra. Scènes `falcon:flight`, `falcon:powers`, `falcon:film`.
+
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
@@ -730,6 +743,8 @@ Module `phases/story`, scènes `story` (une mission de bout en bout, puis relect
 **Crâne Rouge** (`SkullRules`, pur et testé) : 220 PV, +60 % par joueur de plus, au plus 26 PV perdus par seconde et par joueur ; au-delà, un tiers du coup compte, jusqu'à 36. Salve, charge, marques au sol ; à mi-vie, renforts et rayon. Sans adversaire dix secondes, il retourne à son trône. L'émetteur retient ses vainqueurs.
 
 **Alertes** : `Alerts.send|around(…, Alert)` affiche un bandeau avec un son ; `AlertBanner.listen` prévient qui veut (une voix de casque). `WorldEvent` est l'interface des événements ; le premier est l'invasion (§8 quater).
+
+**Ceux d'un avant-poste** (`OutpostHero`, scène `rogers`) : `CaptainRogers` et `Barnes` défendent l'endroit, ne prennent aucun dégât des leurs, se replient au lieu de mourir. `Hosts.visit` les fait arriver hors de vue et les ramène trois jours après. Actes `wings`, `ghost` et leurs versions `_orders` pour HYDRA.
 
 ### Les camps
 

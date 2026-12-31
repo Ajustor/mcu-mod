@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class WinterSoldier extends StoryBoss {
 
-	private static final int RIFLE = 0xFFC46B, SMOKE = 0x3E4248, SIGN = 16, APART = 4, KNIFE_SIGN = 13, PUNCH_SIGN = 15, CATCHES = 160;
+	private static final int RIFLE = 0xFFC46B, SMOKE = 0x3E4248, SIGN = 16, APART = 4, KNIFE_SIGN = 13, PUNCH_SIGN = 15, CATCHES = 160, CLOSES = 50;
 	private static final float SHOT = 4.5f, KNIFE = 8, PUNCH = 9, BACK = 8;
 	private static final double ARM = 3.4;
 
@@ -46,6 +46,8 @@ public class WinterSoldier extends StoryBoss {
 	/** Ticks he has left on his knees. */
 	private int kneels;
 	private long caught = -CATCHES;
+	/** Whether the next blow is to be struck from close by. */
+	private boolean closes;
 
 	public WinterSoldier(EntityType<? extends WinterSoldier> type, Level level) {
 		super(type, level, BossEvent.BossBarColor.WHITE, BossEvent.BossBarColor.RED);
@@ -155,9 +157,28 @@ public class WinterSoldier extends StoryBoss {
 
 	// ------------------------------------------------------------------------------------------------ the fight
 
+	/** One time in two he walks up to whoever he fights, for the arm. */
+	@Override
+	protected void end() {
+		super.end();
+		closes = random.nextFloat() < (second ? 0.65f : 0.5f);
+	}
+
+	@Override
+	protected void follow(ServerLevel level, LivingEntity target, boolean seen) {
+		if (!closes || rest > 8) {
+			super.follow(level, target, seen);
+			return;
+		}
+		if (distanceTo(target) < 2.2) getNavigation().stop();
+		else if (tickCount % 4 == 0) getNavigation().moveTo(target, 1.35);
+	}
+
 	@Override
 	protected void strike(double away) {
-		if (away < 4.2) begin(random.nextInt(4) == 0 ? WIND_UP : THROW);
+		if (closes && away < 3) begin(THROW);
+		else if (closes && rest > -CLOSES) return; // still on his way
+		else if (away < 4.2) begin(random.nextInt(4) == 0 ? WIND_UP : THROW);
 		else if (away < 10 && before != WIND_UP) begin(WIND_UP);
 		else begin(VOLLEY);
 	}

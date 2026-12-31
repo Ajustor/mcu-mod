@@ -35,6 +35,10 @@ public final class Rage {
 		set(player, WinterRules.rises(share(player) * WinterRules.FULL, by));
 	}
 
+	static void clear() {
+		LAST.clear();
+	}
+
 	/** Something happens to them: it does not fall for a while. */
 	public static void stir(ServerPlayer player) {
 		LAST.put(player.getUUID(), player.level().getGameTime());
