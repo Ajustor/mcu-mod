@@ -128,7 +128,7 @@ final class AutonomousScenes extends HeroScenes {
 		for (SuitSentry suit : level.getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved())) {
 			DID.add(suit.mode());
 			if (suit == behind) {
-				if (suit.mode() == Mode.GROUND) suit.setYHeadRot(suit.getYRot() + 110);
+				if (suit.mode() == Mode.GROUND) suit.setYHeadRot(suit.getYRot() + 170);
 				else behind = null;
 			}
 			fastest = Math.max(fastest, suit.position().distanceTo(new Vec3(suit.xo, suit.yo, suit.zo)));
