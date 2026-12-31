@@ -273,8 +273,8 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		}
 		if (path.equals("falcon")) {
 			com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.falcon.FalconItems.WINGS));
-			HeroPowers.addXp(p, "falcon", 1_000_000);
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.falcon.Falcon.WINGER)));
+			// Straight into the progress: the wings only make a hero of them a moment later, and until then nothing is learnt.
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).addXp("falcon", 1_000_000).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.falcon.Falcon.WINGER)));
 			for (int pass = 0; pass < 4; pass++) for (var node : com.mcumod.core.progression.SkillTree.ofPath("falcon")) // that way first, to its end: there are not points enough for everything
 				if (com.mcumod.phases.falcon.Falcon.WINGER.equals(node.branch())) p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(node));
 			HeroScenes.maxOut(p, "falcon");
