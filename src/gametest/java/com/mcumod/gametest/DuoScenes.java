@@ -2632,6 +2632,7 @@ final class DuoScenes {
 		pause(5);
 		until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
 				&& mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof com.mcumod.phases.invasion.PortalDeviceBlock));
+		arrived();
 		ctx.getInput().pressKey(options -> options.keyUse);
 	}
 
@@ -3398,7 +3399,7 @@ final class DuoScenes {
 		pause(20);
 		// They come from far: before the land is there, their hand would only meet the air.
 		check("the core is within reach of " + who, until(400, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))));
+				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))) && arrived());
 		for (String answer : answers) {
 			ctx.getInput().pressKey(options -> options.keyUse);
 			boolean heard = until(100, () -> told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.core_" + answer).getString()));
@@ -5628,6 +5629,19 @@ final class DuoScenes {
 	/** Sent together at the next tick: a server throws out whoever sends too many commands. */
 	private void server(String what) {
 		orders.add(what);
+	}
+
+	/**
+	 * Once this player is where the server sent them, and the server has their word for it: until then it does not listen to their hand. On a line that
+	 * takes longer than a second it sends them there again, so being there is not enough.
+	 */
+	private boolean arrived() {
+		return until(20, () -> {
+			String report = (host ? "tony" : "steve") + "_arrived_" + reports++;
+			server("arrived " + report + " " + (host ? "Tony" : "Steve"));
+			await(report);
+			return read(report).trim().equals("yes");
+		});
 	}
 
 	/** Tony is put there by the server, and his own game has heard of it. */

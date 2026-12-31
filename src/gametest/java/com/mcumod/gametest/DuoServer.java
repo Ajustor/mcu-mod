@@ -777,6 +777,18 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				}
 				DuoScenes.signal(words[1], all.toString());
 			}
+			case "arrived" -> {
+				// arrived <signal> <player>: whether the server knows that they are where it sent them
+				String[] w = words[1].split(" ");
+				ServerPlayer who = server.getPlayerList().getPlayerByName(w[1]);
+				try {
+					var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
+					field.setAccessible(true);
+					DuoScenes.signal(w[0], field.get(who.connection) == null ? "yes" : "no");
+				} catch (ReflectiveOperationException e) {
+					throw new IllegalStateException(e);
+				}
+			}
 			default -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), what);
 		}
 	}
