@@ -586,7 +586,7 @@ final class DuoScenes {
 		for (String suit : new String[]{"mark3", "mark10"}) {
 			onStage("fly_" + suit, suit);
 			if (host) {
-				place(TONY, "minecraft:overworld", "61.5 -60 -4.5 90 0");
+				sent("61.5 -60 -4.5 90 0");
 				for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
 					pause(12);
 					tap(Keys.JUMP);
@@ -600,7 +600,7 @@ final class DuoScenes {
 			if (!host) shot("m_hover_" + suit);
 			meet("shot_" + suit);
 			if (host) {
-				place(TONY, "minecraft:overworld", "67.5 -59 -4.5 90 0");
+				sent("67.5 -59 -4.5 90 0");
 				pause(6);
 			}
 			meet("go_" + suit);
@@ -620,7 +620,7 @@ final class DuoScenes {
 			for (String way : new String[]{"level", "climb", "dive", "turn"}) {
 				meet("fast_" + suit + way);
 				if (host) {
-					place(TONY, "minecraft:overworld", (way.equals("turn") ? "66.5" : "72.5") + (way.equals("climb") ? " -59 -4.5 90 -35" : way.equals("dive") ? " 0 -4.5 90 35" : " -58 -4.5 90 0"));
+					sent((way.equals("turn") ? "66.5" : "72.5") + (way.equals("climb") ? " -59 -4.5 90 -35" : way.equals("dive") ? " 0 -4.5 90 35" : " -58 -4.5 90 0"));
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
 					pause(6);
 				}
@@ -642,9 +642,11 @@ final class DuoScenes {
 					if (i > 5 && i % 2 == 0) shot((host ? "h_" : "m_") + "fast_" + suit + "_" + way + "_" + i);
 				}
 				if (host) {
+					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
+					Path seen = file("seen_" + suit + way);
+					until(12, () -> Files.exists(seen)); // the other one sees less of it on a slow line: he flies on a little for them
 					ctx.getInput().releaseKey(Keys.FORWARD);
 					ctx.getInput().releaseKey(Keys.SPRINT);
-					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
 					check(suit + " " + way + ": goes where one looks (" + up + " blocks up)", way.equals("climb") ? up > 3 : way.equals("dive") ? up < -3 : Math.abs(up) < 0.5);
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 				}
@@ -655,6 +657,7 @@ final class DuoScenes {
 					lean = Math.max(lean, now[1]);
 					roll = Math.max(roll, now[2]);
 				}
+				if (!host) signal("seen_" + suit + way, "");
 				check(suit + " " + way + ": stretched out (" + lean + ")", lean > enough);
 				if (way.equals("turn")) check(suit + ": banks into a right turn (" + roll + ")", roll > 12f);
 			}
@@ -685,7 +688,7 @@ final class DuoScenes {
 			meet("pull_" + kit + arm);
 			if (host) {
 				if (arm == HumanoidArm.LEFT) ctx.getInput().pressKey(options -> options.keySwapOffhand);
-				place(TONY, "minecraft:overworld", "69.5 -59 -4.5 90 0");
+				sent("69.5 -59 -4.5 90 0");
 				pause(8);
 			}
 			meet("pull_go_" + kit + arm);
@@ -710,7 +713,7 @@ final class DuoScenes {
 		String hand = arm.getSerializedName();
 		meet("spin_" + hand);
 		if (host) {
-			place(TONY, "minecraft:overworld", "75.5 -59 -4.5 90 0");
+			sent("75.5 -59 -4.5 90 0");
 			pause(8);
 		}
 		meet("spin_go_" + hand);
@@ -720,7 +723,7 @@ final class DuoScenes {
 		}
 		boolean turns = until(60, () -> pull(arm)[0] > 0.9f && pullLeft(arm) == 0f);
 		if (!host) for (int i = 0; i < 3; i++) shot("m_spin_" + hand + "_" + i);
-		check("the " + hand + " arm turns the hammer while he flies on", turns);
+		check("the " + hand + " arm turns the hammer while he flies on (" + pull(arm)[0] + ", pulled by " + pullLeft(arm) + ")", turns);
 		meet("spin_end_" + hand);
 		if (host) ctx.getInput().releaseKey(options -> options.keyUse);
 		boolean pulls = until(80, () -> pullLeft(arm) > 0.9f);
@@ -5605,6 +5608,13 @@ final class DuoScenes {
 	/** Sent together at the next tick: a server throws out whoever sends too many commands. */
 	private void server(String what) {
 		orders.add(what);
+	}
+
+	/** Tony is put there by the server, and his own game has heard of it. */
+	private void sent(String where) {
+		place(TONY, "minecraft:overworld", where);
+		String[] to = where.split(" ");
+		check("Tony is where he is sent, " + where, until(100, () -> me().distanceTo(new Vec3(Double.parseDouble(to[0]), Double.parseDouble(to[1]), Double.parseDouble(to[2]))) < 0.5));
 	}
 
 	private void place(String player, String dimension, String where) {

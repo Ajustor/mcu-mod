@@ -62,8 +62,13 @@ public final class PantherAbilities {
 	/** How long a pounce can still land on somebody. */
 	private static final int POUNCE_TICKS = 20;
 
+	/** @param up his own game has left the ground: only then may he be back on it */
+	private record Leap(int since, boolean up) {
+	}
+
+
 	private static final Identifier BODY = McuMod.id("heart_shaped_herb");
-	private static final Map<ServerPlayer, Integer> POUNCING = new WeakHashMap<>();
+	private static final Map<ServerPlayer, Leap> POUNCING = new WeakHashMap<>();
 
 	private PantherAbilities() {
 	}
@@ -84,7 +89,7 @@ public final class PantherAbilities {
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (player.onGround() && player.hasAttached(McuAttachments.LEAPT)) player.removeAttached(McuAttachments.LEAPT);
-			for (ServerPlayer player : List.copyOf(POUNCING.keySet())) land(player);
+			for (ServerPlayer player : List.copyOf(POUNCING.keySet())) land(player, false);
 		});
 	}
 
@@ -142,14 +147,28 @@ public final class PantherAbilities {
 		if (player.getAttachedOrElse(McuAttachments.KINETIC_GLOW, 0) != glow) player.setAttached(McuAttachments.KINETIC_GLOW, glow);
 	}
 
-	private static void land(ServerPlayer player) {
-		int age = player.tickCount - POUNCING.get(player);
-		if (!player.isAlive() || age > POUNCE_TICKS || age < 0 || age > 4 && player.onGround()) {
+	/** One step of a player, as his own game tells it: he may have gone past his prey by the end of the tick. */
+	public static void steps(ServerPlayer player) {
+		Leap pounce = POUNCING.get(player);
+		if (pounce == null) return;
+		if (!pounce.up && !player.onGround()) POUNCING.put(player, new Leap(player.tickCount, true));
+		land(player, true);
+	}
+
+	/** @param told by his own game, just now. On a slow line it leaps late, and until then he still stands there. */
+	private static void land(ServerPlayer player, boolean told) {
+		Leap pounce = POUNCING.get(player);
+		int age = player.tickCount - pounce.since;
+		if (!player.isAlive() || age > POUNCE_TICKS || age < 0) {
 			POUNCING.remove(player);
 			return;
 		}
-		List<LivingEntity> touched = Combat.around(player, player.getBoundingBox().inflate(0.7));
-		if (touched.isEmpty()) return;
+		com.mcumod.McuMod.LOGGER.info("POUNCE told {} age {} up {} ground {} at {} known {} motion {} near {}", told, age, pounce.up, player.onGround(), player.position(), player.getKnownMovement(), player.getDeltaMovement(), Combat.around(player, player.getBoundingBox().inflate(8)).stream().map(e -> e.getType().toShortString() + e.position()).toList());
+		List<LivingEntity> touched = Combat.around(player, player.getBoundingBox().expandTowards(player.getKnownMovement().scale(-1)).inflate(0.7));
+		if (touched.isEmpty()) {
+			if (told && pounce.up && player.onGround()) POUNCING.remove(player);
+			return;
+		}
 		POUNCING.remove(player);
 		LivingEntity prey = touched.getFirst();
 		prey.hurtServer(player.level(), player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, wears(player, SuitPiece.CHEST) ? 9f : 6f));
@@ -233,7 +252,7 @@ public final class PantherAbilities {
 			player.setDeltaMovement(look.x * 1.35, Math.max(0.42, 0.45 + look.y * 0.8), look.z * 1.35);
 			player.syncVelocity = true; // also tells the player himself, who owns his own movement
 			FallGuard.protect(player, 60);
-			POUNCING.put(player, player.tickCount);
+			POUNCING.put(player, new Leap(player.tickCount, !player.onGround()));
 			return true;
 		}
 	}

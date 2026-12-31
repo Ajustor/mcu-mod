@@ -115,8 +115,8 @@ final class Trajectories {
 					if (off.slot() == ArmorGantryBlockEntity.slotOf(part.piece())) see(seen, part, "coming off", part.place(player), player.yBodyRot, off.plates().coming()[part.ordinal()] < 0f);
 				}
 			} else if (e instanceof SuitAloft aloft) {
-				if (aloft.isInStation() || aloft instanceof SuitFlight flight && flight.isReplaced()) continue;
-				if (aloft instanceof FlyingSuitPiece piece && (piece.isWorn() || piece.isStillOn())) continue;
+				if (aloft.isInStation() || aloft instanceof SuitFlight flight && flight.isReplaced() || aloft.isStillOn()) continue;
+				if (aloft instanceof FlyingSuitPiece piece && piece.isWorn()) continue;
 				Frame now = aloft.look(0f);
 				for (SuitPart part : aloft.parts()) {
 					see(seen, part, "flying", aloft.plan().whole() ? part.place(now.at(), now.yaw(), SuitSentry.TALL, 1) : now.at(), now.yaw() + (part == SuitPart.HELMET ? aside(aloft, now) : 0), aloft instanceof FlyingSuitPiece piece && piece.opening(0f) != null);

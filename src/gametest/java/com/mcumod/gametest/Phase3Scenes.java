@@ -188,7 +188,8 @@ final class Phase3Scenes extends HeroScenes {
 		tap(Keys.UTILITY, 5);
 		shot("20i_pounce");
 		float whole = hp;
-		check("the pounce lands on its prey (" + (hp - health()) + ")", until(60, () -> health() < whole && playerZ() < -2));
+		boolean landed = until(60, () -> health() < whole && playerZ() < -2);
+		check("the pounce lands on its prey (" + (hp - health()) + ", at " + playerZ() + ")", landed);
 		latePounce();
 		clearTargets();
 
