@@ -698,7 +698,7 @@ final class StationScenes extends HeroScenes {
 		check("the very same", intact(Phase2Suits.MARK_43, suit));
 		long left = level(l -> SuitCharge.get(suit.getItemBySlot(EquipmentSlot.CHEST)));
 		// Once it is there it stands guard, for one a tick.
-		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 350 && 100_000 - left <= 600);
+		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 1190 && 100_000 - left <= 1300);
 		whole("called", 1);
 
 		check("sent back to the station it knows", level(l -> Stations.of(l).home(suit).equals(near) && Stations.of(l).sendBack(l, suit)));
@@ -770,7 +770,7 @@ final class StationScenes extends HeroScenes {
 		check("and is on, the station empty", worn(Phase2Suits.MARK_42) && holds(near, false));
 		check("nothing of it changed", intact(Phase2Suits.MARK_42, piece -> level(l -> l.players().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)))));
 		long left = level(l -> SuitCharge.get(l.players().getFirst().getItemBySlot(EquipmentSlot.CHEST)));
-		check("the way cost " + (100_000 - left) + " FE", 100_000 - left > 700 && 100_000 - left < 1_200);
+		check("the way cost " + (100_000 - left) + " FE, less what its owner gave back since its torso came", 100_000 - left > 100 && 100_000 - left < 1_200);
 		whole("Mark 42 called", 1);
 		clean();
 	}

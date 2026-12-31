@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 31 décembre 2026, version **1.11.0** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 31 décembre 2026, version **1.11.2** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -73,7 +73,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11.0, une seule grosse version : camps et contrats, combos d'équipe, trois nouveaux pouvoirs ([plan](plans/2026-12-30-combos-contrats-vilains.md)) | `master` | Publiée. Notes : [`notes/1.11.0.md`](notes/1.11.0.md). Un échec en CI seulement ne bloque pas, si la scène passe en local (décision de l’auteur) |
 | 1.11.1 : Morag, le monde des Elfes noirs, le dôme avec Voxy, la Mark I ([plan](plans/2026-12-31-morag-elfes-noirs.md)) | `feat/1.11.1` | Tous les essais sont verts, publiée le 31 décembre 2026. Notes : [`notes/1.11.1.md`](notes/1.11.1.md) |
-| 1.11.2 : l'anneau d'enfilage, les stations, les réacteurs, les bras d'Octopus, Immersive VFX ([plan](plans/2026-12-31-anneau-armures.md)) | `feat/anneau` | Notes : [`notes/1.11.2.md`](notes/1.11.2.md) |
+| 1.11.2 : l'anneau d'enfilage, les stations, les réacteurs, les bras d'Octopus, Immersive VFX ([plan](plans/2026-12-31-anneau-armures.md)) | `feat/anneau` | Publiée le 31 décembre 2026. Notes : [`notes/1.11.2.md`](notes/1.11.2.md) |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 
