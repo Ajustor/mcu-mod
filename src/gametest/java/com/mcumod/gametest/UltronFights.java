@@ -785,6 +785,8 @@ final class UltronFights extends HydraFights {
 				p.setHealth(p.getMaxHealth());
 				p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE); // only now: his other attacks would kill whoever waits for this one
 			});
+			// The key waits until the game knows where it was sent: now, not when the ray is there, or on a slow line one jumps four ticks late.
+			ctx.runOnClient(mc -> { });
 			// One jump, when the ray is about to arrive: it crosses whom it aims at half way.
 			int crosses = UltronRules.SWEEP_SIGN + UltronRules.SWEEP_LASTS / 2;
 			if (!within(60, p -> ultron(p.level()).action() == Ultron.SWEEP && ultron(p.level()).actionTime() >= crosses - 6)) continue;
