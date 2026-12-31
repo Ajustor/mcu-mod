@@ -125,7 +125,7 @@ branches:thor               360   15  finished  heroes   -
 branches:mystic             360   19  finished  heroes   -
 branches:panther_king       360   23  finished  heroes   -
 branches:panther_hunter     360   19  finished  heroes   -
-branches:spider_acrobat     360   18  finished  heroes   -
+branches:spider_acrobat     360   19  finished  heroes   -
 branches:spider_weaver      360   19  finished  heroes   -
 branches:ant_colossus       360   29  finished  heroes   -
 branches:ant_tiny           360   20  finished  heroes   -
