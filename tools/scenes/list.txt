@@ -16,7 +16,7 @@ suitreactor:lent            300   22  finished  iron     -
 suitreactor:save            300    9  finished  iron     -
 autonomous:steps            300   31  finished  iron     -
 autonomous:guard            300    9  finished  iron     -
-autonomous:flight           300   29  finished  iron     -
+autonomous:flight           300   30  finished  iron     -
 autonomous:narrow           300   28  finished  iron     -
 autonomous:fight            300   14  finished  iron     -
 autonomous:empty            300   18  finished  iron     -
