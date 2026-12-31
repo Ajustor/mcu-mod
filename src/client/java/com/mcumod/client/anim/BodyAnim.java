@@ -116,6 +116,8 @@ public final class BodyAnim {
 	/** When each part is in its place, or was; and how long it waits there before it shuts. */
 	private final long[] placed = new long[SuitPart.values().length];
 	private final int[] later = new int[SuitPart.values().length];
+	/** When it was last seen in the air next to them. */
+	private final long[] by = new long[SuitPart.values().length];
 	/** What is worn, to go on drawing it once it is not; and those pieces. */
 	private final ItemStack[] had = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
 	private final List<Off> off = new ArrayList<>();
@@ -127,6 +129,7 @@ public final class BodyAnim {
 
 	private BodyAnim() {
 		Arrays.fill(placed, Long.MIN_VALUE / 2);
+		Arrays.fill(by, Long.MIN_VALUE / 2);
 		Arrays.fill(nanoOn, Long.MIN_VALUE / 2);
 		Arrays.fill(nanoOff, Long.MIN_VALUE / 2);
 	}
@@ -161,7 +164,9 @@ public final class BodyAnim {
 			if (ForeignWorlds.isActing()) return;
 			Set<Integer> awaiting = new HashSet<>();
 			for (Entity e : level.entitiesForRendering()) {
-				if (e instanceof FlyingSuitPiece piece && piece.wearerId() >= 0) awaiting.add(piece.wearerId());
+				if (!(e instanceof FlyingSuitPiece piece) || piece.wearerId() < 0) continue;
+				awaiting.add(piece.wearerId());
+				if (piece.target() instanceof Player player && isBy(player, piece)) for (SuitPart part : piece.parts()) of(player).by[part.ordinal()] = PlayedTicks.now();
 			}
 			for (Player player : level.players()) of(player).tick(level, player, awaiting.contains(player.getId()));
 		});
@@ -648,8 +653,14 @@ public final class BodyAnim {
 		later[part.ordinal()] = whole ? LATER[part.ordinal()] : 0;
 	}
 
+	/** Or it was still in the air a tick ago, and has gone by now: after a moment without a word from the server, all of it is heard at once. */
 	private static boolean came(Player player, SuitPart part) {
-		return !player.level().getEntitiesOfClass(FlyingSuitPiece.class, player.getBoundingBox().inflate(3), piece -> piece.target() == player && piece.isWorn() && piece.parts().contains(part)).isEmpty();
+		return PlayedTicks.now() - of(player).by[part.ordinal()] <= 1
+				|| !player.level().getEntitiesOfClass(FlyingSuitPiece.class, player.getBoundingBox().inflate(3), piece -> piece.target() == player && piece.isWorn() && piece.parts().contains(part)).isEmpty();
+	}
+
+	private static boolean isBy(Player player, FlyingSuitPiece piece) {
+		return player.getBoundingBox().inflate(3).intersects(piece.getBoundingBox());
 	}
 
 	/** It has left on its own: that is the one to be seen. */
