@@ -394,6 +394,7 @@ guns:own                      -    -  -         local    -  # pictures only, to 
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
 station:look                  -    -  -         local    -  # pictures only, to be looked at
 station:bodies                -    -  -         local    -  # pictures to look at, with MODS=<Sodium, Entity Model and Texture Features> and MCU_PACKS=<Fresh Animations>
+station:dark                  -    -  -         local    -  # suits with an empty battery: pictures to look at, with MODS=<Sodium>
 repair:look                   -    -  -         local    -  # pictures only, to be looked at
 mark85:look                   -    -  -         local    -  # pictures only, to be looked at
 dormammu                      -    -  -         local    -  # pictures only, to be looked at
