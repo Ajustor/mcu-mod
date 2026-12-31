@@ -259,7 +259,7 @@ ruins                       900   12  enough    world    -
 rocks:rules                 420   30  finished  world    -
 hydrabase:rules             900   56  finished  world    -
 firstplaces:rules_crater    600   24  finished  world    -
-firstplaces:rules_church    600   40  finished  world    -
+firstplaces:rules_church    600   41  finished  world    -
 firstplaces:rules_land      600    6  finished  world    -
 firstplaces:rules_mystics   600   22  finished  world    -
 firstplaces:rules_vault     600   24  finished  world    -

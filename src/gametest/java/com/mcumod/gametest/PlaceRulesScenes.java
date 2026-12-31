@@ -446,6 +446,15 @@ final class PlaceRulesScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ the church
 
+	/** Before him, wherever he is by now: on the ground, with neither a door nor a wall in between. */
+	private Vec3 beside(Keeper keeper) {
+		Vec3 eyes = keeper.getEyePosition();
+		return on(level -> java.util.stream.IntStream.range(0, 48).mapToObj(i -> keeper.position().add(new Vec3(1.2 + i / 16 * 0.4, 0, 0).yRot((float) (i % 16 * Math.PI / 8))))
+				.filter(at -> level.noCollision(net.minecraft.world.entity.EntityTypes.PLAYER.getDimensions().makeBoundingBox(at)) && !level.noCollision(net.minecraft.world.entity.EntityTypes.PLAYER.getDimensions().makeBoundingBox(at.add(0, -0.2, 0))))
+				.filter(at -> level.clip(new net.minecraft.world.level.ClipContext(at.add(0, 1.62, 0), eyes, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, keeper)).getType() == net.minecraft.world.phys.HitResult.Type.MISS)
+				.findFirst().orElse(keeper.position().add(1.2, 0, 0)));
+	}
+
 	private BlockPos eye, low, upper;
 
 	private void church() {
@@ -456,8 +465,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("in the church: " + keeper.blockPosition().subtract(place.middle()).toShortString(), on(level -> level.noCollision(keeper)));
 		// Still, for a talk.
 		act(level -> keeper.setNoAi(true));
-		stand(keeper.position().add(place.at(-1.2, 0, 0.3).subtract(place.at(0, 0, 0))), keeper.getEyePosition());
-		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper));
+		stand(beside(keeper), keeper.getEyePosition());
+		check("one stands before him", until(200, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper)));
 		HEARD.clear();
 		for (int i = 0; i < Keeper.LINES; i++) {
 			int said = i;
