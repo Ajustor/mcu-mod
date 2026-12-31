@@ -73,10 +73,17 @@ Les chiffres de la 1.11.1, sans cellules ni compétences, lus dans le code :
 - **Armure qui agit seule** : 8 min 20 de vol, moins si elle tire (200 FE par tir). Une station la remplit en 25 secondes si le courant suit.
 - Où cela se règle : `ReactorCells` (`RESERVE`, `WORN`, `refill`), `HoverFlight.ARC_PER_TICK`, `StarkPower` (`regain`, `SUIT_FLIGHT`, `SUIT_SHOT`).
 
-**Proposition, à valider par l'auteur** :
-- Un meilleur réacteur recharge aussi plus vite l'armure portée : pleine au sol en 2 min (palladium), 1 min 20, 45 s, 25 s (nanotech).
-- La recharge continue en vol, plus lente. Vol continu visé, de la Mark VII à la Mark X : 6 min, 10 min, 20 min, et sans limite avec le nanotech. Les Mark I à VI gardent un vol plus court.
-- Les armures autonomes tiennent deux fois plus longtemps, et leur batterie remonte assez vite pour qu'on le voie.
+**À atteindre.** L'auteur a jugé trop courtes les premières durées proposées (6, 10 et 20 min de vol) et a demandé de les augmenter encore :
+
+| Réacteur | Vol continu, Mark VII à X | Vol continu, Mark I à VI | Jauge pleine au sol, armure portée |
+|---|---|---|---|
+| Palladium | 15 min | 8 min | 1 min |
+| Mark II | 30 min | 15 min | 40 s |
+| Nouvel élément | 1 h | 30 min | 25 s |
+| Nanotech | sans limite | sans limite | 15 s |
+
+- Ces durées comptent la recharge en vol, plus lente qu'au sol.
+- Armures autonomes : 40 min de vol au lieu de 8 min 20, et un tir coûte cinq fois moins. Batterie d'une armure portée pleine en 10 min au palladium, 1 min au nanotech.
 - Les armes gardent leur coût et leur chaleur : c'est elles qui limitent un combat, pas le vol.
 - Des tests fixent ces durées.
 
