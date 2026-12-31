@@ -956,6 +956,19 @@ class LastBranchScenes extends BranchScenes {
 		until(20, () -> test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 	}
 
+	/** Whether he still had a line at the end of the very tick in which the key went up: the server only hears of it then, and cannot have answered. Null until it does. */
+	private static volatile Boolean hangsOn;
+	private static boolean watched;
+
+	private void watchHisHand() {
+		var key = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.UTILITY);
+		if (!watched) net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (hangsOn == null && mc.player != null && !key.isDown()) hangsOn = mc.player.hasAttached(McuAttachments.WEB_LINE);
+		});
+		watched = true;
+		hangsOn = null;
+	}
+
 	/** Lets go once that far. */
 	private void letGoAt(double z) {
 		for (int i = 0; i < 40 && playerZ() > z; i++) ctx.waitTicks(1);
@@ -992,7 +1005,9 @@ class LastBranchScenes extends BranchScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, -35);
 		rest();
 		hang();
+		watchHisHand();
 		letGoAt(-11.5);
+		check("his own game does not wait for the server to let go", soon(5, () -> hangsOn != null) && !hangsOn);
 		check("let go in full flight, it is a kick", until(20, () -> test(SpiderTactics::isKicking) || zombies() < 500));
 		shot("81_swing_kick");
 		check("that finds whoever is ahead", until(40, () -> zombies() < 490));
