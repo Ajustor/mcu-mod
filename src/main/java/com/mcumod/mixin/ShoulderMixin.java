@@ -28,8 +28,8 @@ public class ShoulderMixin {
 	@Inject(method = "positionRider(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V", at = @At("HEAD"), cancellable = true)
 	private void mcu$onTheShoulder(Entity passenger, Entity.MoveFunction move, CallbackInfo ci) {
 		if (!((Object) this instanceof Player carrier) || !(passenger instanceof Player rider)) return;
-		// Caught in the air, they hang under the wings.
-		Vec3 at = FalconFlight.glides(carrier) ? carrier.position().add(0, -1.2, 0) : ShoulderRide.seat(carrier, rider);
+		// Caught in the air, they hang under the wings: all of them below the eyes of whoever carries them.
+		Vec3 at = FalconFlight.glides(carrier) ? carrier.position().add(0, -2.1, 0) : ShoulderRide.seat(carrier, rider);
 		move.accept(rider, at.x, at.y, at.z);
 		ci.cancel();
 	}

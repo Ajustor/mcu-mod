@@ -7602,7 +7602,10 @@ final class DuoScenes {
 
 		if (host) tap(com.mcumod.gametest.Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		check("gone in the smoke, for both", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase2.ability.AgentAbilities.isHidden(host ? mc.player : other(mc)))));
-		if (!host) shot("b_smoke");
+		if (!host) {
+			ctx.waitTicks(4);
+			shot("b_smoke");
+		}
 		check("and back", until(260, () -> ctx.computeOnClient(mc -> !com.mcumod.phases.phase2.ability.AgentAbilities.isHidden(host ? mc.player : other(mc)))));
 		meet("smoked");
 
@@ -7632,10 +7635,12 @@ final class DuoScenes {
 			check("caught", until(200, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isVehicle())));
 			pause(5);
 			shot("e_caught");
+			seenFrom(net.minecraft.client.CameraType.THIRD_PERSON_BACK, "f_caught_seen");
 		} else {
 			check("somebody has him", until(200, () -> ctx.computeOnClient(mc -> mc.player.isPassenger() && mc.player.getVehicle() == other(mc))));
 			pause(5);
 			shot("e_caught");
+			seenFrom(net.minecraft.client.CameraType.THIRD_PERSON_BACK, "f_caught_seen");
 		}
 		meet("carried");
 		if (host) ctx.runOnClient(mc -> mc.player.setXRot(35));
@@ -7644,6 +7649,13 @@ final class DuoScenes {
 		check("without a scratch (" + bar()[0] + ")", bar()[0] == bar()[1]);
 		meet("end");
 		if (!host) leave();
+	}
+
+	private void seenFrom(net.minecraft.client.CameraType camera, String name) {
+		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
+		ctx.waitTicks(3);
+		shot(name);
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 	}
 
 	/** Already in the air: one jump opens the wings, once the server has let go of whoever it has just moved. */
